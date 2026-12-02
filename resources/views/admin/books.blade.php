@@ -499,7 +499,25 @@
                             </td>
 
                             <td class="bk-col-act text-end">
+                                @php
+                                    $bookShareUrl = $book->slug ? route('book.show', $book->slug) : $book->shortUrl();
+                                @endphp
                                 <div class="bk-act" id="bookActionBtns_{{ $book->id }}">
+                                    <button type="button" class="btn btn-sm btn-light border bk-act__ic"
+                                            onclick="copyBookShareLink(@js($bookShareUrl), this)"
+                                            title="শেয়ার লিংক কপি করুন" aria-label="শেয়ার লিংক কপি">
+                                        <i class="fa-solid fa-link"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light border bk-act__ic"
+                                            onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)"
+                                            title="QR কোড ডাউনলোড (PNG)" aria-label="QR কোড ডাউনলোড">
+                                        <i class="fa-solid fa-qrcode"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-light border bk-act__ic"
+                                            onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)"
+                                            title="বারকোড ডাউনলোড (PNG)" aria-label="বারকোড ডাউনলোড">
+                                        <i class="fa-solid fa-barcode"></i>
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-primary bk-act__edit" onclick="openQuickEditModal({{ $book->id }})" title="Quick edit">Edit</button>
                                     <div class="dropdown">
                                         <button type="button" class="btn btn-sm btn-light border bk-act__more" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More actions">⋯</button>
@@ -508,7 +526,10 @@
                                             @if($book->slug)
                                                 <li><a class="dropdown-item" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener">View in shop ↗</a></li>
                                             @endif
-                                            <li><button type="button" class="dropdown-item" onclick="openBarcodeModal({{ $book->id }})">Barcode &amp; QR</button></li>
+                                            <li><button type="button" class="dropdown-item" onclick="copyBookShareLink(@js($bookShareUrl))"><i class="fa-solid fa-link me-2 text-muted"></i>Copy share link</button></li>
+                                            <li><button type="button" class="dropdown-item" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png')"><i class="fa-solid fa-qrcode me-2 text-muted"></i>Download QR (PNG)</button></li>
+                                            <li><button type="button" class="dropdown-item" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png')"><i class="fa-solid fa-barcode me-2 text-muted"></i>Download Barcode (PNG)</button></li>
+                                            <li><button type="button" class="dropdown-item" onclick="openBarcodeModal({{ $book->id }})">Barcode &amp; QR preview</button></li>
                                             <li><button type="button" class="dropdown-item" onclick="openQuickEditModal({{ $book->id }}, 'cover')">Change cover</button></li>
                                             <li><hr class="dropdown-divider my-1"></li>
                                             <li><button type="button" class="dropdown-item text-danger btn-delete-book" onclick="confirmDeleteBook({{ $book->id }})">Delete</button></li>
@@ -1019,6 +1040,10 @@
                     <div id="barcodeModalSvgBox" class="d-flex justify-content-center align-items-center" style="min-height: 70px;">
                         <!-- SVG injected here -->
                     </div>
+                    <div class="d-flex justify-content-center gap-2 mt-2">
+                        <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="barcodeModalDlPng"><i class="fa-solid fa-download me-1"></i>PNG</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5" id="barcodeModalDlSvg">SVG</button>
+                    </div>
                 </div>
 
                 {{-- QR Code Container --}}
@@ -1026,6 +1051,11 @@
                     <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">QR Code</small>
                     <div id="barcodeModalQrBox" class="d-flex justify-content-center align-items-center" style="min-height: 110px;">
                         <!-- SVG injected here -->
+                    </div>
+                    <div class="d-flex justify-content-center gap-2 mt-2">
+                        <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="qrModalDlPng"><i class="fa-solid fa-download me-1"></i>PNG</button>
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5" id="qrModalDlSvg">SVG</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5" id="qrModalCopyUrl"><i class="fa-solid fa-link me-1"></i>Link</button>
                     </div>
                 </div>
             </div>
@@ -1889,6 +1919,131 @@ function executeSyncSerials() {
     });
 }
 
+const _bookCodeCache = {};
+
+async function fetchBookCodeData(bookId) {
+    if (_bookCodeCache[bookId]) return _bookCodeCache[bookId];
+    const res = await fetch(`/admin/books/${bookId}/barcode-data`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error('Failed to load code');
+    _bookCodeCache[bookId] = data;
+    return data;
+}
+
+function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function svgToPngBlob(svgMarkup, isQr) {
+    return new Promise((resolve, reject) => {
+        const clean = svgMarkup.includes('xmlns=')
+            ? svgMarkup
+            : svgMarkup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        const svgBlob = new Blob([clean], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = function () {
+            const vb = clean.match(/viewBox="[\d.\-]+\s+[\d.\-]+\s+([\d.]+)\s+([\d.]+)"/i);
+            const natW = vb ? parseFloat(vb[1]) : (img.naturalWidth || (isQr ? 300 : 420));
+            const natH = vb ? parseFloat(vb[2]) : (img.naturalHeight || (isQr ? 300 : 160));
+            const targetW = isQr ? 1024 : Math.max(960, Math.round(natW * 3));
+            const targetH = Math.max(240, Math.round(targetW * (natH / Math.max(1, natW))));
+            const pad = isQr ? 40 : 28;
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW + pad * 2;
+            canvas.height = targetH + pad * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, pad, pad, targetW, targetH);
+            URL.revokeObjectURL(url);
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('PNG export failed')), 'image/png');
+        };
+        img.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error('SVG render failed'));
+        };
+        img.src = url;
+    });
+}
+
+async function copyBookShareLink(url, btn) {
+    if (!url) return;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+        } else {
+            const ta = document.createElement('textarea');
+            ta.value = url;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+        }
+        if (btn) {
+            const old = btn.innerHTML;
+            btn.classList.add('is-copied');
+            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+            setTimeout(() => { btn.classList.remove('is-copied'); btn.innerHTML = old; }, 1400);
+        }
+        if (typeof showBookToast === 'function') {
+            showBookToast('success', 'শেয়ার লিংক কপি হয়েছে!');
+        }
+    } catch (e) {
+        if (typeof showBookToast === 'function') {
+            showBookToast('error', 'লিংক কপি করা যায়নি।');
+        }
+    }
+}
+
+async function downloadBookShortcut(bookId, kind, format, btn) {
+    const isQr = kind === 'qr';
+    const fmt = format === 'svg' ? 'svg' : 'png';
+    let oldHtml = '';
+    if (btn) {
+        oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('is-busy');
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    }
+    try {
+        const data = await fetchBookCodeData(bookId);
+        const svg = isQr ? data.qr_svg : data.barcode_svg;
+        if (!svg) throw new Error('Code not available');
+        const safeCode = String(data.idea_serial_no || data.sku || data.id).replace(/[^a-zA-Z0-9\-_]/g, '');
+        const name = isQr ? `book-${data.id}-qr.${fmt}` : `book-${data.id}-${safeCode}-barcode.${fmt}`;
+        if (fmt === 'svg') {
+            triggerBlobDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), name);
+        } else {
+            const blob = await svgToPngBlob(svg, isQr);
+            triggerBlobDownload(blob, name);
+        }
+        if (typeof showBookToast === 'function') {
+            showBookToast('success', isQr ? `QR কোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে!` : `বারকোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে!`);
+        }
+    } catch (e) {
+        if (typeof showBookToast === 'function') {
+            showBookToast('error', 'ডাউনলোড করা যায়নি, আবার চেষ্টা করুন।');
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-busy');
+            btn.innerHTML = oldHtml;
+        }
+    }
+}
+
 function openBarcodeModal(bookId) {
     const modalEl = document.getElementById('bookBarcodeModal');
     if (!modalEl) return;
@@ -1904,29 +2059,36 @@ function openBarcodeModal(bookId) {
     const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
     bsModal.show();
 
-    fetch(`/admin/books/${bookId}/barcode-data`)
-        .then(res => res.json())
+    fetchBookCodeData(bookId)
         .then(data => {
-            if (data.success) {
-                document.getElementById('barcodeModalTitle').textContent = data.title;
-                document.getElementById('barcodeModalAuthor').textContent = (data.author || 'Author') + ' | ' + (data.publisher || 'IDEA');
-                document.getElementById('barcodeModalSku').textContent = data.idea_serial_no || (data.sku || 'IP001');
-                document.getElementById('barcodeModalPrice').textContent = '৳' + Math.round(data.effective_price || 0);
-                
-                document.getElementById('barcodeModalSvgBox').innerHTML = data.barcode_svg || '';
-                document.getElementById('barcodeModalQrBox').innerHTML = data.qr_svg || '';
+            document.getElementById('barcodeModalTitle').textContent = data.title;
+            document.getElementById('barcodeModalAuthor').textContent = (data.author || 'Author') + ' | ' + (data.publisher || 'IDEA');
+            document.getElementById('barcodeModalSku').textContent = data.idea_serial_no || (data.sku || 'IP001');
+            document.getElementById('barcodeModalPrice').textContent = '৳' + Math.round(data.effective_price || 0);
 
-                // Setup print buttons
-                document.getElementById('barcodeModalPrint1x').href = `{{ route('admin.books.print-labels') }}?ids=${data.id}&copies=1`;
-                document.getElementById('barcodeModalPrint5x').href = `{{ route('admin.books.print-labels') }}?ids=${data.id}&copies=5`;
-                document.getElementById('barcodeModalStoreLink').href = data.store_url || `/books/${data.id}`;
+            document.getElementById('barcodeModalSvgBox').innerHTML = data.barcode_svg || '';
+            document.getElementById('barcodeModalQrBox').innerHTML = data.qr_svg || '';
 
-                document.getElementById('barcodeModalCopyBtn').onclick = function() {
-                    const copyVal = data.idea_serial_no || data.sku || data.id;
-                    navigator.clipboard.writeText(copyVal);
-                    showBookToast('success', `সিরিয়াল কোড '${copyVal}' কপি করা হয়েছে!`);
-                };
-            }
+            // Setup print & one-click download buttons
+            document.getElementById('barcodeModalPrint1x').href = `{{ route('admin.books.print-labels') }}?ids=${data.id}&copies=1`;
+            document.getElementById('barcodeModalPrint5x').href = `{{ route('admin.books.print-labels') }}?ids=${data.id}&copies=5`;
+            document.getElementById('barcodeModalStoreLink').href = data.store_url || `/books/${data.id}`;
+
+            document.getElementById('barcodeModalCopyBtn').onclick = function() {
+                const copyVal = data.idea_serial_no || data.sku || data.id;
+                navigator.clipboard.writeText(copyVal);
+                showBookToast('success', `সিরিয়াল কোড '${copyVal}' কপি করা হয়েছে!`);
+            };
+            const dlB = document.getElementById('barcodeModalDlPng');
+            const dlBs = document.getElementById('barcodeModalDlSvg');
+            const dlQ = document.getElementById('qrModalDlPng');
+            const dlQs = document.getElementById('qrModalDlSvg');
+            const cpUrl = document.getElementById('qrModalCopyUrl');
+            if (dlB) dlB.onclick = () => downloadBookShortcut(data.id, 'barcode', 'png', dlB);
+            if (dlBs) dlBs.onclick = () => downloadBookShortcut(data.id, 'barcode', 'svg', dlBs);
+            if (dlQ) dlQ.onclick = () => downloadBookShortcut(data.id, 'qr', 'png', dlQ);
+            if (dlQs) dlQs.onclick = () => downloadBookShortcut(data.id, 'qr', 'svg', dlQs);
+            if (cpUrl) cpUrl.onclick = () => copyBookShareLink(data.store_url || `${location.origin}/books/${data.id}`, cpUrl);
         })
         .catch(err => {
             document.getElementById('barcodeModalSvgBox').innerHTML = '<span class="text-danger">Failed to load barcode.</span>';
@@ -2422,6 +2584,8 @@ window.recalcCostPriceFromCommission = recalcCostPriceFromCommission;
 window.recalcBuyCommissionFromPrice = recalcBuyCommissionFromPrice;
 window.previewSelectedCover = previewSelectedCover;
 window.openBarcodeModal = openBarcodeModal;
+window.copyBookShareLink = copyBookShareLink;
+window.downloadBookShortcut = downloadBookShortcut;
 window.ajaxApproveBook = ajaxApproveBook;
 window.openBookRejectModal = openBookRejectModal;
 window.ajaxRejectBookSubmit = ajaxRejectBookSubmit;

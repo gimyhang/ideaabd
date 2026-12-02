@@ -249,7 +249,7 @@
 .bk-col-price { width: 150px; }
 .bk-col-stock { width: 90px; }
 .bk-col-status { width: 190px; }
-.bk-col-act { width: 108px; }
+.bk-col-act { width: 204px; }
 
 /* book cell */
 .bk-book { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -304,7 +304,11 @@
 .bk-live .form-check-input:checked + span { color: #047857; }
 
 /* actions */
-.bk-act { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.bk-act { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.bk-act__ic { width: 32px; height: 32px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #475569; transition: all .15s ease; }
+.bk-act__ic:hover { background: #eff6ff; color: #2563eb; border-color: #bfdbfe !important; transform: translateY(-1px); }
+.bk-act__ic.is-copied { background: #ecfdf5 !important; color: #059669 !important; border-color: #a7f3d0 !important; }
+.bk-act__ic.is-busy { opacity: .65; pointer-events: none; }
 .bk-act__edit { min-height: 32px; padding: 4px 14px; border-radius: 999px; font-weight: 600; }
 .bk-act__more { width: 32px; height: 32px; padding: 0; border-radius: 999px; font-size: 18px; line-height: 1; color: #475569; }
 

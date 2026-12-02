@@ -108,4 +108,29 @@ class BookCodesTest extends TestCase
 
         $this->assertLessThan($h['qr']['modules'], $l['qr']['modules']);
     }
+
+    public function test_admin_books_list_has_one_click_share_qr_and_barcode_shortcuts(): void
+    {
+        $book = Book::forceCreate([
+            'title' => 'Shortcut Book', 'slug' => 'shortcut-book', 'price' => 150, 'is_active' => true,
+            'sku' => 'BK-00999', 'idea_serial_no' => 'IP999',
+        ]);
+
+        $html = $this->actingAs($this->admin())
+            ->get(route('admin.books'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('copyBookShareLink(', $html);
+        $this->assertStringContainsString("downloadBookShortcut({$book->id}, 'qr', 'png'", $html);
+        $this->assertStringContainsString("downloadBookShortcut({$book->id}, 'barcode', 'png'", $html);
+        $this->assertStringContainsString('barcodeModalDlPng', $html);
+        $this->assertStringContainsString('qrModalDlPng', $html);
+
+        $this->actingAs($this->admin())
+            ->getJson(route('admin.books.barcode-data', $book->id))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonStructure(['barcode_svg', 'qr_svg', 'store_url']);
+    }
 }
