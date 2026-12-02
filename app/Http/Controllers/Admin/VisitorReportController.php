@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\VisitorLog;
+use App\Services\VisitorStats;
 use App\Support\IpBlocklist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -12,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Visitors (admin/visitor-reports): traffic, sources, devices, live feed — and the security controls
@@ -43,6 +45,7 @@ class VisitorReportController extends Controller
             'periods'  => self::PERIODS,
             'data'     => $this->report($period),
             'security' => $this->security($request),
+            'storage'  => $this->storageStats(),
             'myIp'     => $request->ip(),
         ]);
     }
@@ -50,33 +53,42 @@ class VisitorReportController extends Controller
     public function data(Request $request): JsonResponse
     {
         $period = array_key_exists($request->input('period'), self::PERIODS) ? $request->input('period') : '7d';
+        if ($request->boolean('fresh')) {
+            Cache::forget("visitors:report:v2:$period");
+        }
 
         return response()->json($this->report($period));
     }
 
-    /** Live count + the newest visits (after an id, for the auto-refreshing feed) or a searched page of them. */
+    /** Live count + the newest visits (after an id, for the auto-refreshing feed) or a searched/filtered page of them. */
     public function live(Request $request): JsonResponse
     {
         $after = (int) $request->input('after', 0);
         $q = trim((string) $request->input('q', ''));
+        $filter = (string) $request->input('filter', 'all');
         $blocked = IpBlocklist::active();
+        $myIp = (string) $request->ip();
 
-        $rows = VisitorLog::query()
-            ->when($after > 0 && $q === '', fn ($w) => $w->where('id', '>', $after))
+        $isFiltered = $q !== '' || in_array($filter, ['human', 'bot', 'mobile', 'blocked'], true);
+
+        $query = VisitorLog::query()
+            ->when($after > 0 && !$isFiltered, fn ($w) => $w->where('id', '>', $after))
             ->when($q !== '', function ($w) use ($q) {
                 $like = '%' . $q . '%';
                 $w->where(fn ($x) => $x->where('ip_address', 'like', $like)->orWhere('url', 'like', $like)->orWhere('page_title', 'like', $like)
                     ->orWhere('city', 'like', $like)->orWhere('country', 'like', $like)->orWhere('traffic_source', 'like', $like)->orWhere('device_name', 'like', $like));
             })
+            ->when($filter === 'mobile', fn ($w) => $w->where('device', 'mobile'))
+            ->when($filter === 'blocked', fn ($w) => $blocked ? $w->whereIn('ip_address', array_keys($blocked)) : $w->whereRaw('1 = 0'))
             ->with('user:id,name')
-            ->latest('id')->limit($q !== '' ? 60 : 30)
-            ->get(['id', 'ip_address', 'url', 'page_title', 'device', 'device_name', 'browser', 'os', 'country', 'country_code', 'city', 'traffic_source', 'user_id', 'visited_at', 'user_agent']);
+            ->latest('id')
+            ->limit($isFiltered ? 120 : 30);
 
-        return response()->json([
-            'live'  => VisitorLog::where('visited_at', '>=', now()->subMinutes(5))->distinct('ip_address')->count('ip_address'),
-            'rows'  => $rows->map(fn ($r) => [
+        $rows = $query->get(['id', 'ip_address', 'url', 'page_title', 'device', 'device_name', 'browser', 'os', 'country', 'country_code', 'city', 'traffic_source', 'user_id', 'visited_at', 'user_agent'])
+            ->map(fn ($r) => [
                 'id'      => $r->id,
                 'ip'      => $r->ip_address,
+                'mine'    => $r->ip_address === $myIp,
                 'path'    => $this->path($r->url),
                 'url'     => $r->url,
                 'title'   => (string) $r->page_title,
@@ -90,7 +102,17 @@ class VisitorReportController extends Controller
                 'blocked' => isset($blocked[$r->ip_address]),
                 'ago'     => optional($r->visited_at)->diffForHumans(null, true, true),
                 'time'    => optional($r->visited_at)->format('d M, h:i:s A'),
-            ])->values(),
+            ]);
+
+        if ($filter === 'bot') {
+            $rows = $rows->filter(fn ($r) => $r['bot'] !== 'human');
+        } elseif ($filter === 'human') {
+            $rows = $rows->filter(fn ($r) => $r['bot'] === 'human');
+        }
+
+        return response()->json([
+            'live' => VisitorLog::where('visited_at', '>=', now()->subMinutes(5))->distinct('ip_address')->count('ip_address'),
+            'rows' => $rows->take($isFiltered ? 60 : 30)->values(),
         ]);
     }
 
@@ -135,11 +157,60 @@ class VisitorReportController extends Controller
         }
 
         $minutes = $v['duration'] === 'forever' ? null : (int) $v['duration'];
-        IpBlocklist::block($ip, $minutes, $v['reason'] ?: 'অ্যাডমিন ব্লক করেছেন', 'manual', $request->user()->id);
+        IpBlocklist::block($ip, $minutes, ($v['reason'] ?? '') ?: 'অ্যাডমিন ব্লক করেছেন', 'manual', $request->user()->id);
         $label = ['60' => '১ ঘণ্টা', '1440' => '২৪ ঘণ্টা', '10080' => '৭ দিন', 'forever' => 'স্থায়ীভাবে'][$v['duration']];
         $this->audit('ip_blocked', "IP {$ip} ব্লক ({$label})");
 
-        return $this->answer($request, true, "{$ip} ব্লক হয়েছে — {$label}।");
+        return $this->answer($request, true, "{$ip} ব্লক হয়েছে — {$label}।", [
+            'ip' => $ip,
+            'blocked_list' => $this->serializedBlockedList(),
+        ]);
+    }
+
+    /** One-click bulk block for multiple suspicious IPs. */
+    public function blockBulk(Request $request): RedirectResponse|JsonResponse
+    {
+        $v = $request->validate([
+            'ips'      => 'required|array|min:1|max:50',
+            'ips.*'    => 'required|ip',
+            'duration' => 'nullable|in:60,1440,10080,forever',
+            'reason'   => 'nullable|string|max:200',
+        ]);
+
+        $duration = $v['duration'] ?? '1440';
+        $minutes = $duration === 'forever' ? null : (int) $duration;
+        $reason = ($v['reason'] ?? '') ?: 'এক-ক্লিকে সন্দেহজনক IP ব্লক';
+        $myIp = (string) $request->ip();
+        $ips = array_values(array_unique(array_map('trim', $v['ips'])));
+
+        $adminIps = VisitorLog::whereIn('ip_address', $ips)
+            ->whereHas('user', fn ($q) => $q->whereIn('role', ['admin', 'sub_admin']))
+            ->distinct()->pluck('ip_address')->all();
+
+        $blockedIps = [];
+        $skipped = 0;
+        foreach ($ips as $ip) {
+            if ($ip === $myIp || in_array($ip, $adminIps, true)) {
+                $skipped++;
+                continue;
+            }
+            IpBlocklist::block($ip, $minutes, $reason, 'manual', $request->user()->id);
+            $blockedIps[] = $ip;
+        }
+
+        if ($blockedIps) {
+            $this->audit('ip_bulk_blocked', count($blockedIps) . 'টি IP একসাথে ব্লক: ' . implode(', ', array_slice($blockedIps, 0, 5)));
+        }
+
+        $msg = count($blockedIps) > 0
+            ? count($blockedIps) . 'টি সন্দেহজনক IP ব্লক হয়েছে' . ($skipped ? " ({$skipped}টি নিরাপদ IP বাদ)" : '') . '।'
+            : 'কোনো নতুন IP ব্লক করা হয়নি (নিজের/অ্যাডমিন IP বাদ দেওয়া হয়েছে)।';
+
+        return $this->answer($request, count($blockedIps) > 0, $msg, [
+            'blocked_ips'  => $blockedIps,
+            'skipped'      => $skipped,
+            'blocked_list' => $this->serializedBlockedList(),
+        ]);
     }
 
     public function unblock(Request $request): RedirectResponse|JsonResponse
@@ -148,7 +219,164 @@ class VisitorReportController extends Controller
         IpBlocklist::unblock($v['ip']);
         $this->audit('ip_unblocked', "IP {$v['ip']} আনব্লক");
 
-        return $this->answer($request, true, "{$v['ip']} আবার ঢুকতে পারবে।");
+        return $this->answer($request, true, "{$v['ip']} আবার ঢুকতে পারবে।", [
+            'ip' => $v['ip'],
+            'blocked_list' => $this->serializedBlockedList(),
+        ]);
+    }
+
+    /** One-click UTF-8 CSV export for the selected period. */
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $period = array_key_exists($request->input('period'), self::PERIODS) ? $request->input('period') : '7d';
+        $report = $this->report($period);
+        $filename = 'visitor-report-' . $period . '-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($report, $period) {
+            $out = fopen('php://output', 'w');
+            // UTF-8 BOM so Excel opens Bengali text cleanly
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, ['আইডিয়া প্রকাশন — ভিজিটর রিপোর্ট', self::PERIODS[$period] ?? $period, 'তৈরি: ' . now()->format('Y-m-d H:i')]);
+            fputcsv($out, []);
+            fputcsv($out, ['পেজ ভিউ', 'ইউনিক ভিজিটর', 'প্রতিজন পেজ', 'মোবাইল (%)', 'লগিন সদস্য']);
+            fputcsv($out, [
+                $report['kpi']['views'] ?? 0,
+                $report['kpi']['uniques'] ?? 0,
+                $report['kpi']['ppv'] ?? 0,
+                $report['kpi']['mobile'] ?? 0,
+                $report['kpi']['members'] ?? 0,
+            ]);
+
+            fputcsv($out, []);
+            fputcsv($out, ['বেশি দেখা পেজ', 'পাথ', 'ভিউ', 'ইউনিক']);
+            foreach ($report['pages'] ?? [] as $p) {
+                fputcsv($out, [$p['title'] ?: $p['path'], $p['path'], $p['count'], $p['uniques']]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['বেশি দেখা বই', 'পাথ', 'ভিউ']);
+            foreach ($report['books'] ?? [] as $b) {
+                fputcsv($out, [$b['title'], $b['path'], $b['count']]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['ট্রাফিক উৎস', 'ভিউ']);
+            foreach ($report['channels'] ?? [] as $c) {
+                fputcsv($out, [$c['label'], $c['count']]);
+            }
+
+            fputcsv($out, []);
+            fputcsv($out, ['দেশ', 'ভিউ']);
+            foreach ($report['countries'] ?? [] as $c) {
+                fputcsv($out, [$c['label'], $c['count']]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * One-click safe log maintenance: summarises finished days first so dashboard history stays intact,
+     * then prunes old visitor_logs in small batches so SQLite never hits disk-quota spikes.
+     */
+    public function cleanupLogs(Request $request): RedirectResponse|JsonResponse
+    {
+        $v = $request->validate([
+            'days' => 'required|in:0,7,30,90',
+        ]);
+        $days = (int) $v['days'];
+
+        $rolled = 0;
+        if (VisitorStats::ready()) {
+            $r = VisitorStats::rollup(20.0);
+            $rolled = (int) ($r['done'] ?? 0);
+        }
+
+        $deleted = 0;
+        if ($days > 0) {
+            $cutoff = now()->subDays($days)->toDateTimeString();
+            $driver = DB::connection()->getDriverName();
+            if ($driver === 'sqlite') {
+                $pdo = DB::connection()->getPdo();
+                if (!$pdo->inTransaction()) {
+                    try {
+                        $pdo->exec('PRAGMA temp_store = MEMORY;');
+                    } catch (\Throwable) {
+                    }
+                }
+                $stmt = $pdo->prepare('DELETE FROM visitor_logs WHERE rowid IN (SELECT rowid FROM visitor_logs WHERE visited_at < ? LIMIT 25000)');
+                $loops = 0;
+                do {
+                    $stmt->execute([$cutoff]);
+                    $n = $stmt->rowCount();
+                    $deleted += $n;
+                    $loops++;
+                } while ($n > 0 && $loops < 40);
+            } else {
+                $loops = 0;
+                do {
+                    $ids = DB::table('visitor_logs')->where('visited_at', '<', $cutoff)->limit(25000)->pluck('id');
+                    if ($ids->isEmpty()) {
+                        break;
+                    }
+                    $n = DB::table('visitor_logs')->whereIn('id', $ids)->delete();
+                    $deleted += $n;
+                    $loops++;
+                } while ($n > 0 && $loops < 40);
+            }
+        }
+
+        foreach (array_keys(self::PERIODS) as $p) {
+            Cache::forget("visitors:report:v2:$p");
+        }
+        Cache::forget('visitors:storage:v1');
+
+        $this->audit('visitor_logs_cleanup', "ভিজিটর লগ ক্লিনআপ ({$days} দিন): {$deleted}টি লগ মুছেছে, {$rolled} দিন সামারি");
+
+        $msg = $days === 0
+            ? ($rolled > 0 ? "{$rolled} দিনের ভিজিটর সামারি হালনাগাদ হয়েছে।" : 'সব দিনের সামারি আগেই হালনাগাদ আছে।')
+            : ($deleted > 0 ? number_format($deleted) . "টি পুরোনো লগ ({$days} দিনের আগের) নিরাপদে পরিষ্কার হয়েছে।" : "{$days} দিনের আগের কোনো পুরোনো লগ নেই।");
+
+        return $this->answer($request, true, $msg, [
+            'deleted' => $deleted,
+            'rolled'  => $rolled,
+            'storage' => $this->storageStats(true),
+        ]);
+    }
+
+    private function serializedBlockedList(): array
+    {
+        return IpBlocklist::all()->map(fn ($b) => [
+            'ip'     => $b->ip,
+            'source' => $b->source,
+            'reason' => (string) $b->reason,
+            'until'  => $b->expires_at ? Carbon::parse($b->expires_at)->diffForHumans(null, true) . ' বাকি' : 'স্থায়ী',
+        ])->values()->all();
+    }
+
+    private function storageStats(bool $fresh = false): array
+    {
+        if ($fresh) {
+            Cache::forget('visitors:storage:v1');
+        }
+
+        return Cache::remember('visitors:storage:v1', 60, function () {
+            $driver = DB::connection()->getDriverName();
+            $dbMb = null;
+            if ($driver === 'sqlite') {
+                $path = (string) config('database.connections.sqlite.database');
+                if ($path && $path !== ':memory:' && is_file($path)) {
+                    $dbMb = round(@filesize($path) / 1048576, 1);
+                }
+            }
+
+            return [
+                'rows'         => (int) DB::table('visitor_logs')->count(),
+                'db_mb'        => $dbMb,
+                'pending_days' => VisitorStats::ready() ? VisitorStats::pendingDays() : 0,
+            ];
+        });
     }
 
     // ── report data ──────────────────────────────────────────────────────────────────────────────────────
@@ -350,10 +578,10 @@ class VisitorReportController extends Controller
         return mb_chr(ord($cc[0]) + 127397, 'UTF-8') . mb_chr(ord($cc[1]) + 127397, 'UTF-8');
     }
 
-    private function answer(Request $request, bool $ok, string $msg): RedirectResponse|JsonResponse
+    private function answer(Request $request, bool $ok, string $msg, array $extra = []): RedirectResponse|JsonResponse
     {
         if ($request->expectsJson()) {
-            return response()->json(['ok' => $ok, 'message' => $msg], $ok ? 200 : 422);
+            return response()->json(array_merge(['ok' => $ok, 'message' => $msg], $extra), $ok ? 200 : 422);
         }
 
         return back()->with($ok ? 'success' : 'error', $msg);

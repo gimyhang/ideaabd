@@ -725,8 +725,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/data', 'data')->middleware('throttle:60,1,data-53a2e7')->name('data');
         Route::get('/live', 'live')->middleware('throttle:60,1,live-86477b')->name('live');
         Route::get('/ip', 'ip')->middleware('throttle:60,1,ip-e9e7b2')->name('ip');
+        Route::get('/export', 'exportCsv')->middleware('throttle:20,1,export-7c1d2e')->name('export');
         Route::post('/block', 'block')->middleware('throttle:30,1,block-4a710d')->name('block');
+        Route::post('/block-bulk', 'blockBulk')->middleware('throttle:10,1,block-bulk-9a2e41')->name('block-bulk');
         Route::post('/unblock', 'unblock')->middleware('throttle:30,1,unblock-65675b')->name('unblock');
+        Route::post('/cleanup', 'cleanupLogs')->middleware('throttle:6,1,cleanup-4f8b12')->name('cleanup');
     });
     Route::get('/reports/print', [AdminController::class, 'printReport'])->name('reports.print');
     Route::post('/books/quick-stock', [AdminController::class, 'quickUpdateStock'])->name('books.quick-stock');

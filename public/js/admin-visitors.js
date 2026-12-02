@@ -1,6 +1,6 @@
 /**
- * Admin › Visitors: charts and lists from one JSON report (period switch without reload),
- * a live feed that refreshes itself, and IP details with block / unblock.
+ * Admin › Visitors: one-click AJAX analytics, live feed with filter chips & pause/resume,
+ * instant IP block / unblock / bulk-block (with Undo toast, no page reload), and 1-click log cleanup.
  */
 (function () {
     'use strict';
@@ -15,10 +15,45 @@
     const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || getComputedStyle(root).getPropertyValue(name).trim();
     const DEVICE_BN = { mobile: 'মোবাইল', desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', bot: 'বট' };
     const DEVICE_IC = { mobile: 'fa-mobile-screen', desktop: 'fa-desktop', tablet: 'fa-tablet-screen-button', bot: 'fa-robot' };
+
     let data = window.vrInitial || {};
+    let currentPeriod = root.dataset.period || '7d';
     let trendChart = null, deviceChart = null, tech = 'browsers';
 
-    /* ---------- bars & lists ---------- */
+    /* ---------- toast with optional Undo ---------- */
+    function toast(ok, msg, undoFn) {
+        const wrap = $('#vrToasts');
+        if (!wrap) {
+            if (window.SwalToast) window.SwalToast(ok ? 'success' : 'error', msg);
+            return;
+        }
+        const el = document.createElement('div');
+        el.className = 'vr-toast ' + (ok ? 'vr-toast--ok' : 'vr-toast--err');
+        el.innerHTML = `<i class="fa-solid ${ok ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i><span>${esc(msg)}</span>`;
+        if (typeof undoFn === 'function') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'vr-toast__undo';
+            btn.textContent = 'আনডু';
+            btn.addEventListener('click', () => { el.remove(); undoFn(); });
+            el.appendChild(btn);
+        }
+        wrap.appendChild(el);
+        setTimeout(() => el.remove(), undoFn ? 5500 : 3200);
+    }
+
+    async function postJson(url, body) {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrf(), Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            credentials: 'same-origin',
+        });
+        const d = await r.json().catch(() => ({}));
+        return { ok: r.ok && d.ok !== false, data: d };
+    }
+
+    /* ---------- bars & charts ---------- */
     function bars(el, items, opts) {
         if (!el) return;
         const o = opts || {};
@@ -120,55 +155,236 @@
         bars($('#vrTech'), data[tech]);
     }
 
-    /* ---------- period switch without reload ---------- */
-    $$('[data-period]').forEach((a) => a.addEventListener('click', async (e) => {
-        e.preventDefault();
-        $$('[data-period]').forEach((x) => { x.classList.toggle('is-on', x === a); x.setAttribute('aria-selected', x === a ? 'true' : 'false'); });
+    async function loadPeriod(period, fresh) {
+        currentPeriod = period;
+        const exp = $('#vrExportBtn');
+        if (exp && root.dataset.exportUrl) exp.href = root.dataset.exportUrl + '?period=' + encodeURIComponent(period);
         root.classList.add('is-loading');
         try {
-            const r = await fetch(root.dataset.dataUrl + '?period=' + encodeURIComponent(a.dataset.period), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            const url = root.dataset.dataUrl + '?period=' + encodeURIComponent(period) + (fresh ? '&fresh=1' : '');
+            const r = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             if (!r.ok) throw new Error(r.status);
             data = await r.json();
             render();
-            history.replaceState(null, '', '?period=' + a.dataset.period + location.hash);
+            history.replaceState(null, '', '?period=' + period + location.hash);
+            return true;
         } catch (err) {
-            location.href = a.href;
+            return false;
         } finally {
             root.classList.remove('is-loading');
         }
+    }
+
+    /* ---------- period switch, refresh & section nav ---------- */
+    $$('[data-period]').forEach((a) => a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        $$('[data-period]').forEach((x) => { x.classList.toggle('is-on', x === a); x.setAttribute('aria-selected', x === a ? 'true' : 'false'); });
+        const ok = await loadPeriod(a.dataset.period, false);
+        if (!ok) location.href = a.href;
     }));
+
+    $('#vrRefreshBtn')?.addEventListener('click', async function () {
+        this.classList.add('is-busy');
+        const ok = await loadPeriod(currentPeriod, true);
+        await poll(true);
+        this.classList.remove('is-busy');
+        toast(ok, ok ? 'রিপোর্ট ও লাইভ ভিজিট হালনাগাদ হয়েছে।' : 'রিফ্রেশ করা যায়নি।');
+    });
+
+    $$('.vr-nav__pill').forEach((p) => p.addEventListener('click', () => {
+        $$('.vr-nav__pill').forEach((x) => x.classList.toggle('is-on', x === p));
+    }));
+
     $$('#vrTechSeg [data-tech]').forEach((b) => b.addEventListener('click', () => {
         tech = b.dataset.tech;
         $$('#vrTechSeg [data-tech]').forEach((x) => x.classList.toggle('is-on', x === b));
         bars($('#vrTech'), data[tech]);
     }));
 
-    /* ---------- live feed ---------- */
-    const feed = $('#vrFeed'), search = $('#vrFeedSearch');
-    let lastId = 0, timer = null, searching = '';
+    /* ---------- live DOM sync for blocked list & suspect rows ---------- */
+    function renderBlockedList(list) {
+        if (!Array.isArray(list)) return;
+        const wrap = $('#vrBlockedWrap');
+        const cnt = $('#vrBlockedCount'), autoCnt = $('#vrAutoBlockCount');
+        if (cnt) cnt.textContent = list.length.toLocaleString('en-US');
+        if (autoCnt) autoCnt.textContent = list.filter((x) => x.source === 'auto').length + 'টি স্বয়ংক্রিয়';
+        if (!wrap) return;
+        if (!list.length) {
+            wrap.innerHTML = '<div class="vr-empty">কোনো IP ব্লক করা নেই।</div>';
+            return;
+        }
+        wrap.innerHTML = '<ul class="vr-blist" id="vrBlockedList">' + list.map((b) => `
+            <li data-blocked-ip="${esc(b.ip)}">
+                <div class="min-w-0">
+                    <button type="button" class="vr-ip" data-ip="${esc(b.ip)}">${esc(b.ip)}</button>
+                    <span class="vr-tag ${b.source === 'auto' ? 'vr-tag--auto' : 'vr-tag--manual'}">${b.source === 'auto' ? 'স্বয়ংক্রিয়' : 'অ্যাডমিন'}</span>
+                    <div class="small text-muted text-truncate">${esc(b.reason)} · ${esc(b.until)}</div>
+                </div>
+                <button type="button" class="vr-btn vr-btn--soft vr-btn--xs" data-quick-unblock="${esc(b.ip)}" title="এক ক্লিকে আনব্লক">
+                    <i class="fa-solid fa-lock-open"></i> আনব্লক
+                </button>
+            </li>`).join('') + '</ul>';
+    }
+
+    function markIpState(ip, isBlocked) {
+        const row = $(`tr[data-suspect-ip="${CSS.escape(ip)}"]`);
+        if (row) {
+            const actCell = $('[data-suspect-act]', row);
+            if (actCell) {
+                actCell.innerHTML = isBlocked
+                    ? `<button type="button" class="vr-btn vr-btn--soft vr-btn--xs" data-quick-unblock="${esc(ip)}"><i class="fa-solid fa-lock-open"></i> আনব্লক</button>`
+                    : `<div class="vr-split">
+                           <button type="button" class="vr-btn vr-btn--danger vr-btn--xs" data-quick-block="${esc(ip)}" data-duration="1440" data-reason="সন্দেহজনক IP"><i class="fa-solid fa-ban"></i> ২৪ ঘঃ ব্লক</button>
+                           <button type="button" class="vr-btn vr-btn--soft vr-btn--xs" data-quick-block="${esc(ip)}" data-duration="forever" data-reason="সন্দেহজনক IP">স্থায়ী</button>
+                       </div>`;
+            }
+        }
+        // Update open suspect count badges & bulk button
+        const openIps = $$('#vrSuspectTable tr[data-suspect-ip]').filter((tr) => !!$('[data-quick-block]', tr)).map((tr) => tr.dataset.suspectIp);
+        $$('[data-suspect-open]').forEach((el) => { el.textContent = openIps.length; });
+        const navBadge = $('#vrNavSuspectBadge');
+        if (navBadge) { navBadge.textContent = openIps.length; navBadge.hidden = openIps.length === 0; }
+        ['#vrBulkBlockBtn', '#vrQuickBulkBlock'].forEach((sel) => {
+            const btn = $(sel);
+            if (!btn) return;
+            btn.dataset.ips = JSON.stringify(openIps);
+            btn.hidden = openIps.length === 0;
+        });
+        // Update matching live feed rows
+        $$(`#vrFeed tr[data-row-ip="${CSS.escape(ip)}"]`).forEach((tr) => {
+            const qBtn = $('[data-quick-block], [data-quick-unblock]', tr);
+            if (qBtn) {
+                if (isBlocked) {
+                    qBtn.removeAttribute('data-quick-block');
+                    qBtn.setAttribute('data-quick-unblock', ip);
+                    qBtn.className = 'vr-icbtn vr-icbtn--ok';
+                    qBtn.title = 'এক ক্লিকে আনব্লক';
+                    qBtn.innerHTML = '<i class="fa-solid fa-lock-open"></i>';
+                } else {
+                    qBtn.removeAttribute('data-quick-unblock');
+                    qBtn.setAttribute('data-quick-block', ip);
+                    qBtn.setAttribute('data-duration', '1440');
+                    qBtn.className = 'vr-icbtn vr-icbtn--danger';
+                    qBtn.title = 'এক ক্লিকে ২৪ ঘঃ ব্লক';
+                    qBtn.innerHTML = '<i class="fa-solid fa-ban"></i>';
+                }
+            }
+        });
+    }
+
+    async function quickBlock(ip, duration, reason, btn) {
+        if (btn) btn.classList.add('is-busy');
+        const res = await postJson(root.dataset.blockUrl, { ip, duration: duration || '1440', reason: reason || 'এক-ক্লিক ব্লক' });
+        if (btn) btn.classList.remove('is-busy');
+        if (res.ok) {
+            markIpState(ip, true);
+            renderBlockedList(res.data.blocked_list);
+            toast(true, res.data.message || `${ip} ব্লক হয়েছে।`, () => quickUnblock(ip));
+        } else {
+            toast(false, res.data.message || 'ব্লক করা যায়নি।');
+        }
+    }
+
+    async function quickUnblock(ip, btn) {
+        if (btn) btn.classList.add('is-busy');
+        const res = await postJson(root.dataset.unblockUrl, { ip });
+        if (btn) btn.classList.remove('is-busy');
+        if (res.ok) {
+            markIpState(ip, false);
+            renderBlockedList(res.data.blocked_list);
+            toast(true, res.data.message || `${ip} আনব্লক হয়েছে।`);
+        } else {
+            toast(false, res.data.message || 'আনব্লক করা যায়নি।');
+        }
+    }
+
+    async function quickBulkBlock(ips, btn) {
+        if (!ips || !ips.length) return;
+        if (btn) btn.classList.add('is-busy');
+        const res = await postJson(root.dataset.blockBulkUrl, { ips, duration: '1440', reason: 'এক-ক্লিকে সন্দেহজনক IP ব্লক' });
+        if (btn) btn.classList.remove('is-busy');
+        if (res.ok) {
+            (res.data.blocked_ips || []).forEach((ip) => markIpState(ip, true));
+            renderBlockedList(res.data.blocked_list);
+            toast(true, res.data.message || 'সন্দেহজনক IP ব্লক হয়েছে।');
+        } else {
+            toast(false, res.data.message || 'ব্লক করা যায়নি।');
+        }
+    }
+
+    /* ---------- manual block form (AJAX, no reload) ---------- */
+    $('#vrAddBlockForm')?.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const fd = new FormData(this);
+        const ip = String(fd.get('ip') || '').trim();
+        const duration = String(fd.get('duration') || 'forever');
+        const reason = String(fd.get('reason') || '').trim();
+        const btn = $('button[type="submit"]', this);
+        await quickBlock(ip, duration, reason || 'অ্যাডমিন ব্লক করেছেন', btn);
+        this.reset();
+    });
+
+    /* ---------- one-click log cleanup ---------- */
+    async function runCleanup(days, btn) {
+        if (btn) btn.classList.add('is-busy');
+        const res = await postJson(root.dataset.cleanupUrl, { days: Number(days) });
+        if (btn) btn.classList.remove('is-busy');
+        if (res.ok) {
+            const st = res.data.storage;
+            if (st) {
+                const rEl = $('#vrStorageRows'), mEl = $('#vrStorageMb'), pEl = $('#vrStoragePending');
+                if (rEl) rEl.textContent = Number(st.rows || 0).toLocaleString('en-US');
+                if (mEl && st.db_mb != null) mEl.textContent = st.db_mb + ' MB';
+                if (pEl) pEl.textContent = Number(st.pending_days || 0).toLocaleString('en-US');
+            }
+            toast(true, res.data.message || 'ক্লিনআপ সম্পন্ন হয়েছে।');
+            loadPeriod(currentPeriod, true);
+        } else {
+            toast(false, res.data.message || 'ক্লিনআপ করা যায়নি।');
+        }
+    }
+
+    /* ---------- live feed (with filter chips, pause/resume & row actions) ---------- */
+    const feed = $('#vrFeed'), search = $('#vrFeedSearch'), autoBtn = $('#vrToggleAuto'), pollBtn = $('#vrPollNow');
+    let lastId = 0, timer = null, searching = '', feedFilter = 'all', paused = false;
 
     function rowHtml(r, fresh) {
         const who = r.user ? `<span class="vr-member"><i class="fa-solid fa-user-check"></i> ${esc(r.user)}</span>` : '';
         const bot = r.bot === 'bad' ? '<span class="vr-tag vr-tag--bot">বট</span>' : (r.bot === 'good' ? '<span class="vr-tag vr-tag--good">সার্চ ইঞ্জিন</span>' : '');
         const blk = r.blocked ? '<span class="vr-tag vr-tag--blocked">ব্লক</span>' : '';
-        return `<tr class="${fresh ? 'is-new' : ''}" data-id="${r.id}">
+        const mine = r.mine ? '<span class="vr-tag vr-tag--good">আপনি</span>' : '';
+        const blockBtn = r.mine ? '' : (r.blocked
+            ? `<button type="button" class="vr-icbtn vr-icbtn--ok" data-quick-unblock="${esc(r.ip)}" title="এক ক্লিকে আনব্লক"><i class="fa-solid fa-lock-open"></i></button>`
+            : `<button type="button" class="vr-icbtn vr-icbtn--danger" data-quick-block="${esc(r.ip)}" data-duration="1440" data-reason="লাইভ ফিড থেকে ব্লক" title="এক ক্লিকে ২৪ ঘঃ ব্লক"><i class="fa-solid fa-ban"></i></button>`);
+        return `<tr class="${fresh ? 'is-new' : ''}" data-id="${r.id}" data-row-ip="${esc(r.ip)}">
             <td class="text-nowrap" data-l="সময়"><span title="${esc(r.time)}">${esc(r.ago)}</span></td>
-            <td data-l="ভিজিটর"><button type="button" class="vr-ip" data-ip="${esc(r.ip)}">${esc(r.flag)} ${esc(r.ip)}</button> ${bot}${blk}<div class="small text-muted">${esc(r.place)} ${who}</div></td>
+            <td data-l="ভিজিটর"><button type="button" class="vr-ip" data-ip="${esc(r.ip)}">${esc(r.flag)} ${esc(r.ip)}</button> ${bot}${blk}${mine}<div class="small text-muted">${esc(r.place)} ${who}</div></td>
             <td class="vr-page" data-l="পেজ"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.path)}</a><div class="small text-muted text-truncate">${esc(r.path)}</div></td>
             <td data-l="ডিভাইস"><i class="fa-solid ${DEVICE_IC[r.device] || 'fa-desktop'} me-1 text-muted"></i>${esc(r.client)}</td>
             <td data-l="উৎস"><span class="vr-src">${esc(r.source)}</span></td>
+            <td class="text-end text-nowrap" data-l="অ্যাকশন">
+                <div class="vr-row-acts">
+                    <button type="button" class="vr-icbtn" data-copy-ip="${esc(r.ip)}" title="IP কপি"><i class="fa-regular fa-copy"></i></button>
+                    ${blockBtn}
+                </div>
+            </td>
         </tr>`;
     }
 
-    async function poll() {
+    async function poll(forceFull) {
         clearTimeout(timer);
+        if (forceFull) lastId = 0;
+        const filtered = !!searching || feedFilter !== 'all';
         try {
-            const q = searching ? 'q=' + encodeURIComponent(searching) : 'after=' + lastId;
-            const r = await fetch(root.dataset.liveUrl + '?' + q, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            const params = new URLSearchParams();
+            if (searching) params.set('q', searching);
+            if (feedFilter !== 'all') params.set('filter', feedFilter);
+            if (!filtered && lastId > 0) params.set('after', String(lastId));
+            const r = await fetch(root.dataset.liveUrl + '?' + params.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             const d = await r.json();
             $('#vrLiveCount').textContent = bn(d.live);
-            if (searching) {
-                feed.innerHTML = d.rows.length ? d.rows.map((x) => rowHtml(x, false)).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">মিল পাওয়া যায়নি।</td></tr>';
+            if (filtered) {
+                feed.innerHTML = d.rows.length ? d.rows.map((x) => rowHtml(x, false)).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">মিল পাওয়া যায়নি।</td></tr>';
             } else if (d.rows.length) {
                 const first = !lastId;
                 if (first) feed.innerHTML = '';
@@ -176,31 +392,111 @@
                 lastId = Math.max(lastId, ...d.rows.map((x) => x.id));
                 $$('tr', feed).slice(60).forEach((tr) => tr.remove());
             } else if (!lastId) {
-                feed.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">এখনো কোনো ভিজিট নেই।</td></tr>';
+                feed.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">এখনো কোনো ভিজিট নেই।</td></tr>';
             }
-        } catch (e) { /* try again next round */ }
-        if (!searching && !document.hidden) timer = setTimeout(poll, 15000);
+        } catch (e) { /* retry next tick */ }
+        if (!filtered && !paused && !document.hidden) timer = setTimeout(() => poll(false), 15000);
     }
+
+    function syncAutoBtn() {
+        if (!autoBtn) return;
+        const off = paused || !!searching || feedFilter !== 'all';
+        autoBtn.classList.toggle('is-off', off);
+        autoBtn.innerHTML = paused
+            ? '<i class="fa-solid fa-play"></i> <span>বিরতি</span>'
+            : (off ? '<i class="fa-solid fa-filter"></i> <span>ফিল্টার</span>' : '<i class="fa-solid fa-pause"></i> <span>স্বয়ংক্রিয়</span>');
+    }
+
+    autoBtn?.addEventListener('click', () => {
+        paused = !paused;
+        syncAutoBtn();
+        if (!paused) poll(false);
+        else clearTimeout(timer);
+    });
+
+    pollBtn?.addEventListener('click', async () => {
+        pollBtn.classList.add('is-spinning');
+        await poll(true);
+        pollBtn.classList.remove('is-spinning');
+    });
+
+    $$('#vrFeedFilters [data-filter]').forEach((chip) => chip.addEventListener('click', () => {
+        feedFilter = chip.dataset.filter;
+        $$('#vrFeedFilters [data-filter]').forEach((x) => x.classList.toggle('is-on', x === chip));
+        lastId = 0;
+        syncAutoBtn();
+        poll(true);
+    }));
+
     let deb = null;
     search?.addEventListener('input', () => {
         clearTimeout(deb);
         deb = setTimeout(() => {
             searching = search.value.trim();
-            $('#vrAuto').classList.toggle('is-off', !!searching);
-            if (!searching) { lastId = 0; }
-            poll();
-        }, 350);
+            if (!searching) lastId = 0;
+            syncAutoBtn();
+            poll(true);
+        }, 300);
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !searching) poll(); });
-    poll();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !paused && !searching && feedFilter === 'all') poll(false); });
+    poll(true);
 
-    /* ---------- IP details: visits, block / unblock ---------- */
+    /* ---------- delegated one-click handlers (copy, block, unblock, bulk, cleanup, IP modal) ---------- */
     const modalEl = $('#vrIpModal');
+    let activeModalIp = '';
+
     document.addEventListener('click', async (e) => {
+        // 1. Copy IP
+        const copyBtn = e.target.closest('[data-copy-ip]');
+        if (copyBtn) {
+            const ip = copyBtn.dataset.copyIp;
+            try {
+                await navigator.clipboard.writeText(ip);
+                toast(true, `${ip} কপি হয়েছে।`);
+            } catch {
+                toast(false, 'কপি করা যায়নি।');
+            }
+            return;
+        }
+
+        // 2. One-click quick block
+        const qb = e.target.closest('[data-quick-block]');
+        if (qb) {
+            await quickBlock(qb.dataset.quickBlock, qb.dataset.duration || '1440', qb.dataset.reason || 'এক-ক্লিক ব্লক', qb);
+            return;
+        }
+
+        // 3. One-click quick unblock
+        const qu = e.target.closest('[data-quick-unblock]');
+        if (qu) {
+            await quickUnblock(qu.dataset.quickUnblock, qu);
+            return;
+        }
+
+        // 4. One-click bulk block
+        const bulk = e.target.closest('#vrBulkBlockBtn, #vrQuickBulkBlock');
+        if (bulk) {
+            let ips = [];
+            try { ips = JSON.parse(bulk.dataset.ips || '[]'); } catch {}
+            await quickBulkBlock(ips, bulk);
+            return;
+        }
+
+        // 5. One-click log cleanup
+        const cln = e.target.closest('[data-cleanup-days]');
+        if (cln) {
+            await runCleanup(cln.dataset.cleanupDays, cln);
+            return;
+        }
+
+        // 6. IP details modal
         const b = e.target.closest('.vr-ip[data-ip]');
         if (!b || !modalEl) return;
         const ip = b.dataset.ip;
+        activeModalIp = ip;
         $('#vrIpTitle').textContent = ip;
+        const mCopy = $('#vrIpCopyBtn');
+        if (mCopy) mCopy.dataset.copyIp = ip;
         $('#vrIpBody').innerHTML = '<div class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>লোড হচ্ছে…</div>';
         $('#vrIpFoot').innerHTML = '';
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -222,29 +518,29 @@
             if (d.mine) {
                 foot.innerHTML = '<span class="small text-muted me-auto">নিজের IP ব্লক করা যায় না।</span>';
             } else if (d.blocked) {
-                foot.innerHTML = `<button type="button" class="btn btn-outline-success rounded-pill px-3" data-unblock="${esc(ip)}"><i class="fa-solid fa-lock-open me-1"></i> আনব্লক</button>`;
+                foot.innerHTML = `<button type="button" class="vr-btn vr-btn--soft" data-modal-unblock="${esc(ip)}"><i class="fa-solid fa-lock-open"></i> এক ক্লিকে আনব্লক</button>`;
             } else {
-                foot.innerHTML = `<select class="form-select form-select-sm w-auto" id="vrIpDur"><option value="60">১ ঘণ্টা</option><option value="1440" selected>২৪ ঘণ্টা</option><option value="10080">৭ দিন</option><option value="forever">স্থায়ী</option></select>
-                    <button type="button" class="btn btn-danger rounded-pill px-3" data-block="${esc(ip)}"><i class="fa-solid fa-ban me-1"></i> ব্লক</button>`;
+                foot.innerHTML = `
+                    <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-modal-block="${esc(ip)}" data-duration="60">১ ঘঃ</button>
+                    <button type="button" class="vr-btn vr-btn--danger vr-btn--sm" data-modal-block="${esc(ip)}" data-duration="1440"><i class="fa-solid fa-ban"></i> ২৪ ঘঃ ব্লক</button>
+                    <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-modal-block="${esc(ip)}" data-duration="10080">৭ দিন</button>
+                    <button type="button" class="vr-btn vr-btn--dark vr-btn--sm" data-modal-block="${esc(ip)}" data-duration="forever">স্থায়ী</button>`;
             }
         } catch (err) {
             $('#vrIpBody').innerHTML = '<div class="alert alert-danger">তথ্য আনা যায়নি।</div>';
         }
     });
 
-    async function act(url, body) {
-        const r = await fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' });
-        const d = await r.json().catch(() => ({}));
-        if (window.SwalToast) SwalToast(r.ok && d.ok ? 'success' : 'error', d.message || 'কাজটি হয়নি');
-        if (r.ok && d.ok) setTimeout(() => location.reload(), 700);
-    }
     modalEl?.addEventListener('click', async (e) => {
-        const bl = e.target.closest('[data-block]'), ub = e.target.closest('[data-unblock]');
+        const bl = e.target.closest('[data-modal-block]'), ub = e.target.closest('[data-modal-unblock]');
         if (bl) {
-            const ok = window.SwalConfirm ? (await SwalConfirm({ title: bl.dataset.block + ' ব্লক?', text: 'এই IP থেকে সাইট খোলা যাবে না।', icon: 'error' })).isConfirmed : confirm('ব্লক করবেন?');
-            if (ok) act(root.dataset.blockUrl, { ip: bl.dataset.block, duration: $('#vrIpDur').value, reason: 'IP বিস্তারিত থেকে অ্যাডমিন ব্লক করেছেন' });
+            await quickBlock(bl.dataset.modalBlock, bl.dataset.duration || '1440', 'IP বিস্তারিত থেকে অ্যাডমিন ব্লক করেছেন', bl);
+            bootstrap.Modal.getInstance(modalEl)?.hide();
         }
-        if (ub) act(root.dataset.unblockUrl, { ip: ub.dataset.unblock });
+        if (ub) {
+            await quickUnblock(ub.dataset.modalUnblock, ub);
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+        }
     });
 
     render();
