@@ -1,0 +1,17 @@
+# ===== লাইভ সার্ভারের .env-এর জন্য (এই অংশটা পুরোনো একই নামের লাইনগুলোর জায়গায় বসান) =====
+# APP_KEY, DB_*, MAIL_* ইত্যাদি যেমন আছে তেমনই রাখুন।
+
+APP_NAME="Idea Prokashon"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://www.ideaabd.com
+APP_TIMEZONE=Asia/Dhaka
+APP_LOCALE=bn
+APP_FALLBACK_LOCALE=en
+
+LOG_CHANNEL=stack
+LOG_STACK=daily
+LOG_LEVEL=error
+
+SESSION_DOMAIN=
+SESSION_SECURE_COOKIE=true

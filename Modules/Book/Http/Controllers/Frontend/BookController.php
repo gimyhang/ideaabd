@@ -508,6 +508,33 @@ class BookController extends Controller
                 return redirect(route('book.show', $numbered->slug) . ($query ? '?' . $query : ''), 301);
             }
         }
+        // A scanned barcode carries the book's code (SKU "BK-00118", serial "IP118" or the ISBN), not its
+        // number. Send it to the book's own address instead of showing a "not found" page.
+        if (!Book::where('slug', $decoded)->exists()) {
+            try {
+                $compact = preg_replace('/[\s\-]+/', '', $decoded);
+                $coded = Book::query()
+                    ->where(function ($q) use ($decoded, $compact) {
+                        $q->where('sku', $decoded)
+                          ->orWhere('idea_serial_no', $decoded)
+                          ->orWhere('isbn', $decoded);
+                        if ($compact !== '' && $compact !== $decoded) {
+                            $q->orWhere('isbn', $compact);
+                        }
+                    })
+                    ->first(['id', 'slug', 'is_active']);
+                $mayViewCoded = $coded && ($coded->is_active || (auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isSubAdmin())));
+                if ($mayViewCoded) {
+                    $query = $request->getQueryString();
+                    $target = $coded->slug ? route('book.show', $coded->slug) : route('book.show', $coded->id);
+
+                    return redirect($target . ($query ? '?' . $query : ''), 302);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         $book = Book::query()
             ->with(['category', 'authors', 'publisher', 'reviews.user'])
             ->withAvg('reviews', 'rating')
@@ -592,33 +619,50 @@ class BookController extends Controller
             abort(404, 'অনুরোধকৃত বইটি পাওয়া যায়নি।');
         }
 
-        // ১. একসাথে কেনা উপযোগী বই (Frequently Bought Together)
-        $frequentlyBoughtTogether = Book::query()
-            ->where('category_id', $book->category_id)
-            ->where('id', '!=', $book->id)
-            ->where('is_active', true)
-            ->inRandomOrder()
-            ->take(2)
-            ->get();
+        // The extras below must never take the book page down (a scan landing here should always show the book).
+        $frequentlyBoughtTogether = $relatedBooks = collect();
+        $shareCount = 0;
+        $inWishlist = false;
 
-        $relatedBooks = Book::query()
-            ->with(['authors'])
-            ->where('category_id', $book->category_id)
-            ->where('id', '!=', $book->id)
-            ->where('is_active', true)
-            ->take(6)
-            ->get();
+        try {
+            // ১. একসাথে কেনা উপযোগী বই (Frequently Bought Together)
+            $frequentlyBoughtTogether = Book::query()
+                ->where('category_id', $book->category_id)
+                ->where('id', '!=', $book->id)
+                ->where('is_active', true)
+                ->inRandomOrder()
+                ->take(2)
+                ->get();
 
-        // ৩. Recently Viewed এ যোগ করা
-        $recentlyViewed = session()->get('recently_viewed_books', []);
-        if (!in_array($book->id, $recentlyViewed)) {
-            array_unshift($recentlyViewed, $book->id);
-            $recentlyViewed = array_slice($recentlyViewed, 0, 10);
-            session()->put('recently_viewed_books', $recentlyViewed);
+            $relatedBooks = Book::query()
+                ->with(['authors'])
+                ->where('category_id', $book->category_id)
+                ->where('id', '!=', $book->id)
+                ->where('is_active', true)
+                ->take(6)
+                ->get();
+        } catch (\Throwable $e) {
+            report($e);
         }
 
-        $shareCount = \Modules\Book\Models\BookShare::where('book_id', $book->id)->count();
-        $inWishlist = auth()->check() && \Modules\Book\Models\Wishlist::isInWishlist(auth()->id(), $book->id);
+        try {
+            // ৩. Recently Viewed এ যোগ করা
+            $recentlyViewed = (array) session()->get('recently_viewed_books', []);
+            if (!in_array($book->id, $recentlyViewed)) {
+                array_unshift($recentlyViewed, $book->id);
+                $recentlyViewed = array_slice($recentlyViewed, 0, 10);
+                session()->put('recently_viewed_books', $recentlyViewed);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        try {
+            $shareCount = \Modules\Book\Models\BookShare::where('book_id', $book->id)->count();
+            $inWishlist = auth()->check() && \Modules\Book\Models\Wishlist::isInWishlist(auth()->id(), $book->id);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return view('book::frontend.show', compact('book', 'frequentlyBoughtTogether', 'relatedBooks', 'shareCount', 'inWishlist'));
     }
