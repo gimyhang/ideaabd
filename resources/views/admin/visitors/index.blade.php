@@ -70,8 +70,11 @@
                     <i class="fa-solid fa-ban"></i> সব সন্দেহজনক ব্লক (<span data-suspect-open>{{ count($unblockedSuspects) }}</span>)
                 </button>
             @endif
-            <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-cleanup-days="7" title="সামারি সেভ করে ৭ দিনের আগের লগ পরিষ্কার">
-                <i class="fa-solid fa-broom"></i> ৭+ দিন ক্লিনআপ
+            <button type="button" class="vr-btn vr-btn--warn vr-btn--sm" data-cleanup-days="7" title="টোটাল ভিজিট অক্ষত রেখে ৭ দিন আগের সব লগ মুছুন">
+                <i class="fa-solid fa-broom"></i> ৭ দিন আগের মুছুন
+            </button>
+            <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-cleanup-days="15" title="টোটাল ভিজিট অক্ষত রেখে ১৫ দিন আগের সব লগ মুছুন">
+                <i class="fa-solid fa-broom"></i> ১৫ দিন আগের মুছুন
             </button>
         </div>
     </div>
@@ -79,6 +82,11 @@
     {{-- ================= OVERVIEW ================= --}}
     <div id="overview">
         <div class="vr-kpis mb-3" id="vrKpis" aria-live="polite">
+            <div class="vr-kpi vr-kpi--total" id="vrAllTimeKpi">
+                <div class="vr-kpi__top"><span class="vr-kpi__ic"><i class="fa-solid fa-globe"></i></span><span class="vr-kpi__lb">সর্বমোট ভিজিট</span></div>
+                <div class="vr-kpi__v" id="vrAllTimeViews">—</div>
+                <div class="vr-kpi__d" id="vrAllTimeSub">লগ মুছলেও অক্ষত থাকে</div>
+            </div>
             @foreach([['views', 'পেজ ভিউ', 'fa-eye'], ['uniques', 'ইউনিক ভিজিটর', 'fa-user'], ['ppv', 'প্রতিজন পেজ', 'fa-layer-group'], ['mobile', 'মোবাইল থেকে', 'fa-mobile-screen']] as [$k, $l, $i])
                 <div class="vr-kpi" data-kpi="{{ $k }}">
                     <div class="vr-kpi__top"><span class="vr-kpi__ic"><i class="fa-solid {{ $i }}"></i></span><span class="vr-kpi__lb">{{ $l }}</span></div>
@@ -284,17 +292,18 @@
                     @endif
                     · সামারি বাকি: <b id="vrStoragePending">{{ number_format($st['pending_days']) }}</b> দিন
                 </div>
+                <div class="small text-success mt-1"><i class="fa-solid fa-shield-check me-1"></i>মোছার আগে ডেইলি সামারিতে সেভ হয় — <b>সর্বমোট ভিজিট ও ৩০/৯০ দিনের কাউন্ট</b> কখনো কমবে না।</div>
             </div>
         </div>
         <div class="vr-storage__acts">
             <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-cleanup-days="0">
                 <i class="fa-solid fa-layer-group"></i> সামারি আপডেট
             </button>
-            <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-cleanup-days="30">
-                <i class="fa-solid fa-broom"></i> ৩০+ দিন মুছুন
+            <button type="button" class="vr-btn vr-btn--soft vr-btn--sm" data-cleanup-days="15">
+                <i class="fa-solid fa-broom"></i> ১৫ দিন আগের সব মুছুন
             </button>
             <button type="button" class="vr-btn vr-btn--warn vr-btn--sm" data-cleanup-days="7">
-                <i class="fa-solid fa-trash-can"></i> ৭+ দিন মুছুন
+                <i class="fa-solid fa-trash-can"></i> ৭ দিন আগের সব মুছুন
             </button>
         </div>
     </section>

@@ -283,14 +283,21 @@ class VisitorReportController extends Controller
     public function cleanupLogs(Request $request): RedirectResponse|JsonResponse
     {
         $v = $request->validate([
-            'days' => 'required|in:0,7,30,90',
+            'days' => 'required|in:0,7,15,30,90',
         ]);
         $days = (int) $v['days'];
 
+        // Always summarise every finished day into visitor_daily_stats BEFORE deleting raw logs,
+        // so all-time total visits and 30d/90d reports keep counting every deleted visit.
         $rolled = 0;
         if (VisitorStats::ready()) {
-            $r = VisitorStats::rollup(20.0);
-            $rolled = (int) ($r['done'] ?? 0);
+            $rounds = 0;
+            do {
+                $r = VisitorStats::rollup(25.0);
+                $done = (int) ($r['done'] ?? 0);
+                $rolled += $done;
+                $rounds++;
+            } while ($done > 0 && ($r['remaining'] ?? 0) > 0 && $rounds < 10);
         }
 
         $deleted = 0;
@@ -312,7 +319,7 @@ class VisitorReportController extends Controller
                     $n = $stmt->rowCount();
                     $deleted += $n;
                     $loops++;
-                } while ($n > 0 && $loops < 40);
+                } while ($n > 0 && $loops < 80);
             } else {
                 $loops = 0;
                 do {
@@ -323,7 +330,7 @@ class VisitorReportController extends Controller
                     $n = DB::table('visitor_logs')->whereIn('id', $ids)->delete();
                     $deleted += $n;
                     $loops++;
-                } while ($n > 0 && $loops < 40);
+                } while ($n > 0 && $loops < 80);
             }
         }
 
@@ -336,7 +343,7 @@ class VisitorReportController extends Controller
 
         $msg = $days === 0
             ? ($rolled > 0 ? "{$rolled} দিনের ভিজিটর সামারি হালনাগাদ হয়েছে।" : 'সব দিনের সামারি আগেই হালনাগাদ আছে।')
-            : ($deleted > 0 ? number_format($deleted) . "টি পুরোনো লগ ({$days} দিনের আগের) নিরাপদে পরিষ্কার হয়েছে।" : "{$days} দিনের আগের কোনো পুরোনো লগ নেই।");
+            : ($deleted > 0 ? number_format($deleted) . "টি পুরোনো লগ ({$days} দিনের আগের) মুছে গেছে — টোটাল ভিজিট অক্ষত আছে।" : "{$days} দিনের আগের কোনো পুরোনো লগ নেই।");
 
         return $this->answer($request, true, $msg, [
             'deleted' => $deleted,
@@ -417,11 +424,23 @@ class VisitorReportController extends Controller
                     $uniques[] = (int) ($raw[$k]->u ?? 0);
                 }
             } else {
+                $dailySaved = VisitorStats::ready()
+                    ? DB::table('visitor_daily_stats')
+                        ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                        ->get(['date', 'views', 'uniques'])
+                        ->keyBy('date')
+                    : collect();
+
                 for ($d = $start->copy(); $d <= $end; $d->addDay()) {
                     $k = $d->format('Y-m-d');
                     $labels[] = $d->format('d M');
-                    $views[] = (int) ($raw[$k]->v ?? 0);
-                    $uniques[] = (int) ($raw[$k]->u ?? 0);
+                    $rawV = (int) ($raw[$k]->v ?? 0);
+                    $rawU = (int) ($raw[$k]->u ?? 0);
+                    $savV = (int) ($dailySaved[$k]->views ?? 0);
+                    $savU = (int) ($dailySaved[$k]->uniques ?? 0);
+                    // Use saved daily summary whenever raw logs for that day were pruned
+                    $views[] = max($rawV, $savV);
+                    $uniques[] = max($rawU, $savU);
                 }
             }
 
@@ -458,6 +477,7 @@ class VisitorReportController extends Controller
                 'period'   => $period,
                 'kpi'      => $kpi,
                 'prev'     => $prev,
+                'all_time' => $this->allTimeTotals(),
                 'trend'    => ['labels' => $labels, 'views' => $views, 'uniques' => $uniques, 'hourly' => $hourly],
                 'heat'     => $heat,
                 'devices'  => $group('device', 5, 'desktop'),
@@ -473,19 +493,64 @@ class VisitorReportController extends Controller
         });
     }
 
+    /** Permanent all-time totals: combines rolled-up visitor_daily_stats with today's live logs so pruned logs still count. */
+    private function allTimeTotals(): array
+    {
+        if (VisitorStats::ready()) {
+            $h = VisitorStats::headline();
+            $rolledTotal = (int) ($h['total_views'] ?? 0);
+            $rolledUniques = (int) ($h['total_uniques'] ?? 0);
+            if ($rolledTotal > 0) {
+                return ['views' => $rolledTotal, 'uniques' => $rolledUniques];
+            }
+        }
+
+        $r = VisitorLog::selectRaw('COUNT(*) AS v, COUNT(DISTINCT ip_address) AS u')->first();
+
+        return ['views' => (int) ($r->v ?? 0), 'uniques' => (int) ($r->u ?? 0)];
+    }
+
     private function kpi(Carbon $from, Carbon $to): array
     {
         $r = VisitorLog::where('visited_at', '>=', $from)->where('visited_at', '<', $to)
             ->selectRaw("COUNT(*) AS v, COUNT(DISTINCT ip_address) AS u,
                 COALESCE(SUM(CASE WHEN device = 'mobile' THEN 1 ELSE 0 END), 0) AS m,
                 COUNT(DISTINCT user_id) AS members")->first();
-        $v = (int) $r->v; $u = (int) $r->u;
+        $v = (int) $r->v;
+        $u = (int) $r->u;
+
+        // If older raw logs inside this window were cleaned up, preserve their counts from visitor_daily_stats.
+        if (VisitorStats::ready() && $from->diffInHours($to) > 24) {
+            $endDate = $to->copy()->subSecond()->toDateString();
+            $todayDate = now()->toDateString();
+            $savedEnd = $endDate >= $todayDate ? now()->subDay()->toDateString() : $endDate;
+
+            if ($from->toDateString() <= $savedEnd) {
+                $saved = DB::table('visitor_daily_stats')
+                    ->whereBetween('date', [$from->toDateString(), $savedEnd])
+                    ->selectRaw('COALESCE(SUM(views), 0) AS v, COALESCE(SUM(uniques), 0) AS u')
+                    ->first();
+
+                $todayStart = now()->startOfDay();
+                $todayPart = $to->gte($todayStart)
+                    ? VisitorLog::where('visited_at', '>=', $todayStart)->where('visited_at', '<=', $to)
+                        ->selectRaw('COUNT(*) AS v, COUNT(DISTINCT ip_address) AS u')->first()
+                    : (object) ['v' => 0, 'u' => 0];
+
+                $mergedV = (int) ($saved->v ?? 0) + (int) ($todayPart->v ?? 0);
+                $mergedU = (int) ($saved->u ?? 0) + (int) ($todayPart->u ?? 0);
+                if ($mergedV > $v) {
+                    $v = $mergedV;
+                    $u = max($u, $mergedU);
+                }
+            }
+        }
 
         return [
             'views'   => $v,
             'uniques' => $u,
             'ppv'     => $u ? round($v / $u, 1) : 0,
-            'mobile'  => $v ? round((int) $r->m / $v * 100) : 0,
+            'mobile'  => $v ? round((int) $r->m / max(1, (int) $r->v) * 100) : 0,
             'members' => (int) $r->members,
         ];
     }

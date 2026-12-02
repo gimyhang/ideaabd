@@ -67,6 +67,12 @@
     }
 
     function kpis() {
+        const at = data.all_time || null;
+        if (at) {
+            const av = $('#vrAllTimeViews'), as = $('#vrAllTimeSub');
+            if (av) av.textContent = bn(at.views || 0);
+            if (as) as.innerHTML = `<span>${bn(at.uniques || 0)}</span> ইউনিক · স্থায়ী হিসাব`;
+        }
         const k = data.kpi || {}, p = data.prev || {};
         const fmt = { views: (v) => bn(v), uniques: (v) => bn(v), ppv: (v) => bn(v), mobile: (v) => bn(v) + '%' };
         $$('[data-kpi]').forEach((card) => {

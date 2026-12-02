@@ -71,15 +71,18 @@ body.dark-mode .vr-nav__pill.is-on { background: rgba(37,99,235,.2); color: #93c
 .vr-empty { color: var(--vr-muted); font-size: .88rem; padding: 1.25rem .5rem; text-align: center; }
 
 /* KPIs */
-.vr-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.vr-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; }
 .vr-kpi { background: var(--vr-card); border: 1px solid var(--vr-line); border-radius: 1rem; padding: .95rem 1.05rem; position: relative; overflow: hidden; transition: transform .15s, box-shadow .15s; }
+.vr-kpi--total { border-color: #bfdbfe; background: linear-gradient(135deg, #eff6ff 0%, var(--vr-card) 65%); }
+body.dark-mode .vr-kpi--total { border-color: #1e3a8a; background: linear-gradient(135deg, rgba(37,99,235,.16) 0%, var(--vr-card) 70%); }
 .vr-kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15,23,42,.07); }
 .vr-kpi::after { content: ''; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: var(--vr-a); opacity: .06; }
 .vr-kpi__top { display: flex; align-items: center; gap: .5rem; }
 .vr-kpi__ic { width: 32px; height: 32px; border-radius: .65rem; display: grid; place-items: center; background: #eff6ff; color: var(--vr-a); font-size: .86rem; }
-.vr-kpi:nth-child(2) .vr-kpi__ic { background: #ecfdf5; color: #059669; }
-.vr-kpi:nth-child(3) .vr-kpi__ic { background: #f5f3ff; color: #7c3aed; }
-.vr-kpi:nth-child(4) .vr-kpi__ic { background: #fff7ed; color: #ea580c; }
+.vr-kpi--total .vr-kpi__ic { background: #2563eb; color: #fff; }
+.vr-kpi:nth-child(3) .vr-kpi__ic { background: #ecfdf5; color: #059669; }
+.vr-kpi:nth-child(4) .vr-kpi__ic { background: #f5f3ff; color: #7c3aed; }
+.vr-kpi:nth-child(5) .vr-kpi__ic { background: #fff7ed; color: #ea580c; }
 .vr-kpi__lb { font-size: .8rem; color: var(--vr-muted); font-weight: 600; }
 .vr-kpi__v { font-size: 1.65rem; font-weight: 800; color: var(--vr-ink); margin-top: .35rem; line-height: 1.15; }
 .vr-kpi__d { font-size: .74rem; color: var(--vr-muted); margin-top: .15rem; min-height: 1.1em; }

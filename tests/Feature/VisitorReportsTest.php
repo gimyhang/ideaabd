@@ -53,7 +53,7 @@ class VisitorReportsTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        foreach (['vrRefreshBtn', 'vrExportBtn', 'vrFeedFilters', 'vrToggleAuto', 'data-cleanup-days="7"', 'vrToasts'] as $needle) {
+        foreach (['vrRefreshBtn', 'vrExportBtn', 'vrFeedFilters', 'vrToggleAuto', 'data-cleanup-days="7"', 'data-cleanup-days="15"', 'vrAllTimeKpi', 'vrToasts'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
     }
@@ -116,10 +116,12 @@ class VisitorReportsTest extends TestCase
             ->assertJsonCount(2, 'blocked_ips');
     }
 
-    public function test_one_click_csv_export_and_log_cleanup(): void
+    public function test_one_click_csv_export_and_7_15_day_cleanup_preserves_total_visits(): void
     {
-        $this->seedVisit(['ip_address' => '103.1.1.1', 'visited_at' => now()->subDays(15)]);
-        $this->seedVisit(['ip_address' => '103.1.1.2', 'visited_at' => now()]);
+        // 20 days ago, 10 days ago, and today
+        $this->seedVisit(['ip_address' => '103.1.1.1', 'visited_at' => now()->subDays(20)]);
+        $this->seedVisit(['ip_address' => '103.1.1.2', 'visited_at' => now()->subDays(10)]);
+        $this->seedVisit(['ip_address' => '103.1.1.3', 'visited_at' => now()]);
 
         $admin = $this->admin();
 
@@ -128,11 +130,27 @@ class VisitorReportsTest extends TestCase
             ->assertOk();
         $this->assertStringContainsString('text/csv', (string) $csv->headers->get('Content-Type'));
 
+        // Step 1: 15-day cleanup deletes only the 20-day-old row
+        $this->actingAs($admin)
+            ->postJson(route('admin.visitor-reports.cleanup'), ['days' => 15])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('deleted', 1)
+            ->assertJsonPath('storage.rows', 2);
+
+        // Step 2: 7-day cleanup deletes the 10-day-old row too, leaving only today's 1 raw row
         $this->actingAs($admin)
             ->postJson(route('admin.visitor-reports.cleanup'), ['days' => 7])
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('deleted', 1)
             ->assertJsonPath('storage.rows', 1);
+
+        // Total visits (all_time) AND 30d report MUST still count all 3 visits!
+        $this->actingAs($admin)
+            ->getJson(route('admin.visitor-reports.data', ['period' => '30d', 'fresh' => 1]))
+            ->assertOk()
+            ->assertJsonPath('all_time.views', 3)
+            ->assertJsonPath('kpi.views', 3);
     }
 }
