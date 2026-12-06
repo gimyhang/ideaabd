@@ -1,141 +1,267 @@
 /**
- * ══════════════════════════════════════════════════════════════════════════
- * IDEA PROKASHON — USER ACCOUNT DASHBOARD DYNAMIC CONTROLLER
- * ══════════════════════════════════════════════════════════════════════════
+ * My Account — sections, tabs and live bits (counters, profile meter, smooth editors).
+ * No icon fonts: every state is shown with text, colour and motion.
  */
 
 const SECTION_TITLES = {
-    'hub': { title: 'অ্যাকাউন্ট ড্যাশবোর্ড' },
-    'orders': { title: 'অর্ডার ও ট্র্যাকিং' },
-    'digitalServices': { title: 'ই-বুক ও লাইব্রেরি' },
-    'wishlist': { title: 'পছন্দের তালিকা' },
-    'addresses': { title: 'ডেলিভারি ঠিকানা' },
-    'loginSecurity': { title: 'লগইন ও নিরাপত্তা' },
-    'kyc': { title: 'কেওয়াইসি ও ভেরিফিকেশন' },
-    'payments': { title: 'ওয়ালেট ও রয়্যালটি' },
-    'libraryGrant': { title: 'পাঠাগার ও বই অনুদান' },
-    'customerService': { title: 'গ্রাহক সেবা ও সহায়তা' }
+    hub: 'অ্যাকাউন্ট ড্যাশবোর্ড',
+    orders: 'অর্ডার ও ট্র্যাকিং',
+    digitalServices: 'ই-বুক ও লাইব্রেরি',
+    wishlist: 'পছন্দের তালিকা',
+    addresses: 'ডেলিভারি ঠিকানা',
+    loginSecurity: 'লগইন ও নিরাপত্তা',
+    kyc: 'প্রোফাইল ও কেওয়াইসি',
+    payments: 'ওয়ালেট ও রয়্যালটি',
+    libraryGrant: 'পাঠাগার ও বই অনুদান',
+    customerService: 'গ্রাহক সেবা ও সহায়তা'
 };
 
-function syncNavDropdown(panelKey) {
-    const key = panelKey || 'hub';
-    const info = SECTION_TITLES[key] || { title: 'অ্যাকাউন্ট ড্যাশবোর্ড' };
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const labelEl = document.getElementById('currentAccountNavLabel');
-    if (labelEl) labelEl.textContent = info.title;
-
-    document.querySelectorAll('.amz-nav-menu .dropdown-item[data-panel]').forEach(function (item) {
-        if (item.getAttribute('data-panel') === key) {
-            item.classList.add('active');
-        } else {
-            item.classList.remove('active');
-        }
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
 }
 
-function openSectionPanel(panelKey) {
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+
+function moveTabInk() {
+    const track = document.querySelector('.acc-tabs-track');
+    const ink = document.querySelector('.acc-tabs-ink');
+    const active = document.querySelector('.acc-tab.is-active');
+    if (!track || !ink || !active) return;
+    ink.style.width = active.offsetWidth + 'px';
+    ink.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+}
+
+function syncNavDropdown(panelKey) {
+    const key = SECTION_TITLES[panelKey] ? panelKey : 'hub';
+    document.querySelectorAll('.acc-tab').forEach(function (tab) {
+        const on = tab.dataset.panel === key;
+        tab.classList.toggle('is-active', on);
+        if (on) {
+            tab.setAttribute('aria-current', 'page');
+            const bar = document.getElementById('accTabs');
+            if (bar) {
+                const left = tab.offsetLeft - (bar.clientWidth - tab.offsetWidth) / 2;
+                bar.scrollTo({ left: Math.max(0, left), behavior: REDUCED_MOTION || !document.documentElement.classList.contains('acc-ready') ? 'auto' : 'smooth' });
+            }
+        } else {
+            tab.removeAttribute('aria-current');
+        }
+    });
+    moveTabInk();
+    document.title = SECTION_TITLES[key] + ' | My Account';
+}
+
+/* ── Sections ─────────────────────────────────────────────────────────── */
+
+function showView(el) {
+    if (!el) return;
+    el.classList.remove('d-none');
+    el.style.setProperty('display', 'block', 'important');
+    el.classList.remove('acc-enter');
+    void el.offsetWidth;                       // restart the entrance animation
+    el.classList.add('acc-enter');
+}
+
+function hideView(el) {
+    if (!el) return;
+    el.classList.remove('active', 'acc-enter');
+    el.style.setProperty('display', 'none', 'important');
+}
+
+function scrollToTabs() {
+    const bar = document.getElementById('accTabs');
+    const top = bar ? bar.getBoundingClientRect().top + window.scrollY - 90 : 0;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+}
+
+function openSectionPanel(panelKey, opts) {
+    opts = opts || {};
     if (!panelKey || panelKey === 'hub') {
-        closeAllPanels();
+        closeAllPanels(opts);
         return;
     }
-
-    const hub = document.getElementById('mainAccountHubView');
-    if (hub) {
-        hub.style.display = 'none';
-        hub.classList.add('d-none');
-    }
-
-    document.querySelectorAll('.amz-subpage-panel, .amz-section-panel').forEach(function (panel) {
-        panel.classList.remove('active');
-        panel.classList.add('d-none');
-        panel.style.setProperty('display', 'none', 'important');
-    });
-
     const target = document.getElementById('panel_' + panelKey) || document.getElementById('panel-' + panelKey);
-    if (target) {
-        target.classList.add('active');
-        target.classList.remove('d-none');
-        target.style.setProperty('display', 'block', 'important');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!target) return;
 
-        if (history.pushState) {
-            history.pushState({ panel: panelKey }, null, window.location.pathname + '?tab=' + panelKey);
-        }
+    hideView(document.getElementById('mainAccountHubView'));
+    document.querySelectorAll('.amz-subpage-panel, .amz-section-panel').forEach(function (panel) {
+        if (panel !== target) hideView(panel);
+    });
+    target.classList.add('active');
+    showView(target);
+    if (!opts.silent) scrollToTabs();
+
+    if (history.pushState && !opts.fromHistory) {
+        const url = window.location.pathname + '?tab=' + panelKey;
+        (opts.replace ? history.replaceState : history.pushState).call(history, { panel: panelKey }, '', url);
     }
-
     syncNavDropdown(panelKey);
 }
 
-function closeAllPanels() {
-    document.querySelectorAll('.amz-subpage-panel, .amz-section-panel').forEach(function (panel) {
-        panel.classList.remove('active');
-        panel.classList.add('d-none');
-        panel.style.setProperty('display', 'none', 'important');
-    });
-
+function closeAllPanels(opts) {
+    opts = opts || {};
+    document.querySelectorAll('.amz-subpage-panel, .amz-section-panel').forEach(hideView);
     const hub = document.getElementById('mainAccountHubView');
-    if (hub) {
-        hub.style.display = 'block';
-        hub.classList.remove('d-none');
+    showView(hub);
+    if (!opts.silent) scrollToTabs();
+    if (history.pushState && !opts.fromHistory) {
+        (opts.replace ? history.replaceState : history.pushState).call(history, { panel: 'hub' }, '', window.location.pathname);
     }
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    if (history.pushState) {
-        history.pushState({ panel: 'hub' }, null, window.location.pathname);
-    }
-
     syncNavDropdown('hub');
+    runCounters(hub);
+}
+
+/* Opens the KYC section and takes the person straight to the missing field. */
+const KYC_FIELD_FOR = {
+    photo: 'avatar', address: 'district', bio: 'bio', nid: 'nid', payout: 'payout_account_details',
+    house: 'publisher_name', shop: 'shop_name', license: 'trade_license'
+};
+
+function openKycField(key) {
+    if (key === 'name' || key === 'mobile' || key === 'email') {
+        openSectionPanel('loginSecurity');
+        accToggle('editProfileBox', key === 'mobile' ? 'phone' : key, true);
+        return;
+    }
+    openSectionPanel('kyc');
+    const form = document.getElementById('kycForm');
+    if (!form) return;
+    let name = KYC_FIELD_FOR[key];
+    if (key === 'license') {
+        const role = (document.getElementById('kycRequestedRoleSelect') || {}).value;
+        name = role === 'seller' ? 'seller_trade_license' : 'trade_license';
+    }
+    const field = name && form.querySelector('[name="' + name + '"]');
+    if (!field) return;
+    setTimeout(function () {
+        field.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+        field.focus({ preventScroll: true });
+        field.classList.add('acc-flash-field');
+        setTimeout(function () { field.classList.remove('acc-flash-field'); }, 1600);
+    }, 260);
+}
+
+/* ── Smooth open/close editors ────────────────────────────────────────── */
+
+function accToggle(id, focusName, forceOpen) {
+    const box = document.getElementById(id);
+    if (!box) return;
+    const open = forceOpen === true ? true : !box.classList.contains('is-open');
+    box.classList.toggle('is-open', open);
+    if (!open) return;
+    setTimeout(function () {
+        box.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'nearest' });
+        const field = focusName ? box.querySelector('[name="' + focusName + '"]') : box.querySelector('input:not([type=hidden]):not([type=file]), textarea');
+        if (field) field.focus({ preventScroll: true });
+    }, 180);
 }
 
 function toggleAddressForm() {
-    const formBox = document.getElementById('amzAddressFormBox');
-    if (formBox) {
-        if (formBox.style.display === 'none' || formBox.classList.contains('d-none')) {
-            formBox.style.display = 'block';
-            formBox.classList.remove('d-none');
-            formBox.scrollIntoView({ behavior: 'smooth' });
-        } else {
-            formBox.style.display = 'none';
-            formBox.classList.add('d-none');
-        }
+    accToggle('amzAddressFormBox', 'district');
+}
+
+/* ── Count-up numbers ─────────────────────────────────────────────────── */
+
+function runCounters(scope) {
+    (scope || document).querySelectorAll('[data-count]').forEach(function (el) {
+        const end = parseInt(el.dataset.count, 10) || 0;
+        const prefix = el.dataset.prefix || '';
+        if (REDUCED_MOTION || end === 0) { el.textContent = prefix + end.toLocaleString('en-US'); return; }
+        const duration = 700, start = performance.now();
+        (function frame(now) {
+            const t = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = prefix + Math.round(end * eased).toLocaleString('en-US');
+            if (t < 1) requestAnimationFrame(frame);
+        })(start);
+    });
+}
+
+/* ── Live profile meter (mirrors App\Support\ProfileCompletion) ──────── */
+
+const KYC_ROLE_ITEMS = {
+    author: [['bio', 'Bio'], ['nid', 'NID'], ['payout', 'Payout']],
+    publisher: [['house', 'Publisher'], ['license', 'License'], ['nid', 'NID'], ['payout', 'Payout']],
+    seller: [['shop', 'Shop'], ['license', 'License'], ['nid', 'NID']],
+    buyer: []
+};
+
+function updateKycMeter() {
+    const meter = document.getElementById('kycMeter');
+    const form = document.getElementById('kycForm');
+    if (!meter || !form) return;
+    let server = {};
+    try { server = JSON.parse(meter.dataset.server || '{}'); } catch (e) { server = {}; }
+
+    const val = function (name) {
+        const el = form.querySelector('[name="' + name + '"]');
+        if (!el) return '';
+        if (el.type === 'file') return el.files && el.files.length ? 'file' : '';
+        return String(el.value || '').trim();
+    };
+    const role = (document.getElementById('kycRequestedRoleSelect') || {}).value || 'buyer';
+
+    const items = [
+        ['photo', 'Photo', !!server.photo || !!val('avatar')],
+        ['name', 'Name', !!server.name],
+        ['mobile', 'Mobile', !!server.mobile],
+        ['email', 'Email', !!server.email],
+        ['address', 'Address', !!val('district') && !!val('address')]
+    ];
+    (KYC_ROLE_ITEMS[role] || []).forEach(function (pair) {
+        const key = pair[0];
+        let done = false;
+        if (key === 'bio') done = !!val('bio');
+        if (key === 'nid') done = !!val('nid') || !!val('nid_file') || meter.dataset.nidFile === '1';
+        if (key === 'payout') done = !!val('payout_account_details');
+        if (key === 'house') done = !!val('publisher_name');
+        if (key === 'shop') done = !!val('shop_name');
+        if (key === 'license') done = !!val(role === 'seller' ? 'seller_trade_license' : 'trade_license');
+        items.push([key, pair[1], done]);
+    });
+
+    const done = items.filter(function (i) { return i[2]; }).length;
+    const percent = Math.floor(done / items.length * 100);
+    const saved = parseInt(meter.dataset.saved, 10) || 0;
+
+    document.getElementById('kycMeterValue').textContent = percent;
+    document.getElementById('kycMeterFill').style.width = percent + '%';
+    meter.classList.toggle('is-complete', percent >= 100);
+    const hint = document.getElementById('kycMeterHint');
+    if (hint) {
+        hint.textContent = percent >= 100
+            ? (percent > saved ? 'সংরক্ষণ করলেই ১০০% হবে' : 'সব তথ্য দেওয়া আছে')
+            : (percent > saved ? 'সংরক্ষণ করলে ' + percent + '% হবে' : 'বাকি: ' + (items.length - done) + 'টি তথ্য');
+    }
+
+    const chips = document.getElementById('kycMeterChips');
+    if (chips) {
+        chips.innerHTML = items.map(function (i) {
+            return '<button type="button" class="acc-chip ' + (i[2] ? 'is-done' : '') + '" data-missing="' + i[0] + '"' +
+                (i[2] ? ' tabindex="-1" aria-label="' + i[1] + ' দেওয়া হয়েছে"' : '') + '>' + escapeHtml(i[1]) + '</button>';
+        }).join('');
     }
 }
 
-function previewKycPhoto(input) {
-    if (input.files && input.files[0]) {
-        const file = input.files[0];
-        if (file.size > 5 * 1024 * 1024) {
-            alert('File size exceeds 5MB limit.');
-            input.value = '';
-            return;
-        }
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            const preview = document.getElementById('kycAvatarPreview');
-            const placeholder = document.getElementById('kycAvatarPlaceholder');
-            if (preview) {
-                preview.src = e.target.result;
-                preview.classList.remove('d-none');
-            }
-            if (placeholder) {
-                placeholder.style.display = 'none';
-            }
-        };
-        reader.readAsDataURL(file);
-    }
+/* ── Buttons: show progress while a form is being sent ────────────────── */
+
+function wireFormButtons() {
+    document.querySelectorAll('.amz-page-wrapper form').forEach(function (form) {
+        if (form.id === 'amzLogoutForm') return;
+        form.addEventListener('submit', function () {
+            const btn = form.querySelector('button[type="submit"], .amz-btn-gold[type="submit"]');
+            if (!btn) return;
+            btn.classList.add('is-loading');
+            setTimeout(function () { btn.disabled = true; }, 0);   // after the browser has taken the submit
+        });
+    });
 }
 
-function toggleKycRoleFields(role) {
-    const r = (role || '').toLowerCase();
-    const authorEl = document.getElementById('kycAuthorFields');
-    const publisherEl = document.getElementById('kycPublisherFields');
-    const sellerEl = document.getElementById('kycSellerFields');
-
-    if (authorEl) authorEl.classList.toggle('d-none', r !== 'author');
-    if (publisherEl) publisherEl.classList.toggle('d-none', r !== 'publisher');
-    if (sellerEl) sellerEl.classList.toggle('d-none', r !== 'seller');
-}
+/* ── Order detail modal ───────────────────────────────────────────────── */
 
 function viewOrderModal(orderId) {
     const modalEl = document.getElementById('amzOrderDetailModal');
@@ -144,128 +270,161 @@ function viewOrderModal(orderId) {
     const bsModal = window.bootstrap && window.bootstrap.Modal ? window.bootstrap.Modal.getOrCreateInstance(modalEl) : null;
     const bodyEl = document.getElementById('amzOrderDetailModalBody');
     if (bodyEl) {
-        bodyEl.innerHTML = '<div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>অর্ডারের বিবরণ লোড হচ্ছে...</div>';
+        bodyEl.innerHTML = '<div class="acc-skeleton"><span></span><span></span><span></span></div>';
     }
     if (bsModal) bsModal.show();
 
-    fetch('/my-account/orders/' + orderId, {
-        headers: {
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        }
+    fetch('/my-account/orders/' + encodeURIComponent(orderId), {
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin'
     })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-        if (!data.success || !data.order) {
-            if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger mb-0">অর্ডার তথ্য পাওয়া যায়নি।</div>';
-            return;
-        }
-        const o = data.order;
-        if (bodyEl) {
-            bodyEl.innerHTML = `
-                <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3 flex-wrap gap-2">
-                    <div>
-                        <h5 class="fw-bold mb-1 text-dark">অর্ডার #${o.order_number}</h5>
-                        <small class="text-muted">${o.created_at}</small>
-                    </div>
-                    <div>
-                        <span class="badge ${o.status === 'delivered' ? 'bg-success' : (o.status === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark')} px-3 py-1.5 rounded-pill">
-                            ${o.status_label || o.status}
-                        </span>
-                    </div>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 h-100">
-                            <span class="text-muted small d-block">প্রাপকের তথ্য</span>
-                            <strong class="text-dark d-block mt-1">${o.customer_name}</strong>
-                            <div class="text-secondary small mt-1">ফোন: ${o.customer_phone}</div>
-                            <div class="text-secondary small mt-1">ঠিকানা: ${o.full_address}</div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="p-3 bg-light rounded-3 h-100">
-                            <span class="text-muted small d-block">পেমেন্ট ও ডেলিভারি</span>
-                            <div class="d-flex justify-content-between small text-dark mt-1">
-                                <span>পেমেন্ট মাধ্যম:</span>
-                                <strong>${o.payment_method || 'Cash on Delivery'}</strong>
-                            </div>
-                            <div class="d-flex justify-content-between small text-dark mt-1">
-                                <span>পেমেন্ট অবস্থা:</span>
-                                <strong>${o.payment_status || 'Pending'}</strong>
-                            </div>
-                            ${o.courier_name ? `
-                            <div class="d-flex justify-content-between small text-dark mt-1">
-                                <span>কুরিয়ার:</span>
-                                <strong>${o.courier_name}</strong>
-                            </div>` : ''}
-                            ${o.tracking_code ? `
-                            <div class="d-flex justify-content-between small text-dark mt-1">
-                                <span>ট্র্যাকিং কোড:</span>
-                                <strong class="font-monospace text-primary">${o.tracking_code}</strong>
-                            </div>` : ''}
-                        </div>
-                    </div>
-                </div>
-                <div class="card border rounded-3 p-3 bg-white mb-3">
-                    <div class="d-flex align-items-center gap-3">
-                        ${o.book_cover ? `<img src="${o.book_cover}" alt="${o.book_title}" style="width: 52px; height: 70px; object-fit: cover; border-radius: 6px;" class="border flex-shrink-0">` : '<div style="width: 52px; height: 70px; background: #f1f5f9; border-radius: 6px;" class="d-flex align-items-center justify-content-center text-muted flex-shrink-0"><i class="fa-solid fa-book"></i></div>'}
-                        <div class="flex-grow-1 min-w-0">
-                            <h6 class="fw-semibold mb-1 text-dark text-truncate">${o.book_title}</h6>
-                            <small class="text-muted d-block">${o.book_author}</small>
-                            <span class="text-secondary small">পরিমাণ: ${o.quantity} কপি</span>
-                        </div>
-                        <div class="text-end flex-shrink-0">
-                            <span class="text-muted small d-block">সর্বমোট মূল্য</span>
-                            <strong class="text-dark fs-6">৳${Number(o.total_amount).toLocaleString('en-US')}</strong>
-                        </div>
-                    </div>
-                </div>
-                <div class="d-flex justify-content-between align-items-center pt-2">
-                    <a href="${o.track_url}" class="amz-btn-gold">
-                        লাইভ ট্র্যাক করুন
-                    </a>
-                    <button type="button" class="amz-btn-silver" data-bs-dismiss="modal">
-                        বন্ধ করুন
-                    </button>
-                </div>
-            `;
-        }
-    })
-    .catch(function (err) {
-        if (bodyEl) bodyEl.innerHTML = '<div class="alert alert-danger mb-0">অর্ডার তথ্য লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।</div>';
-    });
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (!bodyEl) return;
+            if (!data.success || !data.order) {
+                bodyEl.innerHTML = '<div class="acc-flash is-bad mb-0">অর্ডার তথ্য পাওয়া যায়নি।</div>';
+                return;
+            }
+            const o = data.order;
+            const tone = o.status === 'delivered' ? 'ok' : (o.status === 'cancelled' || o.status === 'returned' ? 'bad' : (o.status === 'shipped' || o.status === 'confirmed' ? 'info' : 'wait'));
+            const row = function (label, value, extra) {
+                return value ? '<div class="acc-kv"><span>' + label + '</span><strong class="' + (extra || '') + '">' + escapeHtml(value) + '</strong></div>' : '';
+            };
+            const cover = o.book_cover
+                ? '<img src="' + escapeHtml(o.book_cover) + '" alt="' + escapeHtml(o.book_title) + '">'
+                : '<span>' + escapeHtml(String(o.book_title || 'ব').trim().charAt(0)) + '</span>';
+
+            bodyEl.innerHTML =
+                '<div class="acc-modal-head">' +
+                    '<div><h5 class="acc-card-title mb-0">অর্ডার #' + escapeHtml(o.order_number) + '</h5>' +
+                    '<span class="acc-muted">' + escapeHtml(o.created_at) + '</span></div>' +
+                    '<span class="acc-status is-' + tone + '">' + escapeHtml(o.status_label || o.status) + '</span>' +
+                '</div>' +
+                '<div class="acc-modal-grid">' +
+                    '<div class="acc-soft-box"><span class="acc-eyebrow">প্রাপক</span>' +
+                        '<strong class="d-block mt-1">' + escapeHtml(o.customer_name) + '</strong>' +
+                        '<span class="acc-muted d-block">' + escapeHtml(o.customer_phone) + '</span>' +
+                        '<span class="acc-muted d-block">' + escapeHtml(o.full_address) + '</span></div>' +
+                    '<div class="acc-soft-box"><span class="acc-eyebrow">পেমেন্ট ও ডেলিভারি</span>' +
+                        row('মাধ্যম', o.payment_method || 'Cash on Delivery') +
+                        row('অবস্থা', o.payment_status || 'Pending') +
+                        row('কুরিয়ার', o.courier_name) +
+                        row('ট্র্যাকিং কোড', o.tracking_code, 'font-monospace') +
+                    '</div>' +
+                '</div>' +
+                '<div class="acc-media acc-soft-box mb-3">' +
+                    '<div class="acc-cover">' + cover + '</div>' +
+                    '<div class="min-w-0 flex-grow-1"><h6 class="acc-item-title">' + escapeHtml(o.book_title) + '</h6>' +
+                    '<span class="acc-muted d-block">' + escapeHtml(o.book_author) + ' · ' + escapeHtml(o.quantity) + ' কপি</span></div>' +
+                    '<div class="text-end"><span class="acc-muted d-block">মোট</span><strong>৳' + Number(o.total_amount || 0).toLocaleString('en-US') + '</strong></div>' +
+                '</div>' +
+                '<div class="acc-actions justify-content-between">' +
+                    '<a href="' + escapeHtml(o.track_url) + '" class="amz-btn-gold">লাইভ ট্র্যাক করুন</a>' +
+                    '<button type="button" class="amz-btn-silver" data-bs-dismiss="modal">বন্ধ করুন</button>' +
+                '</div>';
+        })
+        .catch(function () {
+            if (bodyEl) bodyEl.innerHTML = '<div class="acc-flash is-bad mb-0">অর্ডার তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।</div>';
+        });
 }
 
-// Browser Back/Forward navigation support
+/* ── History & start-up ───────────────────────────────────────────────── */
+
 window.addEventListener('popstate', function (e) {
-    if (e.state && e.state.panel && e.state.panel !== 'hub') {
-        openSectionPanel(e.state.panel);
-    } else {
-        const urlParams = new URLSearchParams(window.location.search);
-        const tab = urlParams.get('tab');
-        if (tab) {
-            openSectionPanel(tab);
-        } else {
-            closeAllPanels();
-        }
-    }
+    const tab = (e.state && e.state.panel) || new URLSearchParams(window.location.search).get('tab');
+    if (tab && tab !== 'hub') openSectionPanel(tab, { fromHistory: true });
+    else closeAllPanels({ fromHistory: true });
 });
+
+window.addEventListener('resize', function () { moveTabInk(); });
 
 document.addEventListener('DOMContentLoaded', function () {
-    const urlParams = new URLSearchParams(window.location.search);
-    const tabParam = urlParams.get('tab');
-
+    const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash.replace(/^#/, '');
-    const hashTab = hash.startsWith('tab=') ? hash.replace('tab=', '') : (hash || null);
+    const hashTab = hash.startsWith('tab=') ? hash.slice(4) : (hash || null);
+    const serverTab = document.querySelector('.acc-tab.is-active');
+    const initialTab = params.get('tab') || hashTab || (serverTab ? serverTab.dataset.panel : null);
 
-    const initialTab = tabParam || hashTab;
-    if (initialTab) {
-        openSectionPanel(initialTab);
+    if (initialTab && SECTION_TITLES[initialTab] && initialTab !== 'hub') {
+        openSectionPanel(initialTab, { replace: true, silent: true });
+    } else {
+        syncNavDropdown('hub');
+        runCounters(document.getElementById('mainAccountHubView'));
     }
+    document.documentElement.classList.add('acc-ready');
+    requestAnimationFrame(moveTabInk);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveTabInk);
+
+    // arrow keys move between tabs
+    const tabs = Array.prototype.slice.call(document.querySelectorAll('.acc-tab'));
+    tabs.forEach(function (tab, i) {
+        tab.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+            next.focus();
+            next.click();
+        });
+    });
 
     const kycRoleSelect = document.getElementById('kycRequestedRoleSelect');
-    if (kycRoleSelect) {
-        toggleKycRoleFields(kycRoleSelect.value);
+    if (kycRoleSelect) toggleKycRoleFields(kycRoleSelect.value);
+
+    const kycForm = document.getElementById('kycForm');
+    if (kycForm) {
+        kycForm.addEventListener('input', updateKycMeter);
+        kycForm.addEventListener('change', updateKycMeter);
+        updateKycMeter();
     }
+    const chips = document.getElementById('kycMeterChips');
+    if (chips) {
+        chips.addEventListener('click', function (e) {
+            const chip = e.target.closest('.acc-chip');
+            if (chip && !chip.classList.contains('is-done')) openKycField(chip.dataset.missing);
+        });
+    }
+
+    wireFormButtons();
 });
+
+/* ── KYC helpers ──────────────────────────────────────────────────────── */
+
+function previewKycPhoto(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+        alert('ছবির আকার ৫MB এর বেশি হতে পারবে না।');
+        input.value = '';
+        updateKycMeter();
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const preview = document.getElementById('kycAvatarPreview');
+        const placeholder = document.getElementById('kycAvatarPlaceholder');
+        if (preview) {
+            preview.src = e.target.result;
+            preview.classList.remove('d-none');
+        }
+        if (placeholder) placeholder.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+}
+
+function toggleKycRoleFields(role) {
+    const r = (role || '').toLowerCase();
+    [['kycAuthorFields', 'author'], ['kycPublisherFields', 'publisher'], ['kycSellerFields', 'seller']].forEach(function (pair) {
+        const el = document.getElementById(pair[0]);
+        if (!el) return;
+        const show = r === pair[1];
+        if (show && el.classList.contains('d-none')) {
+            el.classList.remove('d-none');
+            el.classList.remove('acc-enter');
+            void el.offsetWidth;
+            el.classList.add('acc-enter');
+        } else if (!show) {
+            el.classList.add('d-none');
+        }
+    });
+    updateKycMeter();
+}

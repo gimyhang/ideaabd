@@ -7,475 +7,342 @@
 @endpush
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/my-account.css') }}?v={{ @filemtime(public_path('css/my-account.css')) ?: time() }}">
+@php
+    $activeTab = request('tab');
+    $isAuthor = $user->role === 'author' || $user->reg_type === 'author' || !empty($author);
+    $isPublisher = $user->role === 'publisher' || $user->reg_type === 'publisher';
+    $isSeller = $user->role === 'seller' || $user->reg_type === 'seller';
+    $isAdmin = $user->isAdmin();
+    $regData = is_array($user->reg_data) ? $user->reg_data : [];
+    $isApproved = ($user->reg_status === 'approved');
+    $isPending = !$isApproved && ($user->reg_status === 'pending' || !empty($regData['kyc_submitted_at']));
+
+    $ordersCount = (int) ($totalOrdersCount ?? $myOrders->total() ?? 0);
+    $ebooksCount = $myEbooks->count();
+    $wishCount = $wishlistItems->count();
+    $libraryCount = isset($myLibraryRegistrations) ? $myLibraryRegistrations->count() : 0;
+    $hasAddress = filled($defaultAddress['address'] ?? null) && filled($defaultAddress['district'] ?? null);
+    $phoneVerified = filled($user->phone_verified_at);
+    $emailMissing = blank($user->email) || str_ends_with((string) $user->email, '@buyer.ideaabd.com') || str_ends_with((string) $user->email, '@customer.ideaabd.com');
+
+    $hour = (int) now('Asia/Dhaka')->format('G');
+    $greeting = $hour < 5 ? 'শুভ রাত্রি' : ($hour < 12 ? 'শুভ সকাল' : ($hour < 16 ? 'শুভ দুপুর' : ($hour < 19 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা')));
+
+    $orderStatusBn = ['pending' => 'অপেক্ষমাণ', 'processing' => 'প্রক্রিয়াধীন', 'confirmed' => 'নিশ্চিত', 'shipped' => 'পথে আছে', 'delivered' => 'ডেলিভারি সম্পন্ন', 'cancelled' => 'বাতিল', 'returned' => 'ফেরত'];
+    $orderTone = fn ($s) => match ($s) { 'delivered' => 'ok', 'cancelled', 'returned' => 'bad', 'shipped', 'confirmed' => 'info', default => 'wait' };
+    $orderStage = fn ($s) => match ($s) { 'confirmed', 'processing' => 2, 'shipped' => 3, 'delivered' => 4, default => 1 };
+    $coverUrl = fn ($path) => $path ? (str_starts_with($path, 'http') ? $path : asset('storage/' . ltrim($path, '/'))) : null;
+    $initial = fn ($text) => mb_substr(trim((string) $text) ?: 'ব', 0, 1);
+
+    $tabs = [
+        'hub' => ['ড্যাশবোর্ড', null],
+        'orders' => ['অর্ডার', $ordersCount],
+        'digitalServices' => ['ই-বুক', $ebooksCount],
+        'wishlist' => ['পছন্দের তালিকা', $wishCount],
+        'kyc' => ['প্রোফাইল', $kycPercent < 100 ? $kycPercent . '%' : null],
+        'addresses' => ['ঠিকানা', null],
+        'loginSecurity' => ['নিরাপত্তা', null],
+        'payments' => ['ওয়ালেট', null],
+        'libraryGrant' => ['পাঠাগার', $libraryCount ?: null],
+        'customerService' => ['সহায়তা', null],
+    ];
+    $currentTab = array_key_exists((string) $activeTab, $tabs) ? $activeTab : 'hub';
+    $deliveredCount = (int) ($deliveredOrdersCount ?? 0);
+@endphp
 
 <div class="amz-page-wrapper">
     <div class="amz-container">
 
-        {{-- Flash Alert Notifications --}}
+        {{-- Flash messages --}}
         @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show rounded-3 p-3 mb-3 border-0" style="background: #ecfdf5; color: #065f46; border-left: 4px solid #10b981 !important;">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <div class="acc-flash is-ok" role="status">
+                <span>{{ session('success') }}</span>
+                <button type="button" class="acc-flash-close" data-bs-dismiss="alert" onclick="this.parentElement.remove()" aria-label="বন্ধ করুন">বন্ধ</button>
             </div>
         @endif
         @if(session('error'))
-            <div class="alert alert-danger alert-dismissible fade show rounded-3 p-3 mb-3 border-0" style="background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444 !important;">
-                {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <div class="acc-flash is-bad" role="alert">
+                <span>{{ session('error') }}</span>
+                <button type="button" class="acc-flash-close" onclick="this.parentElement.remove()" aria-label="বন্ধ করুন">বন্ধ</button>
             </div>
         @endif
 
-        @php
-            $activeTab = request('tab');
-            $isAuthor = $user->role === 'author' || $user->reg_type === 'author' || !empty($author);
-            $isPublisher = $user->role === 'publisher' || $user->reg_type === 'publisher';
-            $isSeller = $user->role === 'seller' || $user->reg_type === 'seller';
-            $isAdmin = $user->isAdmin();
-            $regData = is_array($user->reg_data) ? $user->reg_data : [];
-            $isApproved = ($user->reg_status === 'approved');
-            $isPending = !$isApproved && ($user->reg_status === 'pending' || !empty($regData['kyc_submitted_at']));
-        @endphp
-
-        {{-- Pending Approval Alert for Special Roles --}}
+        {{-- Pending approval notice for special roles --}}
         @if(($isAuthor || $isPublisher || $isSeller) && !$isApproved)
-            <div class="alert alert-warning border-0 rounded-3 p-3 mb-4" style="background: #fffbeb; border-left: 4px solid #f59e0b !important;">
-                <h5 class="fw-bold mb-1 text-dark" style="font-size: 14.5px;">
-                    আপনার {{ $isAuthor ? 'লেখক' : ($isPublisher ? 'প্রকাশক' : 'সেলার') }} অ্যাকাউন্টটি অনুমোদনের অপেক্ষায় রয়েছে
-                </h5>
-                <p class="mb-0 text-muted small lh-base" style="font-size: 13px;">
-                    আপনার একাউন্টটি পর্যালোচনায় রয়েছে। অনুমোদন সম্পন্ন হলে বিশেষায়িত পোর্টাল সক্রিয় হবে। পাঠক হিসেবে বই ব্রাউজিং, অর্ডার ও ট্র্যাকিং করতে পারেন।
-                </p>
+            <div class="acc-flash is-wait">
+                <div>
+                    <strong class="d-block">আপনার {{ $isAuthor ? 'লেখক' : ($isPublisher ? 'প্রকাশক' : 'সেলার') }} অ্যাকাউন্টটি অনুমোদনের অপেক্ষায়</strong>
+                    <span>অনুমোদন হলে বিশেষ পোর্টাল চালু হবে। এর মধ্যে বই ব্রাউজ, অর্ডার ও ট্র্যাকিং করতে পারবেন।</span>
+                </div>
+                @if($kycPercent < 100)
+                    <button type="button" class="amz-btn-silver acc-btn-sm" onclick="openSectionPanel('kyc')">প্রোফাইল পূরণ করুন</button>
+                @endif
             </div>
         @endif
 
         {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        {{-- USER NAVIGATION & QUICK-JUMP BAR                                      --}}
+        {{-- USER BAR + SECTION TABS                                                --}}
         {{-- ═════════════════════════════════════════════════════════════════════ --}}
         <div class="amz-account-nav-bar">
             <div class="amz-nav-user-badge">
                 <div class="amz-nav-user-avatar">
                     @if(!empty($user->avatar))
-                        <img src="{{ str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/')) }}" alt="{{ $user->name }}" class="w-100 h-100 object-fit-cover rounded-circle">
+                        <img src="{{ $coverUrl($user->avatar) }}" alt="{{ $user->name }}" class="w-100 h-100 object-fit-cover rounded-circle">
                     @else
-                        <span>{{ mb_substr($user->name, 0, 1) }}</span>
+                        <span>{{ $initial($user->name) }}</span>
                     @endif
                 </div>
-                <div>
-                    <div class="fw-semibold text-dark lh-sm" style="font-size: 14.5px;">{{ $user->name }}</div>
-                    <div class="text-muted" style="font-size: 12px;">
-                        @if($isAdmin)
-                            <span class="badge bg-danger px-2 py-0.5 rounded-pill">অ্যাডমিন</span>
-                        @elseif($isAuthor)
-                            <span class="badge {{ $isApproved ? 'bg-primary' : 'bg-warning text-dark' }} px-2 py-0.5 rounded-pill">
-                                লেখক {{ $isApproved ? 'Studio' : '(অপেক্ষমাণ)' }}
-                            </span>
-                        @elseif($isPublisher)
-                            <span class="badge {{ $isApproved ? 'bg-success' : 'bg-warning text-dark' }} px-2 py-0.5 rounded-pill">
-                                প্রকাশক {{ $isApproved ? 'Portal' : '(অপেক্ষমাণ)' }}
-                            </span>
-                        @elseif($isSeller)
-                            <span class="badge {{ $isApproved ? 'bg-info text-dark' : 'bg-warning text-dark' }} px-2 py-0.5 rounded-pill">
-                                সেলার {{ $isApproved ? 'Panel' : '(অপেক্ষমাণ)' }}
-                            </span>
-                        @else
-                            <span class="badge bg-light text-secondary border px-2 py-0.5 rounded-pill">গ্রাহক অ্যাকাউন্ট</span>
-                        @endif
-                    </div>
+                <div class="min-w-0">
+                    <div class="acc-user-name">{{ $user->name }}</div>
+                    @if($isAdmin)
+                        <span class="acc-role is-admin">অ্যাডমিন</span>
+                    @elseif($isAuthor)
+                        <span class="acc-role {{ $isApproved ? 'is-ok' : 'is-wait' }}">লেখক{{ $isApproved ? '' : ' · অপেক্ষমাণ' }}</span>
+                    @elseif($isPublisher)
+                        <span class="acc-role {{ $isApproved ? 'is-ok' : 'is-wait' }}">প্রকাশক{{ $isApproved ? '' : ' · অপেক্ষমাণ' }}</span>
+                    @elseif($isSeller)
+                        <span class="acc-role {{ $isApproved ? 'is-ok' : 'is-wait' }}">সেলার{{ $isApproved ? '' : ' · অপেক্ষমাণ' }}</span>
+                    @else
+                        <span class="acc-role">পাঠক অ্যাকাউন্ট</span>
+                    @endif
                 </div>
             </div>
 
-            {{-- Clean Quick-Jump Dropdown --}}
-            <div class="dropdown">
-                <button class="amz-nav-dropdown-btn dropdown-toggle" type="button" id="myAccountInternalNavDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span id="currentAccountNavLabel">অ্যাকাউন্ট ড্যাশবোর্ড</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end amz-nav-menu" aria-labelledby="myAccountInternalNavDropdownBtn">
-                    <li class="dropdown-header">প্রধান ড্যাশবোর্ড</li>
-                    <li>
-                        <a class="dropdown-item active" href="javascript:void(0)" data-panel="hub" onclick="closeAllPanels()">
-                            অ্যাকাউন্ট ড্যাশবোর্ড
-                        </a>
-                    </li>
-                    <li class="dropdown-header mt-1">অর্ডার ও বই</li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="orders" onclick="openSectionPanel('orders')">
-                            অর্ডার ও ট্র্যাকিং
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="digitalServices" onclick="openSectionPanel('digitalServices')">
-                            ই-বুক ও লাইব্রেরি
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="wishlist" onclick="openSectionPanel('wishlist')">
-                            পছন্দের তালিকা
-                        </a>
-                    </li>
-                    <li class="dropdown-header mt-1">প্রোফাইল ও সেটিংস</li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="addresses" onclick="openSectionPanel('addresses')">
-                            ডেলিভারি ঠিকানা
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="loginSecurity" onclick="openSectionPanel('loginSecurity')">
-                            লগইন ও নিরাপত্তা
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="kyc" onclick="openSectionPanel('kyc')">
-                            কেওয়াইসি ও ভেরিফিকেশন
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="payments" onclick="openSectionPanel('payments')">
-                            ওয়ালেট ও রয়্যালটি
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="libraryGrant" onclick="openSectionPanel('libraryGrant')">
-                            পাঠাগার ও বই অনুদান
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="javascript:void(0)" data-panel="customerService" onclick="openSectionPanel('customerService')">
-                            গ্রাহক সেবা ও সহায়তা
-                        </a>
-                    </li>
-                    @if(($isAuthor && $isApproved) || ($isPublisher && $isApproved) || ($isSeller && $isApproved) || $isAdmin)
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li class="dropdown-header">বিশেষ পোর্টাল</li>
-                        @if($isAdmin)
-                            <li><a class="dropdown-item fw-semibold text-danger" href="{{ url('/admin') }}">Admin Panel</a></li>
-                        @endif
-                        @if($isAuthor && $isApproved)
-                            <li><a class="dropdown-item fw-semibold text-primary" href="{{ route('author.dashboard') }}">Author Studio</a></li>
-                        @endif
-                        @if($isPublisher && $isApproved)
-                            <li><a class="dropdown-item fw-semibold text-success" href="{{ route('publisher.dashboard') }}">Publisher Portal</a></li>
-                        @endif
-                        @if($isSeller && $isApproved)
-                            <li><a class="dropdown-item fw-semibold text-warning" href="{{ route('subadmin.dashboard') }}">Seller Panel</a></li>
-                        @endif
-                    @endif
-                    <li><hr class="dropdown-divider my-1"></li>
-                    <li>
-                        <a class="dropdown-item text-danger fw-semibold" href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('amzLogoutForm').submit();">
-                            সাইন আউট
-                        </a>
-                    </li>
-                </ul>
+            <div class="acc-nav-actions">
+                @if($isAdmin)
+                    <a href="{{ url('/admin') }}" class="amz-btn-silver acc-btn-sm">অ্যাডমিন প্যানেল</a>
+                @endif
+                @if($isAuthor && $isApproved && Route::has('author.dashboard'))
+                    <a href="{{ route('author.dashboard') }}" class="amz-btn-silver acc-btn-sm">লেখক স্টুডিও</a>
+                @endif
+                @if($isPublisher && $isApproved && Route::has('publisher.dashboard'))
+                    <a href="{{ route('publisher.dashboard') }}" class="amz-btn-silver acc-btn-sm">প্রকাশক পোর্টাল</a>
+                @endif
+                @if(($isSeller || $user->isSeller() || $user->isSubAdmin()) && $isApproved && Route::has('subadmin.dashboard'))
+                    <a href="{{ route('subadmin.dashboard') }}" class="amz-btn-silver acc-btn-sm">সেলার ড্যাশবোর্ড</a>
+                @endif
+                <a href="{{ route('logout') }}" class="acc-btn-ghost acc-btn-sm" onclick="event.preventDefault(); document.getElementById('amzLogoutForm').submit();">সাইন আউট</a>
+                <form id="amzLogoutForm" action="{{ route('logout') }}" method="POST" class="d-none">@csrf</form>
             </div>
         </div>
+
+        <nav class="acc-tabs" id="accTabs" aria-label="অ্যাকাউন্টের অংশ">
+            <div class="acc-tabs-track">
+                @foreach($tabs as $key => [$label, $count])
+                    <button type="button" class="acc-tab {{ $currentTab === $key ? 'is-active' : '' }}" data-panel="{{ $key }}"
+                            onclick="openSectionPanel('{{ $key }}')" @if($currentTab === $key) aria-current="page" @endif>
+                        {{ $label }}@if($count !== null && $count !== 0)<span class="acc-tab-count">{{ $count }}</span>@endif
+                    </button>
+                @endforeach
+                <span class="acc-tabs-ink" aria-hidden="true"></span>
+            </div>
+        </nav>
 
         {{-- ═════════════════════════════════════════════════════════════════════ --}}
         {{-- VIEW 1: MAIN ACCOUNT HUB                                              --}}
         {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        <div id="mainAccountHubView" style="{{ $activeTab ? 'display: none !important;' : 'display: block !important;' }}">
-            
-            {{-- Clean Header --}}
+        <div id="mainAccountHubView" class="acc-hub" style="{{ $currentTab !== 'hub' ? 'display: none !important;' : 'display: block !important;' }}">
+
             <div class="amz-header-row">
                 <div>
+                    <p class="acc-greet">{{ $greeting }}, {{ \Illuminate\Support\Str::of($user->name)->explode(' ')->first() }}</p>
                     <h1 class="amz-main-title">আমার অ্যাকাউন্ট</h1>
                 </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    @if($isAdmin)
-                        <a href="{{ url('/admin') }}" class="amz-btn-silver">Admin Panel</a>
+                <div class="acc-header-ctas">
+                    @if(isset($lastOrder) && $lastOrder && !in_array($lastOrder->status, ['delivered', 'cancelled', 'returned'], true))
+                        <a href="{{ route('order.track', ['order_number' => $lastOrder->order_number ?: $lastOrder->id]) }}" class="amz-btn-silver">অর্ডার ট্র্যাক</a>
+                    @elseif($kycPercent < 100)
+                        <button type="button" class="amz-btn-silver" onclick="openSectionPanel('kyc')">প্রোফাইল {{ $kycPercent }}%</button>
                     @endif
-                    @if($isAuthor && $isApproved && Route::has('author.dashboard'))
-                        <a href="{{ route('author.dashboard') }}" class="amz-btn-silver">Author Studio</a>
-                    @endif
-                    @if($isPublisher && $isApproved && Route::has('publisher.dashboard'))
-                        <a href="{{ route('publisher.dashboard') }}" class="amz-btn-silver">Publisher Portal</a>
-                    @endif
-                    @if(($isSeller || $user->isSeller() || $user->isSubAdmin()) && $isApproved && Route::has('subadmin.dashboard'))
-                        <a href="{{ route('subadmin.dashboard') }}" class="amz-btn-silver">Seller Dashboard</a>
-                    @endif
-                    <a href="{{ route('logout') }}" class="amz-btn-silver" onclick="event.preventDefault(); document.getElementById('amzLogoutForm').submit();">
-                        সাইন আউট
-                    </a>
-                    <form id="amzLogoutForm" action="{{ route('logout') }}" method="POST" class="d-none">@csrf</form>
+                    <a href="{{ route('book.index') }}" class="amz-btn-gold">বই খুঁজুন</a>
                 </div>
             </div>
 
-            {{-- Minimalist Quick Stats Strip --}}
+            {{-- Live stats --}}
             <div class="amz-stats-strip">
-                <div class="amz-stat-card" role="button" onclick="openSectionPanel('orders')">
-                    <div class="amz-stat-value">{{ $totalOrdersCount ?? $myOrders->total() ?? 0 }}</div>
-                    <div class="amz-stat-label">মোট অর্ডার</div>
-                </div>
-                <div class="amz-stat-card" role="button" onclick="openSectionPanel('digitalServices')">
-                    <div class="amz-stat-value">{{ $myEbooks->count() }}</div>
-                    <div class="amz-stat-label">ই-বুক সংগ্রহ</div>
-                </div>
-                <div class="amz-stat-card" role="button" onclick="openSectionPanel('wishlist')">
-                    <div class="amz-stat-value">{{ $wishlistItems->count() }}</div>
-                    <div class="amz-stat-label">পছন্দের বই</div>
-                </div>
-                <div class="amz-stat-card" role="button" onclick="openSectionPanel('payments')">
-                    <div class="amz-stat-value">৳{{ number_format($walletBalance, 0) }}</div>
-                    <div class="amz-stat-label">ওয়ালেট ও রয়্যালটি</div>
-                </div>
+                <button type="button" class="amz-stat-card" style="--i:0" onclick="openSectionPanel('orders')">
+                    <span class="amz-stat-value" data-count="{{ $ordersCount }}">{{ $ordersCount }}</span>
+                    <span class="amz-stat-label">মোট অর্ডার</span>
+                    <span class="amz-stat-sub">{{ $deliveredCount > 0 ? $deliveredCount . 'টি সম্পন্ন' : ($ordersCount > 0 ? 'চলমান অর্ডার' : 'এখনো অর্ডার নেই') }}</span>
+                </button>
+                <button type="button" class="amz-stat-card" style="--i:1" onclick="openSectionPanel('digitalServices')">
+                    <span class="amz-stat-value" data-count="{{ $ebooksCount }}">{{ $ebooksCount }}</span>
+                    <span class="amz-stat-label">ই-বুক সংগ্রহ</span>
+                    <span class="amz-stat-sub">{{ $ebooksCount > 0 ? 'যেকোনো সময় পড়ুন' : 'ফ্রি ও প্রিমিয়াম' }}</span>
+                </button>
+                <button type="button" class="amz-stat-card" style="--i:2" onclick="openSectionPanel('wishlist')">
+                    <span class="amz-stat-value" data-count="{{ $wishCount }}">{{ $wishCount }}</span>
+                    <span class="amz-stat-label">পছন্দের বই</span>
+                    <span class="amz-stat-sub">{{ $wishCount > 0 ? 'সংরক্ষিত তালিকা' : 'পরে কেনার জন্য' }}</span>
+                </button>
+                <button type="button" class="amz-stat-card" style="--i:3" onclick="openSectionPanel('payments')">
+                    <span class="amz-stat-value" data-count="{{ (int) round($walletBalance) }}" data-prefix="৳">৳{{ number_format($walletBalance, 0) }}</span>
+                    <span class="amz-stat-label">ওয়ালেট ও রয়্যালটি</span>
+                    <span class="amz-stat-sub">{{ $monthlyRoyalty > 0 ? 'এ মাসে ৳' . number_format($monthlyRoyalty, 0) : 'পেমেন্ট হিসাব' }}</span>
+                </button>
             </div>
 
-            {{-- Minimalist KYC Status Card --}}
-            <div class="card p-3 p-md-4 mb-4" style="background: #ffffff;">
-                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                    <div class="flex-grow-1">
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <h5 class="fw-semibold mb-0 text-dark" style="font-size: 15.5px;">কেওয়াইসি ও প্রোফাইল ভেরিফিকেশন</h5>
-                            @if($kycPercent >= 100)
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5" style="font-size: 11px;">সম্পন্ন</span>
-                            @else
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-0.5" style="font-size: 11px;">{{ $kycPercent }}% সম্পন্ন</span>
-                            @endif
-                        </div>
-                        <p class="mb-2 text-muted small" style="font-size: 13px;">
-                            @if($kycPercent >= 100)
-                                আপনার অ্যাকাউন্ট প্রোফাইল তথ্য সম্পূর্ণ রয়েছে। প্রয়োজন অনুসারে যে কোনো সময় আপডেট করতে পারেন।
-                            @else
-                                তথ্য ও ভূমিকা আপডেট করলে ভেরিফায়েড সুবিধা, রয়্যালটি উত্তোলন এবং লেখক/প্রকাশক পোর্টাল কার্যকর হবে।
-                            @endif
-                        </p>
-                        {{-- Minimalist Progress Bar --}}
-                        <div class="progress" style="height: 6px; background-color: #f1f5f9; border-radius: 4px; max-width: 380px;">
-                            <div class="progress-bar {{ $kycPercent >= 80 ? 'bg-success' : 'bg-warning' }}" role="progressbar" style="width: {{ $kycPercent }}%;" aria-valuenow="{{ $kycPercent }}" aria-valuemin="0" aria-valuemax="100"></div>
-                        </div>
-                        @if($kycPercent < 100 && !empty($kycMissing))
-                            <div class="d-flex flex-wrap gap-1 mt-2" aria-label="বাকি তথ্য">
-                                @foreach($kycMissing as $missing)
-                                    <span class="badge rounded-pill bg-light text-secondary border fw-semibold" style="font-size: 11px;"><i class="fa-regular fa-circle me-1" style="font-size: 8px;"></i>{{ $missing }}</span>
-                                @endforeach
-                            </div>
+            {{-- Profile completion --}}
+            <section class="acc-profile-card {{ $kycPercent >= 100 ? 'is-complete' : '' }}">
+                <div class="acc-ring" style="--p: {{ $kycPercent }}" role="img" aria-label="প্রোফাইল {{ $kycPercent }}% সম্পন্ন">
+                    <span><b data-count="{{ $kycPercent }}">{{ $kycPercent }}</b>%</span>
+                </div>
+                <div class="acc-profile-body">
+                    <h2 class="acc-card-title">
+                        @if($kycPercent >= 100) প্রোফাইল সম্পূর্ণ @else প্রোফাইল {{ $kycPercent }}% সম্পন্ন @endif
+                    </h2>
+                    <p class="acc-muted mb-2">
+                        @if($kycPercent >= 100)
+                            সব তথ্য দেওয়া আছে। দরকার হলে যে কোনো সময় বদলাতে পারবেন।
+                        @else
+                            বাকি তথ্যগুলো দিলে ভেরিফায়েড সুবিধা, রয়্যালটি উত্তোলন ও পোর্টাল চালু হবে।
                         @endif
-                    </div>
-                    <div>
-                        <button type="button" class="amz-btn-silver" onclick="openSectionPanel('kyc')">
-                            কেওয়াইসি আপডেট করুন
-                        </button>
-                    </div>
+                    </p>
+                    @if($kycPercent < 100 && !empty($kycMissing))
+                        <div class="acc-chips" aria-label="বাকি তথ্য">
+                            @foreach($kycMissing as $key => $missing)
+                                <button type="button" class="acc-chip" data-missing="{{ $key }}" onclick="openKycField('{{ $key }}')">{{ $missing }}</button>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
-            </div>
+                <button type="button" class="{{ $kycPercent >= 100 ? 'amz-btn-silver' : 'amz-btn-gold' }} acc-profile-cta" onclick="openSectionPanel('kyc')">
+                    {{ $kycPercent >= 100 ? 'প্রোফাইল দেখুন' : 'এখনই পূরণ করুন' }}
+                </button>
+            </section>
 
-            {{-- 1. ACTIVE / RECENT ORDER WIDGET --}}
+            {{-- Latest order with a live progress line --}}
             @if(isset($lastOrder) && $lastOrder)
-                <div class="card p-3 p-md-4 mb-4 border bg-white rounded-3 shadow-2xs">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary bg-opacity-10 text-primary px-2.5 py-1 rounded-pill fw-semibold" style="font-size: 11px;">সর্বশেষ অর্ডার</span>
-                            <span class="text-dark fw-bold" style="font-size: 14px;">#{{ $lastOrder->order_number ?: $lastOrder->id }}</span>
-                            <span class="text-muted small">• {{ $lastOrder->created_at->format('d M, Y') }}</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge {{ $lastOrder->status === 'delivered' ? 'bg-success' : ($lastOrder->status === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark') }} px-2.5 py-1 rounded-pill" style="font-size: 11px;">
-                                {{ ucfirst($lastOrder->status) }}
-                            </span>
-                            <button type="button" class="amz-btn-silver py-1 px-2.5" style="font-size: 12px;" onclick="viewOrderModal({{ $lastOrder->id }})">বিবরণ</button>
-                        </div>
+                @php
+                    $lastStatus = (string) $lastOrder->status;
+                    $lastStage = $orderStage($lastStatus);
+                    $lastStopped = in_array($lastStatus, ['cancelled', 'returned'], true);
+                    $lastCover = $coverUrl($lastOrder->book?->cover_image);
+                @endphp
+                <section class="acc-feature-card">
+                    <div class="acc-feature-head">
+                        <span class="acc-eyebrow">সর্বশেষ অর্ডার</span>
+                        <span class="acc-order-no">#{{ $lastOrder->order_number ?: $lastOrder->id }}</span>
+                        <span class="acc-muted">{{ $lastOrder->created_at->format('d M, Y') }}</span>
+                        <span class="acc-status is-{{ $orderTone($lastStatus) }}">{{ $orderStatusBn[$lastStatus] ?? ucfirst($lastStatus) }}</span>
                     </div>
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div style="width: 52px; height: 70px; background: #f1f5f9; border-radius: 6px; overflow: hidden; flex-shrink: 0;" class="border">
-                                @if($lastOrder->book && $lastOrder->book->cover_image)
-                                    <img src="{{ str_starts_with($lastOrder->book->cover_image, 'http') ? $lastOrder->book->cover_image : asset('storage/' . ltrim($lastOrder->book->cover_image, '/')) }}" alt="{{ $lastOrder->book->title }}" class="w-100 h-100 object-fit-cover">
+                    <div class="acc-feature-body">
+                        <div class="acc-media">
+                            <div class="acc-cover">
+                                @if($lastCover)
+                                    <img src="{{ $lastCover }}" alt="{{ $lastOrder->book->title }}" loading="lazy">
                                 @else
-                                    <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="fa-solid fa-book"></i></div>
+                                    <span>{{ $initial($lastOrder->book?->title) }}</span>
                                 @endif
                             </div>
-                            <div>
-                                <h6 class="fw-semibold text-dark mb-1" style="font-size: 14px;">{{ $lastOrder->book ? $lastOrder->book->title : 'বই অর্ডার' }}</h6>
-                                <span class="text-secondary small d-block">পরিমাণ: {{ $lastOrder->quantity ?? 1 }} কপি • মোট: ৳{{ number_format($lastOrder->total_amount ?? 0) }}</span>
-                                <span class="text-muted small">{{ $lastOrder->customer_address ?: $user->address }}</span>
+                            <div class="min-w-0">
+                                <h3 class="acc-item-title">{{ $lastOrder->book ? $lastOrder->book->title : 'বই অর্ডার' }}</h3>
+                                <span class="acc-muted d-block">{{ $lastOrder->quantity ?? 1 }} কপি · ৳{{ number_format($lastOrder->total_amount ?? 0) }}</span>
+                                @unless($lastStopped)
+                                    <ol class="acc-track" style="--stage: {{ $lastStage }}" aria-label="অর্ডারের অগ্রগতি">
+                                        @foreach(['অর্ডার', 'নিশ্চিত', 'পথে', 'পৌঁছেছে'] as $i => $step)
+                                            <li class="{{ $i + 1 <= $lastStage ? 'is-done' : '' }}">{{ $step }}</li>
+                                        @endforeach
+                                    </ol>
+                                @endunless
                             </div>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <a href="{{ route('order.track', ['order_number' => $lastOrder->order_number ?: $lastOrder->id]) }}" class="amz-btn-gold">
-                                পার্সেল ট্র্যাক করুন
-                            </a>
-                            <button type="button" class="amz-btn-silver" onclick="openSectionPanel('orders')">
-                                সকল অর্ডার
-                            </button>
+                        <div class="acc-actions">
+                            <a href="{{ route('order.track', ['order_number' => $lastOrder->order_number ?: $lastOrder->id]) }}" class="amz-btn-gold">ট্র্যাক করুন</a>
+                            <button type="button" class="amz-btn-silver" onclick="viewOrderModal({{ $lastOrder->id }})">বিবরণ</button>
                         </div>
                     </div>
-                </div>
+                </section>
             @endif
 
-            {{-- 2. CONTINUE READING / E-BOOK QUICK ACCESS --}}
+            {{-- Continue reading --}}
             @if($recentReading && $recentReading->ebook)
-                <div class="card p-3 p-md-4 mb-4 border rounded-3 bg-white shadow-2xs" style="background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%) !important;">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                        <div class="d-flex align-items-center gap-3">
-                            <div style="width: 52px; height: 70px; background: #e2e8f0; border-radius: 6px; overflow: hidden; flex-shrink: 0;" class="border">
-                                @if($recentReading->ebook->cover_image)
-                                    <img src="{{ str_starts_with($recentReading->ebook->cover_image, 'http') ? $recentReading->ebook->cover_image : asset('storage/' . ltrim($recentReading->ebook->cover_image, '/')) }}" alt="{{ $recentReading->ebook->title }}" class="w-100 h-100 object-fit-cover">
+                @php $readCover = $coverUrl($recentReading->ebook->cover_image); @endphp
+                <section class="acc-feature-card is-reading">
+                    <div class="acc-feature-body">
+                        <div class="acc-media">
+                            <div class="acc-cover">
+                                @if($readCover)
+                                    <img src="{{ $readCover }}" alt="{{ $recentReading->ebook->title }}" loading="lazy">
                                 @else
-                                    <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="fa-solid fa-book-open"></i></div>
+                                    <span>{{ $initial($recentReading->ebook->title) }}</span>
                                 @endif
                             </div>
-                            <div>
-                                <span class="badge bg-success bg-opacity-10 text-success px-2 py-0.5 rounded-pill small mb-1 fw-semibold">সর্বশেষ ডিজিটাল বই</span>
-                                <h6 class="fw-semibold text-dark mb-0.5" style="font-size: 14.5px;">{{ $recentReading->ebook->title }}</h6>
-                                <small class="text-muted">{{ $recentReading->ebook->author_name ?? $recentReading->ebook->author?->name ?? 'আইডিয়া প্রকাশন' }}</small>
+                            <div class="min-w-0">
+                                <span class="acc-eyebrow is-green">পড়া চালিয়ে যান</span>
+                                <h3 class="acc-item-title">{{ $recentReading->ebook->title }}</h3>
+                                <span class="acc-muted">{{ $recentReading->ebook->author_name ?? $recentReading->ebook->author?->name ?? 'আইডিয়া প্রকাশন' }}</span>
                             </div>
                         </div>
-                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <a href="{{ route('ebook.read', $recentReading->ebook->slug ?? $recentReading->ebook->id) }}" class="amz-btn-gold">
-                                অনলাইনে পড়ুন
-                            </a>
-                            <button type="button" class="amz-btn-silver" onclick="openSectionPanel('digitalServices')">
-                                সকল ই-বুক
-                            </button>
+                        <div class="acc-actions">
+                            <a href="{{ route('ebook.read', $recentReading->ebook->slug ?: $recentReading->ebook->id) }}" class="amz-btn-gold">পড়ুন</a>
+                            <button type="button" class="amz-btn-silver" onclick="openSectionPanel('digitalServices')">সব ই-বুক</button>
                         </div>
                     </div>
-                </div>
+                </section>
             @endif
 
-            {{-- ───────────────────────────────────────────────────────────────── --}}
-            {{-- CLEAN & FUNCTIONAL FEATURE CARDS GRID (9 CLEAN CARDS)             --}}
-            {{-- ───────────────────────────────────────────────────────────────── --}}
+            {{-- Sections: each card shows its own live state & dynamic action label --}}
+            @php
+                $cards = [
+                    ['orders', 'অর্ডার ও ট্র্যাকিং', 'অর্ডার হিস্ট্রি, পার্সেল ট্র্যাকিং ও চালান', $ordersCount ? $ordersCount . 'টি অর্ডার' : 'এখনো অর্ডার নেই', $ordersCount ? 'info' : 'idle', '#2563eb', $ordersCount ? 'দেখুন' : 'অর্ডার নেই'],
+                    ['digitalServices', 'ই-বুক ও লাইব্রেরি', 'সংগ্রহের ডিজিটাল বই অনলাইনে পড়ুন', $ebooksCount ? $ebooksCount . 'টি ই-বুক' : 'সংগ্রহ খালি', $ebooksCount ? 'ok' : 'idle', '#059669', $ebooksCount ? 'পড়ুন' : 'দেখুন'],
+                    ['wishlist', 'পছন্দের তালিকা', 'সংরক্ষণ করা বই, পরে কেনার জন্য', $wishCount ? $wishCount . 'টি বই' : 'তালিকা খালি', $wishCount ? 'info' : 'idle', '#db2777', 'দেখুন'],
+                    ['addresses', 'ডেলিভারি ঠিকানা', 'বই পৌঁছানোর ঠিকানা যোগ ও পরিবর্তন', $hasAddress ? ($defaultAddress['district'] ?: 'ঠিকানা আছে') : 'ঠিকানা দিন', $hasAddress ? 'ok' : 'wait', '#0d9488', $hasAddress ? 'পরিবর্তন' : 'যোগ করুন'],
+                    ['loginSecurity', 'লগইন ও নিরাপত্তা', 'নাম, মোবাইল, ইমেইল ও পাসওয়ার্ড', $phoneVerified ? 'মোবাইল যাচাইকৃত' : 'মোবাইল যাচাই বাকি', $phoneVerified ? 'ok' : 'wait', '#475569', $phoneVerified ? 'পরিচালনা' : 'যাচাই করুন'],
+                    ['kyc', 'প্রোফাইল ও কেওয়াইসি', 'পরিচয়, ভূমিকা ও পেমেন্টের তথ্য', $kycPercent . '% সম্পন্ন', $kycPercent >= 100 ? 'ok' : 'wait', '#4f46e5', $kycPercent >= 100 ? 'সম্পাদনা' : 'সম্পূর্ণ করুন'],
+                    ['payments', 'ওয়ালেট ও রয়্যালটি', 'ব্যালেন্স, রয়্যালটি ও পেমেন্ট হিস্ট্রি', '৳' . number_format($walletBalance, 0), $walletBalance > 0 ? 'ok' : 'idle', '#d97706', 'বিস্তারিত'],
+                    ['libraryGrant', 'পাঠাগারে বই অনুদান', 'আবেদন, বরাদ্দ ও প্রাপ্তিস্বীকার', $libraryCount ? $libraryCount . 'টি আবেদন' : 'আবেদন চালু', $libraryCount ? 'info' : 'idle', '#16a34a', $libraryCount ? 'অবস্থা দেখুন' : 'আবেদন করুন'],
+                    ['customerService', 'গ্রাহক সেবা ও সহায়তা', 'হোয়াটসঅ্যাপ, ফোন ও হেল্পডেস্ক', 'সর্বদা সচল', 'ok', '#9333ea', 'যোগাযোগ'],
+                ];
+            @endphp
             <div class="amz-cards-grid">
-                
-                <!-- CARD 1: Your Orders -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('orders')">
-                    <div class="amz-icon-holder ic-orders">
-                        <i class="fa-solid fa-box-archive"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">অর্ডার ও ট্র্যাকিং</div>
-                        <p class="amz-card-summary">অর্ডার হিস্ট্রি, পার্সেল ট্র্যাকিং ও চালান ডাউনলোড</p>
-                    </div>
-                </div>
-
-                <!-- CARD 2: Digital Library & E-Books -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('digitalServices')">
-                    <div class="amz-icon-holder ic-digital">
-                        <i class="fa-solid fa-book-open"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">ই-বুক ও লাইব্রেরি</div>
-                        <p class="amz-card-summary">সংগৃহীত ডিজিটাল বই পড়ুন ও লাইব্রেরি অ্যাক্সেস করুন</p>
-                    </div>
-                </div>
-
-                <!-- CARD 3: Wishlist / Saved Books -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('wishlist')">
-                    <div class="amz-icon-holder ic-lists">
-                        <i class="fa-solid fa-heart"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">পছন্দের তালিকা</div>
-                        <p class="amz-card-summary">সংরক্ষণ করা বই ও পরবর্তীতে কেনার তালিকা</p>
-                    </div>
-                </div>
-
-                <!-- CARD 4: Addresses -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('addresses')">
-                    <div class="amz-icon-holder ic-address">
-                        <i class="fa-solid fa-location-dot"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">ডেলিভারি ঠিকানা</div>
-                        <p class="amz-card-summary">বই ডেলিভারির ঠিকানা যোগ ও পরিবর্তন করুন</p>
-                    </div>
-                </div>
-
-                <!-- CARD 5: Login & Security -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('loginSecurity')">
-                    <div class="amz-icon-holder ic-security">
-                        <i class="fa-solid fa-shield-halved"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">লগইন ও নিরাপত্তা</div>
-                        <p class="amz-card-summary">নাম, মোবাইল নম্বর, ইমেইল ও পাসওয়ার্ড পরিবর্তন</p>
-                    </div>
-                </div>
-
-                <!-- CARD 6: KYC & Verification -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('kyc')">
-                    <div class="amz-icon-holder ic-kyc">
-                        <i class="fa-solid fa-id-card"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">কেওয়াইসি ও ভেরিফিকেশন</div>
-                        <p class="amz-card-summary">পরিচয় ও এনআইডি যাচাই</p>
-                    </div>
-                </div>
-
-                <!-- CARD 7: Wallet & Royalties -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('payments')">
-                    <div class="amz-icon-holder ic-payment">
-                        <i class="fa-solid fa-wallet"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">ওয়ালেট ও রয়্যালটি</div>
-                        <p class="amz-card-summary">রয়্যালটি ও পেমেন্ট হিস্ট্রি</p>
-                    </div>
-                </div>
-
-                <!-- CARD 8: Library Grant -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('libraryGrant')">
-                    <div class="amz-icon-holder ic-library">
-                        <i class="fa-solid fa-book-open-reader"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">পাঠাগারে বই অনুদান</div>
-                        <p class="amz-card-summary">বিনামূল্যে বই প্রাপ্তিস্বীকার এন্ট্রি</p>
-                    </div>
-                </div>
-
-                <!-- CARD 9: Customer Service -->
-                <div class="amz-service-card" role="button" tabindex="0" onclick="openSectionPanel('customerService')">
-                    <div class="amz-icon-holder ic-contact">
-                        <i class="fa-solid fa-headset"></i>
-                    </div>
-                    <div class="amz-card-text">
-                        <div class="amz-card-headline">গ্রাহক সেবা ও সহায়তা</div>
-                        <p class="amz-card-summary">সরাসরি হোয়াটসঅ্যাপ ও হেল্পলাইন সাপোর্ট</p>
-                    </div>
-                </div>
-
+                @foreach($cards as $n => [$key, $title, $summary, $meta, $tone, $color, $ctaLabel])
+                    <button type="button" class="amz-service-card" style="--i: {{ $n + 4 }}; --tone: {{ $color }}" onclick="openSectionPanel('{{ $key }}')">
+                        <span class="amz-card-headline">{{ $title }}</span>
+                        <span class="amz-card-summary">{{ $summary }}</span>
+                        <span class="acc-card-foot">
+                            <span class="acc-meta is-{{ $tone }}">{{ $meta }}</span>
+                            <span class="acc-open">{{ $ctaLabel }}</span>
+                        </span>
+                    </button>
+                @endforeach
             </div>
 
-            {{-- 3. RECOMMENDED BOOKS FOR YOU --}}
+            {{-- Recommended books --}}
             @if(isset($recommendedBooks) && $recommendedBooks->isNotEmpty())
-                <div class="mt-4 pt-3 border-top">
-                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <section class="acc-reco">
+                    <div class="acc-section-head">
                         <div>
-                            <h4 class="fw-semibold text-dark mb-0" style="font-size: 16px;">আপনার জন্য সেরা বই সম্ভার</h4>
-                            <small class="text-muted">জনপ্রিয় ও নির্বাচিত প্রকাশনাসমূহ</small>
+                            <h2 class="acc-card-title">আপনার জন্য বাছাই করা বই</h2>
+                            <span class="acc-muted">জনপ্রিয় ও নির্বাচিত প্রকাশনা</span>
                         </div>
-                        <a href="{{ route('book.index') }}" class="amz-btn-silver" style="font-size: 12px;">সব বই দেখুন →</a>
+                        <a href="{{ route('book.index') }}" class="amz-btn-silver acc-btn-sm">সব বই</a>
                     </div>
-                    <div class="row g-3">
+                    <div class="acc-reco-grid">
                         @foreach($recommendedBooks->take(4) as $recBook)
                             @php
-                                $recCover = $recBook->cover_image;
-                                $recCoverUrl = $recCover ? (str_starts_with($recCover, 'http') ? $recCover : asset('storage/' . ltrim($recCover, '/'))) : null;
+                                $recCoverUrl = $coverUrl($recBook->cover_image);
+                                $recBookUrl = route('book.show', $recBook->slug ?: $recBook->id);
                             @endphp
-                            <div class="col-6 col-md-3">
-                                <div class="card h-100 p-2.5 border rounded-3 bg-white hover-shadow transition-all d-flex flex-column shadow-2xs">
-                                    <a href="{{ route('book.show', $recBook->slug) }}" class="d-block text-decoration-none text-center mb-2" style="height: 160px; background: #f8fafc; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                                        @if($recCoverUrl)
-                                            <img src="{{ $recCoverUrl }}" alt="{{ $recBook->title }}" class="w-100 h-100 object-fit-contain p-1">
-                                        @else
-                                            <span class="text-muted" style="font-size: 2rem;">📘</span>
-                                        @endif
-                                    </a>
-                                    <h6 class="fw-semibold text-dark mb-1 text-truncate" style="font-size: 13.5px;" title="{{ $recBook->title }}">
-                                        <a href="{{ route('book.show', $recBook->slug) }}" class="text-dark text-decoration-none">{{ $recBook->title }}</a>
-                                    </h6>
-                                    <small class="text-muted text-truncate d-block mb-2" style="font-size: 11.5px;">{{ $recBook->author_name ?? 'আইডিয়া প্রকাশন' }}</small>
-                                    <div class="mt-auto d-flex align-items-center justify-content-between pt-1 border-top">
-                                        <span class="text-dark fw-bold" style="font-size: 13px;">৳{{ number_format($recBook->discount_price ?: $recBook->price) }}</span>
-                                        <a href="{{ route('book.show', $recBook->slug) }}" class="amz-btn-gold py-1 px-2.5" style="font-size: 11.5px;">অর্ডার করুন</a>
-                                    </div>
+                            <article class="acc-book">
+                                <a href="{{ $recBookUrl }}" class="acc-book-cover">
+                                    @if($recCoverUrl)
+                                        <img src="{{ $recCoverUrl }}" alt="{{ $recBook->title }}" loading="lazy">
+                                    @else
+                                        <span>{{ $initial($recBook->title) }}</span>
+                                    @endif
+                                </a>
+                                <a href="{{ $recBookUrl }}" class="acc-book-title" title="{{ $recBook->title }}">{{ $recBook->title }}</a>
+                                <span class="acc-muted acc-ellipsis">{{ $recBook->author_name ?? 'আইডিয়া প্রকাশন' }}</span>
+                                <div class="acc-book-foot">
+                                    <strong>৳{{ number_format($recBook->discount_price ?: $recBook->price) }}</strong>
+                                    <a href="{{ $recBookUrl }}" class="amz-btn-gold acc-btn-sm">অর্ডার</a>
                                 </div>
-                            </div>
+                            </article>
                         @endforeach
                     </div>
-                </div>
+                </section>
             @endif
 
         </div> {{-- END mainAccountHubView --}}
@@ -486,7 +353,7 @@
 
         <!-- PANEL 1: Your Orders -->
         <div class="amz-subpage-panel {{ $activeTab === 'orders' ? 'active' : '' }}" id="panel_orders" style="{{ $activeTab === 'orders' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2">
                 <div>
                     <h2 class="amz-main-title">অর্ডার ও ট্র্যাকিং</h2>
@@ -514,9 +381,7 @@
                                 </div>
                                 <div class="text-end">
                                     <span>অর্ডার নম্বর: {{ $order->order_number ?? $order->id }}</span>
-                                    <span class="badge bg-{{ $order->status === 'delivered' ? 'success' : ($order->status === 'cancelled' ? 'danger' : 'warning text-dark') }} ms-2">
-                                        {{ ucfirst($order->status) }}
-                                    </span>
+                                    <span class="acc-status is-{{ $orderTone((string) $order->status) }} ms-2">{{ $orderStatusBn[$order->status] ?? ucfirst($order->status) }}</span>
                                 </div>
                             </div>
                             <div class="amz-order-body">
@@ -525,24 +390,24 @@
                                         @if($order->book && $order->book->cover_image)
                                             <img src="{{ str_starts_with($order->book->cover_image, 'http') ? $order->book->cover_image : asset('storage/' . ltrim($order->book->cover_image, '/')) }}" alt="{{ $order->book->title }}" class="w-100 h-100 object-fit-cover">
                                         @else
-                                            <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="fa-solid fa-book"></i></div>
+                                            <div class="acc-cover-fallback">{{ $initial($order->book?->title) }}</div>
                                         @endif
                                     </div>
                                     <div>
                                         <h4 class="fw-semibold text-dark mb-1" style="font-size: 14.5px;">{{ $order->book ? $order->book->title : 'বই অর্ডার #' . ($order->order_number ?? $order->id) }}</h4>
                                         <p class="text-secondary small mb-0">পরিমাণ: {{ $order->quantity ?? 1 }} কপি • মাধ্যম: {{ ucfirst($order->payment_method ?? 'Cash On Delivery') }}</p>
-                                        <p class="text-secondary small mb-0">{{ $order->customer_address ?? $user->address }}</p>
+                                        <p class="text-secondary small mb-0">{{ $order->customer_address ?: ($defaultAddress['address'] ?? '') }}</p>
                                     </div>
                                 </div>
                                 <div class="d-flex flex-column gap-2 text-end flex-shrink-0">
-                                    <button type="button" class="amz-btn-gold" onclick="viewOrderModal({{ $order->id }})">
+                                    <button type="button" class="amz-btn-gold acc-btn-sm" onclick="viewOrderModal({{ $order->id }})">
                                         অর্ডারের বিবরণ
                                     </button>
-                                    <a href="{{ route('order.track', ['order_number' => $order->order_number ?: $order->id]) }}" class="amz-btn-silver">
+                                    <a href="{{ route('order.track', ['order_number' => $order->order_number ?: $order->id]) }}" class="amz-btn-silver acc-btn-sm">
                                         ট্র্যাক পার্সেল
                                     </a>
                                     @if($order->book)
-                                        <a href="{{ route('book.show', $order->book->slug) }}" class="amz-btn-silver">
+                                        <a href="{{ route('book.show', $order->book->slug ?: $order->book->id) }}" class="amz-btn-silver acc-btn-sm">
                                             আবার কিনুন
                                         </a>
                                     @endif
@@ -552,7 +417,7 @@
                     @endforeach
 
                     <div class="mt-3">
-                        {{ $myOrders->appends(request()->query())->links() }}
+                        {{ $myOrders->appends(array_merge(request()->query(), ['tab' => 'orders']))->links() }}
                     </div>
                 </div>
             @else
@@ -570,53 +435,53 @@
 
         <!-- PANEL 2: Login & Security -->
         <div class="amz-subpage-panel {{ $activeTab === 'loginSecurity' ? 'active' : '' }}" id="panel_loginSecurity" style="{{ $activeTab === 'loginSecurity' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <h2 class="amz-main-title mb-3">লগইন ও নিরাপত্তা</h2>
             
             <div class="card p-4 border rounded-3 bg-white" style="max-width: 760px;">
                 <div class="amz-security-row">
                     <div>
-                        <div class="amz-security-label">নাম:</div>
+                        <div class="amz-security-label">নাম</div>
                         <div class="amz-security-value">{{ $user->name }}</div>
                     </div>
-                    <div>
-                        <button type="button" class="amz-btn-silver" onclick="document.getElementById('editProfileBox').style.display='block'">সম্পাদনা</button>
-                    </div>
+                    <button type="button" class="amz-btn-silver acc-btn-sm" onclick="accToggle('editProfileBox', 'name')">সম্পাদনা</button>
                 </div>
 
                 <div class="amz-security-row">
                     <div>
-                        <div class="amz-security-label">ইমেইল:</div>
-                        <div class="amz-security-value">{{ str_contains($user->email ?? '', '@buyer.ideaabd.com') ? 'ইমেইল যুক্ত নেই' : $user->email }}</div>
+                        <div class="amz-security-label">ইমেইল
+                            @if($emailMissing)
+                                <span class="acc-status is-wait">যুক্ত নেই</span>
+                            @elseif(filled($user->email_verified_at))
+                                <span class="acc-status is-ok">যাচাইকৃত</span>
+                            @endif
+                        </div>
+                        <div class="amz-security-value">{{ $emailMissing ? 'ইমেইল দিলে অর্ডার ও রসিদ ইমেইলে পাবেন' : $user->email }}</div>
                     </div>
-                    <div>
-                        <button type="button" class="amz-btn-silver" onclick="document.getElementById('editProfileBox').style.display='block'">সম্পাদনা</button>
-                    </div>
+                    <button type="button" class="amz-btn-silver acc-btn-sm" onclick="accToggle('editProfileBox', 'email')">{{ $emailMissing ? 'যোগ করুন' : 'সম্পাদনা' }}</button>
                 </div>
 
                 <div class="amz-security-row">
                     <div>
-                        <div class="amz-security-label">মোবাইল নম্বর:</div>
+                        <div class="amz-security-label">মোবাইল নম্বর
+                            <span class="acc-status {{ $phoneVerified ? 'is-ok' : 'is-wait' }}">{{ $phoneVerified ? 'যাচাইকৃত' : 'যাচাই বাকি' }}</span>
+                        </div>
                         <div class="amz-security-value">{{ $user->phone }}</div>
                     </div>
-                    <div>
-                        <button type="button" class="amz-btn-silver" onclick="document.getElementById('editProfileBox').style.display='block'">সম্পাদনা</button>
-                    </div>
+                    <button type="button" class="amz-btn-silver acc-btn-sm" onclick="accToggle('editProfileBox', 'phone')">সম্পাদনা</button>
                 </div>
 
                 <div class="amz-security-row">
                     <div>
-                        <div class="amz-security-label">পাসওয়ার্ড:</div>
-                        <div class="amz-security-value">••••••••••••</div>
+                        <div class="amz-security-label">পাসওয়ার্ড</div>
+                        <div class="amz-security-value">••••••••</div>
                     </div>
-                    <div>
-                        <button type="button" class="amz-btn-silver" onclick="document.getElementById('editPasswordBox').style.display='block'">পরিবর্তন</button>
-                    </div>
+                    <button type="button" class="amz-btn-silver acc-btn-sm" onclick="accToggle('editPasswordBox', 'current_password')">পরিবর্তন</button>
                 </div>
             </div>
 
             {{-- Inline Edit Profile Box --}}
-            <div id="editProfileBox" class="card p-4 border rounded-3 bg-white mt-3" style="display: none; max-width: 760px;">
+            <div id="editProfileBox" class="card p-4 border rounded-3 bg-white mt-3 acc-collapse {{ $errors->hasAny(['name', 'phone', 'email', 'phone_otp', 'avatar']) ? 'is-open' : '' }}" style="max-width: 760px;">
                 <h5 class="fw-semibold text-dark mb-3 border-bottom pb-2">নাম, ইমেইল ও ফোন নম্বর আপডেট</h5>
                 <form action="{{ route('my-account.profile.update') }}" method="POST" enctype="multipart/form-data">
                     @csrf
@@ -624,10 +489,12 @@
                         <label class="form-label fw-semibold small text-dark">প্রোফাইল ছবি</label>
                         <input type="file" name="avatar" class="form-control" accept="image/*">
                         <small class="text-muted" style="font-size: 11px;">JPG, PNG, WebP ফরম্যাটে ছবি নির্বাচন করুন</small>
+                        @error('avatar')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">পূর্ণ নাম *</label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
+                        @error('name')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">মোবাইল ফোন নম্বর *</label>
@@ -638,9 +505,10 @@
                         <label class="form-label fw-semibold small text-dark">নতুন নম্বরের যাচাই কোড *</label>
                         <div class="input-group">
                             <input type="text" name="phone_otp" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-                            <button type="button" class="btn btn-outline-secondary" id="phoneOtpSend" data-url="{{ route('my-account.phone.send-otp') }}" data-token="{{ csrf_token() }}">কোড পাঠান</button>
+                            <button type="button" class="amz-btn-silver acc-btn-sm" id="phoneOtpSend" data-url="{{ route('my-account.phone.send-otp') }}" data-token="{{ csrf_token() }}">কোড পাঠান</button>
                         </div>
-                        <small class="text-muted" id="phoneOtpMsg" style="font-size: 11px;">নম্বর বদলাতে নতুন নম্বরে পাঠানো ৬ সংখ্যার কোড লাগবে।</small>
+                        <small class="text-muted d-block mt-1" id="phoneOtpMsg" style="font-size: 11px;">নম্বর বদলাতে নতুন নম্বরে পাঠানো ৬ সংখ্যার কোড লাগবে।</small>
+                        @error('phone_otp')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <script>
                         (function () {
@@ -652,37 +520,52 @@
                             phone.addEventListener('input', toggle); toggle();
                             send.addEventListener('click', function () {
                                 send.disabled = true;
+                                send.classList.add('is-loading');
                                 var fd = new FormData(); fd.append('_token', send.dataset.token); fd.append('phone', phone.value);
                                 fetch(send.dataset.url, { method: 'POST', body: fd, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
-                                    .then(function (r) { return r.json().then(function (j) { msg.textContent = j.message || ''; }); })
-                                    .catch(function () { msg.textContent = 'কোড পাঠানো যায়নি, আবার চেষ্টা করুন।'; })
-                                    .then(function () { setTimeout(function () { send.disabled = false; }, 30000); });
+                                    .then(function (r) {
+                                        return r.json().then(function (j) {
+                                            msg.textContent = j.message || (r.ok ? 'কোড পাঠানো হয়েছে।' : 'কোড পাঠানো যায়নি।');
+                                            msg.className = 'small d-block mt-1 ' + (r.ok && j.success !== false ? 'text-success' : 'text-danger');
+                                        });
+                                    })
+                                    .catch(function () {
+                                        msg.textContent = 'কোড পাঠানো যায়নি, আবার চেষ্টা করুন।';
+                                        msg.className = 'small d-block mt-1 text-danger';
+                                    })
+                                    .then(function () {
+                                        send.classList.remove('is-loading');
+                                        setTimeout(function () { send.disabled = false; }, 30000);
+                                    });
                             });
                         })();
                     </script>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">ইমেইল ঠিকানা</label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email', str_contains($user->email ?? '', '@buyer.ideaabd.com') ? '' : $user->email) }}">
+                        <input type="email" name="email" class="form-control" value="{{ old('email', $emailMissing ? '' : $user->email) }}">
+                        @error('email')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="d-flex gap-2">
                         <button type="submit" class="amz-btn-gold">সংরক্ষণ করুন</button>
-                        <button type="button" class="amz-btn-silver" onclick="document.getElementById('editProfileBox').style.display='none'">বাতিল</button>
+                        <button type="button" class="amz-btn-silver" onclick="accToggle('editProfileBox')">বাতিল</button>
                     </div>
                 </form>
             </div>
 
             {{-- Inline Change Password Box --}}
-            <div id="editPasswordBox" class="card p-4 border rounded-3 bg-white mt-3" style="display: none; max-width: 760px;">
+            <div id="editPasswordBox" class="card p-4 border rounded-3 bg-white mt-3 acc-collapse {{ $errors->hasAny(['current_password', 'password']) ? 'is-open' : '' }}" style="max-width: 760px;">
                 <h5 class="fw-semibold text-dark mb-3 border-bottom pb-2">পাসওয়ার্ড পরিবর্তন</h5>
                 <form action="{{ route('my-account.password.update') }}" method="POST">
                     @csrf
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">বর্তমান পাসওয়ার্ড *</label>
                         <input type="password" name="current_password" class="form-control" required>
+                        @error('current_password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">নতুন পাসওয়ার্ড *</label>
                         <input type="password" name="password" class="form-control" required>
+                        @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">নতুন পাসওয়ার্ড নিশ্চিত করুন *</label>
@@ -690,7 +573,7 @@
                     </div>
                     <div class="d-flex gap-2">
                         <button type="submit" class="amz-btn-gold">পাসওয়ার্ড পরিবর্তন করুন</button>
-                        <button type="button" class="amz-btn-silver" onclick="document.getElementById('editPasswordBox').style.display='none'">বাতিল</button>
+                        <button type="button" class="amz-btn-silver" onclick="accToggle('editPasswordBox')">বাতিল</button>
                     </div>
                 </form>
             </div>
@@ -698,15 +581,15 @@
 
         <!-- PANEL 3: Delivery Addresses -->
         <div class="amz-subpage-panel {{ $activeTab === 'addresses' ? 'active' : '' }}" id="panel_addresses" style="{{ $activeTab === 'addresses' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <h2 class="amz-main-title mb-3">ডেলিভারি ঠিকানা</h2>
 
             <div class="amz-address-grid mb-4">
                 <!-- Add Address Card -->
-                <div class="amz-add-address-card" onclick="toggleAddressForm()">
-                    <h5 class="fw-semibold text-dark mb-1" style="font-size: 15px;">নতুন ঠিকানা যোগ করুন</h5>
-                    <span class="text-muted small">ক্লিক করে নতুন ডেলিভারি ঠিকানা যুক্ত করুন</span>
-                </div>
+                <button type="button" class="amz-add-address-card" onclick="toggleAddressForm()">
+                    <span class="acc-add-title">নতুন ঠিকানা যোগ করুন</span>
+                    <span class="acc-muted">{{ $hasAddress ? 'ঠিকানা বদলাতে বা নতুন দিতে এখানে চাপুন' : 'এখনো কোনো ঠিকানা নেই, এখানে চাপুন' }}</span>
+                </button>
 
                 <!-- Default Address Card -->
                 <div class="amz-address-card">
@@ -718,13 +601,13 @@
                         ফোন: {{ $defaultAddress['phone'] ?? $user->phone }}
                     </div>
                     <div class="mt-auto pt-2 border-top">
-                        <a href="javascript:void(0)" class="small text-decoration-none fw-semibold text-primary" onclick="toggleAddressForm()">সম্পাদনা</a>
+                        <button type="button" class="amz-btn-silver acc-btn-sm" onclick="toggleAddressForm()">সম্পাদনা</button>
                     </div>
                 </div>
             </div>
 
             <!-- Address Form Box -->
-            <div id="amzAddressFormBox" class="card p-4 border rounded-3 bg-white d-none" style="max-width: 700px;">
+            <div id="amzAddressFormBox" class="card p-4 border rounded-3 bg-white acc-collapse {{ $errors->hasAny(['district', 'address', 'thana']) ? 'is-open' : '' }}" style="max-width: 700px;">
                 <h5 class="fw-semibold text-dark mb-3 border-bottom pb-2">ডেলিভারি ঠিকানা আপডেট</h5>
                 <form action="{{ route('my-account.address.update') }}" method="POST">
                     @csrf
@@ -743,6 +626,7 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-dark">জেলা *</label>
                             <input type="text" name="district" class="form-control" placeholder="যেমন: ঢাকা বা রংপুর" value="{{ old('district', $defaultAddress['district'] ?? '') }}" required>
+                            @error('district')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-dark">থানা / উপজেলা</label>
@@ -753,6 +637,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">বিস্তারিত ঠিকানা *</label>
                         <textarea name="address" class="form-control" rows="3" placeholder="বাড়ি/ফ্ল্যাট নং, রোড নাম, এলাকা..." required>{{ old('address', $defaultAddress['address'] ?? '') }}</textarea>
+                        @error('address')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="d-flex gap-2">
@@ -765,7 +650,7 @@
 
         <!-- PANEL 4: Digital Services & E-Books -->
         <div class="amz-subpage-panel {{ $activeTab === 'digitalServices' ? 'active' : '' }}" id="panel_digitalServices" style="{{ $activeTab === 'digitalServices' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 flex-wrap gap-2">
                 <div>
                     <h2 class="amz-main-title">ই-বুক ও ডিজিটাল লাইব্রেরি</h2>
@@ -787,7 +672,7 @@
                                             @if($item->ebook->cover_image)
                                                 <img src="{{ str_starts_with($item->ebook->cover_image, 'http') ? $item->ebook->cover_image : asset('storage/' . ltrim($item->ebook->cover_image, '/')) }}" alt="{{ $item->ebook->title }}" class="w-100 h-100 object-fit-cover">
                                             @else
-                                                <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="fa-solid fa-book"></i></div>
+                                                <div class="acc-cover-fallback">{{ $initial($item->ebook->title) }}</div>
                                             @endif
                                         </div>
                                         <div class="flex-grow-1 min-w-0">
@@ -816,7 +701,7 @@
 
         <!-- PANEL 5: Wishlist / Saved Books -->
         <div class="amz-subpage-panel {{ $activeTab === 'wishlist' ? 'active' : '' }}" id="panel_wishlist" style="{{ $activeTab === 'wishlist' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <h2 class="amz-main-title mb-3 border-bottom pb-2">পছন্দের তালিকা ও উইশলিস্ট</h2>
             
             @if($wishlistItems->count() > 0)
@@ -830,7 +715,7 @@
                                             @if($item->book->cover_image)
                                                 <img src="{{ str_starts_with($item->book->cover_image, 'http') ? $item->book->cover_image : asset('storage/' . ltrim($item->book->cover_image, '/')) }}" alt="{{ $item->book->title }}" class="w-100 h-100 object-fit-cover">
                                             @else
-                                                <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="fa-solid fa-book"></i></div>
+                                                <div class="acc-cover-fallback">{{ $initial($item->book->title) }}</div>
                                             @endif
                                         </div>
                                         <div class="flex-grow-1 min-w-0">
@@ -838,10 +723,10 @@
                                             <small class="text-muted d-block mb-1">{{ $item->book->author_name ?? 'আইডিয়া প্রকাশন' }}</small>
                                             <div class="fw-bold text-dark mb-2">৳{{ number_format($item->book->discount_price ?: $item->book->price) }}</div>
                                             <div class="d-flex gap-2">
-                                                <a href="{{ route('book.show', $item->book->slug) }}" class="amz-btn-gold">বিস্তারিত</a>
+                                                <a href="{{ route('book.show', $item->book->slug ?: $item->book->id) }}" class="amz-btn-gold acc-btn-sm">বিস্তারিত</a>
                                                 <form action="{{ route('my-account.wishlist.remove', $item->id) }}" method="POST">
                                                     @csrf
-                                                    <button type="submit" class="amz-btn-silver" title="তালিকা থেকে বাদ দিন">বাদ দিন</button>
+                                                    <button type="submit" class="amz-btn-silver acc-btn-sm" title="তালিকা থেকে বাদ দিন">বাদ দিন</button>
                                                 </form>
                                             </div>
                                         </div>
@@ -862,7 +747,7 @@
 
         <!-- PANEL 6: Payments & Royalties -->
         <div class="amz-subpage-panel {{ $activeTab === 'payments' ? 'active' : '' }}" id="panel_payments" style="{{ $activeTab === 'payments' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <h2 class="amz-main-title mb-3">ওয়ালেট ও রয়্যালটি</h2>
             
             <div class="card p-4 border rounded-3 bg-white" style="max-width: 760px;">
@@ -906,23 +791,36 @@
 
         <!-- PANEL 7: KYC Verification -->
         <div class="amz-subpage-panel {{ $activeTab === 'kyc' ? 'active' : '' }}" id="panel_kyc" style="{{ $activeTab === 'kyc' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <div class="card p-4 border rounded-3 bg-white" style="max-width: 820px;">
-                <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3 flex-wrap gap-2">
+                <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                     <div>
-                        <h4 class="fw-semibold mb-0 text-dark" style="font-size: 17px;">কেওয়াইসি ও ভেরিফিকেশন</h4>
-                        <small class="text-muted">আপনার পরিচয়, ভূমিকা ও যোগাযোগের তথ্য আপডেট করুন</small>
+                        <h2 class="acc-card-title">প্রোফাইল ও কেওয়াইসি</h2>
+                        <span class="acc-muted">পরিচয়, ভূমিকা ও যোগাযোগের তথ্য</span>
                     </div>
                     @if($isApproved)
-                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1.5 rounded-pill">ভেরিফায়েড অ্যাকাউন্ট</span>
+                        <span class="acc-status is-ok">ভেরিফায়েড অ্যাকাউন্ট</span>
                     @elseif($isPending)
-                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-1.5 rounded-pill">পর্যালোচনায় রয়েছে</span>
+                        <span class="acc-status is-wait">পর্যালোচনায় রয়েছে</span>
                     @else
-                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-1.5 rounded-pill">অসম্পূর্ণ ({{ $kycPercent }}%)</span>
+                        <span class="acc-status is-idle">অসম্পূর্ণ</span>
                     @endif
                 </div>
 
-                <form action="{{ route('my-account.kyc.update') }}" method="POST" enctype="multipart/form-data">
+                {{-- Live meter: shows what the profile will reach once this form is saved --}}
+                <div class="acc-meter" id="kycMeter"
+                     data-server='@json($kycItems)'
+                     data-nid-file="{{ empty($regData['nid_file']) ? 0 : 1 }}"
+                     data-saved="{{ $kycPercent }}">
+                    <div class="acc-meter-top">
+                        <span><b id="kycMeterValue">{{ $kycPercent }}</b>% সম্পন্ন</span>
+                        <span class="acc-muted" id="kycMeterHint">{{ $kycPercent >= 100 ? 'সব তথ্য দেওয়া আছে' : 'নিচের তথ্য দিলে বাড়বে' }}</span>
+                    </div>
+                    <div class="acc-meter-bar"><span id="kycMeterFill" style="width: {{ $kycPercent }}%"></span></div>
+                    <div class="acc-chips" id="kycMeterChips" aria-live="polite"></div>
+                </div>
+
+                <form action="{{ route('my-account.kyc.update') }}" method="POST" enctype="multipart/form-data" id="kycForm">
                     @csrf
                     
                     {{-- Role Selection --}}
@@ -952,7 +850,7 @@
                                 <img src="{{ str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/')) }}" alt="{{ $user->name }}" id="kycAvatarPreview" class="w-100 h-100 object-fit-cover">
                             @else
                                 <img id="kycAvatarPreview" class="w-100 h-100 object-fit-cover d-none" alt="Preview">
-                                <span id="kycAvatarPlaceholder" class="fs-4 text-secondary fw-semibold">{{ mb_substr($user->name, 0, 1) }}</span>
+                                <span id="kycAvatarPlaceholder" class="fs-4 text-secondary fw-semibold">{{ $initial($user->name) }}</span>
                             @endif
                         </div>
                         <div class="flex-grow-1">
@@ -1096,7 +994,7 @@
 
         <!-- PANEL 8: Library Grant -->
         <div class="amz-subpage-panel {{ $activeTab === 'libraryGrant' ? 'active' : '' }}" id="panel_libraryGrant" style="{{ $activeTab === 'libraryGrant' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <div class="border-bottom pb-2 mb-3">
                 <h2 class="amz-main-title">পাঠাগার ও বাৎসরিক বই অনুদান</h2>
                 <p class="text-muted small mb-0">আইডিয়া প্রকাশনের বাৎসরিক বিনামূল্যে বই বিতরণ কর্মসূচি ও প্রাপ্তিস্বীকার</p>
@@ -1208,7 +1106,7 @@
 
         <!-- PANEL 9: Customer Service -->
         <div class="amz-subpage-panel {{ $activeTab === 'customerService' ? 'active' : '' }}" id="panel_customerService" style="{{ $activeTab === 'customerService' ? 'display: block !important;' : 'display: none !important;' }}">
-            <span class="amz-back-link" onclick="closeAllPanels()"><i class="fa-solid fa-arrow-left me-1"></i> অ্যাকাউন্ট ড্যাশবোর্ড</span>
+            <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <h2 class="amz-main-title mb-3 border-bottom pb-2">গ্রাহক সেবা ও সহায়তা</h2>
             @php
                 $helplinePhone = \App\Support\SiteSetting::helplinePhone();

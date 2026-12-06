@@ -127,7 +127,7 @@ class TwoStepSignupTest extends TestCase
 
         $html = $this->actingAs($user)->get(route('my-account'))->assertOk()->getContent();
         foreach (['Photo', 'Address', 'Bio', 'NID', 'Payout'] as $item) {
-            $this->assertStringContainsString('</i>' . $item . '</span>', $html);
+            $this->assertMatchesRegularExpression('~class="acc-chip" data-missing="[a-z]+"[^>]*>' . $item . '</button>~', $html);
         }
     }
 }

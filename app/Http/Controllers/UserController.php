@@ -274,7 +274,6 @@ class UserController extends Controller
             'authorPosts',
             'blogCategories',
             'editPost',
-            'recentOrders',
             'lastOrder',
             'defaultAddress',
             'myEbooks',
@@ -404,7 +403,7 @@ class UserController extends Controller
 
         $user->update($updates);
 
-        return redirect()->route('my-account', ['tab' => 'settings'])
+        return redirect()->route('my-account', ['tab' => 'loginSecurity'])
             ->with('success', 'আপনার প্রোফাইল তথ্য সফলভাবে হালনাগাদ করা হয়েছে!');
     }
 
@@ -438,7 +437,7 @@ class UserController extends Controller
         $user->reg_data = $regData;
         $user->save();
 
-        return redirect()->route('my-account', ['tab' => 'address'])
+        return redirect()->route('my-account', ['tab' => 'addresses'])
             ->with('success', 'আপনার ডেলিভারি ঠিকানা সফলভাবে সংরক্ষণ করা হয়েছে!');
     }
 
@@ -468,14 +467,14 @@ class UserController extends Controller
         ]);
 
         if (!Hash::check($request->current_password, $user->password)) {
-            return redirect()->route('my-account', ['tab' => 'security'])
+            return redirect()->route('my-account', ['tab' => 'loginSecurity'])
                 ->with('error', 'আপনার বর্তমান পাসওয়ার্ডটি সঠিক নয়!');
         }
 
         $user->password = Hash::make($request->password);
         $user->save();
 
-        return redirect()->route('my-account', ['tab' => 'security'])
+        return redirect()->route('my-account', ['tab' => 'loginSecurity'])
             ->with('success', 'পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে!');
     }
 
