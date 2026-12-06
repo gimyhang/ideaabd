@@ -204,7 +204,8 @@ class SellerBillBrandingTest extends TestCase
             'email_verified_at' => now(), 'phone_verified_at' => now(),
         ]);
         $side = $this->actingAs($admin)->get('/admin/dashboard')->assertOk()->getContent();
-        foreach (['Invoices', 'Quotations'] as $name) {
+        // the sidebar shows one-word Bangla names; the English name stays in data-label for search
+        foreach (['ইনভয়েস', 'কোটেশন', 'data-label="invoices ', 'data-label="quotations '] as $name) {
             $this->assertStringContainsString($name, $side);
         }
     }

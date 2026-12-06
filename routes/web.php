@@ -376,6 +376,7 @@ Route::get('/register-success', [RegistrationController::class, 'registrationSuc
 Route::post('/register/send-email-otp', [RegistrationController::class, 'sendEmailOtp'])->middleware('throttle:5,1,register.send-email-otp-da2f15')->name('register.send-email-otp');
 Route::post('/register/verify-email-otp', [RegistrationController::class, 'verifyEmailOtp'])->middleware('throttle:10,1,register.verify-email-otp-a80854')->name('register.verify-email-otp');
 Route::post('/register/check-phone', [RegistrationController::class, 'checkPhoneConflict'])->name('register.check-phone');
+Route::post('/register/check-password', [RegistrationController::class, 'checkPassword'])->middleware('throttle:20,1,register.check-password')->name('register.check-password');
 Route::post('/register/send-otp', [RegistrationController::class, 'sendOtp'])->middleware('throttle:5,1,register.send-otp-48c2c1')->name('register.send-otp');
 Route::post('/register/verify-otp', [RegistrationController::class, 'verifyOtp'])->middleware('throttle:10,1,register.verify-otp-546ed9')->name('register.verify-otp');
 Route::post('/register/quick-customer', [RegistrationController::class, 'quickCustomerRegister'])->name('register.quick-customer');

@@ -234,7 +234,8 @@ class BookUploadTest extends TestCase
         $this->actingAs($this->admin())->postJson(route('admin.books.quick-update'), ['book_id' => $b->id, 'cover_type' => 'hardcover', 'hardcover_price' => 600, 'price' => 300])->assertOk();
         $b = $b->fresh();
         $this->assertSame('hardcover', $b->cover_type);
-        $this->assertEquals(0, (float) $b->price, 'a hardcover-only book has no paperback price');
+        // no separate paperback price: `price` mirrors the hardcover price (lists, carts and filters read it)
+        $this->assertEquals(600, (float) $b->price, 'a hardcover-only book mirrors its hardcover price');
         $this->assertEquals(600, (float) $b->hardcover_price);
     }
 

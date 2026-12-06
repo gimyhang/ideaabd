@@ -302,11 +302,11 @@ class BackupHubTest extends TestCase
 
         \Illuminate\Support\Facades\Cache::forget('backup:scheduler_heartbeat');
         $this->assertFalse($this->svc->schedulerAlive());
-        $this->actingAs($admin)->get('/admin/backup')->assertOk()->assertSee('সিডিউলার চলছে না');
+        $this->actingAs($admin)->get('/admin/backup')->assertOk()->assertSee('ক্রন চলছে না');
 
         \Illuminate\Support\Facades\Cache::put('backup:scheduler_heartbeat', time(), 600);
         $this->assertTrue($this->svc->schedulerAlive());
-        $this->actingAs($admin)->get('/admin/backup')->assertOk()->assertDontSee('সিডিউলার চলছে না');
+        $this->actingAs($admin)->get('/admin/backup')->assertOk()->assertDontSee('ক্রন চলছে না');
 
         \Illuminate\Support\Facades\Cache::put('backup:scheduler_heartbeat', time() - 3600, 600);
         $this->assertFalse($this->svc->schedulerAlive());

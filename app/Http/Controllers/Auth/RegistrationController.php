@@ -116,8 +116,9 @@ class RegistrationController extends Controller
             'cooldown' => 120,
         ];
 
-        if (app()->environment('local', 'testing') || config('app.debug')) {
-            $responseData['dev_otp'] = $otpCode;
+        // the code never goes to the browser; on a developer machine it is written to the log instead
+        if (app()->environment('local')) {
+            Log::info("[local] sign-up email code for {$email}: {$otpCode}");
         }
 
         return response()->json($responseData);
@@ -185,6 +186,45 @@ class RegistrationController extends Controller
     /**
      * Check if a phone number already exists (Conflict Detection for real-time validation).
      */
+    /**
+     * Check the number against its country code (digits, operator, code typed twice, BD number with another
+     * country picked, placeholder digits) and rewrite it in one canonical form, so every step stores the same number.
+     */
+    private function canonicalPhone(Request $request): void
+    {
+        $r = \App\Support\PhoneRules::check((string) $request->input('phone'), (string) $request->input('country_code'));
+        if (!$r['ok']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['phone' => $r['message']]);
+        }
+        $request->merge(['phone' => $r['local'], 'country_code' => $r['code']]);
+    }
+
+    /**
+     * Sign-up step 1: the full password rule (common, breached, contains name/email/phone) is checked
+     * before any code is sent, so nobody verifies a number only to be told the password will not do.
+     */
+    public function checkPassword(Request $request)
+    {
+        $request->validate([
+            'password' => ['required', 'string', 'max:128'],
+            'name'     => ['nullable', 'string', 'max:255'],
+            'email'    => ['nullable', 'string', 'max:255'],
+            'phone'    => ['nullable', 'string', 'max:25'],
+        ]);
+
+        $v = \Illuminate\Support\Facades\Validator::make($request->only('password'), [
+            'password' => ['min:8', new StrongPassword([
+                'name'  => (string) $request->input('name'),
+                'email' => (string) $request->input('email'),
+                'phone' => (string) $request->input('phone'),
+            ])],
+        ]);
+
+        return response()->json($v->fails()
+            ? ['ok' => false, 'message' => $v->errors()->first('password')]
+            : ['ok' => true]);
+    }
+
     public function checkPhoneConflict(Request $request)
     {
         $request->validate([
@@ -194,6 +234,7 @@ class RegistrationController extends Controller
             'role'         => ['nullable', 'string', 'max:50'],
         ]);
 
+        $this->canonicalPhone($request);
         $pInfo = \App\Support\PhoneNormalizer::normalize($request->input('phone'), $request->input('country_code'));
         $localPhone = $pInfo['local_phone'];
         $formattedPhone = $pInfo['formatted_phone'];
@@ -222,7 +263,6 @@ class RegistrationController extends Controller
                     'has_password'  => $hasPassword,
                     'is_verified'   => $isVerified,
                     'phone'         => $localPhone,
-                    'name'          => $existing->name,
                     'message'       => "A customer account exists for this number. Verify with OTP to continue as {$roleLabel}.",
                     'login_url'     => route('login'),
                     'forgot_url'    => route('password.request'),
@@ -241,7 +281,6 @@ class RegistrationController extends Controller
                 'has_password'  => $hasPassword,
                 'is_verified'   => $isVerified,
                 'phone'         => $localPhone,
-                'name'          => $existing->name,
                 'message'       => $msg,
                 'login_url'     => route('login'),
                 'forgot_url'    => route('password.request'),
@@ -269,6 +308,7 @@ class RegistrationController extends Controller
             'category'       => ['nullable', 'string', 'max:50'],
         ]);
 
+        $this->canonicalPhone($request);
         $pInfo = \App\Support\PhoneNormalizer::normalize($request->input('phone'), $request->input('country_code'));
         $localPhone = $pInfo['local_phone'];
         $formattedPhone = $pInfo['formatted_phone'];
@@ -374,7 +414,7 @@ class RegistrationController extends Controller
         }
 
         // If SMS dispatch failed in production, report friendly error
-        if (!$smsSent && !app()->environment('local', 'testing') && !config('app.debug')) {
+        if (!$smsSent && !app()->environment('local', 'testing')) {
             return response()->json([
                 'success' => false,
                 'message' => $smsErrorMsg ?: 'Could not send the code. Try again.',
@@ -402,9 +442,9 @@ class RegistrationController extends Controller
             'official_whatsapp'    => $officialWhatsApp,
         ];
 
-        // If local or debug environment, provide dev_otp for ease of testing
-        if (app()->environment('local', 'testing') || config('app.debug')) {
-            $responseData['dev_otp'] = $otpCode;
+        // the code never goes to the browser; on a developer machine it is written to the log instead
+        if (app()->environment('local')) {
+            Log::info("[local] sign-up SMS code for {$fullPhone}: {$otpCode}");
         }
 
         return response()->json($responseData);
@@ -420,6 +460,7 @@ class RegistrationController extends Controller
             'auto_login'   => ['nullable', 'boolean'],
         ]);
 
+        $this->canonicalPhone($request);
         $pInfo = \App\Support\PhoneNormalizer::normalize($request->input('phone'), $request->input('country_code'));
         $localPhone = $pInfo['local_phone'];
         $formattedPhone = $pInfo['formatted_phone'];
@@ -543,6 +584,7 @@ class RegistrationController extends Controller
             'captcha_proof_token'   => ['nullable', 'string'],
         ])->validate();
 
+        $this->canonicalPhone($request);
         $pInfo = \App\Support\PhoneNormalizer::normalize($request->input('phone'), $request->input('country_code'));
         $localPhone = $pInfo['local_phone'];
         $formattedPhone = $pInfo['formatted_phone'];
@@ -555,10 +597,11 @@ class RegistrationController extends Controller
         $category = $request->input('category', 'buyer');
 
         // 1. CAPTCHA Proof Token Verification
+        // The sign-up form always solves the CAPTCHA first: a request without its proof is not from the form.
         $captchaToken = $request->input('captcha_proof_token');
-        if (!empty($captchaToken)) {
-            $captchaOk = app(CaptchaService::class)->validateProofToken($captchaToken, $request->ip());
-            if (!$captchaOk && !app()->environment('local', 'testing')) {
+        if (!app()->environment('local', 'testing')) {
+            $captchaOk = !empty($captchaToken) && app(CaptchaService::class)->validateProofToken($captchaToken, $request->ip());
+            if (!$captchaOk) {
                 RegistrationAuditLog::recordEvent('completed', false, [
                     'phone' => $fullPhone ?? $localPhone, 'email' => $email, 'category' => $category,
                     'error_message' => 'CAPTCHA token expired or invalid',
@@ -865,7 +908,7 @@ class RegistrationController extends Controller
         if ($isCustomer) {
             return response()->json([
                 'success'      => true,
-                'redirect_url' => route('my-account'),
+                'redirect_url' => route('my-account', ['tab' => 'kyc']),
                 'message'      => 'Account created.',
                 'is_approved'  => true,
             ]);
@@ -903,7 +946,7 @@ class RegistrationController extends Controller
 
         return response()->json([
             'success'      => true,
-            'redirect_url' => route('register.success'),
+            'redirect_url' => route('my-account', ['tab' => 'kyc']),
             'message'      => "Account created. Your {$typeLabel} request is pending admin approval.",
             'is_approved'  => false,
             'pending'      => true,
@@ -1209,6 +1252,7 @@ class RegistrationController extends Controller
             'password' => ['required', 'string', 'min:8', 'max:100', new \App\Rules\StrongPassword()],
         ]);
 
+        $this->canonicalPhone($request);
         $pInfo = \App\Support\PhoneNormalizer::normalize($request->input('phone'), $request->input('country_code'));
         $localPhone = $pInfo['local_phone'];
         $formattedPhone = $pInfo['formatted_phone'];

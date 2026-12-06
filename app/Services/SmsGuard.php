@@ -101,10 +101,27 @@ class SmsGuard
                 return 'invalid_number';
             }
 
+            // The normalizer trims extra digits (017269769821 -> 01726976982). A typo must not reach someone else's
+            // phone, so what was typed has to be exactly the number in one of its usual forms.
+            if (isset($info['input_digits'])) {
+                $core = substr($digits, 3);
+                if (!in_array((string) $info['input_digits'], [$core, '0' . $core, '880' . $core, '00880' . $core], true)) {
+                    return 'invalid_number';
+                }
+            }
+
             return self::looksFake(substr($digits, 5)) ? 'fake_number' : null;
         }
 
-        return preg_match('/^\d{8,15}$/', $digits) ? null : 'invalid_number';
+        if (!config('sms.guard.allow_international', true)) {
+            return 'invalid_number';
+        }
+        if (!preg_match('/^[1-9]\d{9,14}$/', $digits)) {
+            return 'invalid_number';
+        }
+
+        // +1 555 1234567, +91 9999999999 …: the same placeholder patterns as BD numbers, on the last 8 digits
+        return self::looksFake(substr($digits, -8)) ? 'fake_number' : null;
     }
 
     /** The 8 subscriber digits of a BD mobile number: placeholders and keyboard-mashing, not real SIMs. */

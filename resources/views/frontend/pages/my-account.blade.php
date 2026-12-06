@@ -243,6 +243,13 @@
                         <div class="progress" style="height: 6px; background-color: #f1f5f9; border-radius: 4px; max-width: 380px;">
                             <div class="progress-bar {{ $kycPercent >= 80 ? 'bg-success' : 'bg-warning' }}" role="progressbar" style="width: {{ $kycPercent }}%;" aria-valuenow="{{ $kycPercent }}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
+                        @if($kycPercent < 100 && !empty($kycMissing))
+                            <div class="d-flex flex-wrap gap-1 mt-2" aria-label="বাকি তথ্য">
+                                @foreach($kycMissing as $missing)
+                                    <span class="badge rounded-pill bg-light text-secondary border fw-semibold" style="font-size: 11px;"><i class="fa-regular fa-circle me-1" style="font-size: 8px;"></i>{{ $missing }}</span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                     <div>
                         <button type="button" class="amz-btn-silver" onclick="openSectionPanel('kyc')">
@@ -1019,7 +1026,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-dark small">ট্রেড লাইসেন্স নম্বর</label>
-                                <input type="text" name="trade_license" class="form-control" placeholder="e.g. TRAD/XYZ/12345" value="{{ old('trade_license', $regData['trade_license'] ?? '') }}">
+                                <input type="text" name="seller_trade_license" class="form-control" placeholder="e.g. TRAD/XYZ/12345" value="{{ old('seller_trade_license', $regData['trade_license'] ?? '') }}">
                             </div>
                         </div>
                     </div>

@@ -50,8 +50,8 @@ class AdminCacheConsoleTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.cache.manage'))
             ->assertOk()
-            ->assertSee('Restricted Artisan Console')
-            ->assertSee('value="about"', false)
+            ->assertSee('id="ckPaneConsole"', false)
+            ->assertSee('data-ck-run="about"', false)
             ->assertDontSee('customArtisanCmd');
     }
 

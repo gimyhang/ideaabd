@@ -106,10 +106,12 @@ class AccountingInvoiceTest extends TestCase
             'items' => [['title' => 'Book A', 'item_type' => 'Book (Paperback)', 'quantity' => 3, 'price' => 299]],
         ]))->assertSessionHasNoErrors();
 
+        // the single advance follows the edit; no second income entry appears
         $this->assertSame(1, IdeaAccountingEntry::where('invoice_id', $inv->id)->count());
-        $this->assertEquals(100, (float) IdeaAccountingEntry::where('invoice_id', $inv->id)->sum('amount'));
+        $this->assertSame(1, $inv->payments()->count());
+        $this->assertEquals(500, (float) IdeaAccountingEntry::where('invoice_id', $inv->id)->sum('amount'));
         $this->assertEquals(897, (float) $inv->fresh()->grand_total);
-        $this->assertEquals(797, (float) $inv->fresh()->due_amount);
+        $this->assertEquals(397, (float) $inv->fresh()->due_amount);
     }
 
     public function test_quotation_requires_subject_and_validity_and_takes_no_payment(): void
@@ -238,7 +240,7 @@ class AccountingInvoiceTest extends TestCase
 
         $res = $this->get(route('admin.accounting.index', ['stream' => 'invoices', 'type' => 'quotation']));
         $res->assertOk()->assertSee('doc-type-pill', false)->assertSee('Q-HUB-1')->assertDontSee('I-HUB-1')
-            ->assertSee('All proposal statuses');
+            ->assertSee('name="proposal_status"', false);
         $res->assertDontSee('onclick="openUniversalQuickPayModal(\'invoice\', ' . $q->id, false);
 
         $this->get(route('admin.accounting.index', ['stream' => 'invoices']))->assertOk()->assertSee('Q-HUB-1')->assertSee('I-HUB-1');

@@ -87,7 +87,7 @@ class GuestPageCache
 
     private static function root(): string
     {
-        return storage_path('framework/page-cache');
+        return config('page_cache.root') ?: storage_path('framework/page-cache');
     }
 
     private static function read(string $file): ?string

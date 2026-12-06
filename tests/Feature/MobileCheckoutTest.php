@@ -66,14 +66,15 @@ class MobileCheckoutTest extends TestCase
 
     public function test_the_cart_drawer_keeps_type_and_format_and_shows_real_errors(): void
     {
-        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php'));
-        $header = file_get_contents(resource_path('views/layouts/header.blade.php'));
+        // markup lives in the partial, behaviour in public/js/cart-drawer.js
+        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
+        $header = file_get_contents(resource_path('views/layouts/header.blade.php')) . file_get_contents(public_path('js/site-header.js'));
 
         $this->assertStringContainsString("type: item.type || ''", $drawer);                 // gadgets are no longer ordered as books
         $this->assertStringContainsString('id="drawerOrderError"', $drawer);
         $this->assertStringContainsString('inputmode="numeric"', $drawer);
         $this->assertStringContainsString('res.status === 419', $drawer);
-        $this->assertStringContainsString('openCartDrawer({ checkout: true })', $header);   // "buy now" opens the order form
+        $this->assertStringContainsString('window.openCartDrawer({ checkout: true })', $header);   // "buy now" opens the order form
         $this->assertStringContainsString("typeof currentSelectedFormat", $header);         // hardcover / paperback travels with the item
     }
     public function test_a_signed_in_customer_with_nothing_verified_can_still_order_quickly(): void
@@ -112,13 +113,14 @@ class MobileCheckoutTest extends TestCase
         preg_match('/\.offcanvas-backdrop\s*\{\s*z-index:\s*(\d+)/', $css, $m);
         $backdrop = (int) ($m[1] ?? 1040);
 
-        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php'));
+        // markup lives in the partial, behaviour in public/js/cart-drawer.js
+        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
         preg_match('/id="siteCartDrawer"[^>]*z-index:\s*(\d+)\s*!important/', $drawer, $d);
         $this->assertNotEmpty($d, 'the drawer z-index must be !important to beat any stylesheet');
         $this->assertGreaterThan($backdrop, (int) $d[1], 'cart drawer is under the backdrop');
 
         // the header cart button must not both toggle (Bootstrap) and open (our JS): that opened and shut the drawer at once
-        $header = file_get_contents(resource_path('views/layouts/header.blade.php'));
+        $header = file_get_contents(resource_path('views/layouts/header.blade.php')) . file_get_contents(public_path('js/site-header.js'));
         $this->assertSame(0, substr_count($header, 'data-bs-target="#siteCartDrawer"'));
         $this->assertStringContainsString('event.preventDefault(); window.openCartDrawer();', $header);
     }
@@ -180,7 +182,8 @@ class MobileCheckoutTest extends TestCase
         $this->assertSame(0, Order::count());
         $this->order()->assertOk()->assertJson(['success' => true]);
 
-        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php'));
+        // markup lives in the partial, behaviour in public/js/cart-drawer.js
+        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
         $this->assertStringContainsString('placeholder="আপনার নাম" required>', $drawer);
         $this->assertStringContainsString('placeholder="01XXXXXXXXX" required>', $drawer);
         $this->assertStringContainsString('placeholder="গ্রাম/এলাকা, থানা, জেলা" required>', $drawer);

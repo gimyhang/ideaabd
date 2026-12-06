@@ -77,7 +77,7 @@ class InventoryAdminTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)
             ->get(route('admin.inventory.index', ['q' => 'zzz-none', 'low' => 1, 'empty' => 1, 'sort' => 'stock_quantity', 'dir' => 'desc']))
-            ->assertOk()->assertSee('ivLive', false)->assertSee('No books');
+            ->assertOk()->assertSee('ivLive', false)->assertSee('এই ফিল্টারে কোনো বই নেই');
 
         $this->actingAs($admin)->get(route('admin.inventory.export'))
             ->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');

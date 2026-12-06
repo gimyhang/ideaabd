@@ -29,7 +29,8 @@ class PhoneNormalizer
         $codeDigits = preg_replace('/[^\d]/', '', $code);
 
         // Check if raw input explicitly starts with a non-BD plus country code (e.g. +91, +44, +1)
-        $explicitForeignPlus = str_starts_with($str, '+') && !str_starts_with($str, '+88');
+        // (+886 Taiwan starts with "+88" too: only 880… is Bangladesh)
+        $explicitForeignPlus = str_starts_with($str, '+') && !str_starts_with($digits, '880') && !preg_match('/^881\d{9}$/', $digits);
 
         // Explicit non-BD country code chosen in selector
         $explicitForeignCode = !empty($codeDigits) && !in_array($codeDigits, ['880', '88'], true);
@@ -101,13 +102,14 @@ class PhoneNormalizer
                 'e164'            => $e164Digits,
                 'country_code'    => '+880',
                 'query_phones'    => $queryPhones,
+                'input_digits'    => $digits, // what was typed, before any trimming: lets SmsGuard spot extra digits
             ];
         }
 
         // International numbers
         if ($explicitForeignPlus) {
             $fullPhone = '+' . $digits;
-            $prefix = '+' . substr($digits, 0, 2); // approximate
+            $prefix = PhoneRules::codeOf($digits) ?? ('+' . substr($digits, 0, 2));
         } else {
             $prefix = str_starts_with($code, '+') ? $code : '+' . $code;
             $cleanIntl = ltrim($digits, '0');

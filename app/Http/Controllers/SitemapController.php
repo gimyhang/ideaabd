@@ -96,21 +96,22 @@ class SitemapController extends Controller
         try {
             $controller = new self();
             $masterXml = $controller->generateMasterSitemapXml();
-            @file_put_contents(public_path('sitemap.xml'), $masterXml);
-            
-            $sitemapsDir = public_path('sitemaps');
+            $root = rtrim((string) (config('sitemap.static_dir') ?: public_path()), '/\\');   // tests write elsewhere
+            @file_put_contents($root . '/sitemap.xml', $masterXml);
+
+            $sitemapsDir = $root . '/sitemaps';
             if (!is_dir($sitemapsDir)) {
                 @mkdir($sitemapsDir, 0755, true);
             }
-            
-            @file_put_contents(public_path('sitemaps/posts.xml'), $controller->postsSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/books.xml'), $controller->booksSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/ebooks.xml'), $controller->ebooksSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/authors.xml'), $controller->authorsSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/publishers.xml'), $controller->publishersSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/categories.xml'), $controller->categoriesSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/pages.xml'), $controller->pagesSitemap()->getContent());
-            @file_put_contents(public_path('sitemaps/sitemap-index.xml'), $controller->sitemapIndex()->getContent());
+
+            @file_put_contents($sitemapsDir . '/posts.xml', $controller->postsSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/books.xml', $controller->booksSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/ebooks.xml', $controller->ebooksSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/authors.xml', $controller->authorsSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/publishers.xml', $controller->publishersSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/categories.xml', $controller->categoriesSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/pages.xml', $controller->pagesSitemap()->getContent());
+            @file_put_contents($sitemapsDir . '/sitemap-index.xml', $controller->sitemapIndex()->getContent());
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Could not auto regenerate sitemap: " . $e->getMessage());
         }

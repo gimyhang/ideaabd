@@ -186,15 +186,11 @@ class UserController extends Controller
         }
 
         // 12. KYC Checklist & Percentage Calculation
-        $kycItems = [
-            'photo'   => !empty($user->avatar) || !empty($regData['avatar']),
-            'name'    => !empty($user->name) || !empty($regData['name_bn']) || !empty($regData['name_en']),
-            'bio'     => !empty($regData['bio']),
-            'nid'     => !empty($regData['nid']) || !empty($regData['nid_file']),
-            'address' => !empty($regData['address']) || !empty($defaultAddress['address']) || !empty($regData['district']),
-        ];
-        $kycCompletedCount = count(array_filter($kycItems));
-        $kycPercent = (int) round(($kycCompletedCount / max(1, count($kycItems))) * 100);
+        // Role-aware: every item can be filled on the KYC panel, so 100% is reachable for every role
+        $profile = \App\Support\ProfileCompletion::of($user);
+        $kycItems = array_map(fn ($i) => $i['done'], $profile['items']);
+        $kycMissing = $profile['missing'];
+        $kycPercent = $profile['percent'];
 
         // 13. Wallet & Royalty Balance
         $walletBalance = (float) ($author?->wallet_balance ?? 0);
@@ -286,6 +282,7 @@ class UserController extends Controller
             'recommendedBooks',
             'publishedBooksCount',
             'kycItems',
+            'kycMissing',
             'kycPercent',
             'walletBalance',
             'monthlyRoyalty',
@@ -564,6 +561,7 @@ class UserController extends Controller
             'publisher_name'         => 'nullable|string|max:255',
             'established'            => 'nullable|digits:4',
             'trade_license'          => 'nullable|string|max:100',
+            'seller_trade_license'   => 'nullable|string|max:100',
             'shop_name'              => 'nullable|string|max:255',
             'address'                => 'nullable|string|max:500',
             'district'               => 'nullable|string|max:100',
@@ -608,7 +606,9 @@ class UserController extends Controller
         if (!empty($validated['payout_account_details'])) $regData['payout_details'] = $validated['payout_account_details'];
         if (!empty($validated['publisher_name'])) $regData['publisher_name'] = $validated['publisher_name'];
         if (!empty($validated['established'])) $regData['established'] = $validated['established'];
-        if (!empty($validated['trade_license'])) $regData['trade_license'] = $validated['trade_license'];
+        // publisher and seller each have their own licence box; the chosen role's one counts
+        $license = $role === 'seller' ? ($validated['seller_trade_license'] ?? null) : ($validated['trade_license'] ?? null);
+        if (!empty($license)) $regData['trade_license'] = $license;
         if (!empty($validated['shop_name'])) $regData['shop_name'] = $validated['shop_name'];
         if (!empty($validated['address'])) $regData['address'] = $validated['address'];
         if (!empty($validated['district'])) $regData['district'] = $validated['district'];

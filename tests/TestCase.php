@@ -18,6 +18,14 @@ abstract class TestCase extends BaseTestCase
 
         // No test may reach a real SMS gateway, payment or mail API: a call that was not faked fails instead of going out.
         \Illuminate\Support\Facades\Http::preventStrayRequests();
+
+        // Dashboard snapshots, cached guest pages and the static sitemap files live on disk, outside the cache store: give each test empty
+        // folders of its own, so nothing from the real site or an earlier test leaks in and no test writes into the real ones.
+        foreach (['admin_dashboard.snapshot_dir' => 'dashboard-snapshots', 'page_cache.root' => 'page-cache', 'sitemap.static_dir' => 'sitemaps'] as $key => $folder) {
+            $dir = storage_path('framework/testing/' . $folder);
+            \Illuminate\Support\Facades\File::deleteDirectory($dir);
+            config([$key => $dir]);
+        }
     }
 
     /**

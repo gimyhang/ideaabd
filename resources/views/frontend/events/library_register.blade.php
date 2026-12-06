@@ -1182,9 +1182,6 @@
                         otpFeedback.classList.remove('d-none', 'text-danger');
                         otpFeedback.classList.add('text-success');
                         let successMsg = '<i class="fa-solid fa-circle-check me-1"></i> ' + result.body.message;
-                        if (result.body.dev_otp) {
-                            successMsg += ` <span class="badge bg-dark text-warning ms-1 font-monospace">[টেস্ট কোড: ${result.body.dev_otp}]</span>`;
-                        }
                         otpFeedback.innerHTML = successMsg;
                     }
 
@@ -1196,12 +1193,7 @@
                     startOtpCooldown(result.body.cooldown || 120);
                     const otpCodeInput = document.getElementById('buyerOtpCode');
                     if (otpCodeInput) {
-                        if (result.body.dev_otp) {
-                            otpCodeInput.value = result.body.dev_otp;
-                            setTimeout(() => handleVerifyOtp(), 300);
-                        } else {
-                            otpCodeInput.focus();
-                        }
+                        otpCodeInput.focus();
                     }
                 } else {
                     sendBtn.disabled = false;

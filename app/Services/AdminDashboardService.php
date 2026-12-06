@@ -86,7 +86,9 @@ class AdminDashboardService
     /** Last computed value of a dashboard block, kept in storage/app/dashboard-snapshots (survives cache clears). */
     private static function snapshotPath(string $key): string
     {
-        return storage_path('app/dashboard-snapshots/' . sha1($key) . '.ser');
+        $dir = config('admin_dashboard.snapshot_dir') ?: storage_path('app/dashboard-snapshots');
+
+        return rtrim($dir, '/\\') . '/' . sha1($key) . '.ser';
     }
 
     private static function saveSnapshot(string $key, mixed $value): void

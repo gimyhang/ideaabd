@@ -645,7 +645,8 @@ class SmsService
 
     /**
      * Check SMS account balance with BulkSMSBD API.
-     * A good answer is cached for 10 minutes (3s timeout, so the dashboard never hangs); a failure is never cached.
+     * A good answer is cached for 10 minutes (3s timeout, so the dashboard never hangs); a failure only for 60 seconds,
+     * so a gateway that is down is not asked again on every page load. $forceRefresh always asks the gateway.
      * Every change in balance is written to sms_balance_snapshots as top-up / usage history.
      */
     public static function checkBalance(bool $forceRefresh = false): array
@@ -677,17 +678,18 @@ class SmsService
                 'checked_at'    => now()->toDateTimeString(),
             ];
             if ($balance === null) {
-            $result['error'] = self::scrub($json['error_message'] ?? self::getResponseCodeMessage($json['response_code'] ?? null, 'গেটওয়ে থেকে ব্যালান্স পাওয়া যায়নি'));
-            $result['diagnosis'] = self::diagnose($json['response_code'] ?? null, (string) ($json['error_message'] ?? ''));
-            Cache::put(self::BALANCE_CACHE_KEY, $result, 60);
+                $result['error'] = self::scrub($json['error_message'] ?? self::getResponseCodeMessage($json['response_code'] ?? null, 'গেটওয়ে থেকে ব্যালান্স পাওয়া যায়নি'));
+                $result['diagnosis'] = self::diagnose($json['response_code'] ?? null, (string) ($json['error_message'] ?? ''));
+                Cache::put(self::BALANCE_CACHE_KEY, $result, 60);
 
-            return $result;
+                return $result;
+            }
+        } catch (\Throwable $e) {
+            $errResult = ['success' => false, 'error' => 'গেটওয়েতে কানেক্ট করা যায়নি', 'balance' => null, 'checked_at' => now()->toDateTimeString()];
+            Cache::put(self::BALANCE_CACHE_KEY, $errResult, 60);
+
+            return $errResult;
         }
-    } catch (\Throwable $e) {
-        $errResult = ['success' => false, 'error' => 'গেটওয়েতে কানেক্ট করা যায়নি', 'balance' => null, 'checked_at' => now()->toDateTimeString()];
-        Cache::put(self::BALANCE_CACHE_KEY, $errResult, 60);
-        return $errResult;
-    }
 
         self::recordBalance($balance);
         Cache::put(self::BALANCE_CACHE_KEY, $result, 600);

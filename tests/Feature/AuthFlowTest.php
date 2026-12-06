@@ -47,10 +47,10 @@ class AuthFlowTest extends TestCase
     public static function roles(): array
     {
         return [
-            'buyer'     => ['buyer',     'my-account',          '01711000001'],
-            'author'    => ['author',    'author.dashboard',    '01711000002'],
-            'publisher' => ['publisher', 'publisher.dashboard', '01711000003'],
-            'seller'    => ['seller',    'subadmin.dashboard',  '01711000004'],
+            'buyer'     => ['buyer',     'my-account',          '01839274601'],
+            'author'    => ['author',    'author.dashboard',    '01839274602'],
+            'publisher' => ['publisher', 'publisher.dashboard', '01839274603'],
+            'seller'    => ['seller',    'subadmin.dashboard',  '01839274604'],
         ];
     }
 
@@ -66,7 +66,7 @@ class AuthFlowTest extends TestCase
     public function test_admin_can_reject_and_applicant_stays_locked_out(): void
     {
         $admin = $this->admin();
-        $this->register('publisher', '01711000007', 'rej@example.test')->assertOk();
+        $this->register('publisher', '01839274607', 'rej@example.test')->assertOk();
         $user = User::where('email', 'rej@example.test')->firstOrFail();
         $this->post('/logout');
         $this->actingAs($admin)->post(route('admin.registrations.reject', $user->id), ['reason' => 'incomplete'])->assertRedirect();
@@ -142,10 +142,10 @@ class AuthFlowTest extends TestCase
 
     public function test_duplicate_registration_is_blocked(): void
     {
-        $this->register('buyer', '01711000009', 'dup@example.test')->assertOk();
+        $this->register('buyer', '01839274609', 'dup@example.test')->assertOk();
         $this->post('/logout');
         $this->postJson('/register/complete', [
-            'name' => 'Intruder', 'email' => 'dup@example.test', 'phone' => '01711000009', 'country_code' => '+880',
+            'name' => 'Intruder', 'email' => 'dup@example.test', 'phone' => '01839274609', 'country_code' => '+880',
             'password' => self::PASSWORD, 'category' => 'author',
         ])->assertStatus(422);
         $this->assertSame('buyer', User::where('email', 'dup@example.test')->value('reg_type'));

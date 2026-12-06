@@ -116,7 +116,7 @@ class ScholarshipAdminTest extends TestCase
         foreach ($cols[1] as $classes) {
             $this->assertTrue(str_contains($classes, 'd-none'), "Fee / Payment column is visible: $classes");     // hidden for a scholarship
         }
-        $this->assertFalse(str_contains($html, 'aec-btn-card-design aec-btn-hover-lift'), 'card design belongs to the other events');
+        $this->assertFalse(str_contains($html, 'data-bs-target="#cardDesignModal"'), 'card design belongs to the other events');
         $this->assertFalse(str_contains($html, 'Verified Paid'));
         $this->assertFalse(str_contains($html, 'name="payment_status" class="form-select bg-light"'), 'no payment filter');
     }
@@ -131,7 +131,7 @@ class ScholarshipAdminTest extends TestCase
         $this->assertTrue(collect($cols[1])->contains(fn ($c) => !str_contains($c, 'd-none')), 'other events show the Fee / Payment columns');
         $this->assertTrue(str_contains($html, 'name="payment_status" class="form-select bg-light"'));
         $this->assertTrue(str_contains($html, 'name="transaction_id"'));
-        $this->assertTrue(str_contains($html, 'aec-btn-card-design aec-btn-hover-lift'), 'other events keep the card design button');
+        $this->assertTrue(str_contains($html, 'data-bs-target="#cardDesignModal"'), 'other events keep the card design button');
         $this->assertFalse(str_contains($html, 'id="schEditName' . $reg->id . '"'), 'the English scholarship modal is only for scholarships');
     }
 }

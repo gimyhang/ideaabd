@@ -91,8 +91,12 @@ class BookAddressSeo
         // records keyed by path (typed in by hand under /admin/seo)
         foreach (self::pathForms($old) as $path) {
             foreach (SeoMeta::where('url_path', $path)->get() as $meta) {
-                if (SeoMeta::where('url_path', '/books/' . $new)->where('id', '!=', $meta->id)->exists()) {
-                    continue; // the new path already has its own record: keep it
+                $taken = SeoMeta::where('url_path', '/books/' . $new)->where('id', '!=', $meta->id)
+                    // the book's own record moves along with it; it does not make the new path "taken"
+                    ->where(fn ($q) => $q->whereNull('seoable_type')->orWhere('seoable_type', '!=', Book::class)->orWhere('seoable_id', '!=', $bookId))
+                    ->exists();
+                if ($taken) {
+                    continue; // another page already owns the new path: keep its record
                 }
                 $meta->url_path = '/books/' . $new;
                 $meta->canonical_url = self::swap($meta->canonical_url, $old, $new);

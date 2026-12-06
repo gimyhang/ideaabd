@@ -27,6 +27,9 @@ return [
         'block_after_days'      => (int) env('SMS_BLOCK_AFTER_DAYS', 3),
         'violation_window_days' => 7,
 
+        // false = SMS only to Bangladeshi mobile numbers; foreign numbers are refused before the gateway.
+        'allow_international' => (bool) env('SMS_ALLOW_INTERNATIONAL', true),
+
         // Numbers that skip every check (your own test phones). Comma separated, any format: 01712345678,+8801912345678
         'allowed_numbers' => array_values(array_filter(array_map('trim', explode(',', (string) env('SMS_ALLOWED_NUMBERS', ''))))),
 
