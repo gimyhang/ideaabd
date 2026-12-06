@@ -309,7 +309,10 @@ function viewOrderModal(orderId) {
                         row('মাধ্যম', o.payment_method || 'Cash on Delivery') +
                         row('অবস্থা', o.payment_status || 'Pending') +
                         row('কুরিয়ার', o.courier_name) +
-                        row('ট্র্যাকিং কোড', o.tracking_code, 'font-monospace') +
+                        (o.tracking_code
+                            ? '<div class="acc-kv"><span>ট্র্যাকিং কোড</span><strong class="font-monospace">' + escapeHtml(o.tracking_code) +
+                              ' <button type="button" class="acc-copy-btn" onclick="accCopyText(\'' + escapeHtml(o.tracking_code) + '\', this)">কপি</button></strong></div>'
+                            : '') +
                     '</div>' +
                 '</div>' +
                 '<div class="acc-media acc-soft-box mb-3">' +
@@ -427,4 +430,62 @@ function toggleKycRoleFields(role) {
         }
     });
     updateKycMeter();
+}
+
+function accTogglePass(btn) {
+    const group = btn && btn.closest('.input-group');
+    const input = group && group.querySelector('input');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'লুকান' : 'দেখুন';
+}
+
+function accFilterEbooks(query) {
+    const q = String(query || '').trim().toLowerCase();
+    document.querySelectorAll('.acc-ebook-item').forEach(function (card) {
+        const hay = (card.dataset.title || '').toLowerCase();
+        card.style.display = !q || hay.indexOf(q) !== -1 ? '' : 'none';
+    });
+}
+
+function accCopyText(text, btn) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+            if (btn) { btn.textContent = 'কপি হয়েছে'; setTimeout(function () { btn.textContent = 'কপি'; }, 1500); }
+        });
+    }
+}
+
+function accRemoveWishlist(e, form, itemId) {
+    if (!window.fetch) return true;
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+    fetch(form.action, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': (form.querySelector('input[name="_token"]') || {}).value || ''
+        },
+        credentials: 'same-origin'
+    })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            if (!d || !d.success) { form.submit(); return; }
+            const card = document.querySelector('[data-wishlist-card="' + itemId + '"]');
+            if (card) card.remove();
+            const pill = document.getElementById('wishlistCountPill');
+            if (pill) pill.textContent = (d.remaining || 0) + 'টি বই';
+            if ((d.remaining || 0) === 0) {
+                const grid = document.getElementById('wishlistGrid');
+                if (grid) {
+                    grid.outerHTML = '<div class="acc-empty-box"><h5>পছন্দের তালিকা খালি</h5><a href="/books" class="amz-btn-gold">বই ব্রাউজ করুন</a></div>';
+                }
+            }
+        })
+        .catch(function () { form.submit(); });
+    return false;
 }

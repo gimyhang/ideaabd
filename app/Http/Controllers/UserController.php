@@ -262,6 +262,8 @@ class UserController extends Controller
         return view('frontend.pages.my-account', compact(
             'user',
             'myOrders',
+            'orderSearch',
+            'orderStatus',
             'recentOrders',
             'totalOrdersCount',
             'deliveredOrdersCount',
@@ -525,11 +527,20 @@ class UserController extends Controller
     /**
      * Remove item from wishlist.
      */
-    public function removeFromWishlist($id)
+    public function removeFromWishlist(\Illuminate\Http\Request $request, $id)
     {
         $user = auth()->user();
         if (class_exists(Wishlist::class)) {
             Wishlist::where('user_id', $user->id)->where('id', $id)->delete();
+        }
+
+        if ($request->expectsJson()) {
+            $remaining = class_exists(Wishlist::class) ? Wishlist::where('user_id', $user->id)->count() : 0;
+            return response()->json([
+                'success' => true,
+                'remaining' => $remaining,
+                'message' => 'পছন্দের তালিকা থেকে সরানো হয়েছে।',
+            ]);
         }
 
         return redirect()->route('my-account', ['tab' => 'wishlist'])

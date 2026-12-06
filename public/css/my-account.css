@@ -69,7 +69,8 @@
    ───────────────────────────────────────────────────────────── */
 .amz-btn-gold,
 .amz-btn-silver,
-.acc-btn-ghost {
+.acc-btn-ghost,
+.acc-btn-danger-soft {
     position: relative;
     display: inline-flex !important;
     align-items: center !important;
@@ -130,9 +131,23 @@
     color: #b91c1c !important;
 }
 
+.acc-btn-danger-soft {
+    background: #fff5f5 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fecaca !important;
+}
+
+.acc-btn-danger-soft:hover {
+    background: #fee2e2 !important;
+    border-color: #fca5a5 !important;
+    color: #991b1b !important;
+    transform: translateY(-1px);
+}
+
 .amz-btn-gold:active,
 .amz-btn-silver:active,
-.acc-btn-ghost:active {
+.acc-btn-ghost:active,
+.acc-btn-danger-soft:active {
     transform: translateY(0) scale(.97);
     transition-duration: .06s !important;
 }
@@ -219,10 +234,12 @@
    USER BAR
    ───────────────────────────────────────────────────────────── */
 .amz-account-nav-bar {
-    background: #ffffff;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(125deg, #ffffff 0%, #f5fbfa 60%, #eef7ff 100%);
     border: 1px solid var(--amz-border);
     border-radius: var(--amz-card-radius);
-    padding: 12px 14px 12px 16px;
+    padding: 13px 16px;
     margin-bottom: 12px;
     display: flex;
     align-items: center;
@@ -232,7 +249,26 @@
     box-shadow: var(--acc-shadow);
 }
 
+.amz-account-nav-bar::after {
+    content: "";
+    position: absolute;
+    inset: -40% -20% auto auto;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(15, 118, 110, .09) 0%, transparent 70%);
+    pointer-events: none;
+    animation: accFloat 7s ease-in-out infinite;
+}
+
+@keyframes accFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-14px, 10px) scale(1.08); }
+}
+
 .amz-nav-user-badge {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -240,8 +276,9 @@
 }
 
 .amz-nav-user-avatar {
-    width: 44px;
-    height: 44px;
+    position: relative;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     overflow: hidden;
     background: linear-gradient(135deg, #ccfbf1, #e0e7ff);
@@ -252,7 +289,8 @@
     color: var(--amz-primary);
     font-size: 17px;
     flex-shrink: 0;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px #d1e7e4;
+    padding: 2px;
+    box-shadow: 0 0 0 2.5px rgba(15, 118, 110, .25);
 }
 
 .acc-user-name {
@@ -461,12 +499,45 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 .amz-stat-card:hover::before { transform: scaleY(1); }
 
 .amz-stat-value {
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 800;
     color: var(--amz-text-dark);
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
+
+.acc-stat-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.acc-spark {
+    width: 60px;
+    height: 22px;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.acc-spark path {
+    fill: none;
+    stroke: var(--st, var(--amz-primary));
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 90;
+    stroke-dashoffset: 90;
+    opacity: .65;
+    animation: accDraw 1.1s var(--acc-ease) forwards;
+    animation-delay: calc(var(--i, 0) * 80ms + 120ms);
+    transition: opacity .2s ease, stroke-width .2s ease;
+}
+
+.amz-stat-card:hover .acc-spark path { opacity: 1; stroke-width: 2.7; }
+
+@keyframes accDraw { to { stroke-dashoffset: 0; } }
 
 .amz-stat-label {
     font-size: 12.5px;
@@ -506,27 +577,42 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 
 .acc-ring {
     --ring: #f59e0b;
-    --pv: var(--p);
     position: relative;
-    width: 76px;
-    height: 76px;
+    width: 82px;
+    height: 82px;
     flex-shrink: 0;
-    border-radius: 50%;
-    background: conic-gradient(var(--ring) calc(var(--pv) * 1%), #edf1f5 0);
-    animation: accRing 1s var(--acc-ease) both;
-    animation-delay: 200ms;
+    display: grid;
+    place-items: center;
+}
+
+.acc-ring-svg {
+    width: 82px;
+    height: 82px;
+    transform: rotate(-90deg);
+    filter: drop-shadow(0 3px 8px rgba(245, 158, 11, .22));
+}
+
+.acc-profile-card.is-complete .acc-ring-svg,
+.acc-ring.is-complete .acc-ring-svg {
+    filter: drop-shadow(0 3px 8px rgba(16, 185, 129, .26));
+}
+
+.acc-ring-bg {
+    fill: none;
+    stroke: #e9eef4;
+    stroke-width: 6.5;
+}
+
+.acc-ring-fg {
+    fill: none;
+    stroke: var(--ring);
+    stroke-width: 6.5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset .85s var(--acc-ease), stroke .3s ease;
 }
 
 .acc-profile-card.is-complete .acc-ring,
 .acc-ring.is-complete { --ring: #10b981; }
-
-.acc-ring::before {
-    content: "";
-    position: absolute;
-    inset: 7px;
-    border-radius: 50%;
-    background: #ffffff;
-}
 
 .acc-ring > span {
     position: absolute;
@@ -744,10 +830,11 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 
 .acc-track::after {
     width: calc((var(--stage) - 1) * 25%);
-    background: var(--amz-primary);
+    background: linear-gradient(90deg, var(--amz-primary), #14b8a6, var(--amz-primary));
+    background-size: 200% 100%;
     transform-origin: left;
-    animation: accGrow .9s var(--acc-ease) both;
-    animation-delay: 300ms;
+    animation: accGrow .9s var(--acc-ease) both, accShimmer 2.4s linear infinite;
+    animation-delay: 300ms, 1.1s;
 }
 
 @keyframes accGrow { from { transform: scaleX(0); } }
@@ -849,10 +936,47 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 .amz-service-card:active { transform: translateY(-1px) scale(.99); }
 
 .amz-card-headline {
+    position: relative;
+    z-index: 1;
     font-size: 15px;
     font-weight: 700;
     line-height: 1.35;
+    padding-right: 34px;
     transition: color .18s ease;
+}
+
+/* Dynamic 3-bar kinetic motif on each service card (replaces static icons) */
+.acc-card-wave {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2.5px;
+    height: 16px;
+    opacity: .55;
+    transition: opacity .2s ease;
+}
+
+.acc-card-wave span {
+    width: 3px;
+    border-radius: 99px;
+    background: var(--tone);
+    transition: height .3s var(--acc-ease);
+}
+
+.acc-card-wave span:nth-child(1) { height: 7px; }
+.acc-card-wave span:nth-child(2) { height: 14px; }
+.acc-card-wave span:nth-child(3) { height: 10px; }
+
+.amz-service-card:hover .acc-card-wave { opacity: 1; }
+.amz-service-card:hover .acc-card-wave span:nth-child(1) { animation: accBar .7s ease-in-out infinite alternate; }
+.amz-service-card:hover .acc-card-wave span:nth-child(2) { animation: accBar .7s ease-in-out .15s infinite alternate; }
+.amz-service-card:hover .acc-card-wave span:nth-child(3) { animation: accBar .7s ease-in-out .3s infinite alternate; }
+
+@keyframes accBar {
+    from { height: 5px; }
+    to { height: 16px; }
 }
 
 .amz-service-card:hover .amz-card-headline { color: var(--tone); }
@@ -1005,6 +1129,176 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 }
 
 .acc-enter { animation: accPanelIn .32s var(--acc-ease) both; }
+
+.acc-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--amz-border);
+}
+
+.acc-count-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--amz-bg-light);
+    border: 1px solid var(--amz-border);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--amz-text-dark);
+}
+
+.acc-filter-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.acc-filter-input {
+    max-width: 240px;
+    min-height: 36px !important;
+}
+
+.acc-filter-select {
+    width: auto;
+    min-width: 140px;
+    min-height: 36px !important;
+}
+
+.acc-empty-box {
+    padding: 48px 20px;
+    text-align: center;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px dashed var(--amz-border-hover);
+    border-radius: var(--amz-card-radius);
+}
+
+.acc-empty-orb {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(15, 118, 110, .18) 0%, rgba(15, 118, 110, .04) 70%);
+    display: grid;
+    place-items: center;
+}
+
+.acc-empty-orb span {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--amz-primary);
+    opacity: .75;
+    animation: accOrb 2.4s ease-in-out infinite;
+}
+
+@keyframes accOrb {
+    0%, 100% { transform: scale(.85); box-shadow: 0 0 0 0 rgba(15, 118, 110, .35); }
+    50% { transform: scale(1.08); box-shadow: 0 0 0 12px rgba(15, 118, 110, 0); }
+}
+
+.acc-wallet-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 22px;
+    border-radius: var(--amz-card-radius);
+    background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+    color: #ffffff;
+    box-shadow: 0 14px 30px -16px rgba(15, 118, 110, .65);
+}
+
+.acc-wallet-hero::after {
+    content: "";
+    position: absolute;
+    right: -30px;
+    top: -40px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .18) 0%, transparent 70%);
+    animation: accFloat 6s ease-in-out infinite;
+}
+
+.acc-wallet-eyebrow {
+    font-size: 12px;
+    opacity: .8;
+    font-weight: 600;
+}
+
+.acc-wallet-amount {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.acc-support-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.acc-signal {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    margin: 0 auto 10px;
+    display: grid;
+    place-items: center;
+}
+
+.acc-signal span,
+.acc-signal::before {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: var(--sc, var(--amz-primary));
+}
+
+.acc-signal span {
+    width: 10px;
+    height: 10px;
+}
+
+.acc-signal::before {
+    width: 28px;
+    height: 28px;
+    opacity: .22;
+    animation: accPulse 2s ease-in-out infinite;
+}
+
+.acc-empty-box h5 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--amz-text-dark);
+    margin: 0 0 14px;
+}
+
+.acc-copy-btn {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--amz-border);
+    background: #ffffff;
+    color: var(--amz-primary);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.acc-copy-btn:hover { background: var(--amz-primary-soft); }
 
 @keyframes accPanelIn {
     from { opacity: 0; transform: translateY(8px); }
@@ -1327,7 +1621,7 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
     .acc-header-ctas > * { flex: 1 1 auto; }
 
     .acc-profile-card { flex-wrap: wrap; gap: 14px; padding: 16px; }
-    .acc-ring { width: 64px; height: 64px; }
+    .acc-ring, .acc-ring-svg { width: 64px; height: 64px; }
     .acc-profile-body { flex: 1 1 calc(100% - 80px); }
     .acc-profile-cta { width: 100%; }
 
