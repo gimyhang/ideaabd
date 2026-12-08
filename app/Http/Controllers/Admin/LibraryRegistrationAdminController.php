@@ -277,7 +277,7 @@ class LibraryRegistrationAdminController extends Controller
 
         if ($request->hasFile('logo_file')) {
             $file = $request->file('logo_file');
-            $path = $file->store('campaigns/logos', 'public');
+            $path = \App\Services\ImageOptimizerService::convertAndStore($file, 'campaigns/logos', 'public');
             $validated['logo_url'] = asset('storage/' . $path);
         }
 

@@ -33,3 +33,10 @@ Illuminate\Support\Facades\Schedule::call(fn () => App\Services\SmsCampaignRunne
     ->everyMinute()
     ->name('sms-campaigns')
     ->withoutOverlapping(5);
+
+// Older uploads → optimised WebP, a small batch each night while the site is quiet. Originals are kept
+// (cached pages keep working) and every change can be undone: php artisan images:optimize-existing --rollback=all
+Illuminate\Support\Facades\Schedule::command('images:optimize-existing --limit=60')
+    ->dailyAt('03:40')
+    ->withoutOverlapping(60)
+    ->runInBackground();

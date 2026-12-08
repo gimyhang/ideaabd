@@ -90,10 +90,8 @@ class AuthorController extends Controller
         // 4. Handle Avatar Upload
         $avatarPath = null;
         if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
-            $avatarFile = $request->file('avatar');
-            $ext = $avatarFile->getClientOriginalExtension() ?: 'jpg';
-            $filename = 'author_' . Str::slug($validated['name']) . '_' . time() . '.' . $ext;
-            $avatarPath = $avatarFile->storeAs('authors', $filename, 'public');
+            // square, upright, small: fits every round / square author frame
+            $avatarPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('avatar'), 'authors', 'public');
         }
 
         // 5. Gather Extended Metadata

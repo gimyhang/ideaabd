@@ -508,10 +508,8 @@ class AuthorBlogController extends Controller
                 return null;
             }
 
-            $filename = $folder . '/photocard_' . time() . '_' . Str::random(8) . '.' . $type;
-            Storage::disk('public')->put($filename, $decoded);
-
-            return $filename;
+            // optimised and sized like every other blog cover
+            return \App\Services\ImageOptimizerService::convertBase64AndStore('data:image/' . ($type === 'jpg' ? 'jpeg' : $type) . ';base64,' . base64_encode($decoded), $folder, 'public');
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Base64 image save error: " . $e->getMessage());
             return null;

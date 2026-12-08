@@ -34,51 +34,10 @@
             $invoiceFooter = $invoiceSettings['invoice_footer'];
         }
 
-        // Financial Calculation
-        $itemUnit = $order->unit_price > 0 ? $order->unit_price : ($order->book->discount_price ?? $order->book->price ?? 0);
-        $itemQty = $order->quantity ?? 1;
-        $itemSubtotal = $itemUnit * $itemQty;
-        $shippingCost = $order->shipping_cost ?? 0;
-        $giftFee = $order->is_gift ? ($order->gift_wrap_fee > 0 ? $order->gift_wrap_fee : 20) : 0;
-        $discountAmount = $order->discount_amount ?? 0;
-        $grandTotal = $order->total_amount > 0 ? $order->total_amount : ($itemSubtotal + $shippingCost + $giftFee - $discountAmount);
-
-        // Convert number to English words
-        if (!function_exists('numberToWordsEnInvoice')) {
-            function numberToWordsEnInvoice($num) {
-                $num = (int)$num;
-                if ($num == 0) return 'Zero Taka Only';
-
-                $units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
-                $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
-
-                $crore = floor($num / 10000000);
-                $num %= 10000000;
-                $lakh = floor($num / 100000);
-                $num %= 100000;
-                $thousand = floor($num / 1000);
-                $num %= 1000;
-                $hundred = floor($num / 100);
-                $remainder = $num % 100;
-
-                $words = [];
-                if ($crore > 0) $words[] = ($crore < 20 ? $units[$crore] : $tens[floor($crore/10)] . ($crore%10 ? ' ' . $units[$crore%10] : '')) . ' Crore';
-                if ($lakh > 0) $words[] = ($lakh < 20 ? $units[$lakh] : $tens[floor($lakh/10)] . ($lakh%10 ? ' ' . $units[$lakh%10] : '')) . ' Lakh';
-                if ($thousand > 0) $words[] = ($thousand < 20 ? $units[$thousand] : $tens[floor($thousand/10)] . ($thousand%10 ? ' ' . $units[$thousand%10] : '')) . ' Thousand';
-                if ($hundred > 0) $units[$hundred] . ' Hundred';
-                if ($remainder > 0) {
-                    if ($remainder < 20) {
-                        $words[] = $units[$remainder];
-                    } else {
-                        $t = floor($remainder / 10);
-                        $u = $remainder % 10;
-                        $words[] = $tens[$t] . ($u > 0 ? ' ' . $units[$u] : '');
-                    }
-                }
-                return implode(' ', $words) . ' Taka Only';
-            }
-        }
-        $amountInWords = numberToWordsEnInvoice($grandTotal);
+        // Money: one line per item and totals that always add up (App\Support\OrderBill)
+        $bill = \App\Support\OrderBill::for($order);
+        $orderNote = \App\Support\OrderBill::noteWithoutItems($order->admin_notes);
+        $fmtTk = fn ($v) => 'Tk ' . number_format((float) $v, 2);
 
         // Digital signature
         $userSignature = auth()->user()?->reg_data['signature'] ?? null;
@@ -93,7 +52,7 @@
         if (str_starts_with($cleanPhone, '01')) {
             $cleanPhone = '88' . $cleanPhone;
         }
-        $whatsappMessage = "Dear {$order->customer_name}!\nYour order has been confirmed at IDEA PROKASHON.\n\nInvoice: #{$order->order_number}\nTotal: Tk " . number_format($grandTotal, 2) . "\nPayment: " . ($order->payment_status === 'paid' ? 'PAID' : 'Cash on Delivery (COD)') . "\n\nOnline Invoice & Tracking:\n{$trackUrl}\n\nThank you,\n{$siteName}";
+        $whatsappMessage = "Dear {$order->customer_name}!\nYour order has been confirmed at IDEA PROKASHON.\n\nInvoice: #{$order->order_number}\nTotal: Tk " . number_format($bill['total'], 2) . "\nPayment: " . ($order->payment_status === 'paid' ? 'PAID' : 'Cash on Delivery (COD)') . "\n\nOnline Invoice & Tracking:\n{$trackUrl}\n\nThank you,\n{$siteName}";
         $whatsappUrl = "https://api.whatsapp.com/send?phone={$cleanPhone}&text=" . urlencode($whatsappMessage);
     @endphp
 
@@ -445,6 +404,19 @@
             color: #000000;
             font-size: 12px;
         }
+        /* item lines */
+        .inv-format { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid #000000; border-radius: 3px; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
+        .inv-mrp { font-size: 10px; color: #666666; text-decoration: line-through; }
+        .inv-est { font-size: 10px; margin-left: 1px; }
+        .inv-adjust-row td { font-size: 11px; font-style: italic; }
+        .inv-due-row td { padding-top: 4px; font-weight: 800; font-size: 13px; color: #000000; }
+        .inv-table tbody tr { page-break-inside: avoid; break-inside: avoid; }
+        .inv-table thead { display: table-header-group; }
+        @media screen {
+            .inv-row-flag td { background: #fff7ed; }
+            .inv-flag-note { margin-top: 3px; font-size: 10.5px; font-weight: 600; color: #b45309; }
+        }
+
         .inv-grand-total td {
             border-top: 1.5px solid #000000;
             border-bottom: 1.5px solid #000000;
@@ -661,29 +633,40 @@
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td style="text-align: center; color: #444444;">1</td>
+                @forelse($bill['lines'] as $line)
+                <tr class="{{ $line['suspicious'] ? 'inv-row-flag' : '' }}">
+                    <td style="text-align: center; color: #444444;">{{ $line['sl'] }}</td>
                     <td>
-                        <strong style="color: #000000; font-size: 12.5px;">
-                            {{ $order->book ? $order->book->title : ('Book Order #' . ($order->order_number ?? $order->id)) }}
-                        </strong>
-                        @if($order->book && $order->book->authors && $order->book->authors->count())
-                            <div style="font-size: 10.5px; color: #444444;">Author: {{ $order->book->authors->pluck('name')->implode(', ') }}</div>
+                        <strong style="color: #000000; font-size: 12.5px;">{{ $line['title'] }}</strong>
+                        @if($line['format'])<span class="inv-format">{{ $line['format'] === 'hardcover' ? 'Hardcover' : 'Paperback' }}</span>@endif
+                        @if($line['author'] || $line['code'])
+                            <div style="font-size: 10.5px; color: #444444;">
+                                @if($line['author'])Author: {{ $line['author'] }}@endif
+                                @if($line['author'] && $line['code']) &middot; @endif
+                                @if($line['code']){{ $line['code'] }}@endif
+                            </div>
                         @endif
-                        @if($order->book && $order->book->isbn)
-                            <div style="font-size: 10px; color: #666666;">ISBN: {{ $order->book->isbn }}</div>
+                        @if($line['suspicious'])
+                            <div class="inv-flag-note d-print-none">দাম বইয়ের বর্তমান দামের চেয়ে অনেক কম, অর্ডারের সময় দাম ভুল ছিল কিনা দেখুন</div>
                         @endif
                     </td>
                     <td style="text-align: right; font-family: 'Courier New', Courier, monospace;">
-                        Tk {{ number_format($itemUnit, 2) }}
+                        @if($line['mrp'])<div class="inv-mrp">{{ $fmtTk($line['mrp']) }}</div>@endif
+                        {{ $fmtTk($line['unit']) }}@if($line['estimated'])<sup class="inv-est">*</sup>@endif
                     </td>
-                    <td style="text-align: center; font-weight: 700;">
-                        {{ $itemQty }}
-                    </td>
-                    <td style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">
-                        Tk {{ number_format($itemSubtotal, 2) }}
-                    </td>
+                    <td style="text-align: center; font-weight: 700;">{{ $line['qty'] }}</td>
+                    <td style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $fmtTk($line['amount']) }}</td>
                 </tr>
+                @empty
+                <tr><td colspan="5" style="text-align: center; color: #666666;">No items recorded for this order.</td></tr>
+                @endforelse
+                @if($bill['adjustment'] != 0)
+                <tr class="inv-adjust-row">
+                    <td></td>
+                    <td colspan="3">Price adjustment <span style="font-size: 10px; color: #555555;">(difference between the listed prices above and the amount charged for this order)</span></td>
+                    <td style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $bill['adjustment'] < 0 ? '- ' : '' }}{{ $fmtTk(abs($bill['adjustment'])) }}</td>
+                </tr>
+                @endif
             </tbody>
         </table>
 
@@ -695,10 +678,13 @@
                 <div class="inv-policy-box">
                     <div class="inv-policy-title">Terms & Customer Support:</div>
                     <div>{{ $invoiceTerms }}</div>
-                    @if($order->admin_notes)
+                    @if($orderNote)
                         <div style="margin-top: 3px; padding-top: 3px; border-top: 1px dashed #000000;">
-                            <strong>Note:</strong> {{ $order->admin_notes }}
+                            <strong>Note:</strong> {{ $orderNote }}
                         </div>
+                    @endif
+                    @if($bill['estimated'])
+                        <div style="margin-top: 3px; font-size: 10px; color: #555555;">* Price per item was not stored with this older order; the book's listed price is shown.</div>
                     @endif
                 </div>
 
@@ -715,39 +701,42 @@
             <div>
                 <table class="inv-totals-table">
                     <tr>
-                        <td class="inv-totals-label">Subtotal:</td>
-                        <td class="inv-totals-val">Tk {{ number_format($itemSubtotal, 2) }}</td>
+                        <td class="inv-totals-label">Items ({{ count($bill['lines']) }} {{ count($bill['lines']) === 1 ? 'title' : 'titles' }}, {{ $bill['pieces'] }} {{ $bill['pieces'] === 1 ? 'pc' : 'pcs' }}):</td>
+                        <td class="inv-totals-val">{{ $fmtTk($bill['subtotal'] + $bill['adjustment']) }}</td>
                     </tr>
+                    @if($bill['discount'] > 0)
                     <tr>
-                        <td class="inv-totals-label">Delivery Charge:</td>
-                        <td class="inv-totals-val">
-                            @if($shippingCost > 0)
-                                Tk {{ number_format($shippingCost, 2) }}
-                            @else
-                                <span>Free</span>
-                            @endif
+                        <td class="inv-totals-label">Discount{{ $bill['discount_notes'] ? '' : '' }}:
+                            @foreach($bill['discount_notes'] as $dn)<div style="font-size: 9.5px; font-weight: 400; color: #555555;">{{ $dn }}</div>@endforeach
                         </td>
-                    </tr>
-                    @if($order->is_gift && $giftFee > 0)
-                    <tr>
-                        <td class="inv-totals-label">Gift Wrapping Fee:</td>
-                        <td class="inv-totals-val">Tk {{ number_format($giftFee, 2) }}</td>
+                        <td class="inv-totals-val">- {{ $fmtTk($bill['discount']) }}</td>
                     </tr>
                     @endif
-                    @if($discountAmount > 0)
                     <tr>
-                        <td class="inv-totals-label">Discount:</td>
-                        <td class="inv-totals-val">- Tk {{ number_format($discountAmount, 2) }}</td>
+                        <td class="inv-totals-label">Delivery Charge:</td>
+                        <td class="inv-totals-val">{{ $bill['shipping'] > 0 ? $fmtTk($bill['shipping']) : 'Free' }}</td>
+                    </tr>
+                    @if($bill['gift'] > 0)
+                    <tr>
+                        <td class="inv-totals-label">Gift Wrapping:</td>
+                        <td class="inv-totals-val">{{ $fmtTk($bill['gift']) }}</td>
                     </tr>
                     @endif
                     <tr class="inv-grand-total">
                         <td>Total Amount:</td>
-                        <td class="inv-totals-val">Tk {{ number_format($grandTotal, 2) }}</td>
+                        <td class="inv-totals-val">{{ $fmtTk($bill['total']) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="inv-totals-label">Paid:</td>
+                        <td class="inv-totals-val">{{ $fmtTk($bill['paid']) }}</td>
+                    </tr>
+                    <tr class="inv-due-row">
+                        <td>{{ $order->payment_method === 'cod' || $order->payment_status !== 'paid' ? 'Amount Due (Cash on Delivery):' : 'Amount Due:' }}</td>
+                        <td class="inv-totals-val">{{ $fmtTk($bill['due']) }}</td>
                     </tr>
                 </table>
-
                 <div class="inv-words">
-                    <strong>In Words:</strong> {{ $amountInWords }}
+                    <strong>In Words:</strong> {{ $bill['words'] }}
                 </div>
             </div>
 

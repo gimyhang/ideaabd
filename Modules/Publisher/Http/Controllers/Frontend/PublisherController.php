@@ -112,10 +112,7 @@ class PublisherController extends Controller
         // 4. Handle Logo Upload
         $logoPath = null;
         if ($request->hasFile('logo') && $request->file('logo')->isValid()) {
-            $logoFile = $request->file('logo');
-            $ext = $logoFile->getClientOriginalExtension() ?: 'jpg';
-            $filename = 'pub_' . Str::slug($validated['name']) . '_' . time() . '.' . $ext;
-            $logoPath = $logoFile->storeAs('publishers', $filename, 'public');
+            $logoPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('logo'), 'publishers/logos', 'public');
         }
 
         // 5. Extended Metadata & Social Links

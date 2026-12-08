@@ -48,22 +48,103 @@
     .qe-dialog .modal-footer .btn { flex: 1; min-height: 44px; }
 }
 
-/* ── Cover scanner (corner adjust + straighten + colour) ── */
-.cs-overlay { position: fixed; inset: 0; z-index: 2600; background: #0b1220; color: #e2e8f0; display: flex; flex-direction: column; touch-action: none; }
-.cs-overlay[hidden] { display: none; }
-.cs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; font-size: 14px; }
-.cs-top b { font-size: 15px; }
-.cs-hint { font-size: 12px; color: #94a3b8; }
-.cs-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
-.cs-wrap { position: relative; max-width: 100%; max-height: 100%; }
-.cs-wrap canvas { display: block; max-width: 100%; max-height: calc(100vh - 170px); border-radius: 6px; }
-.cs-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.cs-wrap polygon { fill: rgba(37, 99, 235, .14); stroke: #3b82f6; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.cs-handle { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(255, 255, 255, .25); border: 3px solid #3b82f6; touch-action: none; cursor: grab; }
-.cs-handle::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: #fff; }
-.cs-handle:active { cursor: grabbing; background: rgba(59, 130, 246, .4); }
-.cs-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px 14px; border-top: 1px solid #1f2a40; }
-.cs-bar .btn { min-height: 42px; border-radius: 999px; font-weight: 700; font-size: 13.5px; }
-.cs-bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; padding: 0 6px; cursor: pointer; }
-.cs-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 18, 32, .6); font-size: 14px; }
-.cs-busy[hidden] { display: none; }
+/* ── Cover scanner: 1 crop (corners + sides + magnifier) → 2 colour & light (filters + sliders) ── */
+.cs-overlay { position: fixed; inset: 0; z-index: 2600; background: #0b1220; color: #e2e8f0; display: flex; flex-direction: column; touch-action: none; font-size: 14px; }
+.cs-overlay[hidden], .cs-overlay [hidden] { display: none !important; }
+.cs-overlay *, .cs-overlay *::before, .cs-overlay *::after, .cc-modal * { box-sizing: border-box; }
+.cs-top, .cs-hint, .cs-panel, .cs-bar { flex-shrink: 0; }
+.cs-i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+
+.cs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+.cs-iconbtn { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: #e2e8f0; cursor: pointer; }
+.cs-iconbtn:hover { background: #1e293b; }
+.cs-steps { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: #64748b; }
+.cs-steps span { padding: 4px 10px; border-radius: 999px; transition: background .2s, color .2s; }
+.cs-steps span.is-on { background: #1d4ed8; color: #fff; }
+.cs-steps i { width: 18px; height: 2px; background: #334155; border-radius: 2px; }
+.cs-link { border: 0; background: none; color: #94a3b8; font-size: 13px; font-weight: 600; padding: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cs-link:hover { color: #e2e8f0; }
+.cs-hint { text-align: center; font-size: 12.5px; color: #94a3b8; padding: 0 12px 6px; }
+
+.cs-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px 18px; }
+.cs-wrap, .cs-prev { position: relative; max-width: 100%; max-height: 100%; }
+/* sizes are set by fit() in cover-camera.js from the space the stage has */
+.cs-wrap canvas, .cs-prev canvas { display: block; border-radius: 4px; }
+.cs-prev canvas { box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .7); }
+.cs-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cs-dim { fill: rgba(2, 6, 23, .55); }
+.cs-poly { fill: none; stroke: #38bdf8; stroke-width: 2.5; vector-effect: non-scaling-stroke; transition: stroke .15s; }
+.cs-poly.is-bad { stroke: #f43f5e; stroke-dasharray: 8 6; }
+.cs-handle { position: absolute; z-index: 1; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: rgba(56, 189, 248, .18); border: 2.5px solid #38bdf8; touch-action: none; cursor: grab; transition: transform .12s, background .12s; }
+.cs-handle::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: #fff; }
+.cs-handle::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; }   /* bigger target for fingers */
+.cs-handle.is-side { width: 34px; height: 12px; margin: -6px 0 0 -17px; border-radius: 6px; background: #fff; border: 2px solid #38bdf8; }
+.cs-handle.is-side::after { display: none; }
+.cs-handle:hover, .cs-handle:focus-visible { background: rgba(56, 189, 248, .45); outline: none; }
+.cs-handle.is-side:hover, .cs-handle.is-side:focus-visible { background: #e0f2fe; }
+.cs-handle.is-drag { cursor: grabbing; background: rgba(56, 189, 248, .6); }
+.cs-loupe { position: absolute; top: 12px; left: 12px; width: 132px; height: 132px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 10px 30px -6px rgba(0, 0, 0, .7); pointer-events: none; z-index: 3; }
+.cs-loupe.is-right { left: auto; right: 12px; }
+
+.cs-panel { padding: 4px 12px 0; display: grid; gap: 10px; max-width: 760px; width: 100%; margin: 0 auto; }
+.cs-filters { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding: 4px 2px; scrollbar-width: none; }
+.cs-filters::before, .cs-filters::after { content: ""; margin: auto; }   /* centred when it fits, scrollable when it does not */
+.cs-filter { flex: 0 0 auto; display: grid; justify-items: center; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: 10px; background: none; color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, color .15s, transform .15s; }
+.cs-filter canvas { width: 52px; height: 68px; border-radius: 6px; display: block; }
+.cs-filter:hover { transform: translateY(-2px); }
+.cs-filter.is-on { border-color: #38bdf8; color: #fff; }
+.cs-filter:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.cs-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 18px; }
+.cs-slider { display: grid; gap: 2px; margin: 0; font-size: 12px; color: #cbd5e1; font-weight: 600; }
+.cs-slider > span { display: flex; justify-content: space-between; }
+.cs-slider output { color: #38bdf8; font-variant-numeric: tabular-nums; }
+.cs-slider input[type=range] { width: 100%; height: 26px; accent-color: #38bdf8; cursor: pointer; }
+
+.cs-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #1f2a40; }
+.cs-tool { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 64px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; user-select: none; -webkit-user-select: none; }
+.cs-tool:hover, .cs-tool.is-on { background: #1e293b; color: #fff; }
+.cs-main { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; margin-left: 6px; padding: 0 20px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #3b82f6, #2563eb); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 8px 20px -8px rgba(37, 99, 235, .8); transition: transform .12s, opacity .15s; }
+.cs-main:hover { transform: translateY(-1px); }
+.cs-main:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.cs-tool:focus-visible, .cs-main:focus-visible, .cs-iconbtn:focus-visible, .cs-link:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+
+.cs-busy { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: rgba(11, 18, 32, .7); font-size: 14px; font-weight: 600; }
+.cs-spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(148, 163, 184, .3); border-top-color: #38bdf8; animation: cs-spin .7s linear infinite; }
+@keyframes cs-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 575.98px) {
+    .cs-stage { padding: 6px 14px; }
+    .cs-tool { min-width: 54px; padding: 6px 4px; }
+    .cs-tool span { font-size: 10.5px; }
+    .cs-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 4px; padding-top: 8px; }
+    .cs-main { grid-column: 1 / -1; order: 9; justify-content: center; margin: 2px 0 0; padding: 0 16px; }
+    .cs-sliders { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+    .cs-slider { font-size: 11px; }
+    .cs-slider input[type=range] { height: 22px; }
+    .cs-filter canvas { width: 44px; height: 58px; }
+    .cs-hint { font-size: 11.5px; padding-bottom: 2px; }
+}
+
+/* live webcam window (computers) */
+.cc-modal { position: fixed; inset: 0; z-index: 2500; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 23, .85); }
+.cc-modal.is-open { display: flex; }
+.cc-box { width: min(560px, 100%); padding: 12px; border-radius: 18px; background: #0b1220; color: #e2e8f0; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6); }
+.cc-view { position: relative; aspect-ratio: 3 / 4; max-height: 68vh; margin: 0 auto; overflow: hidden; border-radius: 12px; background: #000; }
+.cc-view video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cc-guide { position: absolute; inset: 8% 12%; pointer-events: none; }
+.cc-guide i { position: absolute; width: 28px; height: 28px; border: 3px solid #38bdf8; }
+.cc-guide i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; }
+.cc-guide i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; }
+.cc-guide i:nth-child(3) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 8px; }
+.cc-guide i:nth-child(4) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; }
+.cc-tip { margin-top: 8px; text-align: center; font-size: 12px; color: #94a3b8; }
+.cc-actions { display: flex; align-items: center; justify-content: space-around; margin-top: 10px; }
+.cc-shutter { width: 66px; height: 66px; padding: 5px; border: 3px solid #fff; border-radius: 50%; background: transparent; cursor: pointer; }
+.cc-shutter span { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; transition: transform .12s; }
+.cc-shutter:active span { transform: scale(.88); }
+.cc-modal.is-flash .cc-view::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: .7; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-spin { animation-duration: 2s; }
+    .cs-handle, .cs-filter, .cs-main, .cc-shutter span { transition: none; }
+}

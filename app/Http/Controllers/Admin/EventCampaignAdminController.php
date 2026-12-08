@@ -122,7 +122,7 @@ class EventCampaignAdminController extends Controller
         ]);
 
         if ($request->hasFile('banner_image')) {
-            $validated['banner_image'] = $request->file('banner_image')->store('campaigns', 'public');
+            $validated['banner_image'] = \App\Services\ImageOptimizerService::convertAndStore($request->file('banner_image'), 'campaigns', 'public');
         }
 
         $validated['has_fee_or_donation'] = !empty($request->has_fee_or_donation);
@@ -656,7 +656,7 @@ class EventCampaignAdminController extends Controller
 
         if ($request->hasFile('banner_image')) {
             // Store the new file first; the old one is removed only once the new one is safely saved.
-            $validated['banner_image'] = $request->file('banner_image')->store('campaigns', 'public');
+            $validated['banner_image'] = \App\Services\ImageOptimizerService::convertAndStore($request->file('banner_image'), 'campaigns', 'public');
             if ($campaign->banner_image && Storage::disk('public')->exists($campaign->banner_image)) {
                 Storage::disk('public')->delete($campaign->banner_image);
             }
@@ -697,7 +697,7 @@ class EventCampaignAdminController extends Controller
             }
             unset($fSettings['logo_image']);
         } elseif ($request->hasFile('form_logo_image')) {
-            $newLogo = $request->file('form_logo_image')->store('campaigns/logos', 'public');
+            $newLogo = \App\Services\ImageOptimizerService::convertAndStore($request->file('form_logo_image'), 'campaigns/logos', 'public');
             if (!empty($fSettings['logo_image']) && Storage::disk('public')->exists($fSettings['logo_image'])) {
                 Storage::disk('public')->delete($fSettings['logo_image']);
             }
@@ -993,16 +993,14 @@ class EventCampaignAdminController extends Controller
                 if (!in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'gif', 'avif'], true)) {
                     $ext = 'jpg';
                 }
-                $imageContent = base64_decode($rawBase64);
-                if ($imageContent) {
-                    $fileName = 'campaigns/participants/' . Str::random(24) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
-                    \Illuminate\Support\Facades\Storage::disk('public')->put($fileName, $imageContent);
+                $fileName = \App\Services\ImageOptimizerService::convertBase64AndStore('data:image/' . $ext . ';base64,' . $rawBase64, 'campaigns/participants', 'public');
+                if ($fileName) {
                     $formData['author_photo'] = $fileName;
                     $formData['student_photo'] = $fileName;
                 }
             }
         } elseif ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('campaigns/participants', 'public');
+            $photoPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('photo'), 'campaigns/participants', 'public');
             $formData['author_photo'] = $photoPath;
             $formData['student_photo'] = $photoPath;
         }
@@ -1191,8 +1189,8 @@ class EventCampaignAdminController extends Controller
                     if ($oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
                         Storage::disk('public')->delete($oldPhoto);
                     }
-                    $filename = 'campaigns/participants/' . Str::random(32) . '.jpg';
-                    Storage::disk('public')->put($filename, $data);
+                    $filename = \App\Services\ImageOptimizerService::convertBase64AndStore($base64, 'campaigns/participants', 'public')
+                        ?: tap('campaigns/participants/' . Str::random(32) . '.jpg', fn ($p) => Storage::disk('public')->put($p, $data));
                     $formData['author_photo'] = $filename;
                     $formData['student_photo'] = $filename;
                 }
@@ -1202,7 +1200,7 @@ class EventCampaignAdminController extends Controller
             if ($oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
                 Storage::disk('public')->delete($oldPhoto);
             }
-            $newPhoto = $request->file('photo')->store('campaigns/participants', 'public');
+            $newPhoto = \App\Services\ImageOptimizerService::convertAndStore($request->file('photo'), 'campaigns/participants', 'public');
             $formData['author_photo'] = $newPhoto;
             $formData['student_photo'] = $newPhoto;
         }
@@ -1759,7 +1757,7 @@ class EventCampaignAdminController extends Controller
                 if (!empty($cardDesign['bg_image']) && Storage::disk('public')->exists($cardDesign['bg_image'])) {
                     Storage::disk('public')->delete($cardDesign['bg_image']);
                 }
-                $path = $request->file('card_bg_image')->store('campaigns/cards', 'public');
+                $path = \App\Services\ImageOptimizerService::convertAndStore($request->file('card_bg_image'), 'campaigns/cards', 'public');
                 $cardDesign['bg_image'] = $path;
             }
 
@@ -1776,7 +1774,7 @@ class EventCampaignAdminController extends Controller
                 if (!empty($cardDesign['logo_image']) && Storage::disk('public')->exists($cardDesign['logo_image'])) {
                     Storage::disk('public')->delete($cardDesign['logo_image']);
                 }
-                $logoPath = $request->file('card_logo_image')->store('campaigns/logos', 'public');
+                $logoPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('card_logo_image'), 'campaigns/logos', 'public');
                 $cardDesign['logo_image'] = $logoPath;
             }
 
@@ -1793,7 +1791,7 @@ class EventCampaignAdminController extends Controller
                 if (!empty($cardDesign['event_logo_image']) && Storage::disk('public')->exists($cardDesign['event_logo_image'])) {
                     Storage::disk('public')->delete($cardDesign['event_logo_image']);
                 }
-                $eventLogoPath = $request->file('card_event_logo_image')->store('campaigns/logos', 'public');
+                $eventLogoPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('card_event_logo_image'), 'campaigns/logos', 'public');
                 $cardDesign['event_logo_image'] = $eventLogoPath;
             }
 
@@ -2795,7 +2793,7 @@ class EventCampaignAdminController extends Controller
             if (!empty($formSettings['logo_image']) && Storage::disk('public')->exists($formSettings['logo_image'])) {
                 Storage::disk('public')->delete($formSettings['logo_image']);
             }
-            $path = $request->file('logo_image')->store('campaigns/logos', 'public');
+            $path = \App\Services\ImageOptimizerService::convertAndStore($request->file('logo_image'), 'campaigns/logos', 'public');
             $formSettings['logo_image'] = $path;
         }
 

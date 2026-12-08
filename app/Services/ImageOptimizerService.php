@@ -10,48 +10,81 @@ use Illuminate\Support\Str;
 class ImageOptimizerService
 {
     /**
-     * Convert an UploadedFile or file path into modern .webp (or fallback to .avif / .jpg)
-     * with adaptive compression targeting <= 20 KB while maintaining crisp visual quality.
+     * Size, quality and framing for each kind of upload, chosen by the folder it goes to (longest prefix wins).
+     *  frame 'square': centre crop to 1:1, a little above the middle (faces sit in the upper part of a photo),
+     *                  so profile pictures fill a round / square frame without stretching.
+     *  frame null    : the whole picture is kept (book covers, logos, blog covers); the page frame uses object-fit.
+     */
+    public const PROFILES = [
+        'books/covers'           => [1200, 1800, 84, null],
+        'ebooks/covers'          => [1200, 1800, 84, null],
+        'books/look_inside'      => [1400, 1900, 80, null],
+        'authors'                => [800, 800, 84, 'square'],
+        'avatars'                => [800, 800, 84, 'square'],
+        'campaigns/participants' => [800, 800, 84, 'square'],
+        'publishers'             => [800, 800, 88, null],
+        'campaigns/logos'        => [800, 800, 88, null],
+        'blog'                   => [1600, 1000, 82, null],
+        'images/banners'         => [1920, 1080, 82, null],
+        'campaigns'              => [1920, 1080, 82, null],
+        'signatures'             => [800, 400, 90, null],
+        'settings'               => [1200, 1200, 90, null],
+        'products'               => [1200, 1200, 82, null],
+    ];
+    private const DEFAULT_PROFILE = [1600, 1600, 82, null];
+
+    /** [maxW, maxH, quality, frame] for a folder. */
+    public static function profileFor(string $folder): array
+    {
+        $folder = trim($folder, '/');
+        $best = null;
+        foreach (self::PROFILES as $prefix => $p) {
+            if (($folder === $prefix || str_starts_with($folder, $prefix . '/')) && (!$best || strlen($prefix) > strlen($best[0]))) {
+                $best = [$prefix, $p];
+            }
+        }
+
+        return $best ? $best[1] : self::DEFAULT_PROFILE;
+    }
+
+    /**
+     * Convert an uploaded image (or a path / data URL) into an optimised WebP, sized and framed for where it is used.
+     *
+     * Every image goes through the same steps: turned upright (phone photos), framed (profile pictures),
+     * shrunk to the size the site shows it at, then compressed as far as it stays sharp.
+     * Pass $maxWidth / $maxHeight / $quality only to override the folder's profile.
      *
      * @param UploadedFile|string $source
-     * @param string $folder e.g. 'avatars', 'books/covers', 'blog', 'publishers/logos'
-     * @param string $disk
-     * @param int $quality (1-100, default 75)
-     * @param int|null $maxWidth (default 600px — optimized for sharp retina & <= 20KB)
-     * @param int|null $maxHeight (default 800px)
      * @return string Relative storage path (e.g. 'books/covers/cover_xxx.webp')
      */
-    public static function convertAndStore($source, string $folder = 'uploads', string $disk = 'public', int $quality = 75, ?int $maxWidth = 600, ?int $maxHeight = 800): string
+    public static function convertAndStore($source, string $folder = 'uploads', string $disk = 'public', ?int $quality = null, ?int $maxWidth = null, ?int $maxHeight = null): string
     {
+        $folder = trim($folder, '/');
         try {
-            // Read raw binary from file or path
             $binary = null;
+            $name = 'img';
             if ($source instanceof UploadedFile) {
-                // Security check for dangerous extensions
                 $ext = strtolower($source->getClientOriginalExtension());
                 if (in_array($ext, ['php', 'phtml', 'phar', 'exe', 'sh', 'bat', 'cmd', 'cgi', 'pl', 'py', 'asp', 'aspx', 'jsp', 'htm', 'html', 'js'], true)) {
                     throw new \InvalidArgumentException('Unsafe file type prohibited.');
                 }
-
-                // If not an image (e.g. PDF/EPUB), pass through directly
-                $mime = $source->getMimeType();
-                if (!str_starts_with($mime, 'image/')) {
+                // Not a picture (PDF / EPUB …): stored as it is
+                if (!str_starts_with((string) $source->getMimeType(), 'image/')) {
                     return $source->store($folder, $disk);
                 }
                 $binary = file_get_contents($source->getRealPath());
+                $name = pathinfo($source->getClientOriginalName(), PATHINFO_FILENAME);
             } elseif (is_string($source)) {
                 if (str_starts_with($source, 'data:image')) {
-                    return self::convertBase64AndStore($source, $folder, $disk, $quality, $maxWidth, $maxHeight);
+                    return self::convertBase64AndStore($source, $folder, $disk, $quality, $maxWidth, $maxHeight) ?? $source;
                 }
                 if (file_exists($source)) {
                     $binary = file_get_contents($source);
                 } elseif (Storage::disk($disk)->exists($source)) {
                     $binary = Storage::disk($disk)->get($source);
                 }
+                $name = pathinfo($source, PATHINFO_FILENAME);
             }
-
-            $folder = trim($folder, '/');
-            $randomName = Str::random(24) . '_' . time();
 
             if (empty($binary)) {
                 if ($source instanceof UploadedFile) {
@@ -62,163 +95,198 @@ class ImageOptimizerService
                 return (string) $source;
             }
 
-            // Create GD Image resource
-            $gdImage = @imagecreatefromstring($binary);
-            if (!$gdImage) {
-                if ($source instanceof UploadedFile) {
-                    $stored = $source->store($folder, $disk);
-                    self::mirrorToPublicIfApplicable($disk, $stored);
-                    return $stored;
-                }
-                // Save raw binary directly
-                $ext = 'jpg';
-                $path = "{$folder}/{$randomName}.{$ext}";
-                self::writeToDiskAndPublic($disk, $path, $binary);
+            $path = self::processBinary($binary, $folder, $disk, $quality, $maxWidth, $maxHeight, $name);
+            if ($path !== null) {
                 return $path;
             }
-
-            if (function_exists('imageistruecolor') && !imageistruecolor($gdImage) && function_exists('imagepalettetotruecolor')) {
-                imagepalettetotruecolor($gdImage);
-            }
-
-            // Optimize dimensions to optimal sharp resolution (maxWidth / maxHeight)
-            $origW = imagesx($gdImage);
-            $origH = imagesy($gdImage);
-
-            if (($maxWidth && $origW > $maxWidth) || ($maxHeight && $origH > $maxHeight)) {
-                $ratio = min($maxWidth / $origW, $maxHeight / $origH);
-                $newW = (int) round($origW * $ratio);
-                $newH = (int) round($origH * $ratio);
-
-                if (function_exists('imagecreatetruecolor')) {
-                    $resized = @imagecreatetruecolor($newW, $newH);
-                    if ($resized) {
-                        imagealphablending($resized, false);
-                        imagesavealpha($resized, true);
-                        imagecopyresampled($resized, $gdImage, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
-                        imagedestroy($gdImage);
-                        $gdImage = $resized;
-                    }
-                }
-            }
-
-            $maxTargetBytes = 60 * 1024; // 60 KB limit for crisp retina & ultra fast loading
-
-            // Precise Deduplication: compute SHA256 checksum of raw image content
-            $contentHash = hash('sha256', $binary);
-            $hashSuffix = substr($contentHash, 0, 12);
-
-            $origFilename = 'img';
-            if ($source instanceof UploadedFile) {
-                $origFilename = pathinfo($source->getClientOriginalName(), PATHINFO_FILENAME);
-            } elseif (is_string($source) && !str_starts_with($source, 'data:image')) {
-                $origFilename = pathinfo($source, PATHINFO_FILENAME);
-            }
-            $slug = Str::slug($origFilename) ?: 'img';
-
-            $deterministicName = "{$slug}_{$hashSuffix}.webp";
-            $deterministicPath = "{$folder}/{$deterministicName}";
-
-            // Check if identical file already exists on disk
-            if (Storage::disk($disk)->exists($deterministicPath) && Storage::disk($disk)->size($deterministicPath) > 0) {
-                if (isset($gdImage)) imagedestroy($gdImage);
-                self::mirrorToPublicIfApplicable($disk, $deterministicPath);
-                return $deterministicPath;
-            }
-
-            // Adaptive WebP Compression Engine targeting high fidelity and fast loading
-            if (function_exists('imagewebp')) {
-                $currentImg = $gdImage;
-                $currentQ = min(85, max(60, $quality));
-                $bestData = null;
-
-                for ($pass = 0; $pass < 4; $pass++) {
-                    ob_start();
-                    imagewebp($currentImg, null, $currentQ);
-                    $data = ob_get_clean();
-
-                    if (!empty($data)) {
-                        $bestData = $data;
-                        if (strlen($data) <= $maxTargetBytes) {
-                            break;
-                        }
-                    }
-
-                    // Progressively adjust quality or gently scale down if still large
-                    $currentQ -= 8;
-                    if ($pass >= 1 && $currentImg) {
-                        $curW = imagesx($currentImg);
-                        $curH = imagesy($currentImg);
-                        if ($curW > 400 && $curH > 400) {
-                            $scaledW = (int) round($curW * 0.90);
-                            $scaledH = (int) round($curH * 0.90);
-                            $scaled = imagecreatetruecolor($scaledW, $scaledH);
-                            if ($scaled) {
-                                imagealphablending($scaled, false);
-                                imagesavealpha($scaled, true);
-                                imagecopyresampled($scaled, $currentImg, 0, 0, 0, 0, $scaledW, $scaledH, $curW, $curH);
-                                if ($currentImg !== $gdImage) {
-                                    imagedestroy($currentImg);
-                                }
-                                $currentImg = $scaled;
-                            }
-                        }
-                    }
-                }
-
-                if ($currentImg && $currentImg !== $gdImage) {
-                    imagedestroy($currentImg);
-                }
-                imagedestroy($gdImage);
-
-                if (!empty($bestData)) {
-                    self::writeToDiskAndPublic($disk, $deterministicPath, $bestData);
-                    return $deterministicPath;
-                }
-            }
-
-            // Fallback to AVIF if available
-            if (function_exists('imageavif')) {
-                ob_start();
-                $success = @imageavif($gdImage, null, $quality);
-                $avifData = ob_get_clean();
-
-                if ($success && !empty($avifData)) {
-                    imagedestroy($gdImage);
-                    $path = "{$folder}/{$randomName}.avif";
-                    self::writeToDiskAndPublic($disk, $path, $avifData);
-                    return $path;
-                }
-            }
-
-            // Fallback to standard JPEG
-            if (function_exists('imagejpeg')) {
-                ob_start();
-                imagejpeg($gdImage, null, 88);
-                $jpgData = ob_get_clean();
-                imagedestroy($gdImage);
-
-                $path = "{$folder}/{$randomName}.jpg";
-                self::writeToDiskAndPublic($disk, $path, $jpgData);
-                return $path;
-            }
-
-            if ($source instanceof UploadedFile) {
+            if ($source instanceof UploadedFile) {          // not a picture GD can read (e.g. SVG, HEIC): kept as uploaded
                 $stored = $source->store($folder, $disk);
                 self::mirrorToPublicIfApplicable($disk, $stored);
                 return $stored;
             }
-            return (string) $source;
-
+            $path = "{$folder}/" . Str::random(24) . '_' . time() . '.jpg';
+            self::writeToDiskAndPublic($disk, $path, $binary);
+            return $path;
         } catch (\Throwable $e) {
-            Log::warning("ImageOptimizerService failed to convert image: " . $e->getMessage());
-            if ($source instanceof UploadedFile) {
+            Log::warning('ImageOptimizerService failed to convert image: ' . $e->getMessage());
+            if ($source instanceof UploadedFile && !($e instanceof \InvalidArgumentException)) {
                 $stored = $source->store($folder, $disk);
                 self::mirrorToPublicIfApplicable($disk, $stored);
                 return $stored;
+            }
+            if ($e instanceof \InvalidArgumentException) {
+                throw $e;
             }
             return (string) $source;
         }
+    }
+
+    /**
+     * The shared pipeline. Returns the stored path, or null when GD cannot read the bytes.
+     */
+    private static function processBinary(string $binary, string $folder, string $disk, ?int $quality, ?int $maxWidth, ?int $maxHeight, string $name = 'img'): ?string
+    {
+        if (!function_exists('imagecreatefromstring')) {
+            return null;
+        }
+        // An animated GIF would lose its animation: keep it as it is
+        if (str_starts_with($binary, 'GIF8') && substr_count($binary, "\x00\x21\xF9\x04") > 1) {
+            $path = "{$folder}/" . (Str::slug($name) ?: 'img') . '_' . substr(hash('sha256', $binary), 0, 12) . '.gif';
+            self::writeToDiskAndPublic($disk, $path, $binary);
+            return $path;
+        }
+
+        $img = @imagecreatefromstring($binary);
+        if (!$img) {
+            return null;
+        }
+        [$pw, $ph, $pq, $frame] = self::profileFor($folder);
+        $maxW = $maxWidth ?: $pw;
+        $maxH = $maxHeight ?: $ph;
+        $q = $quality ?: $pq;
+
+        if (!imageistruecolor($img)) {
+            imagepalettetotruecolor($img);
+        }
+        imagealphablending($img, false);
+        imagesavealpha($img, true);
+
+        // 1. Upright: phone cameras store the picture sideways plus a "rotate me" tag that GD ignores
+        $img = self::orient($img, $binary);
+
+        // 2. Frame
+        if ($frame === 'square') {
+            $img = self::cropSquare($img);
+            $maxW = $maxH = min($maxW, $maxH);
+        }
+
+        // 3. Size: never larger than shown, never enlarged
+        $w = imagesx($img);
+        $h = imagesy($img);
+        $scale = min(1, $maxW / $w, $maxH / $h);
+        if ($scale < 1) {
+            $img = self::resample($img, max(1, (int) round($w * $scale)), max(1, (int) round($h * $scale)));
+        }
+
+        // Same picture uploaded again: reuse the stored file
+        $hash = substr(hash('sha256', $binary . "|{$folder}|{$maxW}x{$maxH}|{$q}"), 0, 12);
+        $path = "{$folder}/" . (Str::slug($name) ?: 'img') . "_{$hash}.webp";
+        if (Storage::disk($disk)->exists($path) && Storage::disk($disk)->size($path) > 0) {
+            imagedestroy($img);
+            self::mirrorToPublicIfApplicable($disk, $path);
+            return $path;
+        }
+
+        // 4. Compress: a size budget that grows with the picture (a big cover may be larger than a thumbnail),
+        //    lowering quality only down to 62 and shrinking at most twice, so it never turns blotchy.
+        if (function_exists('imagewebp')) {
+            $budget = (int) max(60 * 1024, min(350 * 1024, imagesx($img) * imagesy($img) * 0.12));
+            $cur = $img;
+            $qq = max(60, min(92, $q));
+            $best = null;
+            $shrinks = 0;
+            for ($pass = 0; $pass < 8; $pass++) {
+                ob_start();
+                imagewebp($cur, null, $qq);
+                $data = ob_get_clean();
+                if ($data !== '' && $data !== false) {
+                    $best = $data;
+                    if (strlen($data) <= $budget) {
+                        break;
+                    }
+                }
+                if ($qq > 62) {
+                    $qq = max(62, $qq - 6);
+                } elseif ($shrinks < 2 && imagesx($cur) > 500) {
+                    $next = self::resample($cur, (int) round(imagesx($cur) * 0.88), (int) round(imagesy($cur) * 0.88), $cur !== $img);
+                    $cur = $next;
+                    $shrinks++;
+                } else {
+                    break;
+                }
+            }
+            if ($cur !== $img) {
+                imagedestroy($cur);
+            }
+            imagedestroy($img);
+            if ($best) {
+                self::writeToDiskAndPublic($disk, $path, $best);
+                return $path;
+            }
+            return null;
+        }
+
+        // No WebP support: a good JPEG on white (JPEG has no transparency)
+        $flat = imagecreatetruecolor(imagesx($img), imagesy($img));
+        imagefill($flat, 0, 0, imagecolorallocate($flat, 255, 255, 255));
+        imagealphablending($flat, true);
+        imagecopy($flat, $img, 0, 0, 0, 0, imagesx($img), imagesy($img));
+        imagedestroy($img);
+        ob_start();
+        imagejpeg($flat, null, min(90, max(75, $q)));
+        $jpg = ob_get_clean();
+        imagedestroy($flat);
+        $path = substr($path, 0, -5) . '.jpg';
+        self::writeToDiskAndPublic($disk, $path, $jpg);
+        return $path;
+    }
+
+    /** Apply the EXIF orientation of a JPEG, so phone photos are not sideways or upside down. */
+    private static function orient($img, string $binary)
+    {
+        if (!function_exists('exif_read_data') || !str_starts_with($binary, "\xFF\xD8")) {
+            return $img;
+        }
+        $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($binary));
+        $o = (int) ($exif['Orientation'] ?? 1);
+        if ($o < 2 || $o > 8) {
+            return $img;
+        }
+        if (in_array($o, [2, 4, 5, 7], true)) {
+            imageflip($img, in_array($o, [2, 5, 7], true) ? IMG_FLIP_HORIZONTAL : IMG_FLIP_VERTICAL);
+        }
+        $angle = match ($o) { 3, 4 => 180, 5, 6 => 270, 7, 8 => 90, default => 0 };   // imagerotate turns anticlockwise
+        if ($angle) {
+            $rot = imagerotate($img, $angle, imagecolorallocatealpha($img, 0, 0, 0, 127));
+            if ($rot) {
+                imagedestroy($img);
+                imagealphablending($rot, false);
+                imagesavealpha($rot, true);
+                $img = $rot;
+            }
+        }
+        return $img;
+    }
+
+    /** Centre crop to a square, a little above the middle so a face is kept. */
+    private static function cropSquare($img)
+    {
+        $w = imagesx($img);
+        $h = imagesy($img);
+        if ($w === $h) {
+            return $img;
+        }
+        $s = min($w, $h);
+        $x = (int) round(($w - $s) / 2);
+        $y = $h > $w ? (int) round(($h - $s) * 0.3) : 0;
+        $out = imagecreatetruecolor($s, $s);
+        imagealphablending($out, false);
+        imagesavealpha($out, true);
+        imagecopy($out, $img, 0, 0, $x, $y, $s, $s);
+        imagedestroy($img);
+        return $out;
+    }
+
+    private static function resample($img, int $w, int $h, bool $destroySource = true)
+    {
+        $out = imagecreatetruecolor($w, $h);
+        imagealphablending($out, false);
+        imagesavealpha($out, true);
+        imagecopyresampled($out, $img, 0, 0, 0, 0, $w, $h, imagesx($img), imagesy($img));
+        if ($destroySource) {
+            imagedestroy($img);
+        }
+        return $out;
     }
 
     /**
@@ -414,137 +482,33 @@ class ImageOptimizerService
     }
 
     /**
-     * Convert a Base64 data URL (e.g. from canvas cropper) into modern .avif / .webp
+     * Convert a Base64 data URL (canvas cropper, generated photocard, camera) through the same pipeline.
      */
-    public static function convertBase64AndStore(string $base64Data, string $folder = 'avatars', string $disk = 'public', int $quality = 80, ?int $maxWidth = 800, ?int $maxHeight = 1000): ?string
+    public static function convertBase64AndStore(string $base64Data, string $folder = 'avatars', string $disk = 'public', ?int $quality = null, ?int $maxWidth = null, ?int $maxHeight = null): ?string
     {
         try {
             if (!str_starts_with($base64Data, 'data:image')) {
                 return null;
             }
-
-            @list(, $data) = explode(',', $base64Data);
-            $decoded = base64_decode($data);
-            if ($decoded === false) {
+            @[, $data] = explode(',', $base64Data, 2);
+            $decoded = base64_decode((string) $data, true);
+            if ($decoded === false || $decoded === '') {
                 return null;
             }
-
             $folder = trim($folder, '/');
-            $randomName = Str::random(24) . '_' . time();
-
-            if (!function_exists('imagecreatefromstring')) {
-                $path = "{$folder}/{$randomName}.jpg";
-                self::writeToDiskAndPublic($disk, $path, $decoded);
+            $path = self::processBinary($decoded, $folder, $disk, $quality, $maxWidth, $maxHeight, 'canvas');
+            if ($path !== null) {
                 return $path;
             }
-
-            $gdImage = @imagecreatefromstring($decoded);
-            if (!$gdImage) {
-                $path = "{$folder}/{$randomName}.jpg";
-                self::writeToDiskAndPublic($disk, $path, $decoded);
-                return $path;
+            // GD could not read it: only real pictures are kept
+            if (@getimagesizefromstring($decoded) === false) {
+                return null;
             }
-
-            if (function_exists('imageistruecolor') && !imageistruecolor($gdImage) && function_exists('imagepalettetotruecolor')) {
-                imagepalettetotruecolor($gdImage);
-            }
-
-            $origW = imagesx($gdImage);
-            $origH = imagesy($gdImage);
-
-            if (($maxWidth && $origW > $maxWidth) || ($maxHeight && $origH > $maxHeight)) {
-                $ratio = min($maxWidth / $origW, $maxHeight / $origH);
-                $newW = (int) round($origW * $ratio);
-                $newH = (int) round($origH * $ratio);
-
-                if (function_exists('imagecreatetruecolor')) {
-                    $resized = @imagecreatetruecolor($newW, $newH);
-                    if ($resized) {
-                        imagealphablending($resized, false);
-                        imagesavealpha($resized, true);
-                        imagecopyresampled($resized, $gdImage, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
-                        imagedestroy($gdImage);
-                        $gdImage = $resized;
-                    }
-                }
-            }
-
-            $maxTargetBytes = 60 * 1024; // 60 KB limit
-
-            $contentHash = hash('sha256', $decoded);
-            $hashSuffix = substr($contentHash, 0, 12);
-            $deterministicName = "canvas_{$hashSuffix}.webp";
-            $deterministicPath = "{$folder}/{$deterministicName}";
-
-            // Check if identical canvas image already exists on disk
-            if (Storage::disk($disk)->exists($deterministicPath) && Storage::disk($disk)->size($deterministicPath) > 0) {
-                if (isset($gdImage)) imagedestroy($gdImage);
-                self::mirrorToPublicIfApplicable($disk, $deterministicPath);
-                return $deterministicPath;
-            }
-
-            // Adaptive WebP format targeting high visual quality & performance
-            if (function_exists('imagewebp')) {
-                $currentImg = $gdImage;
-                $currentQ = min(85, max(60, $quality));
-                $bestData = null;
-
-                for ($pass = 0; $pass < 4; $pass++) {
-                    ob_start();
-                    imagewebp($currentImg, null, $currentQ);
-                    $webpData = ob_get_clean();
-
-                    if (!empty($webpData)) {
-                        $bestData = $webpData;
-                        if (strlen($webpData) <= $maxTargetBytes) {
-                            break;
-                        }
-                    }
-
-                    $currentQ -= 8;
-                    if ($pass >= 1 && $currentImg) {
-                        $curW = imagesx($currentImg);
-                        $curH = imagesy($currentImg);
-                        if ($curW > 400 && $curH > 400) {
-                            $scaledW = (int) round($curW * 0.90);
-                            $scaledH = (int) round($curH * 0.90);
-                            $scaled = imagecreatetruecolor($scaledW, $scaledH);
-                            if ($scaled) {
-                                imagealphablending($scaled, false);
-                                imagesavealpha($scaled, true);
-                                imagecopyresampled($scaled, $currentImg, 0, 0, 0, 0, $scaledW, $scaledH, $curW, $curH);
-                                if ($currentImg !== $gdImage) {
-                                    imagedestroy($currentImg);
-                                }
-                                $currentImg = $scaled;
-                            }
-                        }
-                    }
-                }
-
-                if ($currentImg && $currentImg !== $gdImage) {
-                    imagedestroy($currentImg);
-                }
-                imagedestroy($gdImage);
-
-                if (!empty($bestData)) {
-                    self::writeToDiskAndPublic($disk, $deterministicPath, $bestData);
-                    return $deterministicPath;
-                }
-            }
-
-            // Fallback JPEG
-            ob_start();
-            imagejpeg($gdImage, null, 90);
-            $jpgData = ob_get_clean();
-            imagedestroy($gdImage);
-
-            $path = "{$folder}/{$randomName}.jpg";
-            self::writeToDiskAndPublic($disk, $path, $jpgData);
+            $path = "{$folder}/" . Str::random(24) . '_' . time() . '.jpg';
+            self::writeToDiskAndPublic($disk, $path, $decoded);
             return $path;
-
         } catch (\Throwable $e) {
-            Log::warning("ImageOptimizerService failed base64 conversion: " . $e->getMessage());
+            Log::warning('ImageOptimizerService failed base64 conversion: ' . $e->getMessage());
             return null;
         }
     }

@@ -3597,17 +3597,7 @@ class AdminController extends Controller
             } elseif ($request->filled('auto_cover_base64') && str_starts_with($request->input('auto_cover_base64'), 'data:image')) {
                 // Decode base64 canvas image and store
                 $dataUrl = $request->input('auto_cover_base64');
-                if (preg_match('/^data:image\/(\w+);base64,/', $dataUrl, $type)) {
-                    $imageData = substr($dataUrl, strpos($dataUrl, ',') + 1);
-                    $imageData = base64_decode($imageData);
-                    if ($imageData !== false) {
-                        $ext = strtolower($type[1]) === 'png' ? 'png' : 'webp';
-                        $filename = 'cover_' . time() . '_' . \Illuminate\Support\Str::random(8) . '.' . $ext;
-                        $folder = 'books/covers';
-                        \Illuminate\Support\Facades\Storage::disk('public')->put($folder . '/' . $filename, $imageData);
-                        $coverPath = $folder . '/' . $filename;
-                    }
-                }
+                $coverPath = \App\Services\ImageOptimizerService::convertBase64AndStore($dataUrl, 'books/covers', 'public');
             }
 
             // If still no cover image, auto-generate a stunning vector SVG cover
