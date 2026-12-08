@@ -319,6 +319,18 @@
     {{-- 3. BOOK LIST — one row per book; on phones every row becomes a card        --}}
     {{--    Price shows only the prices a book really has (paper / hard / cost).    --}}
     {{-- ========================================================================= --}}
+    <svg class="d-none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="bki-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+        <symbol id="bki-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+        <symbol id="bki-open" viewBox="0 0 24 24"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+        <symbol id="bki-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+        <symbol id="bki-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+        <symbol id="bki-qr" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/><path d="M8 8.5v1M11 8.5v1M14 8.5v1M16 8.5v1M8 14.5v1M11 14.5v1M14 14.5v1M16 14.5v1"/></symbol>
+        <symbol id="bki-qr-down" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 13v8M14.5 18l3 3 3-3"/></symbol>
+        <symbol id="bki-bar-down" viewBox="0 0 24 24"><path d="M3 4v12M6 4v12M9.5 4v12M12.5 4v12M15.5 4v6M19 4v6"/><path d="M18 13v8M15 18l3 3 3-3"/></symbol>
+        <symbol id="bki-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+    </svg>
+
     <div class="adm-card p-0 overflow-hidden shadow-sm border-0 rounded-4 bk-list">
         <div class="adm-books-table-wrapper" id="adminBooksTableWrapper">
             <table class="table adm-books-table bk-table align-middle mb-0" id="adminBooksTable">
@@ -328,10 +340,9 @@
                         <th class="bk-col-book">Book</th>
                         <th class="bk-col-author">Author</th>
                         <th class="bk-col-cat">Category</th>
-                        <th class="bk-col-price text-end">Price</th>
-                        <th class="bk-col-stock text-center">Stock</th>
+                        <th class="bk-col-price text-end">Price · Stock</th>
                         <th class="bk-col-status">Status</th>
-                        <th class="bk-col-act text-end"><span class="visually-hidden">Actions</span></th>
+                        <th class="bk-col-act">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -467,11 +478,8 @@
                                         <span class="bk-price__cost" id="bookCostDisplay_{{ $book->id }}">Cost ৳{{ number_format($cost) }}@if($margin !== null) · <em class="{{ $margin < 0 ? 'is-neg' : '' }}">{{ $margin }}%</em>@endif</span>
                                     @endif
                                 </button>
-                            </td>
-
-                            <td class="bk-col-stock text-center" data-label="Stock">
                                 <button type="button" class="bk-stock bk-stock--{{ $stockTone }}" onclick="openQuickEditModal({{ $book->id }}, 'stock')" title="Edit stock">
-                                    <span class="bk-dot {{ in_array($stockTone, ['low', 'out'], true) ? 'is-pulse' : '' }}" aria-hidden="true"></span>{{ $book->stock_status === 'pre_order' ? 'Pre-order' : number_format($stock) }}
+                                    <span class="bk-dot {{ in_array($stockTone, ['low', 'out'], true) ? 'is-pulse' : '' }}" aria-hidden="true"></span>{{ $book->stock_status === 'pre_order' ? 'Pre-order' : number_format($stock) . ' in stock' }}
                                 </button>
                             </td>
 
@@ -487,29 +495,24 @@
                                 </div>
                             </td>
 
-                            <td class="bk-col-act text-end">
+                            <td class="bk-col-act">
                                 @php
                                     $bookShareUrl = $book->slug ? route('book.show', $book->slug) : $book->shortUrl();
                                 @endphp
-                                <div class="bk-act" id="bookActionBtns_{{ $book->id }}">
-                                    <button type="button" class="bk-btn-edit" onclick="openQuickEditModal({{ $book->id }})" title="Quick edit: price, stock, cover">Edit</button>
-                                    <div class="dropdown">
-                                        <button type="button" class="bk-btn-more" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More actions for {{ $book->title }}"><span></span></button>
-                                        <ul class="dropdown-menu dropdown-menu-end bk-dd">
-                                            <li><a class="dropdown-item" href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}">Full edit</a></li>
-                                            @if($book->slug)
-                                                <li><a class="dropdown-item" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener">View in shop</a></li>
-                                            @endif
-                                            <li><button type="button" class="dropdown-item" data-done="Link copied" onclick="copyBookShareLink(@js($bookShareUrl), this)">Copy share link</button></li>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><button type="button" class="dropdown-item" onclick="openBarcodeModal({{ $book->id }})">Barcode &amp; QR</button></li>
-                                            <li><button type="button" class="dropdown-item" data-done="Downloaded" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)">Download QR</button></li>
-                                            <li><button type="button" class="dropdown-item" data-done="Downloaded" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)">Download barcode</button></li>
-                                            <li><a class="dropdown-item" href="{{ route('admin.books.print-labels', ['ids' => $book->id]) }}" target="_blank" rel="noopener">Print label</a></li>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li><button type="button" class="dropdown-item text-danger btn-delete-book" onclick="confirmDeleteBook({{ $book->id }})">Delete</button></li>
-                                        </ul>
-                                    </div>
+                                <div class="bk-act" id="bookActionBtns_{{ $book->id }}" role="toolbar" aria-label="Actions for {{ $book->title }}">
+                                    <button type="button" class="bk-ic is-primary" data-tip="Quick edit" aria-label="Quick edit" onclick="openQuickEditModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-pen"/></svg></button>
+                                    <a class="bk-ic" data-tip="Full edit" aria-label="Full edit" href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}"><svg aria-hidden="true"><use href="#bki-doc"/></svg></a>
+                                    @if($book->slug)
+                                        <a class="bk-ic" data-tip="View in shop" aria-label="View in shop" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#bki-open"/></svg></a>
+                                    @else
+                                        <span class="bk-ic is-off" data-tip="Not in shop yet: no address" aria-hidden="true"><svg><use href="#bki-open"/></svg></span>
+                                    @endif
+                                    <button type="button" class="bk-ic" data-tip="Copy share link" data-done="Link copied" aria-label="Copy share link" onclick="copyBookShareLink(@js($bookShareUrl), this)"><svg aria-hidden="true"><use href="#bki-link"/></svg></button>
+                                    <button type="button" class="bk-ic is-danger btn-delete-book" data-tip="Delete" aria-label="Delete" onclick="confirmDeleteBook({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-trash"/></svg></button>
+                                    <button type="button" class="bk-ic" data-tip="Barcode &amp; QR" aria-label="Barcode and QR" onclick="openBarcodeModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-qr"/></svg></button>
+                                    <button type="button" class="bk-ic" data-tip="Download QR (PNG)" data-done="QR saved" aria-label="Download QR" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)"><svg aria-hidden="true"><use href="#bki-qr-down"/></svg></button>
+                                    <button type="button" class="bk-ic" data-tip="Download barcode (PNG)" data-done="Barcode saved" aria-label="Download barcode" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)"><svg aria-hidden="true"><use href="#bki-bar-down"/></svg></button>
+                                    <a class="bk-ic" data-tip="Print label" aria-label="Print label" href="{{ route('admin.books.print-labels', ['ids' => $book->id]) }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#bki-print"/></svg></a>
                                     <form id="deleteBookForm_{{ $book->id }}" action="{{ route('admin.books.destroy', $book->id) }}" method="POST" class="d-none">
                                         @csrf
                                         @method('DELETE')
@@ -519,7 +522,7 @@
                         </tr>
                     @empty
                         <tr class="bk-empty-row">
-                            <td colspan="8">
+                            <td colspan="7">
                                 <div class="bk-empty">
                                     <h5>No books found</h5>
                                     <p>{{ request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'mod_status', 'discount_only', 'genre']) ? 'Nothing matches these filters.' : 'Add the first book to the catalogue.' }}</p>
@@ -1871,6 +1874,15 @@ function renderReviewState(bookId, status, reason) {
 // Brief "done" state on the button that was used, then its own label again.
 function flashDone(btn, text) {
     if (!btn) return;
+    if (btn.classList.contains('bk-ic')) {
+        const tip = btn.dataset.tip || '';
+        btn.classList.add('is-done');
+        btn.dataset.tip = text || btn.dataset.done || 'Done';
+        if (window.bkTip) window.bkTip.refresh(btn);
+        clearTimeout(btn._doneTimer);
+        btn._doneTimer = setTimeout(() => { btn.classList.remove('is-done'); btn.dataset.tip = tip; if (window.bkTip) window.bkTip.refresh(btn); }, 1600);
+        return;
+    }
     if (!btn.dataset.label) btn.dataset.label = btn.textContent.trim();
     btn.classList.add('is-done');
     btn.textContent = text || btn.dataset.done || 'Done';
@@ -1878,6 +1890,39 @@ function flashDone(btn, text) {
     btn._doneTimer = setTimeout(() => { btn.classList.remove('is-done'); btn.textContent = btn.dataset.label; }, 1600);
 }
 
+// One floating label for the row icons (shown on hover and on keyboard focus). It lives on <body>, so the
+// table's scroll box never clips it, and it flips below the icon when there is no room above.
+window.bkTip = (function () {
+    const tip = document.createElement('div');
+    tip.className = 'bk-tip';
+    tip.setAttribute('role', 'tooltip');
+    tip.id = 'bkTip';
+    document.body.appendChild(tip);
+    let current = null;
+
+    function place(el) {
+        const r = el.getBoundingClientRect();
+        tip.textContent = el.dataset.tip || '';
+        tip.classList.toggle('is-ok', el.classList.contains('is-done'));
+        tip.classList.add('is-on');
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        let top = r.top - h - 8, below = false;
+        if (top < 6) { top = r.bottom + 8; below = true; }
+        const left = Math.min(window.innerWidth - w - 6, Math.max(6, r.left + r.width / 2 - w / 2));
+        tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+        tip.classList.toggle('is-below', below);
+    }
+    function show(el) { current = el; el.setAttribute('aria-describedby', 'bkTip'); place(el); }
+    function hide() { if (current) current.removeAttribute('aria-describedby'); current = null; tip.classList.remove('is-on'); }
+
+    document.addEventListener('mouseover', (e) => { const el = e.target.closest('.bk-ic[data-tip]'); if (el && el !== current) show(el); else if (!el && current) hide(); });
+    document.addEventListener('focusin', (e) => { const el = e.target.closest('.bk-ic[data-tip]'); if (el) show(el); });
+    document.addEventListener('focusout', hide);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    window.addEventListener('scroll', hide, true);
+
+    return { refresh(el) { if (el === current) place(el); } };
+})();
 function setBusy(btn, busy) {
     if (!btn) return;
     btn.classList.toggle('is-busy', !!busy);
