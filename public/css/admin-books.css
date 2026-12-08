@@ -617,3 +617,9 @@ body.dark-mode .bk-notice__text span { color: #fca5a5; }
     .bk-mini, .bk-cover, .bk-kpi, .bk-ic, .bk-ic svg, .bk-tip { transition: none !important; }
     .bk-ic.is-done::before { animation: none !important; }
 }
+
+/* search: one clear button (ours), and the Search button lights up when something new is typed */
+.bk-search__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.bk-search__go { transition: box-shadow .2s, background-color .2s; }
+.bk-search__go.is-ready { box-shadow: 0 0 0 3px rgba(37, 99, 235, .25), 0 6px 14px -6px rgba(37, 99, 235, .6); }
+.bk-count { transition: color .2s; }

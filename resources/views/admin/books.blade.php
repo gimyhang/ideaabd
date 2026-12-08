@@ -139,7 +139,7 @@
                 @foreach($chips as [$cLabel, $cParams, $cActive])
                     <a href="{{ route('admin.books', array_merge($chipKeep, $cParams)) }}" class="bk-chip {{ $cActive ? 'is-active' : '' }}">{{ $cLabel }}</a>
                 @endforeach
-                <span class="bk-count">{{ number_format($books->total()) }} results</span>
+                <span class="bk-count" id="bkCount" aria-live="polite" data-total="{{ number_format($books->total()) }} results">{{ number_format($books->total()) }} results</span>
             </div>
 
             {{-- Row 3: advanced filters (collapsible) --}}
@@ -1106,13 +1106,11 @@
     if (!input) return;
     var timer, initial = input.value;
 
+    // Typing only filters the rows already on screen (see below); the whole catalogue is searched on Enter or
+    // the Search button. The page used to reload by itself 700ms after a pause, which in Bangla typing (Avro and
+    // other input tools pause between letters) reloaded the page mid-word: the "jumping" search box.
     function sync() { if (clear) clear.classList.toggle('d-none', !input.value); }
-    input.addEventListener('input', function () {
-        sync();
-        clearTimeout(timer);
-        if (input.value.trim() === initial.trim()) return;
-        timer = setTimeout(function () { if (typeof submitFilterForm === 'function') submitFilterForm(); }, 700);
-    });
+    input.addEventListener('input', sync);
     if (clear) clear.addEventListener('click', function () {
         input.value = ''; sync(); input.focus();
         if (initial) submitFilterForm();
@@ -1137,29 +1135,31 @@ const booksFilterForm = document.getElementById('booksFilterForm');
 
 if (searchInput) {
     // Instant client-side highlight & filter across loaded table rows while typing (no page reload)
+    const initialSearch = searchInput.value.trim();
+    const countEl = document.getElementById('bkCount');
+    const goBtn = document.getElementById('bookSearchBtn');
     searchInput.addEventListener('input', function() {
         const query = this.value.trim().toLowerCase();
         const rows = document.querySelectorAll('#adminBooksTable tbody tr.book-table-row');
-        
-        if (!rows || rows.length === 0) return;
-
+        let shown = 0;
         rows.forEach(row => {
-            if (!query) {
-                row.style.display = '';
-            } else {
-                const text = row.innerText.toLowerCase();
-                if (text.includes(query)) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            }
+            const hit = !query || row.innerText.toLowerCase().includes(query);
+            row.style.display = hit ? '' : 'none';
+            if (hit) shown++;
         });
+        // Something new typed: the Search button is marked, and the count says this is only this page so far
+        const changed = this.value.trim() !== initialSearch;
+        if (goBtn) goBtn.classList.toggle('is-ready', changed && !!query);
+        if (countEl) {
+            countEl.textContent = (changed && query)
+                ? `এই পাতায় ${shown}টি · সব বইয়ে খুঁজতে Enter`
+                : countEl.dataset.total;
+        }
     });
 
-    // Execute full catalog server search on pressing Enter
+    // Execute full catalog server search on pressing Enter (not while Avro/IME is still composing a letter)
     searchInput.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
             e.preventDefault();
             submitFilterForm();
         }
@@ -1180,11 +1180,22 @@ function submitFilterForm() {
         }
     });
 
+    const go = document.getElementById('bookSearchBtn');
+    if (go && typeof setBusy === 'function') setBusy(go, true);
     form.submit();
 }
+// Back/forward cache: a page restored from history comes back with its inputs enabled and the button idle
+window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll('#booksFilterForm [disabled]').forEach(el => { el.disabled = false; });
+    const go = document.getElementById('bookSearchBtn');
+    if (go && typeof setBusy === 'function') setBusy(go, false);
+});
 
 if (booksFilterForm) {
     booksFilterForm.addEventListener('submit', function(e) {
+        const go = document.getElementById('bookSearchBtn');
+        if (go && typeof setBusy === 'function') setBusy(go, true);
         const inputs = this.querySelectorAll('input, select');
         inputs.forEach(input => {
             if (input.type === 'checkbox' && !input.checked) {
@@ -2065,11 +2076,26 @@ function triggerBlobDownload(blob, filename) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// The server sends the codes ready for the page: the QR comes wrapped in a <div>, and both use width="100%".
+// A file (or an <img> drawn onto a canvas) needs a bare <svg> with real pixel sizes, so cut it out and size it here.
+function standaloneSvg(markup, scale) {
+    const m = String(markup || '').match(/<svg[\s\S]*<\/svg>/i);
+    if (!m) throw new Error('No SVG in the code data');
+    let svg = m[0];
+    if (!/^<svg[^>]*\sxmlns=/i.test(svg)) svg = svg.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+    const vb = svg.match(/viewBox="\s*[\d.\-]+[\s,]+[\d.\-]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/i);
+    const w = vb ? Math.round(parseFloat(vb[1]) * (scale || 1)) : 300;
+    const h = vb ? Math.round(parseFloat(vb[2]) * (scale || 1)) : 300;
+    // only the opening tag is touched, so nothing inside the drawing changes
+    return svg.replace(/^<svg[^>]*>/i, (open) => open
+        .replace(/\s(width|height)="[^"]*"/gi, '')
+        .replace(/\sstyle="[^"]*"/i, '')
+        .replace(/^<svg/i, `<svg width="${w}" height="${h}"`));
+}
+
 function svgToPngBlob(svgMarkup, isQr) {
     return new Promise((resolve, reject) => {
-        const clean = svgMarkup.includes('xmlns=')
-            ? svgMarkup
-            : svgMarkup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        const clean = standaloneSvg(svgMarkup, 1);
         const svgBlob = new Blob([clean], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(svgBlob);
         const img = new Image();
@@ -2127,12 +2153,13 @@ async function downloadBookShortcut(bookId, kind, format, btn) {
     setBusy(btn, true);
     try {
         const data = await fetchBookCodeData(bookId);
-        const svg = isQr ? data.qr_svg : data.barcode_svg;
-        if (!svg) throw new Error('Code not available');
+        const raw = isQr ? data.qr_svg : data.barcode_svg;
+        if (!raw) throw new Error('Code not available');
+        const svg = standaloneSvg(raw, isQr ? 10 : 2);
         const safeCode = String(data.idea_serial_no || data.sku || data.id).replace(/[^a-zA-Z0-9\-_]/g, '');
         const name = isQr ? `book-${data.id}-qr.${fmt}` : `book-${data.id}-${safeCode}-barcode.${fmt}`;
         if (fmt === 'svg') {
-            triggerBlobDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), name);
+            triggerBlobDownload(new Blob(['<' + '?xml version="1.0" encoding="UTF-8"?' + '>\n' + svg], { type: 'image/svg+xml;charset=utf-8' }), name);
         } else {
             triggerBlobDownload(await svgToPngBlob(svg, isQr), name);
         }
@@ -2141,6 +2168,8 @@ async function downloadBookShortcut(bookId, kind, format, btn) {
         showBookToast('success', isQr ? `QR কোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে` : `বারকোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে`);
     } catch (e) {
         setBusy(btn, false);
+        delete _bookCodeCache[bookId];   // a failed answer is not kept: the next click asks again
+        console.error('Code download failed', e);
         showBookToast('error', 'ডাউনলোড করা যায়নি, আবার চেষ্টা করুন');
     }
 }
@@ -2164,7 +2193,7 @@ function openBarcodeModal(bookId) {
         .then(data => {
             document.getElementById('barcodeModalTitle').textContent = data.title;
             document.getElementById('barcodeModalAuthor').textContent = (data.author || 'Author') + ' | ' + (data.publisher || 'IDEA');
-            document.getElementById('barcodeModalSku').textContent = data.idea_serial_no || (data.sku || 'IP001');
+            document.getElementById('barcodeModalSku').textContent = data.idea_serial_no || data.sku || '—';
             document.getElementById('barcodeModalPrice').textContent = '৳' + Math.round(data.effective_price || 0);
 
             document.getElementById('barcodeModalSvgBox').innerHTML = data.barcode_svg || '';
