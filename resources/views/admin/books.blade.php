@@ -42,14 +42,6 @@
 @section('content')
 <div class="d-flex flex-column gap-3">
 
-    {{-- Flash Notifications --}}
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-xs rounded-3" role="alert">
-            <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
-            <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
 
     {{-- ========================================================================= --}}
     {{-- ========================================================================= --}}
@@ -74,6 +66,22 @@
             </a>
         @endforeach
     </div>
+
+    {{-- Codes two books share (made before codes were checked): one click repairs them --}}
+    @php
+        $dupCodes = \App\Services\BarcodeService::duplicateCodes();
+        $dupCount = count($dupCodes['sku']) + count($dupCodes['idea_serial_no']);
+    @endphp
+    @if($dupCount > 0)
+        <div class="bk-notice" role="status" id="bkDupNotice">
+            <span class="bk-dot bk-dot--bad is-pulse" aria-hidden="true"></span>
+            <div class="bk-notice__text">
+                <b>{{ $dupCount }}টি কোড একাধিক বইয়ে আছে</b>
+                <span>{{ collect($dupCodes['sku'])->merge($dupCodes['idea_serial_no'])->take(6)->implode(', ') }}{{ $dupCount > 6 ? ' …' : '' }} — বারকোড স্ক্যানে ভুল বই আসতে পারে। পুরোনো বই কোড রাখবে, নতুনটি নতুন কোড পাবে।</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger bk-notice__btn" onclick="syncAllBookSerials(this)">এখনই ঠিক করুন</button>
+        </div>
+    @endif
 
 
     {{-- ========================================================================= --}}
@@ -239,63 +247,63 @@
                 @if(request('search'))
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Search: "{{ request('search') }}"
-                        <a href="{{ route('admin.books', request()->except('search')) }}" class="text-primary text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('search')) }}" class="text-primary text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('author_id') && isset($authors[request('author_id')]))
                     <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Author: {{ $authors[request('author_id')] }}
-                        <a href="{{ route('admin.books', request()->except('author_id')) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('author_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('publisher_id'))
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Publisher: {{ request('publisher_id') === 'idea' ? 'IDEA Publication' : ($publishers[request('publisher_id')] ?? request('publisher_id')) }}
-                        <a href="{{ route('admin.books', request()->except('publisher_id')) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('publisher_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('category_id') && isset($categories[request('category_id')]))
                     <span class="badge bg-secondary-subtle text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Category: {{ $categories[request('category_id')] }}
-                        <a href="{{ route('admin.books', request()->except('category_id')) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('category_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('stock'))
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Stock: {{ ['in_stock' => 'In stock', 'low' => 'Low', 'out' => 'Out', 'attention' => 'Low + out', 'pre_order' => 'Pre-order'][request('stock')] ?? request('stock') }}
-                        <a href="{{ route('admin.books', request()->except('stock')) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('stock')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('cover_type'))
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Cover: {{ request('cover_type') === 'hardcover' ? 'Hardcover' : (request('cover_type') === 'both' ? 'Both Formats' : 'Paperback') }}
-                        <a href="{{ route('admin.books', request()->except('cover_type')) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('cover_type')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('is_active') !== null && request('is_active') !== '')
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Status: {{ request('is_active') === '1' ? 'Live' : 'Draft' }}
-                        <a href="{{ route('admin.books', request()->except('is_active')) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('is_active')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('min_price') || request('max_price'))
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Price: ৳{{ request('min_price', '0') }} - ৳{{ request('max_price', '∞') }}
-                        <a href="{{ route('admin.books', request()->except(['min_price', 'max_price'])) }}" class="text-dark text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except(['min_price', 'max_price'])) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
                 @if(request('discount_only') === '1' || request()->boolean('discount_only'))
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Discounted Only
-                        <a href="{{ route('admin.books', request()->except('discount_only')) }}" class="text-success text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
+                        <a href="{{ route('admin.books', request()->except('discount_only')) }}" class="text-success text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
@@ -316,7 +324,7 @@
             <table class="table adm-books-table bk-table align-middle mb-0" id="adminBooksTable">
                 <thead>
                     <tr>
-                        <th class="bk-col-no">#</th>
+                        <th class="bk-col-no"><input type="checkbox" class="form-check-input bk-check" id="bkSelectAll" aria-label="Select all books on this page"></th>
                         <th class="bk-col-book">Book</th>
                         <th class="bk-col-author">Author</th>
                         <th class="bk-col-cat">Category</th>
@@ -384,12 +392,13 @@
                             ];
                         @endphp
                         <tr id="bookRow_{{ $book->id }}" class="book-table-row {{ $book->is_active ? '' : 'is-draft' }}" data-book='@json($bookJsonData)'>
-                            <td class="bk-col-no" data-label="#">{{ ($books->currentPage() - 1) * $books->perPage() + $index + 1 }}</td>
+                            <td class="bk-col-no"><input type="checkbox" class="form-check-input bk-check bk-row-check" value="{{ $book->id }}" aria-label="Select {{ $book->title }}"></td>
 
                             <td class="bk-col-book">
                                 <div class="bk-book">
-                                    <button type="button" class="bk-cover" onclick="openQuickEditModal({{ $book->id }}, 'cover')" title="Change cover">
+                                    <button type="button" class="bk-cover" onclick="openQuickEditModal({{ $book->id }}, 'cover')" title="Change cover" aria-label="Change cover of {{ $book->title }}">
                                         <img src="{{ $coverUrl }}" alt="" loading="lazy" id="bookCoverImg_{{ $book->id }}" onerror="this.onerror=null;this.src='{{ $fallbackSvg }}';">
+                                        <span class="bk-cover__hint">Change</span>
                                     </button>
                                     <div class="bk-book__text">
                                         <a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}" class="bk-book__title" title="{{ $book->title }}" id="bookTitleDisplay_{{ $book->id }}">{{ $book->title }}</a>
@@ -462,7 +471,7 @@
 
                             <td class="bk-col-stock text-center" data-label="Stock">
                                 <button type="button" class="bk-stock bk-stock--{{ $stockTone }}" onclick="openQuickEditModal({{ $book->id }}, 'stock')" title="Edit stock">
-                                    {{ $book->stock_status === 'pre_order' ? 'Pre-order' : number_format($stock) }}
+                                    <span class="bk-dot {{ in_array($stockTone, ['low', 'out'], true) ? 'is-pulse' : '' }}" aria-hidden="true"></span>{{ $book->stock_status === 'pre_order' ? 'Pre-order' : number_format($stock) }}
                                 </button>
                             </td>
 
@@ -473,27 +482,7 @@
                                         <span>Live</span>
                                     </label>
                                     <div class="bk-review" id="bookModBadge_{{ $book->id }}">
-                                        @if($book->mod_status === 'pending')
-                                            <div class="d-inline-flex align-items-center gap-1">
-                                                <button type="button" class="btn btn-sm btn-success rounded-pill px-2.5 py-0.5 fw-bold btn-approve-action" style="font-size: 11px;" onclick="ajaxApproveBook({{ $book->id }})" title="Approve & publish">Approve</button>
-                                                <button type="button" class="btn btn-sm btn-light border border-danger-subtle text-danger rounded-pill px-2 py-0.5 btn-reject-action" style="font-size: 11px;" onclick="openBookRejectModal({{ $book->id }})" title="Reject / ask for changes">Reject</button>
-                                            </div>
-                                        @elseif($book->mod_status === 'rejected')
-                                            <div class="d-inline-flex align-items-center gap-1">
-                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;" title="{{ $book->rejection_reason ?? 'Rejected' }}">Rejected</span>
-                                                <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5 fw-bold" style="font-size: 10.5px;" onclick="ajaxApproveBook({{ $book->id }})">Approve</button>
-                                            </div>
-                                        @else
-                                            <div class="dropdown d-inline-block">
-                                                <button type="button" class="btn btn-sm btn-light border border-success-subtle text-success rounded-pill px-2.5 py-0.5 fw-semibold dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" style="font-size: 11px;">Approved</button>
-                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 py-1" style="font-size: 12px; min-width: 165px;">
-                                                    <li><a class="dropdown-item text-success fw-semibold py-1.5" href="javascript:void(0)" onclick="ajaxApproveBook({{ $book->id }})">Re-approve &amp; live</a></li>
-                                                    <li><a class="dropdown-item py-1.5" href="javascript:void(0)" onclick="ajaxSetBookPending({{ $book->id }})">Mark pending</a></li>
-                                                    <li><hr class="dropdown-divider my-1"></li>
-                                                    <li><a class="dropdown-item text-danger py-1.5" href="javascript:void(0)" onclick="openBookRejectModal({{ $book->id }})">Reject / revision</a></li>
-                                                </ul>
-                                            </div>
-                                        @endif
+                                        @include('admin.books._review', ['bookId' => $book->id, 'status' => $book->mod_status ?: 'approved', 'reason' => $book->rejection_reason])
                                     </div>
                                 </div>
                             </td>
@@ -503,35 +492,21 @@
                                     $bookShareUrl = $book->slug ? route('book.show', $book->slug) : $book->shortUrl();
                                 @endphp
                                 <div class="bk-act" id="bookActionBtns_{{ $book->id }}">
-                                    <button type="button" class="btn btn-sm btn-light border bk-act__ic"
-                                            onclick="copyBookShareLink(@js($bookShareUrl), this)"
-                                            title="শেয়ার লিংক কপি করুন" aria-label="শেয়ার লিংক কপি">
-                                        <i class="fa-solid fa-link"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-light border bk-act__ic"
-                                            onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)"
-                                            title="QR কোড ডাউনলোড (PNG)" aria-label="QR কোড ডাউনলোড">
-                                        <i class="fa-solid fa-qrcode"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-light border bk-act__ic"
-                                            onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)"
-                                            title="বারকোড ডাউনলোড (PNG)" aria-label="বারকোড ডাউনলোড">
-                                        <i class="fa-solid fa-barcode"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-primary bk-act__edit" onclick="openQuickEditModal({{ $book->id }})" title="Quick edit">Edit</button>
+                                    <button type="button" class="bk-btn-edit" onclick="openQuickEditModal({{ $book->id }})" title="Quick edit: price, stock, cover">Edit</button>
                                     <div class="dropdown">
-                                        <button type="button" class="btn btn-sm btn-light border bk-act__more" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More actions">⋯</button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 py-1">
+                                        <button type="button" class="bk-btn-more" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More actions for {{ $book->title }}"><span></span></button>
+                                        <ul class="dropdown-menu dropdown-menu-end bk-dd">
                                             <li><a class="dropdown-item" href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}">Full edit</a></li>
                                             @if($book->slug)
-                                                <li><a class="dropdown-item" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener">View in shop ↗</a></li>
+                                                <li><a class="dropdown-item" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener">View in shop</a></li>
                                             @endif
-                                            <li><button type="button" class="dropdown-item" onclick="copyBookShareLink(@js($bookShareUrl))"><i class="fa-solid fa-link me-2 text-muted"></i>Copy share link</button></li>
-                                            <li><button type="button" class="dropdown-item" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png')"><i class="fa-solid fa-qrcode me-2 text-muted"></i>Download QR (PNG)</button></li>
-                                            <li><button type="button" class="dropdown-item" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png')"><i class="fa-solid fa-barcode me-2 text-muted"></i>Download Barcode (PNG)</button></li>
-                                            <li><button type="button" class="dropdown-item" onclick="openBarcodeModal({{ $book->id }})">Barcode &amp; QR preview</button></li>
-                                            <li><button type="button" class="dropdown-item" onclick="openQuickEditModal({{ $book->id }}, 'cover')">Change cover</button></li>
-                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li><button type="button" class="dropdown-item" data-done="Link copied" onclick="copyBookShareLink(@js($bookShareUrl), this)">Copy share link</button></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><button type="button" class="dropdown-item" onclick="openBarcodeModal({{ $book->id }})">Barcode &amp; QR</button></li>
+                                            <li><button type="button" class="dropdown-item" data-done="Downloaded" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)">Download QR</button></li>
+                                            <li><button type="button" class="dropdown-item" data-done="Downloaded" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)">Download barcode</button></li>
+                                            <li><a class="dropdown-item" href="{{ route('admin.books.print-labels', ['ids' => $book->id]) }}" target="_blank" rel="noopener">Print label</a></li>
+                                            <li><hr class="dropdown-divider"></li>
                                             <li><button type="button" class="dropdown-item text-danger btn-delete-book" onclick="confirmDeleteBook({{ $book->id }})">Delete</button></li>
                                         </ul>
                                     </div>
@@ -572,6 +547,16 @@
 
 </div>
 
+
+{{-- Bulk actions: appear when books are ticked --}}
+<div class="bk-bulkbar" id="bkBulkBar" role="region" aria-label="Selected books" hidden>
+    <span class="bk-bulkbar__count"><b id="bkBulkCount">0</b> selected</span>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="live">Show in shop</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="hide">Hide</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="labels">Print labels</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="export">Export</button>
+    <button type="button" class="bk-bulkbar__btn is-ghost" data-bulk="clear">Clear</button>
+</div>
 
 {{-- ========================================================================= --}}
 {{-- 1-CLICK FAST QUICK BOOK ADD MODAL (বই কুইক এড)                               --}}
@@ -1004,7 +989,7 @@
                 <div class="modal-footer bg-light py-2.5">
                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" id="qeSubmitBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-circle-check me-1"></i> Save Changes
+                        Save Changes
                     </button>
                 </div>
             </form>
@@ -1029,7 +1014,7 @@
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 font-monospace fw-bold" id="barcodeModalSku">IP001</span>
                         <span class="badge bg-success text-white px-2.5 py-1 fw-bold fs-6 font-monospace" id="barcodeModalPrice">৳350</span>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" id="barcodeModalCopyBtn" title="Copy Serial Code">
-                            <i class="fa-solid fa-copy me-1"></i>Copy
+                            Copy
                         </button>
                     </div>
                 </div>
@@ -1041,7 +1026,7 @@
                         <!-- SVG injected here -->
                     </div>
                     <div class="d-flex justify-content-center gap-2 mt-2">
-                        <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="barcodeModalDlPng"><i class="fa-solid fa-download me-1"></i>PNG</button>
+                        <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="barcodeModalDlPng">PNG</button>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5" id="barcodeModalDlSvg">SVG</button>
                     </div>
                 </div>
@@ -1053,22 +1038,22 @@
                         <!-- SVG injected here -->
                     </div>
                     <div class="d-flex justify-content-center gap-2 mt-2">
-                        <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="qrModalDlPng"><i class="fa-solid fa-download me-1"></i>PNG</button>
+                        <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="qrModalDlPng">PNG</button>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5" id="qrModalDlSvg">SVG</button>
-                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5" id="qrModalCopyUrl"><i class="fa-solid fa-link me-1"></i>Link</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5" id="qrModalCopyUrl">Link</button>
                     </div>
                 </div>
             </div>
             <div class="modal-footer bg-white py-2.5 d-flex justify-content-between">
                 <a href="#" target="_blank" id="barcodeModalStoreLink" class="btn btn-sm btn-outline-dark rounded-pill px-3">
-                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Book
+                    View Book
                 </a>
                 <div class="d-flex gap-2">
                     <a href="#" target="_blank" id="barcodeModalPrint1x" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                        <i class="fa-solid fa-print me-1"></i> Print 1x Label
+                        Print 1x Label
                     </a>
                     <a href="#" target="_blank" id="barcodeModalPrint5x" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                        <i class="fa-solid fa-tags me-1"></i> Print 5x Labels
+                        Print 5x Labels
                     </a>
                 </div>
             </div>
@@ -1099,7 +1084,7 @@
             <div class="modal-footer bg-light py-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold" onclick="ajaxRejectBookSubmit()">
-                    <i class="fa-solid fa-circle-xmark me-1"></i> Confirm Rejection
+                    Confirm Rejection
                 </button>
             </div>
         </div>
@@ -1429,7 +1414,8 @@ function handleQuickBookEditSubmit(e) {
 
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving changes...';
+        btn.classList.add('is-busy');
+        btn.textContent = 'Saving…';
     }
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
@@ -1446,7 +1432,7 @@ function handleQuickBookEditSubmit(e) {
         const data = await res.json().catch(() => ({ success: false, message: 'Server response error' }));
         if (res.ok && data.success) {
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs"><i class="fa-solid fa-circle-check me-1"></i> ${data.message || 'বইয়ের তথ্য সফলভাবে আপডেট হয়েছে!'}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs">${data.message || 'বইয়ের তথ্য সফলভাবে আপডেট হয়েছে!'}</div>`;
             }
             if (typeof window.SwalToast === 'function') {
                 window.SwalToast('success', data.message || 'বইয়ের তথ্য সফলভাবে আপডেট হয়েছে!');
@@ -1463,29 +1449,34 @@ function handleQuickBookEditSubmit(e) {
                 errorText = errorList.join('<br>');
             }
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs"><i class="fa-solid fa-circle-exclamation me-1"></i> ${errorText}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">${errorText}</div>`;
             }
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Changes';
+                btn.classList.remove('is-busy');
+                btn.textContent = 'Save changes';
             }
         }
     })
     .catch(err => {
         console.error('Quick edit error:', err);
         if (alertBox) {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs"><i class="fa-solid fa-triangle-exclamation me-1"></i> সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</div>`;
         }
         if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Changes';
+            btn.classList.remove('is-busy');
+                btn.textContent = 'Save changes';
         }
     });
 }
 
-function exportBooksToCSV() {
+function exportBooksToCSV(onlyIds) {
     // Built from each row's data, so the file has clean columns whatever the table layout is.
-    const rows = document.querySelectorAll('#adminBooksTable tr.book-table-row[data-book]');
+    // With onlyIds (the ticked books) only those rows are exported.
+    const pick = Array.isArray(onlyIds) && onlyIds.length ? new Set(onlyIds.map(Number)) : null;
+    const rows = [...document.querySelectorAll('#adminBooksTable tr.book-table-row[data-book]')]
+        .filter(tr => !pick || pick.has(Number(tr.id.replace('bookRow_', ''))));
     if (!rows.length) return;
     const head = ['ID', 'Title', 'Serial', 'SKU', 'ISBN', 'Author', 'Publisher', 'Category', 'Edition', 'Binding',
         'Paper MRP', 'Paper Sale', 'Hard MRP', 'Hard Sale', 'Cost', 'Stock', 'Live', 'Review'];
@@ -1538,9 +1529,9 @@ async function confirmDeleteBook(bookId) {
     if (typeof SwalConfirm === 'function') {
         const result = await SwalConfirm({
             title: 'Delete this book?',
-            html: `Are you sure you want to delete <strong>‘${escapeHtml(bookTitle)}’</strong>?<br><span class="text-danger small">This book will be permanently removed from catalog & storefront.</span>`,
+            html: `Are you sure you want to delete <strong>‘${escapeHtml(bookTitle)}’</strong>?<br><span class="text-danger small">It leaves the shop at once; an admin can restore it later.</span>`,
             icon: 'warning',
-            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> Yes, Delete',
+            confirmButtonText: 'Yes, Delete',
             confirmButtonColor: '#ef4444',
             cancelButtonText: 'Cancel'
         });
@@ -1548,10 +1539,10 @@ async function confirmDeleteBook(bookId) {
     } else if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
         const result = await Swal.fire({
             title: 'Delete this book?',
-            html: `Are you sure you want to delete <strong>‘${escapeHtml(bookTitle)}’</strong>?<br><span class="text-danger small">This book will be permanently removed from catalog & storefront.</span>`,
+            html: `Are you sure you want to delete <strong>‘${escapeHtml(bookTitle)}’</strong>?<br><span class="text-danger small">It leaves the shop at once; an admin can restore it later.</span>`,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> Yes, Delete',
+            confirmButtonText: 'Yes, Delete',
             confirmButtonColor: '#ef4444',
             cancelButtonText: 'Cancel'
         });
@@ -1648,7 +1639,7 @@ async function ajaxApproveBook(bookId) {
             title: 'Approve & Publish Book',
             text: 'Do you want to approve this book and make it live in the storefront?',
             icon: 'question',
-            confirmButtonText: '<i class="fa-solid fa-circle-check me-1"></i> Yes, Approve',
+            confirmButtonText: 'Yes, Approve',
             confirmButtonColor: '#10b981',
             cancelButtonText: 'Cancel'
         });
@@ -1672,21 +1663,7 @@ async function ajaxApproveBook(bookId) {
             // Update badge to approved dropdown
             const badgeEl = document.getElementById(`bookModBadge_${bookId}`);
             if (badgeEl) {
-                badgeEl.innerHTML = `
-                    <div class="dropdown d-inline-block">
-                        <button type="button" class="btn btn-sm btn-light border border-success-subtle text-success rounded-pill px-2.5 py-0.5 fw-semibold dropdown-toggle shadow-2xs" 
-                                data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 11px;">
-                            <i class="fa-solid fa-circle-check text-success me-1"></i> Approved
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 py-1" style="font-size: 12px; min-width: 165px;">
-                            <li><h6 class="dropdown-header text-muted text-uppercase" style="font-size: 10px;">Moderation Action</h6></li>
-                            <li><a class="dropdown-item text-success fw-semibold py-1.5" href="javascript:void(0)" onclick="ajaxApproveBook(${bookId})"><i class="fa-solid fa-circle-check me-1.5 text-success"></i> Re-Approve & Live</a></li>
-                            <li><a class="dropdown-item text-warning-emphasis py-1.5" href="javascript:void(0)" onclick="ajaxSetBookPending(${bookId})"><i class="fa-solid fa-hourglass-half me-1.5 text-warning"></i> Mark Pending</a></li>
-                            <li><hr class="dropdown-divider my-1"></li>
-                            <li><a class="dropdown-item text-danger py-1.5" href="javascript:void(0)" onclick="openBookRejectModal(${bookId})"><i class="fa-solid fa-circle-xmark me-1.5 text-danger"></i> Reject / Revision</a></li>
-                        </ul>
-                    </div>
-                `;
+                badgeEl.innerHTML = renderReviewState(bookId, 'approved');
             }
             // Update live toggle switch
             const toggleEl = document.getElementById(`toggleBook-${bookId}`);
@@ -1731,20 +1708,7 @@ async function ajaxSetBookPending(bookId) {
         if (data.success) {
             const badgeEl = document.getElementById(`bookModBadge_${bookId}`);
             if (badgeEl) {
-                badgeEl.innerHTML = `
-                    <div class="d-inline-flex align-items-center gap-1">
-                        <button type="button" class="btn btn-sm btn-success rounded-pill px-2.5 py-0.5 fw-bold shadow-xs d-inline-flex align-items-center gap-1 btn-approve-action" 
-                                style="font-size: 11px; background: linear-gradient(135deg, #10b981, #059669); border: none;"
-                                onclick="ajaxApproveBook(${bookId})" title="Approve & Publish to Shop">
-                            <i class="fa-solid fa-circle-check"></i> <span>Approve</span>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-light border border-danger-subtle text-danger rounded-circle btn-reject-action" 
-                                style="width: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                onclick="openBookRejectModal(${bookId})" title="Reject / Request Revision">
-                            <i class="fa-solid fa-xmark" style="font-size: 10px;"></i>
-                        </button>
-                    </div>
-                `;
+                badgeEl.innerHTML = renderReviewState(bookId, 'pending');
             }
             const toggleEl = document.getElementById(`toggleBook-${bookId}`);
             if (toggleEl) toggleEl.checked = false;
@@ -1807,17 +1771,7 @@ async function ajaxRejectBookSubmit() {
             // Update badge to rejected + approve button
             const badgeEl = document.getElementById(`bookModBadge_${bookId}`);
             if (badgeEl) {
-                badgeEl.innerHTML = `
-                    <div class="d-inline-flex align-items-center gap-1">
-                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;" title="${escapeHtml(reason)}">
-                            <i class="fa-solid fa-circle-xmark me-0.5"></i> Rejected
-                        </span>
-                        <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5 fw-bold shadow-2xs" 
-                                style="font-size: 10.5px;" onclick="ajaxApproveBook(${bookId})" title="Re-Approve Book">
-                            <i class="fa-solid fa-check"></i> Approve
-                        </button>
-                    </div>
-                `;
+                badgeEl.innerHTML = renderReviewState(bookId, 'rejected', reason);
             }
             // Update live toggle switch
             const toggleEl = document.getElementById(`toggleBook-${bookId}`);
@@ -1860,43 +1814,90 @@ async function toggleBookActive(bookId, switchEl) {
     }
 }
 
+// Small stacked notices at the top right. The text is set as text, never parsed as HTML.
 function showBookToast(type, msg) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed top-0 end-0 m-3 shadow-lg rounded-4`;
-    alertDiv.style.zIndex = '99999';
-    alertDiv.innerHTML = `
-        <div class="d-flex align-items-center gap-2">
-            <i class="fas ${type === 'success' ? 'fa-circle-check text-success' : (type === 'warning' ? 'fa-triangle-exclamation text-warning' : 'fa-circle-xmark text-danger')} fs-5"></i>
-            <div class="small fw-semibold">${msg}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
-        </div>
-    `;
-    document.body.appendChild(alertDiv);
-    setTimeout(() => { alertDiv.remove(); }, 4000);
+    let stack = document.getElementById('bkToasts');
+    if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'bkToasts';
+        stack.className = 'bk-toasts';
+        stack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(stack);
+    }
+    const tone = type === 'error' || type === 'danger' ? 'bad' : (type === 'warning' ? 'wait' : (type === 'info' ? 'info' : 'ok'));
+    const toast = document.createElement('div');
+    toast.className = 'bk-toast is-' + tone;
+    toast.setAttribute('role', tone === 'bad' ? 'alert' : 'status');
+    const dot = document.createElement('span');
+    dot.className = 'bk-dot';
+    const text = document.createElement('span');
+    text.className = 'bk-toast__text';
+    text.textContent = String(msg || '');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'bk-toast__x';
+    close.setAttribute('aria-label', 'Close');
+    close.textContent = '×';
+    toast.append(dot, text, close);
+    stack.appendChild(toast);
+    const bye = () => { toast.classList.add('is-leaving'); setTimeout(() => toast.remove(), 220); };
+    close.addEventListener('click', bye);
+    setTimeout(bye, tone === 'bad' ? 6000 : 3600);
 }
 
-function syncAllBookSerials() {
-    let isConfirmed = false;
+// Same markup as resources/views/admin/books/_review.blade.php.
+function renderReviewState(bookId, status, reason) {
+    const id = parseInt(bookId, 10);
+    if (status === 'pending') {
+        return `<span class="bk-state is-wait"><span class="bk-dot is-pulse" aria-hidden="true"></span>Pending</span>`
+            + `<button type="button" class="bk-mini is-ok" onclick="ajaxApproveBook(${id})" title="Approve & publish">Approve</button>`
+            + `<button type="button" class="bk-mini is-bad" onclick="openBookRejectModal(${id})" title="Reject / ask for changes">Reject</button>`;
+    }
+    if (status === 'rejected') {
+        return `<span class="bk-state is-bad" title="${escapeHtml(reason || 'Rejected')}"><span class="bk-dot" aria-hidden="true"></span>Rejected</span>`
+            + `<button type="button" class="bk-mini is-ok" onclick="ajaxApproveBook(${id})" title="Approve & publish">Approve</button>`;
+    }
+    return `<div class="dropdown">
+        <button type="button" class="bk-state is-ok dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Review: approved"><span class="bk-dot" aria-hidden="true"></span>Approved</button>
+        <ul class="dropdown-menu dropdown-menu-end bk-dd">
+            <li><button type="button" class="dropdown-item" onclick="ajaxApproveBook(${id})">Approve &amp; make live</button></li>
+            <li><button type="button" class="dropdown-item" onclick="ajaxSetBookPending(${id})">Mark pending</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button type="button" class="dropdown-item text-danger" onclick="openBookRejectModal(${id})">Reject / ask for changes</button></li>
+        </ul>
+    </div>`;
+}
+
+// Brief "done" state on the button that was used, then its own label again.
+function flashDone(btn, text) {
+    if (!btn) return;
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent.trim();
+    btn.classList.add('is-done');
+    btn.textContent = text || btn.dataset.done || 'Done';
+    clearTimeout(btn._doneTimer);
+    btn._doneTimer = setTimeout(() => { btn.classList.remove('is-done'); btn.textContent = btn.dataset.label; }, 1600);
+}
+
+function setBusy(btn, busy) {
+    if (!btn) return;
+    btn.classList.toggle('is-busy', !!busy);
+    btn.disabled = !!busy;
+    btn.setAttribute('aria-busy', busy ? 'true' : 'false');
+}
+
+function syncAllBookSerials(btn) {
+    const text = 'যেসব বইয়ে SKU / সিরিয়াল নেই সেগুলোতে নতুন কোড বসবে, আর দুই বইয়ে একই কোড থাকলে নতুন বইটি নতুন কোড পাবে। ঠিক থাকা কোড বদলাবে না।';
+    const go = () => executeSyncSerials(btn);
     if (typeof SwalConfirm === 'function') {
-        SwalConfirm({
-            title: 'বইয়ের সিরিয়াল সিঙ্ক',
-            text: 'আপনি কি সব বইয়ের জন্য স্বয়ংক্রিয় সিরিয়াল নম্বর (আইডিয়া প্রকাশন ও অন্যান্য পাবলিশার) সিঙ্ক করতে চান?',
-            icon: 'info',
-            confirmButtonText: '<i class="fa-solid fa-rotate me-1"></i> হ্যাঁ, সিঙ্ক করুন',
-            cancelButtonText: '<i class="fa-solid fa-times me-1"></i> বাতিল'
-        }).then(function(result) {
-            if (result.isConfirmed) {
-                executeSyncSerials();
-            }
-        });
-    } else {
-        if (window.confirm('আপনি কি সব বইয়ের জন্য স্বয়ংক্রিয় সিরিয়াল নম্বর সিঙ্ক করতে চান?')) {
-            executeSyncSerials();
-        }
+        SwalConfirm({ title: 'SKU ও সিরিয়াল সিঙ্ক', text, icon: 'info', confirmButtonText: 'হ্যাঁ, সিঙ্ক করুন', cancelButtonText: 'বাতিল' })
+            .then(r => { if (r.isConfirmed) go(); });
+    } else if (window.confirm(text)) {
+        go();
     }
 }
 
-function executeSyncSerials() {
+function executeSyncSerials(btn) {
+    setBusy(btn, true);
     fetch('{{ route("admin.books.sync-serials") }}', {
         method: 'POST',
         headers: {
@@ -1908,16 +1909,94 @@ function executeSyncSerials() {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            showBookToast('success', data.message || 'সিরিয়াল নম্বর সফলভাবে সিঙ্ক হয়েছে!');
+            showBookToast('success', data.message || 'সিঙ্ক হয়েছে।');
             setTimeout(() => window.location.reload(), 1200);
         } else {
-            showBookToast('error', data.message || 'সিরিয়াল সিঙ্ক করতে ব্যর্থ হয়েছে।');
+            setBusy(btn, false);
+            showBookToast('error', data.message || 'সিঙ্ক করা যায়নি।');
         }
     })
-    .catch(err => {
-        showBookToast('error', 'সার্ভার সংযোগ সমস্যা।');
+    .catch(() => {
+        setBusy(btn, false);
+        showBookToast('error', 'সার্ভারের সাথে সংযোগ হয়নি।');
     });
 }
+
+// ── Tick books, then act on all of them at once ────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    const bar = document.getElementById('bkBulkBar');
+    const all = document.getElementById('bkSelectAll');
+    if (!bar || !all) return;
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+    const checks = () => [...document.querySelectorAll('.bk-row-check')];
+    const picked = () => checks().filter(c => c.checked).map(c => parseInt(c.value, 10));
+    let last = null;
+
+    function refresh() {
+        const list = checks();
+        const n = list.filter(c => c.checked).length;
+        document.getElementById('bkBulkCount').textContent = n;
+        bar.hidden = n === 0;
+        document.body.classList.toggle('bk-has-bulk', n > 0);
+        all.checked = n > 0 && n === list.length;
+        all.indeterminate = n > 0 && n < list.length;
+        list.forEach(c => c.closest('tr')?.classList.toggle('is-picked', c.checked));
+    }
+
+    all.addEventListener('change', () => { checks().forEach(c => { c.checked = all.checked; }); refresh(); });
+    document.addEventListener('click', (e) => {
+        const c = e.target;
+        if (!c.classList || !c.classList.contains('bk-row-check')) return;
+        if (e.shiftKey && last && last !== c) {                     // shift-click ticks the whole range
+            const list = checks();
+            const [a, b] = [list.indexOf(last), list.indexOf(c)].sort((x, y) => x - y);
+            list.slice(a, b + 1).forEach(x => { x.checked = c.checked; });
+        }
+        last = c;
+        refresh();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !bar.hidden && !document.querySelector('.modal.show')) {
+            checks().forEach(c => { c.checked = false; });
+            refresh();
+        }
+    });
+
+    bar.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-bulk]');
+        if (!btn) return;
+        const ids = picked();
+        const act = btn.dataset.bulk;
+        if (act === 'clear') { checks().forEach(c => { c.checked = false; }); refresh(); return; }
+        if (!ids.length) return;
+        if (act === 'labels') { window.open(`{{ route('admin.books.print-labels') }}?ids=${ids.join(',')}`, '_blank', 'noopener'); return; }
+        if (act === 'export') { exportBooksToCSV(ids); flashDone(btn, 'Exported'); return; }
+
+        const live = act === 'live';
+        setBusy(btn, true);
+        let ok = 0;
+        for (const id of ids) {
+            try {
+                const res = await fetch(`{{ route('admin.books.quick-update') }}`, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ book_id: id, is_active: live ? 1 : 0 })
+                });
+                const d = await res.json().catch(() => ({}));
+                if (res.ok && d.success) {
+                    ok++;
+                    const sw = document.getElementById('toggleBook-' + id);
+                    if (sw) { sw.checked = live; sw.closest('tr')?.classList.toggle('is-draft', !live); }
+                }
+            } catch (_) { /* counted as not done */ }
+        }
+        setBusy(btn, false);
+        flashDone(btn, ok === ids.length ? 'Done' : `${ok}/${ids.length}`);
+        showBookToast(ok === ids.length ? 'success' : 'warning', `${ok}/${ids.length}টি বই ${live ? 'এখন শপে দেখা যাচ্ছে' : 'শপ থেকে লুকানো হয়েছে'}`);
+    });
+
+    refresh();
+});
 
 const _bookCodeCache = {};
 
@@ -1990,32 +2069,17 @@ async function copyBookShareLink(url, btn) {
             document.execCommand('copy');
             ta.remove();
         }
-        if (btn) {
-            const old = btn.innerHTML;
-            btn.classList.add('is-copied');
-            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
-            setTimeout(() => { btn.classList.remove('is-copied'); btn.innerHTML = old; }, 1400);
-        }
-        if (typeof showBookToast === 'function') {
-            showBookToast('success', 'শেয়ার লিংক কপি হয়েছে!');
-        }
+        flashDone(btn, btn?.dataset.done || 'Copied');
+        showBookToast('success', 'শেয়ার লিংক কপি হয়েছে');
     } catch (e) {
-        if (typeof showBookToast === 'function') {
-            showBookToast('error', 'লিংক কপি করা যায়নি।');
-        }
+        showBookToast('error', 'লিংক কপি করা যায়নি');
     }
 }
 
 async function downloadBookShortcut(bookId, kind, format, btn) {
     const isQr = kind === 'qr';
     const fmt = format === 'svg' ? 'svg' : 'png';
-    let oldHtml = '';
-    if (btn) {
-        oldHtml = btn.innerHTML;
-        btn.disabled = true;
-        btn.classList.add('is-busy');
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-    }
+    setBusy(btn, true);
     try {
         const data = await fetchBookCodeData(bookId);
         const svg = isQr ? data.qr_svg : data.barcode_svg;
@@ -2025,22 +2089,14 @@ async function downloadBookShortcut(bookId, kind, format, btn) {
         if (fmt === 'svg') {
             triggerBlobDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), name);
         } else {
-            const blob = await svgToPngBlob(svg, isQr);
-            triggerBlobDownload(blob, name);
+            triggerBlobDownload(await svgToPngBlob(svg, isQr), name);
         }
-        if (typeof showBookToast === 'function') {
-            showBookToast('success', isQr ? `QR কোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে!` : `বারকোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে!`);
-        }
+        setBusy(btn, false);
+        flashDone(btn, btn?.dataset.done || 'Saved');
+        showBookToast('success', isQr ? `QR কোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে` : `বারকোড (${fmt.toUpperCase()}) ডাউনলোড হয়েছে`);
     } catch (e) {
-        if (typeof showBookToast === 'function') {
-            showBookToast('error', 'ডাউনলোড করা যায়নি, আবার চেষ্টা করুন।');
-        }
-    } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.classList.remove('is-busy');
-            btn.innerHTML = oldHtml;
-        }
+        setBusy(btn, false);
+        showBookToast('error', 'ডাউনলোড করা যায়নি, আবার চেষ্টা করুন');
     }
 }
 
@@ -2077,6 +2133,7 @@ function openBarcodeModal(bookId) {
             document.getElementById('barcodeModalCopyBtn').onclick = function() {
                 const copyVal = data.idea_serial_no || data.sku || data.id;
                 navigator.clipboard.writeText(copyVal);
+                flashDone(this, 'Copied');
                 showBookToast('success', `সিরিয়াল কোড '${copyVal}' কপি করা হয়েছে!`);
             };
             const dlB = document.getElementById('barcodeModalDlPng');
@@ -2501,7 +2558,8 @@ function handleQuickAddBookSubmit(e) {
 
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> প্রকাশ হচ্ছে...';
+        btn.classList.add('is-busy');
+        btn.textContent = 'প্রকাশ হচ্ছে…';
     }
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
@@ -2518,7 +2576,7 @@ function handleQuickAddBookSubmit(e) {
         const data = await res.json().catch(() => ({ success: false, message: 'Server response error' }));
         if (res.ok && data.success) {
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs"><i class="fa-solid fa-circle-check me-1"></i> ${data.message || 'বইটি সফলভাবে ক্যাটালগে যুক্ত হয়েছে!'}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs">${data.message || 'বইটি সফলভাবে ক্যাটালগে যুক্ত হয়েছে!'}</div>`;
             }
             if (typeof window.SwalToast === 'function') {
                 window.SwalToast('success', data.message || 'বইটি সফলভাবে ক্যাটালগে যুক্ত হয়েছে!');
@@ -2535,22 +2593,24 @@ function handleQuickAddBookSubmit(e) {
                 errorText = errorList.join('<br>');
             }
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs"><i class="fa-solid fa-circle-exclamation me-1"></i> ${errorText}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">${errorText}</div>`;
             }
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-bolt me-1 text-warning"></i> ১-ক্লিকে প্রকাশ করুন';
+                btn.classList.remove('is-busy');
+                btn.textContent = 'Publish';
             }
         }
     })
     .catch(err => {
         console.error('Quick book add error:', err);
         if (alertBox) {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs"><i class="fa-solid fa-triangle-exclamation me-1"></i> সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।</div>`;
         }
         if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-bolt me-1 text-warning"></i> ১-ক্লিকে প্রকাশ করুন';
+            btn.classList.remove('is-busy');
+                btn.textContent = 'Publish';
         }
     });
 }

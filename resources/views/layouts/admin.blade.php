@@ -143,7 +143,7 @@
         @foreach (['success' => 'circle-check', 'error' => 'circle-exclamation', 'warning' => 'triangle-exclamation', 'info' => 'circle-info'] as $key => $icon)
             @if (session($key))
                 <div class="alert alert-{{ $key === 'error' ? 'danger' : $key }} alert-dismissible d-flex align-items-center d-print-none" role="alert">
-                    <i class="fa-solid fa-{{ $icon }} me-2"></i>
+                    <span class="me-2 flex-shrink-0" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block"></span>
                     <div>{{ session($key) }}</div>
                     <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
@@ -151,15 +151,46 @@
         @endforeach
 
         @if (isset($errors) && $errors->any())
-            <div class="alert alert-danger alert-dismissible">
-                <strong><i class="fa-solid fa-circle-exclamation me-1"></i> Please fix the following errors:</strong>
+            <div class="alert alert-danger alert-dismissible adm-errors" role="alert">
+                <strong>Please fix the following errors:</strong>
                 <ul class="mb-0 mt-2 ps-3">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
+                    @foreach ($errors->getMessages() as $errField => $errMessages)
+                        @foreach ($errMessages as $error)
+                            {{-- a click takes you to the field (it may sit far down the form) --}}
+                            <li><button type="button" class="adm-err-link" data-err-field="{{ $errField }}">{{ $error }}</button></li>
+                        @endforeach
                     @endforeach
                 </ul>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
+            <style>
+                .adm-err-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: pointer; }
+                .adm-err-link:hover { text-decoration-style: solid; }
+                .adm-err-flash { animation: adm-err-flash 1.6s ease-out; }
+                @keyframes adm-err-flash { 0%, 40% { box-shadow: 0 0 0 4px rgba(220, 38, 38, .35); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+            </style>
+            <script>
+                document.addEventListener('click', function (e) {
+                    var btn = e.target.closest('.adm-err-link');
+                    if (!btn) return;
+                    var key = btn.getAttribute('data-err-field') || '';
+                    var parts = key.split('.');
+                    var bracket = parts[0] + parts.slice(1).map(function (p) { return '[' + p + ']'; }).join('');
+                    var esc = window.CSS && CSS.escape ? CSS.escape : function (s) { return s; };
+                    var el = document.querySelector('[name="' + esc(key) + '"]')
+                        || document.querySelector('[name="' + esc(bracket) + '"]')
+                        || document.querySelectorAll('[name="' + esc(parts[0]) + '[]"]')[parseInt(parts[1] || '0', 10)]
+                        || document.querySelector('[name="' + esc(parts[0]) + '[]"]')
+                        || document.getElementById('f-' + parts[0]);
+                    if (!el) return;
+                    var target = el.type === 'hidden' || el.offsetParent === null ? (el.closest('.a4-doc-sheet, .card, .mb-3') || el) : el;
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    target.classList.remove('adm-err-flash');
+                    void target.offsetWidth;
+                    target.classList.add('adm-err-flash');
+                    if (target === el && typeof el.focus === 'function') setTimeout(function () { el.focus({ preventScroll: true }); }, 350);
+                });
+            </script>
         @endif
 
         @yield('content')

@@ -44,7 +44,7 @@
                 Draft
             </button>
         @else
-            <button type="submit" form="contentMainForm" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-xs">
+            <button type="submit" form="contentMainForm" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-xs {{ $spec['key'] === 'books' ? 'bf-head-save' : '' }}" @if($spec['key'] === 'books') data-bf-head @endif>
                 {{ $editing ? 'Save' : 'Publish' }}
             </button>
         @endif

@@ -1467,17 +1467,50 @@ class AdminController extends Controller
      */
     public function syncBookSerials(Request $request): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $updated = \App\Services\BarcodeService::assignMissingSerials();
+        $filled   = \App\Services\BarcodeService::fillMissingCodes();
+        $repaired = \App\Services\BarcodeService::repairDuplicateCodes();
+        $updated  = $filled + $repaired;
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'updated' => $updated,
-                'message' => "মোট {$updated} টি বইয়ের জন্য নতুন স্বয়ংক্রিয় সিরিয়াল নম্বর (SKU) তৈরি করা হয়েছে।",
-            ]);
+        $message = $updated === 0
+            ? 'সব বইয়ের SKU ও সিরিয়াল ঠিক আছে, কিছু বদলাতে হয়নি।'
+            : "{$filled}টি বইয়ে নতুন কোড বসানো হয়েছে, {$repaired}টি ডুপ্লিকেট কোড ঠিক করা হয়েছে।";
+
+        try {
+            \Illuminate\Support\Facades\Cache::flush();
+        } catch (\Throwable) {
         }
 
-        return back()->with('success', "মোট {$updated} টি বইয়ের জন্য নতুন স্বয়ংক্রিয় সিরিয়াল নম্বর (SKU) সফলভাবে তৈরি করা হয়েছে।");
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'updated' => $updated, 'filled' => $filled, 'repaired' => $repaired, 'message' => $message]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Live check for the book form: is this SKU / Idea serial free, and if not, which book has it?
+     */
+    public function checkBookCode(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate([
+            'column' => 'required|in:sku,idea_serial_no',
+            'value'  => 'nullable|string|max:120',
+            'ignore' => 'nullable|integer|min:1',
+        ]);
+
+        $owner = \App\Services\BarcodeService::codeOwner($data['column'], $data['value'] ?? '', $data['ignore'] ?? null);
+
+        return response()->json([
+            'taken'   => (bool) $owner,
+            'book'    => $owner ? [
+                'id'    => $owner->id,
+                'title' => $owner->title,
+                'url'   => route('admin.content.edit', ['type' => 'books', 'id' => $owner->id]),
+            ] : null,
+            'suggest' => $owner ? ($data['column'] === 'sku'
+                ? \App\Services\BarcodeService::generateNextGeneralSku()
+                : \App\Services\BarcodeService::generateNextIdeaSerial()) : null,
+        ]);
     }
 
     /**
@@ -3584,9 +3617,8 @@ class AdminController extends Controller
                 $coverPath = $this->generateVectorSvgCover($title, $authorForCover, $theme);
             }
 
-            // Next SKU / Idea Serial generator
-            $nextId = (\Modules\Book\Models\Book::max('id') ?? 0) + 1;
-            $sku = 'IP' . str_pad((string)$nextId, 4, '0', STR_PAD_LEFT);
+            // Next free SKU (never one another book already uses)
+            $sku = \App\Services\BarcodeService::generateNextGeneralSku();
 
             $price = (float) $request->input('price', 0);
             $discountPrice = $request->filled('discount_price') && $request->input('discount_price') !== '' ? (float) $request->input('discount_price') : null;

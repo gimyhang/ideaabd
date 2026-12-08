@@ -624,7 +624,9 @@ class LoginController extends Controller
         }
 
         $firstCandidate = isset($candidates) ? $candidates->first() : null;
-        $isUnverifiedAccount = $firstCandidate && (empty($firstCandidate->password) || empty($firstCandidate->phone_verified_at) || (isset($firstCandidate->reg_data['has_custom_password']) && !$firstCandidate->reg_data['has_custom_password']));
+        // Only an account that really has no password of its own is told to set one; an account with a password
+        // (verified phone or not) simply got the password wrong, and saying otherwise sends people the wrong way.
+        $isUnverifiedAccount = $firstCandidate && (empty($firstCandidate->password) || (isset($firstCandidate->reg_data['has_custom_password']) && !$firstCandidate->reg_data['has_custom_password']));
 
         if ($isAjax) {
             if ($firstCandidate) {

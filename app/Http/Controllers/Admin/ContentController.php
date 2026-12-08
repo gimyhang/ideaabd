@@ -645,12 +645,19 @@ class ContentController extends Controller
             $rules['category_id'] = ['required', 'integer', 'exists:categories,id'];
 
             // SKU and Idea serial are printed on barcodes and labels: two books must never share one.
+            // Keeping the code a book already has is always allowed: an old clash (made before codes were
+            // checked) is repaired by "Sync" and must not block every later save of the book.
             foreach (['sku' => 'SKU', 'idea_serial_no' => 'Serial'] as $col => $label) {
-                $unique = Rule::unique('books', $col);
-                if ($this->softDeletes($spec['model'])) {
-                    $unique->withoutTrashed();
-                }
-                $rules[$col]      = ['nullable', 'string', 'max:50', $record ? $unique->ignore($record->getKey()) : $unique];
+                $rules[$col] = ['nullable', 'string', 'max:50', function (string $attribute, $value, \Closure $fail) use ($record, $col, $label) {
+                    $value = trim((string) $value);
+                    if ($value === '' || ($record && $value === trim((string) $record->{$col}))) {
+                        return;
+                    }
+                    $owner = \App\Services\BarcodeService::codeOwner($col, $value, $record?->getKey());
+                    if ($owner) {
+                        $fail("{$label} “{$value}” আগে থেকেই বই #{$owner->id} “{$owner->title}”-এ আছে। Auto চাপুন বা অন্য কোড দিন।");
+                    }
+                }];
                 $attributes[$col] = $label;
             }
             $rules['price'] = ['nullable', 'numeric', 'min:0', 'max:9999999'];

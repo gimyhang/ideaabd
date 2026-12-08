@@ -673,6 +673,60 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
     .a4-doc-sheet { --f-h: 40px; --f-fs: 14px; } /* a little taller for thumbs; still one size */
     .a4-doc-sheet .contributor-input, .a4-doc-sheet .contributor-select { height: var(--f-h) !important; }
 }
+
+/* ── One save bar (replaces the second and third Save buttons) ── */
+.bf-savebar {
+    position: fixed; left: 50%; bottom: 16px; z-index: 1040;
+    display: flex; align-items: center; gap: 8px;
+    width: min(560px, calc(100vw - 24px)); padding: 8px 8px 8px 16px;
+    border: 1px solid #e2e8f0; border-radius: 14px; background: rgba(255, 255, 255, .96);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, .35);
+    transform: translate(-50%, calc(100% + 30px)); opacity: 0; pointer-events: none;
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+.bf-savebar.is-shown { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.bf-savebar__state { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; font-size: 13px; font-weight: 600; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bf-savebar__dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: #10b981; position: relative; }
+.bf-savebar[data-state="dirty"] .bf-savebar__dot { background: #f59e0b; }
+.bf-savebar[data-state="dirty"] .bf-savebar__dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #f59e0b; animation: bf-pulse 1.6s ease-out infinite; }
+.bf-savebar[data-state="dirty"] .bf-savebar__state { color: #92400e; }
+.bf-savebar[data-state="saving"] .bf-savebar__dot { background: #3b82f6; }
+.bf-savebar__back { display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #334155; text-decoration: none; border: 1px solid #e2e8f0; background: #fff; transition: background .15s; }
+.bf-savebar__back:hover { background: #f1f5f9; color: #0f172a; }
+.bf-savebar__save { position: relative; height: 38px; padding: 0 22px; border: 0; border-radius: 10px; font-size: 13.5px; font-weight: 800; color: #fff; background: linear-gradient(180deg, #10b981, #059669); box-shadow: 0 1px 2px rgba(5, 150, 105, .4), inset 0 1px 0 rgba(255, 255, 255, .2); cursor: pointer; transition: transform .12s, box-shadow .15s; }
+.bf-savebar__save:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -6px rgba(5, 150, 105, .6); }
+.bf-savebar__save:active { transform: scale(.97); }
+.bf-savebar__save:focus-visible, .bf-savebar__back:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, .3); }
+.bf-savebar__save.is-busy { color: transparent; pointer-events: none; }
+.bf-savebar__save.is-busy::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: bf-spin .7s linear infinite; }
+/* the Save at the top shows the same "unsaved" dot */
+.bf-head-save { position: relative; }
+.bf-head-save.is-dirty::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; border: 2px solid #fff; }
+@keyframes bf-pulse { 0% { transform: scale(.5); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes bf-spin { to { transform: rotate(360deg); } }
+@media (max-width: 991.98px) {
+    .bf-savebar { left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; border-width: 1px 0 0; transform: none; opacity: 1; pointer-events: auto; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .bf-head-save { display: none !important; }                     /* the bar is the one Save on phones */
+    #contentMainForm { padding-bottom: 76px; }
+}
+body.dark-mode .bf-savebar { background: rgba(17, 24, 39, .96); border-color: #334155; }
+body.dark-mode .bf-savebar__state { color: #cbd5e1; }
+body.dark-mode .bf-savebar__back { background: #111827; border-color: #334155; color: #e2e8f0; }
+
+/* ── Live check under SKU / Serial ── */
+.bf-code-check { display: flex; align-items: center; gap: 6px; min-height: 18px; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: #64748b; }
+.bf-code-check:empty { display: none; }
+.bf-code-check::before { content: ""; flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.bf-code-check.is-ok { color: #059669; }
+.bf-code-check.is-bad { color: #dc2626; }
+.bf-code-check.is-wait { color: #94a3b8; }
+.bf-code-check a { color: inherit; text-decoration: underline; }
+.bf-code-check button { border: 0; padding: 1px 8px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
+.bf-code-check button:hover { background: #b91c1c; }
+.bf-code-check button.is-keep { background: #0f766e; }
+.bf-code-check button.is-keep:hover { background: #115e59; }
+@media (prefers-reduced-motion: reduce) { .bf-savebar, .bf-savebar__save { transition: none; } .bf-savebar__dot::after, .bf-savebar__save.is-busy::after { animation: none !important; } }
 </style>
 <link rel="stylesheet" href="{{ asset('css/book-form.css') }}?v={{ @filemtime(public_path('css/book-form.css')) ?: 1 }}">
 
@@ -1503,6 +1557,7 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
                            class="form-control form-control-sm font-monospace fw-semibold @error('idea_serial_no') is-invalid @enderror"
                            oninput="updateLiveBarcodePreview(); updateLiveQrCodePreview();">
                     @error('idea_serial_no')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="bf-code-check" data-code-check="idea_serial_no" aria-live="polite"></div>
                 </div>
 
                 <div class="col-12 col-md-4">
@@ -1518,6 +1573,7 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
                            class="form-control form-control-sm font-monospace fw-semibold @error('sku') is-invalid @enderror"
                            oninput="updateLiveBarcodePreview(); updateLiveQrCodePreview();">
                     @error('sku')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="bf-code-check" data-code-check="sku" aria-live="polite"></div>
                 </div>
 
                 <div class="col-6 col-md-4">
@@ -1702,23 +1758,6 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
             <label class="form-check-label small text-dark fw-bold" for="adminComplianceCheck">
                 Confirmed
             </label>
-        </div>
-    </div>
-
-    {{-- SAVE & PUBLISH ACTION BAR (DESKTOP) --}}
-    <div class="a4-doc-sheet p-3 mb-4 shadow-xs">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div>
-                <h6 class="fw-bold mb-0 text-dark">{{ $editing ? 'Save' : 'Publish' }}</h6>
-            </div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <a href="{{ route($spec['listRoute']) }}" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold">
-                    Cancel
-                </a>
-                <button type="submit" form="contentMainForm" id="btnPublishSaveBook" class="btn btn-success btn-lg rounded-pill px-5 py-2.5 fw-bold shadow-sm" style="background: linear-gradient(135deg, #10b981, #059669); border: none;">
-                    {{ $editing ? 'Save' : 'Publish' }}
-                </button>
-            </div>
         </div>
     </div>
 </div>
@@ -1994,16 +2033,13 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
     </div>
 </div>
 
-{{-- MOBILE STICKY ACTION BAR (< 992px) --}}
-<div class="adm-mobile-sticky-bar d-lg-none">
-    <div class="d-flex align-items-center justify-content-between gap-2">
-        <a href="{{ route($spec['listRoute']) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-            Cancel
-        </a>
-        <button type="submit" form="contentMainForm" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-1.5 flex-grow-1 justify-content-center">
-            <span>{{ $editing ? 'Save' : 'Publish' }}</span>
-        </button>
-    </div>
+{{-- ONE save bar instead of a second and third Save button. On phones it is always at the bottom; on wider
+     screens it slides in once the Save / Back buttons at the top have scrolled away. It also says whether
+     there are unsaved changes. --}}
+<div class="bf-savebar" id="bfSaveBar" data-state="clean" role="region" aria-label="Save">
+    <span class="bf-savebar__state" aria-live="polite"><span class="bf-savebar__dot" aria-hidden="true"></span><span id="bfSaveState">{{ $editing ? 'সব পরিবর্তন সংরক্ষিত' : 'নতুন বই' }}</span></span>
+    <a href="{{ route($spec['listRoute']) }}" class="bf-savebar__back">Back</a>
+    <button type="submit" form="contentMainForm" class="bf-savebar__save" id="bfSaveBtn">{{ $editing ? 'Save' : 'Publish' }}</button>
 </div>
 
 @include('admin.content.book_cover_studio_modal')
@@ -2823,14 +2859,14 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
                     if (input) {
                         input.value = data.serial;
                         updateLiveBarcodePreview(data.serial);
+                        input.dispatchEvent(new CustomEvent('bf:code', { bubbles: true }));
                     }
                 }
             })
             .catch(() => {
-                if (input && !input.value) {
-                    input.value = 'IP001';
-                    updateLiveBarcodePreview('IP001');
-                }
+                // No guessing here: a guessed code could belong to another book. Left blank, the next free
+                // serial is given when the book is saved.
+                if (typeof showToast === 'function') showToast('Could not fetch a serial; one is given on save.', 'warning');
             });
     };
 
@@ -2842,15 +2878,14 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
                 if (data.success && data.serial) {
                     if (skuInput) {
                         skuInput.value = data.general_sku || data.serial;
+                        skuInput.dispatchEvent(new CustomEvent('bf:code', { bubbles: true }));
                     }
                     updateLiveBarcodePreview();
                     updateLiveQrCodePreview();
                 }
             })
             .catch(() => {
-                if (skuInput && !skuInput.value) {
-                    skuInput.value = 'BK-' + Date.now().toString().slice(-5);
-                }
+                // Left blank rather than guessed: the next free SKU is given when the book is saved.
             });
     };
 
@@ -4130,5 +4165,151 @@ body.dark-mode .a4-doc-sheet .a4-field-label > span:first-child { color: #cbd5e1
         window.updatePaperbackCalculations = noop;
         window.updateHardcoverCalculations = noop;
         window.onCoverTypeDropdownChange = refresh;   // the table follows #f-cover_type by itself
+    })();
+    // ── One save bar + "you have unsaved changes" ───────────────────────────
+    (function () {
+        const form = document.getElementById('contentMainForm');
+        const bar = document.getElementById('bfSaveBar');
+        if (!form || !bar) return;
+        const label = document.getElementById('bfSaveState');
+        const saveBtn = document.getElementById('bfSaveBtn');
+        const head = document.querySelector('[data-bf-head]');
+        let dirty = false, saving = false;
+
+        function setState(s, text) {
+            bar.dataset.state = s;
+            label.textContent = text;
+            if (head) head.classList.toggle('is-dirty', s === 'dirty');
+        }
+        window.bfMarkDirty = function () {
+            if (saving || dirty) return;
+            dirty = true;
+            setState('dirty', 'অসংরক্ষিত পরিবর্তন আছে');
+        };
+        // Only what a person types or picks counts; values the page fills in by itself do not.
+        const onEdit = (e) => { if (e.isTrusted) window.bfMarkDirty(); };
+        form.addEventListener('input', onEdit, true);
+        form.addEventListener('change', onEdit, true);
+        form.addEventListener('bf:code', () => window.bfMarkDirty());
+
+        @if ($errors->any())
+            dirty = true;
+            setState('dirty', 'সংরক্ষণ হয়নি — উপরের ভুলগুলো ঠিক করে আবার Save করুন');
+        @endif
+
+        form.addEventListener('submit', (e) => {
+            setTimeout(() => {                       // after the form's own submit checks
+                if (e.defaultPrevented) return;
+                saving = true;
+                setState('saving', 'সংরক্ষণ হচ্ছে…');
+                saveBtn.classList.add('is-busy');
+                saveBtn.setAttribute('aria-busy', 'true');
+            }, 0);
+        });
+        window.addEventListener('beforeunload', (e) => {
+            if (dirty && !saving) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        // Wide screens: the bar slides in only once the Save at the top has scrolled away.
+        if (head && 'IntersectionObserver' in window) {
+            new IntersectionObserver(([entry]) => bar.classList.toggle('is-shown', !entry.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(head);
+        } else {
+            bar.classList.add('is-shown');
+        }
+    })();
+
+    // ── SKU / Serial: says at once whether the code is free, and offers a free one if not ──
+    (function () {
+        const url = @json(route('admin.books.check-code'));
+        const ignore = @json(isset($record) ? $record->getKey() : null);
+        document.querySelectorAll('[data-code-check]').forEach(function (box) {
+            const col = box.dataset.codeCheck;
+            const input = document.getElementById(col === 'sku' ? 'f-sku' : 'f-idea_serial_no');
+            if (!input) return;
+            const own = input.defaultValue.trim();
+            let timer = null, seq = 0;
+
+            // "Keep old": puts the saved code back, so the book keeps its barcode.
+            function restoreButton() {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'is-keep';
+                b.textContent = 'আগেরটা রাখুন (' + own + ')';
+                b.addEventListener('click', function () {
+                    input.value = own;
+                    if (typeof updateLiveBarcodePreview === 'function') updateLiveBarcodePreview();
+                    if (typeof updateLiveQrCodePreview === 'function') updateLiveQrCodePreview();
+                    input.dispatchEvent(new CustomEvent('bf:code', { bubbles: true }));
+                    check();
+                });
+                return b;
+            }
+
+            async function check() {
+                const v = input.value.trim();
+                const my = ++seq;
+                if (!v) {
+                    box.textContent = '';
+                    if (ignore && own) {
+                        // A saved book keeps its code when the box is left blank (see Book::saving), so say so.
+                        box.className = 'bf-code-check is-ok';
+                        box.append('খালি রাখলে আগের কোড ' + own + ' থাকবে, বারকোড ও QR বদলাবে না ');
+                        box.append(restoreButton());
+                    } else {
+                        box.className = 'bf-code-check';
+                    }
+                    return;
+                }
+                box.className = 'bf-code-check is-wait';
+                box.textContent = 'যাচাই হচ্ছে…';
+                try {
+                    const q = new URLSearchParams({ column: col, value: v });
+                    if (ignore) q.set('ignore', ignore);
+                    const res = await fetch(url + '?' + q.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    const d = await res.json();
+                    if (my !== seq) return;                                  // an older answer arrived late
+                    box.textContent = '';
+                    if (!d.taken) {
+                        box.className = 'bf-code-check is-ok';
+                        if (ignore && v === own) {
+                            box.textContent = 'এই বইয়ের নিজস্ব কোড, বারকোড ও QR আগের মতোই থাকবে';
+                        } else if (ignore && own) {
+                            // Changing the code of a saved book changes its barcode: labels already printed stop matching.
+                            box.append('কোডটি খালি আছে। সেভ করলে বারকোড নতুন হবে, ছাপা লেবেল আবার ছাপতে হবে ');
+                            box.append(restoreButton());
+                        } else {
+                            box.textContent = 'কোডটি খালি আছে';
+                        }
+                        return;
+                    }
+                    box.className = 'bf-code-check is-bad';
+                    const link = document.createElement('a');
+                    link.href = d.book.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.textContent = '#' + d.book.id + ' ' + d.book.title;
+                    box.append('অন্য বইয়েও আছে: ', link);
+                    if (d.suggest) {
+                        const take = document.createElement('button');
+                        take.type = 'button';
+                        take.textContent = d.suggest + ' নিন';
+                        take.addEventListener('click', function () {
+                            input.value = d.suggest;
+                            if (typeof updateLiveBarcodePreview === 'function') updateLiveBarcodePreview();
+                            if (typeof updateLiveQrCodePreview === 'function') updateLiveQrCodePreview();
+                            if (window.bfMarkDirty) window.bfMarkDirty();
+                            check();
+                        });
+                        box.append(' ', take);
+                    }
+                } catch (_) {
+                    if (my === seq) { box.className = 'bf-code-check'; box.textContent = ''; }
+                }
+            }
+
+            input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(check, 350); });
+            input.addEventListener('bf:code', check);
+            if (input.value.trim()) check();
+        });
     })();
 </script>

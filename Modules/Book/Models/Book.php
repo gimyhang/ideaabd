@@ -169,6 +169,18 @@ class Book extends Model
                 \App\Services\BookAddressSeo::moved((int) $book->getKey(), $book->getOriginal('slug'), $book->slug);
             }
         });
+        // A replaced cover / look-inside page / sample PDF is removed from disk once the new one is saved,
+        // whichever screen replaced it (full form, quick edit, publisher portal). See App\Support\BookFiles.
+        static::updated(function ($book) {
+            foreach (\App\Support\BookFiles::COLUMNS as $col) {
+                if ($book->wasChanged($col)) {
+                    $old = $book->getOriginal($col);
+                    $new = $book->getAttribute($col);
+                    \Illuminate\Support\Facades\DB::afterCommit(fn () => \App\Support\BookFiles::removeReplaced($old, $new, (int) $book->getKey()));
+                }
+            }
+        });
+
         static::saved(function ($book) {
             // The address a book uses now is never also an "old" address of another book.
             if ($book->slug && \Illuminate\Support\Facades\Schema::hasTable('book_slug_redirects')) {
@@ -178,6 +190,18 @@ class Book extends Model
 
         static::saving(function ($book) {
             $book->assertCatalogEntryIsUnique();
+
+            // A book that already has a serial / SKU keeps it unless someone types a different one: a blank box
+            // (cleared by mistake, or a form that does not send the field) must not swap in a new code, because the
+            // printed barcode and labels carry the old one. Only a typed, different value replaces it.
+            if ($book->exists) {
+                foreach (['idea_serial_no', 'sku'] as $col) {
+                    $old = trim((string) $book->getOriginal($col));
+                    if ($old !== '' && trim((string) $book->getAttribute($col)) === '') {
+                        $book->setAttribute($col, $book->getOriginal($col));
+                    }
+                }
+            }
 
             // Auto-generate Idea Prokashon serial number (IP-XXX) if Idea book and empty
             if ($book->is_idea_prokashon && empty(trim((string) $book->idea_serial_no))) {
@@ -606,8 +630,8 @@ class Book extends Model
      */
     public function getQrCodeSvgAttribute(): string
     {
-        $url = url('/books/' . ($this->slug ?: $this->id));
-        return \App\Services\BarcodeService::generateQrCodeSvg($url, 110);
+        // The short /books/{id} address never changes when the title or slug does, so a printed QR keeps working.
+        return \App\Services\BarcodeService::generateQrCodeSvg($this->shortUrl(), 110);
     }
 
     /**
@@ -615,6 +639,6 @@ class Book extends Model
      */
     public function getQrPayloadAttribute(): string
     {
-        return url('/books/' . ($this->slug ?: $this->id));
+        return $this->shortUrl();
     }
 }

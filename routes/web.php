@@ -526,6 +526,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/books', [AdminController::class, 'books'])->name('books');
     Route::post('/books/sync-serials', [AdminController::class, 'syncBookSerials'])->name('books.sync-serials');
     Route::get('/books/generate-serial', [AdminController::class, 'generateBookSerial'])->name('books.generate-serial');
+    Route::get('/books/check-code', [AdminController::class, 'checkBookCode'])->middleware('throttle:240,1,books.check-code-5e1a7c')->name('books.check-code');
     Route::get('/books/code-preview', [AdminController::class, 'bookCodePreview'])->middleware('throttle:180,1,books.code-preview-3bd7c8')->name('books.code-preview');
     Route::get('/books/print-labels', [AdminController::class, 'printBookLabels'])->name('books.print-labels');
     Route::get('/books/{id}/barcode-data', [AdminController::class, 'getBookBarcodeData'])->name('books.barcode-data');

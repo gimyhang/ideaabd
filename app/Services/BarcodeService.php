@@ -26,152 +26,177 @@ class BarcodeService
         '114131', '311141', '411131', '211412', '211214', '211232', '2331112' // 100-106 (106 is STOP: 7 elements)
     ];
 
-    /**
-     * Generate next available Idea Publication In-House Serial Number (e.g. 'IP001', 'IP002'...)
-     */
+    // ══════════════════════════════════════════════════════════════════════════
+    // Serials and SKUs
+    //
+    // Both are printed on labels and barcodes, so a code is never handed to two books. Every generator
+    // below asks the database whether a code is free (deleted books included, so a restored book never
+    // clashes) instead of guessing from a count or from the book's id.
+    // ══════════════════════════════════════════════════════════════════════════
+
+    /** Is this code already used by another live book? ($column is 'sku' or 'idea_serial_no') */
+    public static function codeTaken(string $column, ?string $value, ?int $ignoreId = null, bool $withTrashed = false): bool
+    {
+        $value = trim((string) $value);
+        if ($value === '' || ! in_array($column, ['sku', 'idea_serial_no'], true)) {
+            return false;
+        }
+
+        return ($withTrashed ? Book::withTrashed() : Book::query())
+            ->where($column, $value)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
+    /** The other book that already uses this code, if any. */
+    public static function codeOwner(string $column, ?string $value, ?int $ignoreId = null): ?Book
+    {
+        $value = trim((string) $value);
+        if ($value === '' || ! in_array($column, ['sku', 'idea_serial_no'], true)) {
+            return null;
+        }
+
+        return Book::query()->where($column, $value)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->orderBy('id')
+            ->first(['id', 'title', $column]);
+    }
+
+    /** Highest number used after $prefix, e.g. 'BK-' → 127 for BK-00127. */
+    private static function highestNumber(string $column, string $pattern): int
+    {
+        $max = 0;
+        Book::withTrashed()->whereNotNull($column)->where($column, '!=', '')
+            ->pluck($column)
+            ->each(function ($code) use ($pattern, &$max) {
+                if (preg_match($pattern, trim((string) $code), $m)) {
+                    $max = max($max, (int) $m[1]);
+                }
+            });
+
+        return $max;
+    }
+
+    /** Next free code after the highest one in use. */
+    private static function nextFree(string $column, string $format, string $pattern): string
+    {
+        $n = self::highestNumber($column, $pattern) + 1;
+        while (self::codeTaken($column, sprintf($format, $n), null, true)) {
+            $n++;
+        }
+
+        return sprintf($format, $n);
+    }
+
+    /** Next Idea Prokashon in-house serial: IP001, IP002 … */
     public static function generateNextIdeaSerial(): string
     {
-        $allIdeaSerials = Book::where(function ($q) {
-            $q->where('publisher_id', 2)->orWhereNull('publisher_id');
-        })
-        ->whereNotNull('idea_serial_no')
-        ->where('idea_serial_no', '!=', '')
-        ->pluck('idea_serial_no');
-
-        $maxNum = 0;
-        foreach ($allIdeaSerials as $serial) {
-            if (preg_match('/^IP-?(\d+)$/i', trim($serial), $matches)) {
-                $num = (int) $matches[1];
-                if ($num > $maxNum) {
-                    $maxNum = $num;
-                }
-            }
-        }
-
-        if ($maxNum === 0) {
-            $count = Book::where(function ($q) {
-                $q->where('publisher_id', 2)->orWhereNull('publisher_id');
-            })->count();
-            $maxNum = max(0, $count);
-        }
-
-        $next = $maxNum + 1;
-        return sprintf('IP%03d', $next);
+        return self::nextFree('idea_serial_no', 'IP%03d', '/^IP-?(\d+)$/i');
     }
 
-    /**
-     * Generate next available General Catalog SKU (গণ সিরিয়াল / Global SKU e.g. 'BK-00001')
-     */
+    /** Next general catalogue SKU: BK-00001 … */
     public static function generateNextGeneralSku(): string
     {
-        $allSkus = Book::where('sku', 'like', 'BK-%')->pluck('sku');
-        $maxNum = 0;
-        foreach ($allSkus as $sku) {
-            if (preg_match('/^BK-(\d+)$/i', trim($sku), $matches)) {
-                $num = (int) $matches[1];
-                if ($num > $maxNum) {
-                    $maxNum = $num;
-                }
-            }
-        }
-
-        if ($maxNum === 0) {
-            $count = Book::count();
-            $maxNum = max(0, $count);
-        }
-
-        $next = $maxNum + 1;
-        return sprintf('BK-%05d', $next);
+        return self::nextFree('sku', 'BK-%05d', '/^BK-(\d+)$/i');
     }
 
-    /**
-     * Unified serial resolver based on publisher
-     */
+    /** Keep $candidate when nobody else uses it, otherwise hand out the next free BK- code. */
+    public static function uniqueSku(?string $candidate, ?int $ignoreId = null): string
+    {
+        $candidate = trim((string) $candidate);
+
+        return ($candidate !== '' && ! self::codeTaken('sku', $candidate, $ignoreId, true))
+            ? $candidate
+            : self::generateNextGeneralSku();
+    }
+
+    /** Next serial for a publisher: Idea Prokashon gets IP…, others PUB{id}-001 … */
     public static function generateNextSerial(?int $publisherId = null): string
     {
-        $isIdeaProkashon = ($publisherId === 2 || empty($publisherId));
-        if ($isIdeaProkashon) {
+        if ($publisherId === 2 || empty($publisherId)) {
             return self::generateNextIdeaSerial();
         }
 
-        $prefix = 'PUB' . (int)$publisherId . '-';
-        $allSkus = Book::where('publisher_id', $publisherId)
-            ->where('sku', 'like', $prefix . '%')
-            ->pluck('sku');
+        $prefix = 'PUB' . (int) $publisherId . '-';
 
-        $maxNum = 0;
-        foreach ($allSkus as $sku) {
-            if (preg_match('/^PUB\d+-(\d+)$/i', trim($sku), $matches)) {
-                $num = (int) $matches[1];
-                if ($num > $maxNum) {
-                    $maxNum = $num;
-                }
-            }
-        }
-
-        $nextNum = $maxNum + 1;
-        return sprintf('%s%03d', $prefix, $nextNum);
+        return self::nextFree('sku', $prefix . '%03d', '/^' . preg_quote($prefix, '/') . '(\d+)$/i');
     }
 
     /**
-     * Auto-assign missing General SKUs (গণ সিরিয়াল) and Idea Publication Serial numbers (IP-XXX)
+     * "Sync": give every book that has no SKU / Idea serial one, and repair codes that two books share
+     * (the oldest book keeps it, the newer one gets the next free code). Codes that are already fine are
+     * never renumbered, so labels that were printed earlier stay correct.
+     *
+     * @return int number of books changed
      */
     public static function assignMissingSerials(): int
     {
+        return self::fillMissingCodes() + self::repairDuplicateCodes();
+    }
+
+    public static function fillMissingCodes(): int
+    {
         $updated = 0;
 
-        // 1. Process Idea Prokashon books for dedicated idea_serial_no
-        $ideaBooks = Book::where(function ($q) {
-            $q->where('publisher_id', 2)->orWhereNull('publisher_id');
-        })
-        ->orderBy('id')
-        ->get();
-
-        $ideaSerialCounter = 1;
-        foreach ($ideaBooks as $book) {
-            $changed = false;
-            $ideaSerial = sprintf('IP%03d', $ideaSerialCounter);
-            
-            if (empty($book->idea_serial_no) || preg_match('/^IP-?\d+$/i', $book->idea_serial_no)) {
-                if ($book->idea_serial_no !== $ideaSerial) {
-                    $book->idea_serial_no = $ideaSerial;
-                    $changed = true;
-                }
-            }
-
-            // General SKU
-            if (empty($book->sku) || str_starts_with($book->sku, 'IP-') || str_starts_with($book->sku, 'IP')) {
-                $book->sku = sprintf('BK-%05d', $book->id);
-                $changed = true;
-            }
-
-            if ($changed) {
-                $book->saveQuietly();
-                $updated++;
-            }
-            $ideaSerialCounter++;
-        }
-
-        // 2. Process other publisher books
-        $otherBooks = Book::where('publisher_id', '!=', 2)
-            ->whereNotNull('publisher_id')
+        Book::query()
+            ->where(fn ($q) => $q->whereNull('sku')->orWhere('sku', '')
+                ->orWhere(fn ($w) => $w->where(fn ($i) => $i->where('publisher_id', 2)->orWhereNull('publisher_id'))
+                    ->where(fn ($i) => $i->whereNull('idea_serial_no')->orWhere('idea_serial_no', ''))))
             ->orderBy('id')
-            ->get();
+            ->get()                                   // load first: saving changes which rows the query matches
+            ->each(function (Book $book) use (&$updated) {
+                if (trim((string) $book->sku) === '') {
+                    $book->sku = self::generateNextGeneralSku();
+                }
+                if ($book->is_idea_prokashon && trim((string) $book->idea_serial_no) === '') {
+                    $book->idea_serial_no = self::generateNextIdeaSerial();
+                }
+                if ($book->isDirty()) {
+                    $book->saveQuietly();
+                    $updated++;
+                }
+            });
 
-        foreach ($otherBooks as $book) {
-            $changed = false;
-            if (empty($book->sku)) {
-                $book->sku = sprintf('BK-%05d', $book->id);
-                $changed = true;
-            }
-            if ($changed) {
-                $book->saveQuietly();
-                $updated++;
+        return $updated;
+    }
+
+    public static function repairDuplicateCodes(): int
+    {
+        $updated = 0;
+
+        foreach (['sku' => fn () => self::generateNextGeneralSku(), 'idea_serial_no' => fn () => self::generateNextIdeaSerial()] as $column => $next) {
+            $shared = Book::query()
+                ->whereNotNull($column)->where($column, '!=', '')
+                ->groupBy($column)->havingRaw('COUNT(*) > 1')
+                ->pluck($column);
+
+            foreach ($shared as $code) {
+                Book::query()->where($column, $code)->orderBy('id')->get()->slice(1)
+                    ->each(function (Book $book) use ($column, $next, &$updated) {
+                        $book->{$column} = $next();
+                        $book->saveQuietly();
+                        $updated++;
+                    });
             }
         }
 
         return $updated;
     }
+
+    /** Codes that more than one book uses, per column: ['sku' => [...], 'idea_serial_no' => [...]]. */
+    public static function duplicateCodes(): array
+    {
+        $out = [];
+        foreach (['sku', 'idea_serial_no'] as $column) {
+            $out[$column] = Book::query()
+                ->whereNotNull($column)->where($column, '!=', '')
+                ->groupBy($column)->havingRaw('COUNT(*) > 1')
+                ->pluck($column)->all();
+        }
+
+        return $out;
+    }
+
 
     // ══════════════════════════════════════════════════════════════════════════
     // Identifier helpers

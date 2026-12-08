@@ -353,7 +353,8 @@ class PublisherPortalController extends Controller
             }
 
             // Generate SKU if not provided
-            $sku = !empty($validated['isbn']) ? $validated['isbn'] : 'IDP-PUB-' . $publisher->id . '-' . rand(1000, 9999);
+            // The ISBN when it is free, otherwise the next free BK- code: a random number could clash.
+            $sku = \App\Services\BarcodeService::uniqueSku($validated['isbn'] ?? null);
 
             // Resolve Author Name(s)
             $authorName = $validated['author_name'] ?? null;
