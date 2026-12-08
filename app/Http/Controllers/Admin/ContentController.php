@@ -1066,7 +1066,9 @@ class ContentController extends Controller
                 $hd = $offer($hp, $request->input('hardcover_discount_price'), $request->input('hardcover_sold_percent'));
 
                 // Which columns keep which price: the one rule shared with Quick Add / Quick Edit.
-                $attributes = array_merge($attributes, \App\Support\BookPricing::forBinding($cover, $p, $d, $hp, $hd));
+                $priced = \App\Support\BookPricing::forBinding($cover, $p, $d, $hp, $hd);
+                \App\Support\BookPricing::assertNoPercentAsPrice($priced);   // a commission % typed in the price box
+                $attributes = array_merge($attributes, $priced);
 
                 // Each binding block has its own cost box; save the one that belongs to the chosen binding.
                 if ($request->has('hardcover_cost_price') || $request->has('cost_price')) {

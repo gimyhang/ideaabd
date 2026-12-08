@@ -56,4 +56,48 @@ class BookPricing
 
         return ['price' => $p, 'discount_price' => $offer($p, $d), 'hardcover_price' => null, 'hardcover_discount_price' => null];
     }
+    /**
+     * An offer price that is really a percentage typed in the price box: Tk 25 for a Tk 600 book is the
+     * 25 % commission, not a price. (A real offer that deep is so rare that it must be typed as a % instead.)
+     */
+    public static function looksLikePercent($mrp, $offer): bool
+    {
+        $mrp = (float) $mrp;
+        $offer = (float) $offer;
+
+        return $mrp >= 100 && $offer > 0 && $offer <= 100 && $offer < $mrp * 0.35;
+    }
+
+    /** What the offer would be if the number was meant as a discount %. */
+    public static function asPercentOf($mrp, $pct): float
+    {
+        return round((float) $mrp * (1 - min(100, max(0, (float) $pct)) / 100), 2);
+    }
+
+    /**
+     * Refuses to save an offer price that is really a percentage (see looksLikePercent).
+     * @param array $priced  result of forBinding()
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public static function assertNoPercentAsPrice(array $priced): void
+    {
+        $errors = [];
+        foreach (['discount_price' => ['price', ''], 'hardcover_discount_price' => ['hardcover_price', 'হার্ডকভারের ']] as $field => [$mrpField, $label]) {
+            $mrp = $priced[$mrpField] ?? null;
+            $offer = $priced[$field] ?? null;
+            if ($offer !== null && self::looksLikePercent($mrp, $offer)) {
+                $n = rtrim(rtrim(number_format((float) $offer, 2, '.', ''), '0'), '.');
+                $errors[$field] = "{$label}বিক্রয়মূল্য ৳{$n} — MRP ৳" . rtrim(rtrim(number_format((float) $mrp, 2, '.', ''), '0'), '.')
+                    . " এর তুলনায় অস্বাভাবিক কম। এটা কি {$n}% ছাড়/কমিশন? তাহলে “Discount %” ঘরে {$n} লিখুন — দাম হবে ৳"
+                    . rtrim(rtrim(number_format(self::asPercentOf($mrp, $offer), 2, '.', ''), '0'), '.') . '।';
+            }
+        }
+        // a hardcover-only book mirrors the same price into both columns: one message is enough
+        if (isset($errors['discount_price'], $errors['hardcover_discount_price']) && ($priced['price'] ?? null) == ($priced['hardcover_price'] ?? null)) {
+            unset($errors['discount_price']);
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+    }
 }

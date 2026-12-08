@@ -289,6 +289,11 @@ class PublisherPortalController extends Controller
             'cover_image'              => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
             'pdf_sample'               => 'nullable|mimes:pdf|max:25600',
         ]);
+        // A commission % typed in a price box (Tk 25 for a Tk 600 book) is refused, as in the admin forms.
+        \App\Support\BookPricing::assertNoPercentAsPrice([
+            'price' => $validated['price'] ?? null, 'discount_price' => $validated['discount_price'] ?? null,
+            'hardcover_price' => $validated['hardcover_price'] ?? null, 'hardcover_discount_price' => $validated['hardcover_discount_price'] ?? null,
+        ]);
 
         if ($request->filled('summary')) {
             $summaryClean = trim(strip_tags((string) $request->input('summary')));
@@ -535,6 +540,11 @@ class PublisherPortalController extends Controller
             'cover_image'              => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
             'pdf_sample'               => 'nullable|mimes:pdf|max:25600',
         ]);
+        // A commission % typed in a price box (Tk 25 for a Tk 600 book) is refused, as in the admin forms.
+        \App\Support\BookPricing::assertNoPercentAsPrice([
+            'price' => $validated['price'] ?? null, 'discount_price' => $validated['discount_price'] ?? null,
+            'hardcover_price' => $validated['hardcover_price'] ?? null, 'hardcover_discount_price' => $validated['hardcover_discount_price'] ?? null,
+        ]);
 
         if ($request->filled('summary')) {
             $summaryClean = trim(strip_tags((string) $request->input('summary')));
@@ -711,6 +721,12 @@ class PublisherPortalController extends Controller
         $updates = [];
         if ($request->has('price')) $updates['price'] = $validated['price'];
         if ($request->has('discount_price')) $updates['discount_price'] = $validated['discount_price'];
+        if (array_key_exists('discount_price', $updates) || array_key_exists('price', $updates)) {
+            \App\Support\BookPricing::assertNoPercentAsPrice([
+                'price' => $updates['price'] ?? $book->price,
+                'discount_price' => $updates['discount_price'] ?? (array_key_exists('discount_price', $updates) ? null : $book->discount_price),
+            ]);
+        }
         if ($request->has('stock_quantity')) {
             $qty = (int) $validated['stock_quantity'];
             $updates['stock_quantity'] = $qty;

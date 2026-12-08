@@ -16,6 +16,8 @@
     const pctText = v => String(r2(v));
     const money = v => '৳' + r2(v).toLocaleString('en-US');
     const ROWS_FOR = { hardcover: ['hardcover'], both: ['paperback', 'hardcover'] };
+    // A "price" that is really the commission % (Tk 25 for a Tk 600 book). Same rule as App\Support\BookPricing::looksLikePercent.
+    const looksLikePercent = (mrp, sale) => mrp >= 100 && sale > 0 && sale <= 100 && sale < mrp * 0.35;
 
     function rowState(tr) {
         if (!tr._bpg) {
@@ -64,7 +66,9 @@
         const s = rowState(tr);
         const mrp = num(s.mrp), sale = num(s.sale), cost = num(s.cost);
         const badSale = sale > 0 && mrp > 0 && sale >= mrp;
-        s.sale.classList.toggle('is-invalid', badSale);
+        const pctSlip = looksLikePercent(mrp, sale);
+        s.sale.classList.toggle('is-invalid', badSale || pctSlip);
+        s.sale.setCustomValidity(pctSlip ? 'এটা দাম নয়, কমিশন % মনে হচ্ছে — Discount % ঘরে লিখুন।' : '');
         s.cost.classList.toggle('is-warn', cost > 0 && cost > (sale > 0 && !badSale ? sale : mrp));
         const sell = sale > 0 && !badSale ? sale : mrp;
         if (!s.out) return;
@@ -85,6 +89,11 @@
         visibleRows(grid).forEach(tr => {
             const s = rowState(tr), label = tr.querySelector('.bpg-col-bind')?.textContent.trim() || '';
             const mrp = num(s.mrp), sale = num(s.sale), cost = num(s.cost);
+            if (looksLikePercent(mrp, sale)) {
+                lines.push('<span class="text-danger">' + label + ': ৳' + r2(sale) + ' দাম হিসেবে অস্বাভাবিক কম — এটা কি ' + r2(sale) + '% ছাড়/কমিশন?</span> '
+                    + '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-1" data-bpg-fix="' + tr.dataset.bpgRow + '">'
+                    + r2(sale) + '% ছাড় ধরুন (দাম ' + money(mrp * (1 - sale / 100)) + ')</button>');
+            }
             if (sale > 0 && mrp > 0 && sale >= mrp) lines.push('<span class="text-danger">' + label + ': price is not below the MRP, so no discount is saved.</span>');
             const sell = sale > 0 && sale < mrp ? sale : mrp;
             if (cost > 0 && sell > 0 && cost > sell) lines.push('<span class="text-danger">' + label + ': cost is above the selling price.</span>');
@@ -148,6 +157,17 @@
                 const field = e.target.dataset.bpg;
                 if (!tr || !field) return;
                 recalc(tr, field);
+                noteFor(grid);
+                if (typeof window.updateLiveMockupCard === 'function') { try { window.updateLiveMockupCard(); } catch (err) { /* preview only */ } }
+            });
+            const note = grid.closest('.bf-table-wrap')?.nextElementSibling;
+            if (note && note.hasAttribute('data-bpg-note')) note.addEventListener('click', e => {
+                const b = e.target.closest('[data-bpg-fix]');
+                const tr = b && grid.querySelector('tr[data-bpg-row="' + b.dataset.bpgFix + '"]');
+                if (!tr) return;
+                const s = rowState(tr);
+                s.pct.value = String(r2(num(s.sale)));
+                recalc(tr, 'pct');
                 noteFor(grid);
                 if (typeof window.updateLiveMockupCard === 'function') { try { window.updateLiveMockupCard(); } catch (err) { /* preview only */ } }
             });

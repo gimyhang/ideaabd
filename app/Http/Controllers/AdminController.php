@@ -3426,6 +3426,9 @@ class AdminController extends Controller
                     $updates['cover_type'] ?? $book->cover_type,
                     $pick('price'), $pick('discount_price'), $pick('hardcover_price'), $pick('hardcover_discount_price')
                 ));
+                if ($request->hasAny(['discount_price', 'hardcover_discount_price', 'price', 'hardcover_price'])) {
+                    \App\Support\BookPricing::assertNoPercentAsPrice($updates);   // a commission % typed in the price box
+                }
             }
 
             // Moderation & Live Visibility Status Handling
@@ -3514,7 +3517,7 @@ class AdminController extends Controller
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json([
                 'success' => false,
-                'message' => 'ইনপুট ভ্যালিডেশন ব্যর্থ হয়েছে।',
+                'message' => collect($ve->errors())->flatten()->first() ?: 'ইনপুট ভ্যালিডেশন ব্যর্থ হয়েছে।',
                 'errors'  => $ve->errors()
             ], 422);
         } catch (\Throwable $e) {
@@ -3640,6 +3643,7 @@ class AdminController extends Controller
 
             // Same price rule as the full book form (App\Support\BookPricing).
             $priced = \App\Support\BookPricing::forBinding($request->input('cover_type', 'hardcover'), $price, $discountPrice, $hardPrice, $hardDisc);
+            \App\Support\BookPricing::assertNoPercentAsPrice($priced);   // a commission % typed in the price box
 
             $book = \Modules\Book\Models\Book::create([
                 'title'                    => $title,
@@ -3697,7 +3701,7 @@ class AdminController extends Controller
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json([
                 'success' => false,
-                'message' => 'ইনপুট ফিল্ড যাচাইকরণে সমস্যা হয়েছে।',
+                'message' => collect($ve->errors())->flatten()->first() ?: 'ইনপুট ফিল্ড যাচাইকরণে সমস্যা হয়েছে।',
                 'errors'  => $ve->errors()
             ], 422);
         } catch (\Throwable $e) {
