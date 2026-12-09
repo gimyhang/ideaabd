@@ -2,7 +2,7 @@
  * Share sheet for posts, e-books, webzines, authors and site pages (resources/views/components/share.blade.php).
  * One <dialog id="shSheet"> per page, filled from the button that opened it ([data-share] JSON).
  * Channels: device share (with the picture where the browser allows files), WhatsApp, Facebook, Messenger,
- * Telegram, X, LinkedIn, e-mail, SMS, QR code and copy link. Links carry UTM tags; every share is counted.
+ * Telegram, X, LinkedIn, e-mail, SMS, QR code and copy link. Links are the short address (/p/12, /l/120 …); every share is counted.
  * Also exposes window.ideaShare(data) for pages that open the sheet from their own buttons.
  */
 (function () {
@@ -37,14 +37,9 @@
         try { return JSON.parse(el.dataset.share || '{}'); } catch (e) { return {}; }
     }
 
+    // Shared links stay short and clean (www.ideaabd.com/p/12): no tracking tags. Channels are counted by track().
     function tagged(url, channel, type) {
-        try {
-            const u = new URL(url, location.href);
-            u.searchParams.set('utm_source', 'share');
-            u.searchParams.set('utm_medium', channel);
-            u.searchParams.set('utm_campaign', (type || 'site') + '_share');
-            return u.toString();
-        } catch (e) { return url; }
+        return url;
     }
 
     function message() {

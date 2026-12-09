@@ -1,7 +1,7 @@
 {{--
     Share button + share sheet for posts, e-books, webzines, authors and site pages.
       <x-share type="post" :id="$post->id" :url="..." :title="..." text="..." :image="..." subtitle="..." />
-    type: post | ebook | webzine | author | page (id = page key, see App\Support\Share::PAGES)
+    type: post | ebook | webzine | author | product | page (id = page key, see App\Support\Share::PAGES)
     The sheet (one per page) is filled from the clicked button; every share is counted (ShareController).
     Behaviour: public/js/share.js, look: public/css/share.css. Text only, no icon fonts.
 --}}
@@ -21,9 +21,11 @@
 @php
     $shareKey   = (string) $id;
     $shareCount = $count ? \App\Support\Share::count($type, $shareKey) : 0;
+    // what gets shared is the short permanent address (/p/12, /l/120 …); the page it opens carries the picture
+    $shareUrl   = \App\Support\ShortLink::url($type, $shareKey) ?? $url;
     $shareText  = trim($text ?: $title . ' | ' . config('brand.name', 'আইডিয়া প্রকাশন'));
     $shareData  = [
-        'type' => $type, 'key' => $shareKey, 'url' => $url, 'title' => $title, 'text' => $shareText,
+        'type' => $type, 'key' => $shareKey, 'url' => $shareUrl, 'title' => $title, 'text' => $shareText,
         'image' => $image, 'subtitle' => $subtitle, 'heading' => $heading,
         'endpoint' => \Illuminate\Support\Facades\Route::has('share.track') ? route('share.track', [$type, $shareKey]) : '',
     ];

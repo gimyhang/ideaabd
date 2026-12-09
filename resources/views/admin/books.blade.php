@@ -497,7 +497,7 @@
 
                             <td class="bk-col-act">
                                 @php
-                                    $bookShareUrl = $book->slug ? route('book.show', $book->slug) : $book->shortUrl();
+                                    $bookShareUrl = $book->shortUrl();   // short address; the book page it opens carries the cover
                                 @endphp
                                 <div class="bk-act" id="bookActionBtns_{{ $book->id }}" role="toolbar" aria-label="Actions for {{ $book->title }}">
                                     <button type="button" class="bk-ic is-primary" data-tip="Quick edit" aria-label="Quick edit" onclick="openQuickEditModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-pen"/></svg></button>

@@ -1,6 +1,17 @@
 @extends('layouts.app')
 
 @section('title', $product->title . ' | আইডিয়া প্রকাশন')
+@php
+    // link preview (WhatsApp / Facebook / Messenger): the product picture, its price and a short summary
+    $productShareImage = $product->image_url;
+    $productPriceLine  = $product->final_price > 0 ? 'মূল্য ৳' . \App\Support\Bn::num(round($product->final_price)) : '';
+    $productSummary    = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($product->summary ?: $product->description)))), 160);
+    $productPageUrl    = route('products.show', ['type' => $product->type, 'slug' => $product->slug]);
+@endphp
+@section('og_type', 'product')
+@section('og_image', $productShareImage)
+@section('og_url', $productPageUrl)
+@section('og_description', trim($productPriceLine . ($productPriceLine && $productSummary ? ' — ' : '') . $productSummary) ?: $product->title)
 
 @section('content')
 <div class="product-detail-wrapper bg-light min-vh-100 py-3 py-md-4">
@@ -175,6 +186,8 @@
                                     <i class="fa-solid fa-bolt text-warning"></i>
                                     <span>এখনই কিনুন</span>
                                 </button>
+
+                                <x-share type="product" :id="$product->id" :url="$productPageUrl" :title="$product->title" :text="$product->title . ($productPriceLine ? ' — ' . $productPriceLine : '') . ' | আইডিয়া প্রকাশন'" :image="$productShareImage" :subtitle="$product->type_label_bn" heading="পণ্যটি শেয়ার করুন" />
                             </div>
                         </div>
 

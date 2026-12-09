@@ -123,6 +123,8 @@ Route::match(['get', 'post'], '/cart/checkout', function (\Illuminate\Http\Reque
 })->name('cart.checkout');
 Route::post('/cart/validate-coupon', [CartController::class, 'validateCoupon'])->name('cart.validate-coupon');
 Route::post('/cart/add', fn() => back())->name('cart.add');
+// Short share links: /p/12 (product), /e/ (e-book), /w/ (webzine), /a/ (author), /l/ (blog post)
+Route::get('/{prefix}/{id}', [\App\Http\Controllers\ShortLinkController::class, 'go'])->where(['prefix' => 'p|e|w|a|l', 'id' => '[0-9]{1,9}'])->name('short');
 Route::get('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'show'])->name('order.track');
 Route::post('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'lookup'])->middleware('throttle:20,1,order.track.lookup-d5f954')->name('order.track.lookup');
 Route::post('/newsletter/subscribe', fn() => back()->with('success', 'Subscribed successfully!'))->name('newsletter.subscribe');
@@ -347,7 +349,7 @@ Route::post('/author-honorarium/send', [\App\Http\Controllers\AuthorHonorariumCo
 Route::view('/hub', 'frontend.pages.hub')->name('hub');
 Route::view('/about', 'frontend.pages.about')->name('about');
 // Share sheet counter for posts, e-books, webzines, authors and site pages (App\Support\Share)
-Route::post('/share/{type}/{key}', [\App\Http\Controllers\ShareController::class, 'track'])->where(['type' => 'post|ebook|webzine|author|page', 'key' => '[A-Za-z0-9_-]{1,60}'])->middleware('throttle:40,1,share')->name('share.track');
+Route::post('/share/{type}/{key}', [\App\Http\Controllers\ShareController::class, 'track'])->where(['type' => 'post|ebook|webzine|author|product|page', 'key' => '[A-Za-z0-9_-]{1,60}'])->middleware('throttle:40,1,share')->name('share.track');
 Route::view('/faq', 'frontend.pages.faq')->name('faq');
 Route::view('/terms', 'frontend.pages.terms')->name('terms');
 Route::view('/terms-and-conditions', 'frontend.pages.terms')->name('terms.conditions');

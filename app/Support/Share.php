@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Share counting for everything that is not a book (books keep their own book_shares table).
- * Types: post, ebook, webzine, author (by id) and page (named site pages below).
+ * Types: post, ebook, webzine, author, product (by id) and page (named site pages below).
  */
 class Share
 {
@@ -23,6 +23,7 @@ class Share
         'ebook' => \Modules\Ebook\Models\Ebook::class,
         'webzine' => \Modules\Webzine\Models\Webzine::class,
         'author' => \Modules\Author\Models\Author::class,
+        'product' => \App\Models\Product::class,
     ];
 
     public static function ready(): bool

@@ -4,146 +4,89 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\AdminDashboardSetting;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\CartPricing;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Modules\Book\Models\Book;
 
 class CartController extends Controller
 {
-    /**
-     * Display live shopping cart and instant checkout page.
-     */
+    /** The cart page: items come from the browser (localStorage), everything else from the shop settings. */
     public function index(): View
     {
-        $settings = [];
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $settings = AdminDashboardSetting::all()->pluck('value', 'key')->toArray();
-        }
+        $s = CartPricing::settings();
+        $gw = CartPricing::gateways() ?? [];
 
-        $rawEcom = $settings['ecommerce_settings'] ?? [];
-        $ecomSetting = array_merge([
-            'delivery_dhaka'          => 50,
-            'delivery_sub'            => 100,
-            'delivery_outside'        => 120,
-            'gift_wrap_fee'           => 20,
-            'free_delivery_threshold' => 1500,
-            'bkash_number'            => '01558712810',
-            'nagad_number'            => '01558712810',
-            'rocket_number'           => '01558712810',
-            'payment_instruction'     => 'বিকাশ বা নগদ থেকে উল্লেখিত নম্বরে সেন্ড মানি করে TrxID ও পেমেন্ট নম্বর দিন।',
-            // Coupon Configuration
-            'coupon_enabled'          => false,
-            'coupon_code'             => 'IDEA2026',
-            'coupon_type'             => 'percent', // 'percent' or 'fixed'
-            'coupon_discount'         => 10,
-            'coupon_min_order'        => 500,
-            'coupon_description'      => 'বিশেষ কুপন ছাড়',
-            // Threshold Offer Configuration
-            'threshold_offer_enabled' => false,
-            'threshold_offer_amount'  => 1000,
-            'threshold_offer_type'    => 'free_delivery', // 'free_delivery', 'flat_discount', 'percent_discount'
-            'threshold_offer_discount'=> 100,
-            'threshold_offer_title'   => '৳১০০০+ অর্ডারে ফ্রি ডেলিভারি ও বিশেষ উপহার!',
-        ], is_array($rawEcom) ? $rawEcom : []);
-
-        $paymentGateways = $settings['payment_gateways'] ?? [
-            'cod' => [
-                'enabled'      => true,
-                'name'         => 'ক্যাশ অন ডেলিভারি (COD)',
-                'instructions' => 'বই হাতে পেয়ে মূল্য পরিশোধ করুন।',
-            ],
-            'bkash' => [
-                'enabled'      => true,
-                'name'         => 'বিকাশ (bKash)',
-                'number'       => $ecomSetting['bkash_number'] ?? '01558712810',
-                'type'         => 'personal',
-                'instructions' => 'বিকাশ সেন্ড মানি করে TrxID ও নম্বর দিন।',
-            ],
-            'nagad' => [
-                'enabled'      => true,
-                'name'         => 'নগদ (Nagad)',
-                'number'       => $ecomSetting['nagad_number'] ?? '01558712810',
-                'type'         => 'personal',
-                'instructions' => 'নগদ সেন্ড মানি করে TrxID ও নম্বর দিন।',
-            ],
-            'rocket' => [
-                'enabled'      => false,
-                'name'         => 'রকেট (Rocket)',
-                'number'       => $ecomSetting['rocket_number'] ?? '01558712810',
-                'type'         => 'personal',
-                'instructions' => 'রকেট একাউন্ট থেকে সেন্ড মানি করুন।',
-            ],
+        $areas = [
+            ['value' => 'dhaka',     'fee' => (float) $s['delivery_dhaka'],   'label' => 'ঢাকা সিটি',    'note' => null],
+            ['value' => 'dhaka_sub', 'fee' => (float) $s['delivery_sub'],     'label' => 'ঢাকার আশপাশ', 'note' => 'সাভার, গাজীপুর, কেরানীগঞ্জ'],
+            ['value' => 'outside',   'fee' => (float) $s['delivery_outside'], 'label' => 'ঢাকার বাইরে', 'note' => null],
         ];
 
-        return view('frontend.pages.cart', compact('ecomSetting', 'paymentGateways'));
+        // COD, bKash and Nagad are on unless switched off in Admin → Gateways; the rest only when switched on
+        $on = fn (string $k, bool $default) => (bool) ($gw[$k]['enabled'] ?? $default);
+        $methods = array_filter([
+            'cod'     => $on('cod', true)      ? ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'বই হাতে পেয়ে টাকা', 'color' => '#16a34a'] : null,
+            'bkash'   => $on('bkash', true)    ? ['label' => 'বিকাশ', 'note' => ucfirst($gw['bkash']['type'] ?? 'Personal'), 'color' => '#d82a6f', 'number' => $gw['bkash']['number'] ?? $s['bkash_number']] : null,
+            'nagad'   => $on('nagad', true)    ? ['label' => 'নগদ', 'note' => ucfirst($gw['nagad']['type'] ?? 'Personal'), 'color' => '#e8590c', 'number' => $gw['nagad']['number'] ?? $s['nagad_number']] : null,
+            'rocket'  => $on('rocket', false)  ? ['label' => 'রকেট', 'note' => 'DBBL', 'color' => '#8b5cf6', 'number' => $gw['rocket']['number'] ?? $s['rocket_number']] : null,
+            'cellfin' => $on('cellfin', false) ? ['label' => 'সেলফিন', 'note' => 'IBBL', 'color' => '#059669', 'number' => $gw['cellfin']['number'] ?? '01726976982'] : null,
+            'upay'    => $on('upay', false)    ? ['label' => 'উপায়', 'note' => 'UCB', 'color' => '#0284c7', 'number' => $gw['upay']['number'] ?? '01558712810'] : null,
+        ]);
+        // a mobile-banking option without a number to send money to cannot be used
+        $methods = array_filter($methods, fn ($m) => ! array_key_exists('number', $m) || trim((string) $m['number']) !== '');
+
+        // what public/js/cart-page.js needs to show the same total the checkout will charge
+        $config = [
+            'freeDelivery' => (float) $s['free_delivery_threshold'],
+            'giftFee'      => (float) $s['gift_wrap_fee'],
+            'offer'        => [
+                'enabled' => ! empty($s['threshold_offer_enabled']),
+                'amount'  => (float) $s['threshold_offer_amount'],
+                'type'    => (string) $s['threshold_offer_type'],
+                'value'   => (float) $s['threshold_offer_discount'],
+            ],
+            'couponMin'    => (float) $s['coupon_min_order'],
+            'couponUrl'    => route('cart.validate-coupon'),
+            'mfs'          => array_map(fn ($m) => ['title' => $m['label'] . ' নম্বর', 'number' => (string) $m['number']],
+                array_filter($methods, fn ($m) => isset($m['number']))),
+        ];
+
+        return view('frontend.pages.cart', [
+            'settings'    => $s,
+            'areas'       => $areas,
+            'methods'     => $methods,
+            'firstMethod' => array_key_first($methods),
+            'cartConfig'  => $config,
+        ]);
     }
 
-    /**
-     * Validate Coupon Code via AJAX.
-     */
+    /** Checks a coupon code for the cart page (the checkout checks it again). */
     public function validateCoupon(Request $request): JsonResponse
     {
-        $request->validate([
+        $data = $request->validate([
             'coupon_code' => 'required|string|max:50',
             'subtotal'    => 'required|numeric|min:0',
         ]);
 
-        $subtotal = floatval($request->input('subtotal', 0));
-        $inputCode = strtoupper(trim($request->input('coupon_code')));
-
-        $ecomSettings = [];
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $settingRow = AdminDashboardSetting::where('key', 'ecommerce_settings')->first();
-            $ecomSettings = $settingRow?->value ?? [];
+        $s = CartPricing::settings();
+        $result = CartPricing::coupon($data['coupon_code'], (float) $data['subtotal'], $s);
+        if (! $result['ok']) {
+            return response()->json(['valid' => false, 'message' => $result['message']], 422);
         }
-
-        $couponEnabled = !empty($ecomSettings['coupon_enabled']);
-        $configCode = strtoupper(trim($ecomSettings['coupon_code'] ?? 'IDEA2026'));
-        $couponType = $ecomSettings['coupon_type'] ?? 'percent';
-        $couponDiscount = floatval($ecomSettings['coupon_discount'] ?? 10);
-        $couponMinOrder = floatval($ecomSettings['coupon_min_order'] ?? 500);
-        $couponDesc = $ecomSettings['coupon_description'] ?? 'কুপন ছাড়';
-
-        if (!$couponEnabled) {
-            return response()->json([
-                'valid'   => false,
-                'message' => 'দুঃখিত, বর্তমানে কোনো কুপন অফার সক্রিয় নেই।',
-            ], 422);
-        }
-
-        if ($inputCode !== $configCode) {
-            return response()->json([
-                'valid'   => false,
-                'message' => 'প্রদত্ত কুপন কোডটি সঠিক নয়। অনুগ্রহ করে পুনরায় চেক করুন।',
-            ], 422);
-        }
-
-        if ($subtotal < $couponMinOrder) {
-            return response()->json([
-                'valid'   => false,
-                'message' => "এই কুপনটি ব্যবহারের জন্য সর্বনিম্ন ৳" . number_format($couponMinOrder) . " টাকার বই অর্ডার করতে হবে।",
-            ], 422);
-        }
-
-        $discountAmount = ($couponType === 'percent')
-            ? round(($subtotal * $couponDiscount) / 100)
-            : min($subtotal, $couponDiscount);
 
         return response()->json([
             'valid'           => true,
-            'code'            => $configCode,
-            'discount_amount' => $discountAmount,
-            'discount_type'   => $couponType,
-            'discount_rate'   => $couponDiscount,
-            'description'     => $couponDesc,
-            'message'         => "অভিনন্দন! কুপন প্রয়োগ হয়েছে। আপনি ৳" . number_format($discountAmount) . " ছাড় পেয়েছেন।",
+            'code'            => $result['code'],
+            'discount_amount' => $result['discount'],
+            'discount_type'   => $result['type'],
+            'discount_rate'   => $result['rate'],
+            'description'     => $s['coupon_description'],
+            'message'         => '৳' . \App\Support\Bn::num($result['discount']) . ' ছাড় যোগ হয়েছে।',
         ]);
     }
 
@@ -170,8 +113,9 @@ class CartController extends Controller
             'district'               => 'required|string',
             'thana'                  => 'nullable|string|max:100',
             'post_code'              => 'nullable|string|max:20',
-            'payment_method'         => 'nullable|string|in:cod,bkash,nagad,rocket,card,bank',
-            'transaction_id'         => 'nullable|string|max:100',
+            'payment_method'         => 'nullable|string|in:cod,card,bank,' . implode(',', CartPricing::MFS),
+            // mobile banking: the money is sent first, so the TrxID is what the shop checks it against
+            'transaction_id'         => 'nullable|required_if:payment_method,' . implode(',', CartPricing::MFS) . '|string|max:100',
             'payment_phone'          => 'nullable|string|max:30',
             'coupon_code'            => 'nullable|string|max:50',
             'is_gift'                => 'nullable|boolean',
@@ -185,6 +129,11 @@ class CartController extends Controller
             'customer_phone.required'   => 'মোবাইল নম্বর দিন।',
             'customer_name.required'    => 'আপনার নাম দিন।',
             'customer_address.required' => 'ডেলিভারির সম্পূর্ণ ঠিকানা দিন।',
+            'transaction_id.required_if' => 'টাকা পাঠানোর পর পাওয়া TrxID দিন।',
+            'payment_method.in'         => 'এই পেমেন্ট পদ্ধতি চালু নেই।',
+            'gift_recipient_name.required_if'    => 'উপহার প্রাপকের নাম দিন।',
+            'gift_recipient_phone.required_if'   => 'উপহার প্রাপকের মোবাইল দিন।',
+            'gift_recipient_address.required_if' => 'উপহার প্রাপকের ঠিকানা দিন।',
         ]);
 
         // Check user verification & approval status
@@ -213,25 +162,10 @@ class CartController extends Controller
             return back()->with('error', 'আপনার কার্টে কোনো বই বা পণ্য পাওয়া যায়নি।');
         }
 
-        // Fetch shipping & offer settings from AdminDashboardSetting
-        $ecomSettings = [];
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $settingRow = AdminDashboardSetting::where('key', 'ecommerce_settings')->first();
-            $ecomSettings = $settingRow?->value ?? [];
-        }
-
-        $feeDhaka = floatval($ecomSettings['delivery_dhaka'] ?? 50);
-        $feeSub = floatval($ecomSettings['delivery_sub'] ?? 100);
-        $feeOutside = floatval($ecomSettings['delivery_outside'] ?? 120);
-        $giftWrapFee = floatval($ecomSettings['gift_wrap_fee'] ?? 20);
-        $freeThreshold = floatval($ecomSettings['free_delivery_threshold'] ?? 1500);
-
-        // Calculate delivery charge
-        $shippingCost = match ($validated['district']) {
-            'dhaka' => $feeDhaka,
-            'dhaka_sub' => $feeSub,
-            default => $feeOutside,
-        };
+        $ecomSettings = CartPricing::settings();
+        $giftWrapFee = (float) $ecomSettings['gift_wrap_fee'];
+        $freeThreshold = (float) $ecomSettings['free_delivery_threshold'];
+        $shippingCost = CartPricing::deliveryFee($validated['district'], $ecomSettings);
 
         // Calculate subtotal from items
         $subtotal = 0;
@@ -343,38 +277,20 @@ class CartController extends Controller
             $shippingCost = 0;
         }
 
-        // Check Threshold-based Special Offer
-        $thresholdDiscount = 0;
-        if (!empty($ecomSettings['threshold_offer_enabled'])) {
-            $reqAmount = floatval($ecomSettings['threshold_offer_amount'] ?? 1000);
-            if ($subtotal >= $reqAmount) {
-                $offerType = $ecomSettings['threshold_offer_type'] ?? 'free_delivery';
-                $offerVal = floatval($ecomSettings['threshold_offer_discount'] ?? 0);
-                if ($offerType === 'free_delivery') {
-                    $shippingCost = 0;
-                } elseif ($offerType === 'flat_discount') {
-                    $thresholdDiscount = min($subtotal, $offerVal);
-                } elseif ($offerType === 'percent_discount') {
-                    $thresholdDiscount = round(($subtotal * $offerVal) / 100);
-                }
-            }
+        // threshold offer and coupon (same rules the cart page showed: App\Support\CartPricing)
+        $offer = CartPricing::offer($subtotal, $ecomSettings);
+        $thresholdDiscount = $offer['discount'];
+        if ($offer['free_delivery']) {
+            $shippingCost = 0;
         }
 
-        // Check Coupon Code Discount
         $couponDiscount = 0;
         $appliedCoupon = null;
-        if (!empty($validated['coupon_code']) && !empty($ecomSettings['coupon_enabled'])) {
-            $inputCode = strtoupper(trim($validated['coupon_code']));
-            $configCode = strtoupper(trim($ecomSettings['coupon_code'] ?? 'IDEA2026'));
-            $minOrder = floatval($ecomSettings['coupon_min_order'] ?? 500);
-
-            if ($inputCode === $configCode && $subtotal >= $minOrder) {
-                $cType = $ecomSettings['coupon_type'] ?? 'percent';
-                $cDisc = floatval($ecomSettings['coupon_discount'] ?? 10);
-                $couponDiscount = ($cType === 'percent')
-                    ? round(($subtotal * $cDisc) / 100)
-                    : min($subtotal, $cDisc);
-                $appliedCoupon = $configCode;
+        if (!empty($validated['coupon_code'])) {
+            $coupon = CartPricing::coupon($validated['coupon_code'], $subtotal, $ecomSettings);
+            if ($coupon['ok']) {
+                $couponDiscount = $coupon['discount'];
+                $appliedCoupon = $coupon['code'];
             }
         }
 
@@ -479,11 +395,7 @@ class CartController extends Controller
         }
 
         // Check if automated PGW redirection is active
-        $gwSettings = [];
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $gwRow = AdminDashboardSetting::where('key', 'payment_gateways')->first();
-            $gwSettings = $gwRow?->value ?? [];
-        }
+        $gwSettings = CartPricing::gateways() ?? [];
 
         if ($paymentMethod === 'card' && !empty($gwSettings['sslcommerz']['enabled'])) {
             $payReq = new Request(['order_id' => $order->id]);

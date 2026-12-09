@@ -1618,14 +1618,15 @@
 
     // 9. Copy Article Link
     function copyArticleLink() {
+        const shortLink = @json(\App\Support\ShortLink::url('post', $post->id));
         if (navigator.clipboard) {
-            navigator.clipboard.writeText(window.location.href).then(() => {
+            navigator.clipboard.writeText(shortLink).then(() => {
                 showToast('লেখার লিংকটি ক্লিপবোর্ডে কপি করা হয়েছে!', 'fa-solid fa-link text-success');
             }).catch(() => {
-                prompt('এই লিংকটি কপি করুন:', window.location.href);
+                prompt('এই লিংকটি কপি করুন:', shortLink);
             });
         } else {
-            prompt('এই লিংকটি কপি করুন:', window.location.href);
+            prompt('এই লিংকটি কপি করুন:', shortLink);
         }
     }
 

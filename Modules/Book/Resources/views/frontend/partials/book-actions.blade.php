@@ -4,7 +4,7 @@
     Behaviour lives in public/js/book-actions.js, look in public/css/book-actions.css.
 --}}
 @php
-    $shareUrl   = route('book.show', $book->slug ?: $book->id);
+    $shareUrl   = $book->shortUrl();   // www.ideaabd.com/books/5 — opens the book page, which carries the cover
     $shareCount = (int) ($shareCount ?? 0);
     $inWishlist = (bool) ($inWishlist ?? false);
     $priceLine  = ($finalPrice ?? 0) > 0 ? ' — মূল্য ৳' . round($finalPrice) : '';

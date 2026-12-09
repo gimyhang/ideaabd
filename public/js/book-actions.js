@@ -1,7 +1,7 @@
 /**
  * Book page: share sheet + wishlist. No framework, no icon font.
  *  - Share: device share sheet (with the cover image when the browser allows files), WhatsApp, Facebook, Telegram,
- *    X, LinkedIn, e-mail, SMS, copy link and a QR code. Every link carries UTM tags and every share is counted.
+ *    X, LinkedIn, e-mail, SMS, copy link and a QR code. Every link is the short address (/books/{id}) and every share is counted.
  *  - Wishlist: saved to the account when signed in, to this browser for guests (and moved into the account on login).
  */
 (function () {
@@ -50,14 +50,9 @@
 
     /* ------------------------------------------------------------------ share */
 
+    // Shared links stay short and clean (www.ideaabd.com/p/12): no tracking tags. Channels are counted by track().
     function tagged(url, channel) {
-        try {
-            const u = new URL(url, location.href);
-            u.searchParams.set('utm_source', 'share');
-            u.searchParams.set('utm_medium', channel);
-            u.searchParams.set('utm_campaign', 'book_share');
-            return u.toString();
-        } catch (e) { return url; }
+        return url;
     }
 
     const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
