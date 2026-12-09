@@ -4,7 +4,7 @@
     $discPrice = (float) ($product->discount_price ?? 0);
     $hasDiscount = $discPrice > 0 && $discPrice < $regularPrice;
     $discountPercent = $product->discount_percent;
-    $rating = max(0, min(5, (float) ($product->rating ?? 5)));
+    $rating = max(0, min(5, (float) ($product->rating ?? 0)));   // no invented 5 stars
     $reviewsCount = (int) ($product->reviews_count ?? 0);
     $imgUrl = $product->image_url;
     $productUrl = route('products.show', ['type' => $product->type, 'slug' => $product->slug]);
@@ -30,12 +30,14 @@
             @endif
         </div>
 
+        @if($rating > 0)
         <div class="dz-card__stars" role="img" aria-label="{{ number_format($rating, 1) }} / 5">
             @for($i = 1; $i <= 5; $i++)
                 <i class="fa-solid fa-star {{ $i <= round($rating) ? 'on' : '' }}"></i>
             @endfor
             @if($reviewsCount > 0)<span>(@bn($reviewsCount))</span>@endif
         </div>
+        @endif
     </div>
 
     <div class="dz-card__tools">

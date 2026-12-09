@@ -134,7 +134,7 @@ class EventRegistration extends Model
             // Fallback: MySQL max calculation with indexed prefix
             $fallbackQuery = static::withTrashed()->where('registration_number', 'LIKE', $prefix . '%');
             if (in_array($fallbackQuery->getConnection()->getDriverName(), ['mysql', 'mariadb'], true) && preg_match('/^[A-Za-z0-9-]+$/', $prefix)) {
-                $max = (int) (clone $fallbackQuery)->whereRaw('registration_number REGEXP ?', ['^' . $prefix . '[0-9]+$'])
+                $max = (int) (clone $fallbackQuery)->whereRaw("registration_number REGEXP '^" . $prefix . "[0-9]+$'") // literal, not bound: a bound pattern can hit MySQL 8's utf8mb4-vs-binary error; $prefix is checked above
                     ->max(\Illuminate\Support\Facades\DB::raw('CAST(SUBSTRING(registration_number, ' . (strlen($prefix) + 1) . ') AS UNSIGNED)'));
 
                 return $max + 1;

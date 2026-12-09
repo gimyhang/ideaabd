@@ -310,8 +310,9 @@ class BillingController extends Controller
     public function searchBooks(Request $request): JsonResponse
     {
         $q = $request->string('q')->trim()->value();
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('ids', '')))));
 
-        if (strlen($q) < 1) {
+        if (strlen($q) < 1 && !$ids) {
             return response()->json([]);
         }
 
@@ -323,7 +324,8 @@ class BillingController extends Controller
 
         $books = Book::query()
             ->with(['publisher', 'authorLink', 'authors'])
-            ->where(function ($masterQuery) use ($tokens) {
+            ->when($ids, fn ($query) => $query->whereIn('id', array_slice($ids, 0, 200)))
+            ->when(!$ids, fn ($query) => $query->where(function ($masterQuery) use ($tokens) {
                 foreach ($tokens as $token) {
                     $like = '%' . $token . '%';
                     $masterQuery->where(function ($query) use ($like, $token) {
@@ -344,14 +346,16 @@ class BillingController extends Controller
                         }
                     });
                 }
-            })
-            ->limit(20)
-            ->get(['id', 'title', 'author_name', 'price', 'discount_price', 'stock_quantity', 'cover_type', 'isbn', 'cover_image'])
+            }))
+            ->limit($ids ? 200 : 20)
+            ->get(['id', 'title', 'author_name', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'stock_quantity', 'cover_type', 'isbn', 'cover_image'])
             ->map(function ($book) {
-                $regularPrice = (float) ($book->price ?? 0);
-                $discountPrice = $book->discount_price !== null && (float) $book->discount_price > 0
-                    ? (float) $book->discount_price
-                    : null;
+                // Always today's price of the book's own binding (a hardcover-only book keeps it in the hardcover columns);
+                // an offer at or above the MRP is no offer.
+                $hc = $book->cover_type === 'hardcover' && (float) $book->hardcover_price > 0;
+                $regularPrice = (float) ($hc ? $book->hardcover_price : ($book->price ?: $book->hardcover_price ?: 0));
+                $offer = (float) ($hc ? $book->hardcover_discount_price : $book->discount_price);
+                $discountPrice = ($offer > 0 && $offer < $regularPrice) ? $offer : null;
                 $effectivePrice = $discountPrice ?? $regularPrice;
 
                 $calculatedDiscountPct = ($regularPrice > 0 && $discountPrice !== null && $discountPrice < $regularPrice)

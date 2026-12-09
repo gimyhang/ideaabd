@@ -1762,7 +1762,7 @@ async function ajaxRejectBookSubmit() {
     const bookId = document.getElementById('rejectBookId').value;
     const reason = document.getElementById('rejectBookReason').value.trim();
     if (!reason) {
-        alert('Please provide a specific reason for rejection.');
+        (window.adminNotice || alert)('Please provide a specific reason for rejection.');
         return;
     }
 

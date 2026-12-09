@@ -782,7 +782,7 @@ function showToast(message, isSuccess = true) {
     if (typeof window.SwalToast === 'function') {
         window.SwalToast(isSuccess ? 'success' : 'error', message);
     } else {
-        alert(message);
+        (window.adminNotice || alert)(message);
     }
 }
 

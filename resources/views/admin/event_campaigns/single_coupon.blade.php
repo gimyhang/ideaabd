@@ -454,7 +454,7 @@
                 }, 'image/png');
             } catch (e) {
                 console.error(e);
-                alert('ডাউনলোড সম্পন্ন করা যায়নি।');
+                (window.adminNotice || alert)('ডাউনলোড সম্পন্ন করা যায়নি।');
             }
         }
     </script>

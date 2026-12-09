@@ -1021,7 +1021,7 @@
                 }, 'image/png');
             } catch (err) {
                 console.error(err);
-                alert('স্লিপ ডাউনলোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+                (window.adminNotice || alert)('স্লিপ ডাউনলোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
             }
         }
 
@@ -1029,7 +1029,7 @@
         async function downloadAllCouponsZip() {
             const rows = Array.from(document.querySelectorAll('.coupon-strip-row')).filter(r => r.style.display !== 'none');
             if (rows.length === 0) {
-                alert('কোনো কুপন স্লিপ পাওয়া যায়নি!');
+                (window.adminNotice || alert)('কোনো কুপন স্লিপ পাওয়া যায়নি!');
                 return;
             }
 
@@ -1099,7 +1099,7 @@
             }).catch(err => {
                 console.error(err);
                 overlay.style.display = 'none';
-                alert('জিপ ফাইল তৈরিতে সমস্যা হয়েছে।');
+                (window.adminNotice || alert)('জিপ ফাইল তৈরিতে সমস্যা হয়েছে।');
             });
         }
     </script>

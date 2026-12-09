@@ -82,6 +82,10 @@ class OrderBill
                 'amount'     => $amountP / 100.0,
                 'estimated'  => $isEstimate,
                 'suspicious' => $bad,
+                'listed'     => $listed,                       // the book's price today (null: not a book / no price)
+                'book_id'    => $isBookLine ? $book->id : null,
+                'type'       => $l['type'] ?? null,
+                'item_id'    => $l['id'] ?? null,
             ];
         }
 
@@ -120,10 +124,16 @@ class OrderBill
         ];
     }
 
+    /** The admin note without the item list (the invoice already lists the items) and without the price-update log. */
+    public static function priceUpdates(?string $notes): array
+    {
+        return array_values(array_filter(array_map('trim', explode('|', (string) $notes)), fn ($p) => str_starts_with($p, 'মূল্য হালনাগাদ')));
+    }
+
     /** The admin note without the item list (the invoice already lists the items). */
     public static function noteWithoutItems(?string $notes): string
     {
-        $parts = array_filter(array_map('trim', explode('|', (string) $notes)), fn ($p) => $p !== '' && !str_starts_with($p, 'অর্ডার আইটেম:'));
+        $parts = array_filter(array_map('trim', explode('|', (string) $notes)), fn ($p) => $p !== '' && !str_starts_with($p, 'অর্ডার আইটেম:') && !str_starts_with($p, 'মূল্য হালনাগাদ'));
 
         return implode(' | ', $parts);
     }

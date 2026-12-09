@@ -23,7 +23,7 @@ class CartController extends Controller
     public function index(): View
     {
         $settings = [];
-        if (Schema::hasTable('admin_dashboard_settings')) {
+        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
             $settings = AdminDashboardSetting::all()->pluck('value', 'key')->toArray();
         }
 
@@ -99,7 +99,7 @@ class CartController extends Controller
         $inputCode = strtoupper(trim($request->input('coupon_code')));
 
         $ecomSettings = [];
-        if (Schema::hasTable('admin_dashboard_settings')) {
+        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
             $settingRow = AdminDashboardSetting::where('key', 'ecommerce_settings')->first();
             $ecomSettings = $settingRow?->value ?? [];
         }
@@ -215,7 +215,7 @@ class CartController extends Controller
 
         // Fetch shipping & offer settings from AdminDashboardSetting
         $ecomSettings = [];
-        if (Schema::hasTable('admin_dashboard_settings')) {
+        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
             $settingRow = AdminDashboardSetting::where('key', 'ecommerce_settings')->first();
             $ecomSettings = $settingRow?->value ?? [];
         }
@@ -308,6 +308,23 @@ class CartController extends Controller
 
             // Structured line for the admin's packing list (admin_notes keeps the old text line too).
             $lineModel = $dbEbook ?? $dbProd ?? $dbBook ?? $fallbackProd;
+
+            // The price always comes from the database. An item we cannot find would otherwise be
+            // charged at whatever price the browser sent (even a negative one), and a book whose
+            // price is not set yet would go out for ৳0.
+            $itemName = (string) ($lineModel->title ?? ($item['title'] ?? 'একটি পণ্য'));
+            $refuse = null;
+            if (! $lineModel) {
+                $refuse = "“{$itemName}” আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।";
+            } elseif ($price < 0 || (! $dbEbook && $price <= 0)) {
+                $refuse = "“{$itemName}”-এর দাম এখনো নির্ধারিত হয়নি, তাই এটি এখন অর্ডার করা যাচ্ছে না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন, বা আমাদের ফোন করুন।";
+            }
+            if ($refuse) {
+                if ($request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => $refuse], 422);
+                }
+                return back()->withInput()->with('error', $refuse);
+            }
             $lineItems[] = [
                 'type'   => $dbEbook ? 'ebook' : (($dbProd || $fallbackProd) ? 'product' : ($dbBook ? 'book' : ($isEbookItem ? 'ebook' : 'item'))),
                 'id'     => $lineModel?->id,
@@ -384,7 +401,7 @@ class CartController extends Controller
             if ($affiliate && $affiliate->id !== auth()->id()) {
                 $affiliateId = $affiliate->id;
                 $commissionAmount = $subtotal * 0.05;
-                if (Schema::hasColumn('users', 'affiliate_balance')) {
+                if (\App\Support\SchemaCache::hasColumn('users', 'affiliate_balance')) {
                     $affiliate->increment('affiliate_balance', $commissionAmount);
                 }
             }
@@ -463,7 +480,7 @@ class CartController extends Controller
 
         // Check if automated PGW redirection is active
         $gwSettings = [];
-        if (Schema::hasTable('admin_dashboard_settings')) {
+        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
             $gwRow = AdminDashboardSetting::where('key', 'payment_gateways')->first();
             $gwSettings = $gwRow?->value ?? [];
         }

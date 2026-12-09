@@ -173,7 +173,7 @@
             if ((ch === 'sms' && !a.p) || (ch === 'email' && !a.m) || (ch === 'both' && !a.p && !a.m)) problems.push('এই প্রাপক তালিকায় কেউ নেই।');
             if (problems.length) {
                 if (window.Swal) Swal.fire({ icon: 'warning', title: 'আগে ঠিক করুন', html: problems.map(esc).join('<br>') });
-                else alert(problems.join('\n'));
+                else (window.adminNotice || alert)(problems.join('\n'));
                 return;
             }
             const lines = [];
@@ -403,7 +403,7 @@
                 if (!ok) return;
             }
             b.disabled = true;
-            try { await post(box.dataset.actionUrl.replace('__ID__', b.dataset.id), { action: b.dataset.act }); } catch (err) { alert('কাজটি করা যায়নি, আবার চেষ্টা করুন।'); }
+            try { await post(box.dataset.actionUrl.replace('__ID__', b.dataset.id), { action: b.dataset.act }); } catch (err) { (window.adminNotice || alert)('কাজটি করা যায়নি, আবার চেষ্টা করুন।'); }
             busy = false;
             tick(b.dataset.act === 'resume');
         });

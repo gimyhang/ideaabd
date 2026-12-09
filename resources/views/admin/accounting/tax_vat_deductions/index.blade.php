@@ -516,12 +516,12 @@
         if (form.elements.vds_adjusted_period.value && !form.elements.vds_certificate_no.value.trim()) {
             e.preventDefault();
             form.elements.vds_certificate_no.focus();
-            alert('মূসক-৬.৬ সনদ নম্বর ছাড়া ৯.১ রিটার্নে সমন্বয় দেওয়া যাবে না।');
+            (window.adminNotice || alert)('মূসক-৬.৬ সনদ নম্বর ছাড়া ৯.১ রিটার্নে সমন্বয় দেওয়া যাবে না।');
         }
         if (form.elements.tds_claimed_year.value && !form.elements.tds_certificate_no.value.trim()) {
             e.preventDefault();
             form.elements.tds_certificate_no.focus();
-            alert('TDS সনদ নম্বর ছাড়া কর ক্রেডিট দাবি করা যাবে না।');
+            (window.adminNotice || alert)('TDS সনদ নম্বর ছাড়া কর ক্রেডিট দাবি করা যাবে না।');
         }
     });
     @if(session('tvc_open'))

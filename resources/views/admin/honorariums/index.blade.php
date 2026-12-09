@@ -446,14 +446,14 @@ function submitAuthorPasswordReset(e) {
 
             document.getElementById('resetResultCard').classList.remove('d-none');
         } else {
-            alert(data.message || 'পাসওয়ার্ড রিসেট ব্যর্থ হয়েছে।');
+            (window.adminNotice || alert)(data.message || 'পাসওয়ার্ড রিসেট ব্যর্থ হয়েছে।');
         }
     })
     .catch(err => {
         btn.disabled = false;
         btn.innerHTML = originalText;
         console.error(err);
-        alert('সার্ভার এরর: পাসওয়ার্ড রিসেট করা যায়নি।');
+        (window.adminNotice || alert)('সার্ভার এরর: পাসওয়ার্ড রিসেট করা যায়নি।');
     });
 }
 </script>

@@ -714,6 +714,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::patch('/ecommerce-orders/{order}/status', [AdminController::class, 'updateEcommerceOrderStatus'])->name('ecommerce-orders.status');
     Route::delete('/ecommerce-orders/{order}', [AdminController::class, 'destroyEcommerceOrder'])->name('ecommerce-orders.destroy');
     Route::get('/ecommerce-orders/{order}/invoice', [AdminController::class, 'ecommerceOrderInvoice'])->name('ecommerce-orders.invoice');
+    Route::get('/ecommerce-orders/{order}/reprice', [AdminController::class, 'ecommerceOrderRepricePreview'])->name('ecommerce-orders.reprice-preview');
+    Route::post('/ecommerce-orders/{order}/reprice', [AdminController::class, 'ecommerceOrderReprice'])->name('ecommerce-orders.reprice');
     Route::get('/ecommerce-orders/{order}/slip', [AdminController::class, 'ecommerceOrderSlip'])->name('ecommerce-orders.slip');
     Route::get('/book-requests', [\App\Http\Controllers\BookRequestController::class, 'index'])->name('book-requests.index');
     Route::post('/book-requests/admin-store', [\App\Http\Controllers\BookRequestController::class, 'storeAdmin'])->name('book-requests.admin-store');

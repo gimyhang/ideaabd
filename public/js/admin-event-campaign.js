@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.showToast = function (msg, isError = false) {
         if (!toastEl || !toastMsg) {
-            alert(msg);
+            (window.adminNotice || alert)(msg);
             return;
         }
         toastEl.className = isError

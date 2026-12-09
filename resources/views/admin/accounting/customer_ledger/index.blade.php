@@ -1304,7 +1304,7 @@
         }
 
         navigator.clipboard.writeText(text.join('\n')).then(() => {
-            alert('Table data copied to clipboard successfully! You can paste it into Excel or Google Sheets.');
+            (window.adminNotice || alert)('Table data copied to clipboard successfully! You can paste it into Excel or Google Sheets.');
         });
     }
 
@@ -1335,7 +1335,7 @@
         @if($statement && $activeCustomer)
             const text = `Customer: {{ $activeCustomer['name'] }}\nTotal Billed: ৳{{ number_format($statement['total_debit'], 2) }}\nTotal Received: ৳{{ number_format($statement['total_credit'], 2) }}\nNet Due: ৳{{ number_format($statement['net_due'], 2) }}`;
             navigator.clipboard.writeText(text).then(() => {
-                alert('Customer statement summary copied to clipboard!');
+                (window.adminNotice || alert)('Customer statement summary copied to clipboard!');
             });
         @endif
     }

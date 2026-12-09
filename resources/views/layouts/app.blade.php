@@ -542,9 +542,7 @@
        rel="noopener" 
        class="floating-whatsapp-btn shadow-lg d-flex align-items-center justify-content-center text-decoration-none" 
        title="হোয়াটসঅ্যাপে সরাসরি যোগাযোগ করুন (+8801726976982)"
-       style="position: fixed; bottom: 24px; right: 24px; width: 54px; height: 54px; background-color: #25D366; color: #ffffff; border-radius: 50%; z-index: 1050; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.45); transition: transform 0.25s ease, box-shadow 0.25s ease; font-size: 28px;"
-       onmouseover="this.style.transform='scale(1.1) rotate(5deg)'; this.style.color='#ffffff';"
-       onmouseout="this.style.transform='scale(1) rotate(0deg)'; this.style.color='#ffffff';">
+       style="position: fixed; bottom: 24px; right: 24px; width: 54px; height: 54px; background-color: #25D366; color: #ffffff; border-radius: 50%; z-index: 1050; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.45); transition: transform 0.25s ease, box-shadow 0.25s ease; font-size: 28px;">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 

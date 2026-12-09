@@ -37,6 +37,9 @@
         // Money: one line per item and totals that always add up (App\Support\OrderBill)
         $bill = \App\Support\OrderBill::for($order);
         $orderNote = \App\Support\OrderBill::noteWithoutItems($order->admin_notes);
+        // Order prices against today's prices (the "update prices" panel; never printed)
+        $reprice = \App\Services\OrderRepricer::preview($order);
+        $priceUpdates = \App\Support\OrderBill::priceUpdates($order->admin_notes);
         $fmtTk = fn ($v) => 'Tk ' . number_format((float) $v, 2);
 
         // Digital signature
@@ -414,6 +417,12 @@
         .inv-table thead { display: table-header-group; }
         @media screen {
             .inv-row-flag td { background: #fff7ed; }
+            .inv-price-banner { max-width: 850px; margin: 12px auto 0; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; }
+            .inv-price-banner.is-warn { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; }
+            .inv-price-banner.is-info { background: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e; }
+            .rp-table td, .rp-table th { vertical-align: middle; font-size: 12.5px; }
+            .rp-table input { max-width: 110px; margin-left: auto; text-align: right; }
+            .rp-table tr.is-changed td { background: #fffbeb; }
             .inv-flag-note { margin-top: 3px; font-size: 10.5px; font-weight: 600; color: #b45309; }
         }
 
@@ -536,6 +545,9 @@
             <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalQuickEdit" title="Quick edit order info">
                 <i class="fa-solid fa-pen-to-square"></i> Quick Edit
             </button>
+            <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalReprice" title="অর্ডারের দাম বর্তমান দামে হালনাগাদ">
+                <i class="fa-solid fa-rotate"></i> দাম হালনাগাদ
+            </button>
         </div>
 
         <div class="d-flex align-items-center gap-2">
@@ -550,6 +562,29 @@
             </button>
         </div>
     </div>
+
+    {{-- Order prices vs today's prices (screen only) --}}
+    @if($reprice['changed'] > 0 || $priceUpdates)
+    <div class="inv-price-banner d-print-none {{ $reprice['changed'] > 0 ? 'is-warn' : 'is-info' }}">
+        @if($reprice['changed'] > 0)
+            <div>
+                <strong><i class="fa-solid fa-triangle-exclamation me-1"></i>অর্ডারের দাম আর বইয়ের বর্তমান দাম মিলছে না ({{ $reprice['changed'] }}টি লাইনে)।</strong>
+                অর্ডারে মোট <strong>{{ $fmtTk($reprice['old_total']) }}</strong>, বর্তমান দামে হয় <strong>{{ $fmtTk($reprice['new_total']) }}</strong>।
+                গ্রাহক অর্ডারের সময় যে দাম দেখেছেন অর্ডারে সেটাই রাখা থাকে; বইয়ের দাম পরে বদলালে অর্ডার নিজে বদলায় না।
+            </div>
+            @if($reprice['blocked'])
+                <div class="small mt-1">{{ $reprice['blocked'] }}</div>
+            @else
+                <button type="button" class="inv-btn inv-btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#modalReprice">
+                    <i class="fa-solid fa-rotate"></i> দেখে নিয়ে বর্তমান দামে হালনাগাদ করুন
+                </button>
+            @endif
+        @endif
+        @foreach($priceUpdates as $pu)
+            <div class="small mt-1"><i class="fa-solid fa-clock-rotate-left me-1"></i>{{ $pu }}</div>
+        @endforeach
+    </div>
+    @endif
 
     <!-- Printable Invoice Document (Pure Monochrome) -->
     <div class="inv-container">
@@ -817,6 +852,99 @@
         </div>
     </div>
 
+    {{-- Update the order to today's prices (or typed ones) --}}
+    <div class="modal fade d-print-none" id="modalReprice" tabindex="-1" aria-labelledby="modalRepriceLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <div class="modal-header p-3">
+                    <h6 class="modal-title fw-bold" id="modalRepriceLabel">অর্ডারের দাম হালনাগাদ — #{{ $order->order_number }}</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    @if($reprice['blocked'])
+                        <div class="alert alert-secondary small mb-3">{{ $reprice['blocked'] }}</div>
+                    @else
+                        <p class="small text-muted mb-2">"নতুন দাম" ঘরে বইয়ের বর্তমান দাম বসানো আছে; চাইলে যেকোনো লাইনের দাম বদলে দিন। সেভ করলে অর্ডারের লাইন, মোট টাকা, পয়েন্ট ও অ্যাফিলিয়েট কমিশন একসাথে হালনাগাদ হবে, আর আগের-পরের হিসাব অর্ডারের নোটে থেকে যাবে।</p>
+                    @endif
+                    <div class="table-responsive">
+                        <table class="table table-sm rp-table mb-2" id="rpTable">
+                            <thead class="table-light"><tr><th>বই</th><th class="text-center">পরিমাণ</th><th class="text-end">অর্ডারে</th><th class="text-end">বর্তমান</th><th class="text-end">নতুন দাম</th><th class="text-end">মোট</th></tr></thead>
+                            <tbody>
+                            @foreach($reprice['lines'] as $l)
+                                <tr data-qty="{{ $l['qty'] }}" data-old="{{ $l['old'] }}">
+                                    <td>{{ $l['title'] }} @if($l['format'])<span class="badge text-bg-light border">{{ $l['format'] === 'hardcover' ? 'হার্ডকভার' : 'পেপারব্যাক' }}</span>@endif</td>
+                                    <td class="text-center">{{ $l['qty'] }}</td>
+                                    <td class="text-end font-monospace">{{ number_format($l['old'], 2) }}</td>
+                                    <td class="text-end font-monospace">{{ $l['current'] !== null ? number_format($l['current'], 2) : '—' }}</td>
+                                    <td class="text-end"><input type="number" min="0" step="0.01" class="form-control form-control-sm rp-price" data-index="{{ $l['index'] }}" value="{{ $l['new'] }}" @disabled($reprice['blocked'])></td>
+                                    <td class="text-end font-monospace rp-line">{{ number_format($l['new'] * $l['qty'], 2) }}</td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="row g-2 justify-content-end">
+                        <div class="col-6 col-md-3"><label class="form-label small mb-0">ছাড় (৳)</label><input type="number" min="0" step="0.01" id="rpDiscount" class="form-control form-control-sm text-end" value="{{ $reprice['discount'] }}" @disabled($reprice['blocked'])></div>
+                        <div class="col-6 col-md-3"><label class="form-label small mb-0">ডেলিভারি (৳)</label><input type="number" min="0" step="0.01" id="rpShipping" class="form-control form-control-sm text-end" value="{{ $reprice['shipping'] }}" @disabled($reprice['blocked'])></div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-4 mt-3 small">
+                        <div>আগের মোট: <strong class="font-monospace">{{ number_format($reprice['old_total'], 2) }}</strong></div>
+                        <div>নতুন মোট: <strong class="font-monospace fs-6" id="rpTotal">{{ number_format($reprice['new_total'], 2) }}</strong></div>
+                    </div>
+                    <div id="rpMsg" class="small mt-2"></div>
+                </div>
+                <div class="modal-footer p-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">বাতিল</button>
+                    @unless($reprice['blocked'])
+                        <button type="button" class="btn btn-sm btn-dark fw-bold" id="rpSave"><i class="fa-solid fa-floppy-disk me-1"></i> হালনাগাদ করুন</button>
+                    @endunless
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        const table = document.getElementById('rpTable');
+        if (!table) return;
+        const gift = {{ (float) $reprice['gift'] }};
+        const paisa = v => Math.round((parseFloat(v) || 0) * 100);
+        const fmt = p => (p / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        function total() {
+            let sum = 0;
+            table.querySelectorAll('tbody tr').forEach(tr => {
+                const inp = tr.querySelector('.rp-price');
+                const line = paisa(inp.value) * parseInt(tr.dataset.qty, 10);
+                sum += line;
+                tr.querySelector('.rp-line').textContent = fmt(line);
+                tr.classList.toggle('is-changed', paisa(inp.value) !== paisa(tr.dataset.old));
+            });
+            const disc = Math.min(paisa(document.getElementById('rpDiscount').value), sum);
+            const t = Math.max(0, sum - disc) + paisa(document.getElementById('rpShipping').value) + paisa(gift);
+            document.getElementById('rpTotal').textContent = fmt(t);
+        }
+        document.getElementById('modalReprice').addEventListener('input', total);
+        total();
+        const save = document.getElementById('rpSave');
+        if (!save) return;
+        save.addEventListener('click', function () {
+            const msg = document.getElementById('rpMsg');
+            const prices = {};
+            table.querySelectorAll('.rp-price').forEach(i => { prices[i.dataset.index] = i.value; });
+            save.disabled = true;
+            fetch('{{ route('admin.ecommerce-orders.reprice', $order) }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest',
+                           'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') },
+                body: JSON.stringify({ prices, discount: document.getElementById('rpDiscount').value, shipping: document.getElementById('rpShipping').value })
+            }).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+                msg.className = 'small mt-2 ' + (ok && d.success ? 'text-success' : 'text-danger');
+                msg.textContent = d.message || (ok ? '' : 'সেভ করা যায়নি।');
+                if (ok && d.success) setTimeout(() => location.reload(), 900); else save.disabled = false;
+            }).catch(e => { msg.className = 'small mt-2 text-danger'; msg.textContent = 'সার্ভারে পৌঁছানো যায়নি: ' + e.message; save.disabled = false; });
+        });
+    })();
+    </script>
+
     <!-- Bootstrap 5 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -871,13 +999,13 @@
                     if (modal) modal.hide();
                     window.location.reload();
                 } else {
-                    alert(data.message || 'Failed to save changes.');
+                    (window.adminNotice || alert)(data.message || 'Failed to save changes.');
                 }
             })
             .catch(err => {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Save Changes';
-                alert('Server Error: ' + err.message);
+                (window.adminNotice || alert)('Server Error: ' + err.message);
             });
         }
     </script>

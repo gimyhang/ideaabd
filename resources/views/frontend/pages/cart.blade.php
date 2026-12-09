@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Cart')
+@section('title', 'শপিং কার্ট')
 
 @section('content')
 <div class="container py-4 py-md-5">
@@ -15,10 +15,10 @@
             </ol>
         </nav>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <h2 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+            <h1 class="h2 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                 
                 <span>আমার শপিং কার্ট ও চেকআউট</span>
-            </h2>
+            </h1>
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1.5 fw-bold small" id="headerCartCountBadge">
                 ০ টি বই কার্টে আছে
             </span>
@@ -965,7 +965,7 @@
                     const cart = getSafeCart();
                     if (cart.length === 0) {
                         e.preventDefault();
-                        alert('আপনার কার্টে কোনো বই বা পণ্য নেই!');
+                        window.siteNotice('কার্ট এখনো খালি।', 'error');
                         return;
                     }
                     const hiddenItems = document.getElementById('fullCartItemsHidden');

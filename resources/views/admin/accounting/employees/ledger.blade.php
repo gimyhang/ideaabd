@@ -460,7 +460,7 @@
                                     </td>
                                     <td class="text-center font-monospace">
                                         <span class="badge px-2 py-1 fw-bold rounded-pill" style="background-color: {{ $role['bg_color'] }}; color: {{ $role['text_color'] }}; border: 1px solid {{ $role['border_color'] }};">
-                                            📦 {{ number_format((float)$book['total_delivered']) }} pcs
+                                            {{ number_format((float)$book['total_delivered']) }} pcs
                                         </span>
                                     </td>
                                     <td class="text-center font-monospace">
@@ -884,12 +884,12 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Payment Method <span class="text-danger">*</span></label>
                             <select name="payment_method" class="form-select" required>
-                                <option value="cash" selected>💵 Cash</option>
-                                <option value="bkash">📱 bKash</option>
-                                <option value="nagad">📱 Nagad</option>
-                                <option value="rocket">📱 Rocket</option>
-                                <option value="bank">🏦 Bank Transfer</option>
-                                <option value="cheque">📄 Cheque</option>
+                                <option value="cash" selected>Cash</option>
+                                <option value="bkash">bKash</option>
+                                <option value="nagad">Nagad</option>
+                                <option value="rocket">Rocket</option>
+                                <option value="bank">Bank Transfer</option>
+                                <option value="cheque">Cheque</option>
                             </select>
                         </div>
 

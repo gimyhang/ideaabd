@@ -304,7 +304,7 @@
                     <div class="d-flex align-items-center gap-1.5 overflow-auto mt-2 pb-0.5" id="categoryPillContainer" style="scrollbar-width: thin;">
                         {{-- Idea Prokashon Priority Filter --}}
                         <button type="button" class="pos-pill pill-idea fw-bold active" onclick="filterByIdea(this)">
-                            ⭐ Idea Publications
+                            Idea Publications
                         </button>
                         <button type="button" class="pos-pill" onclick="filterByCategory('all', this)">
                             All Books

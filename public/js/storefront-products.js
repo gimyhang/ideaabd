@@ -101,11 +101,11 @@
                     '<div class="qv__info"><h3>' + esc(p.title) + '</h3>' +
                     '<div class="dz-card__price"><span class="dz-card__now">' + money(p.final_price) + '</span>' +
                     (sale ? '<s class="dz-card__old">' + money(p.price) + '</s><span class="dz-card__off">-' + esc(p.discount_percent) + '%</span>' : '') + '</div>' +
-                    '<div class="dz-card__stars">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="fa-solid fa-star ' + (i <= Math.round(p.rating || 5) ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+                    (p.rating > 0 ? '<div class="dz-card__stars">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="fa-solid fa-star ' + (i <= Math.round(p.rating) ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') +
                     (specs ? '<ul class="pr-specs">' + specs + '</ul>' : '') +
                     '<div class="qv__act">' +
-                    (inStock ? '<button type="button" class="btn btn-primary" id="qvAdd">Add</button>' : '<button type="button" class="btn btn-secondary" disabled>Sold out</button>') +
-                    '<a class="btn btn-outline-dark" href="' + esc(p.url) + '">Details</a></div></div></div>';
+                    (inStock ? '<button type="button" class="btn btn-primary" id="qvAdd">কার্টে যোগ করুন</button>' : '<button type="button" class="btn btn-secondary" disabled>স্টক শেষ</button>') +
+                    '<a class="btn btn-outline-dark" href="' + esc(p.url) + '">বিস্তারিত</a></div></div></div>';
                 var add = body.querySelector('#qvAdd');
                 if (add) add.addEventListener('click', function () {
                     if (typeof window.addToCartLive === 'function') window.addToCartLive(this, p.id, p.title, p.final_price, p.image_url, p.type);

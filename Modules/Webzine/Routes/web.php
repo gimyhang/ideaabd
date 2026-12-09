@@ -9,6 +9,10 @@ Route::prefix('webzines')->name('webzine.')->group(function () {
     Route::get('/{slug}/read', [WebzineController::class, 'read'])->name('read');
 });
 
+// Singular form was used by hero-slide buttons ("/webzine"): keep those links alive.
+Route::get('/webzine', fn() => redirect('/webzines', 301));
+Route::get('/webzine/{slug}', fn($slug) => redirect('/webzines/' . $slug, 301));
+
 Route::prefix('magazines')->group(function () {
     Route::get('/', fn() => redirect('/webzines', 301))->name('magazine.index');
     Route::get('/{slug}', fn($slug) => redirect('/webzines/' . $slug, 301))->name('magazine.show');

@@ -167,12 +167,12 @@
                 <div class="col-6 col-md-3">
                     <select name="type" class="form-select bg-light" onchange="this.form.submit()">
                         <option value="">All Categories & Types</option>
-                        <option value="scholarship" {{ request('type') == 'scholarship' ? 'selected' : '' }}>🎓 Scholarship (শিক্ষাবৃত্তি)</option>
-                        <option value="library" {{ request('type') == 'library' ? 'selected' : '' }}>📚 Library / Book Grant (পাঠাগার)</option>
-                        <option value="event" {{ request('type') == 'event' ? 'selected' : '' }}>🎪 Festival / Event (উৎসব)</option>
-                        <option value="donation" {{ request('type') == 'donation' ? 'selected' : '' }}>💖 Donation (অনুদান)</option>
-                        <option value="competition" {{ request('type') == 'competition' ? 'selected' : '' }}>🏆 Competition (প্রতিযোগিতা)</option>
-                        <option value="workshop" {{ request('type') == 'workshop' ? 'selected' : '' }}>💡 Workshop (কর্মশালা)</option>
+                        <option value="scholarship" {{ request('type') == 'scholarship' ? 'selected' : '' }}>Scholarship (শিক্ষাবৃত্তি)</option>
+                        <option value="library" {{ request('type') == 'library' ? 'selected' : '' }}>Library / Book Grant (পাঠাগার)</option>
+                        <option value="event" {{ request('type') == 'event' ? 'selected' : '' }}>Festival / Event (উৎসব)</option>
+                        <option value="donation" {{ request('type') == 'donation' ? 'selected' : '' }}>Donation (অনুদান)</option>
+                        <option value="competition" {{ request('type') == 'competition' ? 'selected' : '' }}>Competition (প্রতিযোগিতা)</option>
+                        <option value="workshop" {{ request('type') == 'workshop' ? 'selected' : '' }}>Workshop (কর্মশালা)</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
@@ -790,7 +790,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         confirmButtonColor: '#0284c7'
                     });
                 } else {
-                    alert(`"${title}"-এ এখনও কোনো অংশগ্রহণকারী নিবন্ধন করেননি।`);
+                    (window.adminNotice || alert)(`"${title}"-এ এখনও কোনো অংশগ্রহণকারী নিবন্ধন করেননি।`);
                 }
                 return;
             }
@@ -953,7 +953,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     confirmButtonColor: '#059669',
                 });
             } else {
-                alert('অনুগ্রহ করে মেসেজ কন্টেন্ট লিখুন।');
+                (window.adminNotice || alert)('অনুগ্রহ করে মেসেজ কন্টেন্ট লিখুন।');
             }
             return;
         }
@@ -1023,7 +1023,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         confirmButtonText: 'ঠিক আছে'
                     });
                 } else {
-                    alert(data.message);
+                    (window.adminNotice || alert)(data.message);
                 }
             } else {
                 if (typeof Swal !== 'undefined') {
@@ -1034,7 +1034,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         confirmButtonColor: '#dc2626'
                     });
                 } else {
-                    alert(data.message || 'মেসেজ প্রেরণে ব্যর্থ হয়েছে।');
+                    (window.adminNotice || alert)(data.message || 'মেসেজ প্রেরণে ব্যর্থ হয়েছে।');
                 }
             }
         } catch (err) {
@@ -1047,7 +1047,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     confirmButtonColor: '#dc2626'
                 });
             } else {
-                alert('সার্ভার যোগাযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+                (window.adminNotice || alert)('সার্ভার যোগাযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
             }
         } finally {
             if (btn) btn.disabled = false;

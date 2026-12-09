@@ -286,11 +286,11 @@
                                 <select name="status" class="form-select form-select-sm rounded-pill fw-semibold border" 
                                         style="font-size: 11.5px; padding-top: 2px; padding-bottom: 2px;" onchange="this.form.submit()">
                                     <option value="pending" {{ $order->status === 'pending' ? 'selected' : '' }}>⏳ Pending</option>
-                                    <option value="processing" {{ $order->status === 'processing' ? 'selected' : '' }}>📦 Processing</option>
+                                    <option value="processing" {{ $order->status === 'processing' ? 'selected' : '' }}>Processing</option>
                                     <option value="confirmed" {{ $order->status === 'confirmed' ? 'selected' : '' }}>✔️ Confirmed</option>
-                                    <option value="shipped" {{ $order->status === 'shipped' ? 'selected' : '' }}>🚚 Shipped</option>
-                                    <option value="delivered" {{ $order->status === 'delivered' ? 'selected' : '' }}>✅ Delivered</option>
-                                    <option value="cancelled" {{ $order->status === 'cancelled' ? 'selected' : '' }}>❌ Cancelled</option>
+                                    <option value="shipped" {{ $order->status === 'shipped' ? 'selected' : '' }}>Shipped</option>
+                                    <option value="delivered" {{ $order->status === 'delivered' ? 'selected' : '' }}>Delivered</option>
+                                    <option value="cancelled" {{ $order->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                                     <option value="returned" {{ $order->status === 'returned' ? 'selected' : '' }}>↩️ Returned</option>
                                 </select>
                             </form>
@@ -570,11 +570,11 @@
                             <label class="form-label small fw-semibold text-muted">Order Status <span class="text-danger">*</span></label>
                             <select name="status" id="editStatus" class="form-select rounded-3" required>
                                 <option value="pending">⏳ Pending</option>
-                                <option value="processing">📦 Processing</option>
+                                <option value="processing">Processing</option>
                                 <option value="confirmed">✔️ Confirmed</option>
-                                <option value="shipped">🚚 Shipped</option>
-                                <option value="delivered">✅ Delivered</option>
-                                <option value="cancelled">❌ Cancelled</option>
+                                <option value="shipped">Shipped</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="cancelled">Cancelled</option>
                                 <option value="returned">↩️ Returned</option>
                             </select>
                         </div>

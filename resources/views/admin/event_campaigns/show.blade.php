@@ -1966,7 +1966,7 @@
                                                                     <select name="status" class="form-select form-select-sm fw-bold">
                                                                         <option value="confirmed" {{ $reg->status === 'confirmed' ? 'selected' : '' }}>✓ Confirmed / Approved</option>
                                                                         <option value="selected" {{ $reg->status === 'selected' ? 'selected' : '' }}>★ Selected</option>
-                                                                        <option value="attended" {{ $reg->status === 'attended' ? 'selected' : '' }}>🪪 Attended</option>
+                                                                        <option value="attended" {{ $reg->status === 'attended' ? 'selected' : '' }}>Attended</option>
                                                                         <option value="pending" {{ $reg->status === 'pending' ? 'selected' : '' }}>⏳ Pending</option>
                                                                         <option value="rejected" {{ $reg->status === 'rejected' ? 'selected' : '' }}>✕ Rejected</option>
                                                                     </select>
@@ -3894,7 +3894,7 @@
                             <select name="status" class="form-select form-select-sm fw-bold">
                                 <option value="confirmed" selected>✓ Confirmed / Approved</option>
                                 <option value="selected">★ Selected</option>
-                                <option value="attended">🪪 Attended</option>
+                                <option value="attended">Attended</option>
                                 <option value="pending">⏳ Pending</option>
                             </select>
                         </div>
@@ -4203,7 +4203,7 @@
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({ icon: 'error', title: 'ব্যর্থ হয়েছে', text: data.message, confirmButtonColor: '#dc2626' });
                     } else {
-                        alert(data.message);
+                        (window.adminNotice || alert)(data.message);
                     }
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
@@ -4212,7 +4212,7 @@
                 console.error(e);
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
-                alert('সার্ভার যোগাযোগে সমস্যা হয়েছে।');
+                (window.adminNotice || alert)('সার্ভার যোগাযোগে সমস্যা হয়েছে।');
             }
         };
 
@@ -4288,7 +4288,7 @@
                 console.error(e);
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
-                alert('সার্ভার যোগাযোগে সমস্যা হয়েছে।');
+                (window.adminNotice || alert)('সার্ভার যোগাযোগে সমস্যা হয়েছে।');
             }
         };
 
@@ -4331,11 +4331,11 @@
                     }
                     window.location.reload();
                 } else {
-                    alert(data.message);
+                    (window.adminNotice || alert)(data.message);
                 }
             } catch (e) {
                 console.error(e);
-                alert('সার্ভার যোগাযোগে ত্রুটি হয়েছে।');
+                (window.adminNotice || alert)('সার্ভার যোগাযোগে ত্রুটি হয়েছে।');
             }
         };
 
@@ -4692,10 +4692,10 @@
                         if (window.showToast) {
                             window.showToast('<i class="fa-solid fa-circle-check text-success me-1"></i> ' + (data.message || 'ফরম লোগো ও হেডার সংরক্ষিত হয়েছে!'));
                         } else {
-                            alert(data.message || 'ফরম লোগো ও হেডার সংরক্ষিত হয়েছে!');
+                            (window.adminNotice || alert)(data.message || 'ফরম লোগো ও হেডার সংরক্ষিত হয়েছে!');
                         }
                     } else {
-                        alert(data.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+                        (window.adminNotice || alert)(data.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
                     }
                 })
                 .catch(err => {
@@ -5081,7 +5081,7 @@
                     if (window.showToast) {
                         window.showToast(errMsg, true);
                     } else {
-                        alert(errMsg);
+                        (window.adminNotice || alert)(errMsg);
                     }
                 }
                 restoreScrollIfShifted();
@@ -5201,7 +5201,7 @@
                         } else if (window.showToast) {
                             window.showToast('<i class="fa-solid fa-circle-check text-success me-1"></i> ' + (data.message || 'এসএমএস সফলভাবে প্রেরিত হয়েছে!'));
                         } else {
-                            alert(data.message || 'এসএমএস সফলভাবে প্রেরিত হয়েছে!');
+                            (window.adminNotice || alert)(data.message || 'এসএমএস সফলভাবে প্রেরিত হয়েছে!');
                         }
                     } else {
                         const errMsg = (data && data.message) ? data.message : 'এসএমএস প্রেরণ ব্যর্থ হয়েছে।';
@@ -5213,7 +5213,7 @@
                                 confirmButtonColor: '#059669'
                             });
                         } else {
-                            alert(errMsg);
+                            (window.adminNotice || alert)(errMsg);
                         }
                     }
                 })
@@ -5231,7 +5231,7 @@
                             confirmButtonColor: '#059669'
                         });
                     } else {
-                        alert('সার্ভার সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+                        (window.adminNotice || alert)('সার্ভার সংযোগে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
                     }
                 });
             });

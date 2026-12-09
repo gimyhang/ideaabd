@@ -5,7 +5,10 @@
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Idea — Sign In & Create Account</title>
+    <title>{{ request()->routeIs('register*') ? 'Create Account' : 'Sign In' }} — {{ \App\Support\SiteSetting::siteName() ?? 'Idea' }}</title>
+    <meta name="description" content="আইডিয়া প্রকাশন অ্যাকাউন্টে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন — অর্ডার, ই-বুক লাইব্রেরি ও লয়্যালটি পয়েন্ট এক জায়গায়।">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="{{ url()->current() }}">
 
     {{-- Favicon --}}
     @php $siteFaviconUrl = \App\Support\SiteSetting::faviconUrl(); @endphp

@@ -219,7 +219,7 @@
         </div>
         <div style="display: flex; gap: 10px; align-items: center;">
             <a href="{{ route('admin.books') }}" class="btn-back">← ফিরে যান</a>
-            <button onclick="window.print()" class="btn-print">🖨️ প্রিন্ট লেবেল</button>
+            <button onclick="window.print()" class="btn-print">প্রিন্ট লেবেল</button>
         </div>
     </div>
 

@@ -157,7 +157,7 @@
                 <div>
                     <span class="text-muted small d-block mb-1">Catalog Books</span>
                     <h3 class="fw-bold text-dark mb-0 font-monospace">{{ number_format($stats['total_books'] ?? 0) }}</h3>
-                    <small class="text-success" style="font-size: 11px;">🟢 {{ $stats['in_stock'] ?? 0 }} In Stock</small>
+                    <small class="text-success" style="font-size: 11px;">{{ $stats['in_stock'] ?? 0 }} In Stock</small>
                 </div>
                 <div class="p-3 bg-primary-subtle text-primary rounded-4 fs-4">
                     <i class="fa-solid fa-book-open"></i>
@@ -368,9 +368,9 @@
                 <div class="col-6 col-md-2">
                     <select name="stock" class="form-select form-select-sm rounded-3" onchange="this.form.submit()">
                         <option value="">— Stock Status —</option>
-                        <option value="in_stock" @selected(request('stock') === 'in_stock')>🟢 In Stock</option>
-                        <option value="low" @selected(request('stock') === 'low')>🟡 Low Stock</option>
-                        <option value="out" @selected(request('stock') === 'out')>🔴 Out of Stock</option>
+                        <option value="in_stock" @selected(request('stock') === 'in_stock')>In Stock</option>
+                        <option value="low" @selected(request('stock') === 'low')>Low Stock</option>
+                        <option value="out" @selected(request('stock') === 'out')>Out of Stock</option>
                     </select>
                 </div>
 
@@ -550,7 +550,7 @@
                                         </span>
                                     @elseif($book->stock_quantity > 0)
                                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 font-monospace fw-bold" title="Low stock warning">
-                                            ⚠️ {{ $book->stock_quantity }}
+                                            {{ $book->stock_quantity }}
                                         </span>
                                     @else
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 font-monospace fw-bold">
@@ -1224,7 +1224,7 @@ function recalcRowTotal(bookId) {
 function applyBulkCommission() {
     const val = parseFloat(document.getElementById('bulkCommissionInput').value);
     if (isNaN(val) || val < 0 || val > 100) {
-        alert('Please enter a valid commission percentage (0 - 100%).');
+        (window.adminNotice || alert)('Please enter a valid commission percentage (0 - 100%).');
         return;
     }
 
@@ -1303,7 +1303,7 @@ function updateSelectionUI() {
 function openPurchaseOrderModal() {
     const items = Object.values(selectedBooks);
     if (items.length === 0) {
-        alert('Please select at least one book to build a Purchase Order.');
+        (window.adminNotice || alert)('Please select at least one book to build a Purchase Order.');
         return;
     }
 
@@ -1404,7 +1404,7 @@ function handleSendPOSubmit(e) {
 function printPurchaseOrderSlip() {
     const items = Object.values(selectedBooks);
     if (items.length === 0) {
-        alert('Please select at least one book to print.');
+        (window.adminNotice || alert)('Please select at least one book to print.');
         return;
     }
 

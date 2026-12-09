@@ -860,7 +860,7 @@ function toggleApproval(id, btn) {
     .catch(() => {
         btn.disabled = false;
         btn.innerHTML = originalHtml;
-        alert('Failed to toggle approval status.');
+        (window.adminNotice || alert)('Failed to toggle approval status.');
     });
 }
 
@@ -1147,9 +1147,9 @@ function copyCode(elementId) {
     const el = document.getElementById(elementId);
     const text = el.value || el.textContent;
     navigator.clipboard.writeText(text).then(() => {
-        alert('কোড সফলভাবে ক্লিপবোর্ডে কপি করা হয়েছে!');
+        (window.adminNotice || alert)('কোড সফলভাবে ক্লিপবোর্ডে কপি করা হয়েছে!');
     }).catch(() => {
-        alert('কপি করতে ব্যর্থ হয়েছে। অনুগ্রহ করে নিজে সিলেক্ট করে কপি করুন।');
+        (window.adminNotice || alert)('কপি করতে ব্যর্থ হয়েছে। অনুগ্রহ করে নিজে সিলেক্ট করে কপি করুন।');
     });
 }
 
@@ -1184,7 +1184,7 @@ document.getElementById('formCustomizerForm').addEventListener('submit', functio
             alert('✔ ' + data.message);
             location.reload();
         } else {
-            alert('সেভ করতে সমস্যা হয়েছে: ' + (data.message || 'Error occurred'));
+            (window.adminNotice || alert)('সেভ করতে সমস্যা হয়েছে: ' + (data.message || 'Error occurred'));
         }
     })
     .catch(err => {

@@ -987,7 +987,7 @@
         }
 
         navigator.clipboard.writeText(text.join('\n')).then(() => {
-            alert('টেবিল ডাটা ক্লিপবোর্ডে সফলভাবে কপি হয়েছে! এটি Excel বা Google Sheet-এ পেস্ট করতে পারবেন।');
+            (window.adminNotice || alert)('টেবিল ডাটা ক্লিপবোর্ডে সফলভাবে কপি হয়েছে! এটি Excel বা Google Sheet-এ পেস্ট করতে পারবেন।');
         });
     }
 
@@ -1018,7 +1018,7 @@
         @if($statement && $activeParty)
             const text = `সরবরাহকারী: {{ $activeParty['name'] }}\nমোট ক্রয় দাবি: ৳{{ number_format($statement['total_billed'], 2) }}\nমোট পরিশোধ: ৳{{ number_format($statement['total_paid'], 2) }}\nবর্তমান পাওনা বকেয়া জের: ৳{{ number_format($statement['net_due_balance'], 2) }}`;
             navigator.clipboard.writeText(text).then(() => {
-                alert('সরবরাহকারীর হিসাবের সারাংশ কপি হয়েছে!');
+                (window.adminNotice || alert)('সরবরাহকারীর হিসাবের সারাংশ কপি হয়েছে!');
             });
         @endif
     }

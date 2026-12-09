@@ -473,7 +473,7 @@
                                                         <select name="status" class="form-select form-select-sm fw-bold">
                                                             <option value="confirmed" {{ $lm->status === 'confirmed' ? 'selected' : '' }}>✓ Approved / Confirmed</option>
                                                             <option value="selected" {{ $lm->status === 'selected' ? 'selected' : '' }}>★ Selected</option>
-                                                            <option value="attended" {{ $lm->status === 'attended' ? 'selected' : '' }}>🪪 Attended</option>
+                                                            <option value="attended" {{ $lm->status === 'attended' ? 'selected' : '' }}>Attended</option>
                                                             <option value="pending" {{ $lm->status === 'pending' ? 'selected' : '' }}>⏳ Pending</option>
                                                             <option value="rejected" {{ $lm->status === 'rejected' ? 'selected' : '' }}>✕ Rejected</option>
                                                         </select>
@@ -594,15 +594,15 @@
                 if (window.showToast) {
                     window.showToast('<i class="fa-solid fa-circle-check text-success me-1"></i> ' + (data.message || 'লেখক ক্যাটাগরিতে স্থানান্তর সম্পন্ন!'));
                 } else {
-                    alert(data.message || 'লেখক ক্যাটাগরিতে স্থানান্তর সম্পন্ন!');
+                    (window.adminNotice || alert)(data.message || 'লেখক ক্যাটাগরিতে স্থানান্তর সম্পন্ন!');
                 }
             } else {
-                alert(data.message || 'স্থানান্তর ব্যর্থ হয়েছে।');
+                (window.adminNotice || alert)(data.message || 'স্থানান্তর ব্যর্থ হয়েছে।');
             }
         })
         .catch(err => {
             console.error('Convert to writer error:', err);
-            alert('সার্ভার যোগাযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+            (window.adminNotice || alert)('সার্ভার যোগাযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
         });
     }
 </script>

@@ -552,7 +552,7 @@
                                         <option value="published" @selected($isPublished)>✓ Published</option>
                                         <option value="pending" @selected($isPending)>⏳ Pending</option>
                                         <option value="hold" @selected($isHold)>⏸️ Hold</option>
-                                        <option value="draft" @selected($isDraft)>📝 Draft</option>
+                                        <option value="draft" @selected($isDraft)>Draft</option>
                                         <option value="rejected" @selected($isRejected)>✕ Rejected</option>
                                     </select>
                                 </td>
@@ -1430,7 +1430,7 @@ function toggleFeatured(postId) {
     })
     .catch(() => {
         starBtn.disabled = false;
-        alert('Server error occurred.');
+        (window.adminNotice || alert)('Server error occurred.');
     });
 }
 
@@ -1450,7 +1450,7 @@ async function ajaxRejectBlogPostSubmit() {
     const postId = document.getElementById('rejectBlogPostId').value;
     const reason = document.getElementById('rejectBlogPostReason').value.trim();
     if (!reason) {
-        alert('অনুগ্রহ করে বাতিলের সুনির্দিষ্ট কারণ লিখুন।');
+        (window.adminNotice || alert)('অনুগ্রহ করে বাতিলের সুনির্দিষ্ট কারণ লিখুন।');
         return;
     }
 

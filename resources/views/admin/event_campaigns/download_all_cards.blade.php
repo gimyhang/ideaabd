@@ -918,7 +918,7 @@
                 }, 'image/png');
             } catch (err) {
                 console.error('Error generating card image:', err);
-                alert('ছবি তৈরি করতে ত্রুটি হয়েছে: ' + (err.message || err));
+                (window.adminNotice || alert)('ছবি তৈরি করতে ত্রুটি হয়েছে: ' + (err.message || err));
             }
         }
 
@@ -927,12 +927,12 @@
             const cardElements = document.querySelectorAll('.card-export-target');
             const total = cardElements.length;
             if (total === 0) {
-                alert('ডাউনলোড করার মতো কোনো কার্ড পাওয়া যায়নি!');
+                (window.adminNotice || alert)('ডাউনলোড করার মতো কোনো কার্ড পাওয়া যায়নি!');
                 return;
             }
 
             if (typeof JSZip === 'undefined' || typeof html2canvas === 'undefined') {
-                alert('প্রয়োজনীয় লাইব্রেরি লোড হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।');
+                (window.adminNotice || alert)('প্রয়োজনীয় লাইব্রেরি লোড হচ্ছে, অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।');
                 return;
             }
 

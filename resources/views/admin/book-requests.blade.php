@@ -132,9 +132,9 @@
                 <select name="status" class="form-select bg-light" onchange="this.form.submit()">
                     <option value="">All Statuses</option>
                     <option value="pending" @selected($status === 'pending')>⏳ Pending</option>
-                    <option value="processing" @selected($status === 'processing')>⚙️ Processing</option>
-                    <option value="available" @selected($status === 'available')>✅ Available</option>
-                    <option value="closed" @selected($status === 'closed')>❌ Closed</option>
+                    <option value="processing" @selected($status === 'processing')>Processing</option>
+                    <option value="available" @selected($status === 'available')>Available</option>
+                    <option value="closed" @selected($status === 'closed')>Closed</option>
                 </select>
             </div>
 
@@ -182,7 +182,7 @@
                     <option value="processing">Status: Processing</option>
                     <option value="available">Status: Available</option>
                     <option value="closed">Status: Closed</option>
-                    <option value="delete">🗑️ Delete Selected</option>
+                    <option value="delete">Delete Selected</option>
                 </select>
                 <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold" onclick="handleBulkActionSubmit()">
                     Apply
@@ -294,9 +294,9 @@
                                         style="font-size: 0.76rem;" 
                                         onchange="updateRequestStatus({{ $req->id }}, this.value, this)">
                                     <option value="pending" @selected($req->status === 'pending')>⏳ Pending</option>
-                                    <option value="processing" @selected($req->status === 'processing')>⚙️ Processing</option>
-                                    <option value="available" @selected($req->status === 'available')>✅ Available</option>
-                                    <option value="closed" @selected($req->status === 'closed')>❌ Closed</option>
+                                    <option value="processing" @selected($req->status === 'processing')>Processing</option>
+                                    <option value="available" @selected($req->status === 'available')>Available</option>
+                                    <option value="closed" @selected($req->status === 'closed')>Closed</option>
                                 </select>
                             </td>
 
@@ -414,9 +414,9 @@
                             <label class="form-label small fw-bold">Status</label>
                             <select name="status" class="form-select rounded-3">
                                 <option value="pending">⏳ Pending</option>
-                                <option value="processing">⚙️ Processing</option>
-                                <option value="available">✅ Available</option>
-                                <option value="closed">❌ Closed</option>
+                                <option value="processing">Processing</option>
+                                <option value="available">Available</option>
+                                <option value="closed">Closed</option>
                             </select>
                         </div>
                         <div class="col-sm-6">
@@ -526,7 +526,7 @@ function updateRequestStatus(id, newStatus, selectEl) {
             selectEl.className = `form-select form-select-sm rounded-pill fw-semibold ${data.badge_class}`;
             showToast(data.message);
         } else {
-            alert('Failed to update status.');
+            (window.adminNotice || alert)('Failed to update status.');
         }
     })
     .catch(() => alert('Server connection error.'));

@@ -3,6 +3,23 @@
  * before DOMContentLoaded. Addresses come from window.IDEA_URLS, printed by the header. */
 var IDEA_U = window.IDEA_URLS || {};
 
+// A quiet notice at the bottom of the screen instead of a blocking alert() box.
+// Screen readers hear it (role=status); it goes away by itself.
+window.siteNotice = function (message, type) {
+    var box = document.getElementById('siteNotice');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'siteNotice';
+        box.setAttribute('role', 'status');
+        box.setAttribute('aria-live', 'polite');
+        document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.className = 'site-notice is-visible' + (type === 'error' ? ' is-error' : '');
+    clearTimeout(box._t);
+    box._t = setTimeout(function () { box.className = 'site-notice'; }, 3600);
+};
+
 // Global Safe Logout Function (Mobile & Desktop Conflict Free)
 window.siteLogout = function(e) {
     if (e) {

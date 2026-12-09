@@ -46,7 +46,7 @@
     if ($avgRating === null && method_exists($item, 'reviews') && $item->relationLoaded('reviews')) {
         $avgRating = $item->reviews->avg('rating');
     }
-    $ratingScore = ($avgRating !== null && $avgRating > 0) ? round($avgRating, 1) : 4.8;
+    $ratingScore = ($avgRating !== null && $avgRating > 0) ? round($avgRating, 1) : null; // no invented score
     $reviewsCount = $item->reviews_count ?? ($item->relationLoaded('reviews') ? $item->reviews->count() : 0);
 @endphp
 
@@ -108,6 +108,7 @@
     <div class="d-flex flex-column flex-grow-1 justify-content-start align-items-center text-center w-100 min-w-0" style="margin: 0; padding: 0; gap: 0 !important;">
         
         <!-- A. Customer Rating Stars & Reader Review Count (Centered) -->
+        @if($ratingScore)
         <div class="d-flex align-items-center justify-content-center gap-1 w-100" style="font-size: 11px; line-height: 1.1; margin: 0; padding: 0; margin-bottom: 2px !important;">
             <div class="d-inline-flex gap-0.5 text-warning">
                 @for($s = 1; $s <= 5; $s++)
@@ -128,6 +129,7 @@
                 @endif
             </a>
         </div>
+        @endif
 
         <!-- B. Book Title (Centered, Single line with ellipsis, zero margin/padding) -->
         <h6 class="fw-bold text-truncate w-100" style="font-size: clamp(0.78rem, 2.8vw, 0.86rem); line-height: 1.25; margin: 0 !important; padding: 0 !important;">

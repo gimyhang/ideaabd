@@ -115,7 +115,7 @@
                     </div>
                     <div class="mb-1.5">
                         <span class="text-white-50 d-block" style="font-size: 11px;">সম্পাদক:</span>
-                        <a href="{{ route('authors.show', 'sakil-masud') }}" class="text-info text-decoration-none fw-semibold" style="transition: color 0.2s ease;" onmouseover="this.style.color='#38bdf8'; this.style.textDecoration='underline';" onmouseout="this.style.color=''; this.style.textDecoration='none';" title="সাকিল মাসুদ — প্রোফাইল দেখুন">
+                        <a href="{{ route('authors.show', 'shakil-masud') }}" class="text-info text-decoration-none fw-semibold footer-person-link" title="সাকিল মাসুদ — প্রোফাইল দেখুন">
                             {{ \App\Support\SiteSetting::editorName() ?: 'সাকিল মাসুদ' }}
                         </a>
                     </div>
@@ -203,7 +203,7 @@
                         &copy; ২০২৬ {{ $footerName }} । ডিজিটাল বুক ও সৃজনশীল প্রকাশনা প্ল্যাটফর্ম । সর্বস্বত্ব সংরক্ষিত। 
                         @if(\App\Support\SiteSetting::showDesignerCredit())
                             <span class="d-inline-block ms-1" style="color: #64748b;">কারিগরি ও নকশায়: 
-                                <a href="{{ \App\Support\SiteSetting::designerUrl() }}" class="text-info text-decoration-none fw-semibold" style="transition: color 0.2s ease;" onmouseover="this.style.color='#38bdf8'; this.style.textDecoration='underline';" onmouseout="this.style.color=''; this.style.textDecoration='none';" title="{{ \App\Support\SiteSetting::designerName() }} — লেখক প্রোফাইল দেখুন">{{ \App\Support\SiteSetting::designerName() }}</a>
+                                <a href="{{ \App\Support\SiteSetting::designerUrl() }}" class="text-info text-decoration-none fw-semibold footer-person-link" title="{{ \App\Support\SiteSetting::designerName() }} — লেখক প্রোফাইল দেখুন">{{ \App\Support\SiteSetting::designerName() }}</a>
                             </span>
                         @endif
                     </p>

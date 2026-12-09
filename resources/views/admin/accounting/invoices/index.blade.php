@@ -423,7 +423,7 @@
                     <option value="books" @selected($salesCategory === 'books')>Books & Publications</option>
                     <option value="stationery" @selected($salesCategory === 'stationery')>Stationery Materials</option>
                     <option value="printing_goods" @selected($salesCategory === 'printing_goods')>Printing & Press Works</option>
-                    <option value="pvc_banner" @selected($salesCategory === 'pvc_banner')>🚩 PVC & Banner Printing</option>
+                    <option value="pvc_banner" @selected($salesCategory === 'pvc_banner')>PVC & Banner Printing</option>
                     <option value="other" @selected($salesCategory === 'other')>Other Goods & Services</option>
                 </select>
             </div>

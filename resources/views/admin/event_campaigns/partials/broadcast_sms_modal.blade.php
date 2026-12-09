@@ -312,7 +312,7 @@
                         confirmButtonColor: '#059669',
                     });
                 } else {
-                    alert('অনুগ্রহ করে টেবিল থেকে অন্তত একজন অংশগ্রহণকারী নির্বাচন করুন।');
+                    (window.adminNotice || alert)('অনুগ্রহ করে টেবিল থেকে অন্তত একজন অংশগ্রহণকারী নির্বাচন করুন।');
                 }
                 return;
             }
@@ -329,7 +329,7 @@
                     confirmButtonColor: '#059669',
                 });
             } else {
-                alert('অনুগ্রহ করে মেসেজ কন্টেন্ট লিখুন।');
+                (window.adminNotice || alert)('অনুগ্রহ করে মেসেজ কন্টেন্ট লিখুন।');
             }
             return;
         }
@@ -399,7 +399,7 @@
                         confirmButtonText: 'ঠিক আছে'
                     });
                 } else {
-                    alert(data.message);
+                    (window.adminNotice || alert)(data.message);
                 }
 
                 if (typeof window.showToast === 'function') {
@@ -414,7 +414,7 @@
                         confirmButtonColor: '#dc2626'
                     });
                 } else {
-                    alert(data.message || 'মেসেজ প্রেরণে ব্যর্থ হয়েছে।');
+                    (window.adminNotice || alert)(data.message || 'মেসেজ প্রেরণে ব্যর্থ হয়েছে।');
                 }
             }
         } catch (err) {
@@ -427,7 +427,7 @@
                     confirmButtonColor: '#dc2626'
                 });
             } else {
-                alert('সার্ভার যোগাযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+                (window.adminNotice || alert)('সার্ভার যোগাযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
             }
         } finally {
             if (btn) btn.disabled = false;

@@ -52,7 +52,16 @@ class OrderController extends Controller
 
         $book = Book::findOrFail($validated['book_id']);
         $quantity = intval($validated['quantity'] ?? 1);
-        $unitPrice = floatval($book->discount_price ?? $book->price);
+        // Same rule as the cart: the offer counts only when it is above 0 and below the MRP.
+        // (`discount_price ?? price` charged ৳0 whenever the offer box held 0.)
+        $unitPrice = floatval($book->discount_price > 0 && $book->discount_price < $book->price ? $book->discount_price : $book->price);
+        if ($unitPrice <= 0) {
+            $msg = "“{$book->title}”-এর দাম এখনো নির্ধারিত হয়নি, তাই এটি এখন অর্ডার করা যাচ্ছে না।";
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->withInput()->with('error', $msg);
+        }
         $subtotal = $unitPrice * $quantity;
 
         // Fetch shipping settings from AdminDashboardSetting if available

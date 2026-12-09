@@ -675,7 +675,7 @@ function filterPurchasesTableLive() {
 function showPurchasesToast(message, type = 'success') {
     const container = document.getElementById('purchasesToastContainer');
     if (!container) {
-        alert(message);
+        (window.adminNotice || alert)(message);
         return;
     }
     const toastId = 'p_toast_' + Date.now();

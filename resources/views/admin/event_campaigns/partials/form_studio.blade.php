@@ -1521,10 +1521,10 @@ function saveFormStudioAjax() {
             if (window.showToast) {
                 window.showToast('<i class="fa-solid fa-circle-check text-success me-1"></i> ' + (data.message || 'কাস্টমাইজেশন সংরক্ষিত হয়েছে!'));
             } else {
-                alert(data.message || 'রেজিস্ট্রেশন ফরম ও লোগো কাস্টমাইজেশন সফলভাবে সংরক্ষিত হয়েছে!');
+                (window.adminNotice || alert)(data.message || 'রেজিস্ট্রেশন ফরম ও লোগো কাস্টমাইজেশন সফলভাবে সংরক্ষিত হয়েছে!');
             }
         } else {
-            alert(data.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+            (window.adminNotice || alert)(data.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
         }
     })
     .catch(err => {

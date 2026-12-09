@@ -23,7 +23,7 @@
                 </ol>
             </nav>
 
-            @if(request()->anyFilled(['category', 'author', 'publisher', 'search', 'min_price', 'max_price', 'rating', 'format', 'in_stock', 'discount_min']))
+            @if(request()->anyFilled(['category', 'author', 'publisher', 'search', 'letter', 'min_price', 'max_price', 'rating', 'format', 'in_stock', 'discount_min']))
                 <a href="{{ route('book.index') }}" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-2xs">
                     <i class="fa-solid fa-xmark"></i> ফিল্টার রিসেট করুন
                 </a>
@@ -100,6 +100,10 @@
                 @endforeach
             </div>
         </div>
+
+        @unless(isset($isSearchMode) && $isSearchMode)
+            <h1 class="visually-hidden">বাংলা বই অনলাইনে কিনুন — আইডিয়া প্রকাশন বুকশপ</h1>
+        @endunless
 
         @if(isset($isSearchMode) && $isSearchMode)
             <!-- ══ 3. CATALOG GRID VIEW (FILTERED / SEARCH / SINGLE CATEGORY MODE) ══ -->
@@ -273,13 +277,13 @@
                     <div class="card p-3 p-md-4 mb-4 border-0 shadow-sm rounded-4 bg-white">
                         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3 pb-2 border-bottom">
                             <div class="d-flex align-items-center gap-2">
-                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                                <h1 class="h5 fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                                     
                                     {{ $activeFilterTitle ?? 'বইয়ের তালিকা' }}
                                     @if(isset($books) && $books instanceof \Illuminate\Pagination\LengthAwarePaginator)
                                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill ms-1 px-2.5 py-1" style="font-size: 12px;">@bn($books->total())টি বই</span>
                                     @endif
-                                </h5>
+                                </h1>
                             </div>
 
                             <div class="d-flex align-items-center gap-2">
@@ -502,12 +506,8 @@
                 <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle bg-warning bg-opacity-20 text-warning d-flex align-items-center justify-content-center shadow-2xs" style="width: 32px; height: 32px;">
-                                <i class="fa-solid fa-bolt text-warning fs-6"></i>
-                            </span>
                             <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
                                 <span>ফ্ল্যাশ সেলস</span>
-                                <span class="badge bg-danger text-white rounded-pill px-2 py-0.5 small fw-bold" style="font-size: 0.68rem;">সীমিত অফার</span>
                             </h4>
                         </div>
                         <div class="d-flex align-items-center gap-2">
@@ -524,9 +524,6 @@
                     </div>
                     
                     <div class="idea-slider-wrapper position-relative">
-                        <button type="button" class="idea-slider-nav-btn prev-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('flashSaleSlider', -1)" aria-label="পূর্ববর্তী">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </button>
                         <div class="idea-book-slider" id="flashSaleSlider">
                             @foreach($flashSales as $book)
                                 <div class="idea-slider-item">
@@ -534,9 +531,6 @@
                                 </div>
                             @endforeach
                         </div>
-                        <button type="button" class="idea-slider-nav-btn next-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('flashSaleSlider', 1)" aria-label="পরবর্তী">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </button>
                     </div>
                 </div>
                 @endif
@@ -546,12 +540,8 @@
                 <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center shadow-2xs" style="width: 32px; height: 32px;">
-                                <i class="fa-solid fa-fire text-danger fs-6"></i>
-                            </span>
                             <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
                                 <span>সর্বাধিক বিক্রিত বই</span>
-                                <span class="badge bg-danger text-white rounded-pill px-2 py-0.5 small fw-bold" style="font-size: 0.68rem;">শীর্ষ চার্ট</span>
                             </h4>
                         </div>
                         <div class="d-flex align-items-center gap-2">
@@ -568,9 +558,6 @@
                     </div>
                     
                     <div class="idea-slider-wrapper position-relative">
-                        <button type="button" class="idea-slider-nav-btn prev-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('bestsellerSlider', -1)" aria-label="পূর্ববর্তী">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </button>
                         <div class="idea-book-slider" id="bestsellerSlider">
                             @foreach($recentlySold as $book)
                                 <div class="idea-slider-item">
@@ -578,9 +565,6 @@
                                 </div>
                             @endforeach
                         </div>
-                        <button type="button" class="idea-slider-nav-btn next-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('bestsellerSlider', 1)" aria-label="পরবর্তী">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </button>
                     </div>
                 </div>
                 @endif
@@ -590,12 +574,8 @@
                 <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center shadow-2xs" style="width: 32px; height: 32px;">
-                                <i class="fa-solid fa-wand-magic-sparkles text-success fs-6"></i>
-                            </span>
                             <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
                                 <span>নতুন প্রকাশিত বই</span>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 small fw-bold" style="font-size: 0.68rem;">নতুন</span>
                             </h4>
                         </div>
                         <div class="d-flex align-items-center gap-2">
@@ -612,9 +592,6 @@
                     </div>
                     
                     <div class="idea-slider-wrapper position-relative">
-                        <button type="button" class="idea-slider-nav-btn prev-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('newArrivalsSlider', -1)" aria-label="পূর্ববর্তী">
-                            <i class="fa-solid fa-chevron-left"></i>
-                        </button>
                         <div class="idea-book-slider" id="newArrivalsSlider">
                             @foreach($newArrivals as $book)
                                 <div class="idea-slider-item">
@@ -622,9 +599,6 @@
                                 </div>
                             @endforeach
                         </div>
-                        <button type="button" class="idea-slider-nav-btn next-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('newArrivalsSlider', 1)" aria-label="পরবর্তী">
-                            <i class="fa-solid fa-chevron-right"></i>
-                        </button>
                     </div>
                 </div>
                 @endif
@@ -649,9 +623,6 @@
                         <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                             <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center shadow-2xs" style="width: 32px; height: 32px;">
-                                        <i class="fa-solid fa-bookmark text-primary fs-6"></i>
-                                    </span>
                                     <div>
                                         <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
                                             <span>{{ $cat->name }}</span>
@@ -675,9 +646,6 @@
                             </div>
                             
                             <div class="idea-slider-wrapper position-relative">
-                                <button type="button" class="idea-slider-nav-btn prev-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('{{ $catSliderId }}', -1)" aria-label="পূর্ববর্তী">
-                                    <i class="fa-solid fa-chevron-left"></i>
-                                </button>
                                 <div class="idea-book-slider" id="{{ $catSliderId }}">
                                     @foreach($catBooks as $book)
                                         <div class="idea-slider-item">
@@ -685,9 +653,6 @@
                                         </div>
                                     @endforeach
                                 </div>
-                                <button type="button" class="idea-slider-nav-btn next-btn shadow-md d-none d-lg-flex" onclick="scrollIdeaSlider('{{ $catSliderId }}', 1)" aria-label="পরবর্তী">
-                                    <i class="fa-solid fa-chevron-right"></i>
-                                </button>
                             </div>
                         </div>
                         @endif
@@ -878,45 +843,6 @@ document.addEventListener('DOMContentLoaded', function() {
         min-width: 0 !important;
         max-width: calc(50% - 4px) !important;
     }
-}
-
-/* Floating Navigation Arrows */
-.idea-slider-nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
-    border: 1px solid #e2e8f0;
-    color: #1e293b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    opacity: 0;
-    visibility: hidden;
-}
-.idea-slider-wrapper:hover .idea-slider-nav-btn {
-    opacity: 1;
-    visibility: visible;
-}
-.idea-slider-nav-btn.prev-btn {
-    left: -14px;
-}
-.idea-slider-nav-btn.next-btn {
-    right: -14px;
-}
-.idea-slider-nav-btn:hover {
-    background: #0066cc;
-    color: #ffffff;
-    border-color: #0066cc;
-    transform: translateY(-50%) scale(1.12);
-    box-shadow: 0 6px 16px rgba(0, 102, 204, 0.35);
 }
 
 .pill-scroll-track::-webkit-scrollbar {

@@ -290,13 +290,13 @@
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Slug</label>
-                                            <input type="text" name="designer_slug" id="inputDesignerSlug" value="{{ \App\Support\SiteSetting::get('designer_slug') }}" class="form-control form-control-sm rounded-3" placeholder="sakil-masud" oninput="updateDesignerPreview()">
+                                            <input type="text" name="designer_slug" id="inputDesignerSlug" value="{{ \App\Support\SiteSetting::get('designer_slug') }}" class="form-control form-control-sm rounded-3" placeholder="shakil-masud" oninput="updateDesignerPreview()">
                                         </div>
                                     </div>
 
                                     <div class="mb-2">
                                         <label class="form-label small fw-semibold text-muted mb-1">URL</label>
-                                        <input type="url" name="designer_url" id="inputDesignerUrl" value="{{ \App\Support\SiteSetting::get('designer_url') }}" class="form-control form-control-sm rounded-3" placeholder="https://www.ideaabd.com/authors/sakil-masud (auto if empty)" oninput="updateDesignerPreview()">
+                                        <input type="url" name="designer_url" id="inputDesignerUrl" value="{{ \App\Support\SiteSetting::get('designer_url') }}" class="form-control form-control-sm rounded-3" placeholder="https://www.ideaabd.com/authors/shakil-masud (auto if empty)" oninput="updateDesignerPreview()">
                                     </div>
 
                                     <!-- Live Attribution Preview Banner -->
@@ -1934,7 +1934,7 @@
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold text-dark small mb-1">URL</label>
                                     <input type="text" name="about_publisher_url" class="form-control rounded-3 font-monospace small" 
-                                           value="{{ $aboutSettings['publisher_url'] ?? '/authors/sakil-masud' }}">
+                                           value="{{ $aboutSettings['publisher_url'] ?? '/authors/shakil-masud' }}">
                                 </div>
                             </div>
                         </div>
@@ -2754,7 +2754,7 @@
             title: 'আইডিয়া ওয়েবজিন ও সাহিত্য সাময়িকী',
             subtitle: 'সাহিত্য, শিল্প ও সংস্কৃতির মাসিক ও বিশেষ সংখ্যাগুলোর ডিজিটাল সংকলন।',
             btn_text: 'সংখ্যাগুলো পড়ুন',
-            btn_url: '/webzine',
+            btn_url: '/webzines',
             btn_icon: 'fa-solid fa-newspaper',
             btn_class: 'btn-warning text-dark',
             icon: 'fa-solid fa-newspaper',
@@ -3072,7 +3072,7 @@
                 title: 'আইডিয়া ওয়েবজিন ও সাহিত্য সাময়িকী',
                 subtitle: 'সাহিত্য, শিল্প ও সংস্কৃতির মাসিক ও বিশেষ সংখ্যাগুলোর ডিজিটাল সংকলন।',
                 btn_text: 'সংখ্যাগুলো পড়ুন',
-                btn_url: '/webzine',
+                btn_url: '/webzines',
                 btn_icon: 'fa-solid fa-newspaper',
                 btn_class: 'btn-warning text-dark',
                 icon: 'fa-solid fa-newspaper',
@@ -3216,7 +3216,7 @@
         const customUrl = document.getElementById('inputDesignerUrl')?.value?.trim();
 
         let finalName = customName || optName || 'Masud Rana Shakil';
-        let finalSlug = customSlug || optSlug || 'sakil-masud';
+        let finalSlug = customSlug || optSlug || 'shakil-masud';
         let finalUrl = customUrl || (window.location.origin + '/authors/' + finalSlug);
 
         const nameElem = document.getElementById('previewDesignerNameText');

@@ -102,7 +102,7 @@
                                                             data-phone="{{ $vnd->vendor_phone }}" 
                                                             data-address="{{ $vnd->vendor_address }}"
                                                             @selected($currentVendor == $vnd->vendor_name)>
-                                                        {{ $vnd->vendor_name }} @if($vnd->vendor_phone) (📞 {{ $vnd->vendor_phone }}) @endif
+                                                        {{ $vnd->vendor_name }} @if($vnd->vendor_phone) ({{ $vnd->vendor_phone }}) @endif
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -154,7 +154,7 @@
                                             <option value="">-- Select Publisher --</option>
                                             @foreach($publishers as $pub)
                                                 <option value="{{ $pub->id }}" @selected(old('publisher_id', $purchase->publisher_id) == $pub->id)>
-                                                    {{ $pub->name }} @if($pub->phone) (📞 {{ $pub->phone }}) @endif
+                                                    {{ $pub->name }} @if($pub->phone) ({{ $pub->phone }}) @endif
                                                 </option>
                                             @endforeach
                                         </select>
@@ -307,7 +307,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('অফসেট কাগজ', '২৩x৩৬ ইঞ্চি (ডিমাই - Demy)', 'রিম', 3200, '৮০ GSM অফসেট পেপার (Offset 80 GSM)', '1.67')">
-                                            <span class="fs-5">📄</span>
                                             <div>
                                                 <div class="fw-bold text-dark">১. অফসেট কাগজ</div>
                                                 <small class="text-muted">৮০ GSM ডিমাই (২৩x৩৬) — ১.৬৭ রিম</small>
@@ -316,7 +315,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('গ্লোসি পেপার', '২৩x৩৬ ইঞ্চি (ডিমাই - Demy)', 'রিম', 4500, '১০০ GSM আর্ট পেপার (Art Paper 100 GSM)', '1.00')">
-                                            <span class="fs-5">📑</span>
                                             <div>
                                                 <div class="fw-bold text-dark">২. গ্লোসি পেপার</div>
                                                 <small class="text-muted">১০০ GSM আর্ট পেপার — ১.০০ রিম</small>
@@ -325,7 +323,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('আর্ট কার্ড / বোর্ড', '২২x২৮ ইঞ্চি (Art Card)', 'রিম / পিস', 5200, '৩০০ GSM আর্ট কার্ড (Art Card 300 GSM)', '1.00')">
-                                            <span class="fs-5">📦</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৩. আর্ট কার্ড / বোর্ড</div>
                                                 <small class="text-muted">৩০০ GSM কভার আর্ট কার্ড</small>
@@ -335,7 +332,6 @@
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('প্রিন্টিং বিল প্লেট হিসেবে/ ইমপ্রেশন হিসেবে', '১৬ পৃষ্ঠা ফর্মা (16-Page Forma)', 'ফর্মা', 850, '৪ কালার নিখুঁত প্রিন্ট (4-Color Process)')">
-                                            <span class="fs-5">🖨️</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৪. প্রিন্টিং বিল প্লেট/ইমপ্রেশন</div>
                                                 <small class="text-muted">৪-কালার / ১-কালার ফর্মা বিল</small>
@@ -344,7 +340,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('সিটিপি', 'ডাবল ক্রাউন প্লেট (Double Crown Plate)', 'প্লেট', 250, 'সিটিপি প্লেট (CTP Plate)')">
-                                            <span class="fs-5">⚙️</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৫. সিটিপি (CTP Plate)</div>
                                                 <small class="text-muted">থার্মাল সিটিপি প্লেট খরচ</small>
@@ -354,7 +349,6 @@
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('লেমিনেশন', 'কভার সাইজ (Cover Size)', 'পিস', 5, 'থার্মাল ম্যাট ফিল্ম (Thermal Matt)')">
-                                            <span class="fs-5">✨</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৬. লেমিনেশন</div>
                                                 <small class="text-muted">থার্মাল ম্যাট / গ্লসি ফিল্ম</small>
@@ -363,7 +357,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('স্পট লেমিনেশন', 'কভার সাইজ (Cover Size)', 'পিস', 8, 'স্পট ইউভি (Spot UV Coating)')">
-                                            <span class="fs-5">💎</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৭. স্পট লেমিনেশন</div>
                                                 <small class="text-muted">স্পট ইউভি কোটিং</small>
@@ -372,7 +365,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('এম্বুস', 'টাইটেল / লোগো এরিয়া', 'কপি', 12, 'গোল্ডেন ফয়েল এম্বুসিং (Golden Foil)')">
-                                            <span class="fs-5">🏷️</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৮. এম্বুস</div>
                                                 <small class="text-muted">ডাই এম্বুসিং ও গোল্ডেন ফয়েল</small>
@@ -381,7 +373,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('স্ক্রিনপ্রিন্ট', 'কভার / ফেব্রিক', 'কপি', 15, 'ম্যানুয়াল স্ক্রিন প্রিন্টিং')">
-                                            <span class="fs-5">🎨</span>
                                             <div>
                                                 <div class="fw-bold text-dark">৯. স্ক্রিনপ্রিন্ট</div>
                                                 <small class="text-muted">ম্যানুয়াল স্ক্রিন প্রিন্ট</small>
@@ -390,7 +381,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('বাইন্ডিং বিল', 'ডিমাই / রয়েল সাইজ বই', 'কপি', 18, 'সেলাই ও পারফেক্ট গ্লু বাইন্ডিং')">
-                                            <span class="fs-5">📚</span>
                                             <div>
                                                 <div class="fw-bold text-dark">১০. বাইন্ডিং বিল / পেস্টিং</div>
                                                 <small class="text-muted">সেলাই, ফর্মা ভাঁজ ও পারফেক্ট বাইন্ডিং</small>
@@ -399,7 +389,6 @@
                                     </li>
                                     <li>
                                         <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('ভিজিটিং কার্ড প্রিন্ট', '৩.৫ x ২.০ ইঞ্চি (Visiting Card)', 'বক্স (১০০ পিস)', 350, '৩০০ GSM আর্ট কার্ড (Art Card 300 GSM)')">
-                                            <span class="fs-5">📇</span>
                                             <div>
                                                 <div class="fw-bold text-dark">১১. ভিজিটিং কার্ড প্রিন্ট</div>
                                                 <small class="text-muted">৩০০ GSM আর্ট কার্ড ম্যাট + স্পট</small>
@@ -748,10 +737,10 @@
                             <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> Payment Terms <span class="text-danger">*</span>
                         </label>
                         <select name="payment_type" id="paymentType" class="form-select form-select-md fw-semibold" required onchange="onPaymentTypeChangeEdit()">
-                            <option value="cash" @selected(old('payment_type', $purchase->payment_type) == 'cash')>💵 Cash (Full Paid)</option>
+                            <option value="cash" @selected(old('payment_type', $purchase->payment_type) == 'cash')>Cash (Full Paid)</option>
                             <option value="credit" @selected(old('payment_type', $purchase->payment_type) == 'credit')>⏳ Credit (Full Due)</option>
-                            <option value="partial" @selected(old('payment_type', $purchase->payment_type) == 'partial')>⚖️ Partial Payment</option>
-                            <option value="installment" @selected(old('payment_type', $purchase->payment_type) == 'installment')>📅 Installments</option>
+                            <option value="partial" @selected(old('payment_type', $purchase->payment_type) == 'partial')>Partial Payment</option>
+                            <option value="installment" @selected(old('payment_type', $purchase->payment_type) == 'installment')>Installments</option>
                         </select>
                     </div>
 
@@ -1457,7 +1446,7 @@
     function applyBatchCommission() {
         const comm = parseFloat(document.getElementById('batchCommInput').value);
         if (isNaN(comm) || comm < 0 || comm > 100) {
-            alert('Enter a valid commission percentage (0-100).');
+            (window.adminNotice || alert)('Enter a valid commission percentage (0-100).');
             return;
         }
         document.querySelectorAll('.item-row').forEach(row => {
@@ -1473,7 +1462,7 @@
     function applyBatchShopDiscount() {
         const disc = parseFloat(document.getElementById('batchSaleDiscInput').value);
         if (isNaN(disc) || disc < 0 || disc > 100) {
-            alert('Enter a valid store discount percentage (0-100).');
+            (window.adminNotice || alert)('Enter a valid store discount percentage (0-100).');
             return;
         }
         document.querySelectorAll('.item-row').forEach(row => {
@@ -1663,7 +1652,7 @@
     function removeRow(btn) {
         const rows = document.querySelectorAll('.item-row');
         if (rows.length <= 1) {
-            alert('কমপক্ষে একটি আইটেম বা বই তালিকায় থাকতে হবে।');
+            (window.adminNotice || alert)('কমপক্ষে একটি আইটেম বা বই তালিকায় থাকতে হবে।');
             return;
         }
         btn.closest('tr').remove();

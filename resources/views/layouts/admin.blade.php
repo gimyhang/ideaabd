@@ -255,6 +255,16 @@
         });
     };
 
+    // Non-blocking replacement for alert(): a toast whose colour follows the message.
+    // Pages call it as (window.adminNotice || alert)(msg) so print pages without this layout still work.
+    window.adminNotice = function (message) {
+        var text = String(message == null ? '' : message);
+        if (!window.Swal || !window.SwalToast) { return window.alert(text); }
+        var type = /সফল|হয়েছে|কপি|সেভ|success|saved|copied|done/i.test(text) ? 'success'
+                 : /ত্রুটি|ব্যর্থ|ভুল|পারেনি|error|failed|invalid/i.test(text) ? 'error' : 'warning';
+        window.SwalToast(type, text);
+    };
+
     // Automatic SweetAlert2 Form & Button Confirmation Interceptor
     document.addEventListener('submit', function(e) {
         var form = e.target;

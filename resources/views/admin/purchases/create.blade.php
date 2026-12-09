@@ -89,7 +89,7 @@
                                                     <option value="{{ $vnd->vendor_name }}" 
                                                             data-phone="{{ $vnd->vendor_phone }}" 
                                                             data-address="{{ $vnd->vendor_address }}">
-                                                        {{ $vnd->vendor_name }} @if($vnd->vendor_phone) (📞 {{ $vnd->vendor_phone }}) @endif
+                                                        {{ $vnd->vendor_name }} @if($vnd->vendor_phone) ({{ $vnd->vendor_phone }}) @endif
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -140,7 +140,7 @@
                                                             data-books-count="{{ $pub->books_count ?? 0 }}"
                                                             data-due="{{ (float) ($pub->total_due ?? 0) }}"
                                                             @selected(old('publisher_id') == $pub->id)>
-                                                        {{ $pub->name }} @if($pub->phone) (📞 {{ $pub->phone }}) @endif
+                                                        {{ $pub->name }} @if($pub->phone) ({{ $pub->phone }}) @endif
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -243,7 +243,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Offset Paper', '23x36 Demy', 'Ream', 3200, '80 GSM Offset Paper', '1.67')">
-                                        <span class="fs-5">📄</span>
                                         <div>
                                             <div class="fw-bold text-dark">1. Offset Paper</div>
                                             <small class="text-muted">80 GSM Demy (23x36) — 1.67 Reams</small>
@@ -252,7 +251,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Glossy Art Paper', '23x36 Demy', 'Ream', 4500, '100 GSM Art Paper', '1.00')">
-                                        <span class="fs-5">📑</span>
                                         <div>
                                             <div class="fw-bold text-dark">2. Glossy Art Paper</div>
                                             <small class="text-muted">100 GSM Art Paper</small>
@@ -261,7 +259,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Cover Card Board', '22x28 Art Card', 'Ream', 5200, '300 GSM Cover Card', '1.00')">
-                                        <span class="fs-5">📦</span>
                                         <div>
                                             <div class="fw-bold text-dark">3. Cover Card Board</div>
                                             <small class="text-muted">300 GSM Art Card Board</small>
@@ -271,7 +268,6 @@
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Printing Bill (Forma)', '16-Page Forma', 'Forma', 850, '4-Color Process Print')">
-                                        <span class="fs-5">🖨️</span>
                                         <div>
                                             <div class="fw-bold text-dark">4. Printing Bill (Forma)</div>
                                             <small class="text-muted">4-Color Process Printing</small>
@@ -280,7 +276,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('CTP Plate', 'Double Crown', 'Plate', 250, 'Thermal CTP Plate')">
-                                        <span class="fs-5">⚙️</span>
                                         <div>
                                             <div class="fw-bold text-dark">5. CTP Thermal Plate</div>
                                             <small class="text-muted">Double Crown CTP Plate</small>
@@ -290,7 +285,6 @@
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Thermal Matte Lamination', 'Cover Size', 'Pcs', 5, 'Matte Film Coating')">
-                                        <span class="fs-5">✨</span>
                                         <div>
                                             <div class="fw-bold text-dark">6. Matte Lamination</div>
                                             <small class="text-muted">Thermal Matte / Glossy Film</small>
@@ -299,7 +293,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Spot UV Lamination', 'Cover Size', 'Pcs', 8, 'Spot UV Coating')">
-                                        <span class="fs-5">💎</span>
                                         <div>
                                             <div class="fw-bold text-dark">7. Spot UV Coating</div>
                                             <small class="text-muted">Spot UV Lamination</small>
@@ -308,7 +301,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Foil Embossing', 'Title / Logo', 'Copy', 12, 'Golden Foil Stamping')">
-                                        <span class="fs-5">🏷️</span>
                                         <div>
                                             <div class="fw-bold text-dark">8. Foil Stamping & Embossing</div>
                                             <small class="text-muted">Golden / Silver Foil Stamping</small>
@@ -317,7 +309,6 @@
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Book Binding & Pasting', 'Demy / Royal Book', 'Copy', 18, 'Stitched & Perfect Hot Glue')">
-                                        <span class="fs-5">📚</span>
                                         <div>
                                             <div class="fw-bold text-dark">9. Book Binding & Pasting</div>
                                             <small class="text-muted">Thread Stitched & Perfect Hot Glue</small>
@@ -649,10 +640,10 @@
                             <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> Payment Terms <span class="text-danger">*</span>
                         </label>
                         <select name="payment_type" id="paymentType" class="form-select form-select-md fw-semibold" required onchange="onPaymentTypeChange()">
-                            <option value="cash">💵 Cash (Full Paid)</option>
+                            <option value="cash">Cash (Full Paid)</option>
                             <option value="credit">⏳ Credit (Full Due)</option>
-                            <option value="partial">⚖️ Partial Payment</option>
-                            <option value="installment">📅 Installments</option>
+                            <option value="partial">Partial Payment</option>
+                            <option value="installment">Installments</option>
                         </select>
                     </div>
 
@@ -1612,7 +1603,7 @@
     function applyBatchCommission() {
         const comm = parseFloat(document.getElementById('batchCommInput').value);
         if (isNaN(comm) || comm < 0 || comm > 100) {
-            alert('Enter valid commission % (0 to 100).');
+            (window.adminNotice || alert)('Enter valid commission % (0 to 100).');
             return;
         }
         document.querySelectorAll('.item-row').forEach(row => {
@@ -1625,7 +1616,7 @@
     function applyBatchShopDiscount() {
         const disc = parseFloat(document.getElementById('batchSaleDiscInput').value);
         if (isNaN(disc) || disc < 0 || disc > 100) {
-            alert('Enter valid discount % (0 to 100).');
+            (window.adminNotice || alert)('Enter valid discount % (0 to 100).');
             return;
         }
         document.querySelectorAll('.item-row').forEach(row => {
@@ -1792,7 +1783,7 @@
     function removeRow(btn) {
         const rows = document.querySelectorAll('.item-row');
         if (rows.length <= 1) {
-            alert('At least one item must remain in invoice.');
+            (window.adminNotice || alert)('At least one item must remain in invoice.');
             return;
         }
         const tr = btn.closest('tr');

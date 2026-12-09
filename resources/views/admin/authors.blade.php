@@ -383,7 +383,7 @@ function showToast(message, type = 'success') {
     if (typeof window.SwalToast === 'function') {
         window.SwalToast(type, message);
     } else {
-        alert(message);
+        (window.adminNotice || alert)(message);
     }
 }
 

@@ -53,7 +53,8 @@
     if ($avgRating === null && method_exists($book, 'reviews') && $book->relationLoaded('reviews')) {
         $avgRating = $book->reviews->avg('rating');
     }
-    $ratingScore = ($avgRating !== null && $avgRating > 0) ? round($avgRating, 1) : 4.8;
+    // No made-up score: a book without reviews shows no stars (it used to show an invented 4.8)
+    $ratingScore = ($avgRating !== null && $avgRating > 0) ? round($avgRating, 1) : null;
     $reviewsCount = $book->reviews_count ?? ($book->relationLoaded('reviews') ? $book->reviews->count() : 0);
 @endphp
 
@@ -98,7 +99,7 @@
 
         @if($book->stock_status === 'pre_order')
             <span class="position-absolute top-0 end-0 m-1 m-sm-1.5 badge bg-warning text-dark rounded-pill shadow-xs fw-bold px-1.5 py-0.5" style="font-size: 0.62rem;">
-                <i class="fa-solid fa-clock-rotate-left me-0.5"></i> প্রি-অর্ডার
+                প্রি-অর্ডার
             </span>
         @endif
     </div>
@@ -107,6 +108,7 @@
     <div class="d-flex flex-column flex-grow-1 justify-content-start align-items-center text-center w-100 min-w-0" style="margin: 0; padding: 0; gap: 0 !important;">
         
         <!-- A. Customer Rating Stars & Reader Review Count (Centered) -->
+        @if($ratingScore)
         <div class="d-flex align-items-center justify-content-center gap-1 w-100" style="font-size: 11px; line-height: 1.1; margin: 0; padding: 0; margin-bottom: 2px !important;">
             <div class="d-inline-flex gap-0.5 text-warning">
                 @for($s = 1; $s <= 5; $s++)
@@ -120,13 +122,10 @@
                 @endfor
             </div>
             <a href="{{ route('book.show', $book->slug ?: $book->id) }}#tab-reviews" class="text-secondary text-decoration-none hover-underline" style="font-size: 10px; line-height: 1; margin: 0; padding: 0;">
-                @if($reviewsCount > 0)
-                    @bn($reviewsCount)
-                @else
-                    @bn(number_format($ratingScore, 1))
-                @endif
+                @bn($reviewsCount > 0 ? $reviewsCount : number_format($ratingScore, 1))
             </a>
         </div>
+        @endif
 
         <!-- B. Book Title (Centered, Single line with ellipsis, zero margin/padding) -->
         <h6 class="fw-bold text-truncate w-100" style="font-size: clamp(0.78rem, 2.8vw, 0.86rem); line-height: 1.25; margin: 0 !important; padding: 0 !important;">
@@ -155,9 +154,14 @@
                 <span class="text-muted text-decoration-line-through small" style="font-size: clamp(0.70rem, 2.4vw, 0.75rem); line-height: 1.1;">
                     ৳@bn(round($cardRegularPrice))
                 </span>
-            @else
+            @elseif($cardRegularPrice > 0)
                 <span class="fw-bold text-dark" style="font-size: clamp(0.88rem, 3.2vw, 1rem); line-height: 1.1;">
                     ৳@bn(round($cardRegularPrice))
+                </span>
+            @else
+                {{-- No price set yet (typical for a fresh pre-order): "৳০" read as "free" --}}
+                <span class="fw-semibold text-secondary" style="font-size: clamp(0.78rem, 2.8vw, 0.88rem); line-height: 1.1;">
+                    মূল্য শীঘ্রই
                 </span>
             @endif
         </div>

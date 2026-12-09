@@ -6,7 +6,7 @@
     $pageTitle = $about['page_title'] ?? 'আইডিয়া প্রকাশন: উত্তরবঙ্গের জ্ঞান, সাহিত্য ও সংস্কৃতি চর্চার নিরন্তর অভিযাত্রা';
     $pageDesc = $about['page_subtitle'] ?? 'উত্তরবঙ্গের জ্ঞানচর্চা, সৃজনশীল প্রকাশ ও সাংস্কৃতিক আত্মপরিচয় নির্মাণের দুই দশকের অভিযাত্রা। ৪৫০+ প্রকাশিত বই ও ২৭,০০০+ পাঠাগার বই অনুদান।';
     $ogBanner = \App\Support\SiteSetting::blogOgBannerUrl() ?: asset('images/og-banner.jpg');
-    $publisherUrl = !empty($about['publisher_url']) ? url($about['publisher_url']) : (Route::has('authors.show') ? route('authors.show', 'sakil-masud') : url('/authors/sakil-masud'));
+    $publisherUrl = !empty($about['publisher_url']) ? url($about['publisher_url']) : (Route::has('authors.show') ? route('authors.show', 'shakil-masud') : url('/authors/shakil-masud'));
 @endphp
 
 @section('title', $pageTitle . ' — ' . $siteName)

@@ -238,13 +238,18 @@
                         </dl>
 
                         <!-- Rating -->
+                        @php $ratingAvg = round((float) ($book->reviews_avg_rating ?? 0)); @endphp
                         <div class="d-flex align-items-center gap-2 small mb-3 pb-3 border-bottom">
-                            @php $ratingAvg = round($book->reviews_avg_rating ?? 5); @endphp
+                            @if($ratingAvg > 0)
                             <span class="text-warning">
                                 @for($i = 1; $i <= 5; $i++)<i class="fa-solid fa-star{{ $i <= $ratingAvg ? '' : ' opacity-25' }}"></i>@endfor
                             </span>
-                            <span class="fw-semibold text-dark">@bn(number_format($book->reviews_avg_rating ?? 5.0, 1))</span>
+                            <span class="fw-semibold text-dark">@bn(number_format((float) $book->reviews_avg_rating, 1))</span>
                             <span class="text-muted">(@bn($book->reviews_count ?? 0) রিভিউ)</span>
+                            @else
+                                {{-- honest empty state instead of five invented stars --}}
+                                <a href="#tab-reviews" class="text-muted text-decoration-none">এখনো কোনো রিভিউ নেই — প্রথম রিভিউটি আপনিই লিখুন</a>
+                            @endif
                         </div>
 
                         <!-- Binding -->
@@ -550,7 +555,7 @@
                                         <p class="small text-muted mb-0">প্রকৃত পাঠকদের রেটিং ও অভিজ্ঞতা</p>
                                     </div>
                                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-semibold" onclick="document.getElementById('writeReviewCard').scrollIntoView({behavior: 'smooth'})">
-                                        <i class="fa-solid fa-pen-to-square me-1"></i> রিভিউ লিখুন
+                                        রিভিউ লিখুন
                                     </button>
                                 </div>
 
@@ -583,7 +588,6 @@
                                         @endforeach
                                     @else
                                         <div class="text-center py-4 text-muted bg-light rounded-4 p-4 border border-dashed" id="noReviewsNotice">
-                                            <i class="fa-solid fa-comment-dots fs-1 text-secondary opacity-50 mb-2"></i>
                                             <h6>এখনো কোনো রিভিউ দেওয়া হয়নি</h6>
                                             <p class="small mb-0">বইটি পড়ে প্রথম রিভিউটি আপনিই লিখুন!</p>
                                         </div>
@@ -598,7 +602,7 @@
                                         </h6>
                                         @guest
                                             <span class="badge bg-light text-secondary border rounded-pill small">
-                                                <i class="fa-solid fa-user-pen me-1"></i> অতিথি হিসেবে রিভিউ
+                                                অতিথি হিসেবে রিভিউ
                                             </span>
                                         @else
                                             <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill small">
@@ -817,9 +821,6 @@
             <!-- Reader Modal Header -->
             <div class="modal-header bg-dark text-white border-0 py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div class="d-flex align-items-center gap-2 text-truncate">
-                    <div class="rounded-circle bg-primary bg-opacity-20 p-2 text-primary d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
-                        <i class="fa-solid fa-book-open-reader fs-6"></i>
-                    </div>
                     <div class="text-truncate">
                         <h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="samplePreviewModalLabel" style="font-size: 0.95rem;">
                             একটু পড়ে দেখুন: {{ $book->title }}

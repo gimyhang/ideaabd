@@ -69,7 +69,7 @@ class PublisherController extends Controller
             if ($request->filled('letter') && $request->string('letter') !== 'all') {
                 $letter = trim($request->string('letter')->value());
                 if ($letter === 'A-Z') {
-                    $query->where('name', 'REGEXP', '^[A-Za-z]');
+                    $query->whereRaw(\App\Support\LatinInitial::sql('name'));
                 } else {
                     $letterMap = [
                         'ই' => ['ই', 'ঈ'],

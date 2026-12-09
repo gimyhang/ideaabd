@@ -427,8 +427,9 @@ class ProductController extends Controller
             'summary' => $product->summary,
             'warranty' => $product->warranty,
             'badge' => $product->badge,
-            'rating' => (float) ($product->rating ?? 4.9),
-            'reviews_count' => (int) ($product->reviews_count ?? 15),
+            // real numbers only: these used to default to an invented 4.9 from 15 reviews
+            'rating' => (float) ($product->rating ?? 0),
+            'reviews_count' => (int) ($product->reviews_count ?? 0),
             'specifications' => $product->specifications ?? [],
             'image_url' => $product->image_url,
             'url' => route('products.show', ['type' => $product->type, 'slug' => $product->slug]),

@@ -1564,3 +1564,78 @@ html.fc-rewarded-open {
     position: static !important;
     pointer-events: auto !important;
 }
+
+/* ── Site audit 2026-12: utilities Bootstrap 5.3 lacks but the views use ──
+   Without these, e.g. `bg-warning bg-opacity-20` paints a solid yellow disc and
+   hides the yellow icon inside it (home page section headers). */
+.bg-opacity-15 { --bs-bg-opacity: .15; }
+.bg-opacity-20 { --bs-bg-opacity: .2; }
+.bg-opacity-30 { --bs-bg-opacity: .3; }
+.bg-opacity-40 { --bs-bg-opacity: .4; }
+.bg-opacity-90 { --bs-bg-opacity: .9; }
+.bg-opacity-95 { --bs-bg-opacity: .95; }
+
+/* Round icon badges must never be squashed by a long heading beside them */
+.rounded-circle[style*="width"] { flex-shrink: 0; }
+
+/* Book / author / category rows: land on whole cards, never half a cover */
+.idea-book-slider, .idea-author-slider, .idea-category-slider {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    overscroll-behavior-x: contain;
+}
+.idea-book-slider > *, .idea-author-slider > *, .idea-category-slider > * { scroll-snap-align: start; }
+.idea-book-slider.active, .idea-author-slider.active, .idea-category-slider.active { scroll-snap-type: none; } /* while mouse-dragging */
+
+/* Home hero: on phones the arrows sat on top of the slide text; swipe + dots are enough */
+@media (max-width: 767.98px) {
+    #homeHeroCarousel .carousel-control-prev,
+    #homeHeroCarousel .carousel-control-next { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .idea-book-slider, .idea-author-slider, .idea-category-slider { scroll-behavior: auto; }
+}
+
+/* Phones: containers had the FULL gutter as side padding (Bootstrap uses half), ~28px a side
+   at this root font size. That cost ~33px of width on every page and pushed the header
+   buttons under the logo. Desktop is left as it was. */
+@media (max-width: 767.98px) {
+    .container, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl, .container-fluid {
+        padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
+        padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5);
+    }
+}
+/* Small phones: logo + 4 header buttons on one row (icon-only, 40px each) */
+@media (max-width: 575.98px) {
+    .site-mainbar .site-actions { gap: 6px !important; }
+    .site-mainbar .site-actions > a {
+        padding-left: 0 !important; padding-right: 0 !important;
+        width: 40px; min-width: 40px; height: 40px; min-height: 40px !important;
+        justify-content: center;
+    }
+    .site-mainbar .site-actions > a .auth-text { display: none !important; }
+}
+/* Home "best seller" spotlight: a 375px-tall cover filled the whole phone screen */
+@media (max-width: 575.98px) {
+    .home-topseller-cover { min-height: 0 !important; max-height: 260px !important; }
+    .home-topseller-cover img { max-height: 250px !important; }
+}
+
+/* Hover states that used to be inline onmouseover/onmouseout JavaScript */
+.footer-person-link { transition: color .2s ease; }
+.footer-person-link:hover, .footer-person-link:focus-visible { color: #38bdf8 !important; text-decoration: underline !important; }
+.floating-whatsapp-btn:hover, .floating-whatsapp-btn:focus-visible { transform: scale(1.08); color: #fff; }
+
+/* window.siteNotice(): small message bar replacing alert() pop-ups */
+.site-notice {
+    position: fixed; left: 50%; bottom: 20px; z-index: 2000;
+    max-width: min(92vw, 420px); padding: .7rem 1rem;
+    background: #1f2937; color: #fff; border-radius: 10px;
+    font-size: .92rem; line-height: 1.45; box-shadow: 0 6px 20px rgba(0,0,0,.18);
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+}
+.site-notice.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.site-notice.is-error { background: #b42318; }
+@media (prefers-reduced-motion: reduce) { .site-notice { transition: none; } }

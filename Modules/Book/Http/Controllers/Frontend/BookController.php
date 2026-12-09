@@ -271,9 +271,11 @@ class BookController extends Controller
                     $letter = $request->string('letter')->trim()->value();
                     if ($letter === 'A-Z') {
                         $q->where(function($sub) {
-                            $sub->where('title', 'REGEXP', '^[A-Za-z]')
-                                ->orWhere('title_en', 'REGEXP', '^[A-Za-z]')
-                                ->orWhere('author_name', 'REGEXP', '^[A-Za-z]');
+                            // No REGEXP: a bound REGEXP pattern 500s on some MySQL 8 builds
+                            // (utf8mb4 vs binary) and SQLite has no REGEXP at all.
+                            $sub->whereRaw(\App\Support\LatinInitial::sql('title'))
+                                ->orWhereRaw(\App\Support\LatinInitial::sql('title_en'))
+                                ->orWhereRaw(\App\Support\LatinInitial::sql('author_name'));
                         });
                     } else {
                         $letterMap = [
@@ -569,7 +571,7 @@ class BookController extends Controller
 
         // An address the book used to have (old QR codes, search results, shared links): send it to the
         // current address. Printed QR codes of the older "?serial=…&isbn=…" kind arrive here too.
-        if (!$book && \Illuminate\Support\Facades\Schema::hasTable('book_slug_redirects')) {
+        if (!$book && \App\Support\SchemaCache::has('book_slug_redirects')) {
             $old = \Modules\Book\Models\BookSlugRedirect::where('old_slug', $decoded)->orWhere('old_slug', $slug)->first();
             $target = $old ? Book::find($old->book_id, ['id', 'slug', 'is_active']) : null;
             $mayView = $target && ($target->is_active || (auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isSubAdmin())));

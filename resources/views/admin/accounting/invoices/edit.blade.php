@@ -191,9 +191,9 @@
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1 border-top border-secondary-subtle">
                         <div class="d-flex align-items-center gap-1.5 flex-wrap" id="dynamicSubjectPresets">
                             <span class="small text-muted fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-bolt text-warning me-1"></i>Quick Subject:</span>
-                            <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Supply of Books & Publications')">📚 Book Supply</button>
-                            <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Publication Printing & Binding Work')">📑 Printing & Binding</button>
-                            <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Institutional Books & Stationery Supply')">🏫 Institution Supply</button>
+                            <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Supply of Books & Publications')">Book Supply</button>
+                            <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Publication Printing & Binding Work')">Printing & Binding</button>
+                            <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Institutional Books & Stationery Supply')">Institution Supply</button>
                         </div>
                         <div class="d-flex align-items-center gap-1.5 flex-wrap">
                             <span class="small text-muted fw-semibold" style="font-size: 11px;"><i class="fa-regular fa-clock me-1"></i>Validity:</span>
@@ -294,11 +294,11 @@
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 11px;">Category:</span>
                                 <select name="sales_category" id="salesCategorySelect" class="form-select fw-bold border-primary-subtle" onchange="toggleSalesCategory(this.value)" style="height: 34px;">
-                                    <option value="books" @selected($salesCategory === 'books')>📚 Books & Publication</option>
-                                    <option value="stationery" @selected($salesCategory === 'stationery')>✏️ Stationery Sales</option>
-                                    <option value="printing_goods" @selected($salesCategory === 'printing_goods')>🖨️ Printing & Press</option>
-                                    <option value="pvc_banner" @selected($salesCategory === 'pvc_banner')>🚩 পিভিসি / ব্যানার প্রিন্টিং (PVC & Banner)</option>
-                                    <option value="other" @selected($salesCategory === 'other')>📦 Other Sales</option>
+                                    <option value="books" @selected($salesCategory === 'books')>Books & Publication</option>
+                                    <option value="stationery" @selected($salesCategory === 'stationery')>Stationery Sales</option>
+                                    <option value="printing_goods" @selected($salesCategory === 'printing_goods')>Printing & Press</option>
+                                    <option value="pvc_banner" @selected($salesCategory === 'pvc_banner')>পিভিসি / ব্যানার প্রিন্টিং (PVC & Banner)</option>
+                                    <option value="other" @selected($salesCategory === 'other')>Other Sales</option>
                                 </select>
                             </div>
                         </div>
@@ -355,37 +355,37 @@
                 </span>
                 <select class="form-select form-select-sm border-info fw-semibold" id="stationeryPresetSelect" onchange="onStationeryPresetSelected(this)" style="height: 32px;">
                     <option value="">-- Select Stationery Item (1-Click Add) --</option>
-                    <optgroup label="📓 Notebooks, Diaries & Khatas">
-                        <option value='{"title":"Executive Hardbound Diary 2026","spec":"Idea Brand, Premium Gold Foil","type":"Stationery","unit":"Pcs","price":350,"reg":450}'>📓 Executive Hardbound Diary 2026 (৳350)</option>
-                        <option value='{"title":"Spiral Executive Notebook (160 Pages)","spec":"80 GSM Premium Ruled Offset Paper","type":"Stationery","unit":"Pcs","price":150,"reg":180}'>📒 Spiral Executive Notebook 160 Pages (৳150)</option>
-                        <option value='{"title":"Exercise Book / Khata (120 Pages)","spec":"Ruled Offset Paper, Laminated Cover","type":"Stationery","unit":"Pcs","price":65,"reg":80}'>📝 Exercise Book / Khata 120 Pages (৳65)</option>
-                        <option value='{"title":"Practical Khata / Science Notebook","spec":"100 Pages, One-Side Ruled / Plain","type":"Stationery","unit":"Pcs","price":90,"reg":115}'>🔬 Practical Khata / Science Notebook (৳90)</option>
-                        <option value='{"title":"Official Ledger / Register Book (200 Pages)","spec":"Hardbound Cloth Binding, Serialized","type":"Stationery","unit":"Pcs","price":240,"reg":290}'>📚 Official Ledger / Register Book 200 Pages (৳240)</option>
-                        <option value='{"title":"Pocket Memo Notebook (80 Pages)","spec":"Top Spiral Bound, Pocket Friendly","type":"Stationery","unit":"Pcs","price":45,"reg":60}'>🗒️ Pocket Memo Notebook 80 Pages (৳45)</option>
+                    <optgroup label="Notebooks, Diaries & Khatas">
+                        <option value='{"title":"Executive Hardbound Diary 2026","spec":"Idea Brand, Premium Gold Foil","type":"Stationery","unit":"Pcs","price":350,"reg":450}'>Executive Hardbound Diary 2026 (৳350)</option>
+                        <option value='{"title":"Spiral Executive Notebook (160 Pages)","spec":"80 GSM Premium Ruled Offset Paper","type":"Stationery","unit":"Pcs","price":150,"reg":180}'>Spiral Executive Notebook 160 Pages (৳150)</option>
+                        <option value='{"title":"Exercise Book / Khata (120 Pages)","spec":"Ruled Offset Paper, Laminated Cover","type":"Stationery","unit":"Pcs","price":65,"reg":80}'>Exercise Book / Khata 120 Pages (৳65)</option>
+                        <option value='{"title":"Practical Khata / Science Notebook","spec":"100 Pages, One-Side Ruled / Plain","type":"Stationery","unit":"Pcs","price":90,"reg":115}'>Practical Khata / Science Notebook (৳90)</option>
+                        <option value='{"title":"Official Ledger / Register Book (200 Pages)","spec":"Hardbound Cloth Binding, Serialized","type":"Stationery","unit":"Pcs","price":240,"reg":290}'>Official Ledger / Register Book 200 Pages (৳240)</option>
+                        <option value='{"title":"Pocket Memo Notebook (80 Pages)","spec":"Top Spiral Bound, Pocket Friendly","type":"Stationery","unit":"Pcs","price":45,"reg":60}'>Pocket Memo Notebook 80 Pages (৳45)</option>
                     </optgroup>
-                    <optgroup label="🖊️ Pens, Highlighters & Markers">
-                        <option value='{"title":"Smooth Ballpoint Pen Box (10 Pcs)","spec":"0.7mm Smooth Flow (Blue/Black)","type":"Stationery","unit":"Box","price":120,"reg":150}'>🖊️ Ballpoint Pen Box (10 Pcs) (৳120)</option>
-                        <option value='{"title":"Ultra Smooth Gel Pen Set (5 Colors)","spec":"0.5mm Quick-Dry Japanese Ink","type":"Stationery","unit":"Set","price":180,"reg":220}'>✒️ Ultra Smooth Gel Pen Set 5 Pcs (৳180)</option>
-                        <option value='{"title":"Pastel Chisel Highlighter Set (6 Colors)","spec":"Non-Smudge Pastel Shades","type":"Stationery","unit":"Set","price":240,"reg":290}'>🖍️ Pastel Highlighter Set (6 Colors) (৳240)</option>
-                        <option value='{"title":"Permanent Marker Pen Set (3 Pcs)","spec":"Black, Blue & Red Waterproof Ink","type":"Stationery","unit":"Set","price":110,"reg":135}'>🖋️ Permanent Marker Set (3 Colors) (৳110)</option>
-                        <option value='{"title":"Whiteboard Marker & Duster Kit","spec":"4 Non-Toxic Colors + Magnetic Duster","type":"Stationery","unit":"Set","price":175,"reg":215}'>🧽 Whiteboard Marker & Duster Kit (৳175)</option>
+                    <optgroup label="Pens, Highlighters & Markers">
+                        <option value='{"title":"Smooth Ballpoint Pen Box (10 Pcs)","spec":"0.7mm Smooth Flow (Blue/Black)","type":"Stationery","unit":"Box","price":120,"reg":150}'>Ballpoint Pen Box (10 Pcs) (৳120)</option>
+                        <option value='{"title":"Ultra Smooth Gel Pen Set (5 Colors)","spec":"0.5mm Quick-Dry Japanese Ink","type":"Stationery","unit":"Set","price":180,"reg":220}'>Ultra Smooth Gel Pen Set 5 Pcs (৳180)</option>
+                        <option value='{"title":"Pastel Chisel Highlighter Set (6 Colors)","spec":"Non-Smudge Pastel Shades","type":"Stationery","unit":"Set","price":240,"reg":290}'>Pastel Highlighter Set (6 Colors) (৳240)</option>
+                        <option value='{"title":"Permanent Marker Pen Set (3 Pcs)","spec":"Black, Blue & Red Waterproof Ink","type":"Stationery","unit":"Set","price":110,"reg":135}'>Permanent Marker Set (3 Colors) (৳110)</option>
+                        <option value='{"title":"Whiteboard Marker & Duster Kit","spec":"4 Non-Toxic Colors + Magnetic Duster","type":"Stationery","unit":"Set","price":175,"reg":215}'>Whiteboard Marker & Duster Kit (৳175)</option>
                     </optgroup>
-                    <optgroup label="📁 Filing, Folders & Office Organization">
-                        <option value='{"title":"Leatherette Document File Folder (A4)","spec":"Waterproof Executive File Folder","type":"Stationery","unit":"Pcs","price":55,"reg":70}'>📁 Leatherette Document File Folder (৳55)</option>
-                        <option value='{"title":"Heavy Duty Ring Binder Box File","spec":"Standard Office Box File with Lever Arch","type":"Stationery","unit":"Pcs","price":120,"reg":150}'>🗂️ Heavy Duty Ring Binder Box File (৳120)</option>
-                        <option value='{"title":"Clear Button Document Pouch (A4)","spec":"Transparent Waterproof Poly Pouch","type":"Stationery","unit":"Pcs","price":35,"reg":45}'>👝 Clear Button Document Pouch (৳35)</option>
-                        <option value='{"title":"Heavy Duty Desktop Stapler & Pins Pack","spec":"Full Metal Office Stapler + 1000 Pins","type":"Stationery","unit":"Set","price":160,"reg":200}'>📎 Desktop Stapler & Pins Pack (৳160)</option>
-                        <option value='{"title":"Self-Adhesive Sticky Notes Pad (3×3\")","spec":"100 Neon Sheets Multi-color","type":"Stationery","unit":"Pad","price":60,"reg":80}'>📑 Sticky Notes Pad 100 Sheets (৳60)</option>
-                        <option value='{"title":"Desktop Organizer Stand (Multi-Compartment)","spec":"Mesh Metal Pen, Card & File Holder","type":"Stationery","unit":"Pcs","price":280,"reg":350}'>🗃️ Desktop Organizer Stand (৳280)</option>
-                        <option value='{"title":"Heavy Duty 2-Hole Paper Puncher","spec":"Punching Capacity: 30 Sheets","type":"Stationery","unit":"Pcs","price":220,"reg":270}'>🔘 Heavy Duty 2-Hole Paper Puncher (৳220)</option>
-                        <option value='{"title":"Stainless Steel Office Scissors (8 Inch)","spec":"Ergonomic Comfort Grip","type":"Stationery","unit":"Pcs","price":130,"reg":160}'>✂️ Stainless Steel Office Scissors (৳130)</option>
+                    <optgroup label="Filing, Folders & Office Organization">
+                        <option value='{"title":"Leatherette Document File Folder (A4)","spec":"Waterproof Executive File Folder","type":"Stationery","unit":"Pcs","price":55,"reg":70}'>Leatherette Document File Folder (৳55)</option>
+                        <option value='{"title":"Heavy Duty Ring Binder Box File","spec":"Standard Office Box File with Lever Arch","type":"Stationery","unit":"Pcs","price":120,"reg":150}'>Heavy Duty Ring Binder Box File (৳120)</option>
+                        <option value='{"title":"Clear Button Document Pouch (A4)","spec":"Transparent Waterproof Poly Pouch","type":"Stationery","unit":"Pcs","price":35,"reg":45}'>Clear Button Document Pouch (৳35)</option>
+                        <option value='{"title":"Heavy Duty Desktop Stapler & Pins Pack","spec":"Full Metal Office Stapler + 1000 Pins","type":"Stationery","unit":"Set","price":160,"reg":200}'>Desktop Stapler & Pins Pack (৳160)</option>
+                        <option value='{"title":"Self-Adhesive Sticky Notes Pad (3×3\")","spec":"100 Neon Sheets Multi-color","type":"Stationery","unit":"Pad","price":60,"reg":80}'>Sticky Notes Pad 100 Sheets (৳60)</option>
+                        <option value='{"title":"Desktop Organizer Stand (Multi-Compartment)","spec":"Mesh Metal Pen, Card & File Holder","type":"Stationery","unit":"Pcs","price":280,"reg":350}'>Desktop Organizer Stand (৳280)</option>
+                        <option value='{"title":"Heavy Duty 2-Hole Paper Puncher","spec":"Punching Capacity: 30 Sheets","type":"Stationery","unit":"Pcs","price":220,"reg":270}'>Heavy Duty 2-Hole Paper Puncher (৳220)</option>
+                        <option value='{"title":"Stainless Steel Office Scissors (8 Inch)","spec":"Ergonomic Comfort Grip","type":"Stationery","unit":"Pcs","price":130,"reg":160}'>Stainless Steel Office Scissors (৳130)</option>
                     </optgroup>
-                    <optgroup label="📄 Paper, Envelopes & Accessories">
-                        <option value='{"title":"Premium A4 Offset Paper Ream (80 GSM)","spec":"500 Sheets High Brightness White","type":"Stationery","unit":"Ream","price":480,"reg":550}'>📄 Premium A4 Offset Paper Ream 80 GSM (৳480)</option>
-                        <option value='{"title":"Official Mailing Envelopes (10×4.5\")","spec":"Pack of 50 Pcs, 100 GSM Self-Adhesive","type":"Stationery","unit":"Pack","price":140,"reg":175}'>✉️ Official Mailing Envelopes 50 Pcs (৳140)</option>
-                        <option value='{"title":"Kraft Document Envelopes (A4 / 9×12\")","spec":"Pack of 25 Pcs Heavy Kraft Board","type":"Stationery","unit":"Pack","price":160,"reg":200}'>📂 Kraft Document Envelopes 25 Pcs (৳160)</option>
-                        <option value='{"title":"Premium Gold Foil Bookmarks Set (5 Pcs)","spec":"Laminated Literary Art Bookmarks","type":"Stationery","unit":"Set","price":95,"reg":125}'>🔖 Gold Foil Bookmarks Set 5 Pcs (৳95)</option>
-                        <option value='{"title":"Steel Paper Clips & Binder Clips Box","spec":"Assorted Size Binder Clips (Box)","type":"Stationery","unit":"Box","price":85,"reg":110}'>🧷 Binder & Paper Clips Assorted Box (৳85)</option>
+                    <optgroup label="Paper, Envelopes & Accessories">
+                        <option value='{"title":"Premium A4 Offset Paper Ream (80 GSM)","spec":"500 Sheets High Brightness White","type":"Stationery","unit":"Ream","price":480,"reg":550}'>Premium A4 Offset Paper Ream 80 GSM (৳480)</option>
+                        <option value='{"title":"Official Mailing Envelopes (10×4.5\")","spec":"Pack of 50 Pcs, 100 GSM Self-Adhesive","type":"Stationery","unit":"Pack","price":140,"reg":175}'>Official Mailing Envelopes 50 Pcs (৳140)</option>
+                        <option value='{"title":"Kraft Document Envelopes (A4 / 9×12\")","spec":"Pack of 25 Pcs Heavy Kraft Board","type":"Stationery","unit":"Pack","price":160,"reg":200}'>Kraft Document Envelopes 25 Pcs (৳160)</option>
+                        <option value='{"title":"Premium Gold Foil Bookmarks Set (5 Pcs)","spec":"Laminated Literary Art Bookmarks","type":"Stationery","unit":"Set","price":95,"reg":125}'>Gold Foil Bookmarks Set 5 Pcs (৳95)</option>
+                        <option value='{"title":"Steel Paper Clips & Binder Clips Box","spec":"Assorted Size Binder Clips (Box)","type":"Stationery","unit":"Box","price":85,"reg":110}'>Binder & Paper Clips Assorted Box (৳85)</option>
                     </optgroup>
                 </select>
             </div>
@@ -399,37 +399,37 @@
                 </span>
                 <select class="form-select form-select-sm border-warning fw-semibold" id="printingPresetSelect" onchange="onPrintingPresetSelected(this)" style="height: 32px;">
                     <option value="">-- Select Printing Job / Service (1-Click Add) --</option>
-                    <optgroup label="📚 Books & Publications Printing">
-                        <option value='{"title":"Custom Book Printing & Binding (Demy 5.5×8.5\")","spec":"Demy Size, 80 GSM Offset, 4-Color Cover, Perfect Bound","type":"Printing & Binding","unit":"Copy","price":140,"reg":160}'>📚 Custom Book Printing & Binding (Demy 80 GSM) (৳140)</option>
-                        <option value='{"title":"Premium Hardcover Book Printing & Gold Foil","spec":"Royal Size (6.25×9.5\"), 100 GSM, Embossed Gold Foil","type":"Printing & Binding","unit":"Copy","price":240,"reg":280}'>📖 Premium Hardcover Book Printing (Royal Size) (৳240)</option>
-                        <option value='{"title":"Souvenir / Magazine Printing (A4 Size)","spec":"A4, 4-Color Cover 150 GSM Art Paper, 80 GSM Inner","type":"Printing & Binding","unit":"Copy","price":95,"reg":120}'>📕 Souvenir / Magazine Printing A4 (৳95)</option>
-                        <option value='{"title":"Annual Report & Corporate Profile (A4)","spec":"A4 Size, 150 GSM Art Paper, Spiral / Perfect Binding","type":"Printing & Binding","unit":"Copy","price":165,"reg":195}'>📊 Annual Report & Corporate Profile (৳165)</option>
-                        <option value='{"title":"Literary Magazine / Little Mag Printing","spec":"Double Demy, 70 GSM Newsprint/Offset, 2-Color Cover","type":"Printing & Binding","unit":"Copy","price":55,"reg":70}'>📰 Literary Magazine / Little Mag (৳55)</option>
+                    <optgroup label="Books & Publications Printing">
+                        <option value='{"title":"Custom Book Printing & Binding (Demy 5.5×8.5\")","spec":"Demy Size, 80 GSM Offset, 4-Color Cover, Perfect Bound","type":"Printing & Binding","unit":"Copy","price":140,"reg":160}'>Custom Book Printing & Binding (Demy 80 GSM) (৳140)</option>
+                        <option value='{"title":"Premium Hardcover Book Printing & Gold Foil","spec":"Royal Size (6.25×9.5\"), 100 GSM, Embossed Gold Foil","type":"Printing & Binding","unit":"Copy","price":240,"reg":280}'>Premium Hardcover Book Printing (Royal Size) (৳240)</option>
+                        <option value='{"title":"Souvenir / Magazine Printing (A4 Size)","spec":"A4, 4-Color Cover 150 GSM Art Paper, 80 GSM Inner","type":"Printing & Binding","unit":"Copy","price":95,"reg":120}'>Souvenir / Magazine Printing A4 (৳95)</option>
+                        <option value='{"title":"Annual Report & Corporate Profile (A4)","spec":"A4 Size, 150 GSM Art Paper, Spiral / Perfect Binding","type":"Printing & Binding","unit":"Copy","price":165,"reg":195}'>Annual Report & Corporate Profile (৳165)</option>
+                        <option value='{"title":"Literary Magazine / Little Mag Printing","spec":"Double Demy, 70 GSM Newsprint/Offset, 2-Color Cover","type":"Printing & Binding","unit":"Copy","price":55,"reg":70}'>Literary Magazine / Little Mag (৳55)</option>
                     </optgroup>
-                    <optgroup label="🏢 Corporate Stationery & Commercial Printing">
-                        <option value='{"title":"Cash Memo / Money Receipt Book (100 Sheets)","spec":"2-Part / 3-Part NCR Carbonless Paper, Serial Numbered","type":"Printing & Binding","unit":"Book","price":130,"reg":160}'>🧾 Cash Memo / Receipt Book (NCR Paper) (৳130)</option>
-                        <option value='{"title":"Delivery Challan Book (3-Part NCR)","spec":"3-Part NCR Carbonless, Hard Board Back, Serialized","type":"Printing & Binding","unit":"Book","price":145,"reg":175}'>🚚 Delivery Challan Book (3-Part NCR) (৳145)</option>
-                        <option value='{"title":"Official Letterhead Pad (100 GSM Laser)","spec":"100 GSM Executive Paper, 4-Color Print, 50 Sheets Pad","type":"Printing & Binding","unit":"Pad","price":190,"reg":230}'>📑 Official Letterhead Pad (100 GSM) (৳190)</option>
-                        <option value='{"title":"Doctor / Prescription Pad (100 Sheets)","spec":"80 GSM Offset Paper, 100 Sheets Top Glued","type":"Printing & Binding","unit":"Pad","price":115,"reg":135}'>🩺 Prescription Pad (100 Sheets) (৳115)</option>
-                        <option value='{"title":"Official Printed Envelopes (10×4.5 Inch)","spec":"100 GSM Offset, 4-Color Print, Self-Adhesive (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":2400,"reg":2800}'>✉️ Official Printed Envelopes (Per 1,000) (৳2,400)</option>
-                        <option value='{"title":"Document File Folder Printing (A4)","spec":"350 GSM Art Card, Matt Laminated, Pocket Die-cut","type":"Printing & Binding","unit":"Pcs","price":50,"reg":65}'>📁 Document File Folder (Pocket Die-cut) (৳50)</option>
-                        <option value='{"title":"Visiting Cards / Business Cards Box (100 Pcs)","spec":"300 GSM Art Card, 2-Sided 4C, Matt Lamination + Spot UV","type":"Printing & Binding","unit":"Box","price":380,"reg":480}'>💳 Business Cards Box (Matt + Spot UV) (৳380)</option>
-                        <option value='{"title":"Digital PVC ID Card & Printed Ribbon Lanyard","spec":"PVC Smart ID Card, Multicolor Thermal + Custom Lanyard","type":"Printing & Binding","unit":"Set","price":95,"reg":125}'>🪪 Digital PVC ID Card & Ribbon Lanyard (৳95)</option>
+                    <optgroup label="Corporate Stationery & Commercial Printing">
+                        <option value='{"title":"Cash Memo / Money Receipt Book (100 Sheets)","spec":"2-Part / 3-Part NCR Carbonless Paper, Serial Numbered","type":"Printing & Binding","unit":"Book","price":130,"reg":160}'>Cash Memo / Receipt Book (NCR Paper) (৳130)</option>
+                        <option value='{"title":"Delivery Challan Book (3-Part NCR)","spec":"3-Part NCR Carbonless, Hard Board Back, Serialized","type":"Printing & Binding","unit":"Book","price":145,"reg":175}'>Delivery Challan Book (3-Part NCR) (৳145)</option>
+                        <option value='{"title":"Official Letterhead Pad (100 GSM Laser)","spec":"100 GSM Executive Paper, 4-Color Print, 50 Sheets Pad","type":"Printing & Binding","unit":"Pad","price":190,"reg":230}'>Official Letterhead Pad (100 GSM) (৳190)</option>
+                        <option value='{"title":"Doctor / Prescription Pad (100 Sheets)","spec":"80 GSM Offset Paper, 100 Sheets Top Glued","type":"Printing & Binding","unit":"Pad","price":115,"reg":135}'>Prescription Pad (100 Sheets) (৳115)</option>
+                        <option value='{"title":"Official Printed Envelopes (10×4.5 Inch)","spec":"100 GSM Offset, 4-Color Print, Self-Adhesive (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":2400,"reg":2800}'>Official Printed Envelopes (Per 1,000) (৳2,400)</option>
+                        <option value='{"title":"Document File Folder Printing (A4)","spec":"350 GSM Art Card, Matt Laminated, Pocket Die-cut","type":"Printing & Binding","unit":"Pcs","price":50,"reg":65}'>Document File Folder (Pocket Die-cut) (৳50)</option>
+                        <option value='{"title":"Visiting Cards / Business Cards Box (100 Pcs)","spec":"300 GSM Art Card, 2-Sided 4C, Matt Lamination + Spot UV","type":"Printing & Binding","unit":"Box","price":380,"reg":480}'>Business Cards Box (Matt + Spot UV) (৳380)</option>
+                        <option value='{"title":"Digital PVC ID Card & Printed Ribbon Lanyard","spec":"PVC Smart ID Card, Multicolor Thermal + Custom Lanyard","type":"Printing & Binding","unit":"Set","price":95,"reg":125}'>Digital PVC ID Card & Ribbon Lanyard (৳95)</option>
                     </optgroup>
-                    <optgroup label="📢 Marketing, Brochures & Advertising">
-                        <option value='{"title":"Promotional Flyers / Leaflets (A4 / A5)","spec":"120 GSM Art Paper, 2-Sided 4-Color Offset (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":2800,"reg":3300}'>📜 Promotional Flyers / Leaflets (Per 1,000) (৳2,800)</option>
-                        <option value='{"title":"Folded Product Brochure / Catalog (3-Fold)","spec":"3-Fold, 170 GSM Glossy Art Paper, Full Color","type":"Printing & Binding","unit":"Copy","price":28,"reg":38}'>📑 Folded Product Brochure (3-Fold) (৳28)</option>
-                        <option value='{"title":"Wall Calendar Printing (6/12 Sheets)","spec":"Art Paper, Tin Rim & Spiral Hanger","type":"Printing & Binding","unit":"Pcs","price":90,"reg":115}'>🗓️ Wall Calendar Printing (6/12 Sheets) (৳90)</option>
-                        <option value='{"title":"Executive Desk / Table Calendar","spec":"12 Sheets Matt Lamination, Hard Stand Board","type":"Printing & Binding","unit":"Pcs","price":135,"reg":165}'>📅 Executive Desk / Table Calendar (৳135)</option>
-                        <option value='{"title":"Full Color Poster Printing (18×23 / 18×28\")","spec":"150 GSM Art Paper, High Gloss Finish (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":3600,"reg":4200}'>🖼️ Full Color Poster (Per 1,000) (৳3,600)</option>
-                        <option value='{"title":"Die-cut Product Labels & Stickers","spec":"Glossy PVC Self-Adhesive, Die-cut Shape (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":1800,"reg":2200}'>🏷️ Die-cut Product Labels & Stickers (৳1,800)</option>
+                    <optgroup label="Marketing, Brochures & Advertising">
+                        <option value='{"title":"Promotional Flyers / Leaflets (A4 / A5)","spec":"120 GSM Art Paper, 2-Sided 4-Color Offset (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":2800,"reg":3300}'>Promotional Flyers / Leaflets (Per 1,000) (৳2,800)</option>
+                        <option value='{"title":"Folded Product Brochure / Catalog (3-Fold)","spec":"3-Fold, 170 GSM Glossy Art Paper, Full Color","type":"Printing & Binding","unit":"Copy","price":28,"reg":38}'>Folded Product Brochure (3-Fold) (৳28)</option>
+                        <option value='{"title":"Wall Calendar Printing (6/12 Sheets)","spec":"Art Paper, Tin Rim & Spiral Hanger","type":"Printing & Binding","unit":"Pcs","price":90,"reg":115}'>Wall Calendar Printing (6/12 Sheets) (৳90)</option>
+                        <option value='{"title":"Executive Desk / Table Calendar","spec":"12 Sheets Matt Lamination, Hard Stand Board","type":"Printing & Binding","unit":"Pcs","price":135,"reg":165}'>Executive Desk / Table Calendar (৳135)</option>
+                        <option value='{"title":"Full Color Poster Printing (18×23 / 18×28\")","spec":"150 GSM Art Paper, High Gloss Finish (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":3600,"reg":4200}'>Full Color Poster (Per 1,000) (৳3,600)</option>
+                        <option value='{"title":"Die-cut Product Labels & Stickers","spec":"Glossy PVC Self-Adhesive, Die-cut Shape (Per 1,000)","type":"Printing & Binding","unit":"Thousand","price":1800,"reg":2200}'>Die-cut Product Labels & Stickers (৳1,800)</option>
                     </optgroup>
-                    <optgroup label="🎁 Specialty, Packaging & Binding">
-                        <option value='{"title":"Certificate & Premium Folder Printing","spec":"300 GSM Textured Card, Embossed Gold Foil","type":"Printing & Binding","unit":"Pcs","price":65,"reg":85}'>🎓 Certificate & Embossed Folder (৳65)</option>
-                        <option value='{"title":"Custom Paper Shopping Bag Printing","spec":"250 GSM Art Card, Matt Laminated, Rope Handle","type":"Printing & Binding","unit":"Pcs","price":38,"reg":52}'>🛍️ Custom Paper Shopping Bag (৳38)</option>
-                        <option value='{"title":"Digital PVC Banner & Festoon Print","spec":"Premium Digital Heavy PVC Flex (Per Sq. Ft.)","type":"Service","unit":"Sq. Ft.","price":28,"reg":38}'>🚩 Digital PVC Banner / Festoon (৳28/sqft)</option>
-                        <option value='{"title":"Hardcover Binding & Gold Foil Charge","spec":"Leatherette / Hardboard Binding & Gold Emboss","type":"Printing & Binding","unit":"Copy","price":70,"reg":90}'>📕 Hardcover Binding & Gold Foil Charge (৳70)</option>
-                        <option value='{"title":"Bookmarks & Jacket Cover Printing","spec":"300 GSM Art Card, Matt + Spot Foil","type":"Printing & Binding","unit":"Pcs","price":15,"reg":22}'>🔖 Bookmarks & Jacket Cover (৳15)</option>
+                    <optgroup label="Specialty, Packaging & Binding">
+                        <option value='{"title":"Certificate & Premium Folder Printing","spec":"300 GSM Textured Card, Embossed Gold Foil","type":"Printing & Binding","unit":"Pcs","price":65,"reg":85}'>Certificate & Embossed Folder (৳65)</option>
+                        <option value='{"title":"Custom Paper Shopping Bag Printing","spec":"250 GSM Art Card, Matt Laminated, Rope Handle","type":"Printing & Binding","unit":"Pcs","price":38,"reg":52}'>Custom Paper Shopping Bag (৳38)</option>
+                        <option value='{"title":"Digital PVC Banner & Festoon Print","spec":"Premium Digital Heavy PVC Flex (Per Sq. Ft.)","type":"Service","unit":"Sq. Ft.","price":28,"reg":38}'>Digital PVC Banner / Festoon (৳28/sqft)</option>
+                        <option value='{"title":"Hardcover Binding & Gold Foil Charge","spec":"Leatherette / Hardboard Binding & Gold Emboss","type":"Printing & Binding","unit":"Copy","price":70,"reg":90}'>Hardcover Binding & Gold Foil Charge (৳70)</option>
+                        <option value='{"title":"Bookmarks & Jacket Cover Printing","spec":"300 GSM Art Card, Matt + Spot Foil","type":"Printing & Binding","unit":"Pcs","price":15,"reg":22}'>Bookmarks & Jacket Cover (৳15)</option>
                     </optgroup>
                 </select>
             </div>
@@ -444,25 +444,25 @@
                 <div class="flex-grow-1" style="min-width: 250px;">
                     <select class="form-select form-select-sm border-danger fw-semibold" id="pvcBannerPresetSelect" onchange="onPvcBannerPresetSelected(this)" style="height: 32px;">
                         <option value="">-- পিভিসি / ব্যানার আইটেম সিলেক্ট করুন (1-Click Add) --</option>
-                        <optgroup label="🚩 ডিজিটাল পিভিসি ও ফ্লেক্স ব্যানার (PVC Flex Banner)">
-                            <option value='{"title":"ডিজিটাল পিভিসি ব্যানার প্রিন্ট (Digital PVC Banner)","spec":"সাধারণ ফ্লেক্স (Heavy PVC Flex), ফিনিশিং সহ","type":"PVC / Banner","unit":"Sqft","price":25,"reg":30}'>🚩 ডিজিটাল পিভিসি ব্যানার প্রিন্ট (৳২৫/sft)</option>
-                            <option value='{"title":"স্টার পিভিসি ব্যানার প্রিন্ট (Star PVC Banner)","spec":"উন্নত মানের উজ্জ্বল কালার স্টার ব্যানার (Star PVC)","type":"PVC / Banner","unit":"Sqft","price":35,"reg":45}'>⭐ স্টার পিভিসি ব্যানার প্রিন্ট (৳৩৫/sft)</option>
-                            <option value='{"title":"ডিজিটাল ফেস্টুন প্রিন্ট (Digital Festoon)","spec":"উজ্জ্বল প্রিন্ট, কাঠের ফ্রেম/লাঠি সহ ফেস্টুন","type":"PVC / Banner","unit":"Sqft","price":30,"reg":40}'>🎋 ডিজিটাল ফেস্টুন প্রিন্ট (৳৩০/sft)</option>
-                            <option value='{"title":"ব্যাকলিট সাইনবোর্ড প্রিন্ট (Backlit Flex)","spec":"লাইট বক্স ও সাইনবোর্ডের ব্যাকলিট ফ্লেক্স প্রিন্ট","type":"PVC / Banner","unit":"Sqft","price":65,"reg":80}'>💡 ব্যাকলিট সাইনবোর্ড প্রিন্ট (৳৬৫/sft)</option>
+                        <optgroup label="ডিজিটাল পিভিসি ও ফ্লেক্স ব্যানার (PVC Flex Banner)">
+                            <option value='{"title":"ডিজিটাল পিভিসি ব্যানার প্রিন্ট (Digital PVC Banner)","spec":"সাধারণ ফ্লেক্স (Heavy PVC Flex), ফিনিশিং সহ","type":"PVC / Banner","unit":"Sqft","price":25,"reg":30}'>ডিজিটাল পিভিসি ব্যানার প্রিন্ট (৳২৫/sft)</option>
+                            <option value='{"title":"স্টার পিভিসি ব্যানার প্রিন্ট (Star PVC Banner)","spec":"উন্নত মানের উজ্জ্বল কালার স্টার ব্যানার (Star PVC)","type":"PVC / Banner","unit":"Sqft","price":35,"reg":45}'>স্টার পিভিসি ব্যানার প্রিন্ট (৳৩৫/sft)</option>
+                            <option value='{"title":"ডিজিটাল ফেস্টুন প্রিন্ট (Digital Festoon)","spec":"উজ্জ্বল প্রিন্ট, কাঠের ফ্রেম/লাঠি সহ ফেস্টুন","type":"PVC / Banner","unit":"Sqft","price":30,"reg":40}'>ডিজিটাল ফেস্টুন প্রিন্ট (৳৩০/sft)</option>
+                            <option value='{"title":"ব্যাকলিট সাইনবোর্ড প্রিন্ট (Backlit Flex)","spec":"লাইট বক্স ও সাইনবোর্ডের ব্যাকলিট ফ্লেক্স প্রিন্ট","type":"PVC / Banner","unit":"Sqft","price":65,"reg":80}'>ব্যাকলিট সাইনবোর্ড প্রিন্ট (৳৬৫/sft)</option>
                             <option value='{"title":"ব্ল্যাকআউট পিভিসি ব্যানার (Blackout Flex)","spec":"আলো প্রতিরোধক ডাবল সাইড পিভিসি ব্যানার","type":"PVC / Banner","unit":"Sqft","price":45,"reg":55}'>⬛ ব্ল্যাকআউট পিভিসি ব্যানার (৳৪৫/sft)</option>
                         </optgroup>
-                        <optgroup label="🏷️ ভিনাইল ও গ্লাস স্টিকার (Vinyl Sticker & Pasting)">
-                            <option value='{"title":"আউটডোর ভিনাইল স্টিকার (Outdoor Vinyl Sticker)","spec":"ওয়াটারপ্রুফ কালার প্রিন্ট + গ্লসি/ম্যাট ল্যামিনেশন","type":"Vinyl Sticker","unit":"Sqft","price":45,"reg":55}'>🏷️ আউটডোর ভিনাইল স্টিকার (৳৪৫/sft)</option>
-                            <option value='{"title":"রিফ্লেক্টিভ স্টিকার প্রিন্ট (Reflective Vinyl)","spec":"আলোতে জ্বলজ্বলে রেডিয়ম/রিফ্লেক্টিভ প্রিন্ট","type":"Vinyl Sticker","unit":"Sqft","price":110,"reg":135}'>✨ রিফ্লেক্টিভ স্টিকার প্রিন্ট (৳১১০/sft)</option>
-                            <option value='{"title":"ফ্রস্টেড গ্লাস স্টিকার ও ডিজাইন কাটিং","spec":"অফিস গ্লাস পার্টিশন ফ্রস্টেড স্টিকার ও পেস্টিং","type":"Vinyl Sticker","unit":"Sqft","price":85,"reg":105}'>🪟 ফ্রস্টেড গ্লাস স্টিকার ও কাটিং (৳৮৫/sft)</option>
-                            <option value='{"title":"ওয়ান-ওয়ে ভিশন স্টিকার (One-Way Vision)","spec":"গ্লাস ডোর ও উইন্ডোর বাইরে থেকে ভিজিবল স্টিকার","type":"Vinyl Sticker","unit":"Sqft","price":75,"reg":95}'>👁️ ওয়ান-ওয়ে ভিশন স্টিকার (৳৭৫/sft)</option>
-                            <option value='{"title":"স্বচ্ছ ক্লিয়ার স্টিকার প্রিন্ট (Transparent Vinyl)","spec":"স্বচ্ছ ক্লিয়ার ভিনাইল প্রিন্ট ও কাটিং","type":"Vinyl Sticker","unit":"Sqft","price":60,"reg":75}'>🔍 স্বচ্ছ ক্লিয়ার স্টিকার প্রিন্ট (৳৬০/sft)</option>
+                        <optgroup label="ভিনাইল ও গ্লাস স্টিকার (Vinyl Sticker & Pasting)">
+                            <option value='{"title":"আউটডোর ভিনাইল স্টিকার (Outdoor Vinyl Sticker)","spec":"ওয়াটারপ্রুফ কালার প্রিন্ট + গ্লসি/ম্যাট ল্যামিনেশন","type":"Vinyl Sticker","unit":"Sqft","price":45,"reg":55}'>আউটডোর ভিনাইল স্টিকার (৳৪৫/sft)</option>
+                            <option value='{"title":"রিফ্লেক্টিভ স্টিকার প্রিন্ট (Reflective Vinyl)","spec":"আলোতে জ্বলজ্বলে রেডিয়ম/রিফ্লেক্টিভ প্রিন্ট","type":"Vinyl Sticker","unit":"Sqft","price":110,"reg":135}'>রিফ্লেক্টিভ স্টিকার প্রিন্ট (৳১১০/sft)</option>
+                            <option value='{"title":"ফ্রস্টেড গ্লাস স্টিকার ও ডিজাইন কাটিং","spec":"অফিস গ্লাস পার্টিশন ফ্রস্টেড স্টিকার ও পেস্টিং","type":"Vinyl Sticker","unit":"Sqft","price":85,"reg":105}'>ফ্রস্টেড গ্লাস স্টিকার ও কাটিং (৳৮৫/sft)</option>
+                            <option value='{"title":"ওয়ান-ওয়ে ভিশন স্টিকার (One-Way Vision)","spec":"গ্লাস ডোর ও উইন্ডোর বাইরে থেকে ভিজিবল স্টিকার","type":"Vinyl Sticker","unit":"Sqft","price":75,"reg":95}'>ওয়ান-ওয়ে ভিশন স্টিকার (৳৭৫/sft)</option>
+                            <option value='{"title":"স্বচ্ছ ক্লিয়ার স্টিকার প্রিন্ট (Transparent Vinyl)","spec":"স্বচ্ছ ক্লিয়ার ভিনাইল প্রিন্ট ও কাটিং","type":"Vinyl Sticker","unit":"Sqft","price":60,"reg":75}'>স্বচ্ছ ক্লিয়ার স্টিকার প্রিন্ট (৳৬০/sft)</option>
                         </optgroup>
-                        <optgroup label="📐 স্ট্যান্ড ব্যানার ও ডিসপ্লে বোর্ড (Stands & Boards)">
-                            <option value='{"title":"এক্স-ব্যানার ও ফাইবার স্ট্যান্ড সেট (২×৫ ফুট)","spec":"২×৫ ফুট হাই কোয়ালিটি ব্যানার + ফাইবার এক্স-স্ট্যান্ড","type":"X-Banner / Stand","unit":"Set","price":850,"reg":1100}'>📐 এক্স-ব্যানার ও স্ট্যান্ড (২×৫ ফুট) (৳৮৫০/Set)</option>
-                            <option value='{"title":"এক্স-ব্যানার ও ফাইবার স্ট্যান্ড সেট (২.৫×৬ ফুট)","spec":"২.৫×৬ ফুট ব্যানার + মজবুত ফাইবার এক্স-স্ট্যান্ড","type":"X-Banner / Stand","unit":"Set","price":1050,"reg":1350}'>📐 এক্স-ব্যানার ও স্ট্যান্ড (২.৫×৬ ফুট) (৳১০৫০/Set)</option>
-                            <option value='{"title":"রোল-আপ ব্যানার ও অ্যালুমিনিয়াম স্ট্যান্ড (২.৫×৬ ফুট)","spec":"অ্যালুমিনিয়াম পুল-আপ স্ট্যান্ড ও ব্যাগ সহ","type":"X-Banner / Stand","unit":"Set","price":2400,"reg":2800}'>🎞️ রোল-আপ ব্যানার ও স্ট্যান্ড (২.৫×৬') (৳২৪০০/Set)</option>
-                            <option value='{"title":"পিভিসি ফোম বোর্ড প্রিন্ট ও পেস্টিং (৫ মিমি)","spec":"৫ মিমি পিভিসি বোর্ডে ভিনাইল স্টিকার পেস্টিং","type":"PVC / Banner","unit":"Sqft","price":120,"reg":150}'>📋 পিভিসি ফোম বোর্ড প্রিন্ট ও পেস্টিং (৳১২০/sft)</option>
+                        <optgroup label="স্ট্যান্ড ব্যানার ও ডিসপ্লে বোর্ড (Stands & Boards)">
+                            <option value='{"title":"এক্স-ব্যানার ও ফাইবার স্ট্যান্ড সেট (২×৫ ফুট)","spec":"২×৫ ফুট হাই কোয়ালিটি ব্যানার + ফাইবার এক্স-স্ট্যান্ড","type":"X-Banner / Stand","unit":"Set","price":850,"reg":1100}'>এক্স-ব্যানার ও স্ট্যান্ড (২×৫ ফুট) (৳৮৫০/Set)</option>
+                            <option value='{"title":"এক্স-ব্যানার ও ফাইবার স্ট্যান্ড সেট (২.৫×৬ ফুট)","spec":"২.৫×৬ ফুট ব্যানার + মজবুত ফাইবার এক্স-স্ট্যান্ড","type":"X-Banner / Stand","unit":"Set","price":1050,"reg":1350}'>এক্স-ব্যানার ও স্ট্যান্ড (২.৫×৬ ফুট) (৳১০৫০/Set)</option>
+                            <option value='{"title":"রোল-আপ ব্যানার ও অ্যালুমিনিয়াম স্ট্যান্ড (২.৫×৬ ফুট)","spec":"অ্যালুমিনিয়াম পুল-আপ স্ট্যান্ড ও ব্যাগ সহ","type":"X-Banner / Stand","unit":"Set","price":2400,"reg":2800}'>রোল-আপ ব্যানার ও স্ট্যান্ড (২.৫×৬') (৳২৪০০/Set)</option>
+                            <option value='{"title":"পিভিসি ফোম বোর্ড প্রিন্ট ও পেস্টিং (৫ মিমি)","spec":"৫ মিমি পিভিসি বোর্ডে ভিনাইল স্টিকার পেস্টিং","type":"PVC / Banner","unit":"Sqft","price":120,"reg":150}'>পিভিসি ফোম বোর্ড প্রিন্ট ও পেস্টিং (৳১২০/sft)</option>
                         </optgroup>
                     </select>
                 </div>
@@ -690,14 +690,14 @@
                         </span>
                         <div class="flex-grow-1 flex-sm-grow-0" style="min-width: 250px; max-width: 100%;">
                             <select class="form-select form-select-sm border-secondary-subtle fw-semibold shadow-xs" id="termsPresetSelect" onchange="applyTermsPreset(this.value)" style="min-height: 32px; height: 32px; font-size: 11.5px; line-height: 1.4; padding: 4px 28px 4px 10px; cursor: pointer;">
-                                <option value="">📋 Select Terms Template...</option>
-                                <option value="printing">🖨️ Printing & Press Terms</option>
-                                <option value="pvc_banner">🚩 PVC / Banner Printing Terms</option>
-                                <option value="delivery">🚚 Delivery & Dispatch Terms</option>
-                                <option value="tender">🏛️ Institutional Tender Terms</option>
-                                <option value="books">📚 Book Sales Supply Terms</option>
-                                <option value="advance">💳 50% Advance & Payment Terms</option>
-                                <option value="general">🏢 General Commercial Terms</option>
+                                <option value="">Select Terms Template...</option>
+                                <option value="printing">Printing & Press Terms</option>
+                                <option value="pvc_banner">PVC / Banner Printing Terms</option>
+                                <option value="delivery">Delivery & Dispatch Terms</option>
+                                <option value="tender">Institutional Tender Terms</option>
+                                <option value="books">Book Sales Supply Terms</option>
+                                <option value="advance">50% Advance & Payment Terms</option>
+                                <option value="general">General Commercial Terms</option>
                             </select>
                         </div>
                     </div>
@@ -2746,7 +2746,7 @@
         const w = parseFloat(document.getElementById('quickBannerW')?.value) || 0;
         const h = parseFloat(document.getElementById('quickBannerH')?.value) || 0;
         if (w <= 0 || h <= 0) {
-            alert('অনুগ্রহ করে সঠিক দৈর্ঘ্য ও প্রস্থ লিখুন (যেমন: 10 এবং 3)');
+            (window.adminNotice || alert)('অনুগ্রহ করে সঠিক দৈর্ঘ্য ও প্রস্থ লিখুন (যেমন: 10 এবং 3)');
             return;
         }
         const sft = Math.round((w * h) * 100) / 100;

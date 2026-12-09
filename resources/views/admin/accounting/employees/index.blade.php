@@ -91,27 +91,27 @@
                 <div class="d-flex flex-wrap gap-1.5">
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('department', 'employment_type', 'page'))) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ empty($department) && empty($employmentType) ? 'btn-dark text-white' : 'btn-light border text-dark' }}">
-                        🌐 All Staff ({{ $totalEmployees }})
+                        All Staff ({{ $totalEmployees }})
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Digital Marketing'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Digital') ? 'btn-primary text-white' : 'btn-light border text-dark' }}">
-                        📱 Digital Marketing
+                        Digital Marketing
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Content & Editorial'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Editorial') || str_contains((string)$department, 'Content') ? 'btn-warning text-dark' : 'btn-light border text-dark' }}">
-                        ✍️ Content & Editorial
+                        Content & Editorial
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Technical & IT'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Technical') || str_contains((string)$department, 'IT') ? 'btn-success text-white' : 'btn-light border text-dark' }}">
-                        💻 Technical & IT
+                        Technical & IT
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Operations & Support'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Operations') || str_contains((string)$department, 'Support') ? 'btn-danger text-white' : 'btn-light border text-dark' }}">
-                        ⚙️ Operations & Support
+                        Operations & Support
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'contract_piece'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'contract_piece' ? 'btn-purple text-white' : 'btn-light border text-dark' }}" style="{{ $employmentType === 'contract_piece' ? 'background-color: #7e22ce;' : '' }}">
-                        📚 Piece-Rate / Binders ({{ $pieceRateCount }})
+                        Piece-Rate / Binders ({{ $pieceRateCount }})
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'daily'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'daily' ? 'btn-warning text-dark' : 'btn-light border text-dark' }}">
@@ -119,7 +119,7 @@
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'monthly'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'monthly' ? 'btn-primary text-white' : 'btn-light border text-dark' }}">
-                        💼 Monthly Fixed
+                        Monthly Fixed
                     </a>
                 </div>
             </div>
@@ -370,30 +370,30 @@
                     </div>
                     <select class="form-select form-select-sm rounded-pill border-primary fw-semibold" id="addRolePresetSelect" onchange="applyEmployeePreset('add', this.value)">
                         <option value="">-- Select Staff / Worker Preset --</option>
-                        <optgroup label="📱 1. Digital Marketing">
-                            <option value='{"name":"","desig":"Digital Marketing Specialist & Media Buyer","dept":"Digital Marketing","type":"monthly","skill":"Digital Marketing Specialist & Media Buyer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>📱 Digital Marketing Specialist & Media Buyer (Monthly: ৳25,000)</option>
-                            <option value='{"name":"","desig":"SEO & Social Media Campaign Manager","dept":"Digital Marketing","type":"monthly","skill":"SEO & Social Media Campaign Manager","rate_type":"monthly","unit":"Month","rate":20000.00,"schedule":"monthly"}'>📱 SEO & Social Media Manager (Monthly: ৳20,000)</option>
+                        <optgroup label="1. Digital Marketing">
+                            <option value='{"name":"","desig":"Digital Marketing Specialist & Media Buyer","dept":"Digital Marketing","type":"monthly","skill":"Digital Marketing Specialist & Media Buyer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>Digital Marketing Specialist & Media Buyer (Monthly: ৳25,000)</option>
+                            <option value='{"name":"","desig":"SEO & Social Media Campaign Manager","dept":"Digital Marketing","type":"monthly","skill":"SEO & Social Media Campaign Manager","rate_type":"monthly","unit":"Month","rate":20000.00,"schedule":"monthly"}'>SEO & Social Media Manager (Monthly: ৳20,000)</option>
                         </optgroup>
-                        <optgroup label="✍️ 2. Content & Editorial">
-                            <option value='{"name":"","desig":"Executive Editor & Content Lead","dept":"Content & Editorial","type":"monthly","skill":"Executive Editor & Content Lead","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>✍️ Executive Editor & Content Lead (Monthly: ৳25,000)</option>
-                            <option value='{"name":"","desig":"Proofreader & Sub-Editor","dept":"Content & Editorial","type":"contract_piece","skill":"Proofreader & Sub-Editor","rate_type":"per_forma","unit":"Forma","rate":25.00,"schedule":"weekly"}'>✍️ Proofreader & Sub-Editor (Piece-rate: ৳25.00 / Forma)</option>
-                            <option value='{"name":"","desig":"Book Layout & Typesetter","dept":"Content & Editorial","type":"contract_piece","skill":"Book Layout & Typesetter","rate_type":"per_page","unit":"Page","rate":15.00,"schedule":"weekly"}'>💻 Typesetter & Book Layout (Piece-rate: ৳15.00 / Page)</option>
+                        <optgroup label="2. Content & Editorial">
+                            <option value='{"name":"","desig":"Executive Editor & Content Lead","dept":"Content & Editorial","type":"monthly","skill":"Executive Editor & Content Lead","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>Executive Editor & Content Lead (Monthly: ৳25,000)</option>
+                            <option value='{"name":"","desig":"Proofreader & Sub-Editor","dept":"Content & Editorial","type":"contract_piece","skill":"Proofreader & Sub-Editor","rate_type":"per_forma","unit":"Forma","rate":25.00,"schedule":"weekly"}'>Proofreader & Sub-Editor (Piece-rate: ৳25.00 / Forma)</option>
+                            <option value='{"name":"","desig":"Book Layout & Typesetter","dept":"Content & Editorial","type":"contract_piece","skill":"Book Layout & Typesetter","rate_type":"per_page","unit":"Page","rate":15.00,"schedule":"weekly"}'>Typesetter & Book Layout (Piece-rate: ৳15.00 / Page)</option>
                         </optgroup>
-                        <optgroup label="💻 3. Technical & IT">
-                            <option value='{"name":"","desig":"Full-Stack Web & Software Developer","dept":"Technical & IT","type":"monthly","skill":"Full-Stack Web & Software Developer","rate_type":"monthly","unit":"Month","rate":35000.00,"schedule":"monthly"}'>💻 Full-Stack Web & Software Developer (Monthly: ৳35,000)</option>
-                            <option value='{"name":"","desig":"IT Support & System Administrator","dept":"Technical & IT","type":"monthly","skill":"IT Support & System Administrator","rate_type":"monthly","unit":"Month","rate":22000.00,"schedule":"monthly"}'>💻 IT Support & Systems Admin (Monthly: ৳22,000)</option>
-                            <option value='{"name":"","desig":"UI/UX & Graphics Designer","dept":"Technical & IT","type":"monthly","skill":"UI/UX & Graphics Designer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>🎨 UI/UX & Graphics Designer (Monthly: ৳25,000)</option>
+                        <optgroup label="3. Technical & IT">
+                            <option value='{"name":"","desig":"Full-Stack Web & Software Developer","dept":"Technical & IT","type":"monthly","skill":"Full-Stack Web & Software Developer","rate_type":"monthly","unit":"Month","rate":35000.00,"schedule":"monthly"}'>Full-Stack Web & Software Developer (Monthly: ৳35,000)</option>
+                            <option value='{"name":"","desig":"IT Support & System Administrator","dept":"Technical & IT","type":"monthly","skill":"IT Support & System Administrator","rate_type":"monthly","unit":"Month","rate":22000.00,"schedule":"monthly"}'>IT Support & Systems Admin (Monthly: ৳22,000)</option>
+                            <option value='{"name":"","desig":"UI/UX & Graphics Designer","dept":"Technical & IT","type":"monthly","skill":"UI/UX & Graphics Designer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>UI/UX & Graphics Designer (Monthly: ৳25,000)</option>
                         </optgroup>
-                        <optgroup label="⚙️ 4. Operations & Support">
-                            <option value='{"name":"","desig":"Customer Support & CRM Executive","dept":"Operations & Support","type":"monthly","skill":"Customer Support & CRM Executive","rate_type":"monthly","unit":"Month","rate":18000.00,"schedule":"monthly"}'>⚙️ Customer Support & CRM Executive (Monthly: ৳18,000)</option>
-                            <option value='{"name":"","desig":"Order Fulfillment & Dispatch Officer","dept":"Operations & Support","type":"monthly","skill":"Order Fulfillment & Dispatch Officer","rate_type":"monthly","unit":"Month","rate":16000.00,"schedule":"monthly"}'>⚙️ Order Fulfillment & Dispatch Officer (Monthly: ৳16,000)</option>
-                            <option value='{"name":"","desig":"Office Assistant / Peon","dept":"Operations & Support","type":"daily","skill":"Office Assistant / Peon / MLSS","rate_type":"daily","unit":"Day","rate":650.00,"schedule":"daily"}'>🏃 Office Assistant / Peon (Daily Wage: ৳650 / Day)</option>
+                        <optgroup label="4. Operations & Support">
+                            <option value='{"name":"","desig":"Customer Support & CRM Executive","dept":"Operations & Support","type":"monthly","skill":"Customer Support & CRM Executive","rate_type":"monthly","unit":"Month","rate":18000.00,"schedule":"monthly"}'>Customer Support & CRM Executive (Monthly: ৳18,000)</option>
+                            <option value='{"name":"","desig":"Order Fulfillment & Dispatch Officer","dept":"Operations & Support","type":"monthly","skill":"Order Fulfillment & Dispatch Officer","rate_type":"monthly","unit":"Month","rate":16000.00,"schedule":"monthly"}'>Order Fulfillment & Dispatch Officer (Monthly: ৳16,000)</option>
+                            <option value='{"name":"","desig":"Office Assistant / Peon","dept":"Operations & Support","type":"daily","skill":"Office Assistant / Peon / MLSS","rate_type":"daily","unit":"Day","rate":650.00,"schedule":"daily"}'>Office Assistant / Peon (Daily Wage: ৳650 / Day)</option>
                         </optgroup>
-                        <optgroup label="📚 5. Press & Book Production Artisans">
-                            <option value='{"name":"","desig":"Master Book Binder","dept":"Press & Book Binding","type":"contract_piece","skill":"Master Book Binder","rate_type":"per_book","unit":"Book","rate":4.50,"schedule":"per_job"}'>📚 Master Book Binder (Piece-rate: ৳4.50 / Book Binding)</option>
-                            <option value='{"name":"","desig":"Assistant Binder & Pasting Artisan","dept":"Press & Book Binding","type":"contract_piece","skill":"Assistant Binder & Pasting Artisan","rate_type":"per_forma","unit":"Forma","rate":0.60,"schedule":"weekly"}'>📖 Pasting Artisan (Piece-rate: ৳0.60 / Forma)</option>
-                            <option value='{"name":"","desig":"Paper Cutting Master","dept":"Press & Book Binding","type":"daily","skill":"Paper Cutting Master","rate_type":"daily","unit":"Day","rate":800.00,"schedule":"daily"}'>✂️ Paper Cutting Master (Daily Wage: ৳800 / Day)</option>
-                            <option value='{"name":"","desig":"Offset Press Machine Operator","dept":"Press & Book Binding","type":"monthly","skill":"Offset Press Machine Operator","rate_type":"monthly","unit":"Month","rate":24000.00,"schedule":"monthly"}'>🖨️ Offset Press Operator (Monthly: ৳24,000 / Month)</option>
+                        <optgroup label="5. Press & Book Production Artisans">
+                            <option value='{"name":"","desig":"Master Book Binder","dept":"Press & Book Binding","type":"contract_piece","skill":"Master Book Binder","rate_type":"per_book","unit":"Book","rate":4.50,"schedule":"per_job"}'>Master Book Binder (Piece-rate: ৳4.50 / Book Binding)</option>
+                            <option value='{"name":"","desig":"Assistant Binder & Pasting Artisan","dept":"Press & Book Binding","type":"contract_piece","skill":"Assistant Binder & Pasting Artisan","rate_type":"per_forma","unit":"Forma","rate":0.60,"schedule":"weekly"}'>Pasting Artisan (Piece-rate: ৳0.60 / Forma)</option>
+                            <option value='{"name":"","desig":"Paper Cutting Master","dept":"Press & Book Binding","type":"daily","skill":"Paper Cutting Master","rate_type":"daily","unit":"Day","rate":800.00,"schedule":"daily"}'>Paper Cutting Master (Daily Wage: ৳800 / Day)</option>
+                            <option value='{"name":"","desig":"Offset Press Machine Operator","dept":"Press & Book Binding","type":"monthly","skill":"Offset Press Machine Operator","rate_type":"monthly","unit":"Month","rate":24000.00,"schedule":"monthly"}'>Offset Press Operator (Monthly: ৳24,000 / Month)</option>
                         </optgroup>
                     </select>
                 </div>

@@ -132,7 +132,7 @@
 
     @if($sale->isVoided())
         <div class="void-banner">
-            ⚠️ VOID / CANCELLED<br>
+            VOID / CANCELLED<br>
             <span style="font-size: 11px; font-weight: normal;">Reason: {{ $sale->void_reason }}</span>
         </div>
     @endif

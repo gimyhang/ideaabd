@@ -887,36 +887,40 @@ class AdminController extends Controller
     public function updateEcommerceOrder(Request $request, \App\Models\Order $order)
     {
         $validated = $request->validate([
-            'customer_name'          => 'required|string|max:255',
-            'customer_phone'         => 'required|string|max:20',
-            'district'               => 'required|string',
-            'thana'                  => 'nullable|string|max:100',
-            'post_code'              => 'nullable|string|max:20',
-            'house_road'             => 'nullable|string|max:255',
-            'customer_address'       => 'required|string',
-            'quantity'               => 'required|integer|min:1',
-            'unit_price'             => 'required|numeric|min:0',
-            'shipping_cost'          => 'required|numeric|min:0',
-            'discount_amount'        => 'nullable|numeric|min:0',
-            'gift_wrap_fee'          => 'nullable|numeric|min:0',
-            'total_amount'           => 'required|numeric|min:0',
-            'status'                 => 'required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
-            'payment_method'         => 'required|string|in:cod,bkash,nagad,rocket,card',
-            'payment_status'         => 'required|string|in:pending,paid,partial,unpaid',
-            'courier_name'           => 'nullable|string|max:100',
-            'tracking_code'          => 'nullable|string|max:100',
-            'admin_notes'            => 'nullable|string',
-            'is_gift'                => 'nullable|boolean',
-            'gift_recipient_name'    => 'nullable|string|max:255',
-            'gift_recipient_phone'   => 'nullable|string|max:20',
-            'gift_recipient_address' => 'nullable|string',
-            'gift_message'           => 'nullable|string',
+            'customer_name'          => 'sometimes|required|string|max:255',
+            'customer_phone'         => 'sometimes|required|string|max:20',
+            'district'               => 'sometimes|required|string',
+            'thana'                  => 'sometimes|nullable|string|max:100',
+            'post_code'              => 'sometimes|nullable|string|max:20',
+            'house_road'             => 'sometimes|nullable|string|max:255',
+            'customer_address'       => 'sometimes|required|string',
+            'quantity'               => 'sometimes|required|integer|min:1',
+            'unit_price'             => 'sometimes|required|numeric|min:0',
+            'shipping_cost'          => 'sometimes|required|numeric|min:0',
+            'discount_amount'        => 'sometimes|nullable|numeric|min:0',
+            'gift_wrap_fee'          => 'sometimes|nullable|numeric|min:0',
+            'total_amount'           => 'sometimes|required|numeric|min:0',
+            'status'                 => 'sometimes|required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
+            'payment_method'         => 'sometimes|required|string|in:cod,bkash,nagad,rocket,card',
+            'payment_status'         => 'sometimes|required|string|in:pending,paid,partial,unpaid',
+            'courier_name'           => 'sometimes|nullable|string|max:100',
+            'tracking_code'          => 'sometimes|nullable|string|max:100',
+            'admin_notes'            => 'sometimes|nullable|string',
+            'is_gift'                => 'sometimes|nullable|boolean',
+            'gift_recipient_name'    => 'sometimes|nullable|string|max:255',
+            'gift_recipient_phone'   => 'sometimes|nullable|string|max:20',
+            'gift_recipient_address' => 'sometimes|nullable|string',
+            'gift_message'           => 'sometimes|nullable|string',
+            'transaction_id'         => 'sometimes|nullable|string|max:100',
         ]);
 
-        $validated['is_gift'] = $request->boolean('is_gift');
+        if ($request->has('is_gift')) {
+            $validated['is_gift'] = $request->boolean('is_gift');
+        }
+        // Each form sends only the fields it edits (the invoice's quick edit sends five), so every rule is "sometimes".
         $statusBefore = $order->status;
         $order->update($validated);
-        if ($validated['payment_status'] === 'paid') {
+        if (($validated['payment_status'] ?? null) === 'paid') {
             \App\Services\RoyaltyService::processOrderRoyalties($order);
         }
         if ($order->status !== $statusBefore && $request->boolean('notify_customer', true)) {
@@ -931,6 +935,37 @@ class AdminController extends Controller
         }
 
         return back()->with('success', "অর্ডার #{$order->order_number} সফলভাবে আপডেট হয়েছে!");
+    }
+
+    /** Today's prices for an order's lines (and the totals they give), for the invoice's "update prices" panel. */
+    public function ecommerceOrderRepricePreview(Request $request, \App\Models\Order $order): \Illuminate\Http\JsonResponse
+    {
+        return response()->json(['success' => true] + \App\Services\OrderRepricer::preview(
+            $order, (array) $request->input('prices', []), $request->input('discount'), $request->input('shipping')
+        ));
+    }
+
+    /** Save new line prices on an open order (today's prices unless the admin typed others). */
+    public function ecommerceOrderReprice(Request $request, \App\Models\Order $order): \Illuminate\Http\JsonResponse
+    {
+        $request->validate([
+            'prices'   => 'nullable|array',
+            'prices.*' => 'nullable|numeric|min:0|max:9999999',
+            'discount' => 'nullable|numeric|min:0|max:9999999',
+            'shipping' => 'nullable|numeric|min:0|max:99999',
+        ]);
+        try {
+            $pv = \App\Services\OrderRepricer::apply($order, (array) $request->input('prices', []), $request->input('discount'), $request->input('shipping'), $request->user());
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            return response()->json(['success' => false, 'message' => collect($ve->errors())->flatten()->first()], 422);
+        }
+        \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_alerts');
+        $this->accessService->log('order_reprice', "অর্ডার #{$order->order_number}: মূল্য হালনাগাদ ৳{$pv['old_total']} → ৳{$pv['new_total']}");
+
+        return response()->json([
+            'success' => true,
+            'message' => "অর্ডার #{$order->order_number}: নতুন মোট ৳" . number_format($pv['new_total'], 2) . '। গ্রাহককে নতুন মোট জানিয়ে দিন।',
+        ] + $pv);
     }
 
     public function updateEcommerceOrderStatus(Request $request, \App\Models\Order $order)

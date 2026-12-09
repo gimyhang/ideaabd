@@ -122,8 +122,8 @@
             <div class="col-6 col-md-2">
                 <select name="is_active" class="form-select form-select-sm" onchange="submitPubFilter()">
                     <option value="">— All Status —</option>
-                    <option value="1" @selected(request('is_active') === '1')>🟢 Active Publishers</option>
-                    <option value="0" @selected(request('is_active') === '0')>🔴 Inactive Publishers</option>
+                    <option value="1" @selected(request('is_active') === '1')>Active Publishers</option>
+                    <option value="0" @selected(request('is_active') === '0')>Inactive Publishers</option>
                 </select>
             </div>
 
@@ -131,7 +131,7 @@
             <div class="col-6 col-md-2">
                 <select name="has_due" class="form-select form-select-sm" onchange="submitPubFilter()">
                     <option value="">— All Accounts —</option>
-                    <option value="1" @selected(request('has_due') === '1')>🔴 Has Due Balance</option>
+                    <option value="1" @selected(request('has_due') === '1')>Has Due Balance</option>
                 </select>
             </div>
 
@@ -930,12 +930,12 @@ function togglePublisherActive(pubId, checkbox) {
     .then(data => {
         if (!data.success) {
             checkbox.checked = !checkbox.checked;
-            alert(data.message || 'Status could not be updated');
+            (window.adminNotice || alert)(data.message || 'Status could not be updated');
         }
     })
     .catch(() => {
         checkbox.checked = !checkbox.checked;
-        alert('Server error occurred');
+        (window.adminNotice || alert)('Server error occurred');
     });
 }
 

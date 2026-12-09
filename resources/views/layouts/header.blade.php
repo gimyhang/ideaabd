@@ -329,12 +329,12 @@
                                 <div class="text-muted small text-truncate">{{ $me->email }}</div>
                                 @if($me->isAdmin())
                                     <div class="badge bg-warning text-dark border border-warning-subtle mt-2 px-3 py-1 rounded-pill fw-bold shadow-2xs">
-                                        👑 Admin
+                                        Admin
                                     </div>
                                 @else
                                     <div class="badge bg-primary mt-2 px-3 py-1 rounded-pill small">
-                                        {{ ['sub_admin' => '🛡️ Staff', 'seller' => '💼 Seller',
-                                            'publisher' => '🏢 Publisher', 'author' => '✍️ Author'][$me->role] ?? '👤 Reader' }}
+                                        {{ ['sub_admin' => 'Staff', 'seller' => 'Seller',
+                                            'publisher' => 'Publisher', 'author' => 'Author'][$me->role] ?? 'Reader' }}
                                     </div>
                                 @endif
                             </li>
@@ -1045,7 +1045,7 @@
                     <div class="text-truncate">
                         <h6 class="fw-bold mb-0 text-white text-truncate" style="font-size: 0.92rem;">{{ $me->name }}</h6>
                         <span class="badge bg-white bg-opacity-20 text-warning px-2 py-0.5 rounded-pill" style="font-size: 10px;">
-                            {{ ['admin' => '👑 Admin', 'sub_admin' => '🛡️ Staff', 'seller' => '💼 Seller', 'publisher' => '🏢 Publisher', 'author' => '✍️ Author'][$me->role] ?? '👤 Customer' }}
+                            {{ ['admin' => 'Admin', 'sub_admin' => 'Staff', 'seller' => 'Seller', 'publisher' => 'Publisher', 'author' => 'Author'][$me->role] ?? 'Customer' }}
                         </span>
                     </div>
                 </div>

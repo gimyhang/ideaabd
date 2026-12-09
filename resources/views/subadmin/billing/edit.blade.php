@@ -159,9 +159,14 @@
                             Items Table
                         </h5>
                     </div>
+                    <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="refreshPricesBtn" title="বইগুলোর বর্তমান দাম ও ছাড় বসাবে; সেভ না করা পর্যন্ত বিল বদলাবে না">
+                        <i class="fas fa-sync-alt me-1"></i> বর্তমান দাম
+                    </button>
                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-xs" id="addItemBtn">
                         <i class="fas fa-plus-circle me-1"></i> Add Item
                     </button>
+                    </div>
                 </div>
 
                 <div class="card-body p-3 p-md-4">
@@ -599,6 +604,33 @@ function attachAutocomplete(row) {
     });
 }
 
+// Today's price and discount for every catalogue line (rows typed by hand are left alone). Nothing is saved until "Update".
+document.getElementById('refreshPricesBtn').addEventListener('click', function () {
+    const btn = this;
+    const rows = [...document.querySelectorAll('#itemsTableBody tr.item-row, tr.item-row')].filter((r, i, a) => a.indexOf(r) === i && r.querySelector('.item-book-id')?.value);
+    if (!rows.length) { alert('এই বিলে ক্যাটালগের কোনো বই নেই।'); return; }
+    const ids = [...new Set(rows.map(r => r.querySelector('.item-book-id').value))];
+    btn.disabled = true;
+    fetch(searchUrl + '?ids=' + encodeURIComponent(ids.join(',')), { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(list => {
+            const byId = {}; list.forEach(b => { byId[String(b.id)] = b; });
+            let changed = 0;
+            rows.forEach(r => {
+                const b = byId[r.querySelector('.item-book-id').value];
+                if (!b) return;
+                const p = r.querySelector('.item-price-input'), d = r.querySelector('.item-disc-input');
+                const newP = String(b.regular_price), newD = String(b.discount_pct || 0);
+                const diff = parseFloat(p.value) !== parseFloat(newP) || parseFloat(d.value || 0) !== parseFloat(newD);
+                if (diff) { p.value = newP; d.value = newD; changed++; }
+                r.classList.toggle('table-warning', diff);
+            });
+            recalc();
+            alert(changed ? changed + 'টি লাইনের দাম বর্তমান দামে বসানো হয়েছে (হলুদ)। মিলিয়ে নিয়ে Update চাপুন।' : 'সব লাইনের দাম বর্তমান দামের সাথেই মিলে আছে।');
+        })
+        .catch(() => alert('দাম আনা যায়নি, আবার চেষ্টা করুন।'))
+        .finally(() => { btn.disabled = false; });
+});
 document.getElementById('addItemBtn').addEventListener('click', function() {
     const template = document.getElementById('rowTemplate').innerHTML;
     const newHtml = template

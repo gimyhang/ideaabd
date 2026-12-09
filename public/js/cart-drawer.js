@@ -218,7 +218,7 @@
         e.preventDefault();
         const cart = getSafeCart();
         if (cart.length === 0) {
-            alert('আপনার কার্টে কোনো পণ্য নেই!');
+            window.siteNotice('কার্ট এখনো খালি।', 'error');
             return;
         }
 
@@ -260,7 +260,7 @@
                 }
                 errBox.classList.remove('d-none');
                 errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else { alert(message); }
+            } else { window.siteNotice(message, 'error'); }
             resetBtn();
         };
         if (errBox) errBox.classList.add('d-none');

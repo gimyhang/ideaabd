@@ -1003,18 +1003,18 @@ function handleQuickPaySubmit(event) {
             if (typeof window.showToast === 'function') {
                 window.showToast(data.message, 'success');
             } else {
-                alert(data.message);
+                (window.adminNotice || alert)(data.message);
             }
             triggerLiveSearch();
         } else {
-            alert(data.message || 'Error recording payment.');
+            (window.adminNotice || alert)(data.message || 'Error recording payment.');
         }
     })
     .catch(err => {
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Confirm Payment';
         console.error('Quick pay error:', err);
-        alert('Network or server error. Please try again.');
+        (window.adminNotice || alert)('Network or server error. Please try again.');
     });
 }
 

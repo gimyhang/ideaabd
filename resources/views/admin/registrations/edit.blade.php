@@ -627,7 +627,7 @@ function handleAdminPhotoDrop(e) {
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
         const file = e.dataTransfer.files[0];
         if (!file.type.match('image.*')) {
-            alert('Please drop image files only (JPG, PNG, WebP).');
+            (window.adminNotice || alert)('Please drop image files only (JPG, PNG, WebP).');
             return;
         }
         const fakeInput = { files: [file] };
@@ -934,7 +934,7 @@ function syncThisAuthor() {
             alert(data.message || 'Author profile successfully synced to Directory!');
             window.location.reload();
         } else {
-            alert(data.message || 'Error occurred while syncing author profile.');
+            (window.adminNotice || alert)(data.message || 'Error occurred while syncing author profile.');
         }
     })
     .catch(err => {
@@ -942,7 +942,7 @@ function syncThisAuthor() {
             btn.disabled = false;
             btn.innerHTML = originalText;
         }
-        alert('Server connection error. Please try again.');
+        (window.adminNotice || alert)('Server connection error. Please try again.');
     });
 }
 

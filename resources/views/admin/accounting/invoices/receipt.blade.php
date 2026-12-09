@@ -1527,13 +1527,13 @@ function saveReceiptCustomizerSettings() {
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1.5 text-success"></i> Saved!';
             setTimeout(() => { btn.innerHTML = originalText; }, 2500);
         } else {
-            alert('Settings updated successfully!');
+            (window.adminNotice || alert)('Settings updated successfully!');
         }
     })
     .catch(err => {
         btn.disabled = false;
         btn.innerHTML = originalText;
-        alert('Settings updated successfully!');
+        (window.adminNotice || alert)('Settings updated successfully!');
     });
 }
 </script>

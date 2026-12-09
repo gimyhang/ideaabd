@@ -1403,7 +1403,7 @@
                         {{ $editing ? ($record->title ?? 'ব্লগ পোস্টের শিরোনাম') : 'ব্লগ পোস্টের শিরোনাম' }}
                     </div>
                     <div id="blogMockupAuthor" class="small text-muted text-truncate" style="font-size: 0.82rem;">
-                        ✍️ রচনা: {{ $editing ? ($record->owner_name ?? ($record->author ? $record->author->name : 'আইডিয়া প্রকাশন')) : 'আইডিয়া প্রকাশন' }}
+                        রচনা: {{ $editing ? ($record->owner_name ?? ($record->author ? $record->author->name : 'আইডিয়া প্রকাশন')) : 'আইডিয়া প্রকাশন' }}
                     </div>
                 </div>
 
@@ -1747,7 +1747,7 @@
 
                     {{-- Sign-off ornament --}}
                     <div class="text-center my-4 text-muted" style="letter-spacing: 4px; font-size: 1.1rem;">
-                        ❖ ─── ✦ ─── ❖
+                        ─── ─── 
                     </div>
                 </article>
             </div>
@@ -3223,7 +3223,7 @@ function formatPoetryMode(targetTextareaId) {
     }
 
     if (!selectedText || !selectedText.trim()) {
-        alert('Please select or paste poetry text into the editor.');
+        (window.adminNotice || alert)('Please select or paste poetry text into the editor.');
         return;
     }
 
@@ -3260,7 +3260,7 @@ function formatProseMode(targetTextareaId) {
     }
 
     if (!selectedText || !selectedText.trim()) {
-        alert('Please select prose/essay text to format.');
+        (window.adminNotice || alert)('Please select prose/essay text to format.');
         return;
     }
 
@@ -3287,7 +3287,7 @@ function formatFixLineBreaks(targetTextareaId) {
 
     let text = editorDiv.innerText || editorDiv.textContent;
     if (!text || !text.trim()) {
-        alert('No text found in editor.');
+        (window.adminNotice || alert)('No text found in editor.');
         return;
     }
 
@@ -3304,7 +3304,7 @@ function formatFixLineBreaks(targetTextareaId) {
     editorDiv.innerHTML = formattedHtml;
     syncEditorToTextarea(fieldName);
     updateEditorStats(fieldName);
-    alert('Paragraph and line spacing fixed successfully!');
+    (window.adminNotice || alert)('Paragraph and line spacing fixed successfully!');
 }
 
 function updateEditorStats(fieldName) {
@@ -3464,7 +3464,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 e.preventDefault();
                 titleInput.focus();
                 titleInput.classList.add('is-invalid');
-                alert('অনুগ্রহ করে শিরোনাম / নাম (Title) পূরণ করুন।');
+                (window.adminNotice || alert)('অনুগ্রহ করে শিরোনাম / নাম (Title) পূরণ করুন।');
                 return false;
             }
 
@@ -3473,7 +3473,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 e.preventDefault();
                 catSelect.focus();
                 catSelect.classList.add('is-invalid');
-                alert('অনুগ্রহ করে ক্যাটাগরি (Category) নির্বাচন করুন।');
+                (window.adminNotice || alert)('অনুগ্রহ করে ক্যাটাগরি (Category) নির্বাচন করুন।');
                 return false;
             }
 
@@ -3649,7 +3649,7 @@ function handleQuickBlogCategorySubmit(e) {
             descInput.value = '';
 
             updateLiveMockupCard();
-            alert('Blog Category created and selected successfully!');
+            (window.adminNotice || alert)('Blog Category created and selected successfully!');
         } else {
             alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'An error occurred'}</div>`;
         }
@@ -3707,7 +3707,7 @@ function handleQuickPublisherSubmit(e) {
             phoneInput.value = '';
             addressInput.value = '';
 
-            alert('Publisher added and selected successfully!');
+            (window.adminNotice || alert)('Publisher added and selected successfully!');
         } else {
             alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'An error occurred'}</div>`;
         }
@@ -3820,7 +3820,7 @@ function handleQuickAuthorSubmit(e) {
 
             updateLiveMockupCard();
             if (typeof generateAutoBookCoverLive === 'function') generateAutoBookCoverLive();
-            alert("লেখক '" + data.item.name + "' সফলভাবে যুক্ত ও সিলেক্ট করা হয়েছে!");
+            (window.adminNotice || alert)("লেখক '" + data.item.name + "' সফলভাবে যুক্ত ও সিলেক্ট করা হয়েছে!");
         } else {
             alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'An error occurred'}</div>`;
         }
