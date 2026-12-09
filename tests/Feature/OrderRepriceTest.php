@@ -60,6 +60,13 @@ class OrderRepriceTest extends TestCase
         $this->assertStringContainsString('অর্ডারের দাম আর বইয়ের বর্তমান দাম মিলছে না (2টি লাইনে)', $html);
         $this->assertStringContainsString('Tk 934.00', $html);      // 2 × 357 + 220
         $this->assertStringContainsString('id="modalReprice"', $html);
+
+        // toolbar: one Bengali word per feature
+        foreach (['তালিকা', 'স্লিপ', 'সম্পাদনা', 'হালনাগাদ', 'হোয়াটসঅ্যাপ', 'লিংক', 'প্রিন্ট'] as $label) {
+            $this->assertStringContainsString($label, $html);
+        }
+        $this->assertStringNotContainsString('Quick Edit', $html);
+        $this->assertStringNotContainsString('Print Invoice', $html);
     }
 
     public function test_preview_then_apply_today_prices_with_a_typed_override_and_shipping(): void

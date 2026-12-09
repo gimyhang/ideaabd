@@ -75,46 +75,53 @@
         *, *::before, *::after {
             box-sizing: border-box;
         }
+        /* Page padding belongs to <body> only. It used to be set on table/input/button/select/textarea too,
+           which padded every form field and button in the edit panels. */
         body, table, input, button, select, textarea {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, 'Kalpurush', 'Hind Siliguri', sans-serif !important;
+            -webkit-font-smoothing: antialiased;
+        }
+        body {
             background-color: #ffffff;
             color: #000000;
             font-size: 12.5px;
             line-height: 1.4;
             margin: 0;
             padding: 20px 12px;
-            -webkit-font-smoothing: antialiased;
         }
 
         /* Top Action Bar (Screen Only - Hidden on Print) */
         .inv-action-bar {
             max-width: 800px;
-            margin: 0 auto 16px auto;
+            margin: 0 auto 12px auto;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 10px;
+            gap: 6px;
             flex-wrap: wrap;
-            padding: 8px 12px;
+            padding: 8px;
             background: #ffffff;
             border: 1px solid #000000;
             border-radius: 6px;
         }
+        .inv-action-bar .inv-btn-primary { margin-left: auto; }   /* print sits at the far end */
         .inv-btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 6px;
             padding: 6px 12px;
             border-radius: 4px;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 600;
+            white-space: nowrap;
             text-decoration: none;
             border: 1px solid #000000;
             background: #ffffff;
             color: #000000;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s ease, color 0.15s ease;
         }
+        .inv-btn i { font-size: 12px; }
         .inv-btn:hover {
             background: #000000;
             color: #ffffff;
@@ -417,7 +424,7 @@
         .inv-table thead { display: table-header-group; }
         @media screen {
             .inv-row-flag td { background: #fff7ed; }
-            .inv-price-banner { max-width: 850px; margin: 12px auto 0; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.55; }
+            .inv-price-banner { max-width: 800px; margin: 0 auto 12px; padding: 10px 14px; border-radius: 6px; font-size: 13px; line-height: 1.55; }
             .inv-price-banner.is-warn { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; }
             .inv-price-banner.is-info { background: #f0f9ff; border: 1px solid #bae6fd; color: #0c4a6e; }
             .rp-table td, .rp-table th { vertical-align: middle; font-size: 12.5px; }
@@ -519,49 +526,70 @@
             }
         }
 
-        /* Mobile Screen Adjustments */
-        @media (max-width: 600px) {
-            body { padding: 8px 4px; }
-            .inv-container { padding: 14px 12px; }
+        /* Money never splits "Tk" from the number */
+        .inv-money, .inv-totals-val, .inv-mrp { white-space: nowrap; }
+
+        /* Tablets: the centred INVOICE tag could run into the contact line */
+        @media screen and (max-width: 820px) {
+            .inv-brand-contact-line { flex-wrap: wrap; row-gap: 2px; }
+            .inv-header-center { position: static; transform: none; align-self: flex-start; }
+            .inv-header { gap: 12px; }
+        }
+
+        /* Phones */
+        @media screen and (max-width: 600px) {
+            body { padding: 8px; font-size: 13px; }
+            .inv-action-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
+            .inv-action-bar .inv-btn { flex-direction: column; gap: 3px; padding: 8px 2px; font-size: 12px; min-height: 52px; }
+            .inv-action-bar .inv-btn i { font-size: 15px; }
+            .inv-action-bar .inv-btn-primary { margin-left: 0; }
+            .inv-price-banner { font-size: 12.5px; padding: 10px; }
+            .inv-price-banner .inv-btn { width: 100%; }
+
+            .inv-container { padding: 14px 12px; border-width: 1px; }
             .inv-header { flex-direction: column; gap: 10px; }
-            .inv-header-center { position: static; transform: none; text-align: left; }
             .inv-header-right { align-items: flex-start; text-align: left; }
+            .inv-brand-name, .inv-brand-address { white-space: normal; }
+
+            /* items: drop the SL column, tighter cells */
+            .inv-table th:first-child, .inv-table td:first-child { display: none; }
+            .inv-table th { font-size: 10px; padding: 6px 4px; letter-spacing: 0; }
+            .inv-table td { padding: 8px 4px; font-size: 12px; }
+            .inv-table td:nth-child(3), .inv-table td:nth-child(5) { font-size: 11.5px; }
+
             .inv-bottom-grid { grid-template-columns: 1fr; gap: 12px; }
             .inv-words { text-align: left; }
+            .inv-footer { flex-direction: column; align-items: stretch; gap: 14px; }
+            .inv-sig-box { align-self: flex-end; }
         }
     </style>
 </head>
 <body>
 
     <!-- Top Action Bar (Hidden on Print) -->
-    <div class="inv-action-bar d-print-none">
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ route('admin.ecommerce-orders') }}" class="inv-btn" title="Back to Orders List">
-                <i class="fa-solid fa-arrow-left"></i> Orders List
-            </a>
-            <a href="{{ route('admin.ecommerce-orders.slip', $order) }}" target="_blank" class="inv-btn" title="Parcel Slip & Label">
-                <i class="fa-solid fa-tag"></i> Parcel Slip
-            </a>
-            <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalQuickEdit" title="Quick edit order info">
-                <i class="fa-solid fa-pen-to-square"></i> Quick Edit
-            </button>
-            <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalReprice" title="অর্ডারের দাম বর্তমান দামে হালনাগাদ">
-                <i class="fa-solid fa-rotate"></i> দাম হালনাগাদ
-            </button>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-            <a href="{{ $whatsappUrl }}" target="_blank" class="inv-btn" title="Send memo to customer via WhatsApp">
-                <i class="fa-brands fa-whatsapp"></i> WhatsApp Memo
-            </a>
-            <button type="button" class="inv-btn" onclick="copyInvoiceLink()" title="Copy tracking link">
-                <i class="fa-solid fa-link" id="copyLinkIcon"></i> Copy Link
-            </button>
-            <button onclick="window.print()" class="inv-btn inv-btn-primary" title="Print invoice">
-                <i class="fa-solid fa-print"></i> Print Invoice
-            </button>
-        </div>
-    </div>
+    <nav class="inv-action-bar d-print-none" aria-label="ইনভয়েসের কাজ">
+        <a href="{{ route('admin.ecommerce-orders') }}" class="inv-btn" title="অর্ডারের তালিকায় ফিরুন">
+            <i class="fa-solid fa-arrow-left"></i> তালিকা
+        </a>
+        <a href="{{ route('admin.ecommerce-orders.slip', $order) }}" target="_blank" rel="noopener" class="inv-btn" title="পার্সেল স্লিপ ও লেবেল">
+            <i class="fa-solid fa-tag"></i> স্লিপ
+        </a>
+        <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalQuickEdit" title="পেমেন্ট, কুরিয়ার ও নোট সম্পাদনা">
+            <i class="fa-solid fa-pen-to-square"></i> সম্পাদনা
+        </button>
+        <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalReprice" title="অর্ডারের দাম বর্তমান দামে হালনাগাদ">
+            <i class="fa-solid fa-rotate"></i> হালনাগাদ
+        </button>
+        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="inv-btn" title="গ্রাহককে হোয়াটসঅ্যাপে মেমো পাঠান">
+            <i class="fa-brands fa-whatsapp"></i> হোয়াটসঅ্যাপ
+        </a>
+        <button type="button" class="inv-btn" onclick="copyInvoiceLink(this)" title="ট্র্যাকিং লিংক কপি করুন">
+            <i class="fa-solid fa-link"></i> <span>লিংক</span>
+        </button>
+        <button type="button" onclick="window.print()" class="inv-btn inv-btn-primary" title="ইনভয়েস প্রিন্ট করুন">
+            <i class="fa-solid fa-print"></i> প্রিন্ট
+        </button>
+    </nav>
 
     {{-- Order prices vs today's prices (screen only) --}}
     @if($reprice['changed'] > 0 || $priceUpdates)
@@ -576,7 +604,7 @@
                 <div class="small mt-1">{{ $reprice['blocked'] }}</div>
             @else
                 <button type="button" class="inv-btn inv-btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#modalReprice">
-                    <i class="fa-solid fa-rotate"></i> দেখে নিয়ে বর্তমান দামে হালনাগাদ করুন
+                    <i class="fa-solid fa-rotate"></i> হালনাগাদ
                 </button>
             @endif
         @endif
@@ -685,12 +713,12 @@
                             <div class="inv-flag-note d-print-none">দাম বইয়ের বর্তমান দামের চেয়ে অনেক কম, অর্ডারের সময় দাম ভুল ছিল কিনা দেখুন</div>
                         @endif
                     </td>
-                    <td style="text-align: right; font-family: 'Courier New', Courier, monospace;">
+                    <td class="inv-money" style="text-align: right; font-family: 'Courier New', Courier, monospace;">
                         @if($line['mrp'])<div class="inv-mrp">{{ $fmtTk($line['mrp']) }}</div>@endif
                         {{ $fmtTk($line['unit']) }}@if($line['estimated'])<sup class="inv-est">*</sup>@endif
                     </td>
                     <td style="text-align: center; font-weight: 700;">{{ $line['qty'] }}</td>
-                    <td style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $fmtTk($line['amount']) }}</td>
+                    <td class="inv-money" style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $fmtTk($line['amount']) }}</td>
                 </tr>
                 @empty
                 <tr><td colspan="5" style="text-align: center; color: #666666;">No items recorded for this order.</td></tr>
@@ -699,7 +727,7 @@
                 <tr class="inv-adjust-row">
                     <td></td>
                     <td colspan="3">Price adjustment <span style="font-size: 10px; color: #555555;">(difference between the listed prices above and the amount charged for this order)</span></td>
-                    <td style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $bill['adjustment'] < 0 ? '- ' : '' }}{{ $fmtTk(abs($bill['adjustment'])) }}</td>
+                    <td class="inv-money" style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $bill['adjustment'] < 0 ? '- ' : '' }}{{ $fmtTk(abs($bill['adjustment'])) }}</td>
                 </tr>
                 @endif
             </tbody>
@@ -800,51 +828,51 @@
 
     <!-- Quick In-Place Edit Modal (Hidden on Print) -->
     <div class="modal fade d-print-none" id="modalQuickEdit" tabindex="-1" aria-labelledby="modalQuickEditLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
             <div class="modal-content border-0 shadow-lg rounded-3">
                 <div class="modal-header border-bottom p-3">
                     <h6 class="modal-title fw-bold text-dark" id="modalQuickEditLabel">
-                        Edit Order Information
+                        সম্পাদনা — #{{ $order->order_number ?? $order->id }}
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="formQuickEdit" onsubmit="handleQuickEditSubmit(event)">
                     <div class="modal-body p-3.5 space-y-3">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small text-muted">Payment Status <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold small text-muted">পেমেন্ট <span class="text-danger">*</span></label>
                             <select name="payment_status" id="editPaymentStatus" class="form-select form-select-sm">
-                                <option value="pending" @selected($order->payment_status === 'pending')>Pending (COD)</option>
-                                <option value="paid" @selected($order->payment_status === 'paid')>Paid</option>
-                                <option value="unpaid" @selected($order->payment_status === 'unpaid')>Unpaid</option>
-                                <option value="partial" @selected($order->payment_status === 'partial')>Partial Paid</option>
+                                <option value="pending" @selected($order->payment_status === 'pending')>বাকি (COD)</option>
+                                <option value="paid" @selected($order->payment_status === 'paid')>পরিশোধিত</option>
+                                <option value="unpaid" @selected($order->payment_status === 'unpaid')>অপরিশোধিত</option>
+                                <option value="partial" @selected($order->payment_status === 'partial')>আংশিক</option>
                             </select>
                         </div>
 
                         <div class="row g-2 mb-3">
                             <div class="col-6">
-                                <label class="form-label fw-semibold small text-muted">Courier Name</label>
-                                <input type="text" name="courier_name" id="editCourierName" class="form-control form-control-sm" value="{{ $order->courier_name }}" placeholder="e.g. Steadfast, Sundarban">
+                                <label class="form-label fw-semibold small text-muted">কুরিয়ার</label>
+                                <input type="text" name="courier_name" id="editCourierName" class="form-control form-control-sm" value="{{ $order->courier_name }}" placeholder="যেমন Steadfast, সুন্দরবন">
                             </div>
                             <div class="col-6">
-                                <label class="form-label fw-semibold small text-muted">Tracking Code</label>
-                                <input type="text" name="tracking_code" id="editTrackingCode" class="form-control form-control-sm" value="{{ $order->tracking_code }}" placeholder="e.g. ST12345678">
+                                <label class="form-label fw-semibold small text-muted">ট্র্যাকিং</label>
+                                <input type="text" name="tracking_code" id="editTrackingCode" class="form-control form-control-sm" value="{{ $order->tracking_code }}" placeholder="যেমন ST12345678">
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small text-muted">Transaction ID (TrxID)</label>
+                            <label class="form-label fw-semibold small text-muted">লেনদেন <span class="fw-normal">(TrxID)</span></label>
                             <input type="text" name="transaction_id" id="editTrxId" class="form-control form-control-sm font-monospace" value="{{ $order->transaction_id }}" placeholder="bKash / Nagad TrxID">
                         </div>
 
                         <div class="mb-0">
-                            <label class="form-label fw-semibold small text-muted">Admin Notes / Instructions</label>
-                            <textarea name="admin_notes" id="editAdminNotes" rows="2" class="form-control form-control-sm" placeholder="Internal order notes...">{{ $order->admin_notes }}</textarea>
+                            <label class="form-label fw-semibold small text-muted">নোট</label>
+                            <textarea name="admin_notes" id="editAdminNotes" rows="2" class="form-control form-control-sm" placeholder="ভেতরের নোট…">{{ $order->admin_notes }}</textarea>
                         </div>
                     </div>
                     <div class="modal-footer border-top p-2.5">
-                        <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">বাতিল</button>
                         <button type="submit" id="btnSaveQuickEdit" class="btn btn-sm btn-dark px-3 fw-bold">
-                            <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
+                            <i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ
                         </button>
                     </div>
                 </form>
@@ -854,7 +882,7 @@
 
     {{-- Update the order to today's prices (or typed ones) --}}
     <div class="modal fade d-print-none" id="modalReprice" tabindex="-1" aria-labelledby="modalRepriceLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
             <div class="modal-content border-0 shadow-lg rounded-3">
                 <div class="modal-header p-3">
                     <h6 class="modal-title fw-bold" id="modalRepriceLabel">অর্ডারের দাম হালনাগাদ — #{{ $order->order_number }}</h6>
@@ -896,7 +924,7 @@
                 <div class="modal-footer p-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">বাতিল</button>
                     @unless($reprice['blocked'])
-                        <button type="button" class="btn btn-sm btn-dark fw-bold" id="rpSave"><i class="fa-solid fa-floppy-disk me-1"></i> হালনাগাদ করুন</button>
+                        <button type="button" class="btn btn-sm btn-dark fw-bold" id="rpSave"><i class="fa-solid fa-floppy-disk me-1"></i> হালনাগাদ</button>
                     @endunless
                 </div>
             </div>
@@ -950,24 +978,28 @@
 
     <script>
         // Copy Invoice Track Link
-        function copyInvoiceLink() {
-            navigator.clipboard.writeText('{{ $trackUrl }}').then(() => {
-                const icon = document.getElementById('copyLinkIcon');
-                if (icon) {
-                    icon.className = 'fa-solid fa-check';
-                    setTimeout(() => {
-                        icon.className = 'fa-solid fa-link';
-                    }, 2000);
-                }
-            });
+        function copyInvoiceLink(btn) {
+            const done = () => {
+                const label = btn && btn.querySelector('span');
+                const icon = btn && btn.querySelector('i');
+                if (!label || !icon) return;
+                label.textContent = 'কপি হয়েছে'; icon.className = 'fa-solid fa-check';
+                setTimeout(() => { label.textContent = 'লিংক'; icon.className = 'fa-solid fa-link'; }, 2000);
+            };
+            const url = @json($trackUrl);
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(url).then(done, () => window.prompt('লিংকটি কপি করুন', url));
+            } else {
+                window.prompt('লিংকটি কপি করুন', url);   // http or old browsers: no clipboard API
+            }
         }
 
-        // Quick Edit AJAX Handler
+        // Edit panel (payment / courier / note): save without leaving the page
         function handleQuickEditSubmit(e) {
             e.preventDefault();
             const btn = document.getElementById('btnSaveQuickEdit');
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> সংরক্ষণ হচ্ছে…';
 
             const payload = {
                 _token: document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
@@ -991,7 +1023,7 @@
             .then(res => res.json())
             .then(data => {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Save Changes';
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ';
 
                 if (data.success) {
                     const modalEl = document.getElementById('modalQuickEdit');
@@ -999,13 +1031,13 @@
                     if (modal) modal.hide();
                     window.location.reload();
                 } else {
-                    (window.adminNotice || alert)(data.message || 'Failed to save changes.');
+                    (window.adminNotice || alert)(data.message || 'সংরক্ষণ করা যায়নি।');
                 }
             })
             .catch(err => {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Save Changes';
-                (window.adminNotice || alert)('Server Error: ' + err.message);
+                btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ';
+                (window.adminNotice || alert)('সার্ভারে পৌঁছানো যায়নি: ' + err.message);
             });
         }
     </script>
