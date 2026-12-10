@@ -228,6 +228,30 @@ class AccountingInvoiceTest extends TestCase
         $this->get(route('admin.accounting.index', ['stream' => 'invoices']))->assertOk()->assertSee('acc-ui', false);
     }
 
+    public function test_customer_ledger_search_is_live_and_understands_bangla_digits_phones_and_invoice_numbers(): void
+    {
+        $this->make(['invoice_no' => 'INV-LDG-77', 'customer_name' => 'রহিম স্টোর', 'customer_phone' => '01712345678', 'customer_org' => 'Rahim Traders']);
+        $this->make(['invoice_no' => 'INV-LDG-88', 'customer_name' => 'Karim Books', 'customer_phone' => '01898765432']);
+        $url = fn ($q) => route('admin.accounting.customer-ledger.index', ['search' => $q]);
+
+        $page = $this->get(route('admin.accounting.customer-ledger.index'))->assertOk();
+        foreach (['id="ledgerSearch"', 'id="ledgerStats"', 'id="ledgerMain"'] as $hook) {
+            $page->assertSee($hook, false);
+        }
+
+        $cases = [
+            '০১৭১২' => 'রহিম স্টোর',           // Bangla digits
+            '+880 1712-345678' => 'রহিম স্টোর', // phone with +88, space, dash
+            'ldg-88' => 'Karim Books',          // invoice number
+            'rahim traders' => 'রহিম স্টোর',     // organisation, any case
+            'karim 018' => 'Karim Books',       // every word must match
+        ];
+        foreach ($cases as $q => $who) {
+            $this->get($url($q))->assertOk()->assertSee($who)->assertDontSee('tel:' . ($who === 'Karim Books' ? '01712345678' : '01898765432'), false);
+        }
+        $this->get($url('karim 017'))->assertOk()->assertSee('কোনো কাস্টমার পাওয়া যায়নি');
+    }
+
     public function test_quotation_menu_pills_and_quick_calculator_are_on_the_hub(): void
     {
         $admin = $this->admin();

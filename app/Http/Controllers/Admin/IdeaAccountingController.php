@@ -3371,6 +3371,34 @@ class IdeaAccountingController extends Controller
     /**
      * Helper to build master customer summaries with total billed, paid, balance, overdue count and aging.
      */
+    /**
+     * Every word of the search must appear in the customer's name, phone, organisation, address,
+     * email or one of their invoice numbers. Bangla / English digits and the two ways of writing
+     * some Bangla letters match each other; a phone matches with or without +88, spaces or dashes.
+     */
+    public static function ledgerCustomerMatches(array $c, string $search): bool
+    {
+        $words = \App\Support\BanglaText::words($search);
+        // a phone typed with spaces / dashes / +88 is one number, not several words
+        $folded = \App\Support\BanglaText::fold($search);
+        if (preg_match('/^[\d\s+\-().]+$/', $folded)) $words = [preg_replace('/[^\d+]/', '', $folded)];
+        if (!$words) return true;
+        $hay = \App\Support\BanglaText::fold(implode(' ', [
+            $c['name'] ?? '', $c['phone'] ?? '', $c['org'] ?? '', $c['address'] ?? '', $c['email'] ?? '',
+            implode(' ', $c['invoice_nos'] ?? []),
+        ]));
+        $phone = preg_replace('/^(?:00)?88/', '', preg_replace('/\D+/', '', \App\Support\BanglaText::fold($c['phone'] ?? '')));
+
+        foreach ($words as $w) {
+            if (str_contains($hay, $w)) continue;
+            $digits = preg_replace('/^(?:\+|00)?88/', '', preg_replace('/[^\d+]+/', '', $w));
+            if (strlen(preg_replace('/\D/', '', $digits)) >= 3 && $phone !== '' && str_contains($phone, preg_replace('/\D/', '', $digits))) continue;
+            return false;
+        }
+
+        return true;
+    }
+
     public function buildCustomerLedgersSummary(?string $search = null, bool $hasDueOnly = false, ?string $dateFrom = null, ?string $dateTo = null): array
     {
         $invoices = IdeaInvoice::whereIn('type', ['invoice', 'challan'])
@@ -3406,6 +3434,7 @@ class IdeaAccountingController extends Controller
                     'total_paid'       => 0.0,
                     'current_due'      => 0.0,
                     'invoice_count'    => 0,
+                    'invoice_nos'      => [],
                     'overdue_count'    => 0,
                     'last_transaction' => null,
                     'next_due_date'    => null,
@@ -3427,6 +3456,7 @@ class IdeaAccountingController extends Controller
             $invDue = (float)$inv->due_amount;
             $customers[$key]['current_due'] += $invDue;
             $customers[$key]['invoice_count'] += 1;
+            if ($inv->invoice_no) $customers[$key]['invoice_nos'][] = (string) $inv->invoice_no;
 
             if ($inv->is_overdue) {
                 $customers[$key]['overdue_count'] += 1;
@@ -3474,12 +3504,7 @@ class IdeaAccountingController extends Controller
 
         // Filter search term
         if (!empty($search)) {
-            $term = mb_strtolower($search);
-            $customers = array_filter($customers, function ($c) use ($term) {
-                return str_contains(mb_strtolower($c['name']), $term) ||
-                       str_contains(mb_strtolower($c['phone']), $term) ||
-                       str_contains(mb_strtolower($c['org']), $term);
-            });
+            $customers = array_filter($customers, fn ($c) => self::ledgerCustomerMatches($c, $search));
         }
 
         // Filter has_due only

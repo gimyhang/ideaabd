@@ -21,79 +21,55 @@
     $aging60 = collect($allSummaries)->sum(fn($c) => $c['aging']['days_60'] ?? 0);
     $aging90p = collect($allSummaries)->sum(fn($c) => $c['aging']['days_90p'] ?? 0);
 
-    $pageTitle = $activeCustomer ? "Customer Ledger — {$activeCustomer['name']}" : "Customer Ledger & Running Statement";
+    // ৳1,250 / ৳1,250.50: paisa only when there is some
+    $tk = fn ($v) => '৳' . number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0);
+
+    $pageTitle = $activeCustomer ? "{$activeCustomer['name']} — কাস্টমার লেজার" : "কাস্টমার লেজার";
 @endphp
 
 @section('title', $pageTitle)
 @section('heading')
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-        <span class="fs-5 fw-bold text-dark">{{ $activeCustomer ? "Customer Ledger — {$activeCustomer['name']}" : "Customer Ledger & Running Statement" }}</span>
-        @if($activeCustomer)
-            <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-1 font-monospace">
-                ID: {{ $activeCustomer['phone'] !== '—' ? $activeCustomer['phone'] : 'ACC-' . substr(md5($activeCustomer['name']), 0, 6) }}
-            </span>
-        @endif
-    </div>
+    <span class="fs-5 fw-bold text-dark">{{ $activeCustomer ? $activeCustomer['name'] : 'কাস্টমার লেজার' }}</span>
 @endsection
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">Invoices & Challans</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Customer Ledgers</li>
+    @if($activeCustomer)
+        <li class="breadcrumb-item"><a href="{{ route('admin.accounting.customer-ledger.index') }}">কাস্টমার লেজার</a></li>
+        <li class="breadcrumb-item active" aria-current="page">স্টেটমেন্ট</li>
+    @else
+        <li class="breadcrumb-item active" aria-current="page">কাস্টমার লেজার</li>
+    @endif
 @endsection
 
 @section('actions')
-    <div class="d-flex flex-wrap gap-2 align-items-center">
-        {{-- Customize Logo & Info Button --}}
-        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-2xs fw-semibold" data-bs-toggle="modal" data-bs-target="#ledgerBrandingSettingsModal" title="Customize Ledger Branding & Info">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> Branding & Info
-        </button>
-
-        {{-- Collect Payment Button --}}
-        <button type="button" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#collectLedgerPaymentModal">
-            <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> Receive Payment
-        </button>
-
-        {{-- Export Tools Dropdown --}}
-        <div class="dropdown">
-            <button class="btn btn-white border shadow-2xs btn-sm rounded-pill px-3 fw-semibold dropdown-toggle text-dark" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fa-solid fa-file-export me-1 text-primary"></i> Export / Share
+    <div class="d-flex gap-2 align-items-center">
+        @if($statement && $activeCustomer)
+            <button type="button" class="btn btn-light border btn-sm px-3" onclick="window.print()">
+                <i class="fa-solid fa-print me-1"></i> প্রিন্ট
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow rounded-3 border-0 p-2" style="min-width: 220px;">
-                <li><h6 class="dropdown-header small text-uppercase fw-bold text-muted px-2 py-1">Export Formats:</h6></li>
-                <li>
-                    <button type="button" class="dropdown-item rounded-2 py-2 fw-semibold" onclick="exportTableToCSV('customer-ledger-data.csv')">
-                        <i class="fa-solid fa-file-csv text-success me-2"></i> Download CSV / Excel
-                    </button>
-                </li>
-                <li>
-                    <button type="button" class="dropdown-item rounded-2 py-2 fw-semibold" onclick="copyTableToClipboard()">
-                        <i class="fa-solid fa-copy text-info me-2"></i> Copy to Clipboard
-                    </button>
-                </li>
+        @endif
+        <button type="button" class="btn btn-dark btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#collectLedgerPaymentModal"
+                @if($activeCustomer) onclick="setPaymentCustomer('{{ addslashes($activeCustomer['name']) }}', '{{ $activeCustomer['phone'] !== '—' ? $activeCustomer['phone'] : '' }}')" @endif>
+            টাকা জমা নিন
+        </button>
+        <div class="dropdown">
+            <button class="btn btn-light border btn-sm px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="আরও">
+                <i class="fa-solid fa-ellipsis"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border p-1" style="min-width: 200px;">
                 @if($statement && $activeCustomer)
+                    <li><button type="button" class="dropdown-item rounded-2" onclick="shareViaWhatsApp()">WhatsApp-এ পাঠান</button></li>
+                    <li><button type="button" class="dropdown-item rounded-2" onclick="copyCustomerStatementSummary()">সারাংশ কপি</button></li>
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li>
-                        <button type="button" class="dropdown-item rounded-2 py-2 fw-semibold text-success" onclick="shareViaWhatsApp()">
-                            <i class="fab fa-whatsapp text-success fs-6 me-2"></i> Share via WhatsApp
-                        </button>
-                    </li>
                 @endif
+                <li><button type="button" class="dropdown-item rounded-2" onclick="exportTableToCSV('customer-ledger.csv')">Excel (CSV) ডাউনলোড</button></li>
+                <li><button type="button" class="dropdown-item rounded-2" onclick="copyTableToClipboard()">টেবিল কপি</button></li>
+                <li><hr class="dropdown-divider my-1"></li>
+                <li><a class="dropdown-item rounded-2" href="{{ route('admin.accounting.invoices.create') }}">নতুন ইনভয়েস / চালান</a></li>
+                <li><button type="button" class="dropdown-item rounded-2" data-bs-toggle="modal" data-bs-target="#ledgerBrandingSettingsModal">স্টেটমেন্টের লোগো ও তথ্য</button></li>
             </ul>
         </div>
-
-        @if($statement)
-            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-                <i class="fa-solid fa-print me-1.5"></i> Print Statement / PDF
-            </button>
-            <a href="{{ route('admin.accounting.customer-ledger.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-                <i class="fa-solid fa-users me-1"></i> All Customers
-            </a>
-        @endif
-
-        <a href="{{ route('admin.accounting.invoices.create') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs fw-semibold">
-            <i class="fa-solid fa-plus me-1"></i> New Invoice / Challan
-        </a>
     </div>
 @endsection
 
@@ -166,6 +142,53 @@
         border-color: #0ea5e9;
         color: #ffffff;
     }
+    /* ── Customer list: quiet, one accent per meaning ── */
+    .lg-summary { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
+    .lg-label { font-size: 13px; color: #6b7280; }
+    .lg-amount { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+    .lg-meta { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .lg-aging { flex: 1 1 340px; max-width: 520px; }
+    .lg-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: #f3f4f6; gap: 2px; }
+    .lg-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; color: #6b7280; }
+    .lg-legend b { color: #111827; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .lg-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .lg-a1 { background: #a3b8cc; } .lg-a2 { background: #f5b971; } .lg-a3 { background: #ef8a5a; } .lg-a4 { background: #dc3545; }
+
+    .lg-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .lg-search { position: relative; flex: 1 1 280px; }
+    .lg-search > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 13px; }
+    .lg-search .form-control { padding: 8px 32px 8px 34px; border-radius: 8px; }
+    .lg-search input::-webkit-search-cancel-button { display: none; }
+    .lg-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #9ca3af; font-size: 20px; line-height: 1; padding: 0 6px; }
+    .lg-clear:hover { color: #111827; }
+    .lg-seg { display: inline-flex; background: #f3f4f6; border-radius: 8px; padding: 3px; }
+    .lg-seg label { padding: 5px 12px; border-radius: 6px; font-size: 13px; color: #4b5563; cursor: pointer; margin: 0; }
+    .lg-seg .btn-check:checked + label { background: #fff; color: #111827; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .lg-period { width: auto; border-radius: 8px; font-size: 13px; }
+    .lg-dates { display: flex; align-items: center; gap: 6px; }
+    .lg-dates .form-control { width: 140px; font-size: 13px; border-radius: 8px; }
+    .lg-reset { font-size: 13px; color: #6b7280; }
+
+    .lg-list { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+    .lg-list .table thead th { background: #fff !important; border-bottom: 1px solid #e5e7eb !important; color: #6b7280; font-size: 12px !important; font-weight: 500 !important; text-transform: none !important; letter-spacing: 0 !important; padding: 10px 16px !important; }
+    .lg-list .table td { padding: 12px 16px !important; border-color: #f1f3f5; }
+    .lg-row { cursor: pointer; }
+    .lg-row td:first-child { box-shadow: inset 3px 0 0 transparent; }
+    .lg-r-90 td:first-child { box-shadow: inset 3px 0 0 #dc3545; }
+    .lg-r-60 td:first-child { box-shadow: inset 3px 0 0 #ef8a5a; }
+    .lg-r-30 td:first-child { box-shadow: inset 3px 0 0 #f5b971; }
+    .lg-row:hover td { background: #f9fafb; }
+    .lg-name { color: #111827; font-weight: 600; text-decoration: none; }
+    .lg-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+    .lg-r-90 .lg-age { color: #dc3545; }
+    .lg-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lg-act { width: 76px; text-align: right; white-space: nowrap; }
+    .lg-pay { border: 1px solid #e5e7eb; background: #fff; border-radius: 6px; width: 28px; height: 28px; font-weight: 700; color: #198754; opacity: 0; transition: opacity .15s; }
+    .lg-row:hover .lg-pay, .lg-pay:focus { opacity: 1; }
+    .lg-go { color: #d1d5db; font-size: 12px; margin-left: 8px; }
+    @media (hover: none) { .lg-pay { opacity: 1; } }
+    @media (max-width: 576px) { .lg-amount { font-size: 26px; } .lg-summary { padding: 16px; } }
+
     @media print {
         body {
             background: #ffffff !important;
@@ -194,198 +217,89 @@
 
 <div class="container-fluid py-2">
 
-    {{-- Top Executive Metrics & Summary Cards --}}
-    <div class="row g-3 mb-4 no-print">
-        <div class="col-6 col-md-3">
-            <div class="stat-card-clean">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size: 11px; letter-spacing: 0.3px;">Customers</div>
-                        <div class="fs-4 fw-bold text-dark font-monospace mt-1">{{ number_format($totalCustomersCount) }}</div>
-                        <div class="text-muted small" style="font-size: 11px;">Active Parties</div>
-                    </div>
-                    <div class="rounded-circle bg-primary-subtle p-3 text-primary">
-                        <i class="fa-solid fa-user-group fs-5"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-3">
-            <div class="stat-card-clean">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size: 11px; letter-spacing: 0.3px;">Billed</div>
-                        <div class="fs-4 fw-bold text-dark font-monospace mt-1">৳{{ number_format($totalBilledAll, 2) }}</div>
-                        <div class="text-muted small" style="font-size: 11px;">Total Invoiced</div>
-                    </div>
-                    <div class="rounded-circle bg-info-subtle p-3 text-info">
-                        <i class="fa-solid fa-file-invoice-dollar fs-5"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-3">
-            <div class="stat-card-clean">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold text-uppercase" style="font-size: 11px; letter-spacing: 0.3px;">Paid</div>
-                        <div class="fs-4 fw-bold text-success font-monospace mt-1">৳{{ number_format($totalPaidAll, 2) }}</div>
-                        <div class="text-success small" style="font-size: 11px;">Collection: {{ $totalBilledAll > 0 ? round(($totalPaidAll / $totalBilledAll) * 100, 1) : 0 }}%</div>
-                    </div>
-                    <div class="rounded-circle bg-success-subtle p-3 text-success">
-                        <i class="fa-solid fa-hand-holding-dollar fs-5"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-3">
-            <div class="stat-card-clean border-danger-subtle bg-danger-subtle bg-opacity-10">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <div class="text-danger small fw-semibold text-uppercase" style="font-size: 11px; letter-spacing: 0.3px;">Due</div>
-                        <div class="fs-4 fw-bold text-danger font-monospace mt-1">৳{{ number_format($totalDueAll, 2) }}</div>
-                        <div class="text-danger small" style="font-size: 11px;">Overdue: {{ $totalOverdueCount }}</div>
-                    </div>
-                    <div class="rounded-circle bg-danger-subtle p-3 text-danger">
-                        <i class="fa-solid fa-clock-rotate-left fs-5"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Worldwide Standard Aging Receivables Breakdown Bar --}}
-    <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white no-print">
-        <div class="card-body p-3.5">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2.5">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-secondary-subtle text-dark p-2 rounded-circle">
-                        <i class="fa-solid fa-chart-simple text-primary"></i>
-                    </span>
-                    <div>
-                        <h6 class="fw-bold mb-0 text-dark">Aging Analysis</h6>
-                        <span class="text-muted small" style="font-size: 11.5px;">Receivables Aging Breakdown</span>
-                    </div>
-                </div>
-                <div class="d-flex gap-1.5 flex-wrap">
-                    <span class="aging-pill bg-success-subtle text-success border border-success-subtle">
-                        <i class="fa-solid fa-circle-check me-1"></i>0–30 Days: <strong>৳{{ number_format($agingCurrent, 2) }}</strong>
-                    </span>
-                    <span class="aging-pill bg-info-subtle text-info border border-info-subtle">
-                        <i class="fa-solid fa-calendar-day me-1"></i>31–60 Days: <strong>৳{{ number_format($aging30, 2) }}</strong>
-                    </span>
-                    <span class="aging-pill bg-warning-subtle text-dark border border-warning-subtle">
-                        <i class="fa-solid fa-triangle-exclamation me-1 text-warning"></i>61–90 Days: <strong>৳{{ number_format($aging60, 2) }}</strong>
-                    </span>
-                    <span class="aging-pill bg-danger-subtle text-danger border border-danger-subtle">
-                        <i class="fa-solid fa-circle-exclamation me-1"></i>90+ Days: <strong>৳{{ number_format($aging90p, 2) }}</strong>
-                    </span>
-                </div>
-            </div>
-
-            {{-- Multi-colored progress bar representing aging proportion --}}
-            @php
-                $pctCurrent = $totalDueAll > 0 ? round(($agingCurrent / $totalDueAll) * 100, 1) : 0;
-                $pct30 = $totalDueAll > 0 ? round(($aging30 / $totalDueAll) * 100, 1) : 0;
-                $pct60 = $totalDueAll > 0 ? round(($aging60 / $totalDueAll) * 100, 1) : 0;
-                $pct90p = $totalDueAll > 0 ? round(($aging90p / $totalDueAll) * 100, 1) : 0;
-            @endphp
-            <div class="progress" style="height: 8px; border-radius: 999px;">
-                <div class="progress-bar bg-success" role="progressbar" style="width: {{ $pctCurrent }}%" title="0-30 days: {{ $pctCurrent }}%"></div>
-                <div class="progress-bar bg-info" role="progressbar" style="width: {{ $pct30 }}%" title="31-60 days: {{ $pct30 }}%"></div>
-                <div class="progress-bar bg-warning" role="progressbar" style="width: {{ $pct60 }}%" title="61-90 days: {{ $pct60 }}%"></div>
-                <div class="progress-bar bg-danger" role="progressbar" style="width: {{ $pct90p }}%" title="90+ days: {{ $pct90p }}%"></div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Filter, Customer Selector & Date Range Presets Bar --}}
-    <div class="card border-0 shadow-sm rounded-4 mb-4 filter-box no-print">
-        <div class="card-body p-3">
-            <form action="{{ route('admin.accounting.customer-ledger.index') }}" method="GET" id="ledgerFilterForm" class="row g-2 align-items-center">
-                {{-- Quick Customer Selector --}}
-                <div class="col-md-3">
-                    <label class="form-label small text-muted mb-1 fw-semibold">Customer:</label>
-                    <select name="customer" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">— All Customers —</option>
-                        @foreach($allSummaries as $c)
-                            @php
-                                $cKey = $c['key'];
-                                $isSelected = (request('customer') === $cKey || ($customerName && $c['name'] === $customerName) || ($customerPhone && $c['phone'] !== '—' && $c['phone'] === $customerPhone));
-                            @endphp
-                            <option value="{{ $cKey }}" {{ $isSelected ? 'selected' : '' }}>
-                                {{ $c['name'] }} @if($c['phone'] !== '—') ({{ $c['phone'] }}) @endif — Due: ৳{{ number_format($c['current_due'], 2) }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label class="form-label small text-muted mb-1 fw-semibold">Search:</label>
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="text" name="search" class="form-control" placeholder="Name / Phone / Org..." value="{{ $search }}">
-                    </div>
-                </div>
-
-                {{-- Quick Date Dropdown --}}
-                <div class="col-md-2">
-                    <label class="form-label small text-muted mb-1 fw-semibold"><i class="fa-solid fa-calendar-days me-1 text-primary"></i>Period:</label>
-                    <select id="quickDatePresetSelect" class="form-select form-select-sm" onchange="setDatePreset(this.value)">
-                        <option value="">— Select Period —</option>
-                        <option value="today">Today</option>
-                        <option value="yesterday">Yesterday</option>
-                        <option value="this_week">This Week</option>
-                        <option value="this_month">This Month</option>
-                        <option value="last_month">Last Month</option>
-                        <option value="last_30">Last 30 Days</option>
-                        <option value="last_90">Last 90 Days</option>
-                        <option value="this_year">This Fiscal Year</option>
-                        <option value="all_time">All Time</option>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label class="form-label small text-muted mb-1 fw-semibold">From:</label>
-                    <input type="date" name="date_from" id="filterDateFrom" class="form-control form-control-sm" value="{{ $dateFrom }}">
-                </div>
-
-                <div class="col-md-2">
-                    <label class="form-label small text-muted mb-1 fw-semibold">To:</label>
-                    <input type="date" name="date_to" id="filterDateTo" class="form-control form-control-sm" value="{{ $dateTo }}">
-                </div>
-
-                <div class="col-md-1 d-flex gap-1 pt-3">
-                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold" title="Apply Filter">
-                        <i class="fa-solid fa-filter"></i>
-                    </button>
-                    @if(request()->hasAny(['customer', 'search', 'date_from', 'date_to', 'has_due', 'customer_name', 'customer_phone']))
-                        <a href="{{ route('admin.accounting.customer-ledger.index') }}" class="btn btn-light border btn-sm" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+    {{-- Summary: one big figure (total due) and one aging bar --}}
+    <div id="ledgerStats">
+    @unless($statement && $activeCustomer)
+        @php
+            $agingParts = [
+                ['০–৩০ দিন', $agingCurrent, 'lg-a1'],
+                ['৩১–৬০ দিন', $aging30, 'lg-a2'],
+                ['৬১–৯০ দিন', $aging60, 'lg-a3'],
+                ['৯০+ দিন', $aging90p, 'lg-a4'],
+            ];
+            $agingTotal = max(0.01, $agingCurrent + $aging30 + $aging60 + $aging90p);
+        @endphp
+        <section class="lg-summary no-print">
+            <div class="lg-due">
+                <div class="lg-label">মোট বাকি</div>
+                <div class="lg-amount {{ $totalDueAll > 0 ? 'text-danger' : 'text-success' }}">{{ $tk($totalDueAll) }}</div>
+                <div class="lg-meta">
+                    {{ number_format($totalCustomersCount) }} কাস্টমার · বিল {{ $tk($totalBilledAll) }} · জমা {{ $tk($totalPaidAll) }}
+                    @if($totalOverdueCount > 0)
+                        · <span class="text-danger">{{ $totalOverdueCount }} মেয়াদোত্তীর্ণ</span>
                     @endif
                 </div>
-
-                {{-- Status Switches Row --}}
-                <div class="col-12 pt-2 border-top mt-1 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="form-check form-switch mb-0">
-                            <input class="form-check-input" type="checkbox" name="has_due" id="hasDueSwitch" value="1" {{ request('has_due') ? 'checked' : '' }} onchange="this.form.submit()">
-                            <label class="form-check-label small fw-bold text-dark" for="hasDueSwitch">
-                                <i class="fa-solid fa-clock text-danger me-1"></i>Due Only
-                            </label>
-                        </div>
+            </div>
+            @if($totalDueAll > 0)
+                <div class="lg-aging">
+                    <div class="lg-bar" role="img" aria-label="বাকির বয়স">
+                        @foreach($agingParts as [$label, $amt, $cls])
+                            @if($amt > 0)
+                                <span class="{{ $cls }}" style="width: {{ round($amt / $agingTotal * 100, 2) }}%" title="{{ $label }}: {{ $tk($amt) }}"></span>
+                            @endif
+                        @endforeach
                     </div>
-
-                    <div class="text-muted small">
-                        <i class="fa-solid fa-circle-info me-1 text-primary"></i>Customer ledger updates automatically with FIFO payment settlements.
+                    <div class="lg-legend">
+                        @foreach($agingParts as [$label, $amt, $cls])
+                            @if($amt > 0)
+                                <span><i class="{{ $cls }}"></i>{{ $label }} <b>{{ $tk($amt) }}</b></span>
+                            @endif
+                        @endforeach
                     </div>
                 </div>
-            </form>
-        </div>
+            @endif
+        </section>
+    @endunless
     </div>
 
+    {{-- Search and filters: one line --}}
+    @php
+        $presetLabels = ['' => 'সব সময়', 'this_month' => 'এই মাস', 'last_month' => 'গত মাস', 'last_30' => 'শেষ ৩০ দিন', 'last_90' => 'শেষ ৯০ দিন', 'this_year' => 'এই বছর', 'custom' => 'নির্দিষ্ট তারিখ…'];
+        $hasDates = !empty($dateFrom) || !empty($dateTo);
+    @endphp
+    <form action="{{ route('admin.accounting.customer-ledger.index') }}" method="GET" id="ledgerFilterForm" class="lg-filter no-print filter-box">
+        <div class="lg-search">
+            <i class="fa-solid fa-magnifying-glass" id="ledgerSearchIcon"></i>
+            <input type="search" name="search" id="ledgerSearch" class="form-control" placeholder="নাম, ফোন বা ইনভয়েস নম্বর" value="{{ $search }}" autocomplete="off" aria-label="খুঁজুন">
+            <button type="button" id="ledgerSearchClear" class="lg-clear" aria-label="সার্চ মুছুন" @if($search === '') hidden @endif>&times;</button>
+        </div>
+
+        <div class="lg-seg" role="group" aria-label="কাস্টমার">
+            <input type="radio" class="btn-check" name="has_due" id="lgAll" value="" {{ $hasDue ? '' : 'checked' }} onchange="this.form.submit()">
+            <label for="lgAll">সব</label>
+            <input type="radio" class="btn-check" name="has_due" id="hasDueSwitch" value="1" {{ $hasDue ? 'checked' : '' }} onchange="this.form.submit()">
+            <label for="hasDueSwitch">বাকি আছে</label>
+        </div>
+
+        <select id="quickDatePresetSelect" class="form-select lg-period" aria-label="সময়" onchange="this.value === 'custom' ? document.getElementById('lgDates').hidden = false : setDatePreset(this.value || 'all_time')">
+            @foreach($presetLabels as $v => $l)
+                <option value="{{ $v }}" {{ ($v === 'custom' && $hasDates) || ($v === '' && !$hasDates) ? 'selected' : '' }}>{{ $l }}</option>
+            @endforeach
+        </select>
+
+        <div class="lg-dates" id="lgDates" @unless($hasDates) hidden @endunless>
+            <input type="date" name="date_from" id="filterDateFrom" class="form-control" value="{{ $dateFrom }}" aria-label="থেকে">
+            <span>–</span>
+            <input type="date" name="date_to" id="filterDateTo" class="form-control" value="{{ $dateTo }}" aria-label="পর্যন্ত">
+            <button type="submit" class="btn btn-dark btn-sm">দেখুন</button>
+        </div>
+
+        @if($search !== '' || $hasDue || $hasDates)
+            <a href="{{ route('admin.accounting.customer-ledger.index') }}" class="lg-reset">ফিল্টার মুছুন</a>
+        @endif
+    </form>
+
+    <div id="ledgerMain">
     @if($statement && $activeCustomer)
         {{-- ========================================================================= --}}
         {{-- SINGLE CUSTOMER DETAILED RUNNING STATEMENT VIEW                           --}}
@@ -676,141 +590,62 @@
         </div>
 
     @else
-        {{-- ========================================================================= --}}
-        {{-- MASTER CUSTOMER LIST & DUE BALANCES OVERVIEW                              --}}
-        {{-- ========================================================================= --}}
-        
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-            <div class="card-header bg-white py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <h5 class="card-title fw-bold mb-0 text-dark">
-                        Customers List
-                    </h5>
-                    <span class="badge bg-light text-dark border px-3 py-1 rounded-pill font-monospace">
-                        {{ count($allSummaries) }} Customers
-                    </span>
-                </div>
-
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold" onclick="exportTableToCSV('all-customers-ledger.csv')">
-                        <i class="fa-solid fa-file-excel me-1"></i> Excel
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" onclick="copyTableToClipboard()">
-                        <i class="fa-solid fa-copy me-1"></i> Copy
-                    </button>
-                </div>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" id="statementTable">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="text-center" style="width: 45px;">#</th>
-                            <th>Customer</th>
-                            <th>Phone</th>
-                            <th>Organization</th>
-                            <th class="text-center">Invoices</th>
-                            <th class="text-end">Billed</th>
-                            <th class="text-end">Paid</th>
-                            <th class="text-end">Due</th>
-                            <th class="text-center">Aging</th>
-                            <th class="text-center" style="width: 140px;">Action</th>
+        {{-- Customer list: name + one quiet detail line, three amounts, a coloured edge for how old the due is --}}
+        <div class="lg-list">
+            <table class="table mb-0" id="statementTable">
+                <thead>
+                    <tr>
+                        <th>কাস্টমার</th>
+                        <th class="text-end d-none d-md-table-cell">বিল</th>
+                        <th class="text-end d-none d-md-table-cell">জমা</th>
+                        <th class="text-end">বাকি</th>
+                        <th class="lg-act"><span class="visually-hidden">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($allSummaries as $row)
+                        @php
+                            $href = route('admin.accounting.customer-ledger.index', ['customer_name' => $row['name'], 'customer_phone' => ($row['phone'] !== '—' ? $row['phone'] : '')]);
+                            $due = $row['current_due'];
+                            $age = $due <= 0 ? '' : ($row['aging']['days_90p'] > 0 ? '90' : ($row['aging']['days_60'] > 0 ? '60' : ($row['aging']['days_30'] > 0 ? '30' : 'due')));
+                            $ageText = ['90' => '৯০+ দিন', '60' => '৬১–৯০ দিন', '30' => '৩১–৬০ দিন'][$age] ?? '';
+                            $detail = array_filter([
+                                $row['phone'] !== '—' ? $row['phone'] : null,
+                                $row['org'] !== '—' ? $row['org'] : null,
+                            ]);
+                        @endphp
+                        <tr class="lg-row {{ $age ? 'lg-r-' . $age : '' }}" data-href="{{ $href }}">
+                            <td>
+                                <a href="{{ $href }}" class="lg-name">{{ $row['name'] }}</a>
+                                <div class="lg-sub">
+                                    {{ implode(' · ', $detail) }}
+                                    @if($ageText)
+                                        <span class="lg-age">{{ $detail ? '· ' : '' }}{{ $ageText }}</span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="text-end lg-num d-none d-md-table-cell">{{ $tk($row['total_billed']) }}</td>
+                            <td class="text-end lg-num d-none d-md-table-cell text-muted">{{ $tk($row['total_paid']) }}</td>
+                            <td class="text-end lg-num fw-bold {{ $due > 0 ? 'text-danger' : 'text-muted' }}">{{ $due > 0 ? $tk($due) : '—' }}</td>
+                            <td class="lg-act">
+                                @if($due > 0)
+                                    <button type="button" class="lg-pay" title="টাকা জমা নিন" aria-label="টাকা জমা নিন"
+                                            data-bs-toggle="modal" data-bs-target="#collectLedgerPaymentModal"
+                                            onclick="setPaymentCustomer('{{ addslashes($row['name']) }}', '{{ $row['phone'] !== '—' ? $row['phone'] : '' }}')">৳</button>
+                                @endif
+                                <i class="fa-solid fa-chevron-right lg-go" aria-hidden="true"></i>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($allSummaries as $index => $row)
-                            <tr class="{{ $row['current_due'] > 0 ? ($row['overdue_count'] > 0 ? 'table-danger-subtle' : 'table-warning-subtle') : '' }}">
-                                <td class="text-center text-muted small">{{ $index + 1 }}</td>
-                                <td>
-                                    <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $row['name'], 'customer_phone' => ($row['phone'] !== '—' ? $row['phone'] : '')]) }}" class="fw-bold text-dark text-decoration-none hover-primary">
-                                        {{ $row['name'] }}
-                                    </a>
-                                    @if($row['overdue_count'] > 0)
-                                        <span class="badge bg-danger text-white rounded-pill px-2 py-0.5 ms-1" style="font-size: 10px;">
-                                            {{ $row['overdue_count'] }} Overdue
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="font-monospace small">
-                                    @if($row['phone'] !== '—')
-                                        <a href="tel:{{ $row['phone'] }}" class="text-decoration-none text-secondary">
-                                            <i class="fa-solid fa-phone me-1 text-success small"></i>{{ $row['phone'] }}
-                                        </a>
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
-                                <td class="small text-muted">
-                                    @if($row['org'] !== '—')
-                                        <span class="fw-medium text-dark">{{ $row['org'] }}</span>
-                                    @elseif($row['address'] !== '—')
-                                        {{ Str::limit($row['address'], 30) }}
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge bg-light text-dark border px-2.5 py-1 font-monospace">
-                                        {{ $row['invoice_count'] }}
-                                    </span>
-                                </td>
-                                <td class="text-end font-monospace fw-semibold text-dark">
-                                    ৳{{ number_format($row['total_billed'], 2) }}
-                                </td>
-                                <td class="text-end font-monospace fw-bold text-success">
-                                    ৳{{ number_format($row['total_paid'], 2) }}
-                                </td>
-                                <td class="text-end font-monospace fw-bold {{ $row['current_due'] > 0 ? 'text-danger fs-6' : 'text-success' }}">
-                                    ৳{{ number_format($row['current_due'], 2) }}
-                                </td>
-                                <td class="text-center small">
-                                    @if($row['current_due'] <= 0)
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                                            <i class="fa-solid fa-check me-1"></i>Paid
-                                        </span>
-                                    @elseif($row['aging']['days_90p'] > 0)
-                                        <span class="badge bg-danger text-white px-2 py-1 font-monospace" title="90+ Days Due">
-                                            <i class="fa-solid fa-triangle-exclamation me-0.5"></i>90+ Days
-                                        </span>
-                                    @elseif($row['aging']['days_60'] > 0)
-                                        <span class="badge bg-warning text-dark px-2 py-1 font-monospace">
-                                            60+ Days
-                                        </span>
-                                    @else
-                                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 font-monospace">
-                                            0–30 Days
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    <div class="d-flex align-items-center justify-content-center gap-1">
-                                        <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $row['name'], 'customer_phone' => ($row['phone'] !== '—' ? $row['phone'] : '')]) }}" class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-1 small fw-semibold" title="View Statement">
-                                            <i class="fa-solid fa-book-bookmark me-1"></i>Ledger
-                                        </a>
-
-                                        @if($row['current_due'] > 0)
-                                            <button type="button" class="btn btn-outline-success btn-sm rounded-circle p-1.5" title="Collect Payment"
-                                                    data-bs-toggle="modal" data-bs-target="#collectLedgerPaymentModal"
-                                                    onclick="setPaymentCustomer('{{ addslashes($row['name']) }}', '{{ $row['phone'] !== '—' ? $row['phone'] : '' }}')">
-                                                <i class="fa-solid fa-hand-holding-dollar"></i>
-                                            </button>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="10" class="text-center py-5 text-muted">
-                                    <i class="fa-solid fa-folder-open fs-2 mb-2 d-block text-secondary"></i>
-                                    No customer records found.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">কোনো কাস্টমার পাওয়া যায়নি</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     @endif
+    </div>
 </div>
 
 {{-- ========================================================================= --}}
@@ -1036,6 +871,67 @@
 @include('admin.partials.branding-modal')
 
 <script>
+    // Live search: the list, totals and customer picker follow the search box as you type
+    // (the server does the matching, so Bangla / English digits and phone formats all work).
+    (function () {
+        const input = document.getElementById('ledgerSearch');
+        const form = document.getElementById('ledgerFilterForm');
+        if (!input || !form) return;
+        const clearBtn = document.getElementById('ledgerSearchClear');
+        const icon = document.getElementById('ledgerSearchIcon');
+        let timer = null, ctrl = null, last = input.value.trim();
+
+        function busy(on) {
+            if (!icon) return;
+            icon.classList.toggle('fa-magnifying-glass', !on);
+            icon.classList.toggle('fa-spinner', on);
+            icon.classList.toggle('fa-spin', on);
+        }
+
+        function run() {
+            const term = input.value.trim();
+            if (clearBtn) clearBtn.hidden = term === '';
+            if (term === last) return;
+            last = term;
+            const params = new URLSearchParams(new FormData(form));
+            // a search goes back to the customer list
+            ['customer', 'customer_name', 'customer_phone'].forEach(k => params.delete(k));
+            for (const [k, v] of [...params.entries()]) { if (v === '') params.delete(k); }
+            const url = form.action + (params.toString() ? '?' + params.toString() : '');
+            if (ctrl) ctrl.abort();
+            ctrl = new AbortController();
+            busy(true);
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', signal: ctrl.signal })
+                .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+                .then(html => {
+                    const page = new DOMParser().parseFromString(html, 'text/html');
+                    ['ledgerStats', 'ledgerMain'].forEach(id => {
+                        const now = document.getElementById(id), fresh = page.getElementById(id);
+                        if (now && fresh) now.replaceWith(fresh);
+                    });
+                    try { history.replaceState(null, '', url); } catch (e) { }
+                })
+                .catch(e => { if (e.name !== 'AbortError') { form.submit(); } })
+                .finally(() => busy(false));
+        }
+
+        input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 300); });
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); run(); }
+            if (e.key === 'Escape' && input.value !== '') { e.preventDefault(); input.value = ''; clearTimeout(timer); run(); }
+        });
+        // the browser's own "x" in a search box
+        input.addEventListener('search', () => { clearTimeout(timer); run(); });
+        if (clearBtn) clearBtn.addEventListener('click', () => { input.value = ''; clearTimeout(timer); run(); input.focus(); });
+    })();
+
+    // A customer row opens the statement (links and buttons inside keep their own action).
+    document.addEventListener('click', function (e) {
+        const row = e.target.closest('.lg-row[data-href]');
+        if (!row || e.target.closest('a, button, input, label')) return;
+        window.location.href = row.dataset.href;
+    });
+
     let currentLedgerCalcMode = 'gross';
 
     function setPaymentCustomer(name, phone) {
