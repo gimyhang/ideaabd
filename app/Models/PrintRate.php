@@ -32,6 +32,10 @@ class PrintRate extends Model
         ['Paper', '250', 'Art Card', 5200], ['Paper', '300', 'Art Card', 5800], ['Paper', '350', 'Art Card', 6800],
         ['Paper', '350', 'Swedish Board', 6500], ['Paper', '200', 'Duplex Board', 3500], ['Paper', '350', 'Duplex Board', 5500],
         ['Paper', '350', 'Grey Board 2.0mm', 9000],
+        // Board / card bought by weight: per kg (the calculator weighs each sheet from its size and GSM)
+        ['Paper', 'kg', 'Art Card', 140], ['Paper', 'kg', 'Swedish Board', 160], ['Paper', 'kg', 'Matt Card', 145],
+        ['Paper', 'kg', 'Ivory Card', 150], ['Paper', 'kg', 'Glossy Card', 150], ['Paper', 'kg', 'Duplex Board', 95],
+        ['Paper', 'kg', 'Kraft Board', 90], ['Paper', 'kg', 'Grey Board', 70],
         // Plates: per plate
         ['CTP', 'CTP Thermal', '', 450], ['CTP', 'CTP Violet', '', 400], ['CTP', 'CTCP', '', 350],
         // Press: per 1,000 (per forma / side / run)

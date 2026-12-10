@@ -127,6 +127,23 @@
                                         <option value="hard">Hardcover – Board + wrap</option>
                                     </select>
                                 </div>
+
+                                {{-- 11. Cover colours: cover plates (and per-plate press runs) follow --}}
+                                <div class="pc-f pc-f-ccolors" id="pcCoverColorsWrap" hidden>
+                                    <label for="pcCoverColors" class="pc-label">Cover colors</label>
+                                    <select id="pcCoverColors" class="form-select form-select-sm">
+                                        <option value="1">1 Color</option>
+                                        <option value="2">2 Colors</option>
+                                        <option value="4" selected>4 Colors (CMYK)</option>
+                                        <option value="5">5 Colors</option>
+                                    </select>
+                                </div>
+
+                                {{-- 12. Formas printed in 4 colours (the rest in the Colors above) --}}
+                                <div class="pc-f pc-f-cformas" id="pcColorFormasWrap" hidden>
+                                    <label for="pcColorFormas" class="pc-label" title="How many whole formas print in 4 colors; the rest print in the Colors above">4-color formas</label>
+                                    <input id="pcColorFormas" type="number" min="0" step="1" value="0" class="form-control form-control-sm text-end font-monospace fw-bold" inputmode="numeric">
+                                </div>
                             </div>
 
                             {{-- Live production figures: four stat tiles (no icons, no nested badges) --}}
@@ -287,11 +304,12 @@
 
                                 <div class="pc-sum-input py-1 border-bottom border-light">
                                     <div class="d-flex align-items-center justify-content-between">
-                                        <dt class="small text-muted fw-bold mb-0"><label for="pcPressBasis" title="How the press bills a book's inner pages">Press bill</label></dt>
+                                        <dt class="small text-muted fw-bold mb-0"><label for="pcPressBasis" title="How the press bills a run">Press bill</label></dt>
                                         <dd class="mb-0">
-                                            <select id="pcPressBasis" class="form-select form-select-sm py-0 px-2 rounded-2" style="font-size: 11px; width: 130px; height: 28px;" title="Per forma = both sides of a forma per 1,000 copies; per side = each plate side per 1,000">
+                                            <select id="pcPressBasis" class="form-select form-select-sm py-0 px-2 rounded-2" style="font-size: 11px; width: 130px; height: 28px;" title="Per plate = each plate (colour × side) per 1,000 sheets; per side = each forma side per 1,000 on a machine with that many colours; per forma = both sides together">
+                                                <option value="plate" selected>Per plate (color × side)</option>
+                                                <option value="side">Per side (machine)</option>
                                                 <option value="forma">Per forma (2 sides)</option>
-                                                <option value="side">Per side</option>
                                             </select>
                                         </dd>
                                     </div>
