@@ -106,6 +106,8 @@
         row.querySelector('.qq-type').value = v.type || '';
         row.querySelector('.qq-reg').value = v.regular || '';
         row.querySelector('.qq-book').value = v.book_id || '';
+        var calc = row.querySelector('.qq-calc');
+        if (calc) calc.value = v.calc ? JSON.stringify(v.calc) : '';
         recalc();
         var focus = row.querySelector(v.price ? '.qq-in-qty' : '.qq-in-price');
         if (focus && doc.activeElement && doc.activeElement.classList.contains('qq-in-title')) focus.focus();
@@ -176,12 +178,12 @@
     var reopenAfterCalc = false;
 
     // Called by the calculator's "insert" buttons.
-    window.addPresetItem = function (title, spec, itemType, unit, price, regularPrice, qty) {
+    window.addPresetItem = function (title, spec, itemType, unit, price, regularPrice, qty, calcSnapshot) {
         if (!form) return;
         // reuse the empty first row if the user has not typed anything yet
         var first = rows.querySelector('.qq-row');
         var target = (rows.children.length === 1 && !first.querySelector('.qq-in-title').value.trim() && !num(first.querySelector('.qq-in-price'))) ? first : addRow();
-        fillRow(target, { title: title, detail: spec, type: itemType, unit: unit, regular: (regularPrice > price ? regularPrice : ''), price: price, qty: qty });
+        fillRow(target, { title: title, detail: spec, type: itemType, unit: unit, regular: (regularPrice > price ? regularPrice : ''), price: price, qty: qty, calc: calcSnapshot || null });
         var cat = doc.getElementById('qqCategory');
         if (cat.value === 'books') cat.value = 'printing_goods';
         reopenAfterCalc = true;

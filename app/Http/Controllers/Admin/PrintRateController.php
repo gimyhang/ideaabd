@@ -32,7 +32,7 @@ class PrintRateController extends Controller
             ['rate' => $data['rate'], 'note' => $data['note'] ?? null, 'updated_by' => $request->user()?->id]
         );
 
-        return response()->json(['ok' => true, 'row' => $this->present($rate), 'created' => $rate->wasRecentlyCreated]);
+        return response()->json(['ok' => true, 'row' => $this->present($rate->load('updater:id,name')), 'created' => $rate->wasRecentlyCreated]);
     }
 
     public function destroy(PrintRate $rate): JsonResponse
@@ -98,7 +98,7 @@ class PrintRateController extends Controller
     {
         $order = array_flip(PrintRate::GROUPS);
 
-        return PrintRate::query()->get()
+        return PrintRate::query()->with('updater:id,name')->get()
             ->sortBy(fn ($r) => [$order[$r->group] ?? 99, is_numeric($r->item) ? (float) $r->item : 9999, mb_strtolower($r->item), mb_strtolower($r->kind)])
             ->map(fn ($r) => $this->present($r))
             ->values()
@@ -107,6 +107,10 @@ class PrintRateController extends Controller
 
     private function present(PrintRate $r): array
     {
-        return ['id' => $r->id, 'group' => $r->group, 'item' => $r->item, 'kind' => $r->kind, 'rate' => (float) $r->rate, 'note' => $r->note];
+        return [
+            'id' => $r->id, 'group' => $r->group, 'item' => $r->item, 'kind' => $r->kind, 'rate' => (float) $r->rate, 'note' => $r->note,
+            // who changed it last, and when (starter rates: nobody yet)
+            'by' => $r->updater?->name, 'at' => $r->updated_at?->format('d M Y'),
+        ];
     }
 }

@@ -128,6 +128,8 @@
             <input type="hidden" class="qq-type" name="items[__i__][item_type]">
             <input type="hidden" class="qq-reg" name="items[__i__][regular_price]">
             <input type="hidden" class="qq-book" name="items[__i__][book_id]">
+            {{-- the cost calculator's working, so the line can be recalculated later --}}
+            <input type="hidden" class="qq-calc" name="items[__i__][calc_data]">
         </div>
         <div><label class="form-label">Qty</label><input type="number" name="items[__i__][quantity]" min="0.01" step="any" value="1" class="form-control qq-in-qty text-end" required></div>
         <div><label class="form-label">Price</label><input type="number" name="items[__i__][price]" min="0" step="0.01" class="form-control qq-in-price text-end" required></div>

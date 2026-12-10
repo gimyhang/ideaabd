@@ -236,8 +236,8 @@
                 P('Paper', 'Inner Paper', { auto: 'sheet', waste: 5, flat: true, a: 170, b: 'Matt Art Paper' }),
                 P('CTP', 'Inner Plates', { auto: 'platesJob', a: 'CTP Thermal', b: 'Inner' }),
                 P('Press', 'Inner Press', { auto: 'pressJob', a: 'Offset 4-Color', b: 'Inner' }),
-                P('Lamination', 'Cover Lamination', { auto: 'lam', a: 'Matt Lamination', b: 'Both Sides' }),
-                P('Cutting', 'Creasing & Scoring', { auto: 'copies', a: 'Creasing' }),
+                P('Lamination', 'Cover Lamination', { auto: 'lamSheet', per: 'sheet', a: 'Matt Lamination', b: 'Both Sides' }),
+                P('Cutting', 'Creasing & Scoring', { auto: 'sheets', per: 'sheet', a: 'Creasing' }),
                 P('Packing', 'Master Carton', { auto: 'per', a: 'Master Carton', b: 'Hundred', off: true })
             ]
         },
@@ -247,9 +247,9 @@
                 P('Paper', 'Cover Board', { auto: 'sheet', waste: 5, flat: true, a: 300, b: 'Art Card' }),
                 P('CTP', 'Inner Plates', { auto: 'platesJob', a: 'CTP Thermal', b: 'Inner' }),
                 P('Press', 'Inner Press', { auto: 'pressJob', a: 'Offset 4-Color', b: 'Inner' }),
-                P('Lamination', 'Cover Lamination', { auto: 'lam', a: 'Matt Lamination', b: 'Both Sides' }),
-                P('Lamination', 'Spot UV Coating', { auto: 'copies', a: 'Spot UV', b: 'Front (Single)', off: true }),
-                P('Cutting', 'Die Cutting', { auto: 'copies', a: 'Die Cut' }),
+                P('Lamination', 'Cover Lamination', { auto: 'lamSheet', per: 'sheet', a: 'Matt Lamination', b: 'Both Sides' }),
+                P('Lamination', 'Spot UV Coating', { auto: 'lamSheet', per: 'sheet', a: 'Spot UV', b: 'Front (Single)', off: true }),
+                P('Cutting', 'Die Cutting', { auto: 'sheets', per: 'sheet', a: 'Die Cut' }),
                 P('Packing', 'Master Carton', { auto: 'per', a: 'Master Carton', b: 'Hundred', off: true })
             ]
         },
@@ -259,7 +259,7 @@
                 P('Paper', 'Inner Paper', { auto: 'sheet', waste: 5, flat: true, a: 120, b: 'Matt Art Paper' }),
                 P('CTP', 'Inner Plates', { auto: 'platesJob', a: 'CTP Thermal', b: 'Inner' }),
                 P('Press', 'Inner Press', { auto: 'pressJob', a: 'Offset 4-Color', b: 'Inner' }),
-                P('Cutting', 'Final 3-Knife Trim', { auto: 'copies', a: '3-Knife Trim' }),
+                P('Cutting', 'Final 3-Knife Trim', { auto: 'sheets', per: 'sheet', a: '3-Knife Trim' }),
                 P('Packing', 'Paper Band', { auto: 'per', a: 'Paper Band', b: 'Hundred', off: true })
             ]
         },
@@ -269,8 +269,8 @@
                 P('Paper', 'Inner Paper', { auto: 'sheet', waste: 5, flat: true, a: 100, b: 'Art Paper' }),
                 P('CTP', 'Inner Plates', { auto: 'platesJob', a: 'CTP Thermal', b: 'Inner' }),
                 P('Press', 'Inner Press', { auto: 'pressJob', a: 'Offset 4-Color', b: 'Inner' }),
-                P('Lamination', 'Cover Lamination', { auto: 'lam', a: 'Glossy Lamination', b: 'Front (Single)', off: true }),
-                P('Cutting', 'Final 3-Knife Trim', { auto: 'copies', a: '3-Knife Trim' })
+                P('Lamination', 'Cover Lamination', { auto: 'lamSheet', per: 'sheet', a: 'Glossy Lamination', b: 'Front (Single)', off: true }),
+                P('Cutting', 'Final 3-Knife Trim', { auto: 'sheets', per: 'sheet', a: '3-Knife Trim' })
             ]
         },
         calendar: {
@@ -290,8 +290,8 @@
                 P('Paper', 'Cover Board', { auto: 'sheet', waste: 8, flat: true, a: 350, b: 'Duplex Board' }),
                 P('CTP', 'Inner Plates', { auto: 'platesJob', a: 'CTP Thermal', b: 'Inner' }),
                 P('Press', 'Inner Press', { auto: 'pressJob', a: 'Offset 4-Color', b: 'Inner' }),
-                P('Lamination', 'Cover Lamination', { auto: 'lam', a: 'Matt Lamination', b: 'Front (Single)' }),
-                P('Cutting', 'Die Cutting', { auto: 'copies', a: 'Die Cut' }),
+                P('Lamination', 'Cover Lamination', { auto: 'lamSheet', per: 'sheet', a: 'Matt Lamination', b: 'Front (Single)' }),
+                P('Cutting', 'Die Cutting', { auto: 'sheets', per: 'sheet', a: 'Die Cut' }),
                 P('Binding', 'Pad Pasting', { auto: 'copies', a: 'Pad Pasting' }),
                 P('Packing', 'Master Carton', { auto: 'per', a: 'Master Carton', b: 'Hundred', off: true })
             ]
@@ -315,7 +315,7 @@
                 P('Paper', 'Inner Paper', { auto: 'sheet', waste: 5, flat: true, a: 100, b: 'Offset White' }),
                 P('CTP', 'Inner Plates', { auto: 'platesJob', a: 'CTP Thermal', b: 'Inner' }),
                 P('Press', 'Inner Press', { auto: 'pressJob', a: 'Offset 4-Color', b: 'Inner' }),
-                P('Cutting', 'Die Cutting', { auto: 'copies', a: 'Die Cut' }),
+                P('Cutting', 'Die Cutting', { auto: 'sheets', per: 'sheet', a: 'Die Cut' }),
                 P('Binding', 'Pad Pasting', { auto: 'copies', a: 'Pad Pasting' }),
                 P('Packing', 'Master Carton', { auto: 'per', a: 'Master Carton', b: 'Hundred', off: true })
             ]
@@ -447,13 +447,15 @@
     var KEY_B = { Paper: 1, Packing: 1, Transport: 1, Design: 1 };
     var SHEET = {}, SHEET_ROWS = [], sheetLoaded = false;
     function norm(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
-    function keyOf(g, a, b) { return [norm(g), norm(a), KEY_B[g] ? norm(b) : ''].join('|'); }
+    function keyOf(g, a, b) { var k = norm(b); return [norm(g), norm(a), (KEY_B[g] || k === 'sheet') ? k : ''].join('|'); }
     function plainLine(r) { var v = variants(r); return !v.a && !v.b; }
-    function rateKey(r) { return plainLine(r) ? keyOf(r.g, r.n, '') : keyOf(r.g, r.a, r.b); }
+    // The rate's second key: paper kind / basis where it matters, "Sheet" for flat work priced per printed sheet.
+    function kindOf(r) { return KEY_B[r.g] ? r.b : (r.per === 'sheet' ? 'Sheet' : ''); }
+    function rateKey(r) { return plainLine(r) ? keyOf(r.g, r.n, '') : keyOf(r.g, r.a, kindOf(r)); }
     function memKey(r) { return rateKey(r); }
     function sheetPayload(r) {
         var plain = plainLine(r);
-        return { group: r.g, item: String(plain ? r.n : (r.a == null ? '' : r.a)), kind: (!plain && KEY_B[r.g]) ? String(r.b == null ? '' : r.b) : '', rate: round(num(r.rate) * paperUnitFactor(r), 4) };
+        return { group: r.g, item: String(plain ? r.n : (r.a == null ? '' : r.a)), kind: plain ? '' : String(kindOf(r) == null ? '' : kindOf(r)), rate: round(num(r.rate) * paperUnitFactor(r), 4) };
     }
     function indexSheet(rows) {
         SHEET_ROWS = rows;
@@ -461,7 +463,7 @@
         rows.forEach(function (x) { SHEET[keyOf(x.group, x.item, x.kind)] = x; });
     }
     function defaultRate(r) {
-        if (!sheetLoaded && r.g === 'Paper') return PAPER_DEFAULT[[r.a, r.b].join('|').toLowerCase()] || 0;
+        if (r.g === 'Paper') return PAPER_DEFAULT[[r.a, r.b].join('|').toLowerCase()] || 0;
         return 0;
     }
     // Saved rates for paper are per ream; a sheet-priced row (cover board) shows that as per sheet.
@@ -559,8 +561,17 @@
         return Math.max(a, b);
     }
 
-    // Trim pieces that fit one side of the whole stock sheet.
-    function upsFor(size, sheet) { return upsOn(size, SHEETS[sheet]); }
+    // Trim pieces that fit one side of the whole stock sheet: each piece with 1/8" bleed all round,
+    // a 1/4" margin round the sheet (gripper). Sizes that are themselves a sheet fraction cut clean.
+    var SHEET_MARGIN = 0.25;
+    var NO_BLEED = { Poster: 1, Full: 1 };
+    function upsFor(size, sheet) {
+        var p = SIZES[size], s = SHEETS[sheet];
+        if (!p || !s) return 0;
+        if (NO_BLEED[size]) return upsOn(size, s);
+        var w = p[0] + BLEED * 2, h = p[1] + BLEED * 2, W = s[0] - SHEET_MARGIN * 2, H = s[1] - SHEET_MARGIN * 2;
+        return Math.max(Math.floor(W / w) * Math.floor(H / h), Math.floor(W / h) * Math.floor(H / w));
+    }
 
     // Pages per forma for a trim size on a stock sheet: the calibrated table wins for its own
     // default sheet; any other sheet is derived from the machine sheet (both sides, multiple of 4).
@@ -679,6 +690,17 @@
 
     // Paper is priced per ream by default; cover board / card lines are priced per sheet.
     var SHEETS_PER_REAM = 500;
+    var SHEETS_PER_DISTA = 25;
+    // Waste: the percentage, but never under one dista (make-ready sheets) when any waste is asked for.
+    var MIN_WASTE_SHEETS = 25;
+    function withWaste(sheets, pct) {
+        if (!(sheets > 0)) return 0;
+        var extra = sheets * Math.max(0, num(pct)) / 100;
+        if (num(pct) > 0) extra = Math.max(extra, MIN_WASTE_SHEETS);
+        return Math.ceil(sheets + extra - 1e-9);
+    }
+    // Sheets through the press for flat work (also what flat lamination and cutting are priced on).
+    function printSheets(j) { return j.q > 0 ? Math.ceil(j.q * j.leaves / pressUps(j)) : 0; }
     function paperUnitFactor(r) { return (r.g === 'Paper' && r.unit === 'sheet') ? SHEETS_PER_REAM : 1; }
     function defaultPaperUnit(r) { return (r.g === 'Paper' && variantKey(r) === 'PaperCover') ? 'sheet' : 'ream'; }
     // Reams -> the quantity in the row's own unit (whole sheets are never fractional).
@@ -742,17 +764,19 @@
             case 'copies': return q;
             case 'per': return perQty(r, j);
             case 'lam': return q * (r.b === 'Both Sides' ? 2 : 1);
+            case 'lamSheet': return printSheets(j) * (r.b === 'Both Sides' ? 2 : 1);
+            case 'sheets': return printSheets(j);
             case 'paperBook': {
                 // Inner paper: copies x formas / formas-per-sheet, plus waste.
                 if (!j.formas || q <= 0) return 0;
                 var perSheet = Math.max(1, Math.floor(pagesPerSheet(j.size, j.sheet, j.formaSize) / j.formaSize + 1e-9));
-                var bookSheets = Math.ceil(j.formas * q / perSheet - 1e-9) * (1 + num(r.waste) / 100);
+                var bookSheets = withWaste(Math.ceil(j.formas * q / perSheet - 1e-9), r.waste);
                 return paperQty(r, bookSheets / SHEETS_PER_REAM);
             }
             case 'sheet': {
                 // Cover board / flat stock: copies x leaves / ups, plus waste.
                 var mult = (!r.flat && j.pages > 0 && TYPES[state.type].pages) ? j.pages : 1;
-                var sheets = Math.ceil(q * mult / sheetUps(r, j) - 1e-9) * (1 + num(r.waste) / 100);
+                var sheets = withWaste(Math.ceil(q * mult / sheetUps(r, j) - 1e-9), r.waste);
                 return paperQty(r, sheets / SHEETS_PER_REAM);
             }
             case 'platesBook':
@@ -781,7 +805,7 @@
     }
 
     var VALID_AUTO = {};
-    ['one', 'copies', 'per', 'lam', 'paperBook', 'sheet', 'platesBook', 'platesLeaf', 'platesCover', 'platesJob',
+    ['one', 'copies', 'per', 'lam', 'lamSheet', 'sheets', 'paperBook', 'sheet', 'platesBook', 'platesLeaf', 'platesCover', 'platesJob',
         'pressBook', 'pressLeaf', 'pressCover', 'pressJob'].forEach(function (k) { VALID_AUTO[k] = 1; });
 
     // Lines whose own name would only repeat their first dropdown show no name box: the name is
@@ -795,7 +819,7 @@
         var r = {
             id: ++state.seq, g: spec.g, n: spec.n, on: !spec.off, auto: spec.auto || GROUP_AUTO[spec.g], manual: false,
             qty: 0, rate: 0, ups: spec.ups || 8, upsManual: false, waste: spec.waste == null ? 5 : spec.waste,
-            flat: !!spec.flat, noSize: !!spec.noSize, spread: !!spec.spread, machineLocked: false,
+            flat: !!spec.flat, noSize: !!spec.noSize, spread: !!spec.spread, machineLocked: false, per: spec.per === 'sheet' ? 'sheet' : '',
             a: spec.a !== undefined ? spec.a : d.a, b: spec.b !== undefined ? spec.b : d.b
         };
         r.unit = spec.unit || defaultPaperUnit(r);
@@ -811,7 +835,7 @@
             return {
                 g: r.g, n: r.n, on: r.on, auto: r.auto, manual: r.manual, qty: r.manual ? r.qty : undefined,
                 rate: r.rate, touched: r.touched, ups: r.ups, upsManual: r.upsManual, waste: r.waste,
-                flat: r.flat, spread: r.spread, noSize: r.noSize, a: r.a, b: r.b, machineLocked: r.machineLocked, unit: r.unit
+                flat: r.flat, spread: r.spread, noSize: r.noSize, a: r.a, b: r.b, machineLocked: r.machineLocked, unit: r.unit, per: r.per || undefined
             };
         });
     }
@@ -820,7 +844,7 @@
         return list.filter(function (x) { return x && GROUPS.indexOf(x.g) !== -1; }).map(function (x) {
             var r = newRow({
                 g: x.g, n: String(x.n == null ? '' : x.n).slice(0, 80), auto: VALID_AUTO[x.auto] ? x.auto : undefined,
-                a: x.a, b: x.b, waste: x.waste, ups: x.ups, flat: x.flat, spread: x.spread, noSize: x.noSize, off: x.on === false,
+                a: x.a, b: x.b, waste: x.waste, ups: x.ups, flat: x.flat, spread: x.spread, noSize: x.noSize, off: x.on === false, per: x.per,
                 // Lines saved before paper had a unit were all priced per ream: keep them exactly as priced.
                 unit: x.unit === 'sheet' ? 'sheet' : 'ream'
             });
@@ -1015,6 +1039,7 @@
 
     // What one rate buys, shown under the rate so nobody types a per-sheet price into a per-ream line.
     function rateUnitText(r) {
+        if (r.per === 'sheet') return 'per sheet';
         switch (r.g) {
             case 'Paper': return r.unit === 'sheet' ? 'per sheet' : 'per ream';
             case 'CTP': return 'per plate';
@@ -1099,15 +1124,18 @@
         return t;
     }
 
-    function reamText(reams) {
-        var rm = Math.floor(reams + 1e-9);
-        var dis = Math.round((reams - rm) * 20);
-        if (dis === 20) { rm++; dis = 0; }
+    // 1 ream = 500 sheets = 20 dista of 25 sheets: "2 Rm 3 Dista 7 Sheets".
+    function sheetsText(sheets, long) {
+        sheets = Math.round(num(sheets));
+        var rm = Math.floor(sheets / SHEETS_PER_REAM), rest = sheets - rm * SHEETS_PER_REAM;
+        var dis = Math.floor(rest / SHEETS_PER_DISTA), sh = rest - dis * SHEETS_PER_DISTA;
         var parts = [];
-        if (rm > 0) parts.push(rm + ' Rm');
+        if (rm > 0) parts.push(rm + (long ? ' Ream' + (rm > 1 ? 's' : '') : ' Rm'));
         if (dis > 0) parts.push(dis + ' Dista');
-        return parts.join(' ') || '0 Rm';
+        if (sh > 0) parts.push(sh + ' Sheet' + (sh > 1 ? 's' : ''));
+        return parts.join(long ? ', ' : ' ') || '0 Sheets';
     }
+    function reamText(reams) { return sheetsText(reams * SHEETS_PER_REAM); }
 
     // True when the cover is part of the job (a cover plate or cover press line is switched on).
     function hasCover() {
@@ -1119,15 +1147,11 @@
         var q = num(r.qty);
         if (r.g === 'Paper') {
             // Always show the other unit too: sheets for a ream line, reams/dista for a sheet line.
-            var reams = reamsOf(r);
-            var rm = Math.floor(reams + 1e-9);
-            var dis = Math.round((reams - rm) * 20);
-            var parts = [];
-            if (rm > 0) parts.push(rm + ' Ream' + (rm > 1 ? 's' : ''));
-            if (dis > 0) parts.push(dis + ' Dista');
+            var sheetsN = Math.round(reamsOf(r) * SHEETS_PER_REAM);
+            var split = sheetsN >= SHEETS_PER_DISTA ? sheetsText(sheetsN, true) : '';
             var coverInfo = (r.spread && r.auto === 'sheet') ? sheetUps(r, j) + ' covers/sheet · spine ' + j.spine + '"' : '';
-            if (r.unit === 'sheet') return [coverInfo, parts.length ? '= ' + parts.join(', ') : ''].filter(Boolean).join('\n');
-            return fmtInt(q * SHEETS_PER_REAM) + ' Sheets' + (parts.length ? '\n' + parts.join(', ') : '');
+            if (r.unit === 'sheet') return [coverInfo, split ? '= ' + split : ''].filter(Boolean).join('\n');
+            return fmtInt(sheetsN) + ' Sheets' + (split ? '\n' + split : '');
         }
         var pm = PLATES_PER_FORMA;
         switch (r.auto) {
@@ -1148,6 +1172,8 @@
             case 'pressJob':
                 if (!(j.q > 0)) return '';
                 return fmtInt(Math.ceil(j.q * j.leaves / pressUps(j))) + ' sheets' + (pressRaw(r, j) < 1 ? ' (min 1k)' : '');
+            case 'sheets': return j.q > 0 ? fmtInt(printSheets(j)) + ' printed sheets' : '';
+            case 'lamSheet': return j.q > 0 ? fmtInt(printSheets(j)) + ' sheets' + (r.b === 'Both Sides' ? ' × 2 sides' : '') : '';
         }
         return '';
     }
@@ -1237,7 +1263,7 @@
                 if ($('pcKpiPaperSheets')) $('pcKpiPaperSheets').textContent = reamText(tot.coverReams);
             }
             var paperRow = state.rows.filter(function (r) { return r.g === 'Paper' && r.on; })[0];
-            if ($('pcKpiPaperWaste')) $('pcKpiPaperWaste').textContent = (paperRow ? num(paperRow.waste) : 0) + '% Waste';
+            if ($('pcKpiPaperWaste')) $('pcKpiPaperWaste').textContent = (paperRow ? num(paperRow.waste) : 0) + '% Waste' + (paperRow && num(paperRow.waste) > 0 ? ' · min ' + MIN_WASTE_SHEETS : '');
 
             var perForma = PLATES_PER_FORMA;
             if (isPaged && state.type !== 'calendar' && state.type !== 'memo') {
@@ -1314,6 +1340,7 @@
 
     // ── Live Specification Generator ────────────────────────────────────────
     function basisOf(r) {
+        if (r.per === 'sheet') return 'Sheets';
         if (r.g === 'Paper') return r.unit === 'sheet' ? 'Sheets' : 'Reams';
         if (r.g === 'Design') return r.b === 'Page' ? 'Pages' : 'Job';
         if ((r.g === 'Packing' || r.g === 'Transport') && r.b) return r.b === 'Copy' ? 'Copies' : (r.b === 'Lot' ? 'Lot' : r.b + 's');
@@ -1461,6 +1488,22 @@
         t._t = setTimeout(function () { t.hidden = true; }, 2200);
     }
 
+    // A toast with one button (Undo …), open a little longer than a plain one.
+    function toastAction(text, label, fn) {
+        var t = $('pcToast');
+        if (!t) return;
+        t.textContent = text + ' ';
+        var b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-sm btn-link p-0 ms-2 fw-bold text-warning align-baseline';
+        b.textContent = label;
+        b.addEventListener('click', function () { t.hidden = true; fn(); });
+        t.appendChild(b);
+        t.hidden = false;
+        clearTimeout(t._t);
+        t._t = setTimeout(function () { t.hidden = true; }, 7000);
+    }
+
     // ── Insertion Functions ────────────────────────────────────────────────
     // 1. Single consolidated line insertion
     function insert(withRates) {
@@ -1488,8 +1531,26 @@
         if (state.type === 'stationery') itemType = 'Stationery';
         else if (state.type === 'book') itemType = 'Book (Paperback)';
 
-        // Detailed Snapshot for full recalculation support
-        var calcSnapshot = {
+        var calcSnapshot = snapshotNow(s);
+
+        if (typeof window.applyCalcToInvoiceItem === 'function') {
+            window.applyCalcToInvoiceItem(title, spec, itemType, $('pcUnit').value || 'Pcs', s.unit, s.unit, s.j.q, calcSnapshot);
+        } else if (typeof window.addPresetItem === 'function') {
+            window.addPresetItem(title, spec, itemType, $('pcUnit').value || 'Pcs', s.unit, s.unit, s.j.q, calcSnapshot);
+            toast('Added to quotation');
+        }
+
+        resetSpecBox();
+        var modal = window.bootstrap && window.bootstrap.Modal.getInstance($('printCostCalculatorModal'));
+        if (modal) modal.hide();
+    }
+
+    // Everything needed to reopen this job exactly: the job fields, every line, and the rules version.
+    // v2 = flat work laminated/cut per sheet, bleed in the ups, minimum make-ready waste.
+    var CALC_VERSION = 2;
+    function snapshotNow(s) {
+        return {
+            v: CALC_VERSION,
             type: state.type,
             title: $('pcTitleIn').value.trim(),
             qty: $('pcQty').value,
@@ -1508,17 +1569,6 @@
             unitCost: s.unit,
             totalCost: s.total
         };
-
-        if (typeof window.applyCalcToInvoiceItem === 'function') {
-            window.applyCalcToInvoiceItem(title, spec, itemType, $('pcUnit').value || 'Pcs', s.unit, s.unit, s.j.q, calcSnapshot);
-        } else if (typeof window.addPresetItem === 'function') {
-            window.addPresetItem(title, spec, itemType, $('pcUnit').value || 'Pcs', s.unit, s.unit, s.j.q, calcSnapshot);
-            toast('Added to quotation');
-        }
-
-        resetSpecBox();
-        var modal = window.bootstrap && window.bootstrap.Modal.getInstance($('printCostCalculatorModal'));
-        if (modal) modal.hide();
     }
 
     // 2. Itemized Component Breakdown (Add components as individual lines to quotation)
@@ -1566,8 +1616,11 @@
             if (host.qty !== 1) { host.price = round(host.price * host.qty, 2); host.qty = 1; host.unit = 'Lot'; }
             host.price = round(host.price + diff, 2);
         }
-        lines.forEach(function (l) {
-            window.addPresetItem(l.title, l.spec, l.type, l.unit, l.price, l.price, l.qty);
+        // The first line carries the whole working (marked as a breakdown of N lines) so the job can be reopened.
+        var snap = snapshotNow(s);
+        snap.breakdown = lines.length;
+        lines.forEach(function (l, i) {
+            window.addPresetItem(l.title, l.spec, l.type, l.unit, l.price, l.price, l.qty, i === 0 ? snap : undefined);
             count++;
         });
 
@@ -1639,17 +1692,29 @@
         btn.disabled = !!same;
     }
 
-    function saveToSheet(r) {
+    function saveToSheet(r, auto) {
         api('POST', root().dataset.ratesStore, sheetPayload(r)).then(function (res) {
             upsert(res.row);
             paint();
             renderRates();
-            toast('Saved to rates');
+            if (auto && res.created) {
+                // saved by itself because the sheet had no such rate: one click takes it back out
+                toastAction('রেট শিটে সেভ হলো, সবার জন্য', 'Undo', function () {
+                    api('DELETE', root().dataset.ratesDelete + '/' + res.row.id).then(function () {
+                        indexSheet(SHEET_ROWS.filter(function (x) { return x.id !== res.row.id; }));
+                        paint(); renderRates();
+                        toast('ফেরত নেওয়া হলো: রেটটা শুধু এই কাজে থাকল');
+                    }).catch(function () { toast('Undo failed'); });
+                });
+            } else {
+                toast('Saved to rates');
+            }
         }).catch(function () { toast('Save failed'); });
     }
 
     // ── Rate sheet panel ────────────────────────────────────────────────────
     var rateGroup = '', rateQuery = '';
+    var SHEET_KIND = { Lamination: 1, Cutting: 1 };
 
     function renderRates() {
         var body = $('pcRatesBody');
@@ -1663,7 +1728,8 @@
             var gTitle = GROUP_TITLES_BN[x.group] || x.group;
             return '<tr data-id="' + x.id + '">'
                 + '<td><span class="badge bg-light text-dark border px-2 py-1 rounded-pill">' + esc(gTitle) + '</span></td>'
-                + '<td class="fw-semibold">' + esc(x.item) + (x.group === 'Paper' && x.item ? ' GSM' : '') + '</td>'
+                + '<td class="fw-semibold">' + esc(x.item) + (x.group === 'Paper' && x.item ? ' GSM' : '')
+                + (x.at ? '<div class="text-muted fw-normal" style="font-size: 10px;">' + esc((x.by ? x.by + ' · ' : '') + x.at) + '</div>' : '') + '</td>'
                 + '<td class="text-muted">' + esc(x.kind || '—') + '</td>'
                 + '<td class="text-end font-monospace"><input type="number" class="form-control form-control-sm pr-rate text-end font-monospace d-inline-block" min="0" step="0.01" value="' + esc(x.rate) + '" aria-label="Rate" style="width: 110px;"></td>'
                 + '<td class="text-center"><button type="button" class="btn btn-link btn-sm text-danger p-0 pr-del" title="Delete" aria-label="Remove">&times;</button></td>'
@@ -1689,10 +1755,12 @@
         if (g === 'Paper') { items = gsmsFor({ g: 'Paper', n: 'Cover', a: null }); }
         var kinds = KEY_B[g] && v.b ? v.b[1].map(function (o) { return o[0]; }) : [];
         if (g === 'Paper') kinds = kindsFor({ g: 'Paper', n: 'Cover' });
+        if (SHEET_KIND[g]) kinds = ['Sheet'];
         $('prItems').innerHTML = items.map(function (i) { return '<option value="' + esc(i) + '">'; }).join('');
         $('prKinds').innerHTML = kinds.map(function (i) { return '<option value="' + esc(i) + '">'; }).join('');
-        $('prKind').disabled = !KEY_B[g];
-        if (!KEY_B[g]) $('prKind').value = '';
+        $('prKind').disabled = !KEY_B[g] && !SHEET_KIND[g];
+        $('prKind').placeholder = SHEET_KIND[g] ? 'blank = per copy, Sheet = per sheet' : '';
+        if (!KEY_B[g] && !SHEET_KIND[g]) $('prKind').value = '';
     }
 
     function openRates(open) {
@@ -1721,7 +1789,7 @@
         $('pcRatesAdd').addEventListener('submit', function (e) {
             e.preventDefault();
             var g = $('prGroup').value;
-            api('POST', root().dataset.ratesStore, { group: g, item: $('prItem').value.trim(), kind: KEY_B[g] ? $('prKind').value.trim() : '', rate: num($('prRate').value) })
+            api('POST', root().dataset.ratesStore, { group: g, item: $('prItem').value.trim(), kind: (KEY_B[g] || SHEET_KIND[g]) ? $('prKind').value.trim() : '', rate: num($('prRate').value) })
                 .then(function (res) {
                     upsert(res.row);
                     if (g === 'Paper' && res.row.kind) addKind(res.row.kind);
@@ -1856,6 +1924,10 @@
         var r = byId(rowEl.dataset.id);
         if (!r) return;
         if (t.classList.contains('pc-chk')) { r.on = t.checked; paint(); saveLast(); return; }
+        if (t.classList.contains('pc-rate')) {
+            if (sheetLoaded && num(r.rate) > 0 && !SHEET[rateKey(r)]) saveToSheet(r, true);
+            return;
+        }
         if (t.classList.contains('pc-g')) {
             r.g = t.value;
             var names = NAMES[r.g] || ['Custom ' + r.g];
@@ -1863,6 +1935,8 @@
             r.a = (GROUP_DEFAULT[r.g] || {}).a;
             r.b = (GROUP_DEFAULT[r.g] || {}).b;
             r.auto = GROUP_AUTO[r.g];
+            r.per = '';
+            if (flatSheetGroup(r.g)) { r.per = 'sheet'; r.auto = r.g === 'Lamination' ? 'lamSheet' : 'sheets'; }
             syncName(r);
             r.unit = defaultPaperUnit(r);
             r.spread = false;
@@ -1946,8 +2020,56 @@
         if (again && !num(r.rate) && again.focus) again.focus({ preventScroll: true });
     }
 
+    // Lines an older calculation priced per copy that the current rules price per printed sheet.
+    function oldRuleRows() {
+        return state.rows.filter(function (r) { return flatSheetGroup(r.g) && r.per !== 'sheet' && (r.auto === 'lam' || r.auto === 'copies'); });
+    }
+    function applyNewRules() {
+        oldRuleRows().forEach(function (r) {
+            r.per = 'sheet';
+            r.auto = r.g === 'Lamination' ? 'lamSheet' : 'sheets';
+            r.manual = false;
+            r.touched = false;           // a per-copy rate means nothing per sheet: take today's sheet rate
+            r.rate = rateFor(r);
+        });
+        render();
+    }
+    function showRulesNote(snapshot) {
+        var note = $('pcRulesNote');
+        if (!note) {
+            note = doc.createElement('div');
+            note.id = 'pcRulesNote';
+            note.className = 'alert alert-warning py-2 px-3 small mb-2';
+            var anchor = $('pcItemTargetAlert');
+            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor.nextSibling);
+        }
+        var parts = [];
+        if (snapshot && snapshot.v !== CALC_VERSION) {
+            var now = paint().unit;
+            var was = num(snapshot.unitCost);
+            parts.push('<b>এই হিসাব আগের নিয়মে করা।</b> নতুন নিয়মে ব্লিডসহ Ups, কমপক্ষে ' + MIN_WASTE_SHEETS + ' শিট নষ্ট ধরা হয়'
+                + (oldRuleRows().length ? ', আর কার্ড/লিফলেটের ল্যামিনেশন ও কাটিং শিট ধরে হয়' : '') + '।'
+                + (was > 0 ? ' আগের দাম ' + money(was, 2) + ', এখন ' + money(now, 2) + ' প্রতি ইউনিট।' : '')
+                + (oldRuleRows().length
+                    ? ' <span class="d-inline-flex gap-1 ms-1"><button type="button" class="btn btn-sm btn-warning py-0" data-recalc="new">নতুন নিয়মে হিসাব</button>'
+                      + '<button type="button" class="btn btn-sm btn-outline-secondary py-0" data-recalc="keep">যেমন আছে</button></span>'
+                    : ''));
+        }
+        if (snapshot && snapshot.breakdown > 1) {
+            parts.push('এই কাজটি ' + snapshot.breakdown + 'টি লাইনে ভাগ করে বসানো। Update করলে শুধু এই লাইনটা মোট দামে বদলাবে, বাকি লাইনগুলো নিজে মুছে দিন।');
+        }
+        note.innerHTML = parts.join('<br>');
+        note.hidden = parts.length === 0;
+    }
+
     function onClick(e) {
         var t = e.target;
+        var rc = t.closest && t.closest('[data-recalc]');
+        if (rc) {
+            if (rc.dataset.recalc === 'new') { applyNewRules(); toast('নতুন নিয়মে হিসাব হলো'); }
+            var nb = $('pcRulesNote'); if (nb) nb.hidden = true;
+            return;
+        }
         var rowEl = t.closest && t.closest('.pc-row');
         if (rowEl && (t.classList.contains('pc-pin') || t.closest('.pc-pin'))) {
             var pr = byId(rowEl.dataset.id);
@@ -1986,12 +2108,19 @@
         }
     }
 
+    // Flat work (cards, leaflets, boxes …) is laminated and cut by the printed sheet, not by the piece.
+    function flatSheetGroup(g) {
+        var t = TYPES[state.type] || {};
+        return (g === 'Lamination' || g === 'Cutting') && !t.pages && state.type !== 'stationery' && state.type !== 'custom';
+    }
+
     function addComponent(group) {
         var names = NAMES[group] || ['Custom ' + group];
         var used = state.rows.filter(function (r) { return r.g === group; }).map(function (r) { return r.n; });
         var name = names.filter(function (n) { return used.indexOf(n) === -1; })[0] || names[0];
         var spec = { g: group, n: name };
         if (group === 'Paper') { spec.waste = 5; }
+        if (flatSheetGroup(group)) { spec.per = 'sheet'; spec.auto = group === 'Lamination' ? 'lamSheet' : 'sheets'; }
         state.rows.push(newRow(spec));
         render();
 
@@ -2155,8 +2284,14 @@
     };
 
     // Item-type text of an existing invoice line -> closest calculator job type.
-    function typeFromItem(itemType) {
-        var it = String(itemType || '').toLowerCase();
+    function typeFromItem(itemType, title) {
+        var it = (String(itemType || '') + ' ' + String(title || '')).toLowerCase();
+        if (/calendar|ক্যালেন্ডার/.test(it)) return 'calendar';
+        if (/envelope|খাম/.test(it)) return 'envelope';
+        if (/\bbox\b|carton|বক্স/.test(it)) return 'box';
+        if (/magazine|ম্যাগাজিন/.test(it)) return 'magazine';
+        if (/notebook|diary|ডায়েরি|নোটবুক/.test(it)) return 'notebook';
+        if (/visiting|কার্ড/.test(it)) return 'card';
         if (/banner|poster/.test(it)) return 'poster';
         if (/leaflet|flyer/.test(it)) return 'leaflet';
         if (/brochure/.test(it)) return 'brochure';
@@ -2185,6 +2320,7 @@
             if (modalBody) modalBody.insertBefore(alertBox, modalBody.firstChild);
         }
 
+        if (!snapshot) showRulesNote(null);
         if (rowInfo && rowInfo.rowIndex !== undefined && rowInfo.rowIndex !== null) {
             var rowNum = parseInt(rowInfo.rowIndex, 10) + 1;
             alertBox.className = 'pc-target d-flex align-items-center justify-content-between';
@@ -2231,9 +2367,11 @@
             else syncColorsToPress();
             resetSpecBox();
             render();
+            showRulesNote(snapshot);
         } else if (rowInfo) {
+            showRulesNote(null);
             state.fromSnapshot = true;
-            applyType(typeFromItem(rowInfo.itemType));
+            applyType(typeFromItem(rowInfo.itemType, rowInfo.title));
             if (rowInfo.title) $('pcTitleIn').value = rowInfo.title;
             if (rowInfo.qty) $('pcQty').value = rowInfo.qty;
             if (rowInfo.unit) setIfOption('pcUnit', rowInfo.unit);

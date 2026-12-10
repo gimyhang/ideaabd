@@ -390,13 +390,17 @@ class AccountingInvoiceTest extends TestCase
     {
         $this->actingAs($this->admin());
 
+        $starter = count(\App\Models\PrintRate::STARTER);
         $rows = $this->getJson(route('admin.accounting.print-rates.index'))->assertOk()->json();
-        $this->assertCount(9, $rows);
-        $this->assertSame(['Paper', '55', 'Newsprint'], [$rows[0]['group'], $rows[0]['item'], $rows[0]['kind']]);
-        $this->assertEquals(2000, $rows[0]['rate']);
+        $this->assertCount($starter, $rows);
+        $this->assertSame(['Paper', '55'], [$rows[0]['group'], $rows[0]['item']], 'paper first, lightest first');
+        $byKey = collect($rows)->keyBy(fn ($r) => $r['group'] . '|' . $r['item'] . '|' . $r['kind']);
+        $this->assertEquals(3200, $byKey['Paper|80|Offset White']['rate']);
+        $this->assertEquals(8, $byKey['Lamination|Matt Lamination|Sheet']['rate']);
+        $this->assertEquals(1400, $byKey['Press|Offset 4-Color|']['rate']);
 
         // a second visit does not re-seed
-        $this->assertCount(9, $this->getJson(route('admin.accounting.print-rates.index'))->json());
+        $this->assertCount($starter, $this->getJson(route('admin.accounting.print-rates.index'))->json());
 
         // add other materials
         $this->postJson(route('admin.accounting.print-rates.store'), ['group' => 'Lamination', 'item' => 'Matt', 'rate' => 3.5])->assertOk()->assertJson(['created' => true]);
@@ -404,13 +408,13 @@ class AccountingInvoiceTest extends TestCase
         $this->postJson(route('admin.accounting.print-rates.store'), ['group' => 'Paper', 'item' => '85', 'kind' => 'Pearl', 'rate' => 4800])->assertOk();
 
         // same key updates instead of duplicating
-        $this->postJson(route('admin.accounting.print-rates.store'), ['group' => 'Paper', 'item' => '80', 'kind' => 'White', 'rate' => 3300])->assertOk()->assertJson(['created' => false]);
-        $this->assertSame(1, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'White'])->count());
-        $this->assertEquals(3300, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'White'])->value('rate'));
+        $this->postJson(route('admin.accounting.print-rates.store'), ['group' => 'Paper', 'item' => '80', 'kind' => 'Offset White', 'rate' => 3300])->assertOk()->assertJson(['created' => false]);
+        $this->assertSame(1, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'Offset White'])->count());
+        $this->assertEquals(3300, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'Offset White'])->value('rate'));
 
         // paper sorts by weight, groups in calculator order
         $groups = collect($this->getJson(route('admin.accounting.print-rates.index'))->json())->pluck('group')->unique()->values()->all();
-        $this->assertSame(['Paper', 'Lamination', 'Packing'], $groups);
+        $this->assertSame(['Paper', 'CTP', 'Press', 'Lamination', 'Cutting', 'Binding', 'Packing', 'Transport', 'Design', 'Other'], $groups);
 
         // remove
         $id = \App\Models\PrintRate::where('group', 'Lamination')->value('id');
@@ -431,14 +435,14 @@ class AccountingInvoiceTest extends TestCase
 
         // +10% on paper only
         $res = $this->postJson(route('admin.accounting.print-rates.adjust'), ['group' => 'Paper', 'mode' => 'percent', 'value' => 10])->assertOk();
-        $this->assertSame(9, $res->json('changed'));
-        $this->assertEquals(3520, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'White'])->value('rate'));
-        $this->assertEquals(10, \App\Models\PrintRate::where('group', 'Binding')->value('rate'));
+        $this->assertSame(collect(\App\Models\PrintRate::STARTER)->where(0, 'Paper')->count(), $res->json('changed'));
+        $this->assertEquals(3520, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'Offset White'])->value('rate'));
+        $this->assertEquals(10, \App\Models\PrintRate::where(['group' => 'Binding', 'item' => 'Perfect'])->value('rate'));
 
         // -৳15 on everything never goes below zero
         $this->postJson(route('admin.accounting.print-rates.adjust'), ['mode' => 'amount', 'value' => -15])->assertOk();
-        $this->assertEquals(0, \App\Models\PrintRate::where('group', 'Binding')->value('rate'));
-        $this->assertEquals(3505, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'White'])->value('rate'));
+        $this->assertEquals(0, \App\Models\PrintRate::where(['group' => 'Binding', 'item' => 'Perfect'])->value('rate'));
+        $this->assertEquals(3505, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'Offset White'])->value('rate'));
 
         $this->postJson(route('admin.accounting.print-rates.adjust'), ['mode' => 'percent', 'value' => -100])->assertStatus(422);
     }
@@ -453,5 +457,31 @@ class AccountingInvoiceTest extends TestCase
         $this->get(route('admin.accounting.index'))->assertOk()
             ->assertSee(route('admin.accounting.print-rates.index'), false)
             ->assertSee('id="pcRatesPanel"', false);
+    }
+    public function test_starter_fill_renames_old_paper_names_and_never_overwrites_a_set_rate(): void
+    {
+        \App\Models\PrintRate::query()->delete();
+        \App\Models\PrintRate::create(['group' => 'Paper', 'item' => '80', 'kind' => 'White', 'rate' => 3333]);   // old name
+        \App\Models\PrintRate::create(['group' => 'Press', 'item' => 'Offset 4-Color', 'kind' => '', 'rate' => 999]); // set by hand
+
+        $added = \App\Models\PrintRate::addMissingStarter();
+
+        $this->assertNull(\App\Models\PrintRate::where(['group' => 'Paper', 'kind' => 'White'])->first(), 'old kind renamed');
+        $this->assertEquals(3333, \App\Models\PrintRate::where(['group' => 'Paper', 'item' => '80', 'kind' => 'Offset White'])->value('rate'), 'renamed, rate kept');
+        $this->assertEquals(999, \App\Models\PrintRate::where(['group' => 'Press', 'item' => 'Offset 4-Color'])->value('rate'), 'a set rate is never overwritten');
+        $this->assertSame(count(\App\Models\PrintRate::STARTER) - 2, $added);
+        $this->assertSame(0, \App\Models\PrintRate::addMissingStarter(), 'running again adds nothing');
+    }
+
+    public function test_the_rate_sheet_says_who_changed_a_rate_and_quick_quotation_keeps_the_calculation(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+        $row = $this->postJson(route('admin.accounting.print-rates.store'), ['group' => 'CTP', 'item' => 'CTP Thermal', 'rate' => 500])->assertOk()->json('row');
+        $this->assertSame($admin->name, $row['by']);
+        $this->assertNotEmpty($row['at']);
+
+        $html = $this->get(route('admin.accounting.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('class="qq-calc" name="items[__i__][calc_data]"', $html);
     }
 }
