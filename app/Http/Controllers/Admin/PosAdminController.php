@@ -31,16 +31,19 @@ class PosAdminController extends Controller
     public function index(): View
     {
         $methods = PosTerminal::methods();
+        $settings = PosTerminal::settings();
 
         return view('admin.pos.index', [
+            'settings'   => $settings,
             'register'   => PosTerminal::openRegister(),
             'today'      => PosTerminal::today(),
             'sales'      => PosTerminal::recentSales(),
             'methods'    => $methods,
             'categories' => Category::has('books')->orderBy('name')->get(['id', 'name']),
             'posConfig'  => [
-                'books'   => PosTerminal::books(160),
-                'methods' => $methods,
+                'books'    => PosTerminal::books(160),
+                'methods'  => $methods,
+                'settings' => $settings,
                 'routes'  => [
                     'catalog'  => route('admin.pos.offline-catalog'),
                     'search'   => route('admin.pos.search'),
@@ -51,6 +54,7 @@ class PosAdminController extends Controller
                     'shift'    => route('admin.pos.shift-report'),
                     'open'     => route('admin.pos.register.open'),
                     'close'    => route('admin.pos.register.close'),
+                    'settings' => route('admin.pos.settings'),
                     'void'     => route('admin.pos.void', ['id' => '__ID__']),
                     'receipt'  => route('admin.pos.receipt', ['id' => '__ID__']),
                 ],
@@ -72,10 +76,10 @@ class PosAdminController extends Controller
         $q = trim((string) $request->input('q', ''));
         $categoryId = $request->input('category_id');
 
-        $query = Book::with('category:id,name', 'authorLink:id,name')->where('stock_quantity', '>', 0);
+        $query = Book::with('category:id,name', 'authorLink:id,name')->where('is_active', true);
 
         if ($request->boolean('only_idea')) {
-            $query->where('publisher_id', PosTerminal::OWN_PUBLISHER);
+            PosTerminal::whereOwn($query);
         } elseif ($categoryId && $categoryId !== 'all') {
             $query->where('category_id', $categoryId);
         }
@@ -86,12 +90,13 @@ class PosAdminController extends Controller
                   ->orWhere('author_name', 'like', "%{$q}%")
                   ->orWhere('isbn', 'like', "%{$q}%")
                   ->orWhere('sku', 'like', "%{$q}%")
+                  ->orWhere('idea_serial_no', 'like', "%{$q}%")
                   ->orWhereHas('authorLink', fn ($a) => $a->where('name', 'like', "%{$q}%"));
             });
         }
 
         $books = $query->select(PosTerminal::BOOK_COLUMNS)
-            ->orderByRaw('CASE WHEN publisher_id = ? THEN 0 ELSE 1 END', [PosTerminal::OWN_PUBLISHER])
+            ->orderByRaw(PosTerminal::ownFirstSql())
             ->orderBy('title')
             ->take(60)
             ->get()
@@ -128,7 +133,9 @@ class PosAdminController extends Controller
     {
         $data = $request->validate([
             'items'            => 'required|array|min:1|max:200',
-            'items.*.id'       => 'required|integer',
+            'items.*.id'       => 'nullable|integer',
+            'items.*.title'    => 'required_without:items.*.id|nullable|string|max:200',
+            'items.*.price'    => 'required_without:items.*.id|nullable|numeric|min:0|max:1000000',
             'items.*.qty'      => 'required|integer|min:1|max:999',
             'discount'         => 'nullable|numeric|min:0',
             'discount_percent' => 'nullable|numeric|min:0|max:100',
@@ -141,6 +148,8 @@ class PosAdminController extends Controller
             'notes'            => 'nullable|string|max:500',
         ], [
             'items.required'          => 'কার্টে কোনো বই নেই।',
+            'items.*.title.required_without' => 'হাতে লেখা আইটেমের নাম দিন।',
+            'items.*.price.required_without' => 'হাতে লেখা আইটেমের দাম দিন।',
             'payment_method.required' => 'পেমেন্ট মাধ্যম বাছুন।',
             'payment_method.in'       => 'এই পেমেন্ট মাধ্যম চালু নেই।',
         ]);
@@ -151,24 +160,51 @@ class PosAdminController extends Controller
         }
 
         try {
-            $sale = DB::transaction(function () use ($data, $register) {
+            $settings = PosTerminal::settings();
+            // validate() rebuilds the list rule by rule, which can reorder it; the receipt keeps the cashier's order
+            ksort($data['items']);
+            $sale = DB::transaction(function () use ($data, $register, $settings) {
                 $lines = [];
                 foreach ($data['items'] as $item) {
+                    $qty = (int) $item['qty'];
+
+                    // typed in at the counter: a book or anything else the system does not list
+                    if (empty($item['id'])) {
+                        $price = round((float) $item['price'], 2);
+                        $lines[] = [
+                            'id' => null, 'manual' => true, 'title' => trim((string) $item['title']),
+                            'price' => $price, 'quantity' => $qty, 'total' => round($price * $qty, 2),
+                        ];
+                        continue;
+                    }
+
                     $book = Book::lockForUpdate()->find($item['id']);
                     if (! $book) {
                         throw new \DomainException('কার্টের একটি বই আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।');
                     }
-                    $qty = (int) $item['qty'];
-                    if ($book->stock_quantity < $qty) {
-                        throw new \DomainException("‘{$book->title}’ স্টকে আছে মাত্র {$book->stock_quantity} কপি।");
+                    $stock = (int) $book->stock_quantity;
+                    if ($stock < $qty && ! $settings['sell_without_stock']) {
+                        throw new \DomainException("‘{$book->title}’ স্টকে আছে মাত্র {$stock} কপি।");
                     }
-                    $book->decrement('stock_quantity', $qty);
+                    // never below zero: copies the system did not know about were sold
+                    $book->decrement('stock_quantity', max(0, min($qty, $stock)));
 
-                    $price = PosTerminal::unitPrice($book);
-                    $lines[] = [
+                    $list = PosTerminal::unitPrice($book);
+                    $price = $list;
+                    if ($settings['edit_price'] && isset($item['price']) && $item['price'] !== '' && is_numeric($item['price'])) {
+                        $price = round((float) $item['price'], 2);
+                    }
+                    $line = [
                         'id' => $book->id, 'title' => $book->title, 'isbn' => $book->isbn, 'sku' => $book->sku,
                         'price' => $price, 'quantity' => $qty, 'total' => round($price * $qty, 2),
                     ];
+                    if (abs($price - $list) > 0.001) {
+                        $line['list_price'] = $list; // the receipt and the log keep what the shop asks
+                    }
+                    if ($stock < $qty) {
+                        $line['uncounted'] = $qty - max(0, $stock);
+                    }
+                    $lines[] = $line;
                 }
 
                 $bill = PosTerminal::bill($lines, (float) ($data['discount_percent'] ?? 0), (float) ($data['discount'] ?? 0));
@@ -441,6 +477,20 @@ class PosAdminController extends Controller
         ] + $this->live());
     }
 
+    /** Counter settings: selling without counted stock, changing a price, the discount buttons. */
+    public function saveSettings(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'sell_without_stock' => 'required|boolean',
+            'edit_price'         => 'required|boolean',
+            'presets'            => 'nullable|string|max:100',
+        ]);
+
+        $settings = PosTerminal::saveSettings($data, auth()->id());
+        $this->accessService->log('pos_settings', 'POS settings changed: ' . json_encode($settings));
+
+        return response()->json(['success' => true, 'message' => 'সেটিংস সংরক্ষণ হয়েছে।', 'settings' => $settings]);
+    }
     /** Today's figures plus the rendered sales list. */
     private function live(): array
     {

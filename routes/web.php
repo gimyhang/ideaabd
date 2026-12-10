@@ -1047,6 +1047,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/shift-report', 'shiftReport')->name('shift-report');
         Route::post('/register/close', 'closeRegister')->name('register.close');
         Route::post('/register/open', 'openRegister')->name('register.open');
+        Route::post('/settings', 'saveSettings')->name('settings');
     });
 
     // Affiliate Marketing & Influencers Network

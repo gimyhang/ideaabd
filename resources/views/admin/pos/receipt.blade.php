@@ -191,7 +191,7 @@
                 <tr>
                     <td class="text-left" style="padding-right: 4px;">
                         <div class="fw-semibold" style="line-height: 1.25;">{{ $item['title'] }}</div>
-                        <small style="font-size: 10px; color: #64748b;" class="font-mono">৳{{ number_format($item['price'], 0) }} × {{ $item['quantity'] }}</small>
+                        <small style="font-size: 10px; color: #64748b;" class="font-mono">৳{{ number_format($item['price'], 0) }}@if(!empty($item['list_price'])) <s>৳{{ number_format($item['list_price'], 0) }}</s>@endif × {{ $item['quantity'] }}</small>
                     </td>
                     <td class="text-center font-mono">{{ $item['quantity'] }}</td>
                     <td class="text-right font-mono fw-semibold">৳{{ number_format($item['total'], 2) }}</td>

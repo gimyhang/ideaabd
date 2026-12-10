@@ -18,10 +18,13 @@
             <i class="fa-solid fa-cloud-arrow-up"></i> <span id="psSyncCount">0</span> অফলাইন বিল
         </button>
         <button type="button" class="ps-btn" data-action="held" title="রাখা বিল (F9)">
-            <i class="fa-solid fa-pause"></i> রাখা <span class="ps-count" id="psHeldCount">0</span>
+            <i class="fa-solid fa-pause"></i> রাখা বিল <span class="ps-count" id="psHeldCount">0</span>
         </button>
         <button type="button" class="ps-btn" data-action="shift" title="শিফটের হিসাব">
             <i class="fa-solid fa-file-invoice"></i> হিসাব
+        </button>
+        <button type="button" class="ps-btn ps-btn--icon" data-bs-toggle="modal" data-bs-target="#psSettingsModal" title="POS সেটিংস">
+            <i class="fa-solid fa-gear"></i>
         </button>
         <button type="button" class="ps-btn ps-btn--icon" data-action="sound" title="শব্দ চালু/বন্ধ">
             <i class="fa-solid fa-volume-high" id="psSoundIcon"></i>
@@ -43,7 +46,7 @@
                 <div class="ps-register__name" data-f="reg-name">{{ $register->name ?? 'রেজিস্টার খোলা নেই' }}</div>
                 <div class="ps-register__sub" data-f="reg-sub">{{ $register ? ($register->location ?: 'খোলা হয়েছে ' . $register->created_at->format('h:i A')) : 'বিক্রি শুরু করতে রেজিস্টার খুলুন' }}</div>
             </div>
-            <button type="button" class="ps-link" data-action="{{ $register ? 'shift' : 'open-register' }}" data-f="reg-btn">{{ $register ? 'বন্ধ করুন' : 'খুলুন' }}</button>
+            <button type="button" class="ps-link" data-action="open-register" data-f="reg-btn" @if($register) hidden @endif>খুলুন</button>
         </div>
 
         <div class="ps-stats" id="psStats">
@@ -99,10 +102,18 @@
                     <span data-f="cart-summary">খালি</span>
                 </div>
                 <div class="ps-cart__tools">
+                    <button type="button" class="ps-btn ps-btn--sm" data-action="manual" title="হাতে লিখে আইটেম যোগ (F6)"><i class="fa-solid fa-pen"></i> হাতে লিখুন</button>
                     <button type="button" class="ps-btn ps-btn--sm" data-action="hold" title="বিল রেখে দিন (F8)"><i class="fa-solid fa-pause"></i> রাখুন</button>
                     <button type="button" class="ps-btn ps-btn--sm ps-btn--ghost-danger" data-action="clear" title="খালি করুন"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
             </header>
+
+            <form class="ps-manual" id="psManual" hidden novalidate autocomplete="off">
+                <input type="text" name="title" placeholder="বই বা আইটেমের নাম" maxlength="200" required>
+                <input type="number" name="price" placeholder="দাম" min="0" step="any" inputmode="decimal" required>
+                <input type="number" name="qty" value="1" min="1" max="999" inputmode="numeric" aria-label="কপি">
+                <button type="submit" class="ps-btn ps-btn--primary">যোগ</button>
+            </form>
 
             <ul class="ps-lines" id="psLines"></ul>
             <div class="ps-lines-empty" id="psLinesEmpty">
@@ -127,7 +138,7 @@
                         <input type="number" id="psDiscount" min="0" step="any" inputmode="decimal" value="0">
                     </div>
                     <div class="ps-presets" id="psPresets">
-                        @foreach([0, 10, 15, 20, 25, 30] as $p)
+                        @foreach($settings['presets'] as $p)
                             <button type="button" data-preset="{{ $p }}" @class(['is-active' => $p === 0])>{{ \App\Support\Bn::num($p) }}%</button>
                         @endforeach
                     </div>
@@ -195,7 +206,7 @@
         <header class="ps-sales__head">
             <div>
                 <h2>আজকের বিল</h2>
-                <span><span data-stat="bills">@bn($today['bills'])</span>টি বিল · বাতিল <span data-stat="voided">@bn($today['voided'])</span></span>
+                <span>বাতিল <span data-stat="voided">@bn($today['voided'])</span></span>
             </div>
             <input type="search" id="psSalesSearch" placeholder="রসিদ, ফোন, বই খুঁজুন" autocomplete="off">
         </header>
@@ -302,6 +313,35 @@
     </div>
 </div>
 
+{{-- counter settings --}}
+<div class="modal fade ps-modal" id="psSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="psSettingsForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title">POS সেটিংস</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
+            </div>
+            <div class="modal-body ps-form">
+                <label class="ps-switch">
+                    <input type="checkbox" name="sell_without_stock" @checked($settings['sell_without_stock'])>
+                    <span><strong>স্টক না থাকলেও বিক্রি</strong><small>সিস্টেমে স্টক ০ হলেও বই বিলে নেওয়া যাবে। স্টক ০-এর নিচে নামবে না।</small></span>
+                </label>
+                <label class="ps-switch">
+                    <input type="checkbox" name="edit_price" @checked($settings['edit_price'])>
+                    <span><strong>বিলে দাম বদলানো</strong><small>বিলের দামে চাপ দিয়ে ওই বইয়ের দাম বদলানো যাবে। রসিদে আসল দামও থাকবে।</small></span>
+                </label>
+                <label class="ps-label" for="psPresetInput">ছাড়ের বোতাম (%)</label>
+                <input id="psPresetInput" name="presets" value="{{ implode(', ', $settings['presets']) }}" placeholder="0, 10, 15, 20, 25" maxlength="100">
+                <div class="ps-form-error" data-f="error" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="ps-btn" data-bs-dismiss="modal">বাতিল</button>
+                <button type="submit" class="ps-btn ps-btn--primary">সংরক্ষণ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- shortcuts --}}
 <div class="modal fade ps-modal" id="psKeysModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -315,6 +355,7 @@
                     <dt><kbd>F2</kbd></dt><dd>খোঁজা / স্ক্যান</dd>
                     <dt><kbd>Enter</kbd></dt><dd>প্রথম বইটি বিলে</dd>
                     <dt><kbd>F4</kbd></dt><dd>বিল করুন</dd>
+                    <dt><kbd>F6</kbd></dt><dd>হাতে লিখে আইটেম যোগ</dd>
                     <dt><kbd>F8</kbd></dt><dd>বিল রেখে দিন</dd>
                     <dt><kbd>F9</kbd></dt><dd>রাখা বিল</dd>
                 </dl>

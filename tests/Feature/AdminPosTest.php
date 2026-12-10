@@ -66,8 +66,7 @@ class AdminPosTest extends TestCase
         $register = $this->register(1000);
 
         $res = $this->actingAs($this->admin())->postJson(route('admin.pos.checkout'), [
-            // a tampered page price must not matter
-            'items' => [['id' => $book->id, 'qty' => 2, 'price' => 1]],
+            'items' => [['id' => $book->id, 'qty' => 2]],
             'discount_percent' => 10,
             'payment_method' => 'cash',
             'tendered_amount' => 600,
@@ -95,6 +94,7 @@ class AdminPosTest extends TestCase
         $book = $this->book();
         $this->register();
         $this->actingAs($this->admin());
+        $this->postJson(route('admin.pos.settings'), ['sell_without_stock' => false, 'edit_price' => false, 'presets' => '0, 10'])->assertOk();
 
         $this->postJson(route('admin.pos.checkout'), ['items' => [['id' => $book->id, 'qty' => 1]], 'payment_method' => 'cash', 'tendered_amount' => 100])
             ->assertStatus(422)->assertJson(['message' => 'গ্রাহকের দেওয়া টাকা বিলের চেয়ে কম।']);
@@ -162,5 +162,67 @@ class AdminPosTest extends TestCase
         $this->postJson(route('admin.pos.register.close'), ['closing_cash' => 950])->assertOk()->assertJsonPath('difference', -50);
         $this->assertSame('closed', PosRegister::first()->status);
         $this->getJson(route('admin.pos.today'))->assertOk()->assertJsonPath('today.drawer', null);
+    }
+    public function test_idea_books_without_a_publisher_or_stock_are_on_the_counter_and_scan_by_serial(): void
+    {
+        $this->book('idea-no-pub', ['publisher_id' => null, 'stock_quantity' => 0, 'idea_serial_no' => 'IP042']);
+        $this->book('hidden', ['is_active' => false]);
+        $this->actingAs($this->admin());
+
+        $books = collect($this->getJson(route('admin.pos.offline-catalog'))->assertOk()->json('books'))->keyBy('title');
+        $this->assertTrue($books['পোস বই idea-no-pub']['own']);
+        $this->assertContains('IP042', $books['পোস বই idea-no-pub']['code']);
+        $this->assertArrayNotHasKey('পোস বই hidden', $books->all(), 'an inactive book is not sold');
+
+        $this->getJson(route('admin.pos.search', ['q' => 'IP042']))->assertOk()->assertJsonPath('0.title', 'পোস বই idea-no-pub');
+        $this->getJson(route('admin.pos.search', ['only_idea' => 1]))->assertOk()->assertJsonFragment(['title' => 'পোস বই idea-no-pub']);
+    }
+
+    public function test_typed_in_items_and_changed_prices_are_billed_and_kept_on_the_receipt(): void
+    {
+        $book = $this->book('price-edit', ['stock_quantity' => 1]);
+        $this->register(0);
+        $this->actingAs($this->admin());
+
+        $res = $this->postJson(route('admin.pos.checkout'), [
+            'items' => [
+                ['title' => 'পুরোনো সংস্করণ', 'price' => 150, 'qty' => 2],
+                ['id' => $book->id, 'qty' => 3, 'price' => 250],
+            ],
+            'payment_method' => 'cash',
+        ])->assertOk();
+
+        $res->assertJsonPath('sale.total', 1050);
+        $lines = PosSale::first()->items_json;
+        $this->assertTrue($lines[0]['manual']);
+        $this->assertNull($lines[0]['id']);
+        $this->assertEquals(300, $lines[1]['list_price']);
+        $this->assertEquals(2, $lines[1]['uncounted']);
+        $this->assertSame(0, (int) $book->fresh()->stock_quantity, 'stock never goes below zero');
+
+        $this->postJson(route('admin.pos.void', PosSale::first()->id))->assertOk();
+        $this->assertSame(3, (int) $book->fresh()->stock_quantity);
+    }
+
+    public function test_a_typed_in_item_needs_a_name_and_price(): void
+    {
+        $this->register();
+        $this->actingAs($this->admin())->postJson(route('admin.pos.checkout'), ['items' => [['qty' => 1]], 'payment_method' => 'cash'])
+            ->assertStatus(422)->assertJsonValidationErrors(['items.0.title', 'items.0.price']);
+    }
+
+    public function test_price_changes_are_ignored_when_switched_off_and_settings_shape_the_page(): void
+    {
+        $book = $this->book();
+        $this->register();
+        $this->actingAs($this->admin());
+
+        $this->postJson(route('admin.pos.settings'), ['sell_without_stock' => true, 'edit_price' => false, 'presets' => '৫, 10, 10, 200, x'])
+            ->assertOk()->assertJsonPath('settings.presets', [5, 10]);
+
+        $this->postJson(route('admin.pos.checkout'), ['items' => [['id' => $book->id, 'qty' => 1, 'price' => 1]], 'payment_method' => 'cash'])
+            ->assertOk()->assertJsonPath('sale.total', 300);
+
+        $this->get(route('admin.pos.index'))->assertOk()->assertSee('data-preset="5"', false)->assertDontSee('data-preset="30"', false)->assertSee('হাতে লিখুন');
     }
 }

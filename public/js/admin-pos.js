@@ -16,6 +16,7 @@
     const cfg = JSON.parse(cfgEl.textContent || '{}');
     const R = cfg.routes || {};
     const METHODS = cfg.methods || {};
+    let settings = Object.assign({ sell_without_stock: true, edit_price: true, presets: [0, 10, 15, 20, 25, 30] }, cfg.settings || {});
     const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print' };
     const GRID_LIMIT = 120;
 
@@ -124,7 +125,7 @@
             const b = catalog.get(Number(id));
             if (b) b.stock = Number(left);
             const line = cart.find(l => l.id === Number(id));
-            if (line) line.stock = Number(left) + 0; // copies still on the shelf
+            if (line) line.stock = Number(left);
         });
         renderGrid();
     }
@@ -149,19 +150,19 @@
     function renderGrid() {
         const grid = $('#psGrid');
         const books = visibleBooks();
-        const inCart = new Map(cart.map(l => [l.id, l.qty]));
+        const inCart = new Map(cart.filter(l => l.id).map(l => [l.id, l.qty]));
         $('#psGridEmpty').hidden = books.length > 0;
 
         grid.innerHTML = books.slice(0, GRID_LIMIT).map(b => {
             const qty = inCart.get(b.id);
-            const out = b.stock <= 0;
+            const out = b.stock <= 0 && !settings.sell_without_stock;
             return '<button type="button" class="ps-book' + (out ? ' is-out' : '') + '" data-book="' + b.id + '"' + (out ? ' aria-disabled="true"' : '') + '>'
                 + (qty ? '<span class="ps-book__qty">' + bn(qty) + '</span>' : '')
                 + (b.cover ? '<img class="ps-book__cover" src="' + esc(b.cover) + '" alt="" loading="lazy">' : '<span class="ps-book__cover"><i class="fa-solid fa-book"></i></span>')
                 + '<span class="ps-book__title">' + esc(b.title) + '</span>'
                 + '<span class="ps-book__author">' + esc(b.author || '—') + '</span>'
                 + '<span class="ps-book__foot"><span class="ps-book__price">' + tk(b.final) + (b.price > b.final ? '<s>' + tk(b.price) + '</s>' : '') + '</span>'
-                + '<span class="ps-book__stock' + (b.stock <= 5 ? ' is-low' : '') + '">' + (out ? 'শেষ' : bn(b.stock) + ' কপি') + '</span></span>'
+                + '<span class="ps-book__stock' + (b.stock <= 5 ? ' is-low' : '') + '">' + (b.stock <= 0 ? 'স্টক ০' : bn(b.stock) + ' কপি') + '</span></span>'
                 + '</button>';
         }).join('');
 
@@ -214,7 +215,22 @@
     }
 
     /* ------------------------------------------------------------------ bill */
-    let cart = load(KEYS.cart, []).map(l => ({ id: Number(l.id), title: l.title, price: Number(l.price) || 0, qty: Math.max(1, Number(l.qty) || 1), stock: Number(l.stock ?? l.maxStock) || 1 }));
+    /** One bill line: a book from the catalogue (id) or an item typed in at the counter (manual). */
+    function normLine(l) {
+        const id = l.id ? Number(l.id) : null;
+        const price = Number(l.price) || 0;
+        return {
+            key: l.key || (id ? 'b' + id : 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+            id,
+            title: l.title || '',
+            price,
+            list: l.list !== undefined ? Number(l.list) : price,
+            qty: Math.max(1, Number(l.qty) || 1),
+            stock: Number(l.stock ?? l.maxStock) || 0,
+            manual: !id,
+        };
+    }
+    let cart = load(KEYS.cart, []).map(normLine);
     let discMode = 'percent';
     let lastAdded = null;
 
@@ -223,25 +239,25 @@
         if (!b) return;
         const line = cart.find(l => l.id === b.id);
         const have = line ? line.qty : 0;
-        if (have + 1 > b.stock) {
+        if (have + 1 > b.stock && !settings.sell_without_stock) {
             buzz();
             toast(b.stock > 0 ? 'স্টকে আছে মাত্র ' + bn(b.stock) + ' কপি।' : 'এই বই স্টকে নেই।', 'warning');
             return;
         }
         if (line) { line.qty++; cart = [line].concat(cart.filter(l => l !== line)); }
-        else cart.unshift({ id: b.id, title: b.title, price: b.final, qty: 1, stock: b.stock });
-        lastAdded = b.id;
+        else cart.unshift(normLine({ id: b.id, title: b.title, price: b.final, qty: 1, stock: b.stock }));
+        lastAdded = 'b' + b.id;
         beep();
         changed();
         const card = $('.ps-book[data-book="' + b.id + '"]');
         if (card) { card.classList.add('is-flash'); setTimeout(() => card.classList.remove('is-flash'), 500); }
     }
 
-    function setQty(id, qty) {
-        const line = cart.find(l => l.id === id);
+    function setQty(key, qty) {
+        const line = cart.find(l => l.key === key);
         if (!line) return;
         if (qty <= 0) { cart = cart.filter(l => l !== line); changed(); return; }
-        if (qty > line.stock) { buzz(); toast('স্টকে আছে মাত্র ' + bn(line.stock) + ' কপি।', 'warning'); qty = line.stock; }
+        if (!line.manual && !settings.sell_without_stock && qty > line.stock) { buzz(); toast('স্টকে আছে মাত্র ' + bn(line.stock) + ' কপি।', 'warning'); qty = line.stock; }
         line.qty = qty;
         changed();
     }
@@ -267,13 +283,18 @@
 
     function renderLines() {
         const list = $('#psLines');
-        list.innerHTML = cart.map(l => '<li class="ps-line' + (l.id === lastAdded ? ' is-new' : '') + '" data-line="' + l.id + '">'
-            + '<div style="min-width:0"><div class="ps-line__title" title="' + esc(l.title) + '">' + esc(l.title) + '</div>'
-            + '<div class="ps-line__each">' + tk(l.price) + ' × ' + bn(l.qty) + '</div></div>'
+        list.innerHTML = cart.map(l => {
+            const each = tk(l.price) + (l.price !== l.list ? ' <s>' + tk(l.list) + '</s>' : '') + ' × ' + bn(l.qty);
+            const short = !l.manual && l.qty > l.stock;
+            return '<li class="ps-line' + (l.key === lastAdded ? ' is-new' : '') + '" data-line="' + esc(l.key) + '">'
+            + '<div style="min-width:0"><div class="ps-line__title" title="' + esc(l.title) + '">' + (l.manual ? '<span class="ps-tag">হাতে</span>' : '') + esc(l.title) + '</div>'
+            + '<div class="ps-line__each">' + (settings.edit_price || l.manual ? '<button type="button" class="ps-line__price" data-price-edit title="দাম বদলান">' + each + '</button>' : each)
+            + (short ? ' <span class="ps-line__warn">স্টকে ' + bn(Math.max(0, l.stock)) + '</span>' : '') + '</div></div>'
             + '<div class="ps-step"><button type="button" data-step="-1" aria-label="কমান">−</button>'
-            + '<input type="number" min="0" max="' + l.stock + '" value="' + l.qty + '" data-qty aria-label="কপি">'
+            + '<input type="number" min="0" value="' + l.qty + '" data-qty aria-label="কপি">'
             + '<button type="button" data-step="1" aria-label="বাড়ান">+</button></div>'
-            + '<div class="ps-line__total">' + tk(l.price * l.qty) + '</div></li>').join('');
+            + '<div class="ps-line__total">' + tk(l.price * l.qty) + '</div></li>';
+        }).join('');
         lastAdded = null;
         $('#psLinesEmpty').hidden = cart.length > 0;
     }
@@ -372,7 +393,9 @@
         }
         const tendered = Number($('#psTendered').value) || null;
         const payload = {
-            items: cart.map(l => ({ id: l.id, qty: l.qty })),
+            items: cart.map(l => l.manual
+                ? { title: l.title, price: l.price, qty: l.qty }
+                : Object.assign({ id: l.id, qty: l.qty }, l.price !== l.list ? { price: l.price } : {})),
             discount: discMode === 'flat' ? t.discount : 0,
             discount_percent: discMode === 'percent' ? t.percent : 0,
             payment_method: m,
@@ -581,7 +604,7 @@
         if (!h) return;
         held = held.filter(x => x !== h);
         if (cart.length) hold(true); // the bill on screen is kept, not lost
-        cart = (h.items || []).map(l => ({ id: Number(l.id), title: l.title, price: Number(l.price) || 0, qty: Number(l.qty) || 1, stock: Number(l.stock ?? l.maxStock) || 1 }));
+        cart = (h.items || []).map(normLine);
         save(KEYS.held, held);
         paintHeld();
         changed();
@@ -619,9 +642,7 @@
         box.dataset.open = reg ? '1' : '0';
         fills('reg-name', reg ? reg.name : 'রেজিস্টার খোলা নেই');
         fills('reg-sub', reg ? (reg.location || 'এইমাত্র খোলা হয়েছে') : 'বিক্রি শুরু করতে রেজিস্টার খুলুন');
-        const btn = $('[data-f="reg-btn"]');
-        btn.textContent = reg ? 'বন্ধ করুন' : 'খুলুন';
-        btn.dataset.action = reg ? 'shift' : 'open-register';
+        $('[data-f="reg-btn"]').hidden = Boolean(reg);
         renderTotals();
     }
 
@@ -752,6 +773,80 @@
         $$('#psCamBox video').forEach(v => { v.srcObject?.getTracks().forEach(t => t.stop()); });
     }
 
+    /* ------------------------------------------------------------------ typed-in items, prices, settings */
+    function toggleManual(open) {
+        const form = $('#psManual');
+        const show = open === undefined ? form.hidden : open;
+        form.hidden = !show;
+        if (show) { setView('cart'); form.elements.title.focus(); }
+    }
+
+    function addManual(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const title = form.elements.title.value.trim();
+        const price = Number(toAscii(form.elements.price.value));
+        const qty = Math.max(1, parseInt(toAscii(form.elements.qty.value), 10) || 1);
+        if (!title) { buzz(); form.elements.title.focus(); return; }
+        if (!(price >= 0) || form.elements.price.value === '') { buzz(); form.elements.price.focus(); return; }
+        const line = normLine({ title, price, qty });
+        cart.unshift(line);
+        lastAdded = line.key;
+        beep();
+        changed();
+        form.reset();
+        form.elements.qty.value = 1;
+        form.elements.title.focus();
+    }
+
+    async function editPrice(key) {
+        const line = cart.find(l => l.key === key);
+        if (!line || !window.Swal) return;
+        const res = await window.Swal.fire({
+            title: line.title,
+            text: line.manual ? 'দাম' : 'শপের দাম ' + tk(line.list),
+            input: 'number',
+            inputValue: line.price,
+            inputAttributes: { min: 0, step: 'any', inputmode: 'decimal' },
+            showCancelButton: true,
+            confirmButtonText: 'ঠিক আছে',
+            cancelButtonText: 'বাতিল',
+            showDenyButton: !line.manual && line.price !== line.list,
+            denyButtonText: 'শপের দাম',
+            inputValidator: v => (v === '' || Number(v) < 0 ? 'সঠিক দাম লিখুন' : undefined),
+        });
+        if (res.isDenied) line.price = line.list;
+        else if (res.isConfirmed) line.price = round2(Number(res.value));
+        else return;
+        if (line.manual) line.list = line.price;
+        changed();
+    }
+
+    function paintPresets() {
+        const box = $('#psPresets');
+        box.innerHTML = settings.presets.map(p => '<button type="button" data-preset="' + p + '"' + (p === 0 ? ' class="is-active"' : '') + '>' + bn(p) + '%</button>').join('');
+    }
+
+    async function saveSettings(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        formError(form, '');
+        try {
+            const data = await api(R.settings, 'POST', {
+                sell_without_stock: form.elements.sell_without_stock.checked,
+                edit_price: form.elements.edit_price.checked,
+                presets: form.elements.presets.value,
+            });
+            settings = Object.assign(settings, data.settings);
+            form.elements.presets.value = settings.presets.join(', ');
+            paintPresets();
+            changed();
+            window.bootstrap?.Modal.getInstance($('#psSettingsModal'))?.hide();
+            toast(data.message, 'success');
+        } catch (err) {
+            formError(form, err.message);
+        }
+    }
     /* ------------------------------------------------------------------ views (phones) */
     function setView(view) {
         app.dataset.view = view;
@@ -766,7 +861,10 @@
         if (book && !book.classList.contains('is-out')) { add(Number(book.dataset.book)); return; }
 
         const step = t.closest('[data-step]');
-        if (step) { const id = Number(step.closest('[data-line]').dataset.line); const l = cart.find(x => x.id === id); if (l) setQty(id, l.qty + Number(step.dataset.step)); return; }
+        if (step) { const key = step.closest('[data-line]').dataset.line; const l = cart.find(x => x.key === key); if (l) setQty(key, l.qty + Number(step.dataset.step)); return; }
+
+        const priceBtn = t.closest('[data-price-edit]');
+        if (priceBtn) { editPrice(priceBtn.closest('[data-line]').dataset.line); return; }
 
         const view = t.closest('[data-view]');
         if (view) { setView(view.dataset.view); }
@@ -806,6 +904,7 @@
         switch (action.dataset.action) {
             case 'checkout': checkout(); break;
             case 'hold': hold(false); break;
+            case 'manual': toggleManual(); break;
             case 'clear':
                 if (!cart.length) break;
                 cart = []; resetPayment(); changed(); toast('বিল খালি করা হলো।', 'info');
@@ -823,7 +922,7 @@
 
     $('#psLines').addEventListener('change', e => {
         if (!e.target.matches('[data-qty]')) return;
-        setQty(Number(e.target.closest('[data-line]').dataset.line), parseInt(toAscii(e.target.value), 10) || 0);
+        setQty(e.target.closest('[data-line]').dataset.line, parseInt(toAscii(e.target.value), 10) || 0);
     });
 
     const search = $('#psSearch');
@@ -843,6 +942,8 @@
     $('#psClosingCash').addEventListener('input', paintCloseDiff);
     $('#psCloseForm').addEventListener('submit', submitClose);
     $('#psOpenForm').addEventListener('submit', submitOpen);
+    $('#psManual').addEventListener('submit', addManual);
+    $('#psSettingsForm').addEventListener('submit', saveSettings);
     $('#psCameraModal').addEventListener('hidden.bs.modal', stopCamera);
 
     const autoPrint = $('#psAutoPrint');
@@ -855,6 +956,7 @@
         if (e.key === 'F2' || (e.key === '/' && !typing)) { e.preventDefault(); setView('books'); search.focus(); search.select(); }
         else if (e.key === 'F4' || (e.ctrlKey && e.key === 'Enter')) { e.preventDefault(); checkout(); }
         else if (e.key === 'F8') { e.preventDefault(); hold(false); }
+        else if (e.key === 'F6') { e.preventDefault(); toggleManual(true); }
         else if (e.key === 'F9') { e.preventDefault(); renderHeld(); window.bootstrap?.Modal.getOrCreateInstance($('#psHeldModal')).show(); }
     });
 
@@ -865,7 +967,7 @@
     setInterval(poll, 60000);
     // a cart changed in another tab of this browser
     window.addEventListener('storage', e => {
-        if (e.key === KEYS.cart) { cart = load(KEYS.cart, []); renderLines(); renderGrid(); renderTotals(); }
+        if (e.key === KEYS.cart) { cart = load(KEYS.cart, []).map(normLine); renderLines(); renderGrid(); renderTotals(); }
         if (e.key === KEYS.held) { held = load(KEYS.held, []); paintHeld(); }
         if (e.key === KEYS.queue) { queue = load(KEYS.queue, []); paintQueue(); }
     });

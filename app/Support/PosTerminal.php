@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\AdminDashboardSetting;
 use App\Models\PosRegister;
 use App\Models\PosSale;
 use Illuminate\Support\Collection;
@@ -15,10 +16,71 @@ use Modules\Book\Models\Book;
  */
 class PosTerminal
 {
-    /** Publisher id of Idea Prokashon: its books come first on the counter. */
+    /**
+     * Publisher id of Idea Prokashon. A book with no publisher is Idea's too, as everywhere else on the
+     * site (Book::is_idea_prokashon); its books come first on the counter.
+     */
     public const OWN_PUBLISHER = 2;
 
-    public const BOOK_COLUMNS = ['id', 'title', 'price', 'discount_price', 'stock_quantity', 'isbn', 'sku', 'cover_image', 'category_id', 'author_name', 'author_link_id', 'publisher_id'];
+    public const BOOK_COLUMNS = ['id', 'title', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'cover_type', 'stock_quantity', 'isbn', 'sku', 'idea_serial_no', 'cover_image', 'category_id', 'author_name', 'author_link_id', 'publisher_id'];
+
+    /** Counter settings an admin can change on the page (stored as pos_settings). */
+    public const DEFAULTS = [
+        'sell_without_stock' => true,   // book fairs often sell copies the system never counted in
+        'edit_price'         => true,   // the cashier may change a line's price
+        'presets'            => [0, 10, 15, 20, 25, 30],
+    ];
+
+    public static function settings(): array
+    {
+        $stored = rescue(fn () => AdminDashboardSetting::where('key', 'pos_settings')->first()?->value, null, false);
+        $s = array_merge(self::DEFAULTS, is_array($stored) ? $stored : []);
+        $s['sell_without_stock'] = (bool) $s['sell_without_stock'];
+        $s['edit_price'] = (bool) $s['edit_price'];
+        $s['presets'] = self::presets($s['presets']);
+
+        return $s;
+    }
+
+    public static function saveSettings(array $data, ?int $userId): array
+    {
+        $value = [
+            'sell_without_stock' => (bool) ($data['sell_without_stock'] ?? false),
+            'edit_price'         => (bool) ($data['edit_price'] ?? false),
+            'presets'            => self::presets($data['presets'] ?? self::DEFAULTS['presets']),
+        ];
+        AdminDashboardSetting::updateOrCreate(['key' => 'pos_settings'], ['value' => $value, 'updated_by' => $userId]);
+
+        return $value;
+    }
+
+    /** "0, 10, ১৫" or [0, 10, 15] → [0, 10, 15]: whole percentages 0–100, at most eight. */
+    public static function presets(array|string|null $raw): array
+    {
+        if (is_string($raw)) {
+            $raw = preg_split('/[\s,]+/', strtr($raw, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9', '%' => '']), -1, PREG_SPLIT_NO_EMPTY);
+        }
+        $out = [];
+        foreach ((array) $raw as $v) {
+            if (is_numeric($v) && (int) $v >= 0 && (int) $v <= 100) {
+                $out[(int) $v] = (int) $v;
+            }
+        }
+        ksort($out);
+
+        return array_slice(array_values($out), 0, 8) ?: self::DEFAULTS['presets'];
+    }
+
+    /** SQL: Idea's own books (no publisher, or Idea) first. */
+    public static function ownFirstSql(): string
+    {
+        return 'CASE WHEN publisher_id IS NULL OR publisher_id = ' . self::OWN_PUBLISHER . ' THEN 0 ELSE 1 END';
+    }
+
+    public static function whereOwn($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('publisher_id')->orWhere('publisher_id', self::OWN_PUBLISHER));
+    }
 
     /** Methods every counter has; mobile-banking wallets come from Admin → Gateways in between. */
     private const CASH = ['label' => 'ক্যাশ', 'color' => '#16a34a', 'kind' => 'cash'];
@@ -54,13 +116,16 @@ class PosTerminal
         };
     }
 
-    /** In-stock books, own titles first. */
+    /**
+     * The books the shop sells (active ones, the same list as /books), own titles first. Stock is shown,
+     * not used to hide a book: copies on the stall table are often not counted into the system.
+     */
     public static function books(?int $limit = null): Collection
     {
         $query = Book::with('category:id,name', 'authorLink:id,name')
-            ->where('stock_quantity', '>', 0)
+            ->where('is_active', true)
             ->select(self::BOOK_COLUMNS)
-            ->orderByRaw('CASE WHEN publisher_id = ? THEN 0 ELSE 1 END', [self::OWN_PUBLISHER])
+            ->orderByRaw(self::ownFirstSql())
             ->orderBy('title');
 
         if ($limit) {
@@ -79,21 +144,20 @@ class PosTerminal
             'title'    => $b->title,
             'author'   => $b->author_name ?: ($b->authorLink?->name ?? ''),
             'cat'      => $b->category_id,
-            'own'      => (int) $b->publisher_id === self::OWN_PUBLISHER,
-            'price'    => (float) $b->price,
+            'own'      => $b->is_idea_prokashon,
+            'price'    => max(self::unitPrice($b), (float) $b->active_regular_price),
             'final'    => self::unitPrice($b),
             'stock'    => (int) $b->stock_quantity,
-            'code'     => array_values(array_filter([(string) $b->isbn, (string) $b->sku])),
+            // the barcode label prints the Idea serial first (Book::barcode_svg), then SKU, then ISBN
+            'code'     => array_values(array_unique(array_filter([(string) $b->idea_serial_no, (string) $b->sku, (string) $b->isbn, str_replace('-', '', (string) $b->isbn)]))),
             'cover'    => $cover === '' ? null : (str_starts_with($cover, 'http') ? $cover : asset('storage/' . ltrim($cover, '/'))),
         ];
     }
 
-    /** What the counter charges for one copy: the sale price when there is a lower one. */
+    /** What the counter charges for one copy: the shop's own selling price (binding and sale price included). */
     public static function unitPrice(Book $b): float
     {
-        $sale = (float) ($b->discount_price ?? 0);
-
-        return $sale > 0 && $sale < (float) $b->price ? $sale : (float) $b->price;
+        return (float) $b->active_selling_price;
     }
 
     /**
