@@ -73,7 +73,7 @@
         <section class="ps-panel ps-books" aria-label="বই">
             <div class="ps-search">
                 <i class="fa-solid fa-barcode ps-search__icon"></i>
-                <input type="search" id="psSearch" placeholder="বারকোড স্ক্যান করুন বা বই/লেখকের নাম লিখুন" autocomplete="off" spellcheck="false" autofocus>
+                <input type="search" id="psSearch" placeholder="বইয়ের নাম, লেখক, ISBN বা বারকোড" autocomplete="off" spellcheck="false" autofocus>
                 <kbd class="ps-search__kbd">F2</kbd>
                 <button type="button" class="ps-search__cam" data-action="camera" title="ক্যামেরায় স্ক্যান"><i class="fa-solid fa-camera"></i></button>
             </div>
@@ -86,7 +86,8 @@
                 @endforeach
             </div>
 
-            <div class="ps-grid" id="psGrid" aria-live="polite"></div>
+            <div class="ps-search-info" id="psSearchInfo" role="status" hidden></div>
+            <div class="ps-grid" id="psGrid"></div>
             <div class="ps-empty" id="psGridEmpty" hidden>
                 <i class="fa-solid fa-book-open"></i>
                 <p>কোনো বই মেলেনি। অন্য নাম, বারকোড বা বিভাগ দিয়ে দেখুন।</p>

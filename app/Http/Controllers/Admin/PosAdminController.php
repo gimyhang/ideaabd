@@ -70,39 +70,19 @@ class PosAdminController extends Controller
         return response()->json(['success' => true, 'books' => $books, 'count' => $books->count()]);
     }
 
-    /** Title, author, ISBN or SKU; optional category or "own books only". */
+    /**
+     * The search box when the page's own copy of the catalogue is not enough (a book added after the
+     * page opened, or the catalogue still loading). Same matching as the shop: PosTerminal::search().
+     */
     public function searchBooks(Request $request): JsonResponse
     {
         $q = trim((string) $request->input('q', ''));
-        $categoryId = $request->input('category_id');
-
-        $query = Book::with('category:id,name', 'authorLink:id,name')->where('is_active', true);
-
-        if ($request->boolean('only_idea')) {
-            PosTerminal::whereOwn($query);
-        } elseif ($categoryId && $categoryId !== 'all') {
-            $query->where('category_id', $categoryId);
+        $filter = $request->boolean('only_idea') ? 'own' : (string) $request->input('filter', '');
+        if ($filter === '' && ($cat = $request->input('category_id')) && $cat !== 'all') {
+            $filter = 'cat:' . (int) $cat;
         }
 
-        if ($q !== '') {
-            $query->where(function ($w) use ($q) {
-                $w->where('title', 'like', "%{$q}%")
-                  ->orWhere('author_name', 'like', "%{$q}%")
-                  ->orWhere('isbn', 'like', "%{$q}%")
-                  ->orWhere('sku', 'like', "%{$q}%")
-                  ->orWhere('idea_serial_no', 'like', "%{$q}%")
-                  ->orWhereHas('authorLink', fn ($a) => $a->where('name', 'like', "%{$q}%"));
-            });
-        }
-
-        $books = $query->select(PosTerminal::BOOK_COLUMNS)
-            ->orderByRaw(PosTerminal::ownFirstSql())
-            ->orderBy('title')
-            ->take(60)
-            ->get()
-            ->map(fn (Book $b) => PosTerminal::book($b));
-
-        return response()->json($books);
+        return response()->json(PosTerminal::search($q, $filter ?: null));
     }
 
     public function searchCustomers(Request $request): JsonResponse

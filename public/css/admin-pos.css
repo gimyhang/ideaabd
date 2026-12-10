@@ -408,3 +408,13 @@ body.dark-mode .ps {
     .ps-manual input[name=title] { grid-column: 1 / -1; }
     .ps-manual .ps-btn { grid-column: 1 / -1; }
 }
+
+/* search: one line saying what was found; chips step back while a search is on */
+.ps-search-info { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .6rem; font-size: .84rem; color: var(--ps-ink); padding: .1rem .15rem; }
+.ps-search-info[hidden] { display: none; }
+.ps-search-info__keys { margin-left: auto; font-size: .74rem; color: var(--ps-muted); }
+.ps-chips.is-muted .ps-chip.is-active { background: var(--ps-card); color: var(--ps-muted); border-color: var(--ps-line); }
+.ps-book:focus-visible { box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+@media (max-width: 767.98px) { .ps-search-info__keys { display: none; } }
+.ps-line__link { color: inherit; text-decoration: none; }
+.ps-line__link:hover { color: var(--ps-accent); text-decoration: underline; }

@@ -225,4 +225,29 @@ class AdminPosTest extends TestCase
 
         $this->get(route('admin.pos.index'))->assertOk()->assertSee('data-preset="5"', false)->assertDontSee('data-preset="30"', false)->assertSee('হাতে লিখুন');
     }
+    public function test_search_matches_like_the_shop_whatever_the_bangla_spelling(): void
+    {
+        $pub = \Modules\Publisher\Models\Publisher::create(['name' => 'অন্য প্রকাশনী', 'slug' => 'onno', 'email' => 'p@example.test', 'phone' => '01700000003', 'is_active' => true, 'is_verified' => true]);
+        // stored with য + nukta (two code points), as some keyboards type it
+        $this->book('jouno', ['title' => "যৌন অপরাধ ও আইন", 'title_en' => 'Sexual Offences', 'publisher_id' => $pub->id, 'author_name' => 'রহিম উদ্দিন']);
+        $this->book('ondho', ['title' => "অন্ধকারের \u{09AF}\u{09BC}াত্রী", 'idea_serial_no' => 'IP077']);
+        $this->book('ebook', ['title' => 'যৌন অপরাধ (ই-বুক)', 'format' => 'ebook']);
+        $this->actingAs($this->admin());
+
+        $titles = fn (string $q, array $extra = []) => collect($this->getJson(route('admin.pos.search', ['q' => $q] + $extra))->assertOk()->json())->pluck('title')->all();
+
+        $this->assertSame(['যৌন অপরাধ ও আইন'], $titles('যৌন অপরাধ'), 'an e-book is not sold at the stall');
+        $this->assertSame(['যৌন অপরাধ ও আইন'], $titles('sexual'));
+        $this->assertSame(['যৌন অপরাধ ও আইন'], $titles('অপরাধ রহিম'), 'words may match different fields');
+        $this->assertSame(['যৌন অপরাধ ও আইন'], $titles('অন্য প্রকাশনী'));
+        $this->assertSame(["অন্ধকারের \u{09AF}\u{09BC}াত্রী"], $titles("\u{09DF}াত্রী"), "typed with the single-letter য় it still finds the two-letter spelling");
+        $this->assertSame(["অন্ধকারের \u{09AF}\u{09BC}াত্রী"], $titles('ip077'));
+        $this->assertSame([], $titles('যৌন', ['only_idea' => 1]), 'the own-books filter still applies on the server');
+
+        // the page gets a folded search text, so typing either spelling finds it there too
+        $book = collect($this->getJson(route('admin.pos.offline-catalog'))->json('books'))->firstWhere('title', "অন্ধকারের \u{09AF}\u{09BC}াত্রী");
+        $this->assertStringContainsString("\u{09DF}াত্রী", $book['q']);
+        $this->assertStringContainsString('ip077', $book['q']);
+        $this->assertStringEndsWith('/books/ondho', $book['url']);
+    }
 }

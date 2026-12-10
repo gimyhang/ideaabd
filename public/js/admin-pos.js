@@ -84,9 +84,21 @@
     const catalog = new Map();
     let catalogComplete = false;
 
+    /**
+     * One way of writing Bangla for matching (PosTerminal::fold does the same on the server): য়/ড়/ঢ় and
+     * ো/ৌ as single letters, no invisible joiners, Bangla digits as 0-9, lower case, single spaces.
+     */
+    const fold = s => String(s || '').normalize('NFC')
+        .replace(/য়/g, 'য়').replace(/ড়/g, 'ড়').replace(/ঢ়/g, 'ঢ়')
+        .replace(/ো/g, 'ো').replace(/ৌ/g, 'ৌ')
+        .replace(/[​-‍﻿]/g, '').replace(/ /g, ' ')
+        .replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+        .toLowerCase().replace(/\s+/g, ' ').trim();
+
     function normBook(b) {
         // accepts both the current shape and the one older pages cached
-        return {
+        const code = (b.code || [b.isbn, b.sku]).filter(Boolean).map(c => String(c).toLowerCase());
+        const n = {
             id: Number(b.id),
             title: b.title || '',
             author: b.author ?? b.author_name ?? '',
@@ -95,12 +107,16 @@
             price: Number(b.price) || 0,
             final: Number(b.final ?? b.final_price ?? b.price) || 0,
             stock: Number(b.stock ?? b.stock_quantity) || 0,
-            code: (b.code || [b.isbn, b.sku]).filter(Boolean).map(c => String(c).toLowerCase()),
+            code,
             cover: b.cover ?? b.cover_url ?? null,
+            url: b.url || null,
         };
+        n._q = fold(b.q || [n.title, n.author].concat(code).join(' '));
+        n._t = fold(n.title);
+        return n;
     }
     function putBooks(list) {
-        (list || []).forEach(b => { const n = normBook(b); n._q = (n.title + ' ' + n.author + ' ' + n.code.join(' ')).toLowerCase(); catalog.set(n.id, n); });
+        (list || []).forEach(b => { const n = normBook(b); catalog.set(n.id, n); });
     }
 
     putBooks(cfg.books);
@@ -113,11 +129,10 @@
             putBooks(data.books);
             catalogComplete = true;
             save(KEYS.catalog, data.books);
-            renderGrid();
         } catch (e) {
             putBooks(load(KEYS.catalog, []));
-            renderGrid();
         }
+        renderGrid();
     }
 
     function applyStock(stock) {
@@ -130,28 +145,42 @@
         renderGrid();
     }
 
-    /* ------------------------------------------------------------------ grid */
+    /* ------------------------------------------------------------------ grid + search */
     let filter = 'own';
     let query = '';
-    let serverHits = null;
+    let searching = false;   // a server search is on its way
 
+    /** A code typed or scanned: Idea serial, SKU or ISBN, with or without dashes. */
+    const byCode = raw => {
+        const c = fold(raw).replace(/\s/g, '');
+        if (!c) return null;
+        const bare = c.replace(/-/g, '');
+        return Array.from(catalog.values()).find(b => b.code.includes(c) || b.code.includes(bare)) || null;
+    };
+
+    /**
+     * With words in the box the whole shop is searched (the category chips only shape browsing). Every word
+     * must match title, English title, author, category, publisher or a code; the closest titles come first.
+     */
     function visibleBooks() {
-        const q = toAscii(query).trim().toLowerCase();
-        let list = serverHits && q ? serverHits.map(normBook) : Array.from(catalog.values());
-        if (filter === 'own') list = list.filter(b => b.own);
-        else if (filter.startsWith('cat:')) list = list.filter(b => String(b.cat) === filter.slice(4));
-        if (q && !serverHits) {
-            const words = q.split(/\s+/).filter(Boolean);
-            list = list.filter(b => words.every(w => (b._q || '').includes(w)));
+        const q = fold(query);
+        let list = Array.from(catalog.values());
+        if (!q) {
+            if (filter === 'own') return list.filter(b => b.own);
+            if (filter.startsWith('cat:')) return list.filter(b => String(b.cat) === filter.slice(4));
+            return list;
         }
-        return list;
+        const words = q.split(' ');
+        list = list.filter(b => words.every(w => b._q.includes(w)));
+        const rank = b => (b.code.includes(q) ? 0 : b._t.startsWith(q) ? 1 : b._t.includes(q) ? 2 : words.every(w => b._t.includes(w)) ? 3 : 4) * 2 + (b.own ? 0 : 1);
+        return list.sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title, 'bn'));
     }
 
     function renderGrid() {
         const grid = $('#psGrid');
         const books = visibleBooks();
         const inCart = new Map(cart.filter(l => l.id).map(l => [l.id, l.qty]));
-        $('#psGridEmpty').hidden = books.length > 0;
+        const q = query.trim();
 
         grid.innerHTML = books.slice(0, GRID_LIMIT).map(b => {
             const qty = inCart.get(b.id);
@@ -166,51 +195,99 @@
                 + '</button>';
         }).join('');
 
+        // what the search found, said once above the cards
+        const info = $('#psSearchInfo');
+        $('#psChips').classList.toggle('is-muted', q !== '');
+        info.hidden = q === '';
+        if (q) {
+            info.innerHTML = books.length
+                ? '“' + esc(q) + '” — সব বইয়ে ' + bn(books.length) + 'টি পাওয়া গেছে' + (searching ? ' <i class="fa-solid fa-spinner fa-spin"></i>' : '') + '<span class="ps-search-info__keys">Enter: ' + (books.length === 1 ? 'বিলে যোগ' : 'প্রথমটি বাছুন') + ' · Esc: মুছুন</span>'
+                : (searching ? 'সার্ভারে খুঁজছি… <i class="fa-solid fa-spinner fa-spin"></i>' : '“' + esc(q) + '” নামে কোনো বই নেই।' + (navigator.onLine ? '' : ' (ইন্টারনেট নেই, এই ডিভাইসের তালিকায় খোঁজা হলো)') + ' <button type="button" class="ps-link" data-action="manual-from-search">হাতে লিখে বিলে নিন</button>');
+        }
+        $('#psGridEmpty').hidden = books.length > 0 || q !== '';
+
         const foot = $('#psGridFoot');
         foot.hidden = books.length <= GRID_LIMIT;
-        foot.textContent = 'আরও ' + bn(books.length - GRID_LIMIT) + 'টি বই আছে, নাম লিখে খুঁজুন।';
+        foot.textContent = 'আরও ' + bn(books.length - GRID_LIMIT) + 'টি বই আছে, আরও নির্দিষ্ট করে লিখুন।';
     }
 
     let searchTimer = null;
+    let serverTimer = null;
+    let searchSeq = 0;
     function onSearch(value) {
         query = value;
-        serverHits = null;
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(async () => {
+        clearTimeout(serverTimer);
+        searchTimer = setTimeout(renderGrid, 60);
+        // the shop may have a book this page has not seen yet (added after it opened): ask the server too
+        const q = value.trim();
+        if (q.length < 2 || !navigator.onLine) { searching = false; return; }
+        serverTimer = setTimeout(async () => {
+            const seq = ++searchSeq;
+            searching = true;
             renderGrid();
-            // the first screenful of books is all the page has until the full catalogue arrives
-            if (!catalogComplete && navigator.onLine && query.trim().length >= 2 && visibleBooks().length === 0) {
-                try {
-                    const hits = await fetch(R.search + '?q=' + encodeURIComponent(query.trim()), { headers: { Accept: 'application/json' } }).then(r => r.json());
-                    serverHits = Array.isArray(hits) ? hits : [];
-                    putBooks(serverHits);
-                    renderGrid();
-                } catch (e) { /* offline */ }
-            }
-        }, 120);
+            try {
+                const hits = await fetch(R.search + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.json());
+                if (seq !== searchSeq) return;
+                putBooks(Array.isArray(hits) ? hits : []);
+            } catch (e) { /* offline: the local list stands */ }
+            if (seq === searchSeq) { searching = false; renderGrid(); }
+        }, 280);
     }
 
-    /** A scanned or typed code: exact ISBN/SKU first, then the first book on screen. */
+    function clearSearch() {
+        const box = $('#psSearch');
+        box.value = '';
+        onSearch('');
+        box.focus();
+    }
+
+    /**
+     * Enter in the box: a scanned code goes straight on the bill; a name with one match too; with several
+     * matches the first card is selected so arrows and Enter can pick.
+     */
     async function pickFromSearch() {
-        const raw = toAscii($('#psSearch').value).trim().toLowerCase();
+        const raw = $('#psSearch').value.trim();
         if (!raw) return;
-        let book = Array.from(catalog.values()).find(b => b.code.includes(raw));
-        if (!book) book = visibleBooks()[0];
+        let book = byCode(raw);
         if (!book && navigator.onLine) {
-            try {
-                const hits = await fetch(R.search + '?q=' + encodeURIComponent(raw), { headers: { Accept: 'application/json' } }).then(r => r.json());
-                putBooks(hits);
-                book = hits && hits[0] ? catalog.get(Number(hits[0].id)) : null;
-            } catch (e) { /* offline */ }
+            const list = visibleBooks();
+            if (!list.length) {
+                try {
+                    putBooks(await fetch(R.search + '?q=' + encodeURIComponent(raw), { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(r => r.json()));
+                } catch (e) { /* offline */ }
+                book = byCode(raw);
+            }
+        }
+        if (!book) {
+            const list = visibleBooks();
+            if (list.length === 1) book = list[0];
+            else if (list.length > 1) { renderGrid(); $('#psGrid .ps-book:not(.is-out)')?.focus(); return; }
         }
         if (book) {
             add(book.id);
-            $('#psSearch').value = '';
-            onSearch('');
+            clearSearch();
         } else {
             buzz();
-            toast('এই নাম বা বারকোডের বই পাওয়া যায়নি।', 'error');
+            renderGrid();
             $('#psSearch').select();
+        }
+    }
+
+    /** Arrow keys move between cards; Esc goes back to the box. */
+    function gridKeys(e) {
+        const cards = $$('#psGrid .ps-book');
+        const i = cards.indexOf(document.activeElement);
+        if (i < 0) return;
+        const cols = Math.max(1, cards.filter(c => c.offsetTop === cards[0].offsetTop).length);
+        const go = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+        if (go !== undefined) {
+            e.preventDefault();
+            if (i + go < 0) { $('#psSearch').focus(); return; }
+            cards[Math.min(cards.length - 1, i + go)]?.focus();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            $('#psSearch').focus();
         }
     }
 
@@ -287,7 +364,7 @@
             const each = tk(l.price) + (l.price !== l.list ? ' <s>' + tk(l.list) + '</s>' : '') + ' × ' + bn(l.qty);
             const short = !l.manual && l.qty > l.stock;
             return '<li class="ps-line' + (l.key === lastAdded ? ' is-new' : '') + '" data-line="' + esc(l.key) + '">'
-            + '<div style="min-width:0"><div class="ps-line__title" title="' + esc(l.title) + '">' + (l.manual ? '<span class="ps-tag">হাতে</span>' : '') + esc(l.title) + '</div>'
+            + '<div style="min-width:0"><div class="ps-line__title" title="' + esc(l.title) + '">' + (l.manual ? '<span class="ps-tag">হাতে</span>' + esc(l.title) : (catalog.get(l.id)?.url ? '<a class="ps-line__link" href="' + esc(catalog.get(l.id).url) + '" target="_blank" rel="noopener" title="শপে দেখুন">' + esc(l.title) + '</a>' : esc(l.title))) + '</div>'
             + '<div class="ps-line__each">' + (settings.edit_price || l.manual ? '<button type="button" class="ps-line__price" data-price-edit title="দাম বদলান">' + each + '</button>' : each)
             + (short ? ' <span class="ps-line__warn">স্টকে ' + bn(Math.max(0, l.stock)) + '</span>' : '') + '</div></div>'
             + '<div class="ps-step"><button type="button" data-step="-1" aria-label="কমান">−</button>'
@@ -873,6 +950,8 @@
         if (chip) {
             filter = chip.dataset.filter;
             $$('#psChips .ps-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+            // picking a shelf means browsing it: a search still in the box would hide the choice
+            if (search.value) { search.value = ""; query = ""; }
             renderGrid();
             return;
         }
@@ -905,6 +984,15 @@
             case 'checkout': checkout(); break;
             case 'hold': hold(false); break;
             case 'manual': toggleManual(); break;
+            case 'manual-from-search': {
+                const name = search.value.trim();
+                toggleManual(true);
+                $('#psManual').elements.title.value = name;
+                $('#psManual').elements.price.focus();
+                clearSearch();
+                $('#psManual').elements.price.focus();
+                break;
+            }
             case 'clear':
                 if (!cart.length) break;
                 cart = []; resetPayment(); changed(); toast('বিল খালি করা হলো।', 'info');
@@ -929,8 +1017,12 @@
     search.addEventListener('input', () => onSearch(search.value));
     search.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); pickFromSearch(); }
-        if (e.key === 'Escape') { search.value = ''; onSearch(''); }
+        if (e.key === 'Escape') { e.preventDefault(); clearSearch(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); $('#psGrid .ps-book:not(.is-out)')?.focus(); }
     });
+    // the box's own clear (×) button
+    search.addEventListener('search', () => { if (!search.value) onSearch(''); });
+    $('#psGrid').addEventListener('keydown', gridKeys);
 
     $('#psDiscount').addEventListener('input', () => { $$('#psPresets button').forEach(b => b.classList.remove('is-active')); renderTotals(); });
     ['#psTendered', '#psSplitCash'].forEach(sel => $(sel).addEventListener('input', renderTotals));
@@ -965,6 +1057,8 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
     // another counter's sales show up here within a minute
     setInterval(poll, 60000);
+    // books added or repriced in the shop reach the counter without a reload
+    setInterval(() => { if (!document.hidden && navigator.onLine && !query.trim()) refreshCatalog(); }, 10 * 60000);
     // a cart changed in another tab of this browser
     window.addEventListener('storage', e => {
         if (e.key === KEYS.cart) { cart = load(KEYS.cart, []).map(normLine); renderLines(); renderGrid(); renderTotals(); }

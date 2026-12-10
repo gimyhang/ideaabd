@@ -22,7 +22,7 @@ class PosTerminal
      */
     public const OWN_PUBLISHER = 2;
 
-    public const BOOK_COLUMNS = ['id', 'title', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'cover_type', 'stock_quantity', 'isbn', 'sku', 'idea_serial_no', 'cover_image', 'category_id', 'author_name', 'author_link_id', 'publisher_id'];
+    public const BOOK_COLUMNS = ['id', 'slug', 'title', 'title_en', 'subtitle', 'format', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'cover_type', 'stock_quantity', 'isbn', 'sku', 'idea_serial_no', 'cover_image', 'category_id', 'author_name', 'author_link_id', 'publisher_id'];
 
     /** Counter settings an admin can change on the page (stored as pos_settings). */
     public const DEFAULTS = [
@@ -122,8 +122,7 @@ class PosTerminal
      */
     public static function books(?int $limit = null): Collection
     {
-        $query = Book::with('category:id,name', 'authorLink:id,name')
-            ->where('is_active', true)
+        $query = self::shelf()
             ->select(self::BOOK_COLUMNS)
             ->orderByRaw(self::ownFirstSql())
             ->orderBy('title');
@@ -135,21 +134,99 @@ class PosTerminal
         return $query->get()->map(fn (Book $b) => self::book($b))->values();
     }
 
+    /** Books the shop sells that can leave the stall in a hand: active, and not e-books. */
+    public static function shelf()
+    {
+        return Book::with('category:id,name', 'authorLink:id,name', 'authors:id,name', 'publisher:id,name')
+            ->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('format')->orWhere('format', '!=', 'ebook'));
+    }
+
+    /**
+     * Search like the shop's own search box: title (Bangla or English), subtitle, author(s), category,
+     * publisher, Idea serial, SKU, ISBN. Every word must match somewhere.
+     */
+    public static function search(string $q, ?string $filter = null, int $limit = 60): Collection
+    {
+        $query = self::shelf()->select(self::BOOK_COLUMNS);
+        if ($filter === 'own') {
+            self::whereOwn($query);
+        } elseif ($filter && str_starts_with($filter, 'cat:')) {
+            $query->where('category_id', (int) substr($filter, 4));
+        }
+
+        $words = array_slice(preg_split('/\s+/u', self::fold($q), -1, PREG_SPLIT_NO_EMPTY), 0, 6);
+        foreach ($words as $word) {
+            $likes = array_map(fn ($v) => '%' . addcslashes($v, '%_\\') . '%', self::spellings($word));
+            $query->where(function ($w) use ($likes) {
+                foreach ($likes as $like) {
+                    foreach (['title', 'title_en', 'subtitle', 'author_name', 'idea_serial_no', 'sku', 'isbn'] as $col) {
+                        $w->orWhere($col, 'like', $like);
+                    }
+                    $w->orWhereHas('authors', fn ($a) => $a->where('name', 'like', $like))
+                      ->orWhereHas('authorLink', fn ($a) => $a->where('name', 'like', $like))
+                      ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like))
+                      ->orWhereHas('publisher', fn ($p) => $p->where('name', 'like', $like));
+                }
+            });
+        }
+
+        return $query->orderByRaw(self::ownFirstSql())->orderBy('title')->take($limit)->get()
+            ->map(fn (Book $b) => self::book($b))->values();
+    }
+
+    /**
+     * One way of writing Bangla for matching: য়/ড়/ঢ় as single letters, no invisible joiners, Bangla
+     * digits as 0-9, lower case, single spaces. The page folds what is typed the same way (admin-pos.js).
+     */
+    public static function fold(?string $text): string
+    {
+        $text = strtr((string) $text, [
+            "\u{09AF}\u{09BC}" => "\u{09DF}", "\u{09A1}\u{09BC}" => "\u{09DC}", "\u{09A2}\u{09BC}" => "\u{09DD}",
+            "\u{09C7}\u{09BE}" => "\u{09CB}", "\u{09C7}\u{09D7}" => "\u{09CC}",
+            "\u{200B}" => '', "\u{200C}" => '', "\u{200D}" => '', "\u{FEFF}" => '', "\u{00A0}" => ' ',
+            '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
+        ]);
+
+        return trim(preg_replace('/\s+/u', ' ', mb_strtolower($text)));
+    }
+
+    /** The stored text may use either spelling of য়/ড়/ঢ়/ো/ৌ, so the database is asked for both. */
+    private static function spellings(string $word): array
+    {
+        $split = strtr($word, [
+            "\u{09DF}" => "\u{09AF}\u{09BC}", "\u{09DC}" => "\u{09A1}\u{09BC}", "\u{09DD}" => "\u{09A2}\u{09BC}",
+            "\u{09CB}" => "\u{09C7}\u{09BE}", "\u{09CC}" => "\u{09C7}\u{09D7}",
+        ]);
+
+        return array_values(array_unique([$word, $split]));
+    }
+
     public static function book(Book $b): array
     {
         $cover = (string) $b->cover_image;
+        $author = $b->author_name ?: ($b->authorLink?->name ?? ($b->relationLoaded('authors') ? $b->authors->pluck('name')->implode(', ') : ''));
+        $codes = array_values(array_unique(array_filter([(string) $b->idea_serial_no, (string) $b->sku, (string) $b->isbn, str_replace('-', '', (string) $b->isbn)])));
 
         return [
             'id'       => $b->id,
             'title'    => $b->title,
-            'author'   => $b->author_name ?: ($b->authorLink?->name ?? ''),
+            'author'   => $author,
+            // everything the search box matches against, folded once here
+            'q'        => self::fold(implode(' ', array_filter([
+                $b->title, $b->title_en, $b->subtitle, $author, $b->authorLink?->name,
+                $b->relationLoaded('authors') ? $b->authors->pluck('name')->implode(' ') : null,
+                $b->category?->name, $b->relationLoaded('publisher') ? $b->publisher?->name : null,
+                implode(' ', $codes),
+            ]))),
             'cat'      => $b->category_id,
             'own'      => $b->is_idea_prokashon,
             'price'    => max(self::unitPrice($b), (float) $b->active_regular_price),
             'final'    => self::unitPrice($b),
             'stock'    => (int) $b->stock_quantity,
             // the barcode label prints the Idea serial first (Book::barcode_svg), then SKU, then ISBN
-            'code'     => array_values(array_unique(array_filter([(string) $b->idea_serial_no, (string) $b->sku, (string) $b->isbn, str_replace('-', '', (string) $b->isbn)]))),
+            'code'     => $codes,
+            'url'      => $b->slug ? route('book.show', $b->slug) : null,
             'cover'    => $cover === '' ? null : (str_starts_with($cover, 'http') ? $cover : asset('storage/' . ltrim($cover, '/'))),
         ];
     }
