@@ -99,7 +99,7 @@
                 <div class="bk-search">
                     <input type="search" name="search" id="bookSearchInput" value="{{ request('search') }}"
                            class="form-control bk-search__input" enterkeyhint="search" autocomplete="off" inputmode="search"
-                           placeholder="বই খুঁজুন: নাম (বাংলা/English), লেখক, প্রকাশক, ক্যাটাগরি, বিষয়, ISBN, সিরিয়াল…" aria-label="বই খুঁজুন">
+                           placeholder="বই খুঁজুন…" aria-label="বই খুঁজুন">
                     <input type="hidden" name="letter" id="fLetter" value="{{ $letter }}">
                     <button type="button" class="bk-search__clear {{ request('search') ? '' : 'd-none' }}" id="bookSearchClear" aria-label="Clear search">&times;</button>
                     <button type="submit" class="btn btn-primary bk-search__go" id="bookSearchBtn">খুঁজুন</button>
@@ -139,14 +139,13 @@
                 <span class="bk-count" id="bkCount" aria-live="polite">{{ number_format($books->total()) }}টি বই</span>
             </div>
 
-            {{-- Row 2b: alphabet bar. The tabs choose what the letters (and the A→Z order) are about. --}}
+            {{-- Row 2b: A→Z by name, English name, author, publisher, category or subject --}}
             @php
                 $abcSorts = ['title' => 'title_asc', 'en' => 'title_en', 'author' => 'author_asc', 'publisher' => 'publisher_asc', 'category' => 'category_asc', 'genre' => 'genre_asc'];
                 $abcTabs  = ['title' => 'নাম', 'en' => 'English', 'author' => 'লেখক', 'publisher' => 'প্রকাশক', 'category' => 'ক্যাটাগরি', 'genre' => 'বিষয়'];
                 $abcKeep  = request()->except(['letter', 'page', 'sort']);
                 $abcOn    = in_array($sort, $abcSorts, true) || $sort === 'title_desc' || $letter;
                 $abcSort  = in_array($sort, $abcSorts, true) || $sort === 'title_desc' ? $sort : $abcSorts[$letterField];
-                $abcLetters = array_merge(\App\Support\BookSearch::LETTERS_BN, \App\Support\BookSearch::lettersEn(), ['#']);
             @endphp
             <div class="bk-abc {{ $abcOn ? 'is-on' : '' }}" id="bkLetters" role="navigation" aria-label="বর্ণানুক্রম">
                 <div class="bk-abc__tabs">
@@ -154,14 +153,6 @@
                     @foreach($abcTabs as $fKey => $fLabel)
                         <a href="{{ route('admin.books', array_merge($abcKeep, ['sort' => $abcSorts[$fKey]])) }}"
                            class="bk-abc__tab {{ $abcOn && $letterField === $fKey ? 'is-active' : '' }}">{{ $fLabel }}</a>
-                    @endforeach
-                </div>
-                <div class="bk-abc__letters">
-                    <a href="{{ route('admin.books', array_merge($abcKeep, ['sort' => $abcSort])) }}" class="bk-abc__l bk-abc__l--all {{ $abcOn && !$letter ? 'is-active' : '' }}">সব</a>
-                    @foreach($abcLetters as $l)
-                        <a href="{{ route('admin.books', array_merge($abcKeep, ['sort' => $abcSort, 'letter' => $l])) }}"
-                           class="bk-abc__l {{ $letter === $l ? 'is-active' : '' }} {{ ctype_alpha($l) ? 'is-en' : '' }}"
-                           title="{{ \App\Support\BookSearch::LETTER_LABELS[$letterField] }} প্রথম অক্ষর {{ $l === '#' ? 'সংখ্যা' : $l }}">{{ $l }}</a>
                     @endforeach
                 </div>
             </div>
