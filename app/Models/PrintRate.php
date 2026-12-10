@@ -23,6 +23,8 @@ class PrintRate extends Model
         ['Paper', '70', 'Offwhite', 3100], ['Paper', '80', 'Offwhite', 3500],
         ['Paper', '70', 'Cream Munken', 3800], ['Paper', '80', 'Cream Munken', 4200],
         ['Paper', '100', 'Art Paper', 4500], ['Paper', '120', 'Art Paper', 5400],
+        // glossy art paper for covers (bought by the ream, like any paper)
+        ['Paper', '130', 'Art Paper', 5900], ['Paper', '150', 'Art Paper', 6600], ['Paper', '170', 'Art Paper', 7400],
         ['Paper', '120', 'Matt Art Paper', 5200], ['Paper', '150', 'Matt Art Paper', 6500], ['Paper', '170', 'Matt Art Paper', 7300],
         ['Paper', '80', 'Kraft', 3000],
         ['Paper', '55', 'NCR Top', 3800], ['Paper', '55', 'NCR Middle', 3800], ['Paper', '55', 'NCR Bottom', 3800],
@@ -37,6 +39,7 @@ class PrintRate extends Model
         // Lamination: per copy (book covers) and per sheet (flat work)
         ['Lamination', 'Matt Lamination', '', 3], ['Lamination', 'Glossy Lamination', '', 2.5], ['Lamination', 'Velvet Soft-Touch', '', 6], ['Lamination', 'Spot UV', '', 3],
         ['Lamination', 'Matt Lamination', 'Sheet', 8], ['Lamination', 'Glossy Lamination', 'Sheet', 7], ['Lamination', 'Spot UV', 'Sheet', 10],
+        ['Lamination', 'Velvet Soft-Touch', 'Sheet', 14],
         // Cutting: per copy, or per sheet for flat work
         ['Cutting', '3-Knife Trim', '', 0.5], ['Cutting', 'Perforation', '', 0.3], ['Cutting', 'Numbering', '', 0.3],
         ['Cutting', '3-Knife Trim', 'Sheet', 1], ['Cutting', 'Die Cut', 'Sheet', 3], ['Cutting', 'Creasing', 'Sheet', 1.5],

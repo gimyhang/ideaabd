@@ -201,6 +201,13 @@
     grid-column: span 6;
 }
 
+/* with the Cover field showing, colors / cover print / cover share the row in thirds */
+#printCostCalculatorModal .pc-job:has(#pcCoverWrap:not([hidden])) .pc-f-colors,
+#printCostCalculatorModal .pc-job:has(#pcCoverWrap:not([hidden])) .pc-f-sides,
+#printCostCalculatorModal .pc-f-cover {
+    grid-column: span 4;
+}
+
 #printCostCalculatorModal .pc-f-plates {
     grid-column: span 6;
 }

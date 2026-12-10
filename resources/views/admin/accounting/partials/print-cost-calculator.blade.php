@@ -117,6 +117,16 @@
                                         <option value="2">2 Sides</option>
                                     </select>
                                 </div>
+
+                                {{-- 10. Cover make (books / magazines / notebooks): picks the cover lines below --}}
+                                <div class="pc-f pc-f-cover" id="pcCoverWrap" hidden>
+                                    <label for="pcCoverStyle" class="pc-label">Cover</label>
+                                    <select id="pcCoverStyle" class="form-select form-select-sm">
+                                        <option value="card">Paperback – Board / Card</option>
+                                        <option value="paper">Paperback – Glossy paper</option>
+                                        <option value="hard">Hardcover – Board + wrap</option>
+                                    </select>
+                                </div>
                             </div>
 
                             {{-- Live production figures: four stat tiles (no icons, no nested badges) --}}
@@ -256,6 +266,8 @@
                                             <b id="pcProfitAmt" class="font-monospace text-success" style="min-width: 65px; text-align: right;">৳0.00</b>
                                         </dd>
                                     </div>
+                                    {{-- the paisa the per-unit price was rounded up by: why profit is a little over the % --}}
+                                    <small id="pcRoundDiff" class="d-block text-end text-muted" style="font-size: 10.5px;" hidden></small>
                                 </div>
 
                                 <div class="pc-sum-input py-1 border-bottom border-light">
@@ -268,6 +280,18 @@
                                                 <option value="1">1.0</option>
                                                 <option value="5">5.0</option>
                                                 <option value="10">10.0</option>
+                                            </select>
+                                        </dd>
+                                    </div>
+                                </div>
+
+                                <div class="pc-sum-input py-1 border-bottom border-light">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <dt class="small text-muted fw-bold mb-0"><label for="pcPressBasis" title="How the press bills a book's inner pages">Press bill</label></dt>
+                                        <dd class="mb-0">
+                                            <select id="pcPressBasis" class="form-select form-select-sm py-0 px-2 rounded-2" style="font-size: 11px; width: 130px; height: 28px;" title="Per forma = both sides of a forma per 1,000 copies; per side = each plate side per 1,000">
+                                                <option value="forma">Per forma (2 sides)</option>
+                                                <option value="side">Per side</option>
                                             </select>
                                         </dd>
                                     </div>
