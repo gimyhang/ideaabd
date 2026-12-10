@@ -810,58 +810,104 @@ class AdminController extends Controller
         ]);
     }
 
+    /** Online orders: status tabs, payment filter, search, and in-place status / payment updates (admin-orders.js). */
     public function ecommerceOrders(Request $request): View
     {
-        $status = $request->string('status')->trim()->value();
+        $status = $request->string('status')->trim()->value() ?: 'all';
+        $payment = $request->string('payment')->trim()->value();
         $search = $request->string('search')->trim()->value();
         $dateFilter = $request->string('date_filter')->trim()->value();
+        $hasPaid = \App\Support\SchemaCache::hasColumn('orders', 'paid_amount');
+        $received = $hasPaid ? 'COALESCE(paid_amount, 0)' : '0';
+        $mfs = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
 
         $query = \App\Models\Order::query()
-            ->with(['book', 'user', 'affiliate'])
+            ->with('book:id,title')
             ->when($search, function ($q, $term) {
-                $searchData = $this->parseSearchKeywords($term);
-                $tokens = $searchData['tokens'];
-                if (!empty($tokens)) {
-                    $q->where(function ($master) use ($tokens) {
-                        foreach ($tokens as $token) {
-                            $like = '%' . $token . '%';
-                            $master->where(function ($w) use ($like) {
-                                $w->where('order_number', 'like', $like)
-                                  ->orWhere('customer_name', 'like', $like)
-                                  ->orWhere('customer_phone', 'like', $like)
-                                  ->orWhere('transaction_id', 'like', $like)
-                                  ->orWhere('payment_id', 'like', $like)
-                                  ->orWhere('gift_recipient_name', 'like', $like)
-                                  ->orWhere('district', 'like', $like)
-                                  ->orWhere('tracking_code', 'like', $like)
-                                  ->orWhereHas('book', fn($bq) => $bq->where('title', 'like', $like))
-                                  ->orWhereHas('user', fn($uq) => $uq->where('email', 'like', $like)->orWhere('name', 'like', $like));
-                            });
-                        }
+                $tokens = $this->parseSearchKeywords($term)['tokens'];
+                foreach ($tokens as $token) {
+                    $like = '%' . ltrim($token, '#') . '%';
+                    $q->where(function ($w) use ($like) {
+                        $w->where('order_number', 'like', $like)
+                          ->orWhere('customer_name', 'like', $like)
+                          ->orWhere('customer_phone', 'like', $like)
+                          ->orWhere('payment_phone', 'like', $like)
+                          ->orWhere('transaction_id', 'like', $like)
+                          ->orWhere('payment_id', 'like', $like)
+                          ->orWhere('gift_recipient_name', 'like', $like)
+                          ->orWhere('customer_address', 'like', $like)
+                          ->orWhere('tracking_code', 'like', $like)
+                          ->orWhere('items', 'like', $like)
+                          ->orWhereHas('book', fn ($bq) => $bq->where('title', 'like', $like));
                     });
                 }
             })
-            ->when($status && $status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($payment === 'paid', fn ($q) => $q->where('payment_status', 'paid'))
+            ->when($payment === 'partial', fn ($q) => $q->where('payment_status', '!=', 'paid')->whereRaw("{$received} > 0"))
+            ->when($payment === 'due', fn ($q) => $q->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")->whereNotIn('status', ['cancelled', 'returned']))
+            ->when($payment === 'verify', fn ($q) => $q->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
+                ->whereIn('payment_method', $mfs)->whereNotNull('transaction_id')->where('transaction_id', '!=', ''))
             ->when($dateFilter === 'today', fn ($q) => $q->whereDate('created_at', today()))
             ->when($dateFilter === 'this_week', fn ($q) => $q->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]))
-            ->when($dateFilter === 'this_month', fn ($q) => $q->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year))
-            ->latest();
+            ->when($dateFilter === 'this_month', fn ($q) => $q->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]))
+            ->latest('id');
 
         $orders = $query->paginate(20)->withQueryString();
 
+        $counts = \App\Models\Order::query()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status')->map(fn ($c) => (int) $c);
+        $money = \App\Models\Order::query()->whereNotIn('status', ['cancelled', 'returned'])->selectRaw(
+            "SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE {$received} END) as received,
+             SUM(CASE WHEN payment_status = 'paid' THEN 0 ELSE total_amount - {$received} END) as due"
+        )->first();
+        $verify = \App\Models\Order::query()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
+            ->whereIn('payment_method', $mfs)->whereNotNull('transaction_id')->where('transaction_id', '!=', '')->count();
+
         $stats = [
-            'total'       => \App\Models\Order::count(),
-            'pending'     => \App\Models\Order::where('status', 'pending')->count(),
-            'processing'  => \App\Models\Order::where('status', 'processing')->count(),
-            'shipped'     => \App\Models\Order::where('status', 'shipped')->count(),
-            'delivered'   => \App\Models\Order::where('status', 'delivered')->count(),
-            'cancelled'   => \App\Models\Order::where('status', 'cancelled')->count(),
-            'revenue'     => \App\Models\Order::whereIn('status', ['delivered', 'shipped', 'processing'])->sum('total_amount'),
+            'counts'   => $counts,
+            'total'    => $counts->sum(),
+            'received' => (float) ($money->received ?? 0),
+            'due'      => max(0.0, (float) ($money->due ?? 0)),
+            'verify'   => $verify,
         ];
 
-        $books = \Modules\Book\Models\Book::select('id', 'title', 'price', 'discount_price')->get();
+        return view('admin.ecommerce-orders', [
+            'orders'     => $orders,
+            'stats'      => $stats,
+            'status'     => $status,
+            'payment'    => $payment,
+            'search'     => $search,
+            'dateFilter' => $dateFilter,
+            'methods'    => \App\Support\OrderPayment::methods(),
+        ]);
+    }
 
-        return view('admin.ecommerce-orders', compact('orders', 'stats', 'status', 'search', 'dateFilter', 'books'));
+    /** Records money received for an online order (full or part); answers with the refreshed list row. */
+    public function updateEcommerceOrderPayment(Request $request, \App\Models\Order $order): \Illuminate\Http\JsonResponse
+    {
+        $data = $request->validate([
+            'method'         => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Support\OrderPayment::methods($order->payment_method)))],
+            'amount'         => 'required|numeric|min:0|max:99999999',
+            'transaction_id' => 'nullable|string|max:100',
+            'payment_phone'  => 'nullable|string|max:30',
+        ], [
+            'method.in'       => 'এই পেমেন্ট পদ্ধতি চালু নেই।',
+            'amount.required' => 'কত টাকা পাওয়া গেছে লিখুন।',
+        ]);
+
+        $before = $order->payment_status;
+        \App\Support\OrderPayment::record($order, $data);
+        \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_alerts');
+        $this->accessService->log('order_payment', "অর্ডার #{$order->order_number}: পেমেন্ট {$before} → {$order->payment_status}, পাওয়া ৳" . number_format($order->amountPaid(), 2)
+            . ($order->transaction_id ? " (TrxID {$order->transaction_id})" : ''));
+
+        $word = \App\Support\OrderPayment::STATES[\App\Support\OrderPayment::state($order)];
+
+        return response()->json([
+            'success' => true,
+            'message' => "#{$order->order_number}: {$word}" . ($order->amountDue() > 0 ? ' · বাকি ৳' . number_format($order->amountDue()) : ''),
+            'row'     => view('admin.orders.partials.order-row', ['order' => $order->fresh('book')])->render(),
+        ]);
     }
 
     /** Polled by every admin page: pending count and orders newer than ?since=<id>. */
@@ -901,7 +947,7 @@ class AdminController extends Controller
             'gift_wrap_fee'          => 'sometimes|nullable|numeric|min:0',
             'total_amount'           => 'sometimes|required|numeric|min:0',
             'status'                 => 'sometimes|required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
-            'payment_method'         => 'sometimes|required|string|in:cod,bkash,nagad,rocket,card',
+            'payment_method'         => 'sometimes|required|string|in:cod,bkash,nagad,rocket,cellfin,upay,bank,card',
             'payment_status'         => 'sometimes|required|string|in:pending,paid,partial,unpaid',
             'courier_name'           => 'sometimes|nullable|string|max:100',
             'tracking_code'          => 'sometimes|nullable|string|max:100',
@@ -931,7 +977,7 @@ class AdminController extends Controller
         $this->accessService->log('order_update', "অর্ডার #{$order->order_number} তথ্য আপডেট করা হয়েছে");
 
         if ($request->ajax() || $request->wantsJson()) {
-            return response()->json(['success' => true, 'message' => 'অর্ডার সফলভাবে আপডেট হয়েছে!']);
+            return response()->json(['success' => true, 'message' => 'অর্ডার সফলভাবে আপডেট হয়েছে!', 'row' => view('admin.orders.partials.order-row', ['order' => $order->fresh('book')])->render()]);
         }
 
         return back()->with('success', "অর্ডার #{$order->order_number} সফলভাবে আপডেট হয়েছে!");
@@ -1003,6 +1049,7 @@ class AdminController extends Controller
                 'status'  => $order->status,
                 'label'   => $order->status_label,
                 'sms'     => $smsSent,
+                'row'     => view('admin.orders.partials.order-row', ['order' => $order->fresh('book')])->render(),
             ]);
         }
 

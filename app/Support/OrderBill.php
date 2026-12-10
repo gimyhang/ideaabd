@@ -104,7 +104,8 @@ class OrderBill
             $adjustment = 0;
         }
 
-        $paid = $order->payment_status === 'paid' ? $total : 0;
+        // a part payment (App\Support\OrderPayment) counts as received; "paid" is the whole bill
+        $paid = $order->payment_status === 'paid' ? $total : min($total, self::paisa((float) ($order->paid_amount ?? 0)));
 
         return [
             'lines'          => $lines,

@@ -34,6 +34,7 @@ class Order extends Model
         'total_amount',
         'payment_method',
         'payment_status',
+        'paid_amount',
         'payment_id',
         'transaction_id',
         'payment_phone',
@@ -56,6 +57,7 @@ class Order extends Model
         'discount_amount' => 'float',
         'gift_wrap_fee' => 'float',
         'total_amount' => 'float',
+        'paid_amount' => 'float',
         'points_earned' => 'integer',
         'points_used' => 'integer',
         'commission_amount' => 'float',
@@ -84,6 +86,13 @@ class Order extends Model
                 dispatch(function () use ($id) {
                     \App\Services\OrderAlertService::notifyAdmins($id);
                 })->afterResponse();
+            }
+        });
+
+        // "paid" means the whole bill was received; any other status keeps what was recorded (App\Support\OrderPayment)
+        static::saving(function (Order $order) {
+            if ($order->isDirty('payment_status') && $order->payment_status === 'paid' && \App\Support\SchemaCache::hasColumn('orders', 'paid_amount')) {
+                $order->paid_amount = max((float) $order->paid_amount, (float) $order->total_amount);
             }
         });
 
@@ -204,6 +213,8 @@ class Order extends Model
             'bkash' => 'বিকাশ (bKash)',
             'nagad' => 'নগদ (Nagad)',
             'rocket' => 'রকেট (Rocket)',
+            'cellfin' => 'সেলফিন (Cellfin)',
+            'upay' => 'উপায় (Upay)',
             'bank' => 'ব্যাংক ট্রান্সফার (Bank)',
             'card', 'sslcommerz' => 'কার্ড / অনলাইন',
             default => strtoupper($this->payment_method ?? 'COD'),
@@ -218,6 +229,27 @@ class Order extends Model
             'unpaid', 'pending' => 'বকেয়া / প্রদেয়',
             default => ucfirst($this->payment_status),
         };
+    }
+
+    /** Money received so far (a "paid" order counts in full). */
+    public function amountPaid(): float
+    {
+        if ($this->payment_status === 'paid') {
+            return (float) $this->total_amount;
+        }
+
+        return min((float) $this->total_amount, max(0.0, (float) ($this->paid_amount ?? 0)));
+    }
+
+    public function amountDue(): float
+    {
+        return max(0.0, round((float) $this->total_amount - $this->amountPaid(), 2));
+    }
+
+    /** Short Bengali word for the order list. */
+    public function statusWord(): string
+    {
+        return \App\Support\OrderPayment::STATUS_WORDS[$this->status] ?? (string) $this->status;
     }
 
     public function getDistrictLabelAttribute(): string

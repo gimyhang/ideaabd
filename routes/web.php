@@ -127,6 +127,7 @@ Route::post('/cart/add', fn() => back())->name('cart.add');
 Route::get('/{prefix}/{id}', [\App\Http\Controllers\ShortLinkController::class, 'go'])->where(['prefix' => 'p|e|w|a|l', 'id' => '[0-9]{1,9}'])->name('short');
 Route::get('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'show'])->name('order.track');
 Route::post('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'lookup'])->middleware('throttle:20,1,order.track.lookup-d5f954')->name('order.track.lookup');
+Route::post('/track-order/payment', [\App\Http\Controllers\OrderTrackingController::class, 'reportPayment'])->middleware('throttle:6,1,order.track.payment')->name('order.track.payment');
 Route::post('/newsletter/subscribe', fn() => back()->with('success', 'Subscribed successfully!'))->name('newsletter.subscribe');
 
 // --- Reviews & Comments (Dynamic, Registered & Guest Safe) -------------------
@@ -714,6 +715,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/ecommerce-orders/{order}', [AdminController::class, 'showEcommerceOrder'])->name('ecommerce-orders.show');
     Route::put('/ecommerce-orders/{order}', [AdminController::class, 'updateEcommerceOrder'])->name('ecommerce-orders.update');
     Route::patch('/ecommerce-orders/{order}/status', [AdminController::class, 'updateEcommerceOrderStatus'])->name('ecommerce-orders.status');
+    Route::patch('/ecommerce-orders/{order}/payment', [AdminController::class, 'updateEcommerceOrderPayment'])->name('ecommerce-orders.payment');
     Route::delete('/ecommerce-orders/{order}', [AdminController::class, 'destroyEcommerceOrder'])->name('ecommerce-orders.destroy');
     Route::get('/ecommerce-orders/{order}/invoice', [AdminController::class, 'ecommerceOrderInvoice'])->name('ecommerce-orders.invoice');
     Route::get('/ecommerce-orders/{order}/reprice', [AdminController::class, 'ecommerceOrderRepricePreview'])->name('ecommerce-orders.reprice-preview');

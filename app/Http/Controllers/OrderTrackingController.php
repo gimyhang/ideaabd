@@ -3,12 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Support\CartPricing;
+use App\Support\OrderPayment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Public order tracking. Ordering needs no verification; this is where it happens:
  * the order number (sent by SMS to the buyer) plus the phone used on the order must match.
+ * The buyer can also report a bKash/Nagad payment here; it waits as "যাচাই বাকি" until an admin
+ * matches the TrxID and records the money.
  */
 class OrderTrackingController extends Controller
 {
@@ -22,6 +28,91 @@ class OrderTrackingController extends Controller
     }
 
     public function lookup(Request $request)
+    {
+        [$order, $query] = $this->verifiedOrder($request);
+
+        return $this->page($request, $order, $query);
+    }
+
+    /** The buyer says they sent the money by mobile banking: keep the TrxID for an admin to check. */
+    public function reportPayment(Request $request)
+    {
+        [$order, $query] = $this->verifiedOrder($request);
+
+        try {
+            $this->savePaymentReport($request, $order);
+        } catch (ValidationException $e) {
+            // stay on the order with the form's mistakes shown, instead of going back to the empty search
+            return response($this->page($request, $order, $query, [
+                'payErrors' => $e->validator->errors(),
+                'payOld'    => $request->only(['method', 'transaction_id', 'payment_phone', 'amount']),
+            ]), 422);
+        }
+
+        return $this->page($request, $order->fresh(), $query, [
+            'paymentReported' => 'ধন্যবাদ! আপনার পেমেন্টের তথ্য পেয়েছি। মিলিয়ে দেখে অর্ডারে পরিশোধিত দেখানো হবে।',
+        ]);
+    }
+
+    private function savePaymentReport(Request $request, Order $order): void
+    {
+        $wallets = CartPricing::wallets();
+
+        $data = $request->validate([
+            'method'         => ['required', Rule::in(array_keys($wallets))],
+            'transaction_id' => ['required', 'string', 'min:6', 'max:40', 'regex:/^[A-Za-z0-9]+$/'],
+            'payment_phone'  => ['required', 'string', 'max:25'],
+            'amount'         => ['nullable', 'numeric', 'min:1', 'max:10000000'],
+        ], [
+            'method.required'         => 'কোন মাধ্যমে টাকা পাঠিয়েছেন বাছুন।',
+            'method.in'               => 'কোন মাধ্যমে টাকা পাঠিয়েছেন বাছুন।',
+            'transaction_id.required' => 'ট্রানজেকশন আইডি (TrxID) দিন।',
+            'transaction_id.min'      => 'ট্রানজেকশন আইডি ঠিক মনে হচ্ছে না। মেসেজ থেকে আবার দেখুন।',
+            'transaction_id.max'      => 'ট্রানজেকশন আইডি ঠিক মনে হচ্ছে না। মেসেজ থেকে আবার দেখুন।',
+            'transaction_id.regex'    => 'ট্রানজেকশন আইডিতে শুধু ইংরেজি অক্ষর ও সংখ্যা থাকে।',
+            'payment_phone.required'  => 'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।',
+            'amount.numeric'          => 'টাকার অঙ্ক সংখ্যায় লিখুন।',
+            'amount.min'              => 'টাকার অঙ্ক সংখ্যায় লিখুন।',
+        ]);
+
+        if (! self::canReportPayment($order)) {
+            throw ValidationException::withMessages(['transaction_id' => 'এই অর্ডারের পেমেন্ট আর জানানোর দরকার নেই।']);
+        }
+
+        $trx = strtoupper(trim($data['transaction_id']));
+        $usedElsewhere = Order::where('transaction_id', $trx)->whereKeyNot($order->getKey())->exists();
+        if ($usedElsewhere) {
+            throw ValidationException::withMessages(['transaction_id' => 'এই ট্রানজেকশন আইডি আগে অন্য অর্ডারে ব্যবহার হয়েছে।']);
+        }
+
+        $payer = self::normalizePhone($data['payment_phone']);
+        if (! preg_match('/^01\d{9}$/', $payer)) {
+            throw ValidationException::withMessages(['payment_phone' => 'যে নম্বর থেকে পাঠিয়েছেন সেটি ১১ সংখ্যায় লিখুন (01XXXXXXXXX)।']);
+        }
+
+        // only the claim is stored; the money counts once an admin records it (paid_amount stays as is)
+        $order->payment_method = $data['method'];
+        $order->transaction_id = $trx;
+        $order->payment_phone = $payer;
+        $amount = isset($data['amount']) ? round((float) $data['amount'], 2) : null;
+        $note = 'গ্রাহক পেমেন্ট জানিয়েছেন: ' . $wallets[$data['method']]['label'] . ' ' . $trx
+            . ($amount ? ', ৳' . rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.') : '')
+            . ' (' . now()->format('d/m/Y h:i A') . ')';
+        $order->admin_notes = trim(trim((string) $order->admin_notes) . "\n" . $note);
+        $order->save();
+
+        Log::info('Customer reported payment', ['order' => $order->order_number, 'method' => $data['method'], 'trx' => $trx]);
+    }
+
+    /** The buyer may report a payment until an admin has recorded any money on the order. */
+    public static function canReportPayment(Order $order): bool
+    {
+        return ! in_array($order->status, ['cancelled', 'returned', 'delivered'], true)
+            && in_array(OrderPayment::state($order), ['due', 'verify'], true);
+    }
+
+    /** @return array{0: Order, 1: array} the order whose number and phone both match the request */
+    private function verifiedOrder(Request $request): array
     {
         $data = $request->validate([
             'order_number' => ['required', 'string', 'max:40'],
@@ -41,14 +132,21 @@ class OrderTrackingController extends Controller
             throw ValidationException::withMessages(['order_number' => 'এই অর্ডার নম্বর ও মোবাইল নম্বরের মিল পাওয়া যায়নি। এসএমএসে পাওয়া নম্বরটি আবার দেখুন।']);
         }
 
+        return [$order, ['order_number' => $number, 'phone' => $data['phone']]];
+    }
+
+    private function page(Request $request, Order $order, array $query, array $extra = [])
+    {
         $user = $request->user();
         $needsVerification = $user && $user->isCustomer() && (!$user->isPhoneVerified() || !$user->isEmailVerified());
 
         return view('frontend.pages.track-order', [
             'order' => $order,
-            'query' => ['order_number' => $number, 'phone' => $data['phone']],
+            'query' => $query,
             'needsVerification' => $needsVerification,
-        ]);
+            'canReport' => self::canReportPayment($order),
+            'wallets' => CartPricing::wallets(),
+        ] + $extra);
     }
 
     public static function normalizePhone(string $value): string

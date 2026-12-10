@@ -1,0 +1,288 @@
+/**
+ * Online orders list (resources/views/admin/ecommerce-orders.blade.php).
+ * Every row carries its order as data-order JSON. Status, payment and edit are saved with fetch and the
+ * server answers with the refreshed row (admin/orders/partials/order-row.blade.php), which replaces the old one.
+ */
+(function () {
+    'use strict';
+
+    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    const toBn = n => String(n).replace(/[0-9]/g, d => bnDigits[+d]);
+    const taka = n => '৳' + toBn(Math.round(Number(n) || 0));
+    const MFS = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
+
+    function notice(message, type) {
+        if (window.SwalToast) { window.SwalToast.fire({ icon: type || 'success', title: message }); return; }
+        if (window.adminNotice) { window.adminNotice(message); return; }
+        window.alert(message);
+    }
+
+    const rowData = row => { try { return JSON.parse(row.dataset.order || '{}'); } catch (e) { return {}; } };
+    const notifyCustomer = () => document.getElementById('notifyCustomerToggle')?.checked !== false;
+
+    async function send(url, method, body) {
+        const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify(body),
+            credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            const first = data.errors ? Object.values(data.errors).flat()[0] : null;
+            throw new Error(first || data.message || 'সংরক্ষণ করা যায়নি।');
+        }
+        return data;
+    }
+
+    /** Puts the server's fresh row in place of the old one (and flashes it). */
+    function swapRow(id, html) {
+        const old = document.getElementById('order-' + id);
+        if (!old || !html) return;
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html.trim();
+        const fresh = tpl.content.firstElementChild;
+        if (!fresh) return;
+        old.replaceWith(fresh);
+        fresh.classList.add('is-updated');
+        setTimeout(() => fresh.classList.remove('is-updated'), 1600);
+    }
+
+    function fill(root, field, text) {
+        root.querySelectorAll('[data-f="' + field + '"]').forEach(el => { el.textContent = text; });
+    }
+
+    function showError(form, message) {
+        const box = form.querySelector('[data-f="error"]');
+        if (!box) { notice(message, 'error'); return; }
+        box.textContent = message || '';
+        box.hidden = !message;
+    }
+
+    function busy(form, on) {
+        const btn = form.querySelector('[type="submit"]');
+        if (!btn) return;
+        if (on) { btn.dataset.label = btn.textContent; btn.textContent = 'সংরক্ষণ হচ্ছে…'; }
+        else if (btn.dataset.label) { btn.textContent = btn.dataset.label; }
+        btn.disabled = on;
+    }
+
+    /* ---------------------------------------------------------------- status */
+
+    let courierFor = null;   // the order waiting for courier details before it becomes "shipped"
+
+    async function changeStatus(order, status, extra) {
+        try {
+            const data = await send(order.urls.status, 'PATCH', Object.assign({ status, notify_customer: notifyCustomer() ? 1 : 0 }, extra || {}));
+            swapRow(order.id, data.row);
+            notice(data.message);
+        } catch (e) {
+            notice(e.message, 'error');
+            document.querySelectorAll('#order-' + order.id + ' .op-next').forEach(b => { b.disabled = false; });
+            const select = document.querySelector('#order-' + order.id + ' [data-action="status"]');
+            if (select) select.value = order.status;
+        }
+    }
+
+    function askCourier(order, select) {
+        courierFor = { order, select };
+        const modal = document.getElementById('courierModal');
+        fill(modal, 'no', '#' + order.no);
+        modal.querySelector('[name="courier_name"]').value = order.courier || '';
+        modal.querySelector('[name="tracking_code"]').value = order.tracking || '';
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+
+    /* ---------------------------------------------------------------- payment */
+
+    let payFor = null;
+
+    function openPayment(order) {
+        payFor = order;
+        const modal = document.getElementById('paymentModal');
+        const form = modal.querySelector('form');
+        fill(modal, 'no', '#' + order.no);
+        fill(modal, 'total', taka(order.total));
+        fill(modal, 'paid', taka(order.paid));
+        fill(modal, 'due', taka(order.due));
+
+        const method = form.elements.method;
+        if (![...method.options].some(o => o.value === order.method)) {
+            method.add(new Option(order.method.toUpperCase(), order.method));
+        }
+        method.value = order.method;
+        form.elements.transaction_id.value = order.trx || '';
+        form.elements.payment_phone.value = order.payPhone || '';
+        // a buyer who sent a TrxID usually sent the whole bill: suggest it, the admin confirms
+        form.elements.amount.value = order.paid > 0 ? order.paid : (order.trx ? order.total : 0);
+        showError(form, '');
+        updatePaymentForm();
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+
+    function updatePaymentForm() {
+        const form = document.getElementById('paymentForm');
+        if (!form || !payFor) return;
+        const isMfs = MFS.includes(form.elements.method.value);
+        form.querySelector('[data-mfs]').hidden = !isMfs;
+
+        const amount = Math.max(0, Number(form.elements.amount.value) || 0);
+        const total = Number(payFor.total) || 0;
+        let text;
+        if (total > 0 && amount >= total) text = 'পরিশোধিত হিসেবে সংরক্ষণ হবে।';
+        else if (amount > 0) text = 'আংশিক · বাকি থাকবে ' + taka(total - amount);
+        else text = isMfs && form.elements.transaction_id.value.trim() ? 'টাকা এখনো মেলানো হয়নি: "যাচাই বাকি" থাকবে।' : 'বাকি হিসেবে থাকবে।';
+        if (total > 0 && amount > total) text += ' (মোটের বেশি লেখা যাবে না)';
+        form.querySelector('[data-f="result"]').textContent = text;
+    }
+
+    /* ---------------------------------------------------------------- edit */
+
+    let editFor = null;
+
+    function openEdit(order) {
+        editFor = order;
+        const modal = document.getElementById('editModal');
+        const f = modal.querySelector('form').elements;
+        fill(modal, 'no', '#' + order.no);
+        f.customer_name.value = order.name || '';
+        f.customer_phone.value = order.phone || '';
+        f.customer_address.value = order.address || '';
+        f.house_road.value = order.houseRoad || '';
+        f.thana.value = order.thana || '';
+        f.post_code.value = order.postCode || '';
+        f.district.value = ['dhaka', 'dhaka_sub', 'outside'].includes(order.district) ? order.district : 'outside';
+        f.courier_name.value = order.courier || '';
+        f.tracking_code.value = order.tracking || '';
+        f.admin_notes.value = order.notes || '';
+        showError(modal.querySelector('form'), '');
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+
+    /* ---------------------------------------------------------------- delete */
+
+    async function remove(order) {
+        const question = '#' + order.no + ' অর্ডারটি স্থায়ীভাবে মুছে যাবে।';
+        let ok;
+        if (typeof window.SwalConfirm === 'function') {
+            ok = (await window.SwalConfirm({ title: 'অর্ডার মুছবেন?', text: question, icon: 'warning', confirmButtonText: 'মুছুন', cancelButtonText: 'বাতিল' })).isConfirmed;
+        } else {
+            ok = window.confirm(question);
+        }
+        if (!ok) return;
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = order.urls.delete;
+        form.innerHTML = '<input type="hidden" name="_token"><input type="hidden" name="_method" value="DELETE">';
+        form.firstChild.value = csrf();
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    /* ---------------------------------------------------------------- wiring */
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // the SMS switch is remembered on this computer
+        const sms = document.getElementById('notifyCustomerToggle');
+        try { if (sms && localStorage.getItem('orders.notifyCustomer') === '0') sms.checked = false; } catch (e) { /* private mode */ }
+        sms?.addEventListener('change', () => { try { localStorage.setItem('orders.notifyCustomer', sms.checked ? '1' : '0'); } catch (e) { /* */ } });
+
+        document.querySelectorAll('#orderFilterForm [data-autosubmit]').forEach(el => el.addEventListener('change', () => el.form.submit()));
+
+        const rows = document.getElementById('orderRows');
+        rows?.addEventListener('click', e => {
+            const el = e.target.closest('[data-action]');
+            const row = e.target.closest('.op-row');
+            if (!el || !row || el.tagName === 'SELECT') return;
+            const order = rowData(row);
+            switch (el.dataset.action) {
+                case 'payment': openPayment(order); break;
+                case 'edit': openEdit(order); break;
+                case 'delete': remove(order); break;
+                case 'next':
+                    if (el.dataset.next === 'shipped') { askCourier(order, null); }
+                    else { el.disabled = true; changeStatus(order, el.dataset.next); }
+                    break;
+            }
+        });
+        rows?.addEventListener('change', e => {
+            const select = e.target.closest('[data-action="status"]');
+            if (!select) return;
+            const order = rowData(select.closest('.op-row'));
+            if (select.value === 'shipped' && !order.tracking) { askCourier(order, select); return; }
+            changeStatus(order, select.value);
+        });
+
+        // courier
+        const courierModal = document.getElementById('courierModal');
+        document.getElementById('courierForm')?.addEventListener('submit', e => {
+            e.preventDefault();
+            if (!courierFor) return;
+            const f = e.target.elements;
+            const { order } = courierFor;
+            courierFor = null;
+            bootstrap.Modal.getOrCreateInstance(courierModal).hide();
+            changeStatus(order, 'shipped', { courier_name: f.courier_name.value.trim(), tracking_code: f.tracking_code.value.trim() });
+        });
+        courierModal?.addEventListener('hidden.bs.modal', () => {
+            // closed without saving: put the select back
+            if (courierFor?.select) courierFor.select.value = courierFor.order.status;
+            courierFor = null;
+        });
+
+        // payment
+        const payForm = document.getElementById('paymentForm');
+        payForm?.addEventListener('input', updatePaymentForm);
+        payForm?.addEventListener('change', updatePaymentForm);
+        payForm?.addEventListener('click', e => {
+            const b = e.target.closest('[data-pay]');
+            if (!b || !payFor) return;
+            payForm.elements.amount.value = b.dataset.pay === 'full' ? payFor.total : 0;
+            updatePaymentForm();
+        });
+        payForm?.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!payFor) return;
+            const f = payForm.elements;
+            const isMfs = MFS.includes(f.method.value);
+            const body = {
+                method: f.method.value,
+                amount: Math.min(Math.max(0, Number(f.amount.value) || 0), Number(payFor.total) || Infinity),
+                transaction_id: isMfs ? f.transaction_id.value.trim() : (payFor.trx || ''),
+                payment_phone: isMfs ? f.payment_phone.value.trim() : (payFor.payPhone || ''),
+            };
+            busy(payForm, true);
+            try {
+                const data = await send(payFor.urls.payment, 'PATCH', body);
+                swapRow(payFor.id, data.row);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('paymentModal')).hide();
+                notice(data.message);
+            } catch (err) {
+                showError(payForm, err.message);
+            } finally {
+                busy(payForm, false);
+            }
+        });
+
+        // edit
+        const editForm = document.getElementById('editForm');
+        editForm?.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!editFor) return;
+            if (!editForm.reportValidity()) return;
+            const body = Object.fromEntries(new FormData(editForm).entries());
+            busy(editForm, true);
+            try {
+                const data = await send(editFor.urls.update, 'PUT', body);
+                swapRow(editFor.id, data.row);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).hide();
+                notice(data.message || 'সংরক্ষণ হয়েছে');
+            } catch (err) {
+                showError(editForm, err.message);
+            } finally {
+                busy(editForm, false);
+            }
+        });
+    });
+})();

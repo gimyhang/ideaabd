@@ -27,18 +27,11 @@ class CartController extends Controller
             ['value' => 'outside',   'fee' => (float) $s['delivery_outside'], 'label' => 'ঢাকার বাইরে', 'note' => null],
         ];
 
-        // COD, bKash and Nagad are on unless switched off in Admin → Gateways; the rest only when switched on
-        $on = fn (string $k, bool $default) => (bool) ($gw[$k]['enabled'] ?? $default);
-        $methods = array_filter([
-            'cod'     => $on('cod', true)      ? ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'বই হাতে পেয়ে টাকা', 'color' => '#16a34a'] : null,
-            'bkash'   => $on('bkash', true)    ? ['label' => 'বিকাশ', 'note' => ucfirst($gw['bkash']['type'] ?? 'Personal'), 'color' => '#d82a6f', 'number' => $gw['bkash']['number'] ?? $s['bkash_number']] : null,
-            'nagad'   => $on('nagad', true)    ? ['label' => 'নগদ', 'note' => ucfirst($gw['nagad']['type'] ?? 'Personal'), 'color' => '#e8590c', 'number' => $gw['nagad']['number'] ?? $s['nagad_number']] : null,
-            'rocket'  => $on('rocket', false)  ? ['label' => 'রকেট', 'note' => 'DBBL', 'color' => '#8b5cf6', 'number' => $gw['rocket']['number'] ?? $s['rocket_number']] : null,
-            'cellfin' => $on('cellfin', false) ? ['label' => 'সেলফিন', 'note' => 'IBBL', 'color' => '#059669', 'number' => $gw['cellfin']['number'] ?? '01726976982'] : null,
-            'upay'    => $on('upay', false)    ? ['label' => 'উপায়', 'note' => 'UCB', 'color' => '#0284c7', 'number' => $gw['upay']['number'] ?? '01558712810'] : null,
-        ]);
-        // a mobile-banking option without a number to send money to cannot be used
-        $methods = array_filter($methods, fn ($m) => ! array_key_exists('number', $m) || trim((string) $m['number']) !== '');
+        // cash on delivery unless switched off in Admin → Gateways, then the mobile-banking wallets
+        $methods = ($gw['cod']['enabled'] ?? true)
+            ? ['cod' => ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'বই হাতে পেয়ে টাকা', 'color' => '#16a34a']]
+            : [];
+        $methods += CartPricing::wallets($s, $gw);
 
         // what public/js/cart-page.js needs to show the same total the checkout will charge
         $config = [

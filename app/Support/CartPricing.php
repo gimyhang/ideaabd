@@ -54,6 +54,27 @@ class CartPricing
         return $stored ?: null;
     }
 
+    /**
+     * Mobile-banking wallets the shop takes money on (Admin → Gateways), each with the number to send
+     * to. bKash and Nagad are on unless switched off; a wallet without a number is left out.
+     * key => ['label', 'note', 'color', 'number'].
+     */
+    public static function wallets(?array $s = null, ?array $gw = null): array
+    {
+        $s ??= self::settings();
+        $gw ??= self::gateways() ?? [];
+        $on = fn (string $k, bool $default) => (bool) ($gw[$k]['enabled'] ?? $default);
+
+        $wallets = array_filter([
+            'bkash'   => $on('bkash', true)    ? ['label' => 'বিকাশ', 'note' => ucfirst($gw['bkash']['type'] ?? 'Personal'), 'color' => '#d82a6f', 'number' => $gw['bkash']['number'] ?? $s['bkash_number']] : null,
+            'nagad'   => $on('nagad', true)    ? ['label' => 'নগদ', 'note' => ucfirst($gw['nagad']['type'] ?? 'Personal'), 'color' => '#e8590c', 'number' => $gw['nagad']['number'] ?? $s['nagad_number']] : null,
+            'rocket'  => $on('rocket', false)  ? ['label' => 'রকেট', 'note' => 'DBBL', 'color' => '#8b5cf6', 'number' => $gw['rocket']['number'] ?? $s['rocket_number']] : null,
+            'cellfin' => $on('cellfin', false) ? ['label' => 'সেলফিন', 'note' => 'IBBL', 'color' => '#059669', 'number' => $gw['cellfin']['number'] ?? '01726976982'] : null,
+            'upay'    => $on('upay', false)    ? ['label' => 'উপায়', 'note' => 'UCB', 'color' => '#0284c7', 'number' => $gw['upay']['number'] ?? '01558712810'] : null,
+        ]);
+
+        return array_filter($wallets, fn ($w) => trim((string) $w['number']) !== '');
+    }
     public static function deliveryFee(string $area, array $s): float
     {
         return (float) ($s[self::AREAS[$area] ?? 'delivery_outside'] ?? 0);
