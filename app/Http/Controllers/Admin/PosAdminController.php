@@ -39,11 +39,11 @@ class PosAdminController extends Controller
             'today'      => PosTerminal::today(),
             'sales'      => PosTerminal::recentSales(),
             'methods'    => $methods,
-            'categories' => Category::has('books')->orderBy('name')->get(['id', 'name']),
             'posConfig'  => [
                 'books'    => PosTerminal::books(160),
                 'methods'  => $methods,
                 'settings' => $settings,
+                'cats'     => Category::orderBy('name')->pluck('name', 'id'),
                 'routes'  => [
                     'catalog'  => route('admin.pos.offline-catalog'),
                     'search'   => route('admin.pos.search'),

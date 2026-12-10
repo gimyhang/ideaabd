@@ -623,3 +623,28 @@ body.dark-mode .bk-notice__text span { color: #fca5a5; }
 .bk-search__go { transition: box-shadow .2s, background-color .2s; }
 .bk-search__go.is-ready { box-shadow: 0 0 0 3px rgba(37, 99, 235, .25), 0 6px 14px -6px rgba(37, 99, 235, .6); }
 .bk-count { transition: color .2s; }
+
+/* ── Alphabet bar (বর্ণানুক্রম): tabs choose the field, letters filter by its first letter ── */
+.bk-abc { display: flex; flex-direction: column; gap: .35rem; padding-top: .45rem; border-top: 1px dashed #e2e8f0; }
+.bk-abc__tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.bk-abc__title { font-size: .8rem; font-weight: 700; color: #64748b; margin-right: .15rem; }
+.bk-abc__tab { padding: .15rem .7rem; border-radius: 999px; border: 1px solid #e2e8f0; font-size: .82rem; font-weight: 600; color: #334155; text-decoration: none; background: #fff; }
+.bk-abc__tab:hover { border-color: #94a3b8; color: #0f172a; }
+.bk-abc__tab.is-active { background: #0f172a; border-color: #0f172a; color: #fff; }
+.bk-abc__letters { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.bk-abc__l { flex: 0 0 auto; min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0 .35rem;
+    border-radius: 8px; font-size: .95rem; font-weight: 600; color: #334155; text-decoration: none; background: #f8fafc; border: 1px solid transparent; }
+.bk-abc__l.is-en { font-size: .8rem; color: #475569; }
+.bk-abc__l:hover { border-color: #94a3b8; background: #fff; color: #0f172a; }
+.bk-abc__l.is-active { background: var(--brand, #2563eb); color: #fff; }
+.bk-abc__l--all { padding: 0 .6rem; font-size: .82rem; }
+.bk-abc:not(.is-on) .bk-abc__letters { opacity: .8; }
+
+/* while a live search is loading */
+.bk-list { transition: opacity .15s; }
+.bk-list.is-loading { opacity: .55; pointer-events: none; }
+
+body.dark-mode .bk-abc { border-top-color: #334155; }
+body.dark-mode .bk-abc__tab, body.dark-mode .bk-abc__l { background: #111827; border-color: #334155; color: #e2e8f0; }
+body.dark-mode .bk-abc__tab.is-active { background: #f1f5f9; color: #0f172a; }
+body.dark-mode .bk-abc__l.is-active { background: var(--brand, #2563eb); color: #fff; }

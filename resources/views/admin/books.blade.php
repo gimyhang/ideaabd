@@ -99,31 +99,28 @@
                 <div class="bk-search">
                     <input type="search" name="search" id="bookSearchInput" value="{{ request('search') }}"
                            class="form-control bk-search__input" enterkeyhint="search" autocomplete="off" inputmode="search"
-                           placeholder="Search books..." aria-label="Search books">
+                           placeholder="বই খুঁজুন: নাম (বাংলা/English), লেখক, প্রকাশক, ক্যাটাগরি, বিষয়, ISBN, সিরিয়াল…" aria-label="বই খুঁজুন">
+                    <input type="hidden" name="letter" id="fLetter" value="{{ $letter }}">
                     <button type="button" class="bk-search__clear {{ request('search') ? '' : 'd-none' }}" id="bookSearchClear" aria-label="Clear search">&times;</button>
-                    <button type="submit" class="btn btn-primary bk-search__go" id="bookSearchBtn">Search</button>
+                    <button type="submit" class="btn btn-primary bk-search__go" id="bookSearchBtn">খুঁজুন</button>
                 </div>
                 <button type="button" class="btn btn-outline-secondary bk-filter-toggle" data-bs-toggle="collapse" data-bs-target="#bkAdvFilters" aria-expanded="{{ $advCount ? 'true' : 'false' }}" aria-controls="bkAdvFilters">
                     Filters @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ $advCount }}</span>@endif
                 </button>
-                <select name="sort" class="form-select bk-sort" onchange="submitFilterForm()" aria-label="Sort">
-                    <option value="idea_serial_asc" @selected(request('sort') === 'idea_serial_asc' || (request('publisher_id') === 'idea' && !request('sort')))>Serial ↑</option>
-                    <option value="idea_serial_desc" @selected(request('sort') === 'idea_serial_desc')>Serial ↓</option>
-                    <option value="latest" @selected(request('sort') === 'latest' || (!request('publisher_id') && !request('sort')))>Newest</option>
-                    <option value="oldest" @selected(request('sort') === 'oldest')>Oldest</option>
-                    <option value="title_asc" @selected(request('sort') === 'title_asc')>A → Z</option>
-                    <option value="title_desc" @selected(request('sort') === 'title_desc')>Z → A</option>
-                    <option value="price_low" @selected(request('sort') === 'price_low')>Price ↑</option>
-                    <option value="price_high" @selected(request('sort') === 'price_high')>Price ↓</option>
-                    <option value="sales_high" @selected(request('sort') === 'sales_high')>Bestseller</option>
-                    <option value="stock_low" @selected(request('sort') === 'stock_low')>Stock ↑</option>
-                    <option value="stock_high" @selected(request('sort') === 'stock_high')>Stock ↓</option>
-                    <option value="discount_high" @selected(request('sort') === 'discount_high')>Discount</option>
+                @php
+                    $isIdeaPub = in_array(request('publisher_id'), ['idea', '2', 'in_house'], true);
+                    $sortSel = request()->filled('sort') ? $sort : (($isIdeaPub && !request()->filled('search')) ? 'idea_serial_asc' : $sort);
+                @endphp
+                <select name="sort" id="fSort" class="form-select bk-sort" data-explicit="{{ request()->filled('sort') ? 1 : 0 }}" onchange="this.dataset.explicit=1; submitFilterForm()" aria-label="সাজানো">
+                    @foreach(\App\Support\BookSearch::SORTS as $sKey => $sLabel)
+                        @continue($sKey === 'relevance' && !request()->filled('search') && $sortSel !== 'relevance')
+                        <option value="{{ $sKey }}" @selected($sortSel === $sKey)>{{ $sLabel }}</option>
+                    @endforeach
                 </select>
             </div>
 
             {{-- Row 2: one-tap quick chips --}}
-            <div class="bk-chips" role="group" aria-label="Quick filters">
+            <div class="bk-chips" id="bkChips" role="group" aria-label="Quick filters">
                 @php
                     $chips = [
                         ['All',      [],                          !request()->hasAny(['stock', 'discount_only', 'is_active', 'mod_status'])],
@@ -134,23 +131,50 @@
                         ['Out',      ['stock' => 'out'],          request('stock') === 'out'],
                         ['Discount', ['discount_only' => '1'],    request()->boolean('discount_only')],
                     ];
-                    $chipKeep = request()->only(['search', 'sort', 'per_page', 'category_id', 'author_id', 'publisher_id']);
+                    $chipKeep = request()->only(['search', 'sort', 'per_page', 'category_id', 'author_id', 'publisher_id', 'genre', 'cover_type', 'letter']);
                 @endphp
                 @foreach($chips as [$cLabel, $cParams, $cActive])
                     <a href="{{ route('admin.books', array_merge($chipKeep, $cParams)) }}" class="bk-chip {{ $cActive ? 'is-active' : '' }}">{{ $cLabel }}</a>
                 @endforeach
-                <span class="bk-count" id="bkCount" aria-live="polite" data-total="{{ number_format($books->total()) }} results">{{ number_format($books->total()) }} results</span>
+                <span class="bk-count" id="bkCount" aria-live="polite">{{ number_format($books->total()) }}টি বই</span>
+            </div>
+
+            {{-- Row 2b: alphabet bar. The tabs choose what the letters (and the A→Z order) are about. --}}
+            @php
+                $abcSorts = ['title' => 'title_asc', 'en' => 'title_en', 'author' => 'author_asc', 'publisher' => 'publisher_asc', 'category' => 'category_asc', 'genre' => 'genre_asc'];
+                $abcTabs  = ['title' => 'নাম', 'en' => 'English', 'author' => 'লেখক', 'publisher' => 'প্রকাশক', 'category' => 'ক্যাটাগরি', 'genre' => 'বিষয়'];
+                $abcKeep  = request()->except(['letter', 'page', 'sort']);
+                $abcOn    = in_array($sort, $abcSorts, true) || $sort === 'title_desc' || $letter;
+                $abcSort  = in_array($sort, $abcSorts, true) || $sort === 'title_desc' ? $sort : $abcSorts[$letterField];
+                $abcLetters = array_merge(\App\Support\BookSearch::LETTERS_BN, \App\Support\BookSearch::lettersEn(), ['#']);
+            @endphp
+            <div class="bk-abc {{ $abcOn ? 'is-on' : '' }}" id="bkLetters" role="navigation" aria-label="বর্ণানুক্রম">
+                <div class="bk-abc__tabs">
+                    <span class="bk-abc__title">বর্ণানুক্রম:</span>
+                    @foreach($abcTabs as $fKey => $fLabel)
+                        <a href="{{ route('admin.books', array_merge($abcKeep, ['sort' => $abcSorts[$fKey]])) }}"
+                           class="bk-abc__tab {{ $abcOn && $letterField === $fKey ? 'is-active' : '' }}">{{ $fLabel }}</a>
+                    @endforeach
+                </div>
+                <div class="bk-abc__letters">
+                    <a href="{{ route('admin.books', array_merge($abcKeep, ['sort' => $abcSort])) }}" class="bk-abc__l bk-abc__l--all {{ $abcOn && !$letter ? 'is-active' : '' }}">সব</a>
+                    @foreach($abcLetters as $l)
+                        <a href="{{ route('admin.books', array_merge($abcKeep, ['sort' => $abcSort, 'letter' => $l])) }}"
+                           class="bk-abc__l {{ $letter === $l ? 'is-active' : '' }} {{ ctype_alpha($l) ? 'is-en' : '' }}"
+                           title="{{ \App\Support\BookSearch::LETTER_LABELS[$letterField] }} প্রথম অক্ষর {{ $l === '#' ? 'সংখ্যা' : $l }}">{{ $l }}</a>
+                    @endforeach
+                </div>
             </div>
 
             {{-- Row 3: advanced filters (collapsible) --}}
             <div class="collapse {{ $advCount ? 'show' : '' }}" id="bkAdvFilters">
                 <div class="row g-2 pt-2 border-top">
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fPublisher">Publisher</label>
+                        <label class="bk-label" for="fPublisher">প্রকাশক</label>
                         <select name="publisher_id" id="fPublisher" class="form-select" onchange="submitFilterForm()">
                             <option value="">All</option>
-                            <option value="registered" @selected(request('publisher_id') === 'registered')>Registered</option>
-                            <option value="idea" @selected(request('publisher_id') === 'idea')>IDEA (In-house)</option>
+                            <option value="registered" @selected(request('publisher_id') === 'registered')>অন্য সব প্রকাশক</option>
+                            <option value="idea" @selected(request('publisher_id') === 'idea')>আইডিয়া প্রকাশন</option>
                             <optgroup label="Publishers">
                                 @foreach ($publishers as $pId => $pName)
                                     <option value="{{ $pId }}" @selected(request('publisher_id') == $pId)>{{ $pName }}</option>
@@ -159,7 +183,7 @@
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fAuthor">Author</label>
+                        <label class="bk-label" for="fAuthor">লেখক</label>
                         <select name="author_id" id="fAuthor" class="form-select" onchange="submitFilterForm()">
                             <option value="">All</option>
                             @foreach ($authors as $aId => $aName)
@@ -168,7 +192,7 @@
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fCategory">Category</label>
+                        <label class="bk-label" for="fCategory">ক্যাটাগরি</label>
                         <select name="category_id" id="fCategory" class="form-select" onchange="submitFilterForm()">
                             <option value="">All</option>
                             @foreach ($categories as $cId => $cName)
@@ -206,7 +230,7 @@
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fGenre">Genre</label>
+                        <label class="bk-label" for="fGenre">বিষয়</label>
                         <select name="genre" id="fGenre" class="form-select" onchange="submitFilterForm()">
                             <option value="">All</option>
                             @foreach ($genres ?? [] as $g)
@@ -237,9 +261,15 @@
 
         {{-- Active Filter Badges/Chips --}}
         @php
-            $hasActiveFilters = request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'min_price', 'max_price', 'discount_only']) || (request('sort') && request('sort') !== 'latest');
+            $hasActiveFilters = request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'min_price', 'max_price', 'discount_only', 'genre', 'letter', 'mod_status']);
+            $genreName = null;
+            if (request('genre')) {
+                $gRow = collect($genres ?? [])->firstWhere('slug', request('genre'));
+                $genreName = $gRow ? \Modules\Book\Models\Genre::label($gRow, 'bn') : request('genre');
+            }
         @endphp
 
+        <div id="bkBadges">
         @if($hasActiveFilters)
             <div class="d-flex flex-wrap align-items-center gap-1.5 pt-2.5 mt-2 border-top">
                 <span class="small fw-semibold text-muted me-1">Active:</span>
@@ -248,6 +278,20 @@
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Search: "{{ request('search') }}"
                         <a href="{{ route('admin.books', request()->except('search')) }}" class="text-primary text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                    </span>
+                @endif
+
+                @if($letter)
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
+                        {{ \App\Support\BookSearch::LETTER_LABELS[$letterField] }} প্রথম অক্ষর: {{ $letter === '#' ? 'সংখ্যা' : $letter }}
+                        <a href="{{ route('admin.books', request()->except(['letter', 'page'])) }}" class="text-primary text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                    </span>
+                @endif
+
+                @if($genreName)
+                    <span class="badge bg-secondary-subtle text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
+                        বিষয়: {{ $genreName }}
+                        <a href="{{ route('admin.books', request()->except(['genre', 'page'])) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
 
@@ -260,7 +304,7 @@
 
                 @if(request('publisher_id'))
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Publisher: {{ request('publisher_id') === 'idea' ? 'IDEA Publication' : ($publishers[request('publisher_id')] ?? request('publisher_id')) }}
+                        প্রকাশক: {{ in_array(request('publisher_id'), ['idea', 'in_house'], true) ? 'আইডিয়া প্রকাশন' : (request('publisher_id') === 'registered' ? 'অন্য সব প্রকাশক' : ($publishers[request('publisher_id')] ?? request('publisher_id'))) }}
                         <a href="{{ route('admin.books', request()->except('publisher_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
                     </span>
                 @endif
@@ -312,6 +356,7 @@
                 </a>
             </div>
         @endif
+        </div>
 
     </div>
 
@@ -345,7 +390,7 @@
                         <th class="bk-col-act">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="bkRows">
                     @forelse ($books as $index => $book)
                         @php
                             $firstLetter = mb_substr(trim($book->title ?? 'B'), 0, 1, 'UTF-8');
@@ -540,12 +585,14 @@
         </div>
 
         {{-- Pagination (also shows the count when everything fits on one page) --}}
+        <div id="bkFoot">
         @if ($books->total() > 0)
             <div class="bk-foot">
                 <div class="small text-muted">Showing {{ $books->firstItem() }}–{{ $books->lastItem() }} of {{ number_format($books->total()) }} books</div>
                 @if ($books->hasPages())<div>{{ $books->onEachSide(1)->links() }}</div>@endif
             </div>
         @endif
+        </div>
     </div>
 
 </div>
@@ -1099,114 +1146,133 @@
 <script src="{{ asset('js/book-price-grid.js') }}?v={{ @filemtime(public_path('js/book-price-grid.js')) ?: 1 }}"></script>
 <script src="{{ asset('js/cover-camera.js') }}?v={{ @filemtime(public_path('js/cover-camera.js')) ?: 1 }}"></script>
 <script>
-// Easy search: "/" focuses, Esc clears, auto-search 700ms after typing stops, one-tap clear
+// ── Live search ────────────────────────────────────────────────────────────
+// Typing searches the WHOLE catalogue (not just the rows on screen) once typing pauses. Only the list, count,
+// alphabet bar and filter badges are swapped in; the search box itself is never rewritten or reloaded, so Bangla
+// typing (Avro, phonetic and IME tools that pause between letters) can't be interrupted mid-word any more.
+// Filters, sort, chips, alphabet letters and pagination load the same way, and the address bar keeps the state.
 (function () {
-    var input = document.getElementById('bookSearchInput');
-    var clear = document.getElementById('bookSearchClear');
-    if (!input) return;
-    var timer, initial = input.value;
+    const form  = document.getElementById('booksFilterForm');
+    const input = document.getElementById('bookSearchInput');
+    const clear = document.getElementById('bookSearchClear');
+    const sort  = document.getElementById('fSort');
+    const list  = document.querySelector('.bk-list');
+    if (!form || !input) return;
 
-    // Typing only filters the rows already on screen (see below); the whole catalogue is searched on Enter or
-    // the Search button. The page used to reload by itself 700ms after a pause, which in Bangla typing (Avro and
-    // other input tools pause between letters) reloaded the page mid-word: the "jumping" search box.
-    function sync() { if (clear) clear.classList.toggle('d-none', !input.value); }
-    input.addEventListener('input', sync);
-    if (clear) clear.addEventListener('click', function () {
-        input.value = ''; sync(); input.focus();
-        if (initial) submitFilterForm();
-    });
-    document.addEventListener('keydown', function (e) {
-        var t = e.target, typing = t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable);
-        if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); input.focus(); input.select(); }
-        if (e.key === 'Escape' && document.activeElement === input && input.value) {
-            input.value = ''; sync(); if (initial) submitFilterForm();
+    const SWAP = ['bkRows', 'bkFoot', 'bkChips', 'bkLetters', 'bkBadges'];
+    let timer = null, ctrl = null, composing = false, lastUrl = location.href;
+
+    function syncClear() { if (clear) clear.classList.toggle('d-none', !input.value); }
+
+    // The form as a short URL: empty fields left out; the sort only when someone picked it, so a fresh
+    // search is ordered by best match and a cleared one goes back to the page's default order.
+    function formUrl() {
+        const p = new URLSearchParams();
+        new FormData(form).forEach((v, k) => {
+            v = String(v).trim();
+            if (!v) return;
+            if (k === 'sort' && sort && sort.dataset.explicit !== '1') return;
+            p.set(k, v);
+        });
+        const q = p.toString();
+        return form.action + (q ? '?' + q : '');
+    }
+
+    function setBusy(on) {
+        if (list) list.classList.toggle('is-loading', on);
+        const c = document.getElementById('bkCount');
+        if (on && c) c.textContent = 'খুঁজছি…';
+    }
+
+    async function load(url, opts = {}) {
+        if (ctrl) ctrl.abort();
+        ctrl = new AbortController();
+        setBusy(true);
+        try {
+            const res = await fetch(url, { signal: ctrl.signal, headers: { 'Accept': 'text/html' }, credentials: 'same-origin' });
+            if (!res.ok || res.redirected) throw new Error('HTTP ' + res.status);
+            const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+            if (!doc.getElementById('bkRows')) throw new Error('no list');
+            SWAP.forEach(id => {
+                const now = document.getElementById(id), next = doc.getElementById(id);
+                if (now && next) now.replaceWith(next);
+            });
+            // the controls follow what the server actually applied (e.g. the sort an alphabet tab chose)
+            form.querySelectorAll('select').forEach(sel => {
+                const twin = sel.id ? doc.getElementById(sel.id) : null;
+                if (twin) { sel.innerHTML = twin.innerHTML; sel.value = twin.value; }
+            });
+            const nextSort = doc.getElementById('fSort');
+            if (sort && nextSort) sort.dataset.explicit = nextSort.dataset.explicit;
+            const letter = document.getElementById('fLetter'), nextLetter = doc.getElementById('fLetter');
+            if (letter && nextLetter) letter.value = nextLetter.value;
+            if (document.activeElement !== input && opts.fromLink) {
+                input.value = doc.getElementById('bookSearchInput')?.value || ''; syncClear();
+            }
+            window.booksDataMap = {};               // quick edit reads the new rows' own data-book
+            const all = document.getElementById('bkSelectAll');
+            if (all) { all.checked = false; all.dispatchEvent(new Event('change')); }
+            lastUrl = url;
+            if (opts.push) history.pushState({ bk: 1 }, '', url); else history.replaceState({ bk: 1 }, '', url);
+            if (opts.scroll && list) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (e) {
+            if (e.name === 'AbortError') return;
+            location.href = url;                    // anything odd: fall back to a normal page load
+            return;
+        } finally {
+            setBusy(false);
         }
+    }
+
+    function run(now) {
+        clearTimeout(timer);
+        const go = () => { const url = formUrl(); if (url !== lastUrl) load(url); };
+        if (now) go(); else timer = setTimeout(go, 450);
+    }
+
+    // typing
+    input.addEventListener('compositionstart', () => { composing = true; });
+    input.addEventListener('compositionend', () => { composing = false; run(); });
+    input.addEventListener('input', (e) => {
+        syncClear();
+        if (composing || e.isComposing) return;
+        const p = new URLSearchParams(location.search);
+        if (p.has('letter') && input.value.trim()) {      // a new search looks through every letter
+            const l = document.getElementById('fLetter'); if (l) l.value = '';
+        }
+        run();
     });
-    // Keep the cursor at the end after a search reload so typing can continue (desktop only)
-    if (initial && location.search.indexOf('search=') > -1 && !/Mobi|Android/i.test(navigator.userAgent)) {
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); run(true); }
+    });
+    if (clear) clear.addEventListener('click', () => { input.value = ''; syncClear(); input.focus(); run(true); });
+    document.addEventListener('keydown', (e) => {
+        const t = e.target, typing = t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable);
+        if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); input.focus(); input.select(); }
+        if (e.key === 'Escape' && document.activeElement === input && input.value) { input.value = ''; syncClear(); run(true); }
+    });
+
+    // the Search button, the selects and the switch
+    form.addEventListener('submit', (e) => { e.preventDefault(); run(true); });
+    window.submitFilterForm = () => run(true);
+
+    // chips, alphabet, badges and pagination links load in place
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('#bkChips a, #bkLetters a, #bkBadges a, #bkFoot a, #bkRows a[href].js-bk-nav');
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || url.pathname !== new URL(form.action).pathname) return;
+        e.preventDefault();
+        clearTimeout(timer);
+        load(url.href, { push: true, fromLink: true, scroll: !!a.closest('#bkFoot') });
+    });
+    window.addEventListener('popstate', () => load(location.href, { fromLink: true }));
+
+    // desktop: keep the cursor at the end of an existing search
+    if (input.value && !/Mobi|Android/i.test(navigator.userAgent)) {
         input.focus(); input.setSelectionRange(input.value.length, input.value.length);
     }
 })();
-</script>
-<script>
-// Dynamic Search & Clean Form Submission Engine
-const searchInput = document.getElementById('bookSearchInput');
-const booksFilterForm = document.getElementById('booksFilterForm');
-
-if (searchInput) {
-    // Instant client-side highlight & filter across loaded table rows while typing (no page reload)
-    const initialSearch = searchInput.value.trim();
-    const countEl = document.getElementById('bkCount');
-    const goBtn = document.getElementById('bookSearchBtn');
-    searchInput.addEventListener('input', function() {
-        const query = this.value.trim().toLowerCase();
-        const rows = document.querySelectorAll('#adminBooksTable tbody tr.book-table-row');
-        let shown = 0;
-        rows.forEach(row => {
-            const hit = !query || row.innerText.toLowerCase().includes(query);
-            row.style.display = hit ? '' : 'none';
-            if (hit) shown++;
-        });
-        // Something new typed: the Search button is marked, and the count says this is only this page so far
-        const changed = this.value.trim() !== initialSearch;
-        if (goBtn) goBtn.classList.toggle('is-ready', changed && !!query);
-        if (countEl) {
-            countEl.textContent = (changed && query)
-                ? `এই পাতায় ${shown}টি · সব বইয়ে খুঁজতে Enter`
-                : countEl.dataset.total;
-        }
-    });
-
-    // Execute full catalog server search on pressing Enter (not while Avro/IME is still composing a letter)
-    searchInput.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
-            e.preventDefault();
-            submitFilterForm();
-        }
-    });
-}
-
-function submitFilterForm() {
-    const form = document.getElementById('booksFilterForm');
-    if (!form) return;
-
-    // Clean up all empty/blank inputs before submission so URL parameters remain short and clean
-    const inputs = form.querySelectorAll('input, select');
-    inputs.forEach(input => {
-        if (input.type === 'checkbox' && !input.checked) {
-            input.disabled = true;
-        } else if (!input.value || input.value.trim() === '') {
-            input.disabled = true;
-        }
-    });
-
-    const go = document.getElementById('bookSearchBtn');
-    if (go && typeof setBusy === 'function') setBusy(go, true);
-    form.submit();
-}
-// Back/forward cache: a page restored from history comes back with its inputs enabled and the button idle
-window.addEventListener('pageshow', function (e) {
-    if (!e.persisted) return;
-    document.querySelectorAll('#booksFilterForm [disabled]').forEach(el => { el.disabled = false; });
-    const go = document.getElementById('bookSearchBtn');
-    if (go && typeof setBusy === 'function') setBusy(go, false);
-});
-
-if (booksFilterForm) {
-    booksFilterForm.addEventListener('submit', function(e) {
-        const go = document.getElementById('bookSearchBtn');
-        if (go && typeof setBusy === 'function') setBusy(go, true);
-        const inputs = this.querySelectorAll('input, select');
-        inputs.forEach(input => {
-            if (input.type === 'checkbox' && !input.checked) {
-                input.disabled = true;
-            } else if (!input.value || input.value.trim() === '') {
-                input.disabled = true;
-            }
-        });
-    });
-}
-
 // In-Memory Book Store for Quick Editing
 window.booksDataMap = {
     @foreach ($books as $b)

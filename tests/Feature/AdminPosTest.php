@@ -250,4 +250,24 @@ class AdminPosTest extends TestCase
         $this->assertStringContainsString('ip077', $book['q']);
         $this->assertStringEndsWith('/books/ondho', $book['url']);
     }
+    public function test_books_carry_their_publisher_shelf_and_search_comes_alphabetically(): void
+    {
+        $pub = \Modules\Publisher\Models\Publisher::create(['name' => 'সময় প্রকাশন', 'slug' => 'somoy', 'email' => 's@example.test', 'phone' => '01700000013', 'is_active' => true, 'is_verified' => true]);
+        $this->book('s1', ['title' => 'হাওয়া বদল', 'author_name' => 'একই লেখক', 'publisher_id' => $pub->id]);
+        $this->book('s2', ['title' => 'আকাশ', 'author_name' => 'একই লেখক', 'publisher_id' => null]);
+        $this->book('s3', ['title' => 'কলম', 'author_name' => 'একই লেখক', 'publisher_id' => $pub->id]);
+        $this->actingAs($this->admin());
+
+        $books = collect($this->getJson(route('admin.pos.offline-catalog'))->json('books'))->keyBy('title');
+        $this->assertSame('own', $books['আকাশ']['pub']);
+        $this->assertSame('আইডিয়া প্রকাশন', $books['আকাশ']['pub_name']);
+        $this->assertSame((string) $pub->id, $books['কলম']['pub']);
+        $this->assertSame('সময় প্রকাশন', $books['কলম']['pub_name']);
+
+        $titles = fn (array $q) => collect($this->getJson(route('admin.pos.search', $q))->assertOk()->json())->pluck('title')->all();
+        $this->assertSame(['আকাশ', 'কলম', 'হাওয়া বদল'], $titles(['q' => 'একই লেখক']), 'alphabetical, not own-first');
+        $this->assertSame(['কলম', 'হাওয়া বদল'], $titles(['q' => 'লেখক', 'filter' => 'pub:' . $pub->id]));
+
+        $this->get(route('admin.pos.index'))->assertOk()->assertSee('id="psPubs"', false)->assertSee('সব প্রকাশনী');
+    }
 }

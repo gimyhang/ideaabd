@@ -21,6 +21,7 @@ class PosTerminal
      * site (Book::is_idea_prokashon); its books come first on the counter.
      */
     public const OWN_PUBLISHER = 2;
+    public const OWN_NAME = 'আইডিয়া প্রকাশন';
 
     public const BOOK_COLUMNS = ['id', 'slug', 'title', 'title_en', 'subtitle', 'format', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'cover_type', 'stock_quantity', 'isbn', 'sku', 'idea_serial_no', 'cover_image', 'category_id', 'author_name', 'author_link_id', 'publisher_id'];
 
@@ -151,6 +152,8 @@ class PosTerminal
         $query = self::shelf()->select(self::BOOK_COLUMNS);
         if ($filter === 'own') {
             self::whereOwn($query);
+        } elseif ($filter && str_starts_with($filter, 'pub:')) {
+            $query->where('publisher_id', (int) substr($filter, 4));
         } elseif ($filter && str_starts_with($filter, 'cat:')) {
             $query->where('category_id', (int) substr($filter, 4));
         }
@@ -171,35 +174,21 @@ class PosTerminal
             });
         }
 
-        return $query->orderByRaw(self::ownFirstSql())->orderBy('title')->take($limit)->get()
+        // alphabetical, as the page shows it (the page sorts again with the Bangla alphabet)
+        return $query->orderBy('title')->take($limit)->get()
             ->map(fn (Book $b) => self::book($b))->values();
     }
 
-    /**
-     * One way of writing Bangla for matching: য়/ড়/ঢ় as single letters, no invisible joiners, Bangla
-     * digits as 0-9, lower case, single spaces. The page folds what is typed the same way (admin-pos.js).
-     */
+    /** Bangla folded for matching (BanglaText); the page folds what is typed the same way (admin-pos.js). */
     public static function fold(?string $text): string
     {
-        $text = strtr((string) $text, [
-            "\u{09AF}\u{09BC}" => "\u{09DF}", "\u{09A1}\u{09BC}" => "\u{09DC}", "\u{09A2}\u{09BC}" => "\u{09DD}",
-            "\u{09C7}\u{09BE}" => "\u{09CB}", "\u{09C7}\u{09D7}" => "\u{09CC}",
-            "\u{200B}" => '', "\u{200C}" => '', "\u{200D}" => '', "\u{FEFF}" => '', "\u{00A0}" => ' ',
-            '০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9',
-        ]);
-
-        return trim(preg_replace('/\s+/u', ' ', mb_strtolower($text)));
+        return BanglaText::fold($text);
     }
 
-    /** The stored text may use either spelling of য়/ড়/ঢ়/ো/ৌ, so the database is asked for both. */
+    /** The stored text may use either spelling of য়/ড়/ঢ়/ো/ৌ or of the digits, so the database is asked for each. */
     private static function spellings(string $word): array
     {
-        $split = strtr($word, [
-            "\u{09DF}" => "\u{09AF}\u{09BC}", "\u{09DC}" => "\u{09A1}\u{09BC}", "\u{09DD}" => "\u{09A2}\u{09BC}",
-            "\u{09CB}" => "\u{09C7}\u{09BE}", "\u{09CC}" => "\u{09C7}\u{09D7}",
-        ]);
-
-        return array_values(array_unique([$word, $split]));
+        return BanglaText::spellings($word);
     }
 
     public static function book(Book $b): array
@@ -221,6 +210,9 @@ class PosTerminal
             ]))),
             'cat'      => $b->category_id,
             'own'      => $b->is_idea_prokashon,
+            // publisher shelf on the page: Idea's books (no publisher, or Idea) share one
+            'pub'      => $b->is_idea_prokashon ? 'own' : (string) $b->publisher_id,
+            'pub_name' => $b->is_idea_prokashon ? self::OWN_NAME : ($b->relationLoaded('publisher') ? ($b->publisher?->name ?? 'অন্যান্য') : 'অন্যান্য'),
             'price'    => max(self::unitPrice($b), (float) $b->active_regular_price),
             'final'    => self::unitPrice($b),
             'stock'    => (int) $b->stock_quantity,

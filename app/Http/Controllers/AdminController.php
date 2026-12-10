@@ -1220,7 +1220,13 @@ class AdminController extends Controller
         $discountOnly  = $request->boolean('discount_only') || $request->input('discount_only') === '1';
         $status        = $request->input('is_active');
         $modStatus     = $request->string('mod_status')->trim()->value();
-        $sort          = $request->string('sort')->trim()->value() ?: 'latest';
+        $sort          = $request->string('sort')->trim()->value();
+        // a search with no order chosen shows the closest titles first; otherwise newest first
+        if (! array_key_exists($sort, \App\Support\BookSearch::SORTS)) {
+            $sort = $search !== '' ? 'relevance' : 'latest';
+        }
+        $letter        = \App\Support\BookSearch::validLetter($request->input('letter'));
+        $letterField   = \App\Support\BookSearch::letterField($sort);
         $perPage       = in_array((int) $request->input('per_page'), [10, 20, 50, 100, 200], true) ? (int) $request->input('per_page') : 20;
 
         $bibidhCategory = \Modules\Book\Models\Category::firstOrCreate(
@@ -1237,68 +1243,10 @@ class AdminController extends Controller
 
         $query = \Modules\Book\Models\Book::query()
             ->with(['category', 'publisher', 'authorLink', 'authors'])
-            ->when($search, function ($q, $term) {
-                $searchData = $this->parseSearchKeywords($term);
-                $tokens = $searchData['tokens'];
-
-                if (!empty($tokens)) {
-                    $q->where(function ($masterQuery) use ($tokens) {
-                        foreach ($tokens as $token) {
-                            $like = '%' . $token . '%';
-                            $masterQuery->where(function ($w) use ($like, $token) {
-                                $w->where('title', 'like', $like)
-                                  ->orWhere('subtitle', 'like', $like)
-                                  ->orWhere('author_name', 'like', $like)
-                                  ->orWhere('translator_name', 'like', $like)
-                                  ->orWhere('editor_name', 'like', $like)
-                                  ->orWhere('cover_artist', 'like', $like)
-                                  ->orWhere('isbn', 'like', $like)
-                                  ->orWhere('sku', 'like', $like)
-                                  ->orWhere('idea_serial_no', 'like', $like)
-                                  ->orWhere('slug', 'like', $like)
-                                  ->orWhere('summary', 'like', $like)
-                                  ->orWhere('description', 'like', $like)
-                                  ->orWhereHas('publisher', function ($pub) use ($like) {
-                                      $pub->where('name', 'like', $like)
-                                          ->orWhere('slug', 'like', $like)
-                                          ->orWhere('phone', 'like', $like)
-                                          ->orWhere('email', 'like', $like);
-                                  })
-                                  ->orWhereHas('category', function ($cat) use ($like) {
-                                      $cat->where('name', 'like', $like)
-                                          ->orWhere('slug', 'like', $like);
-                                  })
-                                  ->orWhereHas('authorLink', function ($aut) use ($like) {
-                                      $aut->where('name', 'like', $like)
-                                          ->orWhere('slug', 'like', $like)
-                                          ->orWhere('phone', 'like', $like)
-                                          ->orWhere('email', 'like', $like);
-                                  })
-                                  ->orWhereHas('authors', function ($aut) use ($like) {
-                                      $aut->where('name', 'like', $like)
-                                          ->orWhere('slug', 'like', $like);
-                                  })
-                                  ->orWhereHas('tags', function ($tag) use ($like) {
-                                      $tag->where('name', 'like', $like)
-                                          ->orWhere('slug', 'like', $like);
-                                  });
-
-                                // In-house publisher "Idea Prakashon" match for null publisher_id
-                                $lowerToken = mb_strtolower($token);
-                                if (
-                                    str_contains($lowerToken, 'idea') || 
-                                    str_contains($token, 'আইডিয়া') || 
-                                    str_contains($token, 'আইডিয়া') || 
-                                    str_contains($token, 'প্রকাশন') ||
-                                    str_contains($token, 'আইডিয়া প্রকাশন')
-                                ) {
-                                    $w->orWhereNull('publisher_id');
-                                }
-                            });
-                        }
-                    });
-                }
-            })
+            ->select('books.*')
+            // every word must match somewhere (title bn/en, author, publisher, category, subject, tag, codes)
+            ->when($search, fn ($q, $term) => \App\Support\BookSearch::search($q, $term))
+            ->when($letter, fn ($q, $l) => \App\Support\BookSearch::startsWith($q, $letterField, $l))
             ->when($authorId, function ($q, $aId) {
                 $q->where(function ($sq) use ($aId) {
                     $sq->where('author_link_id', $aId)
@@ -1307,9 +1255,10 @@ class AdminController extends Controller
             })
             ->when($publisherId, function ($q, $pId) {
                 if ($pId === 'idea' || $pId === 'in_house') {
-                    $q->whereNull('publisher_id');
+                    // Idea's books: no publisher, or Idea's own id (Book::is_idea_prokashon)
+                    $q->where(fn ($w) => $w->whereNull('publisher_id')->orWhere('publisher_id', \App\Support\BookSearch::OWN_PUBLISHER));
                 } elseif ($pId === 'registered') {
-                    $q->whereNotNull('publisher_id');
+                    $q->whereNotNull('publisher_id')->where('publisher_id', '!=', \App\Support\BookSearch::OWN_PUBLISHER);
                 } else {
                     $q->where('publisher_id', $pId);
                 }
@@ -1343,13 +1292,19 @@ class AdminController extends Controller
             ->when($modStatus !== '', fn ($q) => $q->where('mod_status', $modStatus))
             ->when($status !== null && $status !== '', fn ($q) => $q->where('is_active', (bool) $status));
 
-        if (($publisherId === 'idea' || $publisherId === '2' || $publisherId === 'in_house') && (!$request->filled('sort') || $sort === 'idea_serial_asc')) {
+        if (($publisherId === 'idea' || $publisherId === '2' || $publisherId === 'in_house') && ((!$request->filled('sort') && $search === '') || $sort === 'idea_serial_asc')) {
             $query->orderByRaw(\App\Support\SerialOrder::sql('ASC'));
         } else {
             match ($sort) {
+                'relevance'        => $search !== '' ? \App\Support\BookSearch::byRelevance($query, $search) : $query->latest('id'),
                 'oldest'           => $query->oldest('id'),
-                'title_asc'        => $query->orderBy('title', 'asc'),
-                'title_desc'       => $query->orderBy('title', 'desc'),
+                'title_asc'        => \App\Support\BookSearch::alphabetical($query, 'title'),
+                'title_desc'       => \App\Support\BookSearch::alphabetical($query, 'title', true),
+                'title_en'         => \App\Support\BookSearch::alphabetical($query, 'en'),
+                'author_asc'       => \App\Support\BookSearch::alphabetical($query, 'author'),
+                'publisher_asc'    => \App\Support\BookSearch::alphabetical($query, 'publisher'),
+                'category_asc'     => \App\Support\BookSearch::alphabetical($query, 'category'),
+                'genre_asc'        => \App\Support\BookSearch::alphabetical($query, 'genre'),
                 'price_low'        => $query->orderBy('price', 'asc'),
                 'price_high'       => $query->orderBy('price', 'desc'),
                 'sales_high'       => $query->orderByDesc('sales_count'),
@@ -1394,7 +1349,7 @@ class AdminController extends Controller
             'discount'            => \Modules\Book\Models\Book::whereNotNull('discount_price')->where('discount_price', '>', 0)->whereColumn('discount_price', '<', 'price')->count(),
         ];
 
-        return view('admin.books', array_merge(compact('books', 'categories', 'publishers', 'authors', 'stats', 'sort', 'perPage', 'bibidhId'), ['genres' => \Modules\Book\Models\Genre::everything()]));
+        return view('admin.books', array_merge(compact('books', 'categories', 'publishers', 'authors', 'stats', 'sort', 'perPage', 'bibidhId', 'letter', 'letterField'), ['genres' => \Modules\Book\Models\Genre::everything()]));
     }
 
     public function toggleBookStatus(Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse

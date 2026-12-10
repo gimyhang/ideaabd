@@ -17,7 +17,7 @@
     const R = cfg.routes || {};
     const METHODS = cfg.methods || {};
     let settings = Object.assign({ sell_without_stock: true, edit_price: true, presets: [0, 10, 15, 20, 25, 30] }, cfg.settings || {});
-    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print' };
+    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print', pub: 'pos_shelf_pub' };
     const GRID_LIMIT = 120;
 
     const $ = (sel, root = document) => root.querySelector(sel);
@@ -110,6 +110,8 @@
             code,
             cover: b.cover ?? b.cover_url ?? null,
             url: b.url || null,
+            pub: b.pub !== undefined ? String(b.pub) : (b.own ?? b.is_idea ? 'own' : 'other'),
+            pubName: b.pub_name || ((b.own ?? b.is_idea) ? 'আইডিয়া প্রকাশন' : 'অন্যান্য'),
         };
         n._q = fold(b.q || [n.title, n.author].concat(code).join(' '));
         n._t = fold(n.title);
@@ -146,7 +148,9 @@
     }
 
     /* ------------------------------------------------------------------ grid + search */
-    let filter = 'own';
+    // the shelf being browsed: a publisher ('own' = Idea Prokashon, 'all', or a publisher id) and a category
+    let pub = load(KEYS.pub, 'own');
+    let cat = 'all';
     let query = '';
     let searching = false;   // a server search is on its way
 
@@ -158,25 +162,60 @@
         return Array.from(catalog.values()).find(b => b.code.includes(c) || b.code.includes(bare)) || null;
     };
 
+    /** Bangla alphabet order (অ আ … ক খ … হ; ড়/য় beside ড/য), numbers first, English titles after. */
+    const collator = new Intl.Collator('bn', { numeric: true, sensitivity: 'base' });
+    const byTitle = (a, b) => collator.compare(a.title, b.title);
+
+    const onShelf = b => pub === 'all' || b.pub === pub;
+
     /**
-     * With words in the box the whole shop is searched (the category chips only shape browsing). Every word
-     * must match title, English title, author, category, publisher or a code; the closest titles come first.
+     * Browsing shows the chosen publisher (and category). With words in the box the whole shop is searched:
+     * every word must match title, English title, author, category, publisher or a code. Either way the
+     * books come in alphabetical order; only a scanned code that matches exactly goes first.
      */
     function visibleBooks() {
         const q = fold(query);
         let list = Array.from(catalog.values());
         if (!q) {
-            if (filter === 'own') return list.filter(b => b.own);
-            if (filter.startsWith('cat:')) return list.filter(b => String(b.cat) === filter.slice(4));
-            return list;
+            return list.filter(b => onShelf(b) && (cat === 'all' || String(b.cat) === cat)).sort(byTitle);
         }
         const words = q.split(' ');
         list = list.filter(b => words.every(w => b._q.includes(w)));
-        const rank = b => (b.code.includes(q) ? 0 : b._t.startsWith(q) ? 1 : b._t.includes(q) ? 2 : words.every(w => b._t.includes(w)) ? 3 : 4) * 2 + (b.own ? 0 : 1);
-        return list.sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title, 'bn'));
+        const exact = b => (b.code.includes(q.replace(/\s/g, '')) ? 0 : 1);
+        return list.sort((a, b) => exact(a) - exact(b) || byTitle(a, b));
+    }
+
+    /**
+     * Publisher chips (Idea first, then every other publisher alphabetically) and the categories found on
+     * the chosen publisher's shelf, each with its number of books, all from the catalogue on the page.
+     */
+    function renderShelves() {
+        const books = Array.from(catalog.values());
+        const pubs = new Map();
+        books.forEach(b => {
+            const p = pubs.get(b.pub) || { key: b.pub, name: b.pubName, n: 0 };
+            p.n++;
+            pubs.set(b.pub, p);
+        });
+        if (pub !== 'all' && !pubs.has(pub)) pub = pubs.has('own') ? 'own' : 'all';
+        const others = Array.from(pubs.values()).filter(p => p.key !== 'own').sort((a, b) => collator.compare(a.name, b.name));
+        const chip = (key, name, n) => '<button type="button" class="ps-chip' + (pub === key ? ' is-active' : '') + '" data-pub="' + esc(key) + '">'
+            + esc(name) + ' <span class="ps-chip__n">' + bn(n) + '</span></button>';
+        $('#psPubs').innerHTML = (pubs.has('own') ? chip('own', pubs.get('own').name, pubs.get('own').n) : '')
+            + chip('all', 'সব প্রকাশনী', books.length)
+            + others.map(p => chip(p.key, p.name, p.n)).join('');
+
+        const cats = new Map();
+        books.filter(onShelf).forEach(b => { if (b.cat) cats.set(String(b.cat), (cats.get(String(b.cat)) || 0) + 1); });
+        if (cat !== 'all' && !cats.has(cat)) cat = 'all';
+        const names = cfg.cats || {};
+        const list = Array.from(cats.entries()).map(([id, n]) => ({ id, n, name: names[id] || 'অন্যান্য' })).sort((a, b) => collator.compare(a.name, b.name));
+        $('#psCats').innerHTML = list.length < 2 ? '' : '<button type="button" class="ps-chip ps-chip--sm' + (cat === 'all' ? ' is-active' : '') + '" data-cat="all">সব বিভাগ</button>'
+            + list.map(c => '<button type="button" class="ps-chip ps-chip--sm' + (cat === c.id ? ' is-active' : '') + '" data-cat="' + esc(c.id) + '">' + esc(c.name) + ' <span class="ps-chip__n">' + bn(c.n) + '</span></button>').join('');
     }
 
     function renderGrid() {
+        renderShelves();
         const grid = $('#psGrid');
         const books = visibleBooks();
         const inCart = new Map(cart.filter(l => l.id).map(l => [l.id, l.qty]));
@@ -946,10 +985,11 @@
         const view = t.closest('[data-view]');
         if (view) { setView(view.dataset.view); }
 
-        const chip = t.closest('[data-filter]');
-        if (chip) {
-            filter = chip.dataset.filter;
-            $$('#psChips .ps-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+        const shelf = t.closest('[data-pub], [data-cat]');
+        if (shelf) {
+            if (shelf.dataset.pub !== undefined) { pub = shelf.dataset.pub; cat = 'all'; save(KEYS.pub, pub); }
+            else cat = shelf.dataset.cat;
+            $('#psGrid').scrollTop = 0;
             // picking a shelf means browsing it: a search still in the box would hide the choice
             if (search.value) { search.value = ""; query = ""; }
             renderGrid();

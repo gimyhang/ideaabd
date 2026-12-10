@@ -78,12 +78,13 @@
                 <button type="button" class="ps-search__cam" data-action="camera" title="ক্যামেরায় স্ক্যান"><i class="fa-solid fa-camera"></i></button>
             </div>
 
-            <div class="ps-chips" id="psChips">
-                <button type="button" class="ps-chip is-active" data-filter="own">আইডিয়ার বই</button>
-                <button type="button" class="ps-chip" data-filter="all">সব বই</button>
-                @foreach($categories as $cat)
-                    <button type="button" class="ps-chip" data-filter="cat:{{ $cat->id }}">{{ $cat->name }}</button>
-                @endforeach
+            {{-- shelves: publisher, then category within it (admin-pos.js fills both from the catalogue, with counts) --}}
+            <div class="ps-shelves" id="psChips">
+                <div class="ps-chips ps-chips--pubs" id="psPubs" role="tablist" aria-label="প্রকাশনী">
+                    <button type="button" class="ps-chip is-active" data-pub="own">আইডিয়া প্রকাশন</button>
+                    <button type="button" class="ps-chip" data-pub="all">সব প্রকাশনী</button>
+                </div>
+                <div class="ps-chips ps-chips--cats" id="psCats" aria-label="বিভাগ"></div>
             </div>
 
             <div class="ps-search-info" id="psSearchInfo" role="status" hidden></div>
