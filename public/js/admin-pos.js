@@ -1,0 +1,883 @@
+/**
+ * Stall POS (resources/views/admin/pos/index.blade.php).
+ *
+ * The catalogue lives in the browser (and localStorage), so search and barcode scans are instant and keep
+ * working without internet. The bill is worked out here for the screen, but the server prices it again.
+ * Every sale, void, sync and register change answers with today's figures and the sales list, which
+ * replace what is on the page; nothing reloads.
+ */
+(function () {
+    'use strict';
+
+    const app = document.getElementById('posApp');
+    const cfgEl = document.getElementById('posConfig');
+    if (!app || !cfgEl) return;
+
+    const cfg = JSON.parse(cfgEl.textContent || '{}');
+    const R = cfg.routes || {};
+    const METHODS = cfg.methods || {};
+    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print' };
+    const GRID_LIMIT = 120;
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+    const fills = (name, text) => $$('[data-f="' + name + '"]').forEach(el => { el.textContent = text; });
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const bnFmt = new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 });
+    const bn = n => bnFmt.format(Number(n) || 0);
+    const tk = n => '৳' + bn(n);
+    const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    const toAscii = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const load = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; } };
+    const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage full: the page still works */ } };
+
+    function toast(message, type) {
+        if (typeof window.SwalToast === 'function') { window.SwalToast(type || 'success', message); return; }
+        window.alert(message);
+    }
+
+    async function api(url, method = 'GET', body = null) {
+        const res = await fetch(url, {
+            method,
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+            body: body ? JSON.stringify(body) : null,
+            credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+            const first = data.errors ? Object.values(data.errors).flat()[0] : null;
+            const err = new Error(first || data.message || 'সার্ভার থেকে উত্তর আসেনি।');
+            err.server = true;
+            throw err;
+        }
+        return data;
+    }
+
+    /* ------------------------------------------------------------------ sound */
+    let sound = load(KEYS.sound, true);
+    let audio = null;
+    function tone(freq, type, dur) {
+        if (!sound) return;
+        try {
+            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+            if (audio.state === 'suspended') audio.resume();
+            const o = audio.createOscillator();
+            const g = audio.createGain();
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(0.12, audio.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+            o.connect(g); g.connect(audio.destination);
+            o.start(); o.stop(audio.currentTime + dur);
+        } catch (e) { /* no audio */ }
+    }
+    const beep = () => tone(880, 'sine', 0.08);
+    const buzz = () => tone(220, 'sawtooth', 0.2);
+    const chime = () => { tone(587, 'triangle', 0.1); setTimeout(() => tone(880, 'triangle', 0.18), 90); };
+    function paintSound() {
+        const i = $('#psSoundIcon');
+        if (i) i.className = sound ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+    }
+
+    /* ------------------------------------------------------------------ catalogue */
+    const catalog = new Map();
+    let catalogComplete = false;
+
+    function normBook(b) {
+        // accepts both the current shape and the one older pages cached
+        return {
+            id: Number(b.id),
+            title: b.title || '',
+            author: b.author ?? b.author_name ?? '',
+            cat: b.cat ?? b.category_id ?? null,
+            own: Boolean(b.own ?? b.is_idea),
+            price: Number(b.price) || 0,
+            final: Number(b.final ?? b.final_price ?? b.price) || 0,
+            stock: Number(b.stock ?? b.stock_quantity) || 0,
+            code: (b.code || [b.isbn, b.sku]).filter(Boolean).map(c => String(c).toLowerCase()),
+            cover: b.cover ?? b.cover_url ?? null,
+        };
+    }
+    function putBooks(list) {
+        (list || []).forEach(b => { const n = normBook(b); n._q = (n.title + ' ' + n.author + ' ' + n.code.join(' ')).toLowerCase(); catalog.set(n.id, n); });
+    }
+
+    putBooks(cfg.books);
+    if (!navigator.onLine) putBooks(load(KEYS.catalog, []));
+
+    async function refreshCatalog() {
+        try {
+            const data = await api(R.catalog);
+            catalog.clear();
+            putBooks(data.books);
+            catalogComplete = true;
+            save(KEYS.catalog, data.books);
+            renderGrid();
+        } catch (e) {
+            putBooks(load(KEYS.catalog, []));
+            renderGrid();
+        }
+    }
+
+    function applyStock(stock) {
+        Object.entries(stock || {}).forEach(([id, left]) => {
+            const b = catalog.get(Number(id));
+            if (b) b.stock = Number(left);
+            const line = cart.find(l => l.id === Number(id));
+            if (line) line.stock = Number(left) + 0; // copies still on the shelf
+        });
+        renderGrid();
+    }
+
+    /* ------------------------------------------------------------------ grid */
+    let filter = 'own';
+    let query = '';
+    let serverHits = null;
+
+    function visibleBooks() {
+        const q = toAscii(query).trim().toLowerCase();
+        let list = serverHits && q ? serverHits.map(normBook) : Array.from(catalog.values());
+        if (filter === 'own') list = list.filter(b => b.own);
+        else if (filter.startsWith('cat:')) list = list.filter(b => String(b.cat) === filter.slice(4));
+        if (q && !serverHits) {
+            const words = q.split(/\s+/).filter(Boolean);
+            list = list.filter(b => words.every(w => (b._q || '').includes(w)));
+        }
+        return list;
+    }
+
+    function renderGrid() {
+        const grid = $('#psGrid');
+        const books = visibleBooks();
+        const inCart = new Map(cart.map(l => [l.id, l.qty]));
+        $('#psGridEmpty').hidden = books.length > 0;
+
+        grid.innerHTML = books.slice(0, GRID_LIMIT).map(b => {
+            const qty = inCart.get(b.id);
+            const out = b.stock <= 0;
+            return '<button type="button" class="ps-book' + (out ? ' is-out' : '') + '" data-book="' + b.id + '"' + (out ? ' aria-disabled="true"' : '') + '>'
+                + (qty ? '<span class="ps-book__qty">' + bn(qty) + '</span>' : '')
+                + (b.cover ? '<img class="ps-book__cover" src="' + esc(b.cover) + '" alt="" loading="lazy">' : '<span class="ps-book__cover"><i class="fa-solid fa-book"></i></span>')
+                + '<span class="ps-book__title">' + esc(b.title) + '</span>'
+                + '<span class="ps-book__author">' + esc(b.author || '—') + '</span>'
+                + '<span class="ps-book__foot"><span class="ps-book__price">' + tk(b.final) + (b.price > b.final ? '<s>' + tk(b.price) + '</s>' : '') + '</span>'
+                + '<span class="ps-book__stock' + (b.stock <= 5 ? ' is-low' : '') + '">' + (out ? 'শেষ' : bn(b.stock) + ' কপি') + '</span></span>'
+                + '</button>';
+        }).join('');
+
+        const foot = $('#psGridFoot');
+        foot.hidden = books.length <= GRID_LIMIT;
+        foot.textContent = 'আরও ' + bn(books.length - GRID_LIMIT) + 'টি বই আছে, নাম লিখে খুঁজুন।';
+    }
+
+    let searchTimer = null;
+    function onSearch(value) {
+        query = value;
+        serverHits = null;
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+            renderGrid();
+            // the first screenful of books is all the page has until the full catalogue arrives
+            if (!catalogComplete && navigator.onLine && query.trim().length >= 2 && visibleBooks().length === 0) {
+                try {
+                    const hits = await fetch(R.search + '?q=' + encodeURIComponent(query.trim()), { headers: { Accept: 'application/json' } }).then(r => r.json());
+                    serverHits = Array.isArray(hits) ? hits : [];
+                    putBooks(serverHits);
+                    renderGrid();
+                } catch (e) { /* offline */ }
+            }
+        }, 120);
+    }
+
+    /** A scanned or typed code: exact ISBN/SKU first, then the first book on screen. */
+    async function pickFromSearch() {
+        const raw = toAscii($('#psSearch').value).trim().toLowerCase();
+        if (!raw) return;
+        let book = Array.from(catalog.values()).find(b => b.code.includes(raw));
+        if (!book) book = visibleBooks()[0];
+        if (!book && navigator.onLine) {
+            try {
+                const hits = await fetch(R.search + '?q=' + encodeURIComponent(raw), { headers: { Accept: 'application/json' } }).then(r => r.json());
+                putBooks(hits);
+                book = hits && hits[0] ? catalog.get(Number(hits[0].id)) : null;
+            } catch (e) { /* offline */ }
+        }
+        if (book) {
+            add(book.id);
+            $('#psSearch').value = '';
+            onSearch('');
+        } else {
+            buzz();
+            toast('এই নাম বা বারকোডের বই পাওয়া যায়নি।', 'error');
+            $('#psSearch').select();
+        }
+    }
+
+    /* ------------------------------------------------------------------ bill */
+    let cart = load(KEYS.cart, []).map(l => ({ id: Number(l.id), title: l.title, price: Number(l.price) || 0, qty: Math.max(1, Number(l.qty) || 1), stock: Number(l.stock ?? l.maxStock) || 1 }));
+    let discMode = 'percent';
+    let lastAdded = null;
+
+    function add(id) {
+        const b = catalog.get(Number(id));
+        if (!b) return;
+        const line = cart.find(l => l.id === b.id);
+        const have = line ? line.qty : 0;
+        if (have + 1 > b.stock) {
+            buzz();
+            toast(b.stock > 0 ? 'স্টকে আছে মাত্র ' + bn(b.stock) + ' কপি।' : 'এই বই স্টকে নেই।', 'warning');
+            return;
+        }
+        if (line) { line.qty++; cart = [line].concat(cart.filter(l => l !== line)); }
+        else cart.unshift({ id: b.id, title: b.title, price: b.final, qty: 1, stock: b.stock });
+        lastAdded = b.id;
+        beep();
+        changed();
+        const card = $('.ps-book[data-book="' + b.id + '"]');
+        if (card) { card.classList.add('is-flash'); setTimeout(() => card.classList.remove('is-flash'), 500); }
+    }
+
+    function setQty(id, qty) {
+        const line = cart.find(l => l.id === id);
+        if (!line) return;
+        if (qty <= 0) { cart = cart.filter(l => l !== line); changed(); return; }
+        if (qty > line.stock) { buzz(); toast('স্টকে আছে মাত্র ' + bn(line.stock) + ' কপি।', 'warning'); qty = line.stock; }
+        line.qty = qty;
+        changed();
+    }
+
+    function totals() {
+        const subtotal = round2(cart.reduce((s, l) => s + l.price * l.qty, 0));
+        const value = Math.max(0, Number($('#psDiscount').value) || 0);
+        const percent = discMode === 'percent' ? Math.min(100, value) : 0;
+        let discount = discMode === 'percent' ? subtotal * percent / 100 : value;
+        discount = round2(Math.min(subtotal, discount));
+        return { subtotal, discount, percent, total: round2(subtotal - discount), copies: cart.reduce((s, l) => s + l.qty, 0) };
+    }
+
+    const method = () => $('input[name="psMethod"]:checked')?.value || 'cash';
+    const kind = () => METHODS[method()]?.kind || 'cash';
+
+    function changed() {
+        save(KEYS.cart, cart);
+        renderLines();
+        renderGrid();
+        renderTotals();
+    }
+
+    function renderLines() {
+        const list = $('#psLines');
+        list.innerHTML = cart.map(l => '<li class="ps-line' + (l.id === lastAdded ? ' is-new' : '') + '" data-line="' + l.id + '">'
+            + '<div style="min-width:0"><div class="ps-line__title" title="' + esc(l.title) + '">' + esc(l.title) + '</div>'
+            + '<div class="ps-line__each">' + tk(l.price) + ' × ' + bn(l.qty) + '</div></div>'
+            + '<div class="ps-step"><button type="button" data-step="-1" aria-label="কমান">−</button>'
+            + '<input type="number" min="0" max="' + l.stock + '" value="' + l.qty + '" data-qty aria-label="কপি">'
+            + '<button type="button" data-step="1" aria-label="বাড়ান">+</button></div>'
+            + '<div class="ps-line__total">' + tk(l.price * l.qty) + '</div></li>').join('');
+        lastAdded = null;
+        $('#psLinesEmpty').hidden = cart.length > 0;
+    }
+
+    function renderTotals() {
+        const t = totals();
+        const summary = cart.length ? bn(cart.length) + 'টি বই · ' + bn(t.copies) + ' কপি' : 'খালি';
+        fills('cart-summary', summary);
+        fills('cart-count', bn(t.copies));
+        fills('subtotal', tk(t.subtotal));
+        fills('discount', '−' + tk(t.discount));
+        fills('total', tk(t.total));
+        $('.ps-sum__disc').hidden = t.discount <= 0;
+        $('#psMobileBar').hidden = cart.length === 0;
+
+        // payment panels
+        const k = kind();
+        $$('[data-pay]').forEach(p => { p.hidden = p.dataset.pay !== k; });
+        const to = $('[data-f="pay-to"]');
+        const m = METHODS[method()];
+        to.hidden = !(m && m.number);
+        if (m && m.number) to.innerHTML = '<span>' + esc(m.label) + ' নম্বর</span><strong>' + esc(m.number) + '</strong>';
+
+        // cash: change, or how much is still missing
+        const tendered = Number($('#psTendered').value) || 0;
+        const change = $('[data-f="change"]');
+        const short = k === 'cash' && tendered > 0 && tendered + 0.001 < t.total;
+        change.textContent = short ? tk(t.total - tendered) : tk(Math.max(0, tendered - t.total));
+        change.previousElementSibling.textContent = short ? 'আরও লাগবে' : 'ফেরত';
+        change.parentElement.classList.toggle('is-short', short);
+        renderNotes(t.total);
+
+        // split: the rest goes online
+        const splitCash = Math.min(t.total, Number($('#psSplitCash').value) || 0);
+        fills('split-online', tk(Math.max(0, t.total - splitCash)));
+
+        // the big button
+        const btn = $('#psCheckout');
+        const registerOpen = $('#psRegister').dataset.open === '1';
+        let label = cart.length ? 'বিল করুন ' + tk(t.total) : 'বিল করুন';
+        if (!registerOpen) label = 'আগে রেজিস্টার খুলুন';
+        else if (short) label = 'আরও ' + tk(t.total - tendered) + ' লাগবে';
+        fills('checkout-label', label);
+        btn.disabled = !cart.length || !registerOpen || short;
+    }
+
+    /** Quick buttons for what customers usually hand over: the exact bill, then the next round notes. */
+    let notesFor = null;
+    function renderNotes(total) {
+        if (notesFor === total) return;
+        notesFor = total;
+        const box = $('#psNotes');
+        if (!total) { box.innerHTML = ''; return; }
+        const picks = [total];
+        [50, 100, 500, 1000].forEach(step => {
+            const v = Math.ceil(total / step) * step;
+            if (v > total && !picks.includes(v)) picks.push(v);
+        });
+        box.innerHTML = picks.slice(0, 4).map((v, i) => '<button type="button" data-tender="' + v + '">' + (i === 0 ? 'ঠিক ' : '') + tk(v) + '</button>').join('');
+    }
+
+    function resetPayment() {
+        $('#psTendered').value = '';
+        $('#psSplitCash').value = '';
+        $('#psTrx').value = '';
+        $('#psSplitTrx').value = '';
+        $('#psPhone').value = '';
+        $('#psName').value = '';
+        $('#psCustomerHint').hidden = true;
+        $('#psDiscount').value = 0;
+        setDiscMode('percent');
+        $$('#psPresets button').forEach(b => b.classList.toggle('is-active', b.dataset.preset === '0'));
+        const first = $('input[name="psMethod"]');
+        if (first) first.checked = true;
+    }
+
+    function setDiscMode(mode) {
+        discMode = mode;
+        $$('[data-disc-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.discMode === mode));
+    }
+
+    /* ------------------------------------------------------------------ checkout */
+    let busy = false;
+
+    async function checkout() {
+        if (busy || $('#psCheckout').disabled) return;
+        const t = totals();
+        const k = kind();
+        const m = method();
+        const splitCash = round2(Math.min(t.total, Number($('#psSplitCash').value) || 0));
+        if (k === 'split' && (splitCash <= 0 || splitCash >= t.total)) {
+            buzz();
+            toast('ভাগে দিলে ক্যাশে কত পেলেন লিখুন (বিলের চেয়ে কম)।', 'warning');
+            $('#psSplitCash').focus();
+            return;
+        }
+        const tendered = Number($('#psTendered').value) || null;
+        const payload = {
+            items: cart.map(l => ({ id: l.id, qty: l.qty })),
+            discount: discMode === 'flat' ? t.discount : 0,
+            discount_percent: discMode === 'percent' ? t.percent : 0,
+            payment_method: m,
+            paid_cash: k === 'split' ? splitCash : null,
+            tendered_amount: k === 'cash' ? tendered : null,
+            trx_id: k === 'split' ? $('#psSplitTrx').value.trim() : (k === 'online' ? $('#psTrx').value.trim() : ''),
+            customer_name: $('#psName').value.trim(),
+            customer_phone: $('#psPhone').value.trim(),
+        };
+
+        busy = true;
+        $('#psCheckout').classList.add('is-busy');
+        fills('checkout-label', 'হচ্ছে…');
+        // the receipt window must open in the click itself or the browser blocks it
+        const printWin = $('#psAutoPrint').checked && navigator.onLine ? window.open('', 'posReceipt', 'width=420,height=650') : null;
+
+        try {
+            if (!navigator.onLine) throw new TypeError('offline');
+            const data = await api(R.checkout, 'POST', payload);
+            chime();
+            const change = data.sale.change > 0 ? ' · ফেরত ' + tk(data.sale.change) : '';
+            toast('বিল ' + data.sale.receipt_no + ' · ' + tk(data.sale.total) + change, 'success');
+            if (printWin) printWin.location.href = data.receipt_url + '?print=1';
+            finishSale();
+            applyStock(data.stock);
+            applyLive(data, true);
+        } catch (err) {
+            if (printWin) printWin.close();
+            if (err.server) {
+                buzz();
+                if (window.Swal) window.Swal.fire({ icon: 'error', title: 'বিল হয়নি', text: err.message });
+                else toast(err.message, 'error');
+            } else {
+                queueOffline(payload, t);
+            }
+        } finally {
+            busy = false;
+            $('#psCheckout').classList.remove('is-busy');
+            renderTotals();
+        }
+    }
+
+    function finishSale() {
+        cart = [];
+        resetPayment();
+        changed();
+        setView('books');
+        $('#psSearch').focus();
+    }
+
+    /* ------------------------------------------------------------------ offline bills */
+    let queue = load(KEYS.queue, []);
+
+    function queueOffline(payload, t) {
+        const receipt = 'POS-OFF-' + Date.now().toString(36).toUpperCase();
+        const k = kind();
+        const paidCash = k === 'cash' ? t.total : (k === 'split' ? payload.paid_cash : 0);
+        queue.push({
+            receipt_no: receipt,
+            items: cart.map(l => ({ id: l.id, title: l.title, price: l.price, qty: l.qty })),
+            subtotal: t.subtotal, discount: t.discount, discount_percent: t.percent, total: t.total,
+            paid_cash: paidCash, paid_online: round2(t.total - paidCash),
+            payment_method: payload.payment_method, trx_id: payload.trx_id,
+            customer_name: payload.customer_name, customer_phone: payload.customer_phone,
+            timestamp: new Date().toISOString(),
+        });
+        save(KEYS.queue, queue);
+        // the copies left the stall: count them down here too
+        cart.forEach(l => { const b = catalog.get(l.id); if (b) b.stock = Math.max(0, b.stock - l.qty); });
+        chime();
+        toast('ইন্টারনেট নেই। বিল ' + receipt + ' এই ডিভাইসে জমা হলো, পরে সিঙ্ক হবে।', 'warning');
+        finishSale();
+        paintQueue();
+    }
+
+    function paintQueue() {
+        const btn = $('#psSyncBtn');
+        if (btn) btn.hidden = queue.length === 0;
+        fills('sync-count', bn(queue.length));
+        const c = $('#psSyncCount');
+        if (c) c.textContent = bn(queue.length);
+        $('#psOffline').hidden = navigator.onLine;
+    }
+
+    let syncing = false;
+    async function sync(quiet) {
+        if (syncing || !queue.length) { if (!quiet && !queue.length) toast('সিঙ্ক করার মতো বিল নেই।', 'info'); return; }
+        if (!navigator.onLine) { if (!quiet) toast('এখনো ইন্টারনেট নেই।', 'warning'); return; }
+        syncing = true;
+        try {
+            const data = await api(R.sync, 'POST', { sales: queue });
+            const done = new Set(data.done || []);
+            queue = queue.filter(s => !done.has(s.receipt_no));
+            save(KEYS.queue, queue);
+            applyStock(data.stock);
+            applyLive(data, true);
+            toast(data.message, queue.length ? 'warning' : 'success');
+        } catch (e) {
+            if (!quiet) toast(e.message || 'সিঙ্ক হয়নি, পরে আবার চেষ্টা হবে।', 'warning');
+        } finally {
+            syncing = false;
+            paintQueue();
+        }
+    }
+
+    /* ------------------------------------------------------------------ today + sales list */
+    let lastToday = null;
+
+    function applyLive(data, flashFirst) {
+        if (data.today) paintToday(data.today);
+        if (typeof data.rows === 'string') {
+            const body = $('#psSalesRows');
+            body.innerHTML = data.rows;
+            if (flashFirst) body.querySelector('tr.ps-sale')?.classList.add('is-new');
+            filterSales();
+        }
+    }
+
+    function paintToday(t) {
+        const words = { sales: tk(t.sales), bills: bn(t.bills), copies: bn(t.copies), online: tk(t.online), voided: bn(t.voided), drawer: t.drawer === null ? '—' : tk(t.drawer) };
+        Object.entries(words).forEach(([key, text]) => {
+            $$('[data-stat="' + key + '"]').forEach(el => {
+                if (el.textContent !== text) {
+                    el.textContent = text;
+                    const tile = el.closest('.ps-stat');
+                    if (tile && lastToday) { tile.classList.remove('is-bumped'); void tile.offsetWidth; tile.classList.add('is-bumped'); }
+                }
+            });
+        });
+        lastToday = t;
+    }
+
+    function filterSales() {
+        const q = ($('#psSalesSearch').value || '').trim().toLowerCase();
+        $$('#psSalesRows tr.ps-sale').forEach(tr => { tr.hidden = q !== '' && !(tr.dataset.search || '').includes(q); });
+    }
+
+    async function poll() {
+        if (document.hidden || !navigator.onLine) return;
+        try { applyLive(await api(R.today), false); } catch (e) { /* next time */ }
+    }
+
+    async function voidSale(id, no) {
+        if (!window.Swal) return;
+        const res = await window.Swal.fire({
+            title: 'বিল ' + no + ' বাতিল করবেন?',
+            text: 'বইগুলো স্টকে ফিরবে, ক্যাশ অংশ ড্রয়ার থেকে বাদ যাবে।',
+            input: 'text',
+            inputPlaceholder: 'কারণ (যেমন গ্রাহক ফেরত দিয়েছেন)',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'বাতিল করুন',
+            cancelButtonText: 'না',
+            confirmButtonColor: '#dc2626',
+        });
+        if (!res.isConfirmed) return;
+        try {
+            const data = await api(R.void.replace('__ID__', id), 'POST', { reason: res.value || '' });
+            toast(data.message, 'success');
+            applyStock(data.stock);
+            applyLive(data, false);
+        } catch (e) {
+            toast(e.message, 'error');
+        }
+    }
+
+    /* ------------------------------------------------------------------ held bills */
+    let held = load(KEYS.held, []);
+    const paintHeld = () => { $('#psHeldCount').textContent = bn(held.length); };
+
+    function hold(quiet) {
+        if (!cart.length) { if (!quiet) { buzz(); toast('বিল খালি।', 'warning'); } return false; }
+        const t = totals();
+        held.push({
+            id: Date.now(),
+            time: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }),
+            items: cart.slice(),
+            customerName: $('#psName').value.trim() || 'গ্রাহক ' + bn(held.length + 1),
+            customerPhone: $('#psPhone').value.trim(),
+            total: t.subtotal,
+        });
+        save(KEYS.held, held);
+        paintHeld();
+        const name = held[held.length - 1].customerName;
+        cart = [];
+        resetPayment();
+        changed();
+        if (!quiet) { beep(); toast(name + '-এর বিল রাখা হলো।', 'info'); }
+        return true;
+    }
+
+    function renderHeld() {
+        const box = $('#psHeldList');
+        if (!held.length) { box.innerHTML = '<p class="text-center text-muted my-4">কোনো বিল রাখা নেই।</p>'; return; }
+        box.innerHTML = '<div class="ps-held">' + held.map(h => '<div class="ps-held__item">'
+            + '<div class="ps-held__info"><div class="ps-held__name">' + esc(h.customerName || h.customer_name || 'গ্রাহক') + '</div>'
+            + '<div class="ps-held__sub">' + esc(h.time) + ' · ' + bn((h.items || []).length) + 'টি বই · ' + esc((h.items || []).map(i => i.title).join(', ')) + '</div></div>'
+            + '<div class="ps-held__amt">' + tk(h.total) + '</div>'
+            + '<button type="button" class="ps-btn ps-btn--sm ps-btn--primary" data-resume="' + h.id + '">খুলুন</button>'
+            + '<button type="button" class="ps-icon ps-icon--danger" data-drop="' + h.id + '" title="মুছুন"><i class="fa-solid fa-trash-can"></i></button>'
+            + '</div>').join('') + '</div>';
+    }
+
+    function resume(id) {
+        const h = held.find(x => String(x.id) === String(id));
+        if (!h) return;
+        held = held.filter(x => x !== h);
+        if (cart.length) hold(true); // the bill on screen is kept, not lost
+        cart = (h.items || []).map(l => ({ id: Number(l.id), title: l.title, price: Number(l.price) || 0, qty: Number(l.qty) || 1, stock: Number(l.stock ?? l.maxStock) || 1 }));
+        save(KEYS.held, held);
+        paintHeld();
+        changed();
+        $('#psName').value = h.customerName || '';
+        $('#psPhone').value = h.customerPhone || '';
+        window.bootstrap?.Modal.getInstance($('#psHeldModal'))?.hide();
+        setView('cart');
+        chime();
+    }
+
+    /* ------------------------------------------------------------------ customer */
+    let custTimer = null;
+    function lookupCustomer() {
+        const phone = toAscii($('#psPhone').value).replace(/\D/g, '');
+        const hint = $('#psCustomerHint');
+        hint.hidden = true;
+        clearTimeout(custTimer);
+        if (phone.length < 5 || $('#psName').value.trim() || !navigator.onLine) return;
+        custTimer = setTimeout(async () => {
+            try {
+                const list = await fetch(R.customer + '?q=' + encodeURIComponent(phone), { headers: { Accept: 'application/json' } }).then(r => r.json());
+                const c = Array.isArray(list) ? list[0] : null;
+                if (c && !$('#psName').value.trim()) {
+                    hint.textContent = c.name + (c.phone ? ' · ' + c.phone : '') + ' — নাম বসান';
+                    hint.dataset.name = c.name;
+                    hint.hidden = false;
+                }
+            } catch (e) { /* offline */ }
+        }, 350);
+    }
+
+    /* ------------------------------------------------------------------ register + shift */
+    function paintRegister(reg) {
+        const box = $('#psRegister');
+        box.dataset.open = reg ? '1' : '0';
+        fills('reg-name', reg ? reg.name : 'রেজিস্টার খোলা নেই');
+        fills('reg-sub', reg ? (reg.location || 'এইমাত্র খোলা হয়েছে') : 'বিক্রি শুরু করতে রেজিস্টার খুলুন');
+        const btn = $('[data-f="reg-btn"]');
+        btn.textContent = reg ? 'বন্ধ করুন' : 'খুলুন';
+        btn.dataset.action = reg ? 'shift' : 'open-register';
+        renderTotals();
+    }
+
+    let shift = null;
+    async function openShift() {
+        const body = $('#psShiftBody');
+        const form = $('#psCloseForm');
+        body.innerHTML = '<div class="ps-loading"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+        form.hidden = true;
+        window.bootstrap?.Modal.getOrCreateInstance($('#psShiftModal')).show();
+        try {
+            shift = await api(R.shift);
+        } catch (e) {
+            body.innerHTML = '<div class="ps-form-error">' + esc(e.message) + '</div>';
+            return;
+        }
+        const s = shift;
+        const methods = (s.methods || []).map(m => '<div><dt>' + esc(m.label) + ' <small class="text-muted">(' + bn(m.bills) + ')</small></dt><dd>' + tk(m.amount) + '</dd></div>').join('');
+        body.innerHTML = '<div class="ps-shift">'
+            + '<div class="ps-shift__head"><strong>' + esc(s.register ? s.register.name : 'আজকের হিসাব') + '</strong>'
+            + '<span>' + esc(s.register ? 'খোলা: ' + (s.register.opened || '') : '') + ' · ' + esc(s.date) + (s.cashier ? ' · ' + esc(s.cashier) : '') + '</span></div>'
+            + '<dl><div><dt>বিক্রি (ছাড়ের আগে)</dt><dd>' + tk(s.gross) + '</dd></div>'
+            + '<div><dt>ছাড়</dt><dd class="text-danger">−' + tk(s.discount) + '</dd></div>'
+            + '<div class="is-total"><dt>নিট বিক্রি · ' + bn(s.bills) + 'টি বিল</dt><dd>' + tk(s.net) + '</dd></div></dl>'
+            + (methods ? '<dl>' + methods + '</dl>' : '')
+            + '<dl><div><dt>শুরুর ক্যাশ</dt><dd>' + tk(s.opening) + '</dd></div>'
+            + '<div><dt>ক্যাশে পেলাম</dt><dd>' + tk(s.cash) + '</dd></div>'
+            + '<div><dt>অনলাইনে পেলাম</dt><dd>' + tk(s.online) + '</dd></div></dl>'
+            + '<div class="ps-shift__drawer"><span>ড্রয়ারে থাকার কথা</span><strong>' + tk(s.expected) + '</strong></div>'
+            + '</div>';
+        form.hidden = !s.register;
+        form.reset();
+        $('[data-f="close-diff"]').textContent = '';
+    }
+
+    function paintCloseDiff() {
+        if (!shift) return;
+        const v = $('#psClosingCash').value;
+        const out = $('[data-f="close-diff"]');
+        if (v === '') { out.textContent = ''; return; }
+        const diff = round2(Number(v) - shift.expected);
+        out.textContent = diff === 0 ? 'মিলে গেছে' : (diff > 0 ? 'বেশি ' + tk(diff) : 'কম ' + tk(-diff));
+        out.className = 'ps-close__diff ' + (diff === 0 ? 'is-ok' : 'is-bad');
+    }
+
+    function formError(form, message) {
+        const box = form.querySelector('[data-f="error"]');
+        if (box) { box.textContent = message || ''; box.hidden = !message; }
+    }
+
+    async function submitClose(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        if (fd.get('closing_cash') === '') { formError(form, 'ড্রয়ারে গুনে পাওয়া টাকা লিখুন।'); return; }
+        formError(form, '');
+        try {
+            const data = await api(R.close, 'POST', { closing_cash: fd.get('closing_cash'), notes: fd.get('notes') });
+            window.bootstrap?.Modal.getInstance($('#psShiftModal'))?.hide();
+            paintRegister(null);
+            applyLive(data, false);
+            const d = Number(data.difference) || 0;
+            toast('রেজিস্টার বন্ধ হয়েছে' + (d === 0 ? ', হিসাব মিলেছে।' : (d > 0 ? ', ' + tk(d) + ' বেশি।' : ', ' + tk(-d) + ' কম।')), d === 0 ? 'success' : 'warning');
+        } catch (err) {
+            formError(form, err.message);
+        }
+    }
+
+    async function submitOpen(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        formError(form, '');
+        try {
+            const data = await api(R.open, 'POST', Object.fromEntries(fd.entries()));
+            window.bootstrap?.Modal.getInstance($('#psOpenModal'))?.hide();
+            paintRegister(data.register);
+            applyLive(data, false);
+            toast(data.message, 'success');
+            $('#psSearch').focus();
+        } catch (err) {
+            formError(form, err.message);
+        }
+    }
+
+    /* ------------------------------------------------------------------ camera */
+    let camOn = false;
+    let camCount = 0;
+    let lastCode = null;
+    let lastCodeAt = 0;
+
+    function startCamera() {
+        camCount = 0;
+        fills('cam-count', bn(0));
+        fills('cam-state', 'ক্যামেরা চালু হচ্ছে…');
+        $('[data-f="cam-last"]').hidden = true;
+        window.bootstrap?.Modal.getOrCreateInstance($('#psCameraModal')).show();
+        if (typeof window.Quagga === 'undefined') { fills('cam-state', 'স্ক্যানার লোড হয়নি'); return; }
+        window.Quagga.init({
+            inputStream: { name: 'Live', type: 'LiveStream', target: $('#psCamBox'), constraints: { facingMode: 'environment' } },
+            decoder: { readers: ['ean_reader', 'ean_8_reader', 'code_128_reader', 'upc_reader', 'code_39_reader'] },
+        }, err => {
+            if (err) { fills('cam-state', 'ক্যামেরার অনুমতি দিন'); return; }
+            camOn = true;
+            window.Quagga.start();
+            fills('cam-state', 'স্ক্যান করুন');
+        });
+        window.Quagga.offDetected?.();
+        window.Quagga.onDetected(r => {
+            const code = r?.codeResult?.code;
+            const now = Date.now();
+            if (!camOn || !code || (code === lastCode && now - lastCodeAt < 1500)) return;
+            lastCode = code; lastCodeAt = now;
+            const book = Array.from(catalog.values()).find(b => b.code.includes(String(code).toLowerCase()));
+            if (!book) { buzz(); fills('cam-state', code + ' পাওয়া যায়নি'); return; }
+            add(book.id);
+            camCount++;
+            fills('cam-count', bn(camCount));
+            const last = $('[data-f="cam-last"]');
+            last.textContent = '✓ ' + book.title;
+            last.hidden = false;
+        });
+    }
+
+    function stopCamera() {
+        camOn = false;
+        try { window.Quagga?.stop(); } catch (e) { /* not started */ }
+        $$('#psCamBox video').forEach(v => { v.srcObject?.getTracks().forEach(t => t.stop()); });
+    }
+
+    /* ------------------------------------------------------------------ views (phones) */
+    function setView(view) {
+        app.dataset.view = view;
+        $$('.ps-tabs [data-view]').forEach(b => b.classList.toggle('is-active', b.dataset.view === view));
+        if (view === 'cart' && window.matchMedia('(max-width: 1199.98px)').matches) window.scrollTo({ top: app.offsetTop - 70, behavior: 'smooth' });
+    }
+
+    /* ------------------------------------------------------------------ wiring */
+    document.addEventListener('click', e => {
+        const t = e.target;
+        const book = t.closest('.ps-book');
+        if (book && !book.classList.contains('is-out')) { add(Number(book.dataset.book)); return; }
+
+        const step = t.closest('[data-step]');
+        if (step) { const id = Number(step.closest('[data-line]').dataset.line); const l = cart.find(x => x.id === id); if (l) setQty(id, l.qty + Number(step.dataset.step)); return; }
+
+        const view = t.closest('[data-view]');
+        if (view) { setView(view.dataset.view); }
+
+        const chip = t.closest('[data-filter]');
+        if (chip) {
+            filter = chip.dataset.filter;
+            $$('#psChips .ps-chip').forEach(c => c.classList.toggle('is-active', c === chip));
+            renderGrid();
+            return;
+        }
+
+        const preset = t.closest('[data-preset]');
+        if (preset) {
+            setDiscMode('percent');
+            $('#psDiscount').value = preset.dataset.preset;
+            $$('#psPresets button').forEach(b => b.classList.toggle('is-active', b === preset));
+            renderTotals();
+            return;
+        }
+
+        const mode = t.closest('[data-disc-mode]');
+        if (mode) { setDiscMode(mode.dataset.discMode); $$('#psPresets button').forEach(b => b.classList.remove('is-active')); renderTotals(); return; }
+
+        const tender = t.closest('[data-tender]');
+        if (tender) { $('#psTendered').value = tender.dataset.tender; renderTotals(); return; }
+
+        if (t.closest('#psCustomerHint')) { $('#psName').value = $('#psCustomerHint').dataset.name || ''; $('#psCustomerHint').hidden = true; return; }
+
+        const resumeBtn = t.closest('[data-resume]');
+        if (resumeBtn) { resume(resumeBtn.dataset.resume); return; }
+        const drop = t.closest('[data-drop]');
+        if (drop) { held = held.filter(h => String(h.id) !== drop.dataset.drop); save(KEYS.held, held); paintHeld(); renderHeld(); return; }
+
+        const action = t.closest('[data-action]');
+        if (!action) return;
+        switch (action.dataset.action) {
+            case 'checkout': checkout(); break;
+            case 'hold': hold(false); break;
+            case 'clear':
+                if (!cart.length) break;
+                cart = []; resetPayment(); changed(); toast('বিল খালি করা হলো।', 'info');
+                break;
+            case 'held': renderHeld(); window.bootstrap?.Modal.getOrCreateInstance($('#psHeldModal')).show(); break;
+            case 'shift': openShift(); break;
+            case 'open-register': window.bootstrap?.Modal.getOrCreateInstance($('#psOpenModal')).show(); break;
+            case 'print-shift': window.print(); break;
+            case 'sync': sync(false); break;
+            case 'sound': sound = !sound; save(KEYS.sound, sound); paintSound(); beep(); break;
+            case 'camera': startCamera(); break;
+            case 'void': voidSale(action.dataset.id, action.dataset.no); break;
+        }
+    });
+
+    $('#psLines').addEventListener('change', e => {
+        if (!e.target.matches('[data-qty]')) return;
+        setQty(Number(e.target.closest('[data-line]').dataset.line), parseInt(toAscii(e.target.value), 10) || 0);
+    });
+
+    const search = $('#psSearch');
+    search.addEventListener('input', () => onSearch(search.value));
+    search.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); pickFromSearch(); }
+        if (e.key === 'Escape') { search.value = ''; onSearch(''); }
+    });
+
+    $('#psDiscount').addEventListener('input', () => { $$('#psPresets button').forEach(b => b.classList.remove('is-active')); renderTotals(); });
+    ['#psTendered', '#psSplitCash'].forEach(sel => $(sel).addEventListener('input', renderTotals));
+    $('#psMethods').addEventListener('change', () => { renderTotals(); if (kind() === 'online') $('#psTrx').focus(); });
+    $('#psTendered').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkout(); } });
+    $('#psPhone').addEventListener('input', lookupCustomer);
+    $('#psName').addEventListener('input', () => { $('#psCustomerHint').hidden = true; });
+    $('#psSalesSearch').addEventListener('input', filterSales);
+    $('#psClosingCash').addEventListener('input', paintCloseDiff);
+    $('#psCloseForm').addEventListener('submit', submitClose);
+    $('#psOpenForm').addEventListener('submit', submitOpen);
+    $('#psCameraModal').addEventListener('hidden.bs.modal', stopCamera);
+
+    const autoPrint = $('#psAutoPrint');
+    autoPrint.checked = load(KEYS.print, true);
+    autoPrint.addEventListener('change', () => save(KEYS.print, autoPrint.checked));
+
+    document.addEventListener('keydown', e => {
+        const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+        if (document.querySelector('.modal.show') && e.key !== 'Escape') return;
+        if (e.key === 'F2' || (e.key === '/' && !typing)) { e.preventDefault(); setView('books'); search.focus(); search.select(); }
+        else if (e.key === 'F4' || (e.ctrlKey && e.key === 'Enter')) { e.preventDefault(); checkout(); }
+        else if (e.key === 'F8') { e.preventDefault(); hold(false); }
+        else if (e.key === 'F9') { e.preventDefault(); renderHeld(); window.bootstrap?.Modal.getOrCreateInstance($('#psHeldModal')).show(); }
+    });
+
+    window.addEventListener('online', () => { paintQueue(); sync(true); poll(); });
+    window.addEventListener('offline', paintQueue);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+    // another counter's sales show up here within a minute
+    setInterval(poll, 60000);
+    // a cart changed in another tab of this browser
+    window.addEventListener('storage', e => {
+        if (e.key === KEYS.cart) { cart = load(KEYS.cart, []); renderLines(); renderGrid(); renderTotals(); }
+        if (e.key === KEYS.held) { held = load(KEYS.held, []); paintHeld(); }
+        if (e.key === KEYS.queue) { queue = load(KEYS.queue, []); paintQueue(); }
+    });
+
+    /* ------------------------------------------------------------------ start */
+    setView('books');
+    paintSound();
+    paintHeld();
+    paintQueue();
+    renderLines();
+    renderGrid();
+    renderTotals();
+    refreshCatalog();
+    if (queue.length && navigator.onLine) sync(true);
+})();

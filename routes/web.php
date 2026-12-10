@@ -1043,6 +1043,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/checkout', 'checkout')->name('checkout');
         Route::get('/receipt/{id}', 'receipt')->name('receipt');
         Route::post('/void/{id}', 'voidSale')->name('void');
+        Route::get('/today', 'today')->name('today');
         Route::get('/shift-report', 'shiftReport')->name('shift-report');
         Route::post('/register/close', 'closeRegister')->name('register.close');
         Route::post('/register/open', 'openRegister')->name('register.open');

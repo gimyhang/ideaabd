@@ -13,7 +13,7 @@
     const MFS = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
 
     function notice(message, type) {
-        if (window.SwalToast) { window.SwalToast.fire({ icon: type || 'success', title: message }); return; }
+        if (typeof window.SwalToast === 'function') { window.SwalToast(type || 'success', message); return; }
         if (window.adminNotice) { window.adminNotice(message); return; }
         window.alert(message);
     }
