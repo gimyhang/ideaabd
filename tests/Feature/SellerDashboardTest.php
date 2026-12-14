@@ -229,5 +229,32 @@ class SellerDashboardTest extends TestCase
         $customer = $this->user('customer', 'পাঠক');
         $this->actingAs($customer)->get('/seller/dashboard')->assertStatus(403);
     }
-}
 
+    public function test_new_panels_show_own_best_sellers_who_owes_and_the_seller_board(): void
+    {
+        Carbon::setTestNow('2026-10-15 12:00:00');
+        $seller = $this->user('seller', 'রহিম');
+        $other  = $this->user('seller', 'করিম');
+        $book = \Modules\Book\Models\Book::forceCreate(['title' => 'কম স্টকের বই', 'slug' => 'low-1', 'price' => 200, 'is_active' => true, 'stock_quantity' => 3]);
+        $this->bill($seller, 600, 0, 'unpaid', ['customer_name' => 'বকেয়া সাহেব', 'customer_phone' => '01811111111',
+            'items' => [['book_id' => $book->id, 'title' => $book->title, 'qty' => 3, 'price' => 200, 'line_total' => 600]]]);
+        $this->bill($seller, 200, 200, 'paid', ['created_at' => '2026-10-14 10:00:00', 'items' => [['title' => 'অন্য বই', 'qty' => 1, 'price' => 200]]]);
+        $this->bill($other, 5000, 5000, 'paid', ['items' => [['title' => 'করিমের বই', 'qty' => 9, 'price' => 555]]]);
+
+        $html = $this->page($seller);
+        $this->assertStringContainsString('আপনার সেরা বই', $html);
+        $this->assertStringContainsString('কম স্টকের বই', $html);
+        $this->assertStringContainsString('স্টক ' . Bn::num(3), $html);                 // low stock is flagged
+        $this->assertStringNotContainsString('করিমের বই', $html);                      // only own bills
+        $this->assertStringContainsString('বকেয়া সাহেব', $html);
+        $this->assertStringContainsString('tel:01811111111', $html);
+        $this->assertSame(30, substr_count($html, 'class="sd-hit"'), 'one hover target per day');
+        $this->assertStringContainsString('৳' . Bn::num(800), $html);                   // 30-day total
+        $this->assertStringNotContainsString('বিক্রেতাদের অবস্থা', $html);             // sellers never see the board
+
+        $admin = $this->user('admin', 'অ্যাডমিন');
+        $all = $this->page($admin);
+        $this->assertStringContainsString('বিক্রেতাদের অবস্থা', $all);
+        $this->assertLessThan(strpos($all, 'রহিম</span>'), strpos($all, 'করিম</span>'), 'biggest seller first');
+    }
+}

@@ -1,10 +1,9 @@
 @extends('layouts.admin')
 
 @section('title', 'Customer Registrations — ideaabd')
-@section('heading', 'Customers')
+@section('heading', 'গ্রাহক')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">User Management</a></li>
     <li class="breadcrumb-item active" aria-current="page">Customer Registrations</li>
 @endsection
@@ -565,7 +564,7 @@
                     <!-- Message Title -->
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">Campaign / Offer Title</label>
-                        <input type="text" name="title" class="form-control rounded-3" placeholder="e.g. নতুন বই প্রকাশনা উপলক্ষে ২৫% বিশেষ ছাড়!">
+                        <input type="text" name="title" class="form-control rounded-3">
                     </div>
 
                     <!-- Message Body -->

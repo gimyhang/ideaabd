@@ -1,76 +1,124 @@
 @extends('layouts.admin')
+@use('App\Support\Bn')
 
 @push('styles')
 @include('inventory::admin._nav')
 @endpush
 
-@section('title', $transfer->challan_no)
-@section('heading', $transfer->challan_no)
+@section('title', 'চালান ' . $transfer->challan_no)
+@section('heading', 'চালান ' . $transfer->challan_no)
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.inventory.transfers') }}">Transfers</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.inventory.transfers') }}">ট্রান্সফার</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ $transfer->challan_no }}</li>
 @endsection
 
 @php
-    $open = in_array($transfer->status, ['pending', 'in_transit'], true);
-    $statusClass = ['pending' => 'bg-warning-subtle text-warning-emphasis', 'in_transit' => 'bg-info-subtle text-info', 'received' => 'bg-success-subtle text-success', 'cancelled' => 'bg-secondary-subtle text-secondary'];
+    $received = $transfer->isReceived();
+    $sent = (int) $transfer->items->sum('quantity_sent');
+    $got = (int) $transfer->items->sum(fn ($it) => $it->quantity_received ?? $it->quantity_sent);
+    $value = (float) $transfer->items->sum(fn ($it) => (float) $it->unit_cost * $it->quantity_sent);
 @endphp
 
 @section('actions')
-    @if ($open)
-        <form method="POST" action="{{ route('admin.inventory.transfers.receive', $transfer->id) }}">@csrf<button class="btn btn-success btn-sm">Receive</button></form>
-        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal">Cancel</button>
+    @if ($transfer->isOpen())
+        <form method="POST" action="{{ route('admin.inventory.transfers.receive', $transfer->id) }}">
+            @csrf
+            <button class="btn btn-success btn-sm"><i class="fa-solid fa-check me-1" aria-hidden="true"></i>গ্রহণ করুন</button>
+        </form>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal">বাতিল</button>
     @endif
-    <a href="{{ route('admin.inventory.transfers') }}" class="btn btn-light btn-sm">Back</a>
+    <button type="button" class="btn btn-light btn-sm" onclick="window.print()"><i class="fa-solid fa-print me-1" aria-hidden="true"></i>প্রিন্ট</button>
 @endsection
 
 @section('content')
 @include('inventory::admin._tabs')
 
-<div class="row g-3">
-    <div class="col-lg-4">
-        <div class="card"><div class="card-body">
-            <dl class="iv-meta">
-                <div><dt>Status</dt><dd><span class="badge {{ $statusClass[$transfer->status] ?? '' }}">{{ ucfirst(str_replace('_', ' ', $transfer->status)) }}</span></dd></div>
-                <div><dt>From</dt><dd>{{ $transfer->fromLocation?->name }}</dd></div>
-                <div><dt>To</dt><dd>{{ $transfer->toLocation?->name }}</dd></div>
-                <div><dt>Date</dt><dd>{{ $transfer->transfer_date?->format('d M Y') }}</dd></div>
-                @if ($transfer->received_date)<div><dt>Received</dt><dd>{{ $transfer->received_date->format('d M Y H:i') }}</dd></div>@endif
-                <div><dt>Created by</dt><dd>{{ $transfer->creator?->name ?? '—' }}</dd></div>
-                @if ($transfer->receiver)<div><dt>Received by</dt><dd>{{ $transfer->receiver->name }}</dd></div>@endif
-                @if ($transfer->notes)<div><dt>Note</dt><dd>{{ $transfer->notes }}</dd></div>@endif
-            </dl>
-        </div></div>
-    </div>
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="table-responsive">
-                <table class="table align-middle">
-                    <thead><tr><th>Book</th><th class="text-end">Sent</th><th class="text-end">Received</th></tr></thead>
-                    <tbody>
-                        @foreach ($transfer->items as $it)
-                            <tr>
-                                <td class="fw-semibold">{{ $it->book?->title ?? '—' }}</td>
-                                <td class="text-end">{{ number_format($it->quantity_sent) }}</td>
-                                <td class="text-end">{{ $transfer->status === 'received' ? number_format((int) ($it->quantity_received ?? $it->quantity_sent)) : '—' }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+<article class="card iv-card iv-challan">
+    <header class="iv-challan-head">
+        <div class="iv-route is-big">
+            <span><small>যেখান থেকে</small>{{ $transfer->fromLocation?->name ?? '—' }}</span>
+            <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i>
+            <span><small>যেখানে</small>{{ $transfer->toLocation?->name ?? '—' }}</span>
         </div>
-    </div>
-</div>
+        <span class="iv-pill is-{{ $transfer->statusTone() }}">{{ $transfer->statusLabel() }}</span>
+    </header>
 
-@if ($open)
-<div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+    <ol class="iv-timeline">
+        <li class="is-done">
+            <b>চালান তৈরি</b>
+            <span>{{ Bn::date($transfer->created_at, true) }}{{ $transfer->creator ? ' · ' . $transfer->creator->name : '' }}</span>
+        </li>
+        @if ($transfer->isCancelled())
+            <li class="is-bad"><b>বাতিল</b></li>
+        @else
+            <li class="{{ $received ? 'is-done' : 'is-wait' }}">
+                <b>{{ $received ? 'গ্রহণ হয়েছে' : 'গ্রহণের অপেক্ষায়' }}</b>
+                <span>
+                    @if ($received)
+                        {{ Bn::date($transfer->received_date, true) }}{{ $transfer->receiver ? ' · ' . $transfer->receiver->name : '' }}
+                    @else
+                        বই পৌঁছালে গ্রহণ করুন
+                    @endif
+                </span>
+            </li>
+        @endif
+    </ol>
+
+    @if ($transfer->notes)
+        <p class="iv-challan-note"><i class="fa-regular fa-note-sticky" aria-hidden="true"></i>{{ $transfer->notes }}</p>
+    @endif
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>#</th><th>বই</th><th class="text-end">পাঠানো</th><th class="text-end">গ্রহণ</th></tr>
+            </thead>
+            <tbody>
+                @foreach ($transfer->items as $it)
+                    @php $in = $it->quantity_received ?? $it->quantity_sent; @endphp
+                    <tr>
+                        <td class="text-muted">{{ Bn::num($loop->iteration) }}</td>
+                        <td class="fw-semibold">{{ $it->book?->title ?? '—' }}</td>
+                        <td class="text-end">{{ Bn::num($it->quantity_sent) }}</td>
+                        <td class="text-end {{ $received && $in < $it->quantity_sent ? 'text-danger fw-bold' : '' }}">{{ $received ? Bn::num($in) : '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th></th>
+                    <th>মোট {{ Bn::num($transfer->items->count()) }} টি বই @if ($value > 0)<span class="text-muted fw-normal">· মূল্য ৳{{ Bn::num(round($value)) }}</span>@endif</th>
+                    <th class="text-end">{{ Bn::num($sent) }}</th>
+                    <th class="text-end">{{ $received ? Bn::num($got) : '—' }}</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <footer class="iv-sign d-none d-print-flex">
+        <span>পাঠিয়েছেন</span>
+        <span>গ্রহণ করেছেন</span>
+    </footer>
+</article>
+
+@if ($transfer->isOpen())
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" action="{{ route('admin.inventory.transfers.cancel', $transfer->id) }}" class="modal-content">
+        <form method="POST" action="{{ route('admin.inventory.transfers.cancel', $transfer->id) }}" class="modal-content iv-modal">
             @csrf
-            <div class="modal-header"><h5 class="modal-title">Cancel</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-            <div class="modal-body"><label class="form-label">Reason</label><input name="reason" class="form-control" maxlength="500"></div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button><button class="btn btn-danger">Cancel transfer</button></div>
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancelTitle">চালান বাতিল</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
+            </div>
+            <div class="modal-body">
+                
+                <label class="form-label" for="cancelReason">কারণ <span class="text-muted fw-normal">(ঐচ্ছিক)</span></label>
+                <input id="cancelReason" name="reason" class="form-control" maxlength="500">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">ফিরে যান</button>
+                <button class="btn btn-danger">বাতিল করুন</button>
+            </div>
         </form>
     </div>
 </div>

@@ -72,6 +72,13 @@ class AccountingInvoiceTest extends TestCase
         $this->assertEquals(398, (float) $inv->fresh()->due_amount);
     }
 
+    public function test_payment_receipt_page_renders(): void
+    {
+        $inv = $this->make(['paid_amount' => 200]);
+        $this->get(route('admin.accounting.invoices.payments.receipt', $inv->payments()->first()))
+            ->assertOk()->assertSee('liveReceiptFooterWaContainer', false);
+    }
+
     public function test_overpayment_is_blocked(): void
     {
         $inv = $this->make();

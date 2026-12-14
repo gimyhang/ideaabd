@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Publishers & Imprints Management')
-@section('heading', 'Publishers')
+@section('heading', 'প্রকাশক')
 
 @section('breadcrumb')
     <li class="breadcrumb-item active" aria-current="page">Publishers Directory</li>
@@ -457,7 +457,7 @@
                     <div class="row g-2.5">
                         <div class="col-12">
                             <label class="form-label small fw-bold text-dark">Publisher Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control form-control-sm fw-bold" required placeholder="e.g. Penguin Random House">
+                            <input type="text" name="name" class="form-control form-control-sm fw-bold" required>
                         </div>
                         <div class="col-6">
                             <label class="form-label small text-muted">Phone Number</label>
@@ -469,7 +469,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small text-muted">Address</label>
-                            <input type="text" name="address" class="form-control form-control-sm" placeholder="e.g. 38/4 Banglabazar, Dhaka">
+                            <input type="text" name="address" class="form-control form-control-sm">
                         </div>
                         <div class="col-12">
                             <label class="form-label small text-muted">Website URL</label>
@@ -632,7 +632,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small text-muted">Notes / Remarks</label>
-                            <input type="text" name="note" class="form-control form-control-sm" placeholder="e.g. Monthly books settlement installment...">
+                            <input type="text" name="note" class="form-control form-control-sm">
                         </div>
                     </div>
                 </div>

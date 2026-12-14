@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Supplier Payments & Ledgers')
-@section('heading', 'Vendor Payments')
+@section('heading', 'সরবরাহকারীকে পরিশোধ')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
     <li class="breadcrumb-item active" aria-current="page">Payments & Ledgers</li>
@@ -369,7 +369,7 @@
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold">Or Vendor / Press Name</label>
                                 <div class="input-group">
-                                    <input type="text" name="vendor_name" id="modalVendorInput" class="form-control rounded-start-3" placeholder="e.g. Karnafuli Papers / Al-Madina Press...">
+                                    <input type="text" name="vendor_name" id="modalVendorInput" class="form-control rounded-start-3">
                                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">List</button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="max-height: 200px; overflow-y: auto;">
                                         @foreach($rawVendors as $vnd)

@@ -6,11 +6,10 @@
 <script src="{{ asset('js/production.js') }}?v={{ @filemtime(public_path('js/production.js')) ?: 1 }}" defer></script>
 @endpush
 
-@section('title', 'Production')
-@section('heading', 'Production')
+@section('title', 'উৎপাদন')
+@section('heading', 'উৎপাদন')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Production</li>
+    <li class="breadcrumb-item active" aria-current="page">উৎপাদন</li>
 @endsection
 
 @section('actions')

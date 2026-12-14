@@ -1,10 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Moderation')
-@section('heading', 'Moderation')
+@section('title', 'অনুমোদনের অপেক্ষায়')
+@section('heading', 'অনুমোদনের অপেক্ষায়')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Moderation</li>
+    <li class="breadcrumb-item active" aria-current="page">অনুমোদনের অপেক্ষায়</li>
 @endsection
 
 @section('content')

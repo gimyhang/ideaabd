@@ -28,6 +28,14 @@ class StockTransfer extends Model
         'received_by',
     ];
 
+    /** status => [Bangla label, tone]. The tone maps to the .iv-pill colours. */
+    public const STATUSES = [
+        'pending'    => ['গ্রহণের অপেক্ষায়', 'warn'],
+        'in_transit' => ['পথে', 'info'],
+        'received'   => ['গ্রহণ হয়েছে', 'ok'],
+        'cancelled'  => ['বাতিল', 'mute'],
+    ];
+
     protected $casts = [
         'transfer_date' => 'date',
         'received_date' => 'datetime',
@@ -76,6 +84,22 @@ class StockTransfer extends Model
     public function scopeCancelled($query)
     {
         return $query->where('status', 'cancelled');
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status][0] ?? $this->status;
+    }
+
+    public function statusTone(): string
+    {
+        return self::STATUSES[$this->status][1] ?? 'mute';
+    }
+
+    /** Still waiting to be received, so it can be received or cancelled. */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, ['pending', 'in_transit'], true);
     }
 
     public function isPending(): bool

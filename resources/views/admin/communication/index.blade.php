@@ -4,7 +4,6 @@
 @section('heading', 'যোগাযোগ বার্তা')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active" aria-current="page">Inquiries</li>
 @endsection
 
@@ -197,7 +196,7 @@
 
         <div class="ib-box">
             <div class="ib-box__head"><span><i class="fa-solid fa-note-sticky"></i>ভেতরের নোট <small class="text-muted fw-normal">(গ্রাহক দেখেন না)</small></span><small class="ib-saved" data-f="notestate"></small></div>
-            <textarea class="form-control ib-note" data-f="note" rows="2" maxlength="2000" placeholder="যেমন: অর্ডার #… দেখা হচ্ছে" aria-label="ভেতরের নোট"></textarea>
+            <textarea class="form-control ib-note" data-f="note" rows="2" maxlength="2000" aria-label="ভেতরের নোট"></textarea>
         </div>
 
         <div class="ib-box" data-f="otherswrap" hidden>

@@ -9,8 +9,7 @@
 @section('title', 'বইয়ের জীবনচক্র ও স্টক')
 @section('heading', 'বইয়ের জীবনচক্র ও স্টক')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Stock</li>
+    <li class="breadcrumb-item active" aria-current="page">স্টক</li>
 @endsection
 
 @section('actions')

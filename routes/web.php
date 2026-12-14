@@ -532,6 +532,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/books/check-code', [AdminController::class, 'checkBookCode'])->middleware('throttle:240,1,books.check-code-5e1a7c')->name('books.check-code');
     Route::get('/books/code-preview', [AdminController::class, 'bookCodePreview'])->middleware('throttle:180,1,books.code-preview-3bd7c8')->name('books.code-preview');
     Route::get('/books/print-labels', [AdminController::class, 'printBookLabels'])->name('books.print-labels');
+    // বই চিনুন: a phone photo of a cover, a barcode or a name -> price and stock
+    Route::get('/books/scan', [\App\Http\Controllers\Admin\BookScanController::class, 'page'])->name('books.scan');
+    Route::get('/books/scan/index', [\App\Http\Controllers\Admin\BookScanController::class, 'index'])->name('books.scan.index');
+    Route::post('/books/scan/build', [\App\Http\Controllers\Admin\BookScanController::class, 'build'])->middleware('throttle:30,1,books.scan.build')->name('books.scan.build');
+    Route::get('/books/scan/lookup', [\App\Http\Controllers\Admin\BookScanController::class, 'lookup'])->middleware('throttle:240,1,books.scan.lookup')->name('books.scan.lookup');
     Route::get('/books/{id}/barcode-data', [AdminController::class, 'getBookBarcodeData'])->name('books.barcode-data');
     Route::post('/books/{id}/toggle-status', [AdminController::class, 'toggleBookStatus'])->name('books.toggle-status');
     Route::post('/books/{id}/approve', [AdminController::class, 'approveBook'])->name('books.approve');
@@ -1048,6 +1053,36 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/register/close', 'closeRegister')->name('register.close');
         Route::post('/register/open', 'openRegister')->name('register.open');
         Route::post('/settings', 'saveSettings')->name('settings');
+        // বইমেলা / স্টলের হিসাব: every day a stall was open under one name
+        Route::get('/stall-report', [\App\Http\Controllers\Admin\StallReportController::class, 'index'])->name('stall-report');
+        // what is left at a stall's stock place goes back to the warehouse in one transfer
+        Route::post('/stall-report/return', [\App\Http\Controllers\Admin\StallReportController::class, 'returnStock'])->name('stall-report.return');
+    });
+
+    // Wholesale / library / agent prices
+    Route::prefix('price-tiers')->name('price-tiers.')->controller(\App\Http\Controllers\Admin\PriceTierController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{tier}', 'update')->name('update');
+        Route::delete('/{tier}', 'destroy')->name('destroy');
+    });
+
+    // Books running low
+    Route::prefix('stock-alerts')->name('stock-alerts.')->controller(\App\Http\Controllers\Admin\StockAlertController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/settings', 'settings')->name('settings');
+        Route::put('/books/{book}', 'level')->whereNumber('book')->name('level');
+    });
+
+    // Consignment: books left with a shop that pays for what it sells
+    Route::prefix('consignments')->name('consignments.')->controller(\App\Http\Controllers\Admin\ConsignmentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{consignment}', 'show')->name('show');
+        Route::post('/{consignment}/sold', 'sold')->name('sold');
+        Route::post('/{consignment}/returned', 'returned')->name('returned');
+        Route::post('/{consignment}/toggle', 'toggle')->name('toggle');
     });
 
     // Affiliate Marketing & Influencers Network

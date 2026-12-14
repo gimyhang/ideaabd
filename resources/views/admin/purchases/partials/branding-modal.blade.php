@@ -160,7 +160,7 @@
                                     Signatory
                                 </label>
                                 <input type="text" name="default_creator_designation" id="inputDefaultCreatorDesig" class="form-control form-control-sm" 
-                                       value="{{ $modalSettings['default_creator_designation'] ?? '' }}" placeholder="e.g. Authorized Signatory / Purchase In-Charge">
+                                       value="{{ $modalSettings['default_creator_designation'] ?? '' }}">
                             </div>
                         </div>
                     </div>
@@ -178,7 +178,7 @@
 
                         <div class="col-md-12">
                             <label class="form-label fw-semibold">Address</label>
-                            <input type="text" name="address" id="inputAddress" class="form-control" value="{{ $modalSettings['address'] ?? 'Dhaka, Bangladesh' }}" placeholder="e.g. 38 Banglabazar, Dhaka..." oninput="updateLivePreview()">
+                            <input type="text" name="address" id="inputAddress" class="form-control" value="{{ $modalSettings['address'] ?? 'Dhaka, Bangladesh' }}" oninput="updateLivePreview()">
                         </div>
 
                         <div class="col-md-6">

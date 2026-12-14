@@ -237,4 +237,57 @@ class InventoryAdminTest extends TestCase
         $res->assertOk()->assertSee('purchases-report.css', false)->assertSee('PUR-M-1')->assertSee('Balance')->assertSee('Materials');
         $this->get(route('admin.purchases.monthly-report', ['month' => 1, 'year' => 2020]))->assertOk()->assertSee('January 2020');
     }
+
+    public function test_stall_setup_flow_codes_receive_now_merging_and_picker_filters(): void
+    {
+        $this->actingAs($this->admin());
+        $wh = Location::create(['name' => 'WH', 'code' => 'WH', 'type' => 'warehouse', 'is_central' => true, 'is_active' => true]);
+        $book = $this->book(0, 'Fair Book');
+        $other = $this->book(0, 'Fair Other');
+        $this->post(route('admin.inventory.stock-in'), ['book_id' => $book->id, 'quantity' => 40, 'location_id' => $wh->id]);
+
+        // Step 1 shows as the next one; a stall gets an automatic code and leads to the transfer form.
+        $this->get(route('admin.inventory.locations'))->assertOk()->assertSee('iv-flow', false)->assertSee('ST-01');
+        $this->post(route('admin.inventory.locations.store'), ['name' => 'বইমেলা স্টল', 'type' => 'showroom'])
+            ->assertRedirect(route('admin.inventory.transfers', ['to' => Location::where('code', 'ST-01')->value('id')]));
+        $stall = Location::where('code', 'ST-01')->firstOrFail();
+        $this->post(route('admin.inventory.locations.store'), ['name' => 'Second', 'type' => 'showroom']);
+        $this->assertTrue(Location::where('code', 'ST-02')->exists());
+
+        $this->get(route('admin.inventory.transfers', ['to' => $stall->id]))->assertOk()
+            ->assertSee('data-iv-autoshow', false)
+            ->assertSee('<option value="' . $stall->id . '" selected', false)
+            ->assertSee('<option value="' . $wh->id . '" selected', false);
+
+        // Picker: stocked=1 lists only books on that shelf; ids= re-reads known books.
+        $this->getJson(route('admin.inventory.books', ['location_id' => $wh->id, 'stocked' => 1, 'q' => 'Fair']))
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.here', 40);
+        $this->getJson(route('admin.inventory.books', ['ids' => $book->id . ',' . $other->id, 'location_id' => $stall->id]))
+            ->assertOk()->assertJsonCount(2)->assertJsonPath('0.here', 0);
+
+        // Same book on two lines is one line; 25 + 20 > 40 is refused as a whole.
+        $this->post(route('admin.inventory.transfers.store'), [
+            'from_location_id' => $wh->id, 'to_location_id' => $stall->id, 'receive_now' => 1,
+            'items' => [['book_id' => $book->id, 'quantity' => 25], ['book_id' => $book->id, 'quantity' => 20]],
+        ])->assertSessionHas('error');
+        $this->assertSame(0, \Modules\Inventory\Models\StockTransfer::count());
+
+        $this->post(route('admin.inventory.transfers.store'), [
+            'from_location_id' => $wh->id, 'to_location_id' => $stall->id, 'receive_now' => 1,
+            'items' => [['book_id' => $book->id, 'quantity' => 10], ['book_id' => $book->id, 'quantity' => 5]],
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $t = \Modules\Inventory\Models\StockTransfer::with('items')->firstOrFail();
+        $this->assertSame('received', $t->status);
+        $this->assertCount(1, $t->items);
+        $this->assertSame(25, Inventory::where('book_id', $book->id)->where('location_id', $wh->id)->value('quantity'));
+        $this->assertSame(15, Inventory::where('book_id', $book->id)->where('location_id', $stall->id)->value('quantity'));
+
+        $this->get(route('admin.inventory.transfers.show', $t->id))->assertOk()->assertSee('গ্রহণ হয়েছে')->assertSee('বইমেলা স্টল');
+        $this->get(route('admin.inventory.transfers', ['status' => 'received']))->assertOk()->assertSee($t->challan_no);
+        $this->get(route('admin.inventory.locations'))->assertOk()->assertSee('এখানে বই পাঠান')->assertSee('ফেরত পাঠান');
+
+        $this->post(route('admin.inventory.transfers.store'), [
+            'from_location_id' => $wh->id, 'to_location_id' => $wh->id, 'items' => [['book_id' => $book->id, 'quantity' => 1]],
+        ])->assertSessionHasErrors(['to_location_id' => 'যেখান থেকে আর যেখানে পাঠাবেন, দুটো আলাদা লোকেশন হতে হবে।']);
+    }
 }

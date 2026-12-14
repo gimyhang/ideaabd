@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Dashboard')
-@section('heading', 'Dashboard')
+@section('title', 'ড্যাশবোর্ড')
+@section('heading', 'ড্যাশবোর্ড')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+    <li class="breadcrumb-item active" aria-current="page">ড্যাশবোর্ড</li>
 @endsection
 
 @section('actions')
@@ -1494,7 +1494,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Designation *</label>
-                            <input type="text" name="designation" id="dash_emp_designation" class="form-control rounded-3" required placeholder="e.g. SEO Specialist">
+                            <input type="text" name="designation" id="dash_emp_designation" class="form-control rounded-3" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Department *</label>
@@ -1512,7 +1512,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Skill Category</label>
-                            <input type="text" name="skill_category" id="dash_emp_skill" class="form-control rounded-3" placeholder="e.g. Full-Stack Web Developer">
+                            <input type="text" name="skill_category" id="dash_emp_skill" class="form-control rounded-3">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Employment Nature *</label>
@@ -3644,6 +3644,7 @@ window.addEventListener('load', function() {
     setTimeout(function() {
         const smsBadge = document.getElementById('admDashboardSmsBalanceBadge');
         if (smsBadge && (!smsBadge.textContent || smsBadge.textContent.trim() === '')) {
+            if (!{{ \App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.sms.balance') ? 'true' : 'false' }}) return;
             fetch("{{ route('admin.sms.balance') }}")
                 .then(res => res.json())
                 .then(data => {

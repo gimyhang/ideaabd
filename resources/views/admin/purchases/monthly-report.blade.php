@@ -6,13 +6,12 @@
 <script src="{{ asset('js/purchases-report.js') }}?v={{ @filemtime(public_path('js/purchases-report.js')) ?: 1 }}" defer></script>
 @endpush
 
-@section('title', 'Monthly')
-@section('heading', 'Monthly')
+@section('title', 'মাসিক প্রতিবেদন')
+@section('heading', 'মাসিক প্রতিবেদন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Monthly</li>
+    <li class="breadcrumb-item active" aria-current="page">মাসিক প্রতিবেদন</li>
 @endsection
 
 @section('actions')

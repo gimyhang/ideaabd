@@ -80,6 +80,12 @@ class IdeaInvoiceItemService
         if (!empty($itemType)) {
             $lower = mb_strtolower(trim($itemType));
 
+            // Our own book types first: "Book (Paperback)" contains "paper" and
+            // must not be read as a paper/raw-material line.
+            if (self::isNamedBookType($lower)) {
+                return true;
+            }
+
             // Excluded non-book types
             $nonBookKeywords = [
                 'stationery', 'supply', 'material', 'equipment',
@@ -104,6 +110,11 @@ class IdeaInvoiceItemService
         }
 
         return $salesCategory === 'books';
+    }
+
+    private static function isNamedBookType(string $lower): bool
+    {
+        return in_array($lower, ['book', 'বই', 'book (paperback)', 'book (hardcover)', 'book (standard)'], true);
     }
 
     /**
@@ -151,6 +162,9 @@ class IdeaInvoiceItemService
         $lower = mb_strtolower(trim($itemType));
         if ($salesCategory === 'pvc_banner' || str_contains($lower, 'banner') || str_contains($lower, 'pvc') || str_contains($lower, 'sqft') || str_contains($lower, 'vinyl')) {
             return 'Sqft';
+        }
+        if (self::isNamedBookType($lower)) {
+            return 'Copy';
         }
         if (str_contains($lower, 'paper') || str_contains($lower, 'ream')) {
             return 'Ream';

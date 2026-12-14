@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Book Requests Hub')
-@section('heading', 'Book Requests')
+@section('heading', 'বইয়ের অনুরোধ')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Book Requests</li>
+    <li class="breadcrumb-item active" aria-current="page">বইয়ের অনুরোধ</li>
 @endsection
 
 @section('actions')
@@ -384,7 +383,7 @@
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label small fw-bold">Edition / Year</label>
-                            <input type="text" name="edition" class="form-control rounded-3" placeholder="e.g. 1st Edition / 2026">
+                            <input type="text" name="edition" class="form-control rounded-3">
                         </div>
                     </div>
 

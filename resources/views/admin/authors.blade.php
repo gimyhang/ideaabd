@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Authors')
-@section('heading', 'Authors')
+@section('title', 'লেখক')
+@section('heading', 'লেখক')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin-authors.css') }}?v={{ @filemtime(public_path('css/admin-authors.css')) ?: 1 }}">
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Authors</li>
+    <li class="breadcrumb-item active" aria-current="page">লেখক</li>
 @endsection
 
 @section('actions')
@@ -128,7 +128,7 @@
                     <div class="row g-3">
                         <div class="col-md-7">
                             <label class="form-label small fw-bold text-dark">লেখকের নাম (Author Name) <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control" placeholder="যেমন: কাজী নজরুল ইসলাম" required oninput="generateSlugPreview(this.value, 'addAuthorSlug')">
+                            <input type="text" name="name" class="form-control" required oninput="generateSlugPreview(this.value, 'addAuthorSlug')">
                         </div>
                         <div class="col-md-5">
                             <label class="form-label small fw-bold text-dark">ইউআরএল স্লাগ (URL Slug)</label>

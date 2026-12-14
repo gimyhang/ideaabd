@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'POS — স্টলের বিক্রি')
-@section('heading', 'POS')
+@section('heading', 'কাউন্টার')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">POS</li>
+    <li class="breadcrumb-item active">কাউন্টার</li>
 @endsection
 
 @push('styles')
@@ -44,7 +43,7 @@
             <div class="ps-register__dot"></div>
             <div class="ps-register__text">
                 <div class="ps-register__name" data-f="reg-name">{{ $register->name ?? 'রেজিস্টার খোলা নেই' }}</div>
-                <div class="ps-register__sub" data-f="reg-sub">{{ $register ? ($register->location ?: 'খোলা হয়েছে ' . $register->created_at->format('h:i A')) : 'বিক্রি শুরু করতে রেজিস্টার খুলুন' }}</div>
+                <div class="ps-register__sub" data-f="reg-sub">{{ $register ? (($register->stallLocationId() ? 'স্টক: ' . $register->stockPlace?->name : null) ?: ($register->location ?: 'খোলা হয়েছে ' . $register->created_at->format('h:i A'))) : 'বিক্রি শুরু করতে রেজিস্টার খুলুন' }}</div>
             </div>
             <button type="button" class="ps-link" data-action="open-register" data-f="reg-btn" @if($register) hidden @endif>খুলুন</button>
         </div>
@@ -76,6 +75,7 @@
                 <input type="search" id="psSearch" placeholder="বইয়ের নাম, লেখক, ISBN বা বারকোড" autocomplete="off" spellcheck="false" autofocus>
                 <kbd class="ps-search__kbd">F2</kbd>
                 <button type="button" class="ps-search__cam" data-action="camera" title="ক্যামেরায় স্ক্যান"><i class="fa-solid fa-camera"></i></button>
+                <button type="button" class="ps-search__cam" data-action="cover" title="প্রচ্ছদের ছবি দেখে বই খুঁজুন"><i class="fa-solid fa-book-open"></i></button>
             </div>
 
             {{-- shelves: publisher, then category within it (admin-pos.js fills both from the catalogue, with counts) --}}
@@ -225,6 +225,21 @@
     </section>
 </div>
 
+{{-- find a book from a photo of its cover (admin/books/scan in a frame; it posts back the book to add) --}}
+<div class="modal fade ps-modal" id="psCoverModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-fullscreen-sm-down">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">প্রচ্ছদ দেখে খুঁজুন</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
+            </div>
+            <div class="modal-body p-0">
+                <iframe id="psCoverFrame" data-src="{{ route('admin.books.scan', ['embed' => 1]) }}" title="প্রচ্ছদ দেখে খুঁজুন" allow="camera" style="width: 100%; height: min(80vh, 760px); border: 0; display: block;"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- camera scanner --}}
 <div class="modal fade ps-modal" id="psCameraModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -302,7 +317,17 @@
                 <label class="ps-label" for="psRegName">নাম</label>
                 <input id="psRegName" name="name" maxlength="150" required value="{{ $register->name ?? 'বইমেলা স্টল' }}">
                 <label class="ps-label" for="psRegLoc">জায়গা</label>
-                <input id="psRegLoc" name="location" maxlength="150" placeholder="যেমন সোহরাওয়ার্দী উদ্যান" value="{{ $register->location ?? '' }}">
+                <input id="psRegLoc" name="location" maxlength="150" value="{{ $register->location ?? '' }}">
+                <label class="ps-label" for="psRegPlace">কোন স্টক থেকে বিক্রি</label>
+                @if($places->count() > 1)
+                    <select id="psRegPlace" name="location_id">
+                        @foreach($places as $p)
+                            <option value="{{ $p->is_central ? '' : $p->id }}" @selected($register && (int) $register->location_id === (int) $p->id)>{{ $p->name }} · {{ \App\Support\Bn::num((int) $p->units) }} কপি</option>
+                        @endforeach
+                    </select>
+                @else
+                    <div class="ps-hint">মূল গুদাম · <a href="{{ route('admin.inventory.locations') }}">স্টল যোগ করুন</a></div>
+                @endif
                 <label class="ps-label" for="psRegCash">ড্রয়ারে শুরুর ক্যাশ</label>
                 <input id="psRegCash" name="opening_cash" type="number" min="0" step="any" inputmode="decimal" required value="0">
                 <div class="ps-form-error" data-f="error" hidden></div>

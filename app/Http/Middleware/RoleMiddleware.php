@@ -23,6 +23,11 @@ class RoleMiddleware
         'admin.books.sync-serials'                 => 'catalog.stock_update',
         'admin.books.generate-serial'              => 'catalog.stock_update',
         'admin.books.print-labels'                 => 'catalog.view',
+        // finding a book from its cover is reading the catalogue (the POS uses it too)
+        'admin.books.scan'                         => 'pos.operate|catalog.view',
+        'admin.books.scan.index'                   => 'pos.operate|catalog.view',
+        'admin.books.scan.build'                   => 'pos.operate|catalog.view',
+        'admin.books.scan.lookup'                  => 'pos.operate|catalog.view',
         'admin.books.toggle-status'                => 'catalog.edit',
         'admin.books.approve'                      => 'catalog.edit',
         'admin.books.reject'                       => 'catalog.edit',
@@ -65,8 +70,8 @@ class RoleMiddleware
         'admin.production.store'                   => 'catalog.stock_update',
         'admin.production.destroy'                 => 'catalog.stock_update',
         'admin.accounting.index'                   => 'accounting.view',
-        'admin.receipts.index'                     => 'accounting.view',
-        'admin.receipts.print'                     => 'accounting.view',
+        'admin.receipts.index'                     => 'accounting.view|accounting.ledger_manage',
+        'admin.receipts.print'                     => 'accounting.view|accounting.ledger_manage',
         'admin.accounting.entries.store'           => 'accounting.ledger_manage',
         'admin.accounting.entries.destroy'         => 'accounting.ledger_manage',
         'admin.accounting.invoices.index'          => 'accounting.view',
@@ -174,7 +179,7 @@ class RoleMiddleware
         'admin.royalty-payout-logs'                => 'royalties.manage',
         
         // Security, Roles & Settings
-        'admin.users'                              => 'users.view',
+        'admin.users'                              => 'users.view|users.manage',
         'admin.event-campaigns.index'              => 'users.view',
         'admin.event-campaigns.create'             => 'users.manage',
         'admin.event-campaigns.store'              => 'users.manage',
@@ -202,22 +207,32 @@ class RoleMiddleware
         'admin.event-campaigns.registrations.convert-to-writer' => 'users.manage',
         'admin.event-campaigns.bulk-action'        => 'users.manage',
         'admin.event-campaigns.export'             => 'users.view',
-        'admin.registrations.index'                => 'users.manage',
+        'admin.registrations.index'                => 'users.view|users.manage',
+        'admin.registrations.authors'              => 'users.view|users.manage',
+        'admin.registrations.publishers'           => 'users.view|users.manage',
+        'admin.registrations.sellers'              => 'users.view|users.manage',
+        'admin.registrations.customers'            => 'users.view|users.manage',
+        'admin.registrations.approvals'            => 'users.view|users.manage',
+        'admin.registrations.show'                 => 'users.view|users.manage',
+        'admin.registrations.details'              => 'users.view|users.manage',
+        'admin.registrations.edit'                 => 'users.manage',
         'admin.registrations.approve'              => 'users.manage',
         'admin.registrations.reject'               => 'users.manage',
         'admin.users.security.index'               => 'security.sessions',
-        'admin.roles.index'                        => 'roles.manage',
-        'admin.roles.update'                       => 'roles.manage',
-        'admin.roles.store'                        => 'roles.manage',
-        'admin.roles.edit'                         => 'roles.manage',
-        'admin.roles.destroy'                      => 'roles.manage',
-        'admin.roles.clone'                        => 'roles.manage',
-        'admin.staff.inspector'                    => 'roles.manage',
-        'admin.staff.direct-permissions'           => 'roles.manage',
-        'admin.staff.toggle-status'                => 'roles.manage',
-        'admin.staff.terminate-sessions'           => 'security.sessions',
-        'admin.staff.force-password-reset'         => 'users.manage',
-        'admin.staff.update-role'                  => 'roles.manage',
+        // Roles and staff access are changed only from the roles page, which only the administrator opens:
+        // a staff member with roles.manage must not be able to raise their own role or grant themselves permissions.
+        'admin.roles.index'                        => self::ADMIN_ONLY,
+        'admin.roles.update'                       => self::ADMIN_ONLY,
+        'admin.roles.store'                        => self::ADMIN_ONLY,
+        'admin.roles.edit'                         => self::ADMIN_ONLY,
+        'admin.roles.destroy'                      => self::ADMIN_ONLY,
+        'admin.roles.clone'                        => self::ADMIN_ONLY,
+        'admin.staff.inspector'                    => self::ADMIN_ONLY,
+        'admin.staff.direct-permissions'           => self::ADMIN_ONLY,
+        'admin.staff.toggle-status'                => self::ADMIN_ONLY,
+        'admin.staff.terminate-sessions'           => self::ADMIN_ONLY,
+        'admin.staff.force-password-reset'         => self::ADMIN_ONLY,
+        'admin.staff.update-role'                  => self::ADMIN_ONLY,
         'admin.activity-logs'                      => 'activity_logs.view',
         'admin.audit-logs.index'                   => 'activity_logs.view',
         'admin.system-settings'                    => 'settings.manage',
@@ -326,6 +341,9 @@ class RoleMiddleware
         'admin.purchases.'                 => 'purchases.manage',
         'admin.production.'                => ['catalog.view', 'catalog.stock_update'],
         'admin.pos.'                       => 'pos.operate',
+        'admin.consignments.'              => ['catalog.view', 'catalog.stock_update'],
+        'admin.price-tiers.'               => ['accounting.view', 'accounting.ledger_manage'],
+        'admin.stock-alerts.'              => ['catalog.view', 'catalog.stock_update'],
         'admin.payments.'                  => 'orders.manage',
         'admin.book-requests.'             => ['support.view', 'support.reply'],
 
@@ -375,6 +393,67 @@ class RoleMiddleware
         }
 
         return $perm;
+    }
+
+    /**
+     * The shared content editor (admin.content.{action} for /admin/content/{type}) edits books and e-books too:
+     * those types need the catalog / e-book permission, not the editorial one. Null = keep the editorial rule.
+     */
+    public static function contentPermission(?string $routeName, ?string $type): ?string
+    {
+        if (! $routeName || ! str_starts_with($routeName, 'admin.content.')) {
+            return null;
+        }
+        $action = substr($routeName, strlen('admin.content.'));
+        if (in_array($type, ['books', 'authors', 'publishers', 'categories'], true)) {
+            return match ($action) {
+                'create', 'store' => 'catalog.create',
+                'destroy'         => 'catalog.delete',
+                'show'            => 'catalog.view',
+                default           => 'catalog.edit',
+            };
+        }
+        if ($type === 'ebooks') {
+            return $action === 'show' ? 'ebooks.view' : 'ebooks.manage';
+        }
+
+        return null;
+    }
+
+    /**
+     * Would this user get past the permission check when opening the route (GET)? For menus and quick links,
+     * so they only show what opens; follows the same rules as handle() for the admin area.
+     */
+    public static function canOpen(?User $user, string $routeName, array $params = []): bool
+    {
+        if (! $user) {
+            return false;
+        }
+        if ($user->isAdmin()) {
+            return true;
+        }
+        if ($content = self::contentPermission($routeName, $params['type'] ?? null)) {
+            return $user->hasPermission($content);
+        }
+        if (str_starts_with($routeName, 'admin.inventory.')) {
+            return $user->hasPermission('catalog.view');
+        }
+        $perm = str_starts_with($routeName, 'admin.')
+            ? self::permissionFor($routeName, 'GET')
+            : (self::ROUTE_PERMISSION_MAP[$routeName] ?? null);
+        if ($perm === self::ADMIN_ONLY) {
+            return false;
+        }
+        if ($perm === null || $perm === self::STAFF_SELF) {
+            return true;
+        }
+        foreach (explode('|', $perm) as $p) {
+            if ($user->hasPermission($p)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function handle(Request $request, Closure $next, string ...$roles): Response
@@ -481,12 +560,27 @@ class RoleMiddleware
             if ($requiredPermission === self::STAFF_SELF) {
                 $requiredPermission = null;
             }
+            if (str_starts_with((string) $routeName, 'admin.content.')) {
+                try {
+                    $typeParam = $request->route('type');
+                } catch (\LogicException) {
+                    $typeParam = null;   // route not bound yet
+                }
+                if ($content = self::contentPermission($routeName, is_string($typeParam) ? $typeParam : null)) {
+                    $requiredPermission = $content;
+                }
+            }
         } else {
             $requiredPermission = ($routeName && isset(self::ROUTE_PERMISSION_MAP[$routeName])) ? self::ROUTE_PERMISSION_MAP[$routeName] : null;
         }
 
         if ($requiredPermission !== null) {
-            if (!$user->hasPermission($requiredPermission)) {
+            // "a|b": either permission opens the route
+            $allowed = false;
+            foreach (explode('|', $requiredPermission) as $perm) {
+                if ($user->hasPermission($perm)) { $allowed = true; break; }
+            }
+            if (!$allowed) {
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
@@ -510,6 +604,43 @@ class RoleMiddleware
             }
         }
 
-        return $next($request);
+        return self::hideForbiddenLinks($next($request), $user);
+    }
+
+    /**
+     * Staff pages link to many admin pages (dashboard cards, quick links, profile tools). A link the user
+     * cannot open is turned off here, in one place, instead of in every view: no href, greyed, with a tooltip.
+     */
+    private static function hideForbiddenLinks($response, User $user)
+    {
+        if (! $response instanceof \Illuminate\Http\Response || ! str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
+            return $response;
+        }
+        $html = (string) $response->getContent();
+        $base = rtrim(url('/'), '/');
+        $routes = app('router')->getRoutes();
+        $memo = [];
+        $html = preg_replace_callback('#<a\b([^>]*?)\shref="((?:' . preg_quote($base, '#') . ')?/(?:admin|seller)(?:/[^"]*)?)"#i', function ($m) use ($routes, $user, &$memo, $base) {
+            $url = html_entity_decode($m[2]);
+            $path = parse_url($url, PHP_URL_PATH) ?: '/';
+            if (! isset($memo[$path])) {
+                try {
+                    $route = $routes->match(\Illuminate\Http\Request::create($path, 'GET'));
+                    $memo[$path] = self::canOpen($user, (string) $route->getName(), $route->parameters());
+                } catch (\Throwable $e) {
+                    $memo[$path] = true;   // not a page we know: leave it alone
+                }
+            }
+            if ($memo[$path]) {
+                return $m[0];
+            }
+
+            return '<a' . $m[1] . ' aria-disabled="true" data-no-access tabindex="-1" title="আপনার এই পেজের অনুমতি নেই"';
+        }, $html);
+        if (is_string($html)) {
+            $response->setContent($html);
+        }
+
+        return $response;
     }
 }

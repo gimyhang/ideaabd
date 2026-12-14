@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Purchases')
-@section('heading', 'Purchases')
+@section('title', 'ক্রয়')
+@section('heading', 'ক্রয়')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Purchases</li>
+    <li class="breadcrumb-item active" aria-current="page">ক্রয়</li>
 @endsection
 
 @section('actions')
@@ -539,7 +539,7 @@
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label small fw-semibold text-dark mb-1">Trx ID / Ref (Optional)</label>
-                            <input type="text" name="transaction_ref" id="qp_transaction_ref" class="form-control form-control-sm rounded-3" placeholder="e.g. TR-123456">
+                            <input type="text" name="transaction_ref" id="qp_transaction_ref" class="form-control form-control-sm rounded-3">
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label small fw-semibold text-dark mb-1">Next Due Date (Optional)</label>
@@ -547,7 +547,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold text-dark mb-1">Note (Optional)</label>
-                            <input type="text" name="note" id="qp_note" class="form-control form-control-sm rounded-3" placeholder="e.g. কিস্তি পরিশোধ">
+                            <input type="text" name="note" id="qp_note" class="form-control form-control-sm rounded-3">
                         </div>
                     </div>
                 </div>

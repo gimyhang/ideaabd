@@ -2,6 +2,7 @@
     $me      = auth()->user();
     $pending = $adminPendingRegistrations ?? 0;
     $initial = mb_substr(trim($me->name ?? 'A'), 0, 1);
+    $can = fn (string $route) => Route::has($route) && \App\Http\Middleware\RoleMiddleware::canOpen($me, $route);
 @endphp
 
 <header class="adm-top">
@@ -20,6 +21,7 @@
     </div>
 
     {{-- Global catalog search with dynamic spotlight style --}}
+    @if ($can('admin.books'))
     <form class="adm-search d-none d-md-block" action="{{ Route::has('admin.books') ? route('admin.books') : url('/admin') }}" method="GET" role="search" id="admGlobalSearchForm">
         <div class="adm-search__inner position-relative">
             <i class="fa-solid fa-magnifying-glass adm-search__icon"></i>
@@ -28,6 +30,7 @@
             <span class="adm-search__kbd"><kbd>⌘K</kbd></span>
         </div>
     </form>
+    @endif
 
     <div class="d-flex align-items-center gap-2 ms-auto">
         {{-- Quick Create Dropdown --}}
@@ -37,17 +40,27 @@
                 <span class="d-none d-sm-inline">Add</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                @php
+                    $addTypes = array_filter(['books' => 'Book', 'ebooks' => 'Ebook', 'blog' => 'Post', 'webzines' => 'Webzine', 'authors' => 'Author', 'publishers' => 'Publisher'],
+                        fn ($k) => \App\Http\Middleware\RoleMiddleware::canOpen($me, 'admin.content.create', ['type' => $k]), ARRAY_FILTER_USE_KEY);
+                    $addOrders = array_filter(['admin.purchases.create', 'subadmin.bills.create'], $can);
+                @endphp
+                @if ($addTypes)
                 <li><h6 class="dropdown-header text-uppercase small text-muted">Catalog</h6></li>
-                <li><a class="dropdown-item" href="{{ route('admin.content.create', 'books') }}">Book</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.content.create', 'ebooks') }}">Ebook</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.content.create', 'blog') }}">Post</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.content.create', 'webzines') }}">Webzine</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.content.create', 'authors') }}">Author</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.content.create', 'publishers') }}">Publisher</a></li>
-                <li><hr class="dropdown-divider"></li>
+                @foreach ($addTypes as $k => $label)
+                    <li><a class="dropdown-item" href="{{ route('admin.content.create', $k) }}">{{ $label }}</a></li>
+                @endforeach
+                @endif
+                @if ($addTypes && $addOrders)<li><hr class="dropdown-divider"></li>@endif
+                @if ($addOrders)
                 <li><h6 class="dropdown-header text-uppercase small text-muted">Orders</h6></li>
-                <li><a class="dropdown-item" href="{{ route('admin.purchases.create') }}">Purchase</a></li>
-                <li><a class="dropdown-item text-danger fw-bold" href="{{ route('subadmin.bills.create') }}">Bill</a></li>
+                @if ($can('admin.purchases.create'))
+                    <li><a class="dropdown-item" href="{{ route('admin.purchases.create') }}">Purchase</a></li>
+                @endif
+                @if ($can('subadmin.bills.create'))
+                    <li><a class="dropdown-item text-danger fw-bold" href="{{ route('subadmin.bills.create') }}">Bill</a></li>
+                @endif
+                @endif
             </ul>
         </div>
 
@@ -89,7 +102,7 @@
 
                 <div class="p-2">
                     {{-- 1. Pending Ecommerce Orders --}}
-                    @if(($alerts['orders'] ?? 0) > 0)
+                    @if(($alerts['orders'] ?? 0) > 0 && $can('admin.ecommerce-orders'))
                         <a href="{{ route('admin.ecommerce-orders', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
@@ -101,7 +114,7 @@
                     @endif
 
                     {{-- 2. Pending Registrations --}}
-                    @if(($alerts['registrations'] ?? 0) > 0)
+                    @if(($alerts['registrations'] ?? 0) > 0 && $can('admin.registrations.index'))
                         <a href="{{ route('admin.registrations.index', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
@@ -113,7 +126,7 @@
                     @endif
 
                     {{-- 2.1 Author Profile Updates (Bio/Photo changes) --}}
-                    @if(($alerts['author_updates'] ?? 0) > 0)
+                    @if(($alerts['author_updates'] ?? 0) > 0 && $can('admin.registrations.index'))
                         <a href="{{ route('admin.registrations.index', ['type' => 'author']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-warning-subtle">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
@@ -125,7 +138,7 @@
                     @endif
 
                     {{-- 3. Pending Blog Posts --}}
-                    @if(($alerts['blogs'] ?? 0) > 0)
+                    @if(($alerts['blogs'] ?? 0) > 0 && $can('admin.blog'))
                         <a href="{{ route('admin.blog', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
@@ -137,7 +150,7 @@
                     @endif
 
                     {{-- 4. Pending Book Requests --}}
-                    @if(($alerts['book_requests'] ?? 0) > 0)
+                    @if(($alerts['book_requests'] ?? 0) > 0 && $can('admin.book-requests.index'))
                         <a href="{{ route('admin.book-requests.index', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
@@ -149,7 +162,7 @@
                     @endif
 
                     {{-- 5. Pending Author Submissions --}}
-                    @if(($alerts['submissions'] ?? 0) > 0)
+                    @if(($alerts['submissions'] ?? 0) > 0 && $can('admin.authors'))
                         <a href="{{ route('admin.authors') }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
@@ -239,10 +252,10 @@
                     <li><hr class="dropdown-divider my-1"></li>
                 @endif
 
-                @if (Route::has('admin.roles.index'))
+                @if ($can('admin.roles.index'))
                     <li><a class="dropdown-item py-1.5" href="{{ route('admin.roles.index') }}">Roles</a></li>
                 @endif
-                @if (Route::has('admin.users'))
+                @if ($can('admin.users'))
                     <li><a class="dropdown-item py-1.5" href="{{ route('admin.users') }}">Users</a></li>
                 @endif
 

@@ -1,9 +1,8 @@
 @extends('layouts.admin')
 
 @section('title', 'Admin Profile & Settings — Idea Prokashon')
-@section('heading', 'Profile')
+@section('heading', 'প্রোফাইল')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
     <li class="breadcrumb-item active" aria-current="page">Profile Settings</li>
 @endsection
 
@@ -141,7 +140,7 @@
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small text-dark">Full Name (Display Name) <span class="text-danger">*</span></label>
-                                    <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required placeholder="e.g. System Administrator">
+                                    <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
                                     <small class="text-muted d-block mt-1"><i class="fa-solid fa-circle-info text-primary me-1"></i>Displayed across the dashboard and printed documents.</small>
                                 </div>
                                 <div class="col-12 col-md-6">
@@ -156,7 +155,7 @@
                                 </div>
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small text-dark">Designation / Title</label>
-                                    <input type="text" name="designation" class="form-control" value="{{ old('designation', $user->reg_data['designation'] ?? '') }}" placeholder="e.g. Publisher & CEO / System Admin">
+                                    <input type="text" name="designation" class="form-control" value="{{ old('designation', $user->reg_data['designation'] ?? '') }}">
                                     <small class="text-muted d-block mt-1">Official title shown on public profile and records.</small>
                                 </div>
                                 <div class="col-12">
@@ -240,7 +239,7 @@
                                     <label class="form-label fw-bold small text-dark">Telegram Bot Chat ID</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-primary"><i class="fab fa-telegram"></i></span>
-                                        <input type="text" name="telegram_chat_id" class="form-control font-monospace" placeholder="e.g. 123456789" value="{{ $preferences['telegram_chat_id'] ?? '' }}">
+                                        <input type="text" name="telegram_chat_id" class="form-control font-monospace" value="{{ $preferences['telegram_chat_id'] ?? '' }}">
                                     </div>
                                     <small class="text-muted">Real-time Telegram alerts for backups and large orders</small>
                                 </div>
@@ -280,7 +279,7 @@
                             {{-- 3. IP Whitelist Security Binding --}}
                             <h6 class="fw-bold text-dark mb-2">IP Whitelist & Restrictions</h6>
                             <p class="text-muted small mb-2">Restrict access to specific IPs (comma separated, leave empty to allow all):</p>
-                            <input type="text" name="ip_whitelist" class="form-control font-monospace mb-4" placeholder="e.g. 103.145.12.5, 127.0.0.1" value="{{ $preferences['ip_whitelist'] ?? '' }}">
+                            <input type="text" name="ip_whitelist" class="form-control font-monospace mb-4" value="{{ $preferences['ip_whitelist'] ?? '' }}">
 
                             <div class="text-end">
                                 <button type="submit" class="btn btn-success px-4 shadow-sm">

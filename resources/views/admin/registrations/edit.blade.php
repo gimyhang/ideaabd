@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Edit Registration — ' . $user->name)
-@section('heading', 'Edit Registration')
+@section('heading', 'নিবন্ধন সম্পাদনা')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.registrations.index') }}" class="text-decoration-none">Registrations</a></li>
@@ -169,7 +169,7 @@
                             </label>
                             <input type="text" name="name_bn" class="form-control rounded-3" 
                                    value="{{ old('name_bn', $regData['name_bn'] ?? ($regData['name_bangla'] ?? (preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}" 
-                                   placeholder="Author name in Bengali (e.g. Shakil Masud)" required>
+ required>
                             <div class="form-text small text-muted" style="font-size: 11px;">(Displayed on books and author profiles)</div>
                         </div>
 
@@ -179,7 +179,7 @@
                             </label>
                             <input type="text" name="name" class="form-control rounded-3" 
                                    value="{{ old('name', $regData['name_en'] ?? ($regData['name_english'] ?? (!preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}" 
-                                   placeholder="Author Name in English (e.g. Sakil Masud)" required>
+ required>
                         </div>
 
                         {{-- Row 2: Full Name & Pen Name --}}

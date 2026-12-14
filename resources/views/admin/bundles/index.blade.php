@@ -1,10 +1,9 @@
 @extends('layouts.admin')
 
 @section('title', 'Combos, Bundles & Pre-Orders')
-@section('heading', 'Bundles')
+@section('heading', 'প্যাকেজ')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active">Bundles & Pre-Orders</li>
 @endsection
 
@@ -151,7 +150,7 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Bundle Title</label>
-                        <input type="text" name="title" class="form-control" placeholder="e.g. হুমায়ূন আহমেদ বেস্টসেলার কম্বো" required>
+                        <input type="text" name="title" class="form-control" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Select Books (Minimum 2)</label>

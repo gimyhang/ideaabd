@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Raw Stock')
-@section('heading', 'Raw Stock')
+@section('title', 'কাঁচামাল')
+@section('heading', 'কাঁচামাল')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
-    <li class="breadcrumb-item active">Raw Stock</li>
+    <li class="breadcrumb-item active">কাঁচামাল</li>
 @endsection
 
 @php
@@ -313,11 +312,11 @@
                 <div class="row g-2">
                     <div class="col-12">
                         <label class="form-label small fw-semibold">নাম</label>
-                        <input type="text" name="name" class="form-control" maxlength="200" required placeholder="যেমন: অফসেট কাগজ">
+                        <input type="text" name="name" class="form-control" maxlength="200" required>
                     </div>
                     <div class="col-7">
                         <label class="form-label small fw-semibold">মাপ / মান</label>
-                        <input type="text" name="spec" class="form-control" maxlength="200" placeholder="যেমন: 23x36, 80 GSM">
+                        <input type="text" name="spec" class="form-control" maxlength="200">
                     </div>
                     <div class="col-5">
                         <label class="form-label small fw-semibold">একক</label>

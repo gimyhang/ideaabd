@@ -5,7 +5,7 @@
 @endpush
 
 @section('title', 'Create Invoice & Document')
-@section('heading', 'Create Invoice')
+@section('heading', 'নতুন ইনভয়েস')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">Invoices</a></li>
@@ -316,6 +316,17 @@
                                     <option value="Cash on Delivery (COD)">Cash on Delivery (COD)</option>
                                     <option value="Other">Other</option>
                                 </select>
+                            </div>
+                        </div>
+
+                        @include('admin.accounting.invoices._price_tier')
+
+                        {{-- Books on a bill / challan leave stock (IdeaInvoice::syncStock) --}}
+                        <div class="col-12">
+                            <input type="hidden" name="deduct_stock" value="0">
+                            <div class="form-check form-switch mb-0" title="তালিকার যে লাইনগুলো ক্যাটালগের বই, সেগুলো বিল বা চালানে স্টক থেকে কমবে; সম্পাদনা বা মুছলে ঠিকমতো ফেরত যাবে">
+                                <input class="form-check-input" type="checkbox" name="deduct_stock" id="deductStock" value="1" @checked(old('deduct_stock', true))>
+                                <label class="form-check-label small" for="deductStock">বইগুলো স্টক থেকে কমবে</label>
                             </div>
                         </div>
 
@@ -2705,7 +2716,7 @@
         const w = parseFloat(document.getElementById('quickBannerW')?.value) || 0;
         const h = parseFloat(document.getElementById('quickBannerH')?.value) || 0;
         if (w <= 0 || h <= 0) {
-            (window.adminNotice || alert)('অনুগ্রহ করে সঠিক দৈর্ঘ্য ও প্রস্থ লিখুন (যেমন: 10 এবং 3)');
+            (window.adminNotice || alert)('অনুগ্রহ করে সঠিক দৈর্ঘ্য ও প্রস্থ লিখুন');
             return;
         }
         const sft = Math.round((w * h) * 100) / 100;

@@ -1,85 +1,162 @@
 @extends('layouts.admin')
+@use('App\Support\Bn')
 
 @push('styles')
 @include('inventory::admin._nav')
 @endpush
 
-@section('title', 'Locations')
-@section('heading', 'Locations')
+@section('title', 'লোকেশন')
+@section('heading', 'লোকেশন')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Locations</li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.inventory.index') }}">ইনভেন্টরি</a></li>
+    <li class="breadcrumb-item active" aria-current="page">লোকেশন</li>
 @endsection
 
 @php
     $locFields = ['id', 'name', 'code', 'type', 'is_central', 'is_active', 'contact_person', 'phone', 'email', 'address'];
-    $newLocation = json_encode(['id' => null, 'type' => 'warehouse', 'is_active' => true]);
+    $blank = fn (string $type, string $name = '') => json_encode(['id' => null, 'type' => $type, 'name' => $name, 'is_active' => true]);
 @endphp
 
 @section('actions')
-    <button type="button" class="btn btn-primary btn-sm" data-iv-location="{{ $newLocation }}" data-bs-toggle="modal" data-bs-target="#locationModal">New</button>
+    <button type="button" class="btn btn-primary btn-sm" data-iv-location="{{ $blank('showroom', 'বইমেলা স্টল') }}" data-bs-toggle="modal" data-bs-target="#locationModal">
+        <i class="fa-solid fa-store me-1" aria-hidden="true"></i>নতুন স্টল
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-iv-location="{{ $blank('warehouse') }}" data-bs-toggle="modal" data-bs-target="#locationModal">
+        <i class="fa-solid fa-warehouse me-1" aria-hidden="true"></i>নতুন গুদাম
+    </button>
 @endsection
 
 @section('content')
 @include('inventory::admin._tabs')
+@include('inventory::admin._flow')
 
-<div class="row g-3">
+<div class="iv-locs">
     @forelse ($locations as $loc)
-        <div class="col-12 col-md-6 col-xl-4">
-            <div class="card iv-loc {{ $loc->is_active ? '' : 'is-off' }}">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <h6 class="mb-1 fw-bold">{{ $loc->name }}</h6>
-                            <span class="small text-muted">{{ $loc->code }}</span>
-                        </div>
-                        <div class="d-flex flex-wrap gap-1 justify-content-end">
-                            <span class="badge {{ $loc->type === 'warehouse' ? 'bg-primary-subtle text-primary' : 'bg-info-subtle text-info' }}">{{ ucfirst($loc->type) }}</span>
-                            @if ($loc->is_central)<span class="badge bg-success-subtle text-success">Central</span>@endif
-                            @unless ($loc->is_active)<span class="badge bg-secondary-subtle text-secondary">Off</span>@endunless
-                        </div>
-                    </div>
-                    <dl class="iv-stats">
-                        <div><dt>Titles</dt><dd>{{ number_format($loc->titles) }}</dd></div>
-                        <div><dt>Units</dt><dd>{{ number_format((int) $loc->units) }}</dd></div>
-                        <div><dt>Out</dt><dd>{{ $loc->outgoing_transfers_count }}</dd></div>
-                        <div><dt>In</dt><dd>{{ $loc->incoming_transfers_count }}</dd></div>
-                    </dl>
-                    @if ($loc->contact_person || $loc->phone)
-                        <div class="small text-muted mb-2">{{ $loc->contact_person }} {{ $loc->phone }}</div>
-                    @endif
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-iv-location="{{ json_encode($loc->only($locFields)) }}" data-bs-toggle="modal" data-bs-target="#locationModal">Edit</button>
+        @php
+            $units = (int) $loc->units;
+            $share = $loc->is_active ? min(100, round($units / $totalUnits * 100)) : 0;
+        @endphp
+        <article class="iv-loc {{ $loc->is_active ? '' : 'is-off' }} {{ $loc->is_central ? 'is-central' : '' }} {{ $loc->isShowroom() ? 'is-stall' : '' }}">
+            <header class="iv-loc-head">
+                <span class="iv-loc-icon" aria-hidden="true"><i class="fa-solid {{ $loc->kindIcon() }}"></i></span>
+                <div class="iv-loc-name">
+                    <h2>{{ $loc->name }}</h2>
+                    <span>{{ $loc->kindLabel() }} · {{ $loc->code }}</span>
                 </div>
+                @unless ($loc->is_active)<span class="iv-pill is-mute">বন্ধ</span>@endunless
+            </header>
+
+            <div class="iv-loc-units">
+                <strong>{{ Bn::num($units) }}</strong> <span>কপি</span>
+                <small>{{ Bn::num($loc->titles) }} টি বই</small>
             </div>
-        </div>
+            <div class="iv-bar" role="img" aria-label="মোট স্টকের {{ Bn::num($share) }}% এখানে"><span style="width: {{ $share }}%"></span></div>
+            <p class="iv-loc-note">
+                মোট স্টকের {{ Bn::num($share) }}%
+                @if ($loc->waiting)
+                    · <a href="{{ route('admin.inventory.transfers', ['to_location_id' => $loc->id, 'status' => 'pending']) }}" class="iv-wait">{{ Bn::num($loc->waiting) }}টি চালান গ্রহণের অপেক্ষায়</a>
+                @endif
+            </p>
+
+            @if ($loc->contact_person || $loc->phone || $loc->address)
+                <p class="iv-loc-contact">
+                    @if ($loc->contact_person)<span><i class="fa-regular fa-user" aria-hidden="true"></i>{{ $loc->contact_person }}</span>@endif
+                    @if ($loc->phone)<a href="tel:{{ $loc->phone }}"><i class="fa-solid fa-phone" aria-hidden="true"></i>{{ $loc->phone }}</a>@endif
+                    @if ($loc->address)<span><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ $loc->address }}</span>@endif
+                </p>
+            @endif
+
+            <footer class="iv-loc-actions">
+                @if ($loc->is_active)
+                    @if ($loc->is_central)
+                        <a href="{{ route('admin.inventory.transfers', ['from' => $loc->id]) }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-truck-arrow-right me-1" aria-hidden="true"></i>বই পাঠান</a>
+                    @else
+                        <a href="{{ route('admin.inventory.transfers', ['to' => $loc->id]) }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-truck-arrow-right me-1" aria-hidden="true"></i>এখানে বই পাঠান</a>
+                        @if ($units > 0)
+                            <a href="{{ route('admin.inventory.transfers', ['from' => $loc->id]) }}" class="btn btn-sm btn-outline-secondary">ফেরত পাঠান</a>
+                        @endif
+                    @endif
+                @endif
+                <button type="button" class="btn btn-sm btn-light ms-auto" data-iv-location="{{ json_encode($loc->only($locFields)) }}" data-bs-toggle="modal" data-bs-target="#locationModal" aria-label="{{ $loc->name }} সম্পাদনা">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </button>
+            </footer>
+        </article>
     @empty
-        <div class="col-12"><div class="card"><div class="card-body text-center text-muted py-5">No locations</div></div></div>
+        <div class="iv-empty">
+            <i class="fa-solid fa-warehouse" aria-hidden="true"></i>
+            <p>এখনো কোনো লোকেশন নেই। প্রথমে মূল গুদাম বানান।</p>
+        </div>
     @endforelse
 </div>
 
-<div class="modal fade" id="locationModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="locationModal" tabindex="-1" aria-labelledby="locationTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" class="modal-content" id="locationForm" data-store="{{ route('admin.inventory.locations.store') }}" data-update="{{ url('admin/inventory/locations') }}">
+        <form method="POST" class="modal-content iv-modal" id="locationForm"
+              data-store="{{ route('admin.inventory.locations.store') }}"
+              data-update="{{ url('admin/inventory/locations') }}"
+              data-codes='@json($codes)'>
             @csrf
             <input type="hidden" name="_method" value="POST" id="locationMethod">
-            <div class="modal-header"><h5 class="modal-title">Location</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-header">
+                <h5 class="modal-title" id="locationTitle">নতুন লোকেশন</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
+            </div>
             <div class="modal-body">
-                <div class="row">
-                    <div class="col-8"><label class="form-label">Name</label><input name="name" class="form-control" maxlength="255" required></div>
-                    <div class="col-4"><label class="form-label">Code</label><input name="code" class="form-control" maxlength="50" required></div>
-                    <div class="col-6">
-                        <label class="form-label">Type</label>
-                        <select name="type" class="form-select"><option value="warehouse">Warehouse</option><option value="showroom">Showroom</option></select>
+                <fieldset class="iv-kind">
+                    <legend class="form-label">ধরন</legend>
+                    <label class="iv-kind-opt">
+                        <input type="radio" name="type" value="showroom">
+                        <span><i class="fa-solid fa-store" aria-hidden="true"></i><b>স্টল / শোরুম</b></span>
+                    </label>
+                    <label class="iv-kind-opt">
+                        <input type="radio" name="type" value="warehouse">
+                        <span><i class="fa-solid fa-warehouse" aria-hidden="true"></i><b>গুদাম</b></span>
+                    </label>
+                </fieldset>
+
+                <div class="row g-3">
+                    <div class="col-8">
+                        <label class="form-label" for="locName">নাম</label>
+                        <input id="locName" name="name" class="form-control" maxlength="255" required>
                     </div>
-                    <div class="col-6"><label class="form-label">Contact</label><input name="contact_person" class="form-control" maxlength="255"></div>
-                    <div class="col-6"><label class="form-label">Phone</label><input name="phone" class="form-control" maxlength="30"></div>
-                    <div class="col-6"><label class="form-label">Email</label><input type="email" name="email" class="form-control" maxlength="255"></div>
-                    <div class="col-12"><label class="form-label">Address</label><input name="address" class="form-control" maxlength="500"></div>
-                    <div class="col-6"><label class="iv-check"><input type="checkbox" name="is_central" value="1"> Central</label></div>
-                    <div class="col-6"><label class="iv-check"><input type="checkbox" name="is_active" value="1" checked> Active</label></div>
+                    <div class="col-4">
+                        <label class="form-label" for="locCode">কোড</label>
+                        <input id="locCode" name="code" class="form-control" maxlength="50" placeholder="নিজে থেকে">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="locContact">দায়িত্বে</label>
+                        <input id="locContact" name="contact_person" class="form-control" maxlength="255">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="locPhone">ফোন</label>
+                        <input id="locPhone" name="phone" class="form-control" maxlength="30" inputmode="tel">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="locAddress">ঠিকানা</label>
+                        <input id="locAddress" name="address" class="form-control" maxlength="500">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="locEmail">ইমেইল <span class="text-muted fw-normal">(ঐচ্ছিক)</span></label>
+                        <input id="locEmail" type="email" name="email" class="form-control" maxlength="255">
+                    </div>
+                </div>
+
+                <div class="iv-switches">
+                    <label class="form-check form-switch" data-central-only>
+                        <input class="form-check-input" type="checkbox" role="switch" name="is_central" value="1">
+                        <span class="form-check-label">মূল গুদাম</span>
+                    </label>
+                    <label class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" name="is_active" value="1" checked>
+                        <span class="form-check-label">চালু</span>
+                    </label>
                 </div>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
+                <button class="btn btn-primary">সংরক্ষণ</button>
+            </div>
         </form>
     </div>
 </div>

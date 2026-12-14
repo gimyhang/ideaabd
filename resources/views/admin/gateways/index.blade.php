@@ -1,11 +1,11 @@
 @extends('layouts.admin')
 
 @section('title', 'Payment Gateway Reports & Transactions')
-@section('heading', 'Gateway Reports')
+@section('heading', 'অনলাইন পেমেন্ট')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.payments.index') }}">Payment Gateways</a></li>
-    <li class="breadcrumb-item active">Gateway Reports</li>
+    <li class="breadcrumb-item active">অনলাইন পেমেন্ট</li>
 @endsection
 
 @section('actions')

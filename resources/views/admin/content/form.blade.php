@@ -502,7 +502,7 @@
                                                                     <label for="f-hardcover_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Discount (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-hardcover_discount_percent" 
-                                                                               class="form-control" placeholder="e.g. 25" oninput="onHardcoverDiscountPercentChange()">
+                                                                               class="form-control" oninput="onHardcoverDiscountPercentChange()">
                                                                         <span class="input-group-text bg-light fw-bold">%</span>
                                                                     </div>
                                                                 </div>
@@ -530,7 +530,7 @@
                                                                     <label for="f-hardcover_cost_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Purchase Comm. (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-hardcover_cost_discount_percent" 
-                                                                               class="form-control" placeholder="e.g. 40" oninput="onHardcoverCostDiscountPercentChange()">
+                                                                               class="form-control" oninput="onHardcoverCostDiscountPercentChange()">
                                                                         <span class="input-group-text bg-light fw-bold">%</span>
                                                                     </div>
                                                                 </div>
@@ -583,7 +583,7 @@
                                                                     <label for="f-discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Discount (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-discount_percent" 
-                                                                               class="form-control" placeholder="e.g. 25" oninput="onDiscountPercentChange()">
+                                                                               class="form-control" oninput="onDiscountPercentChange()">
                                                                         <span class="input-group-text bg-light fw-bold">%</span>
                                                                     </div>
                                                                 </div>
@@ -611,7 +611,7 @@
                                                                     <label for="f-cost_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Purchase Comm. (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-cost_discount_percent" 
-                                                                               class="form-control" placeholder="e.g. 40" oninput="onPaperbackCostDiscountPercentChange()">
+                                                                               class="form-control" oninput="onPaperbackCostDiscountPercentChange()">
                                                                         <span class="input-group-text bg-light fw-bold">%</span>
                                                                     </div>
                                                                 </div>
@@ -658,7 +658,7 @@
                                 </div>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="0.5" min="0" max="100" id="f-discount_percent" 
-                                           class="form-control" placeholder="e.g. 25" oninput="onDiscountPercentChange()">
+                                           class="form-control" oninput="onDiscountPercentChange()">
                                     <span class="input-group-text bg-white fw-bold">%</span>
                                 </div>
                             </div>
@@ -1132,7 +1132,7 @@
                                            id="f-{{ $name }}" name="{{ $name }}" value="{{ $current }}"
                                            class="form-control @error($name) is-invalid @enderror">
                                     @if ($name === 'page_count')
-                                        <div class="form-text" style="font-size: 11px;">Total number of pages (e.g. 256).</div>
+                                        <div class="form-text" style="font-size: 11px;">Total number of pages.</div>
                                     @elseif ($name === 'preview_pages')
                                         <div class="form-text" style="font-size: 11px;">Number of pages readable in sample preview.</div>
                                     @endif
@@ -1154,9 +1154,7 @@
                                     @if ($name === 'subtitle')
                                         <div class="form-text" style="font-size: 11.5px;">Subtitle or edition tagline (optional).</div>
                                     @elseif ($name === 'edition')
-                                        <div class="form-text" style="font-size: 11.5px;">e.g., 1st Edition (2024), 2nd Print, etc.</div>
                                     @elseif ($name === 'language')
-                                        <div class="form-text" style="font-size: 11.5px;">e.g., Bengali, English, Arabic, etc.</div>
                                     @endif
                             @endswitch
 
@@ -1207,7 +1205,7 @@
                                             <td>
                                                 <input type="hidden" name="toc_articles[{{ $idx }}][id]" value="{{ $art->id }}">
                                                 <input type="hidden" name="toc_articles[{{ $idx }}][order]" class="input-order" value="{{ $art->order ?: ($idx + 1) }}">
-                                                <input type="text" name="toc_articles[{{ $idx }}][title]" class="form-control form-control-sm" value="{{ $art->title }}" placeholder="e.g. Editorial / Feature Story..." required>
+                                                <input type="text" name="toc_articles[{{ $idx }}][title]" class="form-control form-control-sm" value="{{ $art->title }}" required>
                                             </td>
                                             <td>
                                                 <select name="toc_articles[{{ $idx }}][author_id]" class="form-select form-select-sm">
@@ -1234,7 +1232,7 @@
                                             <td class="text-center fw-bold text-muted row-number">1</td>
                                             <td>
                                                 <input type="hidden" name="toc_articles[0][order]" class="input-order" value="1">
-                                                <input type="text" name="toc_articles[0][title]" class="form-control form-control-sm" placeholder="e.g. Editorial / Opening Piece..." required>
+                                                <input type="text" name="toc_articles[0][title]" class="form-control form-control-sm" required>
                                             </td>
                                             <td>
                                                 <select name="toc_articles[0][author_id]" class="form-select form-select-sm">
@@ -1438,7 +1436,7 @@
             <div class="mb-2.5">
                 <label for="f-owner_name" class="form-label small fw-semibold mb-1">Offline Contributor Name</label>
                 <input type="text" id="f-owner_name" name="owner_name" value="{{ $val('owner_name') }}"
-                       placeholder="e.g., Md. Anisur Rahman"
+
                        class="form-control form-control-sm @error('owner_name') is-invalid @enderror">
                 @error('owner_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
@@ -3502,7 +3500,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize cover format requirement, discount calculations & profit margins
     updateCoverTypeRequirement();
     
-    // Auto-calculate initial percentage badges if prices already exist (e.g. edit mode)
+    // Auto-calculate initial percentage badges if prices already exist
     const hcPriceInit = parseFloat(document.getElementById('f-hardcover_price')?.value) || 0;
     const hcDiscInit = parseFloat(document.getElementById('f-hardcover_discount_price')?.value) || 0;
     const hcCostInit = parseFloat(document.getElementById('f-hardcover_cost_price_display')?.value) || 0;
@@ -3856,7 +3854,7 @@ function addWebzineTocRow() {
         <td class="text-center fw-bold text-muted row-number">${newIdx + 1}</td>
         <td>
             <input type="hidden" name="toc_articles[${newIdx}][order]" class="input-order" value="${nextOrder}">
-            <input type="text" name="toc_articles[${newIdx}][title]" class="form-control form-control-sm" placeholder="e.g. New Article / Story..." required>
+            <input type="text" name="toc_articles[${newIdx}][title]" class="form-control form-control-sm" required>
         </td>
         <td>
             <select name="toc_articles[${newIdx}][author_id]" class="form-select form-select-sm">

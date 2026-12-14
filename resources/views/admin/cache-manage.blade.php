@@ -1,14 +1,13 @@
 @extends('layouts.admin')
 
-@section('title', 'Cache & Storage')
-@section('heading', 'Cache & Storage')
+@section('title', 'ক্যাশ ও স্টোরেজ')
+@section('heading', 'ক্যাশ ও স্টোরেজ')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/admin-cache.css') }}?v={{ @filemtime(public_path('css/admin-cache.css')) ?: 1 }}">
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active" aria-current="page">Cache</li>
 @endsection
 

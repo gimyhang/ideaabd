@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Royalty Payout Gateway Logs')
-@section('heading', 'Payout Logs')
+@section('heading', 'উত্তোলনের লগ')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.author-payouts.index') }}">Royalty Payouts</a></li>

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Ideapatra & Blog Posts Management')
-@section('heading', 'Blog')
+@section('heading', 'ব্লগ')
 @section('breadcrumb')
     <li class="breadcrumb-item active" aria-current="page">Ideapatra & Blog</li>
 @endsection
@@ -1147,7 +1147,7 @@
                 </p>
                 <div class="mb-3">
                     <label class="form-label small fw-bold text-dark">বাতিলের কারণ / প্রয়োজনীয় সংশোধন:</label>
-                    <textarea id="rejectBlogPostReason" class="form-control rounded-3" rows="3" placeholder="যেমন: লেখার টাইপোগ্রাফি বা বানান ত্রুটি, ব্লগের নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়..."></textarea>
+                    <textarea id="rejectBlogPostReason" class="form-control rounded-3" rows="3"></textarea>
                 </div>
             </div>
             <div class="modal-footer bg-light py-2.5 px-4">

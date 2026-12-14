@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Libraries & Book Grants — ideaabd')
+@section('title', 'গ্রন্থাগার ও বই অনুদান')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin-libraries.css') }}?v={{ @filemtime(public_path('css/admin-libraries.css')) }}">
@@ -158,7 +158,6 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1 small">
-                    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none text-muted">Dashboard</a></li>
                     <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">Campaigns</a></li>
                     <li class="breadcrumb-item active fw-semibold text-success" aria-current="page">Libraries</li>
                 </ol>
@@ -560,7 +559,7 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label fw-semibold small text-dark">Total Books Allocated <span class="text-danger">*</span></label>
-                            <input type="number" name="books_allocated" id="modalBooksAllocated" class="form-control rounded-3 fw-bold text-success" placeholder="e.g. 50" min="1" required>
+                            <input type="number" name="books_allocated" id="modalBooksAllocated" class="form-control rounded-3 fw-bold text-success" min="1" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold small text-dark">Dispatch Date <span class="text-danger">*</span></label>
@@ -568,7 +567,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold small text-dark">Delivery Tracking No</label>
-                            <input type="text" name="dispatch_tracking_no" id="modalDispatchTracking" class="form-control rounded-3" placeholder="e.g. SA Paribahan Trk #">
+                            <input type="text" name="dispatch_tracking_no" id="modalDispatchTracking" class="form-control rounded-3">
                         </div>
                     </div>
 
@@ -618,7 +617,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">Package Notes / Delivery Instructions</label>
-                        <textarea name="dispatch_notes" id="modalDispatchNotes" rows="2" class="form-control rounded-3" placeholder="e.g. Sent via courier in 2 cartoon boxes..."></textarea>
+                        <textarea name="dispatch_notes" id="modalDispatchNotes" rows="2" class="form-control rounded-3"></textarea>
                     </div>
 
                     <div class="form-check form-switch mb-2">
@@ -662,7 +661,7 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-dark">Received Book Count <span class="text-danger">*</span></label>
-                            <input type="number" name="received_books_count" id="modalReceivedCount" class="form-control rounded-3" placeholder="e.g. 50" min="1" required>
+                            <input type="number" name="received_books_count" id="modalReceivedCount" class="form-control rounded-3" min="1" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-dark">Received Date <span class="text-danger">*</span></label>
@@ -729,13 +728,13 @@ function addBookRow(title = '', author = '', category = '', copies = 1) {
         <tr class="book-item-tr" id="${rowId}">
             <td class="text-center text-muted fw-bold row-index-td">${currentRowNumber}</td>
             <td>
-                <input type="text" name="book_items[${bookRowIndex}][title]" class="form-control form-control-sm bg-white" placeholder="e.g. কালবেলা / বিশ্ব সাহিত্যের সেরা গল্প" value="${title}" required>
+                <input type="text" name="book_items[${bookRowIndex}][title]" class="form-control form-control-sm bg-white" value="${title}" required>
             </td>
             <td>
-                <input type="text" name="book_items[${bookRowIndex}][author]" class="form-control form-control-sm bg-white" placeholder="e.g. সমরেশ মজুমদার" value="${author}">
+                <input type="text" name="book_items[${bookRowIndex}][author]" class="form-control form-control-sm bg-white" value="${author}">
             </td>
             <td>
-                <input type="text" name="book_items[${bookRowIndex}][category]" class="form-control form-control-sm bg-white" placeholder="e.g. উপন্যাস / ইতিহাস" value="${category}">
+                <input type="text" name="book_items[${bookRowIndex}][category]" class="form-control form-control-sm bg-white" value="${category}">
             </td>
             <td>
                 <input type="number" name="book_items[${bookRowIndex}][copies]" class="form-control form-control-sm bg-white book-copies-input text-center fw-bold text-success" placeholder="1" value="${copies}" min="1" oninput="recalcTotalCopies()" required>

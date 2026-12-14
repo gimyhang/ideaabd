@@ -29,7 +29,7 @@
 @endphp
 
 @section('title', 'TDS & VDS Register — ' . $periodLabel)
-@section('heading', 'TDS & VDS Register')
+@section('heading', 'উৎসে কর ও ভ্যাট')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>

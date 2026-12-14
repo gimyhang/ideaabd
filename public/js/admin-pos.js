@@ -365,6 +365,10 @@
         lastAdded = 'b' + b.id;
         beep();
         changed();
+        // running out: tell the cashier while the book is still in hand
+        const left = b.stock - (have + 1);
+        if (b.stock > 0 && left === 0) toast('‘' + b.title + '’ — এটাই শেষ কপি।', 'warning');
+        else if (left > 0 && left <= 2) toast('‘' + b.title + '’ — আর মাত্র ' + bn(left) + ' কপি বাকি।', 'info');
         const card = $('.ps-book[data-book="' + b.id + '"]');
         if (card) { card.classList.add('is-flash'); setTimeout(() => card.classList.remove('is-flash'), 500); }
     }
@@ -757,7 +761,7 @@
         const box = $('#psRegister');
         box.dataset.open = reg ? '1' : '0';
         fills('reg-name', reg ? reg.name : 'রেজিস্টার খোলা নেই');
-        fills('reg-sub', reg ? (reg.location || 'এইমাত্র খোলা হয়েছে') : 'বিক্রি শুরু করতে রেজিস্টার খুলুন');
+        fills('reg-sub', reg ? ((reg.stall ? 'স্টক: ' + reg.stall : '') || reg.location || 'এইমাত্র খোলা হয়েছে') : 'বিক্রি শুরু করতে রেজিস্টার খুলুন');
         $('[data-f="reg-btn"]').hidden = Boolean(reg);
         renderTotals();
     }
@@ -838,6 +842,8 @@
             paintRegister(data.register);
             applyLive(data, false);
             toast(data.message, 'success');
+            // the cards show the stock of the place this register sells from
+            if (typeof refreshCatalog === 'function') refreshCatalog();
             $('#psSearch').focus();
         } catch (err) {
             formError(form, err.message);
@@ -888,6 +894,24 @@
         try { window.Quagga?.stop(); } catch (e) { /* not started */ }
         $$('#psCamBox video').forEach(v => { v.srcObject?.getTracks().forEach(t => t.stop()); });
     }
+
+    /* ------------------------------------------------------------------ cover photo */
+    // The scan page runs in a frame; it posts {type: 'cover-scan:add', id} for the book picked.
+    function openCover() {
+        const frame = $('#psCoverFrame');
+        if (frame && !frame.src) frame.src = frame.dataset.src;
+        else frame?.contentWindow?.postMessage({ type: 'cover-scan:start' }, window.location.origin);
+        window.bootstrap?.Modal.getOrCreateInstance($('#psCoverModal')).show();
+    }
+    $('#psCoverModal')?.addEventListener('hidden.bs.modal', () => {
+        $('#psCoverFrame')?.contentWindow?.postMessage({ type: 'cover-scan:stop' }, window.location.origin);
+    });
+    window.addEventListener('message', e => {
+        if (e.origin !== window.location.origin || e.data?.type !== 'cover-scan:add') return;
+        const id = Number(e.data.id);
+        if (catalog.has(id)) { add(id); toast('বিলে যোগ হয়েছে: ' + catalog.get(id).title, 'success'); }
+        else toast('এই বইটা কাউন্টারের তালিকায় নেই (বন্ধ বা ই-বুক)।', 'warning');
+    });
 
     /* ------------------------------------------------------------------ typed-in items, prices, settings */
     function toggleManual(open) {
@@ -1044,6 +1068,7 @@
             case 'sync': sync(false); break;
             case 'sound': sound = !sound; save(KEYS.sound, sound); paintSound(); beep(); break;
             case 'camera': startCamera(); break;
+            case 'cover': openCover(); break;
             case 'void': voidSale(action.dataset.id, action.dataset.no); break;
         }
     });

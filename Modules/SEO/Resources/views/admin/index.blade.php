@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'SEO')
-@section('heading', 'SEO')
+@section('title', 'এসইও')
+@section('heading', 'এসইও')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">SEO</li>
+    <li class="breadcrumb-item active">এসইও</li>
 @endsection
 
 @section('actions')

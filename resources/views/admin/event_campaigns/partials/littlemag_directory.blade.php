@@ -456,11 +456,11 @@
                                                     {{-- Location --}}
                                                     <div class="col-12 col-sm-4">
                                                         <label class="form-label small fw-bold text-dark mb-1">জেলা (District)</label>
-                                                        <input type="text" name="district" class="form-control form-control-sm" value="{{ $lm->district }}" placeholder="যেমন: রংপুর">
+                                                        <input type="text" name="district" class="form-control form-control-sm" value="{{ $lm->district }}">
                                                     </div>
                                                     <div class="col-12 col-sm-4">
                                                         <label class="form-label small fw-bold text-dark mb-1">উপজেলা / থানা (Thana)</label>
-                                                        <input type="text" name="thana" class="form-control form-control-sm" value="{{ $lm->thana }}" placeholder="যেমন: সদর">
+                                                        <input type="text" name="thana" class="form-control form-control-sm" value="{{ $lm->thana }}">
                                                     </div>
                                                     <div class="col-12 col-sm-4">
                                                         <label class="form-label small fw-bold text-dark mb-1">ঠিকানা / এলাকা</label>

@@ -8,7 +8,6 @@
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active" aria-current="page">Messaging</li>
 @endsection
 
@@ -495,12 +494,12 @@
                     <div class="row g-3">
                         <div class="col-12 col-md-8">
                             <label class="form-label fw-semibold text-dark small">টেমপ্লেটের নাম / শিরোনাম <span class="text-danger">*</span></label>
-                            <input type="text" name="title" id="templateTitle" class="form-control sms-form-control" required placeholder="যেমন: ঈদ অফার ডিসকাউন্ট">
+                            <input type="text" name="title" id="templateTitle" class="form-control sms-form-control" required>
                         </div>
 
                         <div class="col-12 col-md-4">
                             <label class="form-label fw-semibold text-dark small">ট্যাগ / ক্যাটাগরি</label>
-                            <input type="text" name="tag" id="templateTag" class="form-control sms-form-control" placeholder="যেমন: Marketing, Billing, Grant">
+                            <input type="text" name="tag" id="templateTag" class="form-control sms-form-control">
                         </div>
 
                         <div class="col-12 col-md-6">
@@ -531,7 +530,7 @@
 
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold text-dark small">বাটন টেক্সট (ঐচ্ছিক)</label>
-                            <input type="text" name="action_text" id="templateActionText" class="form-control sms-form-control" placeholder="যেমন: বিস্তারিত দেখুন">
+                            <input type="text" name="action_text" id="templateActionText" class="form-control sms-form-control">
                         </div>
 
                         <div class="col-12 col-md-6">

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Edit Purchase Invoice #' . $purchase->purchase_no)
-@section('heading', 'Edit Purchase')
+@section('heading', 'ক্রয় সম্পাদনা')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.show', $purchase->id) }}">#{{ $purchase->purchase_no }}</a></li>
@@ -112,7 +112,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-white"><i class="fa-solid fa-pen-nib text-warning"></i></span>
                                         <input type="text" name="vendor_name" id="vendorNameInput" class="form-control form-control-lg fs-6 fw-bold" 
-                                               value="{{ $currentVendor }}" placeholder="e.g. Karnafuli Paper Mills / আল-মদিনা প্রেস..." required oninput="onPartyChange()">
+                                               value="{{ $currentVendor }}" required oninput="onPartyChange()">
                                     </div>
                                 </div>
 
@@ -124,7 +124,7 @@
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-white"><i class="fa-solid fa-phone"></i></span>
                                             <input type="text" name="vendor_phone" id="vendorPhoneInput" class="form-control" 
-                                                   value="{{ old('vendor_phone', $purchase->vendor_phone ?: ($purchase->publisher?->phone ?? '')) }}" placeholder="e.g. 017XXXXXXXX">
+                                                   value="{{ old('vendor_phone', $purchase->vendor_phone ?: ($purchase->publisher?->phone ?? '')) }}">
                                         </div>
                                     </div>
                                     <div class="col-md-6">
@@ -134,7 +134,7 @@
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text bg-white"><i class="fa-solid fa-location-dot"></i></span>
                                             <input type="text" name="vendor_address" id="vendorAddressInput" class="form-control" 
-                                                   value="{{ old('vendor_address', $purchase->vendor_address ?: ($purchase->publisher?->address ?? '')) }}" placeholder="e.g. আরামবাগ / বাংলাবাজার">
+                                                   value="{{ old('vendor_address', $purchase->vendor_address ?: ($purchase->publisher?->address ?? '')) }}">
                                         </div>
                                     </div>
                                 </div>
@@ -228,7 +228,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-success"><i class="fa-solid fa-file-invoice"></i></span>
                                         <input type="text" name="publisher_memo_no" class="form-control" 
-                                               placeholder="যেমন: Memo #1289 অথবা Challan #52" 
+ 
                                                value="{{ old('publisher_memo_no', $purchase->publisher_memo_no) }}">
                                     </div>
                                 </div>
@@ -767,7 +767,7 @@
                         </div>
                         <div>
                             <label class="form-label small text-muted mb-1">শর্তাবলি / বিবরণ:</label>
-                            <input type="text" name="installment_notes" id="installmentNotesInput" class="form-control form-control-sm" value="{{ old('installment_notes', $purchase->installment_notes) }}" placeholder="যেমন: কাজ ডেলিভারির পর বাকি টাকা পরিশোধ...">
+                            <input type="text" name="installment_notes" id="installmentNotesInput" class="form-control form-control-sm" value="{{ old('installment_notes', $purchase->installment_notes) }}">
                         </div>
                     </div>
 
@@ -839,11 +839,11 @@
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="form-label small fw-bold text-dark mb-1">ট্রানজেকশন / চেক / ভাউচার নং</label>
-                            <input type="text" name="transaction_ref" class="form-control" placeholder="e.g. Trx ID / Check #">
+                            <input type="text" name="transaction_ref" class="form-control">
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold text-dark mb-1">মন্তব্য / বিবরণ (Optional)</label>
-                            <input type="text" name="note" class="form-control" placeholder="যেমন: নগদ পরিশোধ / চলতি খাতা সমন্বয়...">
+                            <input type="text" name="note" class="form-control">
                         </div>
                     </div>
                 </div>

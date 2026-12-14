@@ -40,7 +40,7 @@
                 <label class="form-label small fw-semibold">মোবাইল নম্বর</label>
                 <input type="text" name="phone" class="form-control mb-3" placeholder="01712345678" required maxlength="20">
                 <label class="form-label small fw-semibold">কারণ (ঐচ্ছিক)</label>
-                <input type="text" name="reason" class="form-control mb-3" maxlength="150" placeholder="যেমন: বারবার ওটিপি চাওয়া হচ্ছে">
+                <input type="text" name="reason" class="form-control mb-3" maxlength="150">
                 <button type="submit" class="btn btn-danger rounded-pill px-4">
                     <i class="fa-solid fa-ban me-1"></i> ওটিপি ব্লক করুন
                 </button>

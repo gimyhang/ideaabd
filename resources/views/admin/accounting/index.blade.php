@@ -4,11 +4,10 @@
 @include('admin.accounting._modern')
 @endpush
 
-@section('title', 'Accounting')
-@section('heading', 'Accounting')
+@section('title', 'হিসাব')
+@section('heading', 'হিসাব')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Accounting</li>
+    <li class="breadcrumb-item active" aria-current="page">হিসাব</li>
 @endsection
 
 @section('actions')

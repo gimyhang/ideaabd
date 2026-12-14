@@ -86,6 +86,12 @@ class Location extends Model
     /**
      * Scopes
      */
+    /** Central warehouse first, then other warehouses, then stalls/showrooms; by name. */
+    public function scopeOrdered($query)
+    {
+        return $query->orderByDesc('is_central')->orderBy('type')->orderBy('name');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
@@ -104,6 +110,34 @@ class Location extends Model
     public function scopeCentral($query)
     {
         return $query->where('is_central', true);
+    }
+
+    /** Short Bangla kind used across the inventory and POS screens. */
+    public function kindLabel(): string
+    {
+        return match (true) {
+            $this->is_central    => 'মূল গুদাম',
+            $this->isWarehouse() => 'গুদাম',
+            default              => 'স্টল / শোরুম',
+        };
+    }
+
+    public function kindIcon(): string
+    {
+        return $this->isWarehouse() ? 'fa-warehouse' : 'fa-store';
+    }
+
+    /** Next free code for a new location of this type: WH-01, ST-01, ST-02 … */
+    public static function nextCode(string $type): string
+    {
+        $prefix = $type === 'warehouse' ? 'WH-' : 'ST-';
+        $used = static::where('code', 'like', $prefix . '%')->pluck('code')->all();
+        for ($i = 1; ; $i++) {
+            $code = $prefix . str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            if (!in_array($code, $used, true)) {
+                return $code;
+            }
+        }
     }
 
     public function isWarehouse(): bool

@@ -741,7 +741,7 @@
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Book / Project / Task Title <span class="text-danger">*</span></label>
-                            <input type="text" name="book_title" class="form-control" placeholder="e.g. Bangla Byakoron Shohayika / Cover Design / Typesetting" required>
+                            <input type="text" name="book_title" class="form-control" required>
                         </div>
 
                         <!-- Unit & Quantity Section -->
@@ -756,7 +756,7 @@
 
                         <div class="col-md-4">
                             <label class="form-label small fw-bold text-dark">Completed Quantity <span class="text-danger">*</span></label>
-                            <input type="number" step="any" name="quantity" id="workQuantityInput" value="1" class="form-control font-monospace fw-bold" placeholder="e.g. 100" required oninput="calculateWorkTotal()">
+                            <input type="number" step="any" name="quantity" id="workQuantityInput" value="1" class="form-control font-monospace fw-bold" required oninput="calculateWorkTotal()">
                         </div>
 
                         <div class="col-md-4">
@@ -826,7 +826,7 @@
 
                         <div class="col-12">
                             <label class="form-label small fw-bold text-dark">Notes / Remarks</label>
-                            <textarea name="notes" rows="2" class="form-control rounded-3" placeholder="e.g. Typeset completed pages 1-120 / Cover lamination & binding delivered"></textarea>
+                            <textarea name="notes" rows="2" class="form-control rounded-3"></textarea>
                         </div>
                     </div>
                 </div>
@@ -878,7 +878,7 @@
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Paid Amount (৳) <span class="text-danger">*</span></label>
-                            <input type="number" step="any" name="paid_amount" class="form-control font-monospace fw-bold fs-5 text-success" placeholder="e.g. 5000" required>
+                            <input type="number" step="any" name="paid_amount" class="form-control font-monospace fw-bold fs-5 text-success" required>
                         </div>
 
                         <div class="col-md-6">
@@ -909,7 +909,7 @@
 
                         <div class="col-12">
                             <label class="form-label small fw-bold text-dark">Notes / Reference</label>
-                            <textarea name="notes" rows="2" class="form-control rounded-3" placeholder="e.g. Weekly wage disbursement / pocket expense / current month advance"></textarea>
+                            <textarea name="notes" rows="2" class="form-control rounded-3"></textarea>
                         </div>
                     </div>
                 </div>

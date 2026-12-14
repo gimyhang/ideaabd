@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'New Campaign — ideaabd')
+@section('title', 'নতুন ক্যাম্পেইন')
 
 @section('content')
 <div class="container-fluid px-3 px-md-4 py-4">
@@ -10,7 +10,6 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1 small">
-                    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none text-muted">Dashboard</a></li>
                     <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">Campaigns</a></li>
                     <li class="breadcrumb-item active text-primary" aria-current="page">New</li>
                 </ol>
@@ -51,7 +50,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">Title <span class="text-danger">*</span></label>
-                        <input type="text" name="title" id="campaignTitle" class="form-control" placeholder="e.g. Literary Festival 2026 or Scholarship Form" value="{{ old('title') }}" required oninput="autoGenerateSlug(this.value)">
+                        <input type="text" name="title" id="campaignTitle" class="form-control" value="{{ old('title') }}" required oninput="autoGenerateSlug(this.value)">
                     </div>
 
                     <div class="mb-3">
@@ -82,7 +81,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">Badge</label>
-                            <input type="text" name="badge_text" class="form-control" placeholder="e.g. Open, Registration Live, 2026" value="{{ old('badge_text') }}">
+                            <input type="text" name="badge_text" class="form-control" value="{{ old('badge_text') }}">
                         </div>
                     </div>
 
@@ -206,7 +205,7 @@
                         </button>
                     </div>
                     <p class="text-muted small mb-3">
-                        Add, remove, reorder, or rename custom questions/fields (e.g. T-Shirt Size, Roll, Essay Topic).
+                        Add, remove, reorder, or rename custom questions/fields.
                     </p>
 
                     <div id="customFieldsContainer" class="d-flex flex-column gap-2 mb-2">
@@ -259,7 +258,7 @@
 
                         <div class="mb-2">
                             <label class="form-label fw-semibold text-dark small">Payment Instructions</label>
-                            <textarea name="payment_instructions" rows="2" class="form-control" placeholder="e.g. Send Money to bKash Personal 01XXXXXXXXX and enter TrxID...">{{ old('payment_instructions') }}</textarea>
+                            <textarea name="payment_instructions" rows="2" class="form-control">{{ old('payment_instructions') }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -461,7 +460,7 @@ function renderCustomFields() {
             <div class="row g-2 align-items-center">
                 <div class="col-12 col-md-4">
                     <label class="form-label small fw-semibold text-dark mb-1">Field Title / Label</label>
-                    <input type="text" class="form-control form-control-sm" placeholder="e.g. T-Shirt Size" value="${escapeHtml(field.label || '')}" oninput="updateField(${index}, 'label', this.value)">
+                    <input type="text" class="form-control form-control-sm" value="${escapeHtml(field.label || '')}" oninput="updateField(${index}, 'label', this.value)">
                 </div>
                 <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Key</label>

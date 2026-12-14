@@ -78,7 +78,7 @@
                     <label for="vatNoteInput">প্রিন্টে নোট <span class="text-muted fw-normal" id="vatNoteState">(স্বয়ংক্রিয়)</span></label>
                     <button type="button" class="inv-tax-reset" id="vatNoteReset" hidden title="নিজের লেখা মুছে স্বয়ংক্রিয় নোটে ফিরুন"><i class="fa-solid fa-rotate-left"></i> স্বয়ংক্রিয়</button>
                 </div>
-                <textarea name="vat_note" id="vatNoteInput" rows="2" maxlength="500" class="form-control form-control-sm" placeholder="যেমন: 1. মূল্যের সাথে ভ্যাট যুক্ত।">{{ old('vat_note', $meta['note'] ?? '') }}</textarea>
+                <textarea name="vat_note" id="vatNoteInput" rows="2" maxlength="500" class="form-control form-control-sm">{{ old('vat_note', $meta['note'] ?? '') }}</textarea>
             </div>
         </div>
     </td>

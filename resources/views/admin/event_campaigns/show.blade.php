@@ -101,7 +101,6 @@
     {{-- Breadcrumb Navigation --}}
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb mb-0 small">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none text-muted">Dashboard</a></li>
             <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">Campaigns</a></li>
             <li class="breadcrumb-item active text-primary fw-medium" aria-current="page" id="breadcrumbTitle">{{ $campaign->title }}</li>
         </ol>
@@ -1860,19 +1859,19 @@
                                                                             <div class="row g-2">
                                                                                 <div class="col-12 col-sm-3">
                                                                                     <label class="form-label small text-muted mb-1">বিভাগ</label>
-                                                                                    <input type="text" name="perm_division" class="form-control form-control-sm" value="{{ $reg->form_data['perm_division'] ?? ($reg->division ?? '') }}" placeholder="যেমন: রংপুর">
+                                                                                    <input type="text" name="perm_division" class="form-control form-control-sm" value="{{ $reg->form_data['perm_division'] ?? ($reg->division ?? '') }}">
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-3">
                                                                                     <label class="form-label small text-muted mb-1">জেলা</label>
-                                                                                    <input type="text" name="district" class="form-control form-control-sm" value="{{ $reg->district ?: ($reg->form_data['permanent_district'] ?? '') }}" placeholder="যেমন: রংপুর">
+                                                                                    <input type="text" name="district" class="form-control form-control-sm" value="{{ $reg->district ?: ($reg->form_data['permanent_district'] ?? '') }}">
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-3">
                                                                                     <label class="form-label small text-muted mb-1">উপজেলা / থানা</label>
-                                                                                    <input type="text" name="thana" class="form-control form-control-sm" value="{{ $reg->thana ?: ($reg->form_data['perm_upazila'] ?? '') }}" placeholder="যেমন: সদর">
+                                                                                    <input type="text" name="thana" class="form-control form-control-sm" value="{{ $reg->thana ?: ($reg->form_data['perm_upazila'] ?? '') }}">
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-3">
                                                                                     <label class="form-label small text-muted mb-1">ডাকঘর</label>
-                                                                                    <input type="text" name="perm_post_office" class="form-control form-control-sm" value="{{ $reg->form_data['perm_post_office'] ?? '' }}" placeholder="যেমন: রংপুর প্রধান ডাকঘর">
+                                                                                    <input type="text" name="perm_post_office" class="form-control form-control-sm" value="{{ $reg->form_data['perm_post_office'] ?? '' }}">
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-6">
                                                                                     <label class="form-label small text-muted mb-1">গ্রাম / সড়ক নম্বর</label>
@@ -1890,7 +1889,7 @@
                                                                             <div class="row g-2">
                                                                                 <div class="col-12 col-sm-4">
                                                                                     <label class="form-label small text-muted mb-1">দেশ (Country)</label>
-                                                                                    <input type="text" name="country_name" class="form-control form-control-sm" value="{{ $reg->form_data['country_name'] ?? '' }}" placeholder="যেমন: ভারত, United Kingdom, USA">
+                                                                                    <input type="text" name="country_name" class="form-control form-control-sm" value="{{ $reg->form_data['country_name'] ?? '' }}">
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-4">
                                                                                     <label class="form-label small text-muted mb-1">শহর / রাজ্য</label>
@@ -1938,7 +1937,7 @@
                                                                             </div>
                                                                             <div class="col-12 col-sm-6">
                                                                                 <label class="form-label small text-muted mb-1">প্রকাশিত বই সংখ্যা</label>
-                                                                                <input type="text" name="published_books_count" class="form-control form-control-sm" value="{{ $reg->form_data['published_books_count'] ?? ($reg->form_data['published_book_count'] ?? '') }}" placeholder="যেমন: ৫টি গ্রন্থ">
+                                                                                <input type="text" name="published_books_count" class="form-control form-control-sm" value="{{ $reg->form_data['published_books_count'] ?? ($reg->form_data['published_book_count'] ?? '') }}">
                                                                             </div>
                                                                             <div class="col-12 col-sm-6">
                                                                                 <label class="form-label small text-muted mb-1">লিটিলম্যাগাজিন / প্রকাশনা নাম</label>
@@ -1950,7 +1949,7 @@
                                                                             </div>
                                                                             <div class="col-12 col-sm-6">
                                                                                 <label class="form-label small text-muted mb-1">শিল্প / সাংস্কৃতিক মাধ্যম</label>
-                                                                                <input type="text" name="art_medium" class="form-control form-control-sm" value="{{ $reg->form_data['art_medium'] ?? '' }}" placeholder="যেমন: চিত্রশিল্পী, আবৃত্তিশিল্পী">
+                                                                                <input type="text" name="art_medium" class="form-control form-control-sm" value="{{ $reg->form_data['art_medium'] ?? '' }}">
                                                                             </div>
                                                                             <div class="col-12 col-sm-6">
                                                                                 <label class="form-label small text-muted mb-1">সংগঠন / সংস্থা</label>
@@ -1991,7 +1990,7 @@
                                                                 </div>
                                                                 <div class="col-12 col-sm-6">
                                                                     <label class="form-label small fw-bold text-dark mb-1">পেমেন্ট মেথড</label>
-                                                                    <input type="text" name="payment_method" class="form-control form-control-sm" value="{{ $reg->payment_method }}" placeholder="যেমন: bkash, nagad, cash">
+                                                                    <input type="text" name="payment_method" class="form-control form-control-sm" value="{{ $reg->payment_method }}">
                                                                 </div>
                                                                 <div class="col-12">
                                                                     <label class="form-label small fw-bold text-dark mb-1">এডমিন নোট / মন্তব্য</label>
@@ -2260,7 +2259,7 @@
                         <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2 mb-0">
                             ফরম লোগো আপলোড ও হেডার প্যাড এডিটর
                         </h5>
-                        <small class="text-muted">পাবলিক রেজিস্ট্রেশন ফরমের (যেমন: /rsu) শীর্ষ লেটারহেড প্যাড, লোগো ও টেক্সট কাস্টমাইজেশন</small>
+                        <small class="text-muted">পাবলিক রেজিস্ট্রেশন ফরমের শীর্ষ লেটারহেড প্যাড, লোগো ও টেক্সট কাস্টমাইজেশন</small>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
@@ -2470,7 +2469,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-dark">Badge / Sub-heading</label>
-                        <input type="text" name="badge_text" id="modalInputBadge" class="form-control" placeholder="e.g. Open, Registration Live" value="{{ $campaign->badge_text }}">
+                        <input type="text" name="badge_text" id="modalInputBadge" class="form-control" value="{{ $campaign->badge_text }}">
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-semibold text-dark">URL Slug</label>
@@ -3830,7 +3829,7 @@
                                     </div>
                                     <div class="col-12 col-sm-6">
                                         <label class="form-label small fw-bold text-dark mb-1">সাহিত্যিক শাখা / পদবি</label>
-                                        <input type="text" name="designation_or_class" class="form-control form-control-sm" value="কবিতা" placeholder="যেমন: কবিতা, কথাসাহিত্য, সংগীত">
+                                        <input type="text" name="designation_or_class" class="form-control form-control-sm" value="কবিতা">
                                     </div>
                                     <div class="col-12 col-sm-6">
                                         <label class="form-label small fw-bold text-dark mb-1">প্রকাশিত গ্রন্থ সংখ্যা</label>
@@ -3857,7 +3856,7 @@
                                     </div>
                                     <div class="col-12 col-sm-6">
                                         <label class="form-label small fw-bold text-dark mb-1">পদবি / শ্রেণি</label>
-                                        <input type="text" name="designation_or_class" class="form-control form-control-sm" placeholder="যেমন: শিক্ষার্থী / শিক্ষক / কর্মকর্তা">
+                                        <input type="text" name="designation_or_class" class="form-control form-control-sm">
                                     </div>
                                 @endif
                             </div>
@@ -3882,7 +3881,7 @@
                         </div>
                         <div class="col-12 col-sm-3">
                             <label class="form-label small fw-bold text-dark mb-1">উপজেলা / থানা (Thana)</label>
-                            <input type="text" name="thana" class="form-control form-control-sm" placeholder="যেমন: সদর / কোতোয়ালি">
+                            <input type="text" name="thana" class="form-control form-control-sm">
                         </div>
                         <div class="col-12 col-sm-3">
                             <label class="form-label small fw-bold text-dark mb-1">ঠিকানা / এলাকা (Address)</label>
@@ -3918,7 +3917,7 @@
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="form-label small fw-bold text-dark mb-1">পেমেন্ট মেথড</label>
-                            <input type="text" name="payment_method" class="form-control form-control-sm" value="cash" placeholder="যেমন: cash, bkash, nagad">
+                            <input type="text" name="payment_method" class="form-control form-control-sm" value="cash">
                         </div>
                         @endunless
                         <div class="col-12">

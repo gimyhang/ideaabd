@@ -9,8 +9,7 @@
 @section('title', $book->title . ' · খাতা')
 @section('heading', 'বইয়ের খাতা')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.inventory.index') }}">Stock</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.inventory.index') }}">স্টক</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ \Illuminate\Support\Str::limit($book->title, 40) }}</li>
 @endsection
 

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'New Purchase Order Entry')
-@section('heading', 'New Purchase')
+@section('heading', 'নতুন ক্রয়')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
     <li class="breadcrumb-item active" aria-current="page">New Purchase Order</li>
@@ -99,7 +99,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="fa-solid fa-pen-nib text-secondary"></i></span>
                                         <input type="text" name="vendor_name" id="customVendorInput" class="form-control fw-bold" 
-                                               placeholder="e.g. Karnafuli Paper Mills / Al-Madina Press..." value="{{ old('vendor_name') }}" oninput="checkVendorPreviousDue(this.value)">
+ value="{{ old('vendor_name') }}" oninput="checkVendorPreviousDue(this.value)">
                                     </div>
                                 </div>
 
@@ -150,7 +150,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="fa-solid fa-book-open-reader text-primary"></i></span>
                                         <input type="text" name="publisher_name" id="customPublisherInput" class="form-control fw-bold" 
-                                               placeholder="e.g. Prothoma / Batighar / Any Publisher Name..." value="{{ old('publisher_name') }}" oninput="checkPublisherInput(this.value)">
+ value="{{ old('publisher_name') }}" oninput="checkPublisherInput(this.value)">
                                         <input type="hidden" name="publisher_id" id="selectedPublisherId" value="{{ old('publisher_id') }}">
                                     </div>
                                     @error('publisher_id')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
@@ -207,7 +207,7 @@
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-success"><i class="fa-solid fa-file-invoice"></i></span>
                                         <input type="text" name="publisher_memo_no" class="form-control" 
-                                               placeholder="e.g. Memo #1289 or Challan #52" value="{{ old('publisher_memo_no') }}">
+ value="{{ old('publisher_memo_no') }}">
                                     </div>
                                 </div>
                             </div>
@@ -474,7 +474,7 @@
                                                 </div>
                                                 <div class="col-md-2">
                                                     <label class="form-label text-muted small mb-0.5">Edition / Year</label>
-                                                    <input type="text" name="items[0][edition]" class="form-control form-control-sm item-edition" placeholder="e.g. 1st Edition 2026">
+                                                    <input type="text" name="items[0][edition]" class="form-control form-control-sm item-edition">
                                                 </div>
                                                 <div class="col-md-2">
                                                     <label class="form-label text-muted small mb-0.5">Cover Type</label>
@@ -485,15 +485,15 @@
                                                 </div>
                                                 <div class="col-md-2">
                                                     <label class="form-label text-muted small mb-0.5">Pages</label>
-                                                    <input type="number" name="items[0][page_count]" class="form-control form-control-sm item-page-count" placeholder="e.g. 120">
+                                                    <input type="number" name="items[0][page_count]" class="form-control form-control-sm item-page-count">
                                                 </div>
                                                 <div class="col-md-2">
                                                     <label class="form-label text-muted small mb-0.5">Size</label>
-                                                    <input type="text" name="items[0][book_size]" class="form-control form-control-sm item-book-size" placeholder="e.g. Demy / Royal">
+                                                    <input type="text" name="items[0][book_size]" class="form-control form-control-sm item-book-size">
                                                 </div>
                                                 <div class="col-md-2">
                                                     <label class="form-label text-muted small mb-0.5">Paper Type</label>
-                                                    <input type="text" name="items[0][paper_type]" class="form-control form-control-sm item-paper-type" placeholder="e.g. 80 GSM Offset">
+                                                    <input type="text" name="items[0][paper_type]" class="form-control form-control-sm item-paper-type">
                                                 </div>
                                             </div>
                                         </div>
@@ -683,11 +683,11 @@
                             <div class="row g-2">
                                 <div class="col-sm-6">
                                     <label class="form-label small text-muted mb-0.5">Bank Name:</label>
-                                    <input type="text" name="bank_name" id="bankNameInput" class="form-control form-control-sm" placeholder="e.g. Dutch-Bangla / Islami Bank">
+                                    <input type="text" name="bank_name" id="bankNameInput" class="form-control form-control-sm">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label small text-muted mb-0.5">Branch Name:</label>
-                                    <input type="text" name="branch_name" id="branchNameInput" class="form-control form-control-sm" placeholder="e.g. Banglabazar / Motijheel">
+                                    <input type="text" name="branch_name" id="branchNameInput" class="form-control form-control-sm">
                                 </div>
                             </div>
                         </div>
@@ -807,7 +807,7 @@
         } else {
             if (bankRow) bankRow.style.display = 'none';
             if (trxRefLabel) trxRefLabel.textContent = (val === 'bkash' || val === 'nagad' || val === 'rocket') ? 'Sender / Trx ID:' : 'Trx Ref / Note:';
-            if (trxRefInput) trxRefInput.placeholder = (val === 'bkash' || val === 'nagad' || val === 'rocket') ? 'e.g. 017XXXXXXXX / TrxID' : 'Ref / Memo note...';
+            if (trxRefInput) trxRefInput.placeholder = (val === 'bkash' || val === 'nagad' || val === 'rocket') ? 'TrxID' : 'Ref / Memo note...';
         }
     }
 
@@ -860,7 +860,7 @@
         if (cls === 'raw_materials') {
             if (invoicePrefixBadge) invoicePrefixBadge.textContent = 'RM';
             if (vendorFieldLabel) vendorFieldLabel.textContent = 'Vendor';
-            if (vendorInput) vendorInput.placeholder = 'e.g. Karnafuli Paper Mills / Al-Madina Press...';
+            if (vendorInput) vendorInput.placeholder = '';
             if (iconBadge) {
                 iconBadge.className = 'badge bg-warning-subtle text-warning-emphasis p-2 rounded-3';
                 iconBadge.innerHTML = '<i class="fa-solid fa-boxes-stacked fs-5"></i>';
@@ -900,7 +900,7 @@
         } else if (cls === 'other') {
             if (invoicePrefixBadge) invoicePrefixBadge.textContent = 'OTH';
             if (vendorFieldLabel) vendorFieldLabel.textContent = 'Vendor';
-            if (vendorInput) vendorInput.placeholder = 'e.g. City Stationery / Vendor Name...';
+            if (vendorInput) vendorInput.placeholder = '';
             if (iconBadge) {
                 iconBadge.className = 'badge bg-info-subtle text-info-emphasis p-2 rounded-3';
                 iconBadge.innerHTML = '<i class="fa-solid fa-cart-shopping fs-5"></i>';
@@ -1750,7 +1750,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted small mb-0.5">Edition / Year</label>
-                            <input type="text" name="items[${i}][edition]" class="form-control form-control-sm item-edition" placeholder="e.g. 1st Edition 2026">
+                            <input type="text" name="items[${i}][edition]" class="form-control form-control-sm item-edition">
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted small mb-0.5">Cover Type</label>
@@ -1761,15 +1761,15 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted small mb-0.5">Pages</label>
-                            <input type="number" name="items[${i}][page_count]" class="form-control form-control-sm item-page-count" placeholder="e.g. 120">
+                            <input type="number" name="items[${i}][page_count]" class="form-control form-control-sm item-page-count">
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted small mb-0.5">Size</label>
-                            <input type="text" name="items[${i}][book_size]" class="form-control form-control-sm item-book-size" placeholder="e.g. Demy / Royal">
+                            <input type="text" name="items[${i}][book_size]" class="form-control form-control-sm item-book-size">
                         </div>
                         <div class="col-md-2">
                             <label class="form-label text-muted small mb-0.5">Paper Type</label>
-                            <input type="text" name="items[${i}][paper_type]" class="form-control form-control-sm item-paper-type" placeholder="e.g. 80 GSM Offset">
+                            <input type="text" name="items[${i}][paper_type]" class="form-control form-control-sm item-paper-type">
                         </div>
                     </div>
                 </div>

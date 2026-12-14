@@ -46,7 +46,7 @@
     $collectionRate = ($stats['total_amount'] > 0) ? round(($stats['total_paid'] / $stats['total_amount']) * 100, 1) : 0;
 @endphp
 
-@section('title', 'Invoices & Documents')
+@section('title', 'ইনভয়েস ও ডকুমেন্ট')
 
 @section('heading')
     <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -875,7 +875,7 @@
 
                     <div class="mb-2">
                         <label class="form-label small fw-semibold text-dark mb-1">Transaction Ref / TrxID (Optional)</label>
-                        <input type="text" class="form-control form-control-sm font-monospace" id="quickPayRefInput" placeholder="e.g. TrxID / Check # / Receipt #">
+                        <input type="text" class="form-control form-control-sm font-monospace" id="quickPayRefInput">
                     </div>
 
                     <div class="mb-2">
@@ -1308,7 +1308,7 @@
 
                             <div class="col-md-12">
                                 <label class="form-label fw-semibold">Address</label>
-                                <input type="text" name="address" id="indexInputAddress" class="form-control" value="{{ $settings['address'] ?? 'Dhaka, Bangladesh' }}" placeholder="e.g. 38 Banglabazar, Dhaka..." oninput="updateIndexLivePreview()">
+                                <input type="text" name="address" id="indexInputAddress" class="form-control" value="{{ $settings['address'] ?? 'Dhaka, Bangladesh' }}" oninput="updateIndexLivePreview()">
                             </div>
 
                             <div class="col-md-6">

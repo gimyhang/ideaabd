@@ -851,11 +851,11 @@
                         <div class="row g-2 mb-3">
                             <div class="col-6">
                                 <label class="form-label fw-semibold small text-muted">কুরিয়ার</label>
-                                <input type="text" name="courier_name" id="editCourierName" class="form-control form-control-sm" value="{{ $order->courier_name }}" placeholder="যেমন Steadfast, সুন্দরবন">
+                                <input type="text" name="courier_name" id="editCourierName" class="form-control form-control-sm" value="{{ $order->courier_name }}">
                             </div>
                             <div class="col-6">
                                 <label class="form-label fw-semibold small text-muted">ট্র্যাকিং</label>
-                                <input type="text" name="tracking_code" id="editTrackingCode" class="form-control form-control-sm" value="{{ $order->tracking_code }}" placeholder="যেমন ST12345678">
+                                <input type="text" name="tracking_code" id="editTrackingCode" class="form-control form-control-sm" value="{{ $order->tracking_code }}">
                             </div>
                         </div>
 

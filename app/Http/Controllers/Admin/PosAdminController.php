@@ -36,6 +36,9 @@ class PosAdminController extends Controller
         return view('admin.pos.index', [
             'settings'   => $settings,
             'register'   => PosTerminal::openRegister(),
+            'places'     => class_exists(\Modules\Inventory\Models\Location::class)
+                ? rescue(fn () => \Modules\Inventory\Models\Location::active()->withSum('inventories as units', 'quantity')->ordered()->get(['id', 'name', 'is_central', 'type']), collect(), false)
+                : collect(),
             'today'      => PosTerminal::today(),
             'sales'      => PosTerminal::recentSales(),
             'methods'    => $methods,
@@ -143,7 +146,8 @@ class PosAdminController extends Controller
             $settings = PosTerminal::settings();
             // validate() rebuilds the list rule by rule, which can reorder it; the receipt keeps the cashier's order
             ksort($data['items']);
-            $sale = DB::transaction(function () use ($data, $register, $settings) {
+            $stall = $register->stallLocationId();   // a book-fair stall sells from its own shelf
+            $sale = DB::transaction(function () use ($data, $register, $settings, $stall) {
                 $lines = [];
                 foreach ($data['items'] as $item) {
                     $qty = (int) $item['qty'];
@@ -162,12 +166,14 @@ class PosAdminController extends Controller
                     if (! $book) {
                         throw new \DomainException('কার্টের একটি বই আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।');
                     }
-                    $stock = (int) $book->stock_quantity;
+                    $total = (int) $book->stock_quantity;
+                    $stock = $stall ? (int) (\App\Support\BookStock::at($stall, [$book->id])[$book->id] ?? 0) : $total;
                     if ($stock < $qty && ! $settings['sell_without_stock']) {
-                        throw new \DomainException("‘{$book->title}’ স্টকে আছে মাত্র {$stock} কপি।");
+                        throw new \DomainException("‘{$book->title}’ " . ($stall ? 'স্টলে' : 'স্টকে') . " আছে মাত্র {$stock} কপি।");
                     }
                     // never below zero: copies the system did not know about were sold
-                    $book->decrement('stock_quantity', max(0, min($qty, $stock)));
+                    $book->decrement('stock_quantity', max(0, min($qty, $total)));
+                    \App\Support\BookStock::mirror($book->id, -$qty, 'sale_out', 'PosSale', null, 'POS বিক্রি', $stall);
 
                     $list = PosTerminal::unitPrice($book);
                     $price = $list;
@@ -277,7 +283,8 @@ class PosAdminController extends Controller
             }
 
             try {
-                DB::transaction(function () use ($saleData, $receiptNo, $register, &$touched) {
+                $stall = $register?->stallLocationId();
+                DB::transaction(function () use ($saleData, $receiptNo, $register, &$touched, $stall) {
                     $lines = [];
                     foreach ($saleData['items'] as $item) {
                         $book = Book::lockForUpdate()->find($item['id'] ?? 0);
@@ -285,6 +292,7 @@ class PosAdminController extends Controller
                         if ($book) {
                             // the copies are already sold; never take the stock below zero
                             $book->decrement('stock_quantity', min($qty, (int) $book->stock_quantity));
+                            \App\Support\BookStock::mirror($book->id, -$qty, 'sale_out', 'PosSale', null, 'POS বিক্রি (অফলাইন) ' . $receiptNo, $stall);
                             $touched[] = $book->id;
                         }
                         $price = (float) ($item['price'] ?? ($book ? PosTerminal::unitPrice($book) : 0));
@@ -360,10 +368,12 @@ class PosAdminController extends Controller
         $reason = trim((string) $request->input('reason', '')) ?: 'Customer refund / void';
         $ids = [];
 
-        DB::transaction(function () use ($sale, $reason, &$ids) {
+        $stall = $sale->register?->stallLocationId();   // copies go back to the shelf they left
+        DB::transaction(function () use ($sale, $reason, &$ids, $stall) {
             foreach ((array) $sale->items_json as $item) {
                 if (! empty($item['id'])) {
                     Book::where('id', $item['id'])->increment('stock_quantity', (int) ($item['quantity'] ?? 1));
+                    \App\Support\BookStock::mirror((int) $item['id'], (int) ($item['quantity'] ?? 1), 'adjustment_in', 'PosSale', $sale->id, 'POS বিল বাতিল ' . $sale->receipt_no, $stall);
                     $ids[] = $item['id'];
                 }
             }
@@ -431,6 +441,7 @@ class PosAdminController extends Controller
         $data = $request->validate([
             'name'         => 'required|string|max:150',
             'location'     => 'nullable|string|max:150',
+            'location_id'  => 'nullable|integer|exists:locations,id',
             'opening_cash' => 'required|numeric|min:0',
         ], [
             'name.required'         => 'রেজিস্টারের নাম দিন।',
@@ -442,6 +453,7 @@ class PosAdminController extends Controller
         $register = PosRegister::create([
             'name'         => $data['name'],
             'location'     => $data['location'] ?? null,
+            'location_id'  => $data['location_id'] ?? null,
             'opening_cash' => (float) $data['opening_cash'],
             'current_cash' => (float) $data['opening_cash'],
             'opened_by'    => auth()->id(),
@@ -453,7 +465,7 @@ class PosAdminController extends Controller
         return response()->json([
             'success'  => true,
             'message'  => 'রেজিস্টার খোলা হয়েছে।',
-            'register' => ['name' => $register->name, 'location' => $register->location],
+            'register' => ['name' => $register->name, 'location' => $register->location, 'stall' => $register->stallLocationId() ? $register->stockPlace?->name : null],
         ] + $this->live());
     }
 
@@ -485,7 +497,17 @@ class PosAdminController extends Controller
     {
         $ids = array_values(array_unique(array_filter($ids)));
 
-        return $ids ? Book::whereIn('id', $ids)->pluck('stock_quantity', 'id')->map(fn ($v) => (int) $v)->all() : [];
+        if (! $ids) {
+            return [];
+        }
+        $stall = PosTerminal::openRegister()?->stallLocationId();
+        if ($stall) {
+            $here = \App\Support\BookStock::at($stall, $ids);
+
+            return collect($ids)->mapWithKeys(fn ($id) => [$id => $here[$id] ?? 0])->all();
+        }
+
+        return Book::whereIn('id', $ids)->pluck('stock_quantity', 'id')->map(fn ($v) => (int) $v)->all();
     }
 
     private function fail(string $message, int $status = 422): JsonResponse

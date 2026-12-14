@@ -1,4 +1,4 @@
-/* Inventory admin: book picker, dynamic transfer rows, location modal. */
+/* Inventory admin: book picker, transfer form, location modal. */
 (function () {
     'use strict';
     var doc = document;
@@ -12,33 +12,40 @@
     function bn(n) {
         return Number(n || 0).toLocaleString('en-US').replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
     }
+    window.ivUtil = { esc: esc, bn: bn };
+
+    function locationOf(pick) {
+        var sel = pick.dataset.location && doc.querySelector(pick.dataset.location);
+        return sel && sel.value ? sel.value : '';
+    }
+    function getJSON(url) {
+        return fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : []; });
+    }
 
     // ── Book picker ──────────────────────────────────────────
     function search(pick) {
         var input = pick.querySelector('.iv-pick-input');
         var list = pick.querySelector('.iv-pick-list');
-        var hidden = pick.querySelector('.iv-pick-id');
         var url = new URL(pick.dataset.url, location.origin);
         url.searchParams.set('q', input.value.trim());
-        if (pick.dataset.location) {
-            var sel = doc.querySelector(pick.dataset.location);
-            if (sel && sel.value) url.searchParams.set('location_id', sel.value);
-        }
-        fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-            .then(function (r) { return r.ok ? r.json() : []; })
-            .then(function (rows) {
-                if (!rows.length) { list.innerHTML = '<div class="iv-pick-empty">No books</div>'; list.hidden = false; return; }
-                list.innerHTML = rows.map(function (b) {
-                    var stock = b.here !== null && b.here !== undefined ? b.here + ' here' : b.stock + ' total';
-                    if (pick.closest('#lifeForm')) {
-                        stock = 'প্রেসে ' + bn(b.press) + ' · বাঁধাইয়ে ' + bn(b.binder) + ' · স্টোরে ' + bn(b.stock);
-                    }
-                    return '<button type="button" class="iv-pick-item" data-id="' + b.id + '" data-title="' + esc(b.title) + '" data-press="' + (b.press || 0) + '" data-binder="' + (b.binder || 0) + '" data-stock="' + b.stock + '"><span>' + esc(b.title) + '</span><small>' + stock + '</small></button>';
-                }).join('');
-                list.hidden = false;
-            })
-            .catch(function () { list.hidden = true; });
-        hidden.value = hidden.value; // keep selection until a new one is chosen
+        var loc = locationOf(pick);
+        if (loc) url.searchParams.set('location_id', loc);
+        if (loc && pick.dataset.stocked) url.searchParams.set('stocked', '1');
+        var life = !!pick.closest('#lifeForm');
+
+        getJSON(url).then(function (rows) {
+            if (!rows.length) { list.innerHTML = '<div class="iv-pick-empty">কোনো বই পাওয়া যায়নি</div>'; list.hidden = false; return; }
+            list.innerHTML = rows.map(function (b) {
+                var note = life
+                    ? 'প্রেসে ' + bn(b.press) + ' · বাঁধাইয়ে ' + bn(b.binder) + ' · স্টোরে ' + bn(b.stock)
+                    : (b.here != null ? 'এখানে ' + bn(b.here) : 'মোট ' + bn(b.stock));
+                return '<button type="button" class="iv-pick-item" data-id="' + b.id + '" data-title="' + esc(b.title) +
+                    '" data-press="' + (b.press || 0) + '" data-binder="' + (b.binder || 0) + '" data-stock="' + b.stock +
+                    '" data-here="' + (b.here == null ? '' : b.here) + '"><span>' + esc(b.title) + '</span><small>' + note + '</small></button>';
+            }).join('');
+            list.hidden = false;
+        }).catch(function () { list.hidden = true; });
     }
 
     doc.addEventListener('input', function (e) {
@@ -47,6 +54,7 @@
         var pick = input.closest('.iv-pick');
         pick.querySelector('.iv-pick-id').value = '';
         input.classList.remove('is-set');
+        pick.dispatchEvent(new CustomEvent('iv:clear', { bubbles: true }));
         clearTimeout(timers.get(pick));
         timers.set(pick, setTimeout(function () { search(pick); }, 220));
     });
@@ -60,15 +68,16 @@
         var item = e.target.closest && e.target.closest('.iv-pick-item');
         if (item) {
             var pick = item.closest('.iv-pick');
-            pick.querySelector('.iv-pick-id').value = item.dataset.id;
             var input = pick.querySelector('.iv-pick-input');
-            input.value = item.dataset.title;
+            var d = item.dataset;
+            pick.querySelector('.iv-pick-id').value = d.id;
+            input.value = d.title;
             input.classList.add('is-set');
             input.classList.remove('is-invalid');
             pick.querySelector('.iv-pick-list').hidden = true;
             pick.dispatchEvent(new CustomEvent('iv:pick', { bubbles: true, detail: {
-                id: item.dataset.id, title: item.dataset.title,
-                press: +item.dataset.press || 0, binder: +item.dataset.binder || 0, stock: +item.dataset.stock || 0
+                id: d.id, title: d.title, press: +d.press || 0, binder: +d.binder || 0, stock: +d.stock || 0,
+                here: d.here === '' ? null : +d.here
             } }));
             return;
         }
@@ -86,50 +95,186 @@
         if (bad) { e.preventDefault(); bad.focus(); bad.classList.add('is-invalid'); }
     }, true);
 
-    // ── Dynamic transfer rows ────────────────────────────────
+    // ── Dynamic rows ─────────────────────────────────────────
     var rowIndex = 0;
     function addRow(containerId) {
         var box = doc.getElementById(containerId);
         var tpl = doc.getElementById(box.dataset.template);
-        var html = tpl.innerHTML.replace(/__i__/g, String(rowIndex++));
         var wrap = doc.createElement('div');
-        wrap.innerHTML = html.trim();
-        box.appendChild(wrap.firstElementChild);
+        wrap.innerHTML = tpl.innerHTML.replace(/__i__/g, String(rowIndex++)).trim();
+        var row = wrap.firstElementChild;
+        box.appendChild(row);
+        return row;
     }
     doc.addEventListener('click', function (e) {
         var add = e.target.closest && e.target.closest('[data-iv-add]');
-        if (add) { addRow(add.dataset.ivAdd); return; }
+        if (add) { addRow(add.dataset.ivAdd).querySelector('input').focus(); return; }
         var rm = e.target.closest && e.target.closest('[data-iv-remove]');
-        if (rm) {
-            var row = rm.closest('.iv-row');
-            if (row.parentNode.children.length > 1) row.remove();
+        if (!rm) return;
+        var row = rm.closest('.iv-row');
+        if (row.parentNode.children.length > 1) {
+            var box = row.parentNode;
+            row.remove();
+            box.dispatchEvent(new Event('iv:rows', { bubbles: true }));
         }
-    });
-    doc.addEventListener('DOMContentLoaded', function () {
-        var rows = doc.getElementById('trRows');
-        if (rows) addRow('trRows');
     });
 
-    // ── Location modal (create / edit) ───────────────────────
-    doc.addEventListener('click', function (e) {
-        var btn = e.target.closest && e.target.closest('[data-iv-location]');
-        if (!btn) return;
-        var form = doc.getElementById('locationForm');
-        if (!form) return;
-        var d = JSON.parse(btn.dataset.ivLocation);
-        form.reset();
-        ['name', 'code', 'type', 'contact_person', 'phone', 'email', 'address'].forEach(function (k) {
-            if (form.elements[k]) form.elements[k].value = d[k] == null ? (k === 'type' ? 'warehouse' : '') : d[k];
-        });
-        form.elements.is_central.checked = !!d.is_central;
-        form.elements.is_active.checked = d.is_active !== false;
-        if (d.id) {
-            form.action = form.dataset.update + '/' + d.id;
-            doc.getElementById('locationMethod').value = 'PUT';
-        } else {
-            form.action = form.dataset.store;
-            doc.getElementById('locationMethod').value = 'POST';
+    // ── Transfer form ────────────────────────────────────────
+    function transferForm(form) {
+        var from = form.querySelector('#trFrom');
+        var to = form.querySelector('#trTo');
+        var rows = form.querySelector('#trRows');
+        if (!from || !to || !rows) return;
+        var same = form.querySelector('#trSame');
+        var total = form.querySelector('#trTotal');
+        var submit = doc.getElementById('trSubmit');
+
+        function setAvail(row, here) {
+            var qty = row.querySelector('.iv-row-qty input');
+            var tag = row.querySelector('.iv-avail');
+            row.dataset.here = here == null ? '' : here;
+            if (here == null) { tag.hidden = true; qty.removeAttribute('max'); return; }
+            qty.max = String(Math.max(here, 0));
+            tag.hidden = false;
+            check(row);
         }
+        function check(row) {
+            var qty = row.querySelector('.iv-row-qty input');
+            var tag = row.querySelector('.iv-avail');
+            if (row.dataset.here === '' || row.dataset.here == null) return;
+            var here = +row.dataset.here;
+            var over = +qty.value > here;
+            tag.textContent = here <= 0 ? 'এখানে নেই' : (over ? 'আছে মাত্র ' + bn(here) : 'আছে ' + bn(here));
+            tag.classList.toggle('is-bad', over || here <= 0);
+            qty.classList.toggle('is-invalid', over);
+        }
+        function paint() {
+            var books = 0, copies = 0, bad = false;
+            rows.querySelectorAll('.iv-row').forEach(function (r) {
+                var q = +r.querySelector('.iv-row-qty input').value || 0;
+                if (r.querySelector('.iv-pick-id').value) { books++; copies += q; }
+                if (r.querySelector('.is-invalid')) bad = true;
+            });
+            var clash = from.value === to.value;
+            same.hidden = !clash;
+            total.textContent = books ? bn(books) + ' টি বই · ' + bn(copies) + ' কপি' : 'কোনো বই বাছা হয়নি';
+            if (submit) submit.disabled = clash || bad;
+        }
+        function refreshAll() {
+            var ids = [];
+            rows.querySelectorAll('.iv-pick-id').forEach(function (i) { if (i.value) ids.push(i.value); });
+            if (!ids.length) { paint(); return; }
+            var url = new URL(rows.querySelector('.iv-pick').dataset.url, location.origin);
+            url.searchParams.set('ids', ids.join(','));
+            url.searchParams.set('location_id', from.value);
+            getJSON(url).then(function (list) {
+                var map = {};
+                list.forEach(function (b) { map[b.id] = b.here; });
+                rows.querySelectorAll('.iv-row').forEach(function (r) {
+                    var id = r.querySelector('.iv-pick-id').value;
+                    if (id) setAvail(r, map[id] == null ? 0 : map[id]);
+                });
+                paint();
+            });
+        }
+
+        rows.addEventListener('iv:pick', function (e) {
+            var row = e.target.closest('.iv-row');
+            // Same book twice: keep one line and move the cursor to it.
+            var dupe = null;
+            rows.querySelectorAll('.iv-row').forEach(function (r) {
+                if (r !== row && r.querySelector('.iv-pick-id').value === String(e.detail.id)) dupe = r;
+            });
+            if (dupe) {
+                if (rows.children.length > 1) row.remove();
+                var q = dupe.querySelector('.iv-row-qty input');
+                q.focus(); q.select();
+                paint();
+                return;
+            }
+            setAvail(row, e.detail.here);
+            var qty = row.querySelector('.iv-row-qty input');
+            qty.focus();
+            paint();
+        });
+        rows.addEventListener('iv:clear', function (e) { setAvail(e.target.closest('.iv-row'), null); paint(); });
+        rows.addEventListener('input', function (e) {
+            var row = e.target.closest('.iv-row');
+            if (row && e.target.closest('.iv-row-qty')) { check(row); paint(); }
+        });
+        rows.addEventListener('iv:rows', paint);
+        from.addEventListener('change', refreshAll);
+        to.addEventListener('change', paint);
+        form.querySelector('#trSwap').addEventListener('click', function () {
+            var a = from.value;
+            from.value = to.value;
+            to.value = a;
+            refreshAll();
+        });
+        // Enter in a quantity box adds the next line instead of submitting half a challan.
+        rows.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || !e.target.closest('.iv-row-qty')) return;
+            e.preventDefault();
+            addRow('trRows').querySelector('.iv-pick-input').focus();
+        });
+        // Empty extra lines are dropped (before the picker check runs on submit).
+        if (submit) submit.addEventListener('click', function () {
+            rows.querySelectorAll('.iv-row').forEach(function (r) {
+                var picked = r.querySelector('.iv-pick-id').value;
+                var typed = r.querySelector('.iv-pick-input').value.trim();
+                if (!picked && !typed && rows.children.length > 1) r.remove();
+            });
+        });
+
+        addRow('trRows');
+        paint();
+    }
+
+    // ── Location modal (create / edit) ───────────────────────
+    function locationForm(form) {
+        var codes = JSON.parse(form.dataset.codes || '{}');
+        var central = form.querySelector('[data-central-only]');
+        var title = doc.getElementById('locationTitle');
+
+        function syncKind() {
+            var type = (form.querySelector('[name=type]:checked') || {}).value || 'showroom';
+            central.hidden = type !== 'warehouse';
+            if (type !== 'warehouse') central.querySelector('input').checked = false;
+            var code = form.elements.code;
+            if (code.dataset.auto === '1') {
+                code.placeholder = codes[type] || '';
+                title.textContent = type === 'warehouse' ? 'নতুন গুদাম' : 'নতুন স্টল';
+            }
+        }
+        form.addEventListener('change', function (e) { if (e.target.name === 'type') syncKind(); });
+
+        doc.addEventListener('click', function (e) {
+            var btn = e.target.closest && e.target.closest('[data-iv-location]');
+            if (!btn) return;
+            var d = JSON.parse(btn.dataset.ivLocation);
+            form.reset();
+            ['name', 'code', 'contact_person', 'phone', 'email', 'address'].forEach(function (k) {
+                form.elements[k].value = d[k] == null ? '' : d[k];
+            });
+            form.querySelectorAll('[name=type]').forEach(function (r) { r.checked = r.value === (d.type || 'showroom'); });
+            form.elements.is_central.checked = !!d.is_central;
+            form.elements.is_active.checked = d.is_active !== false;
+            form.elements.code.dataset.auto = d.id ? '0' : '1';
+            form.action = d.id ? form.dataset.update + '/' + d.id : form.dataset.store;
+            doc.getElementById('locationMethod').value = d.id ? 'PUT' : 'POST';
+            if (d.id) title.textContent = 'লোকেশন সম্পাদনা';
+            syncKind();
+        });
+    }
+
+    doc.addEventListener('DOMContentLoaded', function () {
+        var tr = doc.getElementById('trForm');
+        if (tr) transferForm(tr);
+        var loc = doc.getElementById('locationForm');
+        if (loc) locationForm(loc);
+        // ?to=… / ?from=… or a failed submit: open the form right away.
+        var auto = doc.querySelector('.modal[data-iv-autoshow]');
+        if (auto && window.bootstrap) window.bootstrap.Modal.getOrCreateInstance(auto).show();
     });
 })();
 
@@ -199,11 +344,8 @@
         binder_waste: { title: 'নষ্ট · বাঁধাইখানায়', help: 'বাঁধাইয়ের সময় বা বাঁধাইখানায় থাকা অবস্থায় নষ্ট', show: ['date'], cap: 'binder', waste: true },
         store_waste:  { title: 'নষ্ট · স্টোরে', help: 'গুদাম বা শোরুমে থাকা বই নষ্ট/হারানো — লোকেশনের স্টক থেকে কমবে', show: ['loc', 'reason'], cap: null, waste: true }
     };
+    var bn = window.ivUtil.bn;
     var CAP_LABEL = { press: 'প্রেসে বাকি', binder: 'বাঁধাইখানায় আছে' };
-
-    function bn(n) {
-        return Number(n || 0).toLocaleString('en-US').replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
-    }
 
     doc.addEventListener('DOMContentLoaded', function () {
         var form = doc.getElementById('lifeForm');

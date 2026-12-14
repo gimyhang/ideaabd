@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Products')
-@section('heading', 'Products')
+@section('title', 'পণ্য')
+@section('heading', 'পণ্য')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Products</li>
+    <li class="breadcrumb-item active" aria-current="page">পণ্য</li>
 @endsection
 
 @push('styles')

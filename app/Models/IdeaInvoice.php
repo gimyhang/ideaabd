@@ -40,6 +40,9 @@ class IdeaInvoice extends Model
         'payment_method',
         'installment_count',
         'installment_notes',
+        'stock_tracked',
+        'price_tier_id',
+        'stock_moves',
         'payment_status',
         'notes',
         'terms_conditions',
@@ -102,6 +105,8 @@ class IdeaInvoice extends Model
 
     protected $casts = [
         'items'        => 'array',
+        'stock_tracked' => 'boolean',
+        'stock_moves'  => 'array',
         'tax_meta'     => 'array',
         'email_logs'   => 'array',
         'invoice_date' => 'date',
@@ -395,8 +400,39 @@ class IdeaInvoice extends Model
     /**
      * Remove a document together with its payments and income entries.
      */
+    /**
+     * Make the stock match this document: a tracked bill / challan holds its books out of stock,
+     * anything else (quotation, untracked, deleted) holds none. Only the difference from what was
+     * taken before is moved, so saving twice never takes twice.
+     */
+    public function syncStock(bool $release = false): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn($this->getTable(), 'stock_moves')) {
+            return;
+        }
+        $want = [];
+        if (!$release && $this->stock_tracked && in_array($this->type, ['invoice', 'challan'], true)) {
+            foreach ((array) $this->items as $item) {
+                $id = (int) ($item['book_id'] ?? 0);
+                $qty = (int) round((float) ($item['quantity'] ?? 0));
+                if ($id > 0 && $qty > 0) {
+                    $want[$id] = ($want[$id] ?? 0) + $qty;
+                }
+            }
+        }
+        $had = array_map('intval', (array) ($this->stock_moves ?? []));
+        foreach (array_unique(array_merge(array_keys($want), array_keys($had))) as $id) {
+            $diff = ($want[$id] ?? 0) - ($had[$id] ?? 0);
+            if ($diff !== 0) {
+                \App\Support\BookStock::move((int) $id, -$diff, $diff > 0 ? 'sale_out' : 'adjustment_in', 'IdeaInvoice', $this->id, $this->type_label . ' #' . $this->invoice_no);
+            }
+        }
+        $this->forceFill(['stock_moves' => $want ?: null])->saveQuietly();
+    }
+
     public function deleteWithLedger(): void
     {
+        $this->syncStock(true);
         IdeaAccountingEntry::where('invoice_id', $this->id)->delete();
         $this->payments()->delete();
         $this->delete();

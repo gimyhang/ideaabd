@@ -851,7 +851,7 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">বিবরণ / নোট (ঐচ্ছিক):</label>
-                        <input type="text" name="note" class="form-control" placeholder="যেমন: ২য় কিস্তি পরিশোধ / প্রেস বিল চেক">
+                        <input type="text" name="note" class="form-control">
                     </div>
                 </div>
                 <div class="modal-footer bg-light p-3">

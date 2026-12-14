@@ -789,7 +789,7 @@
                             <div class="row g-2.5 mb-2.5">
                                 <div class="col-md-6 col-12">
                                     <label class="form-label small fw-semibold text-dark mb-1">Challan / Mushak Ref:</label>
-                                    <input type="text" name="deduction_challan_no" id="ledgerDeductionChallanNo" class="form-control form-control-sm font-monospace" placeholder="e.g. TR-12345 / Mushak 6.6">
+                                    <input type="text" name="deduction_challan_no" id="ledgerDeductionChallanNo" class="form-control form-control-sm font-monospace">
                                 </div>
                                 <div class="col-md-6 col-12">
                                     <label class="form-label small fw-semibold text-dark mb-1">Deduction Note:</label>

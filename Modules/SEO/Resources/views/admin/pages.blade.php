@@ -4,7 +4,6 @@
 @section('heading', 'স্ট্যাটিক ও কাস্টম ইউআরএল এসইও ম্যানেজার')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.seo.index') }}">এসইও ম্যানেজার</a></li>
     <li class="breadcrumb-item active">পেজ এসইও</li>
 @endsection

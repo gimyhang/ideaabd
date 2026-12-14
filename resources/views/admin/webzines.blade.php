@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
 @section('title', 'Webzines & Periodicals')
-@section('heading', 'Webzines')
+@section('heading', 'ওয়েবজিন')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Webzines</li>
+    <li class="breadcrumb-item active" aria-current="page">ওয়েবজিন</li>
 @endsection
 
 @section('actions')

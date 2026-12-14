@@ -113,6 +113,8 @@
     {{-- shared device rules (phones/tablets) --}}
     <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ @filemtime(public_path('css/responsive.css')) }}">
     @stack('styles')
+    {{-- admin-wide finishing layer: gradient buttons, dark mode for inline white boxes --}}
+    <link rel="stylesheet" href="{{ asset('css/admin-modern.css') }}?v={{ @filemtime(public_path('css/admin-modern.css')) ?: 1 }}">
 </head>
 <body class="{{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
 
@@ -127,10 +129,10 @@
         {{-- Page heading + breadcrumb --}}
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 d-print-none">
             <div>
-                <h1 class="h4 fw-bold mb-1 d-flex align-items-center gap-2">@yield('heading', 'Dashboard')</h1>
+                <h1 class="h4 fw-bold mb-1 d-flex align-items-center gap-2">@yield('heading', 'ড্যাশবোর্ড')</h1>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-0 small">
-                        <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none text-primary">Admin</a></li>
+                        <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none text-primary">ড্যাশবোর্ড</a></li>
                         @yield('breadcrumb')
                     </ol>
                 </nav>
@@ -197,7 +199,7 @@
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="{{ asset('js/modal-guard.js') }}?v={{ @filemtime(public_path('js/modal-guard.js')) ?: 1 }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 <script>

@@ -295,6 +295,8 @@ body.dark-mode .ps {
 .ps-modal .modal-footer { border-top: 1px solid #f1f5f9; padding: .7rem 1.1rem; gap: .4rem; }
 .ps-form { display: flex; flex-direction: column; gap: .35rem; }
 .ps-form .ps-label { margin-top: .4rem; }
+.ps-modal select { width: 100%; border: 1px solid var(--ps-line); border-radius: 10px; padding: .55rem .7rem; font: inherit; background: var(--ps-card); color: var(--ps-ink); }
+.ps-hint { font-size: .74rem; color: var(--ps-muted); line-height: 1.45; }
 .ps-form-error { color: #b91c1c; background: #fef2f2; border-radius: 8px; padding: .45rem .7rem; font-size: .82rem; }
 .ps-form-error[hidden] { display: none; }
 .ps-loading { text-align: center; padding: 2rem; color: #94a3b8; font-size: 1.4rem; }

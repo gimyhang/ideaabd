@@ -330,12 +330,12 @@
                             </button>
                         </label>
                         <div class="input-group">
-                            <input type="text" name="password" id="resetModalNewPassword" class="form-control fw-bold font-monospace bg-white" placeholder="যেমন: Idea@3842" required minlength="6">
+                            <input type="text" name="password" id="resetModalNewPassword" class="form-control fw-bold font-monospace bg-white" required minlength="6">
                             <button class="btn btn-outline-secondary" type="button" onclick="copyResetPasswordToClipboard()" title="পাসওয়ার্ড কপি">
                                 <i class="far fa-copy"></i>
                             </button>
                         </div>
-                        <small class="text-muted" style="font-size: 11px;">সর্বনিম্ন ৬ অক্ষর (যেমন: 123456 বা Idea@1234)</small>
+                        <small class="text-muted" style="font-size: 11px;">সর্বনিম্ন ৬ অক্ষর</small>
                     </div>
 
                     <div id="resetResultCard" class="d-none p-3 bg-white border border-success-subtle rounded-3 shadow-xs mb-3">

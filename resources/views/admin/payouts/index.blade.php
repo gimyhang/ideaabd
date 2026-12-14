@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Author Royalty Payouts')
-@section('heading', 'Author Payouts')
+@section('heading', 'লেখকের উত্তোলন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">Author Payouts</li>
+    <li class="breadcrumb-item active">লেখকের উত্তোলন</li>
 @endsection
 
 @section('actions')
@@ -210,7 +209,7 @@
 
                                                             <div class="mb-3" id="trx_ref_group_{{ $payout->id }}">
                                                                 <label class="form-label small fw-semibold text-muted">Transaction ID / Bank Ref <span class="text-danger">*</span></label>
-                                                                <input type="text" name="transaction_ref" id="trx_input_{{ $payout->id }}" class="form-control form-control-sm rounded-3 font-monospace" placeholder="e.g. bKash TrxID or Bank Voucher #">
+                                                                <input type="text" name="transaction_ref" id="trx_input_{{ $payout->id }}" class="form-control form-control-sm rounded-3 font-monospace">
                                                             </div>
 
                                                             <div class="mb-3 d-none p-3 rounded-3 border bg-success-subtle bg-opacity-25" id="api_notice_{{ $payout->id }}">

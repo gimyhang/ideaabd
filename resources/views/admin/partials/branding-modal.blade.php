@@ -96,7 +96,7 @@
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">ট্যাগলাইন / বিবরণ (Tagline / Slogan):</label>
-                            <input type="text" name="tagline" id="brandingInputTagline" class="form-control" value="{{ $modalSettings['tagline'] ?? '' }}" placeholder="যেমন: বুক পাবলিকেশন, প্রিন্টিং ও ডিস্ট্রিবিউশন" oninput="brandingUpdateLivePreview()">
+                            <input type="text" name="tagline" id="brandingInputTagline" class="form-control" value="{{ $modalSettings['tagline'] ?? '' }}" oninput="brandingUpdateLivePreview()">
                         </div>
 
                         <div class="col-md-6">

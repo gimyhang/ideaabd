@@ -194,6 +194,60 @@ class AccessControlSecurityTest extends TestCase
         $this->actingAs($staff)->get(route('admin.users'))->assertForbidden();                         // users.view: not granted
     }
 
+    private function staffWith(array $keys): User
+    {
+        $slug = 'desk-' . (++$this->seq);
+        $role = AdminRole::create(['name' => $slug, 'slug' => $slug]);
+        foreach (\Illuminate\Support\Facades\DB::table('admin_permissions')->whereIn('key', $keys)->pluck('id') as $id) {
+            \Illuminate\Support\Facades\DB::table('role_has_permissions')->insert(['role' => $slug, 'permission_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        return $this->user('sub_admin', ['custom_role_id' => $role->id]);
+    }
+
+    public function test_staff_with_roles_permission_cannot_make_themselves_admin_or_grant_themselves_permissions(): void
+    {
+        $admin = $this->admin();
+        $staff = $this->staffWith(['roles.manage', 'users.manage', 'security.sessions']);
+        $perm = \Illuminate\Support\Facades\DB::table('admin_permissions')->where('key', 'settings.manage')->value('id');
+
+        $this->actingAs($staff)->post(route('admin.staff.update-role', $staff), ['role' => 'admin'])->assertForbidden();
+        $this->actingAs($staff)->post(route('admin.staff.direct-permissions', $staff), ['grants' => [$perm]])->assertForbidden();
+        $this->actingAs($staff)->post(route('admin.roles.store'), ['name' => 'X', 'department' => 'Y', 'permissions' => [$perm]])->assertForbidden();
+        $this->actingAs($staff)->post(route('admin.staff.toggle-status', $admin))->assertForbidden();
+
+        $this->assertSame('sub_admin', $staff->fresh()->role);
+        $this->assertFalse($staff->fresh()->hasPermission('settings.manage'));
+    }
+
+    public function test_the_shared_content_editor_needs_the_catalog_permission_for_books_and_authors(): void
+    {
+        $editor = $this->staffWith(['editorial.view', 'editorial.create', 'editorial.publish']);
+
+        $this->actingAs($editor)->get(route('admin.content.create', 'blog'))->assertOk();
+        $this->actingAs($editor)->get(route('admin.content.create', 'books'))->assertForbidden();
+        $this->actingAs($editor)->post(route('admin.content.store', 'books'), ['title' => 'x'])->assertForbidden();
+        $this->actingAs($editor)->get(route('admin.content.create', 'ebooks'))->assertForbidden();
+        $this->actingAs($editor)->delete(route('admin.content.destroy', ['type' => 'authors', 'id' => 1]))->assertForbidden();
+
+        $cataloguer = $this->staffWith(['catalog.view', 'catalog.create']);
+        $this->actingAs($cataloguer)->get(route('admin.content.create', 'books'))->assertOk();
+    }
+
+    public function test_staff_pages_turn_off_links_to_pages_they_cannot_open_and_the_menu_hides_them(): void
+    {
+        $staff = $this->staffWith(['dashboard.view', 'pos.operate']);
+        $html = $this->actingAs($staff)->get(route('admin.pos.index'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('href="' . route('admin.users') . '"', $html);
+        $this->assertStringNotContainsString('href="' . route('admin.products.electronics') . '"', $html);
+        $this->assertStringNotContainsString('href="' . route('admin.event-campaigns.index') . '"', $html);
+        $this->assertStringContainsString('href="' . route('admin.pos.stall-report') . '"', $html);
+
+        $admin = $this->actingAs($this->admin())->get(route('admin.pos.index'))->getContent();
+        $this->assertStringNotContainsString('data-no-access', $admin);
+    }
+
     public function test_the_administrator_still_reaches_every_admin_route(): void
     {
         $reach = $this->reachableAdminRoutes($this->admin());
@@ -290,7 +344,7 @@ class AccessControlSecurityTest extends TestCase
         $this->get(route('sitemap.ping'))->assertRedirect(route('login'));            // no longer public
 
         $admin = $this->admin();
-        $this->actingAs($admin)->get(route('admin.moderation'))->assertOk()->assertSee('Moderation');
+        $this->actingAs($admin)->get(route('admin.moderation'))->assertOk()->assertSee('অনুমোদনের অপেক্ষায়');
         $this->actingAs($admin)->get(route('admin.accounting.salary.slip', 999))->assertNotFound();
     }
 

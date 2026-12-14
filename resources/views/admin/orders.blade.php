@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Orders & Billing')
-@section('heading', 'Orders')
+@section('title', 'বিল')
+@section('heading', 'বিল')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Orders & Billing</li>
+    <li class="breadcrumb-item active" aria-current="page">বিল</li>
 @endsection
 
 @section('actions')

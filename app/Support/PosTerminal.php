@@ -215,7 +215,8 @@ class PosTerminal
             'pub_name' => $b->is_idea_prokashon ? self::OWN_NAME : ($b->relationLoaded('publisher') ? ($b->publisher?->name ?? 'অন্যান্য') : 'অন্যান্য'),
             'price'    => max(self::unitPrice($b), (float) $b->active_regular_price),
             'final'    => self::unitPrice($b),
-            'stock'    => (int) $b->stock_quantity,
+            // at a stall: the copies on the stall's shelf; elsewhere: the shop's whole stock
+            'stock'    => (($here = self::stallStock()) !== null) ? ($here[$b->id] ?? 0) : (int) $b->stock_quantity,
             // the barcode label prints the Idea serial first (Book::barcode_svg), then SKU, then ISBN
             'code'     => $codes,
             'url'      => $b->slug ? route('book.show', $b->slug) : null,
@@ -250,6 +251,18 @@ class PosTerminal
         } while (PosSale::where('receipt_no', $no)->exists());
 
         return $no;
+    }
+
+    /** book id => copies on the open register's stall shelf, or null when the counter sells from the warehouse. Once per request. */
+    public static function stallStock(): ?array
+    {
+        static $memo = [];
+        $key = spl_object_id(request());
+        if (! array_key_exists($key, $memo)) {
+            $memo = [$key => ($stall = self::openRegister()?->stallLocationId()) ? BookStock::at($stall) : null];
+        }
+
+        return $memo[$key];
     }
 
     public static function openRegister(): ?PosRegister
@@ -312,7 +325,7 @@ class PosTerminal
         $opening = (float) ($register?->opening_cash ?? 0);
 
         return [
-            'register'  => $register ? ['name' => $register->name, 'location' => $register->location, 'opened' => $register->created_at?->format('d/m/Y h:i A')] : null,
+            'register'  => $register ? ['name' => $register->name, 'location' => $register->location, 'stall' => $register->stallLocationId() ? $register->stockPlace?->name : null, 'opened' => $register->created_at?->format('d/m/Y h:i A')] : null,
             'gross'     => (float) (clone $sales)->sum('subtotal'),
             'discount'  => (float) (clone $sales)->sum('discount'),
             'net'       => (float) (clone $sales)->sum('total'),

@@ -4,7 +4,6 @@
 @section('heading', '৪০৪ ব্রোকেন লিংক মনিটর')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.seo.index') }}">এসইও ম্যানেজার</a></li>
     <li class="breadcrumb-item active">৪০৪ ব্রোকেন লিংকস</li>
 @endsection
@@ -149,7 +148,7 @@
                                 <form method="POST" action="{{ route('admin.seo.broken-links.resolve', $link->id) }}" class="bl-fix">
                                     @csrf
                                     <input type="text" name="target_url" class="form-control" list="blTargets" value="{{ $suggest }}"
-                                           placeholder="{{ $kindKey === 'page' ? 'সঠিক লিংক, যেমন /books' : 'বিকল্প ফাইলের লিংক' }}" aria-label="সঠিক লিংক">
+ aria-label="সঠিক লিংক">
                                     <button class="btn btn-success btn-sm px-3" title="এই লিংকে আসা ভিজিটরকে সঠিক পেজে পাঠান (৩০১)"><i class="fa-solid fa-check me-1"></i>৩০১ ফিক্স</button>
                                     <button name="action" value="ignore" class="btn btn-outline-secondary btn-sm" formnovalidate title="রিডাইরেক্ট ছাড়া তালিকা থেকে সরান">উপেক্ষা</button>
                                 </form>

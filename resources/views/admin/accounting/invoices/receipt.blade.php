@@ -28,7 +28,7 @@
 @endphp
 
 @section('title', $docTitle)
-@section('heading', 'Payment Receipt')
+@section('heading', 'পেমেন্ট রসিদ')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">Invoices</a></li>
@@ -713,6 +713,7 @@
             <span class="ms-1.5 {{ empty($settings['phone']) ? 'd-none' : '' }}" id="liveReceiptFooterPhoneContainer">
                 <i class="fa-solid fa-phone me-1"></i><span id="liveReceiptFooterPhone">{{ $settings['phone'] ?? '' }}</span>
             </span>
+            @php $recWa = ($settings['whatsapp'] ?? '') !== ($settings['phone'] ?? '') ? ($settings['whatsapp'] ?? '') : ''; @endphp
             <span class="ms-1.5 {{ empty($recWa) ? 'd-none' : '' }}" id="liveReceiptFooterWaContainer">
                 <i class="fa-brands fa-whatsapp text-success me-1"></i><span id="liveReceiptFooterWa">{{ $recWa }}</span>
             </span>
@@ -853,7 +854,7 @@
                         <div class="row g-2.5 mb-2">
                             <div class="col-md-6 col-12">
                                 <label class="form-label small fw-semibold text-dark mb-1">Challan / Mushak Ref:</label>
-                                <input type="text" name="deduction_challan_no" class="form-control form-control-sm font-monospace" placeholder="e.g. TR-12345 / Mushak 6.6" value="{{ $payment->deduction_challan_no }}">
+                                <input type="text" name="deduction_challan_no" class="form-control form-control-sm font-monospace" value="{{ $payment->deduction_challan_no }}">
                             </div>
                             <div class="col-md-6 col-12">
                                 <label class="form-label small fw-semibold text-dark mb-1">Deduction Notes:</label>
@@ -892,7 +893,7 @@
                         </div>
                         <div class="col-md-6 col-12">
                             <label class="form-label small fw-bold text-dark">Instrument / Cheque / Trx Ref:</label>
-                            <input type="text" name="transaction_ref" class="form-control form-control-sm font-monospace" placeholder="e.g. Cheque #7329437, Sonali Bank" value="{{ $payment->transaction_ref }}">
+                            <input type="text" name="transaction_ref" class="form-control form-control-sm font-monospace" value="{{ $payment->transaction_ref }}">
                         </div>
                     </div>
 

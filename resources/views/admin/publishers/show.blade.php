@@ -944,7 +944,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">Special Instructions / Memo Note</label>
-                            <input type="text" id="poNotes" name="notes" placeholder="e.g. Please deliver to Banglabazar distribution hub..." class="form-control form-control-sm">
+                            <input type="text" id="poNotes" name="notes" class="form-control form-control-sm">
                         </div>
                     </div>
 
@@ -1038,13 +1038,13 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold text-dark">Trx ID / Cheque Ref</label>
-                            <input type="text" id="payTrxRef" name="transaction_ref" placeholder="e.g. TRX10928..." class="form-control form-control-sm">
+                            <input type="text" id="payTrxRef" name="transaction_ref" class="form-control form-control-sm">
                         </div>
                     </div>
 
                     <div class="mb-0">
                         <label class="form-label small fw-bold text-dark">Notes / Description</label>
-                        <textarea id="payNote" name="note" rows="2" class="form-control form-control-sm" placeholder="e.g. Settled against PO Invoices..."></textarea>
+                        <textarea id="payNote" name="note" rows="2" class="form-control form-control-sm"></textarea>
                     </div>
 
                 </div>
@@ -1093,7 +1093,7 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">Office Address</label>
-                        <input type="text" id="editPubAddress" name="address" value="{{ $publisher->address }}" class="form-control form-control-sm" placeholder="e.g. Banglabazar, Dhaka">
+                        <input type="text" id="editPubAddress" name="address" value="{{ $publisher->address }}" class="form-control form-control-sm">
                     </div>
 
                     <div class="mb-3">

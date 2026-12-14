@@ -4,7 +4,6 @@
 @section('heading', '৩০১/৩০২ ইউআরএল রিডাইরেক্ট ম্যানেজার (SEO Redirects)')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.seo.index') }}">এসইও ম্যানেজার</a></li>
     <li class="breadcrumb-item active">রিডাইরেক্টস</li>
 @endsection
@@ -66,14 +65,14 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark mb-1">সোর্স ইউআরএল বা পাথ (Old URL / Path)</label>
                         <input type="text" name="source_url" class="form-control rounded-3 font-monospace small" 
-                               placeholder="যেমন: /old-book-name বা /old-category" required>
+ required>
                         <div class="form-text small text-muted">যে পুরানো লিংকে ভিজিটর প্রবেশ করলে রিডাইরেক্ট হবে।</div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark mb-1">টার্গেট ইউআরএল (Target URL)</label>
                         <input type="text" name="target_url" class="form-control rounded-3 font-monospace small" 
-                               placeholder="যেমন: /books/new-slug বা https://..." required>
+ required>
                         <div class="form-text small text-muted">যে নতুন পেজে ভিজিটরকে পাঠানো হবে।</div>
                     </div>
 
@@ -87,7 +86,7 @@
 
                     <div class="mb-4">
                         <label class="form-label small fw-bold text-dark mb-1">নোট / কারণ (ঐচ্ছিক)</label>
-                        <input type="text" name="notes" class="form-control rounded-3" placeholder="যেমন: বইয়ের স্লাগ পরিবর্তন">
+                        <input type="text" name="notes" class="form-control rounded-3">
                     </div>
 
                     <button type="submit" class="btn btn-primary rounded-pill w-100 fw-bold shadow-xs">

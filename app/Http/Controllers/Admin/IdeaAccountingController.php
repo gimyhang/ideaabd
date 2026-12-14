@@ -2382,6 +2382,14 @@ class IdeaAccountingController extends Controller
      * Totals: previous dues are NOT folded into a new document (each open
      * invoice already carries its own due), so customer balances never double count.
      */
+    /** The picked wholesale / library tier, if it exists. */
+    private static function tierId(Request $request): ?int
+    {
+        $id = (int) $request->input('price_tier_id');
+
+        return $id > 0 && \App\Models\PriceTier::whereKey($id)->exists() ? $id : null;
+    }
+
     private function documentTotals(array $validated, string $salesCategory): array
     {
         $itemResult = IdeaInvoiceItemService::processItems($validated['items'], $salesCategory, false);
@@ -2554,6 +2562,13 @@ class IdeaAccountingController extends Controller
 
                 $invoice->recalculatePayments();
 
+                // books on a bill / challan leave stock when the switch is on
+                $invoice->forceFill(['stock_tracked' => $request->boolean('deduct_stock')])->saveQuietly();
+                if (\Illuminate\Support\Facades\Schema::hasColumn('idea_invoices', 'price_tier_id')) {
+                    $invoice->forceFill(['price_tier_id' => self::tierId($request)])->saveQuietly();
+                }
+                $invoice->syncStock();
+
                 return redirect()->route('admin.accounting.invoices.show', $invoice->id)
                     ->with('success', "{$invoice->type_label} #{$invoice->invoice_no} সফলভাবে তৈরি হয়েছে।");
             });
@@ -2646,9 +2661,12 @@ class IdeaAccountingController extends Controller
         }
 
         $inputPaid = $acceptsPayments ? round((float) ($validated['paid_amount'] ?? 0), 2) : 0.0;
+        // the stock switch is only on the form; other updates leave tracking as it was
+        $deductStock = $request->has('deduct_stock') ? $request->boolean('deduct_stock') : null;
+        $tierId = $request->has('price_tier_id') ? self::tierId($request) : false;
 
         try {
-            return DB::transaction(function () use ($validated, $invoice, $salesCategory, $totals, $acceptsPayments, $payments, $paymentsCount, $inputPaid, $collected) {
+            return DB::transaction(function () use ($validated, $invoice, $salesCategory, $totals, $acceptsPayments, $payments, $paymentsCount, $inputPaid, $collected, $deductStock, $tierId) {
                 $invoice->update([
                     'invoice_no'           => $validated['invoice_no'],
                     'type'                 => $validated['type'],
@@ -2719,6 +2737,14 @@ class IdeaAccountingController extends Controller
 
                 $invoice->recalculatePayments();
 
+                if ($deductStock !== null) {
+                    $invoice->forceFill(['stock_tracked' => $deductStock])->saveQuietly();
+                }
+                if ($tierId !== false && \Illuminate\Support\Facades\Schema::hasColumn('idea_invoices', 'price_tier_id')) {
+                    $invoice->forceFill(['price_tier_id' => $tierId])->saveQuietly();
+                }
+                $invoice->syncStock();
+
                 return redirect()->route('admin.accounting.invoices.show', $invoice->id)
                     ->with('success', "{$invoice->type_label} #{$invoice->invoice_no} সফলভাবে আপডেট হয়েছে।");
             });
@@ -2747,6 +2773,7 @@ class IdeaAccountingController extends Controller
             'proposal_status' => 'converted',
         ]);
         $invoice->recalculatePayments();
+        $invoice->syncStock();
         IdeaAccountingEntry::where('invoice_id', $invoice->id)->update(['category' => $invoice->incomeCategory()]);
 
         $newTypeLabel = $invoice->type_label;

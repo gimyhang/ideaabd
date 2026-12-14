@@ -10,6 +10,7 @@ use App\Services\BookProductionService;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -24,13 +25,13 @@ use Modules\Inventory\Services\InventoryService;
 class InventoryAdminController extends Controller
 {
     public const WASTAGE_REASONS = [
-        'production_defect' => 'Production defect',
-        'binding_defect'    => 'Binding defect',
-        'transit_damage'    => 'Transit damage',
-        'showroom_damage'   => 'Showroom damage',
-        'water_damage'      => 'Water damage',
-        'lost'              => 'Lost',
-        'other'             => 'Other',
+        'production_defect' => 'ছাপার ত্রুটি',
+        'binding_defect'    => 'বাঁধাইয়ের ত্রুটি',
+        'transit_damage'    => 'পথে নষ্ট',
+        'showroom_damage'   => 'দোকানে নষ্ট',
+        'water_damage'      => 'পানিতে নষ্ট',
+        'lost'              => 'হারিয়ে গেছে',
+        'other'             => 'অন্যান্য',
     ];
 
     public const MOVEMENT_TYPES = [
@@ -106,7 +107,7 @@ class InventoryAdminController extends Controller
 
     public function export(Request $request)
     {
-        $locations = Location::active()->orderByDesc('is_central')->orderBy('type')->orderBy('name')->get();
+        $locations = Location::active()->ordered()->get();
         $books = $this->stockQuery($request)->get();
         $life = $this->life();
 
@@ -139,7 +140,7 @@ class InventoryAdminController extends Controller
     public function overview(Request $request): View
     {
         $search = $request->string('q')->trim()->value();
-        $locations = Location::active()->orderByDesc('is_central')->orderBy('type')->orderBy('name')->get();
+        $locations = Location::active()->ordered()->get();
         $categories = \Modules\Book\Models\Category::orderBy('name')->get(['id', 'name']);
         $stage = (string) $request->input('stage', '');
 
@@ -224,7 +225,7 @@ class InventoryAdminController extends Controller
             ]);
 
         $timeline = $production->concat($wastes)->concat($moves)->sortByDesc('at')->values();
-        $locations = Location::active()->orderByDesc('is_central')->orderBy('type')->orderBy('name')->get();
+        $locations = Location::active()->ordered()->get();
 
         return view('inventory::admin.book', compact('book', 'life', 'runs', 'timeline', 'locations'));
     }
@@ -233,13 +234,21 @@ class InventoryAdminController extends Controller
     {
         $q = $request->string('q')->trim()->value();
         $location = $request->integer('location_id') ?: null;
+        // ids=1,2,3 re-reads known books (the transfer form does this when its source changes).
+        $ids = collect(explode(',', (string) $request->query('ids', '')))->map(fn ($v) => (int) $v)->filter()->take(100)->values();
 
         $books = Book::query()
-            ->when($q !== '', function ($query) use ($q) {
+            ->when($ids->isNotEmpty(), fn ($query) => $query->whereIn('id', $ids))
+            ->when($ids->isEmpty() && $q !== '', function ($query) use ($q) {
                 $like = '%' . $q . '%';
                 $query->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('isbn', 'like', $like)->orWhere('sku', 'like', $like));
             })
-            ->orderBy('title')->limit(12)->get(['id', 'title', 'isbn', 'stock_quantity']);
+            // stocked=1: only books that are actually on the shelf at that location.
+            ->when($location && $request->boolean('stocked'), fn ($query) => $query->whereIn(
+                'id',
+                Inventory::where('location_id', $location)->where('quantity', '>', 0)->select('book_id')
+            ))
+            ->orderBy('title')->limit($ids->isNotEmpty() ? 100 : 12)->get(['id', 'title', 'isbn', 'stock_quantity']);
 
         $here = $location
             ? Inventory::where('location_id', $location)->whereIn('book_id', $books->pluck('id'))->pluck('quantity', 'book_id')
@@ -295,12 +304,19 @@ class InventoryAdminController extends Controller
 
     public function locations(): View
     {
-        $locations = Location::withCount(['outgoingTransfers', 'incomingTransfers'])
+        $locations = Location::withCount([
+                'outgoingTransfers', 'incomingTransfers',
+                'incomingTransfers as waiting' => fn ($q) => $q->whereIn('status', ['pending', 'in_transit']),
+                'inventories as titles' => fn ($q) => $q->where('quantity', '>', 0),
+            ])
             ->withSum('inventories as units', 'quantity')
-            ->withCount('inventories as titles')
-            ->orderByDesc('is_central')->orderBy('type')->orderBy('name')->get();
+            ->ordered()->get();
 
-        return view('inventory::admin.locations', compact('locations'));
+        $totalUnits = max(1, (int) $locations->where('is_active', true)->sum('units'));
+        $flow = $this->stallFlow();
+        $codes = ['warehouse' => Location::nextCode('warehouse'), 'showroom' => Location::nextCode('showroom')];
+
+        return view('inventory::admin.locations', compact('locations', 'totalUnits', 'flow', 'codes'));
     }
 
     public function storeLocation(Request $request): RedirectResponse
@@ -309,9 +325,15 @@ class InventoryAdminController extends Controller
         if (!empty($data['is_central'])) {
             Location::where('is_central', true)->update(['is_central' => false]);
         }
-        Location::create($data);
+        $location = Location::create($data);
 
-        return back()->with('success', 'Location saved.');
+        // A brand-new stall is empty: go straight to sending it books.
+        if (!$location->is_central && $location->is_active && $location->type === 'showroom') {
+            return redirect()->route('admin.inventory.transfers', ['to' => $location->id])
+                ->with('success', "“{$location->name}” তৈরি হয়েছে। এবার গুদাম থেকে বই পাঠান।");
+        }
+
+        return back()->with('success', "“{$location->name}” লোকেশন তৈরি হয়েছে।");
     }
 
     public function updateLocation(Request $request, int $id): RedirectResponse
@@ -323,11 +345,32 @@ class InventoryAdminController extends Controller
         }
         $location->update($data);
 
-        return back()->with('success', 'Location updated.');
+        return back()->with('success', "“{$location->name}” হালনাগাদ হয়েছে।");
+    }
+
+    /**
+     * The three steps of running a fair stall, with what is already done:
+     * a stall location exists → it holds books → a POS register sells from it.
+     */
+    private function stallFlow(): array
+    {
+        $stalls = Location::active()->where('is_central', false)->pluck('id');
+        $stocked = $stalls->isNotEmpty() && Inventory::whereIn('location_id', $stalls)->where('quantity', '>', 0)->exists();
+        $selling = $stalls->isNotEmpty() && rescue(
+            fn () => \App\Models\PosRegister::where('status', 'open')->whereIn('location_id', $stalls)->exists(),
+            false,
+            false
+        );
+
+        return ['location' => $stalls->isNotEmpty(), 'stock' => $stocked, 'pos' => $selling];
     }
 
     private function locationData(Request $request, ?int $ignoreId = null): array
     {
+        if (!$request->filled('code')) {
+            $request->merge(['code' => Location::nextCode((string) $request->input('type', 'showroom'))]);
+        }
+
         $data = $request->validate([
             'name'           => 'required|string|max:255',
             'code'           => ['required', 'string', 'max:50', Rule::unique('locations', 'code')->ignore($ignoreId)],
@@ -336,6 +379,10 @@ class InventoryAdminController extends Controller
             'phone'          => 'nullable|string|max:30',
             'email'          => 'nullable|email|max:255',
             'address'        => 'nullable|string|max:500',
+        ], [
+            'name.required' => 'লোকেশনের নাম দিন।',
+            'code.unique'   => 'এই কোড আগেই অন্য লোকেশনে আছে।',
+            'email.email'   => 'ইমেইল ঠিকানা সঠিক নয়।',
         ]);
         $data['is_central'] = $request->boolean('is_central') && $data['type'] === 'warehouse';
         $data['is_active'] = $request->boolean('is_active', true);
@@ -356,9 +403,23 @@ class InventoryAdminController extends Controller
             'date_to'          => $request->query('date_to'),
         ], 15)->withQueryString();
 
-        $locations = Location::active()->orderBy('name')->get();
+        $locations = Location::active()->withSum('inventories as units', 'quantity')->ordered()->get();
+        $counts = StockTransfer::selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status');
 
-        return view('inventory::admin.transfers', compact('transfers', 'locations'));
+        // ?to=ID (from the locations page or right after creating a stall) opens the form ready to send there.
+        $to = $locations->firstWhere('id', $request->integer('to'));
+        $from = $locations->firstWhere('id', $request->integer('from'))
+            ?? $locations->firstWhere('is_central', true)
+            ?? $locations->first(fn ($l) => $l->id !== $to?->id);
+        if ($to && $from && $to->id === $from->id) {
+            $from = $locations->first(fn ($l) => $l->id !== $to->id);
+        }
+        $to ??= $locations->first(fn ($l) => $l->id !== $from?->id && !$l->is_central);
+
+        $flow = $this->stallFlow();
+        $openForm = $request->filled('to') || $request->filled('from') || session()->has('errors') || session()->has('error');
+
+        return view('inventory::admin.transfers', compact('transfers', 'locations', 'counts', 'from', 'to', 'flow', 'openForm'));
     }
 
     public function showTransfer(int $id): View
@@ -377,21 +438,44 @@ class InventoryAdminController extends Controller
             'items.*.book_id'   => 'required|exists:books,id',
             'items.*.quantity'  => 'required|integer|min:1',
             'notes'             => 'nullable|string|max:1000',
+        ], [
+            'to_location_id.different' => 'যেখান থেকে আর যেখানে পাঠাবেন, দুটো আলাদা লোকেশন হতে হবে।',
+            'items.required'           => 'অন্তত একটি বই যোগ করুন।',
+            'items.*.book_id.required' => 'প্রতিটি লাইনে তালিকা থেকে একটি বই বাছুন।',
+            'items.*.quantity.min'     => 'কপির সংখ্যা অন্তত ১ হতে হবে।',
         ]);
 
+        // The same book picked on two lines is one line: the stock check must see the total.
+        $items = collect($data['items'])
+            ->groupBy(fn ($i) => (int) $i['book_id'])
+            ->map(fn ($rows, $bookId) => ['book_id' => $bookId, 'quantity' => (int) $rows->sum('quantity')])
+            ->values()->all();
+
+        $receiveNow = $request->boolean('receive_now');
+
         try {
-            $transfer = $this->service->createTransfer(
-                fromLocationId: (int) $data['from_location_id'],
-                toLocationId: (int) $data['to_location_id'],
-                items: array_values($data['items']),
-                notes: $data['notes'] ?? null,
-                userId: $request->user()?->id,
-            );
+            $transfer = DB::transaction(function () use ($data, $items, $request, $receiveNow) {
+                $transfer = $this->service->createTransfer(
+                    fromLocationId: (int) $data['from_location_id'],
+                    toLocationId: (int) $data['to_location_id'],
+                    items: $items,
+                    notes: $data['notes'] ?? null,
+                    userId: $request->user()?->id,
+                );
+
+                return $receiveNow
+                    ? $this->service->receiveTransfer(transferId: $transfer->id, receivedItemMap: null, userId: $request->user()?->id)
+                    : $transfer;
+            });
         } catch (Exception $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('admin.inventory.transfers.show', $transfer->id)->with('success', "Challan {$transfer->challan_no} created.");
+        $msg = $receiveNow
+            ? "চালান {$transfer->challan_no}: বই পৌঁছে গেছে, স্টক বদলেছে।"
+            : "চালান {$transfer->challan_no} তৈরি হয়েছে। বই পৌঁছালে “গ্রহণ করুন” চাপুন।";
+
+        return redirect()->route('admin.inventory.transfers.show', $transfer->id)->with('success', $msg);
     }
 
     public function receiveTransfer(Request $request, int $id): RedirectResponse
@@ -402,7 +486,7 @@ class InventoryAdminController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Transfer received.');
+        return back()->with('success', 'চালান গ্রহণ হয়েছে, স্টক বদলেছে।');
     }
 
     public function cancelTransfer(Request $request, int $id): RedirectResponse
@@ -415,7 +499,7 @@ class InventoryAdminController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Transfer cancelled.');
+        return back()->with('success', 'চালান বাতিল হয়েছে।');
     }
 
     // ── Wastage ──────────────────────────────────────────────

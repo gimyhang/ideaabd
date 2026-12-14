@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Multi-Currency & Global FX Rates')
-@section('heading', 'Currencies')
+@section('heading', 'মুদ্রা')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">Currencies</li>
+    <li class="breadcrumb-item active">মুদ্রা</li>
 @endsection
 
 @section('actions')
@@ -113,20 +112,20 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Currency Code (ISO)</label>
-                        <input type="text" name="code" class="form-control text-uppercase" placeholder="e.g. AUD, JPY" required>
+                        <input type="text" name="code" class="form-control text-uppercase" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Currency Name</label>
-                        <input type="text" name="name" class="form-control" placeholder="e.g. Australian Dollar" required>
+                        <input type="text" name="name" class="form-control" required>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Symbol</label>
-                            <input type="text" name="symbol" class="form-control" placeholder="e.g. A$" required>
+                            <input type="text" name="symbol" class="form-control" required>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Rate to 1 BDT</label>
-                            <input type="number" step="0.0001" name="exchange_rate_to_bdt" class="form-control" placeholder="e.g. 78.50" required>
+                            <input type="number" step="0.0001" name="exchange_rate_to_bdt" class="form-control" required>
                         </div>
                     </div>
                     <div class="form-check">

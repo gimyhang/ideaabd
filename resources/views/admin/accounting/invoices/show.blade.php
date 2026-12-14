@@ -2335,7 +2335,7 @@ function openResendModal(emails, customMsg) {
                             <div class="row g-2.5 mb-2.5">
                                 <div class="col-md-6 col-12">
                                     <label class="form-label small fw-semibold text-dark mb-1">Challan / Mushak Ref:</label>
-                                    <input type="text" name="deduction_challan_no" id="deductionChallanNo" class="form-control form-control-sm font-monospace" placeholder="e.g. TR-12345 / Mushak 6.6">
+                                    <input type="text" name="deduction_challan_no" id="deductionChallanNo" class="form-control form-control-sm font-monospace">
                                 </div>
                                 <div class="col-md-6 col-12">
                                     <label class="form-label small fw-semibold text-dark mb-1">Deduction Note:</label>
@@ -2676,7 +2676,7 @@ function updateCalcDisplays(net, deductions, gross) {
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold mb-1">Custom Message / Note (Optional)</label>
-                        <textarea name="custom_message" class="form-control rounded-3" rows="3" placeholder="e.g. Your invoice has been generated and books dispatched via courier..."></textarea>
+                        <textarea name="custom_message" class="form-control rounded-3" rows="3"></textarea>
                     </div>
 
                     @if(!empty($invoice->email_logs))
@@ -3144,7 +3144,7 @@ function updateCalcDisplays(net, deductions, gross) {
 
                             <div class="col-md-12">
                                 <label class="form-label fw-semibold">Address</label>
-                                <input type="text" name="address" id="inputAddress" class="form-control" value="{{ $settings['address'] ?? 'Dhaka, Bangladesh' }}" placeholder="e.g. 38 Banglabazar, Dhaka..." oninput="updateLivePreview()">
+                                <input type="text" name="address" id="inputAddress" class="form-control" value="{{ $settings['address'] ?? 'Dhaka, Bangladesh' }}" oninput="updateLivePreview()">
                             </div>
 
                             <div class="col-md-6">

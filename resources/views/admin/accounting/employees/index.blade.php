@@ -4,7 +4,7 @@
 @include('admin.accounting._modern')
 @endpush
 
-@section('title', 'Employees & Staff Directory — Idea Prakashan')
+@section('title', 'কর্মী তালিকা')
 
 @section('content')
 <div class="container-fluid px-3 px-md-4 py-3">
@@ -401,11 +401,11 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">Staff / Artisan Full Name *</label>
-                        <input type="text" name="name" id="add_emp_name" class="form-control rounded-3" required placeholder="e.g. Md. Kamrul Hasan">
+                        <input type="text" name="name" id="add_emp_name" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">Designation / Role *</label>
-                        <input type="text" name="designation" id="add_emp_designation" class="form-control rounded-3" required placeholder="e.g. Master Book Binder / Press Operator">
+                        <input type="text" name="designation" id="add_emp_designation" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">Department *</label>
@@ -453,14 +453,14 @@
                         </label>
                         <div class="input-group">
                             <span class="input-group-text bg-light fw-bold">৳</span>
-                            <input type="number" step="0.01" name="basic_salary" id="add_emp_basic_salary" class="form-control font-monospace fw-bold" required placeholder="e.g. 20000 or 4.50">
+                            <input type="number" step="0.01" name="basic_salary" id="add_emp_basic_salary" class="form-control font-monospace fw-bold" required>
                         </div>
-                        <span class="small text-muted" id="add_rate_hint">For binders, enter rate per book (e.g. 4.50) or fixed monthly salary</span>
+                        <span class="small text-muted" id="add_rate_hint">For binders, enter rate per book or fixed monthly salary</span>
                     </div>
 
                     <div class="col-md-3">
                         <label class="form-label small fw-semibold text-muted">Unit Name</label>
-                        <input type="text" name="rate_unit_name" id="add_emp_unit" class="form-control rounded-3" value="Month" placeholder="e.g. Book, Forma, Day">
+                        <input type="text" name="rate_unit_name" id="add_emp_unit" class="form-control rounded-3" value="Month">
                     </div>
 
                     <div class="col-md-3">
@@ -587,14 +587,14 @@
                         </label>
                         <div class="input-group">
                             <span class="input-group-text bg-light fw-bold">৳</span>
-                            <input type="number" step="0.01" name="basic_salary" id="edit_basic_salary" class="form-control font-monospace fw-bold" required placeholder="e.g. 20000 or 4.50">
+                            <input type="number" step="0.01" name="basic_salary" id="edit_basic_salary" class="form-control font-monospace fw-bold" required>
                         </div>
                         <span class="small text-muted" id="edit_rate_hint">Enter unit rate or fixed monthly salary</span>
                     </div>
 
                     <div class="col-md-3">
                         <label class="form-label small fw-semibold text-muted">Unit Name</label>
-                        <input type="text" name="rate_unit_name" id="edit_unit" class="form-control rounded-3" placeholder="e.g. Book, Forma, Day">
+                        <input type="text" name="rate_unit_name" id="edit_unit" class="form-control rounded-3">
                     </div>
 
                     <div class="col-md-3">
@@ -717,27 +717,27 @@ function onRateTypeChanged(prefix, rateType) {
 
     if (rateType === 'per_book') {
         if (labelEl) labelEl.textContent = 'Per Book Binding Rate (৳ / Book) *';
-        if (hintEl) hintEl.textContent = 'e.g. 4.50 per book binding';
+        if (hintEl) hintEl.textContent = 'per book binding';
         if (unitInput && !unitInput.value) unitInput.value = 'Book';
     } else if (rateType === 'per_forma') {
         if (labelEl) labelEl.textContent = 'Per Forma Binding Rate (৳ / Forma) *';
-        if (hintEl) hintEl.textContent = 'e.g. 0.60 per forma';
+        if (hintEl) hintEl.textContent = 'per forma';
         if (unitInput) unitInput.value = 'Forma';
     } else if (rateType === 'per_thousand') {
         if (labelEl) labelEl.textContent = 'Per 1,000 Sheets Rate (৳ / 1000) *';
-        if (hintEl) hintEl.textContent = 'e.g. 350.00 per 1000 sheets';
+        if (hintEl) hintEl.textContent = 'per 1000 sheets';
         if (unitInput) unitInput.value = '1000 Sheets';
     } else if (rateType === 'per_page') {
         if (labelEl) labelEl.textContent = 'Per Page Rate (৳ / Page) *';
-        if (hintEl) hintEl.textContent = 'e.g. 15.00 per page';
+        if (hintEl) hintEl.textContent = 'per page';
         if (unitInput) unitInput.value = 'Page';
     } else if (rateType === 'daily') {
         if (labelEl) labelEl.textContent = 'Daily Wage Rate (৳ / Day) *';
-        if (hintEl) hintEl.textContent = 'e.g. 800.00 daily wage';
+        if (hintEl) hintEl.textContent = 'daily wage';
         if (unitInput) unitInput.value = 'Day';
     } else if (rateType === 'weekly') {
         if (labelEl) labelEl.textContent = 'Weekly Wage Rate (৳ / Week) *';
-        if (hintEl) hintEl.textContent = 'e.g. 5000.00 weekly wage';
+        if (hintEl) hintEl.textContent = 'weekly wage';
         if (unitInput) unitInput.value = 'Week';
     } else if (rateType === 'project_fixed') {
         if (labelEl) labelEl.textContent = 'Project Fixed Fee (৳ / Project) *';

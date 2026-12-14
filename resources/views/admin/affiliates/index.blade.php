@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Affiliate Network & Influencers')
-@section('heading', 'Affiliates')
+@section('heading', 'অ্যাফিলিয়েট')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">Affiliates</li>
+    <li class="breadcrumb-item active">অ্যাফিলিয়েট</li>
 @endsection
 
 @section('actions')
@@ -122,7 +121,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Custom Promo / Referral Code</label>
-                        <input type="text" name="affiliate_code" class="form-control text-uppercase" placeholder="e.g. BOOKTUBE20" required>
+                        <input type="text" name="affiliate_code" class="form-control text-uppercase" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Commission Rate (%)</label>

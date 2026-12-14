@@ -18,7 +18,6 @@
 @section('heading', $pageTitle)
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">Users</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ $pageTitle }}</li>
 @endsection
@@ -754,7 +753,7 @@ body.dark-mode .modal-body textarea {
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">Assignment Notes / Reference (Optional)</label>
-                        <textarea name="notes" class="form-control rounded-3" rows="2" placeholder="e.g. Assigned upon background verification and official agreement"></textarea>
+                        <textarea name="notes" class="form-control rounded-3" rows="2"></textarea>
                     </div>
 
                     <div class="alert alert-info border-0 rounded-3 small mb-0 py-2">

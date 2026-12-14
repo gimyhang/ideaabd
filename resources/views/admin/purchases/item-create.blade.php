@@ -9,7 +9,6 @@
 @section('title', $label)
 @section('heading', $label)
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ $label }}</li>
 @endsection

@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Settings')
-@section('heading', 'Settings')
+@section('title', 'সেটিংস')
+@section('heading', 'সেটিংস')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">Settings</li>
+    <li class="breadcrumb-item active">সেটিংস</li>
 @endsection
 
 @section('actions')
@@ -171,12 +170,12 @@
                                 
                                 <div class="mb-3">
                                     <label class="form-label small fw-semibold text-muted">Name</label>
-                                    <input type="text" name="site_name" value="{{ $settings['site_name'] ?? config('brand.name', 'Idea Prakashan') }}" class="form-control rounded-3" placeholder="e.g. Idea Prakashan">
+                                    <input type="text" name="site_name" value="{{ $settings['site_name'] ?? config('brand.name', 'Idea Prakashan') }}" class="form-control rounded-3">
                                 </div>
 
                                 <div class="mb-4">
                                     <label class="form-label small fw-semibold text-muted">Tagline</label>
-                                    <input type="text" name="site_tagline" value="{{ $settings['site_tagline'] ?? 'Books & Digital Publications' }}" class="form-control rounded-3" placeholder="e.g. Books & Digital Publications">
+                                    <input type="text" name="site_tagline" value="{{ $settings['site_tagline'] ?? 'Books & Digital Publications' }}" class="form-control rounded-3">
                                 </div>
 
                                 <!-- Favicon Upload Box with Fixed Container & Cropper -->
@@ -945,7 +944,7 @@
                                 
                                 <div class="mb-3">
                                     <label class="form-label small fw-semibold text-muted">Text</label>
-                                    <textarea name="notice_text" id="noticeTextInput" class="form-control rounded-3" rows="4" placeholder="e.g. 25% Special Discount on all books! Cash on Delivery nationwide." oninput="updateLiveNoticePreview()">{{ $noticeSetting['text'] ?? '' }}</textarea>
+                                    <textarea name="notice_text" id="noticeTextInput" class="form-control rounded-3" rows="4" oninput="updateLiveNoticePreview()">{{ $noticeSetting['text'] ?? '' }}</textarea>
                                 </div>
 
                                 <div class="row g-3 mb-3">
@@ -1117,7 +1116,7 @@
                                     <div class="row g-2 mb-3">
                                         <div class="col-md-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Code</label>
-                                            <input type="text" name="coupon_code" value="{{ $ecomSetting['coupon_code'] ?? 'IDEA2026' }}" class="form-control rounded-3 font-monospace text-uppercase fw-bold" placeholder="e.g. IDEA2026">
+                                            <input type="text" name="coupon_code" value="{{ $ecomSetting['coupon_code'] ?? 'IDEA2026' }}" class="form-control rounded-3 font-monospace text-uppercase fw-bold">
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Type</label>
@@ -1131,17 +1130,17 @@
                                     <div class="row g-2 mb-3">
                                         <div class="col-md-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Value</label>
-                                            <input type="number" step="any" name="coupon_discount" value="{{ $ecomSetting['coupon_discount'] ?? 10 }}" class="form-control rounded-3" placeholder="e.g. 10 or 100">
+                                            <input type="number" step="any" name="coupon_discount" value="{{ $ecomSetting['coupon_discount'] ?? 10 }}" class="form-control rounded-3">
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Minimum (৳)</label>
-                                            <input type="number" step="any" name="coupon_min_order" value="{{ $ecomSetting['coupon_min_order'] ?? 500 }}" class="form-control rounded-3" placeholder="e.g. 500">
+                                            <input type="number" step="any" name="coupon_min_order" value="{{ $ecomSetting['coupon_min_order'] ?? 500 }}" class="form-control rounded-3">
                                         </div>
                                     </div>
 
                                     <div>
                                         <label class="form-label small fw-semibold text-muted mb-1">Description</label>
-                                        <input type="text" name="coupon_description" value="{{ $ecomSetting['coupon_description'] ?? 'Special Promo Discount' }}" class="form-control form-control-sm rounded-3" placeholder="e.g. 10% Book Fair Special Discount!">
+                                        <input type="text" name="coupon_description" value="{{ $ecomSetting['coupon_description'] ?? 'Special Promo Discount' }}" class="form-control form-control-sm rounded-3">
                                     </div>
                                 </div>
                             </div>
@@ -1163,7 +1162,7 @@
                                     <div class="row g-2 mb-3">
                                         <div class="col-md-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Threshold (৳)</label>
-                                            <input type="number" step="any" name="threshold_offer_amount" value="{{ $ecomSetting['threshold_offer_amount'] ?? 1000 }}" class="form-control rounded-3" placeholder="e.g. 1000">
+                                            <input type="number" step="any" name="threshold_offer_amount" value="{{ $ecomSetting['threshold_offer_amount'] ?? 1000 }}" class="form-control rounded-3">
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label small fw-semibold text-muted mb-1">Reward</label>
@@ -1177,12 +1176,12 @@
 
                                     <div class="mb-3">
                                         <label class="form-label small fw-semibold text-muted mb-1">Value</label>
-                                        <input type="number" step="any" name="threshold_offer_discount" value="{{ $ecomSetting['threshold_offer_discount'] ?? 100 }}" class="form-control rounded-3" placeholder="e.g. 100 or 10">
+                                        <input type="number" step="any" name="threshold_offer_discount" value="{{ $ecomSetting['threshold_offer_discount'] ?? 100 }}" class="form-control rounded-3">
                                     </div>
 
                                     <div>
                                         <label class="form-label small fw-semibold text-muted mb-1">Title</label>
-                                        <input type="text" name="threshold_offer_title" value="{{ $ecomSetting['threshold_offer_title'] ?? 'Free on Orders Over ৳1000!' }}" class="form-control form-control-sm rounded-3" placeholder="e.g. Free on Orders Over ৳1000!">
+                                        <input type="text" name="threshold_offer_title" value="{{ $ecomSetting['threshold_offer_title'] ?? 'Free on Orders Over ৳1000!' }}" class="form-control form-control-sm rounded-3">
                                     </div>
                                 </div>
                             </div>
@@ -1571,7 +1570,7 @@
                                         <i class="fa-solid fa-building text-primary me-1"></i> Publisher
                                     </label>
                                     <input type="text" name="editorial_publisher" class="form-control rounded-3" 
-                                           value="{{ $settings['editorial_publisher'] ?? 'আইডিয়া প্রকাশন' }}" placeholder="e.g. Idea Prokashon">
+                                           value="{{ $settings['editorial_publisher'] ?? 'আইডিয়া প্রকাশন' }}">
                                 </div>
                                 
                                 <div class="p-3.5 bg-light rounded-4 border">
@@ -1579,7 +1578,7 @@
                                         <i class="fa-solid fa-user-pen text-success me-1"></i> Editor
                                     </label>
                                     <input type="text" name="editorial_editor" class="form-control rounded-3" 
-                                           value="{{ $settings['editorial_editor'] ?? 'সাকিল মাসুদ' }}" placeholder="e.g. Shakil Masud">
+                                           value="{{ $settings['editorial_editor'] ?? 'সাকিল মাসুদ' }}">
                                 </div>
                             </div>
 
@@ -1633,7 +1632,7 @@
                                         </label>
                                         <input type="text" name="ideapatra_section_badge" class="form-control rounded-3" 
                                                value="{{ $settings['ideapatra_section_badge'] ?? 'আইডিয়াপত্র সাময়িকী ও ব্লগ' }}" 
-                                               placeholder="যেমন: আইডিয়াপত্র সাময়িকী ও ব্লগ">
+>
                                     </div>
                                 </div>
                                 <div class="col-md-8">
@@ -1643,7 +1642,7 @@
                                         </label>
                                         <input type="text" name="ideapatra_section_title" class="form-control rounded-3" 
                                                value="{{ $settings['ideapatra_section_title'] ?? 'সমকালীন সাহিত্য, প্রবন্ধ ও মুক্তচিন্তার পোস্ট' }}" 
-                                               placeholder="যেমন: সমকালীন সাহিত্য, প্রবন্ধ ও মুক্তচিন্তার পোস্ট">
+>
                                     </div>
                                 </div>
                                 <div class="col-12">
@@ -1652,7 +1651,7 @@
                                             <i class="fa-solid fa-align-left text-info me-1"></i> Subtitle
                                         </label>
                                         <textarea name="ideapatra_section_subtitle" class="form-control rounded-3" rows="2" 
-                                                  placeholder="যেমন: আইডিয়া প্রকাশনের লেখক ও গবেষকদের সমকালীন সাহিত্যকর্ম ও পাঠপ্রতিক্রিয়া">{{ $settings['ideapatra_section_subtitle'] ?? 'আইডিয়া প্রকাশনের লেখক ও গবেষকদের সমকালীন সাহিত্যকর্ম ও পাঠপ্রতিক্রিয়া' }}</textarea>
+>{{ $settings['ideapatra_section_subtitle'] ?? 'আইডিয়া প্রকাশনের লেখক ও গবেষকদের সমকালীন সাহিত্যকর্ম ও পাঠপ্রতিক্রিয়া' }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -1694,7 +1693,7 @@
                                     </label>
                                     <input type="text" name="terms_badge" class="form-control rounded-3" 
                                            value="{{ $settings['terms_badge'] ?? 'আইডিয়া প্রকাশন অফিশিয়াল পলিসি ফ্রেমওয়ার্ক' }}" 
-                                           placeholder="যেমন: আইডিয়া প্রকাশন অফিশিয়াল পলিসি ফ্রেমওয়ার্ক">
+>
                                 </div>
                                 <div class="col-md-5">
                                     <label class="form-label fw-bold text-dark small mb-1">
@@ -1702,7 +1701,7 @@
                                     </label>
                                     <input type="text" name="terms_title" class="form-control rounded-3" 
                                            value="{{ $settings['terms_title'] ?? 'ব্যবহারের শর্তাবলী ও প্রাতিষ্ঠানিক নীতিমালা' }}" 
-                                           placeholder="যেমন: ব্যবহারের শর্তাবলী ও প্রাতিষ্ঠানিক নীতিমালা">
+>
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label fw-bold text-dark small mb-1">
@@ -1710,7 +1709,7 @@
                                     </label>
                                     <input type="text" name="terms_version" class="form-control rounded-3" 
                                            value="{{ $settings['terms_version'] ?? 'সেপ্টেম্বর ২০২৬' }}" 
-                                           placeholder="যেমন: সেপ্টেম্বর ২০২৬">
+>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-bold text-dark small mb-1">
@@ -1754,7 +1753,7 @@
                                         </label>
                                         <input type="text" name="terms_refund_timeline" class="form-control rounded-3" 
                                                value="{{ $settings['terms_refund_timeline'] ?? '২৪ থেকে ৭২ ঘণ্টা' }}" 
-                                               placeholder="যেমন: ২৪ থেকে ৭২ ঘণ্টা">
+>
                                         <div class="form-text small text-muted"></div>
                                     </div>
                                 </div>
@@ -2449,7 +2448,7 @@
                     <div class="input-group input-group-sm">
                         <input type="text" class="form-control rounded-start-3 font-monospace small" 
                                value="${escapeHtml(item.route || item.url || '')}" 
-                               placeholder="e.g. book.index or /books" 
+ 
                                oninput="updateMenuItem(${idx}, 'route_or_url', this.value)">
                     </div>
                 </td>
@@ -2921,7 +2920,7 @@
                             </div>
                             <input type="text" class="form-control form-control-sm rounded-3 mb-2" placeholder="Icon class" value="${escapeHtml(slide.icon || '')}" oninput="updateHeroSlideField(${idx}, 'icon', this.value)">
                             <div class="small text-muted mb-1">Custom:</div>
-                            <input type="text" class="form-control form-control-sm rounded-3" placeholder="e.g. images/icons/custom.png" value="${escapeHtml(slide.image_url || '')}" oninput="updateHeroSlideField(${idx}, 'image_url', this.value)">
+                            <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.image_url || '')}" oninput="updateHeroSlideField(${idx}, 'image_url', this.value)">
                         </div>
 
                         <!-- Gradient Style Selector -->

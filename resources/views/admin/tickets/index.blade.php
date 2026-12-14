@@ -1,10 +1,9 @@
 @extends('layouts.admin')
 
 @section('title', 'Helpdesk & Support Tickets')
-@section('heading', 'Tickets')
+@section('heading', 'টিকিট')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active">Support Tickets</li>
 @endsection
 

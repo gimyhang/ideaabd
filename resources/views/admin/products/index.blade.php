@@ -230,7 +230,7 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="pr-label">Name</label>
-                        <input type="text" name="name" class="form-control" placeholder="e.g. Air Fryer" required>
+                        <input type="text" name="name" class="form-control" required>
                     </div>
                     <div class="col-12 col-md-3 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary pr-btn w-100">Add</button>

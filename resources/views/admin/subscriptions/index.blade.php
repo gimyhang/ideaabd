@@ -1,10 +1,9 @@
 @extends('layouts.admin')
 
 @section('title', 'Idea Unlimited & Subscriptions — আইডিয়া আনলিমিটেড মেম্বারশিপ')
-@section('heading', 'Subscriptions')
+@section('heading', 'সাবস্ক্রিপশন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">ড্যাশবোর্ড</a></li>
     <li class="breadcrumb-item active">আনলিমিটেড সাবস্ক্রিপশন ও প্ল্যানস</li>
 @endsection
 
@@ -424,7 +423,7 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label small fw-bold">প্ল্যানের নাম (Plan Name) <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" placeholder="যেমন: আইডিয়া আনলিমিটেড মাসিক (Idea Unlimited Monthly)" required>
+                        <input type="text" name="name" class="form-control" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">সংক্ষিপ্ত বিবরণ (Description)</label>

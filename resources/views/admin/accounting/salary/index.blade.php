@@ -4,7 +4,7 @@
 @include('admin.accounting._modern')
 @endpush
 
-@section('title', 'Salary & Wages Disbursement — Idea Prokashon')
+@section('title', 'বেতন ও মজুরি')
 
 @section('content')
 <div class="container-fluid px-3 px-md-4 py-3">
@@ -251,17 +251,17 @@
                             <div class="row g-2">
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold text-dark">Work Details / Book Title</label>
-                                    <input type="text" name="work_details" id="modal_work_details" class="form-control rounded-3" placeholder="e.g. 5000 copies book binding">
+                                    <input type="text" name="work_details" id="modal_work_details" class="form-control rounded-3">
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label small fw-bold text-dark" id="modal_qty_label">Quantity (Qty)</label>
-                                    <input type="number" step="0.01" name="job_quantity" id="modal_job_qty" class="form-control rounded-3 font-monospace" placeholder="e.g. 5000" oninput="calcPieceRateSubtotal()">
+                                    <input type="number" step="0.01" name="job_quantity" id="modal_job_qty" class="form-control rounded-3 font-monospace" oninput="calcPieceRateSubtotal()">
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label small fw-bold text-dark" id="modal_rate_label">Unit Rate (৳)</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white">৳</span>
-                                        <input type="number" step="0.01" name="rate_per_unit" id="modal_rate_per_unit" class="form-control font-monospace" placeholder="e.g. 4.50" oninput="calcPieceRateSubtotal()">
+                                        <input type="number" step="0.01" name="rate_per_unit" id="modal_rate_per_unit" class="form-control font-monospace" oninput="calcPieceRateSubtotal()">
                                     </div>
                                 </div>
                                 <input type="hidden" name="rate_unit_name" id="modal_rate_unit_name" value="">
@@ -314,7 +314,7 @@
 
                     <div class="col-12">
                         <label class="form-label small fw-semibold text-muted">Special Notes / Reference</label>
-                        <textarea name="notes" class="form-control rounded-3" rows="2" placeholder="e.g. Monthly salary or advance adjustment note..."></textarea>
+                        <textarea name="notes" class="form-control rounded-3" rows="2"></textarea>
                     </div>
                 </div>
             </div>

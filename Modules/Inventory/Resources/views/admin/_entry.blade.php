@@ -72,7 +72,7 @@
                     </div>
                     <div class="col-12 col-md-4" data-field="batch">
                         <label class="form-label" for="lifeBatch">চালান / মুদ্রণ নং</label>
-                        <input name="batch_no" id="lifeBatch" maxlength="100" class="form-control" placeholder="যেমন: ২য় মুদ্রণ">
+                        <input name="batch_no" id="lifeBatch" maxlength="100" class="form-control">
                     </div>
                     <div class="col-12 col-md-6" data-field="vendor">
                         <label class="form-label" for="lifeVendor" id="lifeVendorLabel">প্রেসের নাম</label>

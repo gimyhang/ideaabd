@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'Author Royalty Ledger & Management')
-@section('heading', 'Royalties')
+@section('heading', 'রয়্যালটি')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">E-Books</a></li>
@@ -196,7 +196,7 @@
                         <label class="form-label small fw-bold text-dark">টাকার পরিমাণ (৳) <span class="text-danger">*</span></label>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light fw-bold">৳</span>
-                            <input type="number" step="0.01" min="1" name="amount" required class="form-control font-monospace fw-semibold" placeholder="e.g. 500.00">
+                            <input type="number" step="0.01" min="1" name="amount" required class="form-control font-monospace fw-semibold">
                         </div>
                     </div>
 

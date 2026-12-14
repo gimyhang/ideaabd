@@ -561,7 +561,7 @@ class InventoryService
         }
 
         return Location::create([
-            'name' => 'Main Warehouse',
+            'name' => 'মূল গুদাম',
             'code' => 'WH-MAIN',
             'type' => 'warehouse',
             'is_central' => true,
@@ -581,14 +581,15 @@ class InventoryService
         ?string $referenceType = null,
         ?int $referenceId = null,
         ?string $notes = null,
-        ?int $userId = null
+        ?int $userId = null,
+        ?int $locationId = null
     ): ?Inventory {
         if ($delta === 0 || !Book::whereKey($bookId)->exists()) {
             return null;
         }
 
-        return DB::transaction(function () use ($bookId, $delta, $type, $referenceType, $referenceId, $notes, $userId) {
-            $location = $this->ensureCentralWarehouse();
+        return DB::transaction(function () use ($bookId, $delta, $type, $referenceType, $referenceId, $notes, $userId, $locationId) {
+            $location = ($locationId ? Location::find($locationId) : null) ?? $this->ensureCentralWarehouse();
 
             $inventory = Inventory::where('book_id', $bookId)->where('location_id', $location->id)->lockForUpdate()->first();
             $before = $inventory ? (int) $inventory->quantity : 0;

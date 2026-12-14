@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title', 'E-Books Management & Search')
-@section('heading', 'E-Books')
+@section('heading', 'ই-বুক')
 
 @section('breadcrumb')
     <li class="breadcrumb-item active" aria-current="page">E-Books Directory</li>

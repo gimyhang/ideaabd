@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Backup')
-@section('heading', 'Backup')
+@section('title', 'ব্যাকআপ')
+@section('heading', 'ব্যাকআপ')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
-    <li class="breadcrumb-item active">Backup</li>
+    <li class="breadcrumb-item active">ব্যাকআপ</li>
 @endsection
 
 @push('styles')

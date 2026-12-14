@@ -4,7 +4,6 @@
 @section('heading', 'ভিজিটর ও নিরাপত্তা')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active" aria-current="page">Visitors</li>
 @endsection
 
@@ -247,7 +246,7 @@
                     <div class="vr-card__head"><h6><i class="fa-solid fa-ban"></i> ব্লক তালিকা</h6><small class="text-muted">এক ক্লিকে আনব্লক</small></div>
                     <form method="POST" action="{{ route('admin.visitor-reports.block') }}" class="vr-addblock" id="vrAddBlockForm">
                         @csrf
-                        <input type="text" name="ip" class="form-control form-control-sm" placeholder="IP ঠিকানা, যেমন 103.12.34.56" required pattern="[0-9a-fA-F:.]{3,45}" aria-label="IP">
+                        <input type="text" name="ip" class="form-control form-control-sm" required pattern="[0-9a-fA-F:.]{3,45}" aria-label="IP">
                         <select name="duration" class="form-select form-select-sm" aria-label="কতক্ষণ">
                             @foreach($durations as $dv => $dl)<option value="{{ $dv }}" @selected($dv === 'forever')>{{ $dl }}</option>@endforeach
                         </select>

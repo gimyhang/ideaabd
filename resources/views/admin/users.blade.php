@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Users')
-@section('heading', 'Users')
+@section('title', 'ব্যবহারকারী')
+@section('heading', 'ব্যবহারকারী')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Users</li>
+    <li class="breadcrumb-item active" aria-current="page">ব্যবহারকারী</li>
 @endsection
 
 @section('actions')
@@ -568,7 +567,7 @@
 
                                     {{-- Orders --}}
                                     <td>
-                                        <a href="/admin/orders?customer_id={{ $user->id }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1">
+                                        <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1">
                                             <i class="fa-solid fa-box-archive me-1"></i>{{ $ordersCount }} Orders
                                         </a>
                                     </td>
@@ -693,7 +692,7 @@
                                                 <i class="fa-solid fa-arrow-up-right-from-square text-muted"></i>
                                             </a>
                                         @elseif($user->role === 'buyer' || $user->role === 'customer')
-                                            <a href="/admin/orders?customer_id={{ $user->id }}" class="action-pill-btn bg-light text-dark" title="View Orders">
+                                            <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="action-pill-btn bg-light text-dark" title="View Orders">
                                                 <i class="fa-solid fa-bag-shopping text-muted"></i>
                                             </a>
                                         @endif

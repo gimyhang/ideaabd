@@ -1,14 +1,13 @@
 @extends('layouts.admin')
 
 @section('title', 'Payments & Gateway Settings — ideaabd')
-@section('heading', 'Payments')
+@section('heading', 'পেমেন্ট গেটওয়ে')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/admin-payments.css') }}">
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item active">Payments & Gateways</li>
 @endsection
 
@@ -950,7 +949,7 @@
                                         @endphp
                                         <tr class="trx-row" data-search="{{ $searchRow }}">
                                             <td class="ps-3 fw-bold">
-                                                <a href="{{ route('admin.orders') }}?search={{ $order->order_number ?? $order->id }}" class="text-primary text-decoration-none font-monospace">
+                                                <a href="{{ route('admin.ecommerce-orders', ['search' => $order->order_number ?? $order->id]) }}" class="text-primary text-decoration-none font-monospace">
                                                     #{{ $order->order_number ?? 'ORD-' . $order->id }}
                                                 </a>
                                             </td>

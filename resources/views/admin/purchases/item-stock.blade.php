@@ -6,12 +6,11 @@
 <script src="{{ asset('js/purchases-items.js') }}?v={{ @filemtime(public_path('js/purchases-items.js')) ?: 1 }}" defer></script>
 @endpush
 
-@section('title', 'Items')
-@section('heading', 'Items')
+@section('title', 'পণ্য ক্রয়')
+@section('heading', 'পণ্য ক্রয়')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Items</li>
+    <li class="breadcrumb-item active" aria-current="page">পণ্য ক্রয়</li>
 @endsection
 
 @section('actions')

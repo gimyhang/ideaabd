@@ -5,12 +5,11 @@
 @endpush
 
 @section('title', 'Financial Reports — Idea Accounting')
-@section('heading', 'Reports')
+@section('heading', 'প্রতিবেদন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Reports</li>
+    <li class="breadcrumb-item active" aria-current="page">প্রতিবেদন</li>
 @endsection
 
 @section('actions')

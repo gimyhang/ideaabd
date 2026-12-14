@@ -60,7 +60,7 @@
                         <input type="text" id="mrAddress" name="party_address" maxlength="255" placeholder="ঠিকানা (ঐচ্ছিক)">
                     </div>
                     <div class="mr-field mr-span2">
-                        <label for="mrPurpose">Purpose <em data-for="honorarium">কীসের সম্মানী — যেমন: “নদী ও মানুষ” গ্রন্থের সম্মানী</em><em data-for="bill" hidden>কী বাবদ — যেমন: বই সরবরাহের বিল বাবদ</em></label>
+                        <label for="mrPurpose">Purpose <em data-for="honorarium">কীসের সম্মানী</em><em data-for="bill" hidden>কী বাবদ</em></label>
                         <input type="text" id="mrPurpose" name="purpose" maxlength="255" required>
                     </div>
                 </div>

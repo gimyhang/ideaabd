@@ -79,20 +79,20 @@
                 <h2>Basics</h2>
                 <div class="pf-field mb-3">
                     <label for="fTitle">Name *</label>
-                    <input type="text" name="title" id="fTitle" value="{{ old('title', $product->title) }}" class="form-control @error('title') is-invalid @enderror" placeholder="e.g. Philips Air Fryer 4.1L" required>
+                    <input type="text" name="title" id="fTitle" value="{{ old('title', $product->title) }}" class="form-control @error('title') is-invalid @enderror" required>
                     @error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="pf-grid pf-grid--2 mb-3">
                     <div class="pf-field">
                         <label for="fBrand">Brand</label>
-                        <input type="text" name="brand" id="fBrand" value="{{ old('brand', $product->brand) }}" class="form-control" list="brandList" placeholder="e.g. Walton">
+                        <input type="text" name="brand" id="fBrand" value="{{ old('brand', $product->brand) }}" class="form-control" list="brandList">
                         <datalist id="brandList">
                             @foreach(['Walton','Samsung','LG','Philips','Panasonic','Sharp','Singer','Miyako','Vision','Jamuna','Xiaomi','Havells','Prestige','Faber-Castell','Pentel','Dollar'] as $b)<option value="{{ $b }}">@endforeach
                         </datalist>
                     </div>
                     <div class="pf-field">
                         <label for="fModel">Model</label>
-                        <input type="text" name="model" id="fModel" value="{{ old('model', $product->model) }}" class="form-control" placeholder="e.g. HD9200">
+                        <input type="text" name="model" id="fModel" value="{{ old('model', $product->model) }}" class="form-control">
                     </div>
                 </div>
                 <div class="pf-grid pf-grid--2 mb-3">
@@ -201,7 +201,7 @@
                 <h2>Details</h2>
                 <div class="pf-field mb-3">
                     <label for="fWarranty">Warranty</label>
-                    <input type="text" name="warranty" id="fWarranty" value="{{ old('warranty', $product->warranty) }}" class="form-control" placeholder="e.g. 2 years service">
+                    <input type="text" name="warranty" id="fWarranty" value="{{ old('warranty', $product->warranty) }}" class="form-control">
                 </div>
                 <div class="pf-grid pf-grid--2 mb-3">
                     <div class="pf-field">

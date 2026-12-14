@@ -1,10 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Ticket #' . $ticket->ticket_number)
-@section('heading', 'Support Ticket #' . $ticket->ticket_number)
+@section('title', 'টিকিট #' . $ticket->ticket_number)
+@section('heading', 'টিকিট #' . $ticket->ticket_number)
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.tickets.index') }}">Support Tickets</a></li>
     <li class="breadcrumb-item active">#{{ $ticket->ticket_number }}</li>
 @endsection

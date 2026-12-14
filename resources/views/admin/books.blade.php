@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Books')
-@section('heading', 'Books')
+@section('title', 'বই')
+@section('heading', 'বই')
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin-books.css') }}?v={{ @filemtime(public_path('css/admin-books.css')) ?: 1 }}">

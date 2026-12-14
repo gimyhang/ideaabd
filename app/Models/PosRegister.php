@@ -11,6 +11,7 @@ class PosRegister extends Model
     protected $fillable = [
         'name',
         'location',
+        'location_id',
         'opening_cash',
         'current_cash',
         'closing_cash',
@@ -41,6 +42,23 @@ class PosRegister extends Model
     public function sales(): HasMany
     {
         return $this->hasMany(PosSale::class, 'register_id');
+    }
+
+    /** The stock place this counter sells from (a stall, a showroom); null = the central warehouse. */
+    public function stockPlace(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Inventory\Models\Location::class, 'location_id');
+    }
+
+    /** A location other than the central warehouse, or null. */
+    public function stallLocationId(): ?int
+    {
+        if (!$this->location_id) {
+            return null;
+        }
+        $place = $this->stockPlace;
+
+        return $place && !$place->is_central ? (int) $place->id : null;
     }
 
     public function isOpen(): bool

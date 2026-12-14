@@ -9,7 +9,6 @@
 @section('heading', 'অনলাইন অর্ডার')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">ড্যাশবোর্ড</a></li>
     <li class="breadcrumb-item active">অনলাইন অর্ডার</li>
 @endsection
 

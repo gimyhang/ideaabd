@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Admin Activity Logs')
-@section('heading', 'Activity Logs')
+@section('heading', 'কার্যক্রম লগ')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">Activity Logs</li>
+    <li class="breadcrumb-item active">কার্যক্রম লগ</li>
 @endsection
 
 @section('content')

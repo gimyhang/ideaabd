@@ -1,11 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Roles')
-@section('heading', 'Roles')
+@section('title', 'ভূমিকা ও অনুমতি')
+@section('heading', 'ভূমিকা ও অনুমতি')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-    <li class="breadcrumb-item active">Roles</li>
+    <li class="breadcrumb-item active">ভূমিকা ও অনুমতি</li>
 @endsection
 
 @push('styles')

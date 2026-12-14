@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Campaigns & Events — ideaabd')
+@section('title', 'ক্যাম্পেইন ও ইভেন্ট')
 @section('hide_header', true)
 
 @push('styles')
@@ -373,7 +373,7 @@
                             <td colspan="8" class="text-center py-5 text-muted">
                                 <div class="mb-3"><i class="fa-solid fa-bullhorn fs-1 text-secondary opacity-50"></i></div>
                                 <h5 class="fw-bold text-dark">কোনো ক্যাম্পেইন পাওয়া যায়নি</h5>
-                                <p class="small text-muted mb-3">নতুন ক্যাম্পেইন তৈরি করুন যেমন: /rsutshab অথবা /joyeeshikkhabritti</p>
+                                <p class="small text-muted mb-3">নতুন ক্যাম্পেইন তৈরি করুন</p>
                                 <a href="{{ route('admin.event-campaigns.create') }}" class="btn btn-primary rounded-pill px-4 shadow-sm">
                                     <i class="fa-solid fa-plus me-1"></i> New Campaign তৈরি করুন
                                 </a>
@@ -413,7 +413,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">Badge / Sub-heading</label>
-                        <input type="text" name="badge_text" id="quickEditInputBadge" class="form-control rounded-3" placeholder="যেমন: ডেলিগেট নিবন্ধন ২০২৬">
+                        <input type="text" name="badge_text" id="quickEditInputBadge" class="form-control rounded-3">
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-bold text-dark">URL Slug <span class="text-danger">*</span></label>
