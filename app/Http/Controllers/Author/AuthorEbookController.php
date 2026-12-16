@@ -14,6 +14,7 @@ use Modules\Publisher\Models\Publisher;
 
 class AuthorEbookController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Get Base Query for E-Books belonging to the author or matched by owner info.
      */

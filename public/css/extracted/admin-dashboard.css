@@ -1,0 +1,81 @@
+/* Period presets: equal-width buttons, 6 in a row (3 per row on phones), no lone full-width "All Time" */
+.dash-periods { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+.dash-periods > .btn { border-radius: 0 !important; margin: 0 !important; white-space: nowrap; padding-left: 4px !important; padding-right: 4px !important; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.dash-periods > .btn:first-child { border-top-left-radius: 8px !important; border-bottom-left-radius: 8px !important; }
+.dash-periods > .btn:last-child { border-top-right-radius: 8px !important; border-bottom-right-radius: 8px !important; }
+@media (max-width: 575.98px) {
+    .dash-periods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .dash-periods > .btn { border-radius: 8px !important; }
+}
+.badge-pulse {
+    animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+@keyframes pulse-ring {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7); }
+    70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(234, 179, 8, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+}
+.hover-lift {
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important;
+}
+.pending-row-item {
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.pending-row-item:hover {
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+.pending-row-item.item-removing {
+    opacity: 0;
+    transform: translateX(30px) scale(0.95);
+    height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin: 0 !important;
+    overflow: hidden;
+}
+.dashboard-department-title {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    margin: 0.25rem 0 !important;
+    line-height: 1.25;
+}
+
+#pendingActionTabs .nav-link {
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+    color: #475569;
+}
+#pendingActionTabs .nav-link:hover {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+#pendingActionTabs .nav-link.active {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    border-color: transparent;
+}
+#pendingActionTabs .nav-link.active .badge {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+.custom-scrollbar::-webkit-scrollbar {
+    height: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}

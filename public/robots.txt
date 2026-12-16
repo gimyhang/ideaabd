@@ -1,9 +1,14 @@
 # ==============================================================================
-# IDEA PUBLICATION (আইডিয়া প্রকাশন) - Worldwide Search Engine Optimization Robots Directive
-# Target: Google, Bing, Yahoo, Yandex, Baidu, DuckDuckGo, Facebook, Apple, Pinterest
+# IDEA PUBLICATION (আইডিয়া প্রকাশন) - Search Engine Robots Directive
+# Public: books, e-books, authors, publishers, blog, webzines, research, events.
+# Private (never crawled): accounts, portals, cards, tickets, invoices, orders.
+# A crawler obeys only its most specific "User-agent" group, so the private rules
+# are repeated in every named group below.
 # ==============================================================================
 
 User-agent: *
+User-agent: Googlebot
+User-agent: Bingbot
 Allow: /
 Allow: /books/
 Allow: /blog/
@@ -21,21 +26,42 @@ Allow: /storage/
 Allow: /feed
 Allow: /sitemap.xml
 Allow: /ads.txt
-
-# Disallow Private & Sensitive Areas
+# Private: staff & member portals
 Disallow: /admin/
 Disallow: /seller/
+Disallow: /subadmin/
 Disallow: /publisher/
-Disallow: /author/dashboard
-Disallow: /my-account/
-Disallow: /cart/
+Disallow: /author/
+Disallow: /my-account
+Disallow: /cart
 Disallow: /checkout
 Disallow: /login
-Disallow: /register/
 Disallow: /password/
 Disallow: /api/
-
-# Block Malicious Exploits & Hacking URL Probes
+Disallow: /tts/
+Disallow: /impersonate/
+Disallow: /sitemap/ping
+# Private: personal cards, tickets, slips, invoices, orders
+Disallow: /card/
+Disallow: /coupon/
+Disallow: /v/
+Disallow: /rsu/
+Disallow: /event/
+Disallow: /event-registration/
+Disallow: /event-confirmed/
+Disallow: /pathagar/slip/
+Disallow: /pathagar/acknowledgment/
+Disallow: /invoices/
+Disallow: /track-order
+Disallow: /reviews
+Disallow: /*/quick-view
+Disallow: /products/quick-view/
+Disallow: /ebooks/*/read
+Disallow: /ebooks/*/stream
+Disallow: /ebooks/*/download
+Disallow: /storage/documents/
+Disallow: /storage/kyc_documents/
+# Exploit probes
 Disallow: /*.env$
 Disallow: /*.sql$
 Disallow: /*.bak$
@@ -48,59 +74,28 @@ Disallow: /*?*select*
 Disallow: /*?*union*
 Disallow: /*?*concat*
 
-# Explicit Rules for Googlebot (Web, News & Images)
-User-agent: Googlebot
-Allow: /
-Allow: /books
-Allow: /blog
-Allow: /storage/
-Disallow: /admin/
-Disallow: /seller/
-
 User-agent: Googlebot-Image
 Allow: /storage/
 Allow: /images/
+Disallow: /storage/documents/
+Disallow: /storage/kyc_documents/
 
 User-agent: Googlebot-News
 Allow: /blog/
 Allow: /webzines/
 
-# Explicit Rules for Bingbot & BingPreview
-User-agent: Bingbot
-Allow: /
-Disallow: /admin/
-Disallow: /seller/
-Crawl-delay: 1
-
-# Explicit Rules for Social Media Scrapers (Rich OpenGraph Preview Unblocked)
+# Social link previews (only pages someone shares)
 User-agent: facebookexternalhit
-Allow: /
-
 User-agent: Twitterbot
-Allow: /
-
 User-agent: LinkedInBot
-Allow: /
-
 User-agent: Pinterestbot
-Allow: /
-
 User-agent: Applebot
 Allow: /
-
-# Canonical XML Sitemaps
-Sitemap: https://www.ideaabd.com/sitemap.xml
-Sitemap: https://www.ideaabd.com/sitemaps/sitemap-index.xml
-Sitemap: https://www.ideaabd.com/sitemaps/posts.xml
-Sitemap: https://www.ideaabd.com/sitemaps/books.xml
-Sitemap: https://www.ideaabd.com/sitemaps/ebooks.xml
-Sitemap: https://www.ideaabd.com/sitemaps/magazines.xml
-Sitemap: https://www.ideaabd.com/sitemaps/authors.xml
-Sitemap: https://www.ideaabd.com/sitemaps/publishers.xml
-Sitemap: https://www.ideaabd.com/sitemaps/categories.xml
-Sitemap: https://www.ideaabd.com/sitemaps/research.xml
-Sitemap: https://www.ideaabd.com/feed
-
+Disallow: /admin/
+Disallow: /my-account
+Disallow: /invoices/
+Disallow: /storage/documents/
+Disallow: /storage/kyc_documents/
 
 # Aggressive scrapers that give nothing back (also blocked by the server).
 User-agent: AhrefsBot
@@ -117,8 +112,15 @@ User-agent: Barkrowler
 User-agent: MegaIndex
 Disallow: /
 
-# Private tools
-User-agent: *
-Disallow: /tts/
-Disallow: /impersonate/
-Disallow: /sitemap/ping
+# Canonical XML Sitemaps
+Sitemap: https://www.ideaabd.com/sitemap.xml
+Sitemap: https://www.ideaabd.com/sitemaps/sitemap-index.xml
+Sitemap: https://www.ideaabd.com/sitemaps/posts.xml
+Sitemap: https://www.ideaabd.com/sitemaps/books.xml
+Sitemap: https://www.ideaabd.com/sitemaps/ebooks.xml
+Sitemap: https://www.ideaabd.com/sitemaps/magazines.xml
+Sitemap: https://www.ideaabd.com/sitemaps/authors.xml
+Sitemap: https://www.ideaabd.com/sitemaps/publishers.xml
+Sitemap: https://www.ideaabd.com/sitemaps/categories.xml
+Sitemap: https://www.ideaabd.com/sitemaps/research.xml
+Sitemap: https://www.ideaabd.com/feed

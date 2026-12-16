@@ -617,7 +617,8 @@ class BarcodeService
             \Illuminate\Support\Facades\Log::warning("BaconQrCode data URI generation failed: " . $e->getMessage());
         }
 
-        return 'https://api.qrserver.com/v1/create-qr-code/?size=' . ($size * 2) . 'x' . ($size * 2) . '&data=' . urlencode($data);
+        // Never an outside QR service: the data is often a private link (invoice, card key).
+        return 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="' . $size . '" height="' . $size . '"/>');
     }
 
     // ══════════════════════════════════════════════════════════════════════════

@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Visual Sign & Image Challenge Categories for Human Verification
      */
@@ -471,9 +472,9 @@ class LoginController extends Controller
             }
 
             // Fast Path 3: Direct Admin credentials check
-            $adminUsername = strtolower(env('ADMIN_USERNAME', 'admin'));
-            $adminEmails = ['ideapbd@gmail.com', 'adideabd@gmail.com', 'admin@ideaabd.com', strtolower(env('ADMIN_EMAIL', ''))];
-            $adminPhones = ['01726976982', '01728976982', '1726976982', '1728976982', preg_replace('/[^\d]/', '', env('ADMIN_PHONE', ''))];
+            $adminUsername = strtolower((string) config('services.admin_auth.username', 'admin'));
+            $adminEmails = ['ideapbd@gmail.com', 'adideabd@gmail.com', 'admin@ideaabd.com', strtolower((string) config('services.admin_auth.email', ''))];
+            $adminPhones = ['01726976982', '01728976982', '1726976982', '1728976982', preg_replace('/[^\d]/', '', (string) config('services.admin_auth.phone', ''))];
 
             if (!$matchedUser && ($cleanLower === 'admin' || $cleanLower === $adminUsername || in_array($cleanLower, array_filter($adminEmails), true) || in_array($rawDigitsOnly, array_filter($adminPhones), true))) {
                 $adminCandidates = \App\Models\User::where('role', \App\Models\User::ROLE_ADMIN)->orWhere('id', 1)->get();
@@ -845,6 +846,15 @@ class LoginController extends Controller
             return back()->withInput()->with('error', $msg);
         }
 
+        // A switched-off account stays off; and after OtpGuard::MAX wrong codes this account takes no more guesses.
+        if (! $user->is_active || \App\Support\OtpGuard::locked('login', (string) $user->id)) {
+            $msg = $user->is_active ? 'অনেকবার ভুল কোড দেওয়া হয়েছে। ১৫ মিনিট পরে নতুন কোড নিন।' : 'এই অ্যাকাউন্টটি বন্ধ আছে।';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 429);
+            }
+            return back()->withInput()->with('error', $msg);
+        }
+
         // Verify OTP against cache
         $cached1 = \Illuminate\Support\Facades\Cache::get('login_otp_' . $user->id);
         $cached2 = \Illuminate\Support\Facades\Cache::get('login_otp_' . $last10);
@@ -865,6 +875,7 @@ class LoginController extends Controller
         }
 
         if (!$matchedPayload) {
+            \App\Support\OtpGuard::fail('login', (string) $user->id);
             $msg = 'Wrong or expired code.';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
@@ -881,9 +892,9 @@ class LoginController extends Controller
             'password'          => \Illuminate\Support\Facades\Hash::make($request->input('password')),
             'phone_verified_at' => $user->phone_verified_at ?: now(),
             'reg_data'          => $regData,
-            'is_active'         => true,
         ]);
 
+        \App\Support\OtpGuard::clear('login', (string) $user->id);
         // Clear OTP caches
         \Illuminate\Support\Facades\Cache::forget('login_otp_' . $user->id);
         \Illuminate\Support\Facades\Cache::forget('login_otp_' . $last10);

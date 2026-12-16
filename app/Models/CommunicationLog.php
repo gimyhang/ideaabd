@@ -14,4 +14,9 @@ class CommunicationLog extends Model
         'status',
         'error_message',
     ];
+
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
 }

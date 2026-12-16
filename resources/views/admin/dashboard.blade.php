@@ -727,7 +727,7 @@
                         @foreach($stats['country_traffic'] ?? [] as $ct)
                             <div class="list-group-item d-flex align-items-center justify-content-between py-2 px-3.5 border-light">
                                 <div class="d-flex align-items-center gap-2" style="min-width: 140px;">
-                                    <span class="fs-6" style="line-height: 1;">{{ $ct['flag'] ?? '🌐' }}</span>
+                                    <span class="fs-6" style="line-height: 1;">{!! !empty($ct['flag']) ? e($ct['flag']) : '<i class="fas fa-globe text-primary adm-3d-dyn-icon"></i>' !!}</span>
                                     <div>
                                         <div class="small fw-bold text-dark text-truncate" style="max-width: 120px;">{{ $ct['country'] }}</div>
                                         <span class="badge bg-light text-muted border px-1 py-0 font-monospace" style="font-size: 9px;">{{ $ct['code'] }}</span>
@@ -1379,9 +1379,9 @@
                                                 @endif
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 py-2 rounded-3" style="font-size: 12.5px; min-width: 140px;">
-                                                <li><a class="dropdown-item py-1.5 px-3 text-success fw-semibold" href="javascript:void(0)" onclick="quickToggleStaffStatus({{ $emp->id }}, 'active')">Active</a></li>
-                                                <li><a class="dropdown-item py-1.5 px-3 text-warning fw-semibold" href="javascript:void(0)" onclick="quickToggleStaffStatus({{ $emp->id }}, 'on_leave')">On Leave</a></li>
-                                                <li><a class="dropdown-item py-1.5 px-3 text-danger fw-semibold" href="javascript:void(0)" onclick="quickToggleStaffStatus({{ $emp->id }}, 'inactive')">Inactive</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 text-success fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'active')">Active</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 text-warning fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'on_leave')">On Leave</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 text-danger fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'inactive')">Inactive</a></li>
                                             </ul>
                                         </div>
                                     </td>
@@ -2523,89 +2523,7 @@
 </div>
 
 @push('styles')
-<style>
-/* Period presets: equal-width buttons, 6 in a row (3 per row on phones), no lone full-width "All Time" */
-.dash-periods { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
-.dash-periods > .btn { border-radius: 0 !important; margin: 0 !important; white-space: nowrap; padding-left: 4px !important; padding-right: 4px !important; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
-.dash-periods > .btn:first-child { border-top-left-radius: 8px !important; border-bottom-left-radius: 8px !important; }
-.dash-periods > .btn:last-child { border-top-right-radius: 8px !important; border-bottom-right-radius: 8px !important; }
-@media (max-width: 575.98px) {
-    .dash-periods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-    .dash-periods > .btn { border-radius: 8px !important; }
-}
-.badge-pulse {
-    animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-}
-@keyframes pulse-ring {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7); }
-    70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(234, 179, 8, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
-}
-.hover-lift {
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
-}
-.hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0,0,0,0.12) !important;
-}
-.pending-row-item {
-    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.pending-row-item:hover {
-    border-color: #cbd5e1 !important;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-}
-.pending-row-item.item-removing {
-    opacity: 0;
-    transform: translateX(30px) scale(0.95);
-    height: 0 !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    margin: 0 !important;
-    overflow: hidden;
-}
-.dashboard-department-title {
-    display: flex;
-    align-items: center;
-    min-height: 2.5rem;
-    margin: 0.25rem 0 !important;
-    line-height: 1.25;
-}
-
-#pendingActionTabs .nav-link {
-    transition: all 0.2s ease;
-    border: 1px solid transparent;
-    color: #475569;
-}
-#pendingActionTabs .nav-link:hover {
-    background-color: #f1f5f9;
-    color: #0f172a;
-}
-#pendingActionTabs .nav-link.active {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
-    border-color: transparent;
-}
-#pendingActionTabs .nav-link.active .badge {
-    background-color: #ffffff !important;
-    color: #0f172a !important;
-}
-.custom-scrollbar::-webkit-scrollbar {
-    height: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: #f1f5f9;
-    border-radius: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
-}
-</style>
+<link rel="stylesheet" href="{{ asset('css/extracted/admin-dashboard.css') }}">
 @endpush
 
 @push('scripts')
@@ -3364,7 +3282,15 @@ function viewPendingUserDetails(userId) {
 
         const u = data.user;
         const regData = u.reg_data || {};
-        const avatarSrc = u.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name || 'User')}&background=0D8ABC&color=fff`;
+        // letter avatar drawn in the browser: the name never goes to an outside image service
+        const avatarFallback = (name) => {
+            const parts = String(name || 'U').trim().split(/\s+/);
+            const letters = (Array.from(parts[0] || 'U')[0] + (parts[1] ? Array.from(parts[1])[0] : '')).toUpperCase()
+                .replace(/[<>&"']/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#0D8ABC"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700">${letters}</text></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        };
+        const avatarSrc = u.avatar_url || avatarFallback(u.name);
         const roleLabel = (u.role || 'User').toUpperCase();
         const statusBadge = u.reg_status === 'approved' 
             ? '<span class="badge bg-success">Approved</span>' 
@@ -3664,12 +3590,7 @@ window.addEventListener('load', function() {
     @include('admin.receipts._modal')
     @push('styles')
         <link rel="stylesheet" href="{{ asset('css/admin-receipts.css') }}?v={{ @filemtime(public_path('css/admin-receipts.css')) }}">
-        <style>
-            .adm-mr-btn.is-pay { color: #7c3aed; border: 1px solid rgba(124, 58, 237, .45); background: rgba(124, 58, 237, .06); }
-            .adm-mr-btn.is-pay:hover { color: #fff; background: #7c3aed; }
-            .adm-mr-btn.is-get { color: #059669; border: 1px solid rgba(5, 150, 105, .45); background: rgba(5, 150, 105, .06); }
-            .adm-mr-btn.is-get:hover { color: #fff; background: #059669; }
-        </style>
+        <link rel="stylesheet" href="{{ asset('css/extracted/admin-dashboard-2.css') }}">
     @endpush
     @push('scripts')
         <script src="{{ asset('js/admin-receipts.js') }}?v={{ @filemtime(public_path('js/admin-receipts.js')) }}"></script>

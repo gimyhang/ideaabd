@@ -149,7 +149,7 @@ class LoginSecurityLog extends Model
             if ($log) {
                 return $log->attempt_count >= $threshold || (bool)$log->is_security_issue;
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return false;
     }
@@ -215,7 +215,7 @@ class LoginSecurityLog extends Model
 
             $log->save();
 
-            $requiresCaptcha = ($log->attempt_count >= $threshold);
+            $requiresCaptcha = !app()->environment('local') && ($log->attempt_count >= $threshold); // a local dev machine never enforces CAPTCHA, so never ask for it
 
             $message = 'ইমেইল/ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।';
             if ($cooldownSeconds > 0) {
@@ -262,7 +262,7 @@ class LoginSecurityLog extends Model
                     'human_challenge_passed_at' => Carbon::now(),
                 ]);
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
     }
 
     /**

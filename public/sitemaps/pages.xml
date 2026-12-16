@@ -99,13 +99,6 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://www.ideaabd.com/register/publisher"/>
   </url>
   <url>
-    <loc>https://www.ideaabd.com/my-account</loc>
-    <lastmod>2026-12-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.60</priority>
-    <xhtml:link rel="alternate" hreflang="bn" href="https://www.ideaabd.com/my-account"/>
-  </url>
-  <url>
     <loc>https://www.ideaabd.com/books?sort=bestselling</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>daily</changefreq>

@@ -36,7 +36,7 @@
         </div>
         <div class="tr-hero-main">
             <h2>Site language text</h2>
-            <p>Text typed here replaces the language files on the site. Leave a box empty to keep the file text (shown in grey).</p>
+            <p>Text here overrides the language files. Leave empty to keep the default (grey).</p>
             <div class="tr-kpis">
                 <div class="tr-kpi"><i class="fa-solid fa-key"></i><strong data-stat="total">{{ number_format($stats['total']) }}</strong><span>Keys</span></div>
                 <div class="tr-kpi"><i class="fa-solid fa-layer-group"></i><strong data-stat="groups">{{ $stats['groups'] }}</strong><span>Groups</span></div>

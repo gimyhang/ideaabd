@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 
 class EventCampaignAdminController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Display list of all Event Campaigns and Registrations.
      */
@@ -1461,13 +1462,13 @@ class EventCampaignAdminController extends Controller
         $campaignTitle = $registration->campaign?->title ?: 'বৃত্তি কার্যক্রম';
 
         if ($registration->isLibrary()) {
-            return "আইডিয়া প্রকাশন — আপনার পাঠাগারের নিবন্ধন (#{$no}) অনুমোদিত হয়েছে। স্লিপ ডাউনলোড: " . url('/card/' . $no);
+            return "আইডিয়া প্রকাশন — আপনার পাঠাগারের নিবন্ধন (#{$no}) অনুমোদিত হয়েছে। স্লিপ ডাউনলোড: " . $registration->securedUrl();
         }
         if ($registration->isScholarship()) {
             return "আইডিয়া প্রকাশন — '{$campaignTitle}'-এ আপনার আবেদন (#{$no}) অনুমোদিত হয়েছে। ফরম: " . $registration->scholarshipUrl('print');
         }
 
-        return "রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলায় আপনাকে স্বাগত। Download your card: " . url('/card/' . $no) . " — আইডিয়া প্রকাশন";
+        return "রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলায় আপনাকে স্বাগত। Download your card: " . $registration->securedUrl() . " — আইডিয়া প্রকাশন";
     }
 
     /** Rejection SMS worded for the registration's own campaign. */
@@ -3296,7 +3297,7 @@ class EventCampaignAdminController extends Controller
                     $c = \Illuminate\Support\Facades\Storage::disk('public')->get($bgImage);
                     $bgDataUri = 'data:' . $m . ';base64,' . base64_encode($c);
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         return view('admin.event_campaigns.download_all_cards', compact(
@@ -3481,7 +3482,7 @@ class EventCampaignAdminController extends Controller
 
         // Replace dynamic template placeholders
         $campaign = $registration->campaign;
-        $cardUrl = url('/card/' . $registration->registration_number);
+        $cardUrl = $registration->securedUrl();
         $venue = $campaign?->form_settings['form_venue'] ?? 'রংপুর';
         $eventDate = $campaign?->form_settings['form_date'] ?? ($campaign?->starts_at ? $campaign->starts_at->format('d M Y') : '২০২৬');
         $eventTitle = $campaign?->title ?? 'রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলা';
@@ -3682,7 +3683,7 @@ class EventCampaignAdminController extends Controller
             $seenPhones[$normPhone] = true;
 
             // Replace dynamic placeholders
-            $cardUrl = url('/card/' . $r->registration_number);
+            $cardUrl = $r->securedUrl();
             $msg = str_replace([
                 '{name}',
                 '{reg_no}',

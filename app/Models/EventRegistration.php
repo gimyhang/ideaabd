@@ -76,6 +76,36 @@ class EventRegistration extends Model
     }
 
     /**
+     * Short secret that unlocks this registration's public pages (card, coupon, slip, check-in). Numbers are
+     * sequential, so the number alone must never be enough to open someone's card.
+     */
+    public function accessKey(): string
+    {
+        return substr(hash_hmac('sha256', 'reg-access|' . $this->registration_number, (string) config('app.key')), 0, 12);
+    }
+
+    public function hasAccessKey(mixed $key): bool
+    {
+        return is_string($key) && $key !== '' && hash_equals($this->accessKey(), $key);
+    }
+
+    /** Link to one of this registration's public pages, carrying its access key. */
+    public function securedUrl(string $page = 'card'): string
+    {
+        $no = rawurlencode($this->registration_number);
+        $path = match ($page) {
+            'coupon' => '/coupon/' . $no,
+            'pdf'    => '/event-registration/' . $no . '/pdf',
+            'verify' => '/v/' . $no,
+            'ack'    => '/pathagar/acknowledgment/' . $no,
+            'slip'   => '/pathagar/slip/' . $no,
+            default  => '/card/' . $no,
+        };
+
+        return url($path) . '?k=' . $this->accessKey();
+    }
+
+    /**
      * Reads an uploaded image from wherever this server keeps it and returns it as a data: URI, so the PDF engine
      * never depends on storage symlinks, document roots or remote fetching.
      */

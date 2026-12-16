@@ -40,6 +40,9 @@ class Ebook extends Model
      *
      * @var array<int, string>
      */
+    /** Where the book files sit is never part of a JSON answer: readers get them only through the access check. */
+    protected $hidden = ['file_path', 'epub_file_path', 'sample_file_path', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason'];
+
     protected $fillable = [
         'vendor_id',
         'category_id',

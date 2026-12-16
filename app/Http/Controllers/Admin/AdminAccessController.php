@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 
 class AdminAccessController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     public function __construct(private readonly AdminAccessService $accessService)
     {
     }
@@ -1005,7 +1006,7 @@ class AdminAccessController extends Controller
             try {
                 \Illuminate\Support\Facades\Artisan::call('cache:clear');
                 \Illuminate\Support\Facades\Artisan::call('view:clear');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             $this->accessService->log('update_settings', 'সিস্টেম সেটিংস ও ব্র্যান্ডিং সফলভাবে আপডেট করা হয়েছে');
         }

@@ -50,7 +50,7 @@
     $deliveredCount = (int) ($deliveredOrdersCount ?? 0);
 @endphp
 
-<div class="amz-page-wrapper">
+<div class="amz-page-wrapper" data-ui-brief>
     <div class="amz-container">
 
         {{-- Flash messages --}}
@@ -1089,7 +1089,7 @@
                                         @endif
                                     </div>
                                     <div class="col-6 col-md-3 text-md-end">
-                                        <a href="{{ route('event.registration.print', $reg->registration_number) }}" target="_blank" class="amz-btn-silver">
+                                        <a href="{{ $reg->securedUrl() }}" target="_blank" class="amz-btn-silver">
                                             স্লিপ ডাউনলোড
                                         </a>
                                     </div>

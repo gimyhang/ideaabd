@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Mail;
 
 class RegistrationController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Convert Bengali digits to English digits
      */
@@ -552,6 +553,25 @@ class RegistrationController extends Controller
      * Handles Category selection (Buyer, Author, Publisher, Seller) + Primary Address
      * and auto-logs the buyer directly to /my-account.
      */
+    /**
+     * Is the person filling the form the owner of the account that was found? Proof must match the way it was
+     * found: a verified OTP for *that account's* phone, a verified code for *its* e-mail, or being signed in as it.
+     * A code for some other number never opens an account that only shares the typed e-mail.
+     */
+    private function provesOwnership(User $existing, array $queryPhones, array $pInfo, bool $phoneVerified, ?string $email, bool $emailVerified): bool
+    {
+        if (auth()->check() && (int) auth()->id() === (int) $existing->id) {
+            return true;
+        }
+        $samePhone = in_array((string) $existing->phone, array_map('strval', $queryPhones), true)
+            || (($pInfo['is_bd'] ?? false) && strlen((string) ($pInfo['core'] ?? '')) === 10 && str_ends_with((string) $existing->phone, (string) $pInfo['core']));
+        if ($samePhone && $phoneVerified) {
+            return true;
+        }
+
+        return $email && $emailVerified && strcasecmp((string) $existing->email, $email) === 0;
+    }
+
     public function completeUnifiedRegistration(Request $request)
     {
         \Illuminate\Support\Facades\Validator::make($request->all(), [
@@ -640,9 +660,7 @@ class RegistrationController extends Controller
         // Determine if current submitter is the verified owner of $existing
         $isAuthorizedOwner = false;
         if ($existing) {
-            $isAuthorizedOwner = (auth()->check() && auth()->id() === $existing->id)
-                || $phoneVerifiedSession
-                || ($existing->email === $email && $emailVerifiedSession);
+            $isAuthorizedOwner = $this->provesOwnership($existing, $queryPhones, $pInfo, (bool) $phoneVerifiedSession, $email, (bool) $emailVerifiedSession);
         }
 
         if ($existing && !$isAuthorizedOwner) {
@@ -1073,7 +1091,7 @@ class RegistrationController extends Controller
                 'genres'         => ['nullable', 'array'],
                 'genres.*'       => ['nullable', 'string'],
                 'nid'            => ['nullable', 'string'],
-                'nid_file'       => ['nullable', 'file', 'max:25600'],
+                'nid_file'       => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
                 'avatar'         => ['nullable', 'max:25600'],
                 'avatar_cropped' => ['nullable', 'string'],
             ]),
@@ -1095,7 +1113,7 @@ class RegistrationController extends Controller
 
             // Handle NID document upload
             if ($request->hasFile('nid_file')) {
-                $extra['nid_file'] = $request->file('nid_file')->store('documents/nid', 'public');
+                $extra['nid_file'] = \App\Support\PrivateDocs::store($request->file('nid_file'));
             }
             if (!empty($base['name_bn'])) {
                 $extra['name_bn'] = $base['name_bn'];
@@ -1280,15 +1298,36 @@ class RegistrationController extends Controller
 
         $targetUrl = \App\Support\SafeRedirect::sanitize($request->input('redirect_to') ?: $request->input('redirect'), route('my-account'));
 
-        if ($existing) {
-            if (Hash::check($request->input('password'), $existing->password) || $phoneVerifiedSession) {
-                $updateData = [
-                    'phone_verified_at' => $existing->phone_verified_at ?: now(),
-                    'is_active'         => true,
-                ];
+        // Staff and administrator accounts sign in only through the login page (its own checks), never here.
+        if ($existing && ($existing->isAdmin() || $existing->custom_role_id !== null || in_array($existing->role, [User::ROLE_SUB_ADMIN, User::ROLE_SELLER], true))) {
+            $errMsg = 'এই নম্বর বা ইমেইলের অ্যাকাউন্টে লগইন পেজ থেকে প্রবেশ করুন।';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $errMsg, 'exists' => true, 'login_url' => route('login')], 422);
+            }
 
-                // If mobile was verified in this session, save the newly set password
-                if ($phoneVerifiedSession && $request->filled('password')) {
+            return back()->withInput()->with('error', $errMsg);
+        }
+
+        if ($existing && ! $existing->is_active) {
+            $errMsg = 'এই অ্যাকাউন্টটি বন্ধ আছে।';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $errMsg], 422);
+            }
+
+            return back()->withInput()->with('error', $errMsg);
+        }
+
+        if ($existing) {
+            // The OTP must be for this account's own number: a code for another number only proves that number.
+            $ownsPhone = $this->provesOwnership($existing, $queryPhones, $pInfo, (bool) $phoneVerifiedSession, null, false);
+            if (Hash::check($request->input('password'), $existing->password) || $ownsPhone) {
+                $updateData = [];
+                if ($ownsPhone && ! $existing->phone_verified_at) {
+                    $updateData['phone_verified_at'] = now();
+                }
+
+                // A new password is kept only after the account's own number was verified in this session
+                if ($ownsPhone && $request->filled('password')) {
                     $updateData['password'] = Hash::make($request->input('password'));
                 }
 

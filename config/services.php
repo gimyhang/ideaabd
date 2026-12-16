@@ -69,6 +69,12 @@ return [
         'callback_url'    => env('NAGAD_CALLBACK_URL'),
     ],
 
+    'sslcommerz' => [
+        'sandbox'        => env('SSLCOMMERZ_SANDBOX', true),
+        'store_id'       => env('SSLCOMMERZ_STORE_ID', ''),
+        'store_password' => env('SSLCOMMERZ_STORE_PASSWORD', ''),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Google reCAPTCHA v2 Configuration
@@ -92,6 +98,32 @@ return [
         'enabled'   => env('GOOGLE_ADSENSE_ENABLED', true),
         'client_id' => env('GOOGLE_ADSENSE_CLIENT_ID', 'ca-pub-4534355865737776'),
         'auto_ads'  => env('GOOGLE_ADSENSE_AUTO_ADS', false),
+        'slots'     => [
+            'sidebar'        => env('GOOGLE_ADSENSE_SLOT_SIDEBAR', '1234567890'),
+            'video_shorts'   => env('GOOGLE_ADSENSE_SLOT_VIDEO_SHORTS', '1234567890'),
+            'in_article'     => env('GOOGLE_ADSENSE_SLOT_IN_ARTICLE', '1234567890'),
+            'sticky_anchor'  => env('GOOGLE_ADSENSE_SLOT_STICKY_ANCHOR', '1234567890'),
+            'multiplex'      => env('GOOGLE_ADSENSE_SLOT_MULTIPLEX', '1234567890'),
+            'compact_banner' => env('GOOGLE_ADSENSE_SLOT_COMPACT_BANNER', '1234567890'),
+        ],
+    ],
+
+    'admin_auth' => [
+        'username' => env('ADMIN_USERNAME', 'admin'),
+        'email'    => env('ADMIN_EMAIL', 'adideabd@gmail.com'),
+        'phone'    => env('ADMIN_PHONE', '01726976982'),
+    ],
+
+    'page_cache' => [
+        'enabled' => env('PAGE_CACHE', true),
+    ],
+
+    'sms' => [
+        'provider'  => env('SMS_GATEWAY_PROVIDER', 'bulksmsbd'),
+        'url'       => env('SMS_GATEWAY_URL'),
+        'api_key'   => env('SMS_GATEWAY_API_KEY', env('BULKSMSBD_API_KEY')),
+        'sender_id' => env('SMS_GATEWAY_SENDER_ID', env('BULKSMSBD_SENDER_ID', '')),
+        'client_id' => env('ALAAP_SMS_CLIENT_ID', ''),
     ],
 
 ];

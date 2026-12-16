@@ -405,7 +405,7 @@
             <div class="modal-header"><h6 class="modal-title fw-bold">Force logout</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <form action="{{ route('admin.users.security.force-logout') }}" method="POST" autocomplete="off">@csrf
                 <div class="modal-body">
-                    <p class="muted small">Signs the selected user out of every device and "remember me" session. Use it if an account may be compromised.</p>
+                    <p class="muted small">Signs the user out of every device. Use it if the account may be compromised.</p>
                     <div class="sec-pick"><input type="text" class="form-control" data-sec-pick="{{ route('admin.users.security.lookup') }}" placeholder="Search and pick a user" required><input type="hidden" name="user_id" data-pick-id><div class="sec-pick-list"></div></div>
                     <small class="muted">Pick the user from the list.</small>
                 </div>

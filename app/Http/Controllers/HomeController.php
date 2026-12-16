@@ -113,7 +113,7 @@ class HomeController extends Controller
                             ->get();
                     }
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             try {
                 if (\App\Support\SchemaCache::has('ebooks')) {
@@ -124,7 +124,7 @@ class HomeController extends Controller
                         ->take(12)
                         ->get();
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             if ($canUseBooks) {
                 try {
@@ -243,7 +243,7 @@ class HomeController extends Controller
                             }
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             }
 
             try {
@@ -264,7 +264,7 @@ class HomeController extends Controller
                         ->take(14)
                         ->get();
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             return compact(
                 'books', 'recentlySold', 'bestSellerEbooks', 'ebooks', 'flashSales', 'ideaSpecialBooks', 'preOrderBooks',
@@ -293,7 +293,7 @@ class HomeController extends Controller
                             return array_search($b->id, $recentlyViewedIds);
                         });
                 }
-            } catch (\Throwable) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // Live Sale books alias

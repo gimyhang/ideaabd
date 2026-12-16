@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Http\Requests\StoreAdminBookRequest;
+use App\Http\Requests\StoreBookRequest;
+use App\Http\Requests\UpdateBookRequestNotesRequest;
+use App\Http\Requests\UpdateBookRequestStatusRequest;
 use App\Models\BookRequest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -13,17 +17,9 @@ class BookRequestController extends Controller
     /**
      * Store request submitted from frontend by customer.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreBookRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'customer_name'   => 'nullable|string|max:255',
-            'customer_phone'  => 'required|string|max:50',
-            'customer_email'  => 'nullable|email|max:255',
-            'book_title'      => 'required|string|max:255',
-            'author_name'     => 'nullable|string|max:255',
-            'edition'         => 'nullable|string|max:100',
-            'additional_info' => 'nullable|string|max:1000',
-        ]);
+        $validated = $request->validated();
 
         BookRequest::create($validated);
 
@@ -33,19 +29,9 @@ class BookRequestController extends Controller
     /**
      * Store new request manually from admin dashboard.
      */
-    public function storeAdmin(Request $request): RedirectResponse
+    public function storeAdmin(StoreAdminBookRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'customer_name'   => 'nullable|string|max:255',
-            'customer_phone'  => 'required|string|max:50',
-            'customer_email'  => 'nullable|email|max:255',
-            'book_title'      => 'required|string|max:255',
-            'author_name'     => 'nullable|string|max:255',
-            'edition'         => 'nullable|string|max:100',
-            'additional_info' => 'nullable|string|max:1000',
-            'admin_notes'     => 'nullable|string|max:1000',
-            'status'          => 'required|in:pending,processing,available,closed',
-        ]);
+        $validated = $request->validated();
 
         BookRequest::create($validated);
 
@@ -87,11 +73,11 @@ class BookRequestController extends Controller
     /**
      * Update request status (supports both AJAX and form submit).
      */
-    public function updateStatus(Request $request, $id): JsonResponse|RedirectResponse
+    public function updateStatus(UpdateBookRequestStatusRequest $request, $id): JsonResponse|RedirectResponse
     {
-        $request->validate(['status' => 'required|in:pending,processing,available,closed']);
+        $validated = $request->validated();
         $bookRequest = BookRequest::findOrFail($id);
-        $bookRequest->update(['status' => $request->status]);
+        $bookRequest->update(['status' => $validated['status']]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -110,11 +96,11 @@ class BookRequestController extends Controller
     /**
      * Update admin internal notes for the request.
      */
-    public function updateNotes(Request $request, $id): JsonResponse|RedirectResponse
+    public function updateNotes(UpdateBookRequestNotesRequest $request, $id): JsonResponse|RedirectResponse
     {
-        $request->validate(['admin_notes' => 'nullable|string|max:2000']);
+        $validated = $request->validated();
         $bookRequest = BookRequest::findOrFail($id);
-        $bookRequest->update(['admin_notes' => $request->admin_notes]);
+        $bookRequest->update(['admin_notes' => $validated['admin_notes'] ?? null]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

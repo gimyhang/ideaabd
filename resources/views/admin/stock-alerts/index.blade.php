@@ -106,6 +106,6 @@
             </div>
         @endif
     </section>
-    <p class="cg-sub mt-2 no-print">বিক্রির গতি আসে POS, বিল/চালান ও কনসাইনমেন্টের স্টক-হিসাব থেকে। প্রতিটি লোকেশনের আলাদা সীমা দেখতে <a href="{{ route('admin.inventory.alerts') }}">লোকেশনভিত্তিক সতর্কতা</a>।</p>
+    <p class="cg-sub mt-2 no-print">গতি আসে POS, বিল/চালান ও কনসাইনমেন্ট থেকে। লোকেশনের সীমা: <a href="{{ route('admin.inventory.alerts') }}">লোকেশনভিত্তিক সতর্কতা</a>।</p>
 </div>
 @endsection

@@ -983,6 +983,7 @@
         }
     </style>
     <link rel="stylesheet" href="{{ asset('css/auth-login-polish.css') }}?v={{ @filemtime(public_path('css/auth-login-polish.css')) ?: 1 }}">
+    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
 </head>
 <body>
 

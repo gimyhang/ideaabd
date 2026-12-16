@@ -13,6 +13,7 @@ use Modules\Book\Models\Wishlist;
 
 class UserController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     public function dashboard(Request $request)
     {
         $user = auth()->user();
@@ -210,7 +211,7 @@ class UserController extends Controller
                     ->whereMonth('created_at', now()->month)
                     ->whereYear('created_at', now()->year)
                     ->sum('royalty_amount');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
         if (class_exists(\App\Models\AuthorHonorarium::class)) {
             try {
@@ -224,7 +225,7 @@ class UserController extends Controller
                     ->whereMonth('created_at', now()->month)
                     ->whereYear('created_at', now()->year)
                     ->sum('author_amount');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 14. Library Registrations & Book Grants
@@ -601,7 +602,7 @@ class UserController extends Controller
 
         // 2. Handle NID Document Upload
         if ($request->hasFile('nid_file') && $request->file('nid_file')->isValid()) {
-            $nidPath = $request->file('nid_file')->store('kyc_documents', 'public');
+            $nidPath = \App\Support\PrivateDocs::store($request->file('nid_file'));
             $regData['nid_file'] = $nidPath;
         }
 

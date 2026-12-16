@@ -33,12 +33,7 @@ use App\Http\Controllers\Admin\ProductAdminController;
 */
 
 // --- Language Switcher ------------------------------------------------------
-Route::get('/lang/{locale}', function (string $locale) {
-    if (in_array($locale, ['bn', 'en'], true)) {
-        session()->put('locale', $locale);
-    }
-    return redirect()->back();
-})->name('lang.switch');
+Route::get('/lang/{locale}', [\App\Http\Controllers\WebUtilityController::class, 'switchLocale'])->name('lang.switch');
 
 // --- XML Sitemaps, Sitemap Index & RSS Feed for Worldwide SEO & Aggregators ---
 Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
@@ -67,34 +62,28 @@ Route::get('/feeds/google-merchant.xml', [\App\Http\Controllers\GoogleMerchantCo
 Route::get('/merchant-products.xml', [\App\Http\Controllers\GoogleMerchantController::class, 'feedXml'])->name('google.merchant.alt');
 
 // --- Google AdSense Authorized Seller ads.txt ---
-Route::get('/ads.txt', function () {
-    $content = "google.com, pub-4534355865737776, DIRECT, f08c47fec0942fa0\n";
-    return response($content, 200, [
-        'Content-Type' => 'text/plain; charset=utf-8',
-        'Cache-Control' => 'public, max-age=86400',
-    ]);
-})->name('ads.txt');
+Route::get('/ads.txt', [\App\Http\Controllers\WebUtilityController::class, 'adsTxt'])->name('ads.txt');
 
 // --- Auth routes (login / logout / OTP Password Setup) -----------------------
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login')->middleware('guest');
 // Not behind "guest": a login sent from a tab opened before signing in elsewhere used to get an HTML redirect
 // instead of an answer (the form showed "Sign in failed"). The controller switches accounts cleanly instead.
-Route::post('/login', [LoginController::class, 'login']);
-Route::post('/login/otp/send', [LoginController::class, 'sendLoginOtp'])->name('login.otp.send');
-Route::post('/login/otp/verify-set-password', [LoginController::class, 'verifyOtpAndSetPassword'])->name('login.otp.verify-set-password');
+Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:20,1');
+Route::post('/login/otp/send', [LoginController::class, 'sendLoginOtp'])->middleware('throttle:5,1,login.otp.send')->name('login.otp.send');
+Route::post('/login/otp/verify-set-password', [LoginController::class, 'verifyOtpAndSetPassword'])->middleware('throttle:10,1,login.otp.verify')->name('login.otp.verify-set-password');
 Route::get('/login/refresh-bot-challenge', [LoginController::class, 'refreshBotChallenge'])->name('login.refresh-bot');
 Route::get('/login/visual-challenge', [LoginController::class, 'getVisualChallenge'])->name('login.visual-challenge');
 Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])->name('logout');
 
 // --- Password Reset via Email / WhatsApp (+8801558712810) ---
 Route::get('/forgot-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'showRequestForm'])->name('password.request')->middleware('guest');
-Route::post('/forgot-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'sendResetLink'])->name('password.email')->middleware('guest');
-Route::post('/forgot-password/send', [\App\Http\Controllers\Auth\PasswordResetController::class, 'sendResetLink'])->name('password.send-otp')->middleware('guest');
+Route::post('/forgot-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1,password.send')->name('password.email')->middleware('guest');
+Route::post('/forgot-password/send', [\App\Http\Controllers\Auth\PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1,password.send')->name('password.send-otp')->middleware('guest');
 Route::get('/reset-password-otp', [\App\Http\Controllers\Auth\PasswordResetController::class, 'showOtpResetForm'])->name('password.reset-otp')->middleware('guest');
-Route::post('/verify-password-otp', [\App\Http\Controllers\Auth\PasswordResetController::class, 'verifyOtp'])->name('password.verify-otp')->middleware('guest');
-Route::post('/reset-password-otp', [\App\Http\Controllers\Auth\PasswordResetController::class, 'resetPasswordWithOtp'])->name('password.update-otp')->middleware('guest');
+Route::post('/verify-password-otp', [\App\Http\Controllers\Auth\PasswordResetController::class, 'verifyOtp'])->middleware('throttle:10,1,password.verify')->name('password.verify-otp')->middleware('guest');
+Route::post('/reset-password-otp', [\App\Http\Controllers\Auth\PasswordResetController::class, 'resetPasswordWithOtp'])->middleware('throttle:10,1,password.verify')->name('password.update-otp')->middleware('guest');
 Route::get('/reset-password/{token}', [\App\Http\Controllers\Auth\PasswordResetController::class, 'showResetForm'])->name('password.reset')->middleware('guest');
-Route::post('/reset-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'resetPassword'])->name('password.update')->middleware('guest');
+Route::post('/reset-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'resetPassword'])->name('password.update')->middleware(['guest', 'throttle:10,1']);
 
 
 // --- Search ------------------------------------------------------------------
@@ -107,142 +96,53 @@ Route::get('/stationery', [ProductController::class, 'stationery'])->name('produ
 Route::get('/appliances', [ProductController::class, 'appliance'])->name('products.appliance');
 Route::get('/products/quick-view/{id}', [ProductController::class, 'quickView'])->name('products.quick-view');
 Route::get('/products/{type}/{slug}', [ProductController::class, 'show'])->name('products.show');
-Route::get('/electronics/{slug}', fn($slug) => redirect()->route('products.show', ['type' => 'electronics', 'slug' => $slug]));
-Route::get('/stationery/{slug}', fn($slug) => redirect()->route('products.show', ['type' => 'stationery', 'slug' => $slug]));
+Route::get('/electronics/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'redirectElectronics']);
+Route::get('/stationery/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'redirectStationery']);
 
 // --- Wishlist / Cart / Checkout ----------------------------------------------
 // The wishlist lives in the account page; this used to send people to the book list instead.
-Route::get('/wishlist', fn() => redirect()->route('my-account', ['tab' => 'wishlist']))->name('wishlist')->middleware('auth');
+Route::get('/wishlist', [\App\Http\Controllers\WebUtilityController::class, 'wishlistRedirect'])->name('wishlist')->middleware('auth');
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
 Route::get('/checkout', [CartController::class, 'index'])->name('checkout');
-Route::match(['get', 'post'], '/cart/checkout', function (\Illuminate\Http\Request $request) {
-    if ($request->isMethod('get')) {
-        return redirect()->route('cart');
-    }
-    return app(CartController::class)->checkout($request);
-})->name('cart.checkout');
-Route::post('/cart/validate-coupon', [CartController::class, 'validateCoupon'])->name('cart.validate-coupon');
-Route::post('/cart/add', fn() => back())->name('cart.add');
+Route::match(['get', 'post'], '/cart/checkout', [\App\Http\Controllers\WebUtilityController::class, 'cartCheckout'])->name('cart.checkout');
+Route::post('/cart/validate-coupon', [CartController::class, 'validateCoupon'])->middleware('throttle:30,1')->name('cart.validate-coupon');
+Route::post('/cart/add', [\App\Http\Controllers\WebUtilityController::class, 'cartAddFallback'])->middleware('throttle:30,1')->name('cart.add');
 // Short share links: /p/12 (product), /e/ (e-book), /w/ (webzine), /a/ (author), /l/ (blog post)
 Route::get('/{prefix}/{id}', [\App\Http\Controllers\ShortLinkController::class, 'go'])->where(['prefix' => 'p|e|w|a|l', 'id' => '[0-9]{1,9}'])->name('short');
 Route::get('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'show'])->name('order.track');
 Route::post('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'lookup'])->middleware('throttle:20,1,order.track.lookup-d5f954')->name('order.track.lookup');
 Route::post('/track-order/payment', [\App\Http\Controllers\OrderTrackingController::class, 'reportPayment'])->middleware('throttle:6,1,order.track.payment')->name('order.track.payment');
-Route::post('/newsletter/subscribe', fn() => back()->with('success', 'Subscribed successfully!'))->name('newsletter.subscribe');
+Route::post('/newsletter/subscribe', [\App\Http\Controllers\WebUtilityController::class, 'newsletterSubscribe'])->middleware('throttle:20,1')->name('newsletter.subscribe');
 
 // --- Reviews & Comments (Dynamic, Registered & Guest Safe) -------------------
-Route::post('/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->name('reviews.store');
+Route::post('/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->middleware('throttle:20,1')->name('reviews.store');
 Route::get('/reviews', [\App\Http\Controllers\ReviewController::class, 'list'])->name('reviews.list');
 // --- Automated & Online Payment Gateway Routes -----------------------------
 Route::controller(\App\Http\Controllers\PaymentController::class)->group(function () {
     // bKash PGW
-    Route::post('/payment/bkash/create', 'createBkashPayment')->name('bkash.create');
+    Route::post('/payment/bkash/create', 'createBkashPayment')->middleware('throttle:30,1')->name('bkash.create');
     Route::match(['get', 'post'], '/payment/bkash/callback', 'bkashCallback')->name('bkash.callback');
 
     // Nagad PGW
-    Route::post('/payment/nagad/create', 'createNagadPayment')->name('nagad.create');
+    Route::post('/payment/nagad/create', 'createNagadPayment')->middleware('throttle:30,1')->name('nagad.create');
     Route::match(['get', 'post'], '/payment/nagad/callback', 'nagadCallback')->name('nagad.callback');
 
     // SSLCommerz PGW
-    Route::post('/payment/sslcommerz/create', 'createSslcommerzPayment')->name('sslcommerz.create');
-    Route::post('/payment/sslcommerz/success', 'sslcommerzSuccess')->name('sslcommerz.success');
-    Route::post('/payment/sslcommerz/fail', 'sslcommerzFail')->name('sslcommerz.fail');
-    Route::post('/payment/sslcommerz/cancel', 'sslcommerzCancel')->name('sslcommerz.cancel');
-    Route::post('/payment/sslcommerz/ipn', 'sslcommerzIpn')->name('sslcommerz.ipn');
+    Route::post('/payment/sslcommerz/create', 'createSslcommerzPayment')->middleware('throttle:30,1')->name('sslcommerz.create');
+    Route::post('/payment/sslcommerz/success', 'sslcommerzSuccess')->middleware('throttle:120,1')->name('sslcommerz.success');
+    Route::post('/payment/sslcommerz/fail', 'sslcommerzFail')->middleware('throttle:120,1')->name('sslcommerz.fail');
+    Route::post('/payment/sslcommerz/cancel', 'sslcommerzCancel')->middleware('throttle:120,1')->name('sslcommerz.cancel');
+    Route::post('/payment/sslcommerz/ipn', 'sslcommerzIpn')->middleware('throttle:120,1')->name('sslcommerz.ipn');
 
     // Global Payment Result Pages
     Route::get('/payment/success', 'success')->name('payment.success');
     Route::get('/payment/fail', 'fail')->name('payment.fail');
 });
 
-Route::get('/webzines/archive', fn() => redirect(route('webzine.index')))->name('webzine.archive');
+Route::get('/webzines/archive', [\App\Http\Controllers\WebUtilityController::class, 'webzineArchiveRedirect'])->name('webzine.archive');
 
 // --- Storage Fallback Route for Live Shared Hosts & CPanel without Symlink ---
-Route::get('/storage/{path}', function (\Illuminate\Http\Request $request, string $path) {
-    $cleanPath = ltrim($path, '/');
-
-    // 1. Direct path check in storage/app/public/
-    $filePath = storage_path('app/public/' . $cleanPath);
-    if (file_exists($filePath) && is_file($filePath)) {
-        $mime = mime_content_type($filePath) ?: 'application/octet-stream';
-        return response()->file($filePath, [
-            'Content-Type'           => $mime,
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control'          => 'public, max-age=86400',
-        ]);
-    }
-
-    // 2. Direct path check in public/storage/
-    $pubStoragePath = public_path('storage/' . $cleanPath);
-    if (file_exists($pubStoragePath) && is_file($pubStoragePath)) {
-        $mime = mime_content_type($pubStoragePath) ?: 'application/octet-stream';
-        return response()->file($pubStoragePath, [
-            'Content-Type'           => $mime,
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control'          => 'public, max-age=86400',
-        ]);
-    }
-
-    // 3. Alternate extensions check (.webp, .png, .jpg, .jpeg, .svg, .avif)
-    $withoutExt = preg_replace('/\.[^.]+$/', '', $cleanPath);
-    foreach (['.webp', '.png', '.jpg', '.jpeg', '.svg', '.avif', '.gif'] as $ext) {
-        $altStorage = storage_path('app/public/' . $withoutExt . $ext);
-        if (file_exists($altStorage) && is_file($altStorage)) {
-            $mime = mime_content_type($altStorage) ?: 'application/octet-stream';
-            return response()->file($altStorage, [
-                'Content-Type'           => $mime,
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control'          => 'public, max-age=86400',
-            ]);
-        }
-        $altPubStorage = public_path('storage/' . $withoutExt . $ext);
-        if (file_exists($altPubStorage) && is_file($altPubStorage)) {
-            $mime = mime_content_type($altPubStorage) ?: 'application/octet-stream';
-            return response()->file($altPubStorage, [
-                'Content-Type'           => $mime,
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control'          => 'public, max-age=86400',
-            ]);
-        }
-    }
-
-    // 4. If requested path is in images/brand/ or is a logo/brand image, serve official site logo
-    if (str_contains($cleanPath, 'brand') || str_contains($cleanPath, 'logo')) {
-        foreach (['images/logo.png', 'images/logo.webp', 'images/logo.svg'] as $brandCandidate) {
-            $fullBrand = public_path($brandCandidate);
-            if (file_exists($fullBrand) && is_file($fullBrand)) {
-                $mime = mime_content_type($fullBrand) ?: 'image/png';
-                return response()->file($fullBrand, [
-                    'Content-Type'           => $mime,
-                    'X-Content-Type-Options' => 'nosniff',
-                    'Cache-Control'          => 'public, max-age=86400',
-                ]);
-            }
-        }
-    }
-
-    // 5. If requested path is in books/ or covers, serve placeholder if missing.
-    //    The miss is still recorded in the broken-link monitor, so the missing cover can be re-uploaded.
-    if (str_contains($cleanPath, 'books') || str_contains($cleanPath, 'covers') || str_contains($cleanPath, 'ebooks')) {
-        foreach (['images/book-placeholder.png', 'assets/images/book-placeholder.png', 'images/ebook-placeholder.png'] as $candidate) {
-            $bookPlaceholder = public_path($candidate);
-            if (is_file($bookPlaceholder)) {
-                try {
-                    \Modules\SEO\Models\SeoBrokenLink::logHit($request->fullUrl(), $request->header('referer'), $request->userAgent(), $request->ip());
-                } catch (\Throwable) {
-                }
-
-                return response()->file($bookPlaceholder, [
-                    'Content-Type'           => 'image/png',
-                    'X-Content-Type-Options' => 'nosniff',
-                    'Cache-Control'          => 'public, max-age=3600',
-                ]);
-            }
-        }
-    }
-
-    abort(404);
-})->where('path', '.*')->name('storage.file');
+Route::get('/storage/{path}', [\App\Http\Controllers\WebUtilityController::class, 'serveStorage'])->where('path', '.*')->name('storage.file');
 
 // Public / Client Invoice & Delivery Challan Viewer (Link & QR access)
 Route::get('/invoices/view/{token}', [\App\Http\Controllers\Admin\IdeaAccountingController::class, 'publicShow'])->name('invoices.public.show');
@@ -253,24 +153,17 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Shop Routes (Redirect 301 permanently to /books to prevent duplicate URL canonical issues in Search Console)
 Route::prefix('shop')->group(function () {
-    Route::get('/', function (\Illuminate\Http\Request $request) {
-        $query = $request->getQueryString();
-        return redirect('/books' . ($query ? '?' . $query : ''), 301);
-    })->name('shop.index');
-    Route::get('/category/{slug}', function (string $slug) {
-        return redirect('/books?category=' . urlencode($slug), 301);
-    });
-    Route::get('/{slug}', fn($slug) => redirect('/books/' . $slug, 301))->name('shop.show');
-    Route::get('/{slug}/preview', fn($slug) => redirect('/books/' . $slug . '/preview', 301))->name('shop.preview');
+    Route::get('/', [\App\Http\Controllers\WebUtilityController::class, 'shopIndexRedirect'])->name('shop.index');
+    Route::get('/category/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'booksCategoryRedirect']);
+    Route::get('/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'shopShowRedirect'])->name('shop.show');
+    Route::get('/{slug}/preview', [\App\Http\Controllers\WebUtilityController::class, 'shopPreviewRedirect'])->name('shop.preview');
     Route::get('/{id}/quick-view', [BookController::class, 'quickView'])->name('shop.quick-view');
 });
 
 // Books Routes (Canonical Primary Shop)
 Route::prefix('books')->name('book.')->group(function () {
     Route::get('/', [BookController::class, 'index'])->name('index');
-    Route::get('/category/{slug}', function (string $slug) {
-        return redirect('/books?category=' . urlencode($slug), 301);
-    })->name('category');
+    Route::get('/category/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'booksCategoryRedirect'])->name('category');
     Route::get('/{slug}', [BookController::class, 'show'])->name('show');
     Route::get('/{slug}/preview', [BookController::class, 'preview'])->name('preview');
     Route::get('/{id}/quick-view', [BookController::class, 'quickView'])->name('quick-view');
@@ -282,12 +175,10 @@ Route::prefix('books')->name('book.')->group(function () {
 });
 
 // Category Friendly Canonical Routes
-Route::get('/category/{slug}', function (string $slug) {
-    return redirect('/books?category=' . urlencode($slug), 301);
-})->name('category.show');
+Route::get('/category/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'booksCategoryRedirect'])->name('category.show');
 
-Route::post('/book-requests', [\App\Http\Controllers\BookRequestController::class, 'store'])->name('book-requests.store');
-Route::post('/orders', [\App\Http\Controllers\OrderController::class, 'store'])->name('orders.store');
+Route::post('/book-requests', [\App\Http\Controllers\BookRequestController::class, 'store'])->middleware('throttle:20,1')->name('book-requests.store');
+Route::post('/orders', [\App\Http\Controllers\OrderController::class, 'store'])->middleware('throttle:30,1')->name('orders.store');
 Route::get('/api/recent-orders', [\App\Http\Controllers\SocialProofController::class, 'getRecentOrders']);
 
 // Blog routes are defined in the Blog module (Modules/Blog/Routes/web.php), which
@@ -303,7 +194,7 @@ Route::prefix('ebooks')->name('ebook.')->group(function () {
     Route::get('/{slug}/read', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'read'])->name('read');
     Route::get('/{slug}/preview', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'preview'])->name('preview');
     Route::get('/{slug}/download', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'download'])->name('download');
-    Route::post('/{slug}/claim', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'claim'])->name('claim');
+    Route::post('/{slug}/claim', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'claim'])->middleware('throttle:30,1')->name('claim');
     Route::get('/{id}/stream', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'stream'])->name('stream');
     Route::post('/{id}/progress', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'saveProgress'])->middleware('throttle:90,1,progress-eab0c2')->name('progress');
 });
@@ -340,11 +231,11 @@ Route::prefix('ideapatra')->name('ideapatra.')->group(function () {
     Route::get('/category/{slug}', [\Modules\Blog\Http\Controllers\Frontend\BlogController::class, 'category'])->name('category');
     Route::get('/tag/{slug}', [\Modules\Blog\Http\Controllers\Frontend\BlogController::class, 'tag'])->name('tag');
     Route::get('/write', [\App\Http\Controllers\AuthorBlogController::class, 'writeGateway'])->name('write');
-    Route::post('/honorarium/send', [\App\Http\Controllers\AuthorHonorariumController::class, 'store'])->name('honorarium.send');
+    Route::post('/honorarium/send', [\App\Http\Controllers\AuthorHonorariumController::class, 'store'])->middleware('throttle:20,1')->name('honorarium.send');
     Route::get('/{slug}', [\Modules\Blog\Http\Controllers\Frontend\BlogController::class, 'show'])->name('show');
 });
-Route::post('/blog/honorarium/send', [\App\Http\Controllers\AuthorHonorariumController::class, 'store'])->name('blog.honorarium.send');
-Route::post('/author-honorarium/send', [\App\Http\Controllers\AuthorHonorariumController::class, 'store'])->name('author.honorarium.send');
+Route::post('/blog/honorarium/send', [\App\Http\Controllers\AuthorHonorariumController::class, 'store'])->middleware('throttle:20,1')->name('blog.honorarium.send');
+Route::post('/author-honorarium/send', [\App\Http\Controllers\AuthorHonorariumController::class, 'store'])->middleware('throttle:20,1')->name('author.honorarium.send');
 
 // Static & Information Pages
 Route::view('/hub', 'frontend.pages.hub')->name('hub');
@@ -363,96 +254,67 @@ Route::view('/contact', 'frontend.pages.contact')->name('contact');
 Route::post('/contact/submit', [\App\Http\Controllers\ContactController::class, 'submit'])->middleware('throttle:6,10,contact.submit-3fa27a')->name('contact.submit');
 
 // --- Registration & CAPTCHA routes (Consolidated & Throttled) -----------------
-Route::get('/auth/csrf-token', function () {
-    return response()->json(['csrf_token' => csrf_token()]);
-})->name('auth.csrf-token');
+Route::get('/auth/csrf-token', [\App\Http\Controllers\WebUtilityController::class, 'csrfToken'])->name('auth.csrf-token');
 Route::get('/auth/captcha/generate', [CaptchaController::class, 'generate'])->name('auth.captcha.generate');
-Route::post('/auth/captcha/verify', [CaptchaController::class, 'verify'])->name('auth.captcha.verify');
+Route::post('/auth/captcha/verify', [CaptchaController::class, 'verify'])->middleware('throttle:30,1')->name('auth.captcha.verify');
 
-Route::get('/register', fn() => redirect('/login?mode=register'))->name('register');
-Route::get('/register/choose', fn() => redirect('/login?mode=register'))->name('register.choose');
-Route::get('/register/author', fn() => redirect('/login?mode=register&role=author'))->name('register.author');
-Route::get('/register/publisher', fn() => redirect('/login?mode=register&role=publisher'))->name('register.publisher');
+Route::get('/register', [\App\Http\Controllers\WebUtilityController::class, 'registerRedirect'])->name('register');
+Route::get('/register/choose', [\App\Http\Controllers\WebUtilityController::class, 'registerRedirect'])->name('register.choose');
+Route::get('/register/author', [\App\Http\Controllers\WebUtilityController::class, 'registerAuthorRedirect'])->name('register.author');
+Route::get('/register/publisher', [\App\Http\Controllers\WebUtilityController::class, 'registerPublisherRedirect'])->name('register.publisher');
 
 Route::post('/register/complete', [RegistrationController::class, 'completeUnifiedRegistration'])->middleware('throttle:10,1,register.complete-5a712f')->name('register.complete');
 Route::get('/register-success', [RegistrationController::class, 'registrationSuccess'])->name('register.success');
 Route::post('/register/send-email-otp', [RegistrationController::class, 'sendEmailOtp'])->middleware('throttle:5,1,register.send-email-otp-da2f15')->name('register.send-email-otp');
 Route::post('/register/verify-email-otp', [RegistrationController::class, 'verifyEmailOtp'])->middleware('throttle:10,1,register.verify-email-otp-a80854')->name('register.verify-email-otp');
-Route::post('/register/check-phone', [RegistrationController::class, 'checkPhoneConflict'])->name('register.check-phone');
+Route::post('/register/check-phone', [RegistrationController::class, 'checkPhoneConflict'])->middleware('throttle:20,1')->name('register.check-phone');
 Route::post('/register/check-password', [RegistrationController::class, 'checkPassword'])->middleware('throttle:20,1,register.check-password')->name('register.check-password');
 Route::post('/register/send-otp', [RegistrationController::class, 'sendOtp'])->middleware('throttle:5,1,register.send-otp-48c2c1')->name('register.send-otp');
 Route::post('/register/verify-otp', [RegistrationController::class, 'verifyOtp'])->middleware('throttle:10,1,register.verify-otp-546ed9')->name('register.verify-otp');
-Route::post('/register/quick-customer', [RegistrationController::class, 'quickCustomerRegister'])->name('register.quick-customer');
+Route::post('/register/quick-customer', [RegistrationController::class, 'quickCustomerRegister'])->middleware('throttle:15,1')->name('register.quick-customer');
 Route::get('/pending-approval', [RegistrationController::class, 'pendingApproval'])->name('pending.approval');
 
-Route::get('/register/{type}', fn($type) => redirect('/login?mode=register&role=' . $type))->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->name('register.form');
-Route::post('/register/{type}', [RegistrationController::class, 'register'])->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->name('register.submit');
+Route::get('/register/{type}', [\App\Http\Controllers\WebUtilityController::class, 'registerTypeRedirect'])->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->name('register.form');
+Route::post('/register/{type}', [RegistrationController::class, 'register'])->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->middleware('throttle:15,1')->name('register.submit');
 
 // Leave an admin "view as user" session (the viewed user is not an admin, so this sits outside the admin group)
-Route::post('/impersonate/leave', [\App\Http\Controllers\Admin\ImpersonationController::class, 'leave'])->middleware('auth')->name('impersonate.leave');
+Route::post('/impersonate/leave', [\App\Http\Controllers\Admin\ImpersonationController::class, 'leave'])->middleware(['auth', 'throttle:30,1'])->name('impersonate.leave');
 
 // --- User Account & Portal (Buyer / Customer) --------------------------------
 Route::prefix('my-account')->middleware('auth')->group(function () {
     Route::get('/', [\App\Http\Controllers\UserController::class, 'dashboard'])->name('my-account');
-    Route::post('/profile', [\App\Http\Controllers\UserController::class, 'updateProfile'])->name('my-account.profile.update');
+    Route::post('/profile', [\App\Http\Controllers\UserController::class, 'updateProfile'])->middleware('throttle:30,1')->name('my-account.profile.update');
     Route::post('/phone/send-otp', [\App\Http\Controllers\UserController::class, 'sendPhoneOtp'])->middleware('throttle:3,1,my-account.phone.send-otp-254869')->name('my-account.phone.send-otp');
-    Route::post('/address', [\App\Http\Controllers\UserController::class, 'updateAddress'])->name('my-account.address.update');
-    Route::post('/password', [\App\Http\Controllers\UserController::class, 'updatePassword'])->name('my-account.password.update');
-    Route::post('/kyc', [\App\Http\Controllers\UserController::class, 'updateKyc'])->name('my-account.kyc.update');
+    Route::post('/address', [\App\Http\Controllers\UserController::class, 'updateAddress'])->middleware('throttle:30,1')->name('my-account.address.update');
+    Route::post('/password', [\App\Http\Controllers\UserController::class, 'updatePassword'])->middleware('throttle:10,1')->name('my-account.password.update');
+    Route::post('/kyc', [\App\Http\Controllers\UserController::class, 'updateKyc'])->middleware('throttle:15,1')->name('my-account.kyc.update');
     Route::get('/orders/{id}', [\App\Http\Controllers\UserController::class, 'orderDetails'])->name('my-account.orders.details');
-    Route::post('/wishlist/remove/{id}', [\App\Http\Controllers\UserController::class, 'removeFromWishlist'])->name('my-account.wishlist.remove');
+    Route::post('/wishlist/remove/{id}', [\App\Http\Controllers\UserController::class, 'removeFromWishlist'])->middleware('throttle:60,1')->name('my-account.wishlist.remove');
 });
 
-Route::get('/user', function () {
-    if (!auth()->check()) {
-        return redirect()->guest(route('login'));
-    }
-    $user = auth()->user();
-    if ($user->isAdmin()) {
-        return redirect()->route('admin.dashboard');
-    }
-    if ($user->isSeller() || $user->isSubAdmin()) {
-        if (!$user->isApproved()) {
-            return redirect()->route('pending.approval')->with('warning', 'আপনার সেলার অ্যাকাউন্টটি অ্যাডমিন অনুমোদনের অপেক্ষায় রয়েছে।');
-        }
-        return redirect()->route('subadmin.dashboard');
-    }
-    if ($user->isPublisher()) {
-        if (!$user->isApproved()) {
-            return redirect()->route('pending.approval')->with('warning', 'আপনার প্রকাশনী অ্যাকাউন্টটি অ্যাডমিন অনুমোদনের অপেক্ষায় রয়েছে।');
-        }
-        return redirect()->route('publisher.dashboard');
-    }
-    if ($user->isAuthor()) {
-        if (!$user->isApproved()) {
-            return redirect()->route('pending.approval')->with('warning', 'আপনার লেখক অ্যাকাউন্টটি অ্যাডমিন অনুমোদনের অপেক্ষায় রয়েছে।');
-        }
-        return redirect()->route('author.dashboard');
-    }
-    return redirect()->route('my-account');
-})->name('user.portal');
+Route::get('/user', [\App\Http\Controllers\WebUtilityController::class, 'userPortalRedirect'])->name('user.portal');
 
 // --- Publisher Portal & Catalog Management ---
 Route::prefix('publisher')->name('publisher.')->middleware(['auth', 'portal.approved:publisher'])->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'dashboard'])->name('dashboard');
-    Route::post('/books', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'storeBook'])->name('books.store');
+    Route::post('/books', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'storeBook'])->middleware('throttle:30,1')->name('books.store');
     Route::get('/books/{id}/edit', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'editBook'])->name('books.edit');
     Route::put('/books/{id}', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'updateBook'])->name('books.update');
-    Route::post('/books/{id}/quick-update', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'quickUpdateBook'])->name('books.quick-update');
+    Route::post('/books/{id}/quick-update', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'quickUpdateBook'])->middleware('throttle:60,1')->name('books.quick-update');
     Route::delete('/books/{id}', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'destroyBook'])->name('books.destroy');
-    Route::post('/profile', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'updateProfile'])->middleware('throttle:30,1')->name('profile.update');
     Route::get('/purchases/{id}/challan', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'printChallan'])->name('purchases.challan');
-    Route::post('/quick/category', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'quickStoreCategory'])->name('quick.category');
-    Route::post('/quick/author', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'quickStoreAuthor'])->name('quick.author');
+    Route::post('/quick/category', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'quickStoreCategory'])->middleware('throttle:30,1')->name('quick.category');
+    Route::post('/quick/author', [\App\Http\Controllers\Publisher\PublisherPortalController::class, 'quickStoreAuthor'])->middleware('throttle:30,1')->name('quick.author');
 });
 
 // Company Panel route alias (Publisher/seller company-panel redirect)
 Route::middleware(['auth'])->group(function () {
-    Route::get('/company-panel', fn() => redirect()->route('publisher.dashboard', ['tab' => 'overview']))->name('company-panel');
-    Route::get('/company-panel/today-purchase-list', fn() => redirect()->route('publisher.dashboard', ['tab' => 'today-purchases', 'date_filter' => 'today']))->name('company-panel.today-purchases');
-    Route::get('/company-panel/book-list', fn() => redirect()->route('publisher.dashboard', ['tab' => 'books']))->name('company-panel.books');
-    Route::get('/company-panel/add-book', fn() => redirect()->route('publisher.dashboard', ['tab' => 'add-book']))->name('company-panel.add-book');
-    Route::get('/company-panel/product-entry', fn() => redirect()->route('publisher.dashboard', ['tab' => 'add-book']))->name('company-panel.product-entry');
+    Route::get('/company-panel', [\App\Http\Controllers\WebUtilityController::class, 'companyPanelOverview'])->name('company-panel');
+    Route::get('/company-panel/today-purchase-list', [\App\Http\Controllers\WebUtilityController::class, 'companyPanelTodayPurchases'])->name('company-panel.today-purchases');
+    Route::get('/company-panel/book-list', [\App\Http\Controllers\WebUtilityController::class, 'companyPanelBooks'])->name('company-panel.books');
+    Route::get('/company-panel/add-book', [\App\Http\Controllers\WebUtilityController::class, 'companyPanelAddBook'])->name('company-panel.add-book');
+    Route::get('/company-panel/product-entry', [\App\Http\Controllers\WebUtilityController::class, 'companyPanelAddBook'])->name('company-panel.product-entry');
 });
 
 
@@ -462,32 +324,32 @@ Route::get('/blog/write', [\App\Http\Controllers\AuthorBlogController::class, 'w
 Route::prefix('author')->name('author.')->middleware(['auth', 'portal.approved:author'])->group(function () {
     // KDP Dashboard & Sales Analytics
     Route::get('/dashboard', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'dashboard'])->name('dashboard');
-    Route::post('/profile/avatar', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'updateAvatar'])->name('profile.avatar');
-    Route::post('/profile/update', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profile/avatar', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'updateAvatar'])->middleware('throttle:20,1')->name('profile.avatar');
+    Route::post('/profile/update', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'updateProfile'])->middleware('throttle:30,1')->name('profile.update');
     Route::get('/royalties', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'royalties'])->name('royalties');
 
     // Self-Publishing E-Books CRUD
-    Route::post('/categories/quick-store', [\App\Http\Controllers\Author\AuthorEbookController::class, 'quickStoreCategory'])->name('categories.quick-store');
+    Route::post('/categories/quick-store', [\App\Http\Controllers\Author\AuthorEbookController::class, 'quickStoreCategory'])->middleware('throttle:30,1')->name('categories.quick-store');
     Route::resource('ebooks', \App\Http\Controllers\Author\AuthorEbookController::class);
 
     // Royalty Payout / Withdrawal Requests
     Route::get('/payouts', [\App\Http\Controllers\Author\AuthorPayoutController::class, 'index'])->name('payouts.index');
-    Route::post('/payouts', [\App\Http\Controllers\Author\AuthorPayoutController::class, 'storeRequest'])->name('payouts.store');
+    Route::post('/payouts', [\App\Http\Controllers\Author\AuthorPayoutController::class, 'storeRequest'])->middleware('throttle:15,1')->name('payouts.store');
 
     // Ideapatra (Blog Articles) Management & Honorariums
     Route::get('/honorariums', [\App\Http\Controllers\Author\AuthorDashboardController::class, 'honorariums'])->name('honorariums');
     Route::get('/posts', [\App\Http\Controllers\AuthorBlogController::class, 'index'])->name('posts.index');
     Route::get('/posts/create', [\App\Http\Controllers\AuthorBlogController::class, 'createPost'])->name('posts.create');
-    Route::post('/posts', [\App\Http\Controllers\AuthorBlogController::class, 'store'])->name('posts.store');
+    Route::post('/posts', [\App\Http\Controllers\AuthorBlogController::class, 'store'])->middleware('throttle:20,1')->name('posts.store');
     Route::get('/posts/{id}/edit', [\App\Http\Controllers\AuthorBlogController::class, 'editPost'])->name('posts.edit');
     Route::get('/posts/{id}/edit-request', [\App\Http\Controllers\AuthorBlogController::class, 'editRequestForm'])->name('posts.edit-request');
-    Route::post('/posts/{id}/edit-request', [\App\Http\Controllers\AuthorBlogController::class, 'submitEditRequest'])->name('posts.submit-edit-request');
+    Route::post('/posts/{id}/edit-request', [\App\Http\Controllers\AuthorBlogController::class, 'submitEditRequest'])->middleware('throttle:20,1')->name('posts.submit-edit-request');
     Route::put('/posts/{id}', [\App\Http\Controllers\AuthorBlogController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{id}', [\App\Http\Controllers\AuthorBlogController::class, 'destroy'])->name('posts.destroy');
     Route::prefix('blog')->name('blog.')->group(function () {
         Route::get('/', [\App\Http\Controllers\AuthorBlogController::class, 'index'])->name('index');
         Route::get('/create', [\App\Http\Controllers\AuthorBlogController::class, 'createPost'])->name('create');
-        Route::post('/', [\App\Http\Controllers\AuthorBlogController::class, 'store'])->name('store');
+        Route::post('/', [\App\Http\Controllers\AuthorBlogController::class, 'store'])->middleware('throttle:20,1')->name('store');
         Route::put('/{id}', [\App\Http\Controllers\AuthorBlogController::class, 'update'])->name('update');
         Route::delete('/{id}', [\App\Http\Controllers\AuthorBlogController::class, 'destroy'])->name('destroy');
     });
@@ -497,18 +359,18 @@ Route::prefix('author')->name('author.')->middleware(['auth', 'portal.approved:a
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
-    Route::post('/dashboard/quick-action', [AdminController::class, 'dashboardQuickAction'])->name('dashboard.quick-action');
+    Route::post('/dashboard/quick-action', [AdminController::class, 'dashboardQuickAction'])->middleware('throttle:60,1')->name('dashboard.quick-action');
     Route::post('/system/database-update', [AdminController::class, 'databaseUpdate'])->middleware('throttle:3,1,system.database-update-24079d')->name('system.database-update');
     Route::get('/dashboard/pending-data', [AdminController::class, 'dashboardPendingData'])->name('dashboard.pending-data');
     Route::get('/dashboard/live-visitors', [AdminController::class, 'dashboardLiveVisitors'])->middleware('throttle:30,1,dashboard.live-visitors-ab71cc')->name('dashboard.live-visitors');
-    Route::post('/settings/toggle-verification', [AdminController::class, 'toggleVerificationSetting'])->name('settings.toggle-verification');
+    Route::post('/settings/toggle-verification', [AdminController::class, 'toggleVerificationSetting'])->middleware('throttle:60,1')->name('settings.toggle-verification');
 
     // E-Book Sales Report, Royalty Management & Payouts (KDP Engine)
     Route::get('/ebook-sales-report', [\App\Http\Controllers\Admin\AuthorRoyaltyAdminController::class, 'salesReport'])->name('ebook-sales-report');
     Route::get('/author-royalties', [\App\Http\Controllers\Admin\AuthorRoyaltyAdminController::class, 'index'])->name('author-royalties.index');
-    Route::post('/author-royalties/adjustment', [\App\Http\Controllers\Admin\AuthorRoyaltyAdminController::class, 'storeAdjustment'])->name('author-royalties.adjustment');
+    Route::post('/author-royalties/adjustment', [\App\Http\Controllers\Admin\AuthorRoyaltyAdminController::class, 'storeAdjustment'])->middleware('throttle:30,1')->name('author-royalties.adjustment');
     Route::get('/author-payouts', [\App\Http\Controllers\Admin\AuthorPayoutAdminController::class, 'index'])->name('author-payouts.index');
-    Route::post('/author-payouts/{payout}/process', [\App\Http\Controllers\Admin\AuthorPayoutAdminController::class, 'process'])->name('author-payouts.process');
+    Route::post('/author-payouts/{payout}/process', [\App\Http\Controllers\Admin\AuthorPayoutAdminController::class, 'process'])->middleware('throttle:30,1')->name('author-payouts.process');
     Route::get('/author-payouts/{id}/receipt', [\App\Http\Controllers\Admin\AuthorRoyaltyAdminController::class, 'payoutReceipt'])->name('author-payouts.receipt');
     Route::get('/royalty-payout-logs', [\App\Http\Controllers\Admin\GatewayReportController::class, 'royaltyPayoutLogs'])->name('royalty-payout-logs');
     
@@ -521,7 +383,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/gateway-reports', [\App\Http\Controllers\Admin\GatewayReportController::class, 'index'])->name('gateway-reports');
 
     Route::get('/users', [AdminController::class, 'users'])->name('users');
-    Route::post('/users/{id}/toggle-status', [AdminController::class, 'toggleUserStatus'])->name('users.toggle-status');
+    Route::post('/users/{id}/toggle-status', [AdminController::class, 'toggleUserStatus'])->middleware('throttle:60,1')->name('users.toggle-status');
     Route::post('/users/{id}/approve', [AdminController::class, 'approveUserRegistration'])->name('users.approve');
     Route::post('/users/{id}/reject', [AdminController::class, 'rejectUserRegistration'])->name('users.reject');
     Route::post('/users/{id}/quick-password-reset', [AdminController::class, 'quickResetUserPassword'])->name('users.quick-password-reset');
@@ -845,6 +707,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/customers', 'customers')->name('customers');
         Route::get('/approvals', 'approvals')->name('approvals');
         Route::get('/{user}/details', 'details')->name('details');
+        Route::get('/{user}/document', 'document')->name('document');   // NID scan, private disk only
         Route::get('/{user}', 'show')->name('show');
         Route::get('/{user}/edit', 'edit')->name('edit');
         Route::put('/{user}', 'update')->name('update');
@@ -1172,6 +1035,7 @@ Route::controller(\App\Http\Controllers\PublicEventRegistrationController::class
     Route::get('/pathagar/acknowledgment/{registrationNumber}', 'showAcknowledgment')->name('pathagar.acknowledgment.show');
     Route::post('/pathagar/acknowledgment/{registrationNumber}', 'submitAcknowledgment')->name('pathagar.acknowledgment.submit');
     Route::get('/pathagar/slip/{registrationNumber}', 'printLibrarySlip')->name('pathagar.slip.print');
+    Route::post('/event-registration/{registrationNumber}/unlock', 'unlockRegistration')->middleware('throttle:8,1')->name('event.registration.unlock');
     
     // Event Registration / Invitation Card Print & PDF Routes (with friendly aliases)
     Route::get('/event-registration/{registrationNumber}/print', 'print')->name('event.registration.print');

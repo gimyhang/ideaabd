@@ -17,6 +17,7 @@ use Modules\Publisher\Models\Publisher;
 
 class BookController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * আইডিয়া প্রকাশন অ্যাডভান্সড ফিল্টারিং ও সার্চ ক্যাটালগ
      */
@@ -398,7 +399,7 @@ class BookController extends Controller
                                 ->take(6)
                                 ->get();
                         }
-                    } catch (\Throwable) {}
+                    } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                     try {
                         if (class_exists(\Modules\Webzine\Models\WebzineArticle::class)) {
@@ -413,7 +414,7 @@ class BookController extends Controller
                                 ->take(4)
                                 ->get();
                         }
-                    } catch (\Throwable) {}
+                    } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                     try {
                         if (class_exists(\Modules\Research\Models\ResearchPaper::class)) {
@@ -429,7 +430,7 @@ class BookController extends Controller
                                 ->take(4)
                                 ->get();
                         }
-                    } catch (\Throwable) {}
+                    } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                     try {
                         if (class_exists(\Modules\Author\Models\Author::class)) {
@@ -445,7 +446,7 @@ class BookController extends Controller
                                 ->take(6)
                                 ->get();
                         }
-                    } catch (\Throwable) {}
+                    } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                     try {
                         if (class_exists(\Modules\Book\Models\Category::class)) {
@@ -459,7 +460,7 @@ class BookController extends Controller
                                 ->take(6)
                                 ->get();
                         }
-                    } catch (\Throwable) {}
+                    } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                 }
             }
         }
@@ -690,8 +691,9 @@ class BookController extends Controller
     /**
      * Quick View Modal API (দ্রুত দেখার পপ-আপ)
      */
-    public function quickView(int $id): JsonResponse
+    public function quickView(int|string $id): JsonResponse
     {
+        abort_unless(ctype_digit((string) $id), 404);
         $book = Book::query()
             ->with(['category', 'authors', 'publisher'])
             ->withAvg('reviews', 'rating')
@@ -699,7 +701,7 @@ class BookController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $book
+            'data'    => $book->makeHidden(['cost_price', 'vendor_id']),
         ]);
     }
 

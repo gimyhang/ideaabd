@@ -10,7 +10,7 @@
                         
                         <span>প্রকাশনা ও অ্যাডমিন মডারেশন পলিসি</span>
                     </h6>
-                    <p class="small text-muted mb-0">নতুন বই বা সম্পাদনা করা বই অ্যাডমিন যাচাইয়ের পর প্রকাশিত হয়; যাচাই শেষ না হওয়া পর্যন্ত অবস্থা “অপেক্ষমান” থাকে। সংশোধন লাগলে কারণসহ জানানো হবে, তখন বইটি সম্পাদনা করে আবার জমা দিন।</p>
+                    <p class="small text-muted mb-0">অ্যাডমিন যাচাইয়ের পর বই প্রকাশ হয়। সংশোধন লাগলে কারণসহ জানানো হবে।</p>
                 </div>
             </div>
 
@@ -60,10 +60,10 @@
                                             <i class="fas fa-box text-primary me-1"></i> Product Type <span class="text-danger">*</span>
                                         </label>
                                         <select name="product_type" id="pubProductType" class="form-select pub-form-select" required onchange="onProductTypeChange()">
-                                            <option value="book" @selected(old('product_type', $editBook->product_type ?? 'book') === 'book')>📚 Book</option>
-                                            <option value="stationery" @selected(old('product_type', $editBook->product_type ?? '') === 'stationery')>✏️ Stationery</option>
-                                            <option value="islamic_gift" @selected(old('product_type', $editBook->product_type ?? '') === 'islamic_gift')>🎁 Islamic Gift</option>
-                                            <option value="other" @selected(old('product_type', $editBook->product_type ?? '') === 'other')>📦 Other Item</option>
+                                            <option value="book" @selected(old('product_type', $editBook->product_type ?? 'book') === 'book')>Book</option>
+                                            <option value="stationery" @selected(old('product_type', $editBook->product_type ?? '') === 'stationery')>Stationery</option>
+                                            <option value="islamic_gift" @selected(old('product_type', $editBook->product_type ?? '') === 'islamic_gift')>Islamic Gift</option>
+                                            <option value="other" @selected(old('product_type', $editBook->product_type ?? '') === 'other')>Other Item</option>
                                         </select>
                                     </div>
 
@@ -72,11 +72,11 @@
                                             <i class="fas fa-dolly text-success me-1"></i> Stock / Order Type <span class="text-danger">*</span>
                                         </label>
                                         <select name="stock_status" id="pubStockStatus" class="form-select pub-form-select" required onchange="onOrderTypeChange()">
-                                            <option value="in_stock" @selected(old('stock_status', $editBook->stock_status ?? 'in_stock') === 'in_stock')>🟢 In Stock</option>
-                                            <option value="pre_order" @selected(old('stock_status', $editBook->stock_status ?? '') === 'pre_order')>⏳ Pre-Order</option>
-                                            <option value="low" @selected(old('stock_status', $editBook->stock_status ?? '') === 'low')>🟡 Low Stock</option>
-                                            <option value="out" @selected(old('stock_status', $editBook->stock_status ?? '') === 'out')>🔴 Out of Stock</option>
-                                            <option value="upcoming" @selected(old('stock_status', $editBook->stock_status ?? '') === 'upcoming')>📅 Upcoming</option>
+                                            <option value="in_stock" @selected(old('stock_status', $editBook->stock_status ?? 'in_stock') === 'in_stock')>In Stock</option>
+                                            <option value="pre_order" @selected(old('stock_status', $editBook->stock_status ?? '') === 'pre_order')>Pre-Order</option>
+                                            <option value="low" @selected(old('stock_status', $editBook->stock_status ?? '') === 'low')>Low Stock</option>
+                                            <option value="out" @selected(old('stock_status', $editBook->stock_status ?? '') === 'out')>Out of Stock</option>
+                                            <option value="upcoming" @selected(old('stock_status', $editBook->stock_status ?? '') === 'upcoming')>Upcoming</option>
                                         </select>
                                     </div>
 

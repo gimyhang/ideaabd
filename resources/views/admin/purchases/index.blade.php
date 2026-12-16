@@ -310,7 +310,7 @@
                         @endphp
                         <tr class="purchase-row" id="purchaseRow-{{ $purchase->id }}" data-search="{{ $searchIndex }}" data-status="{{ $purchase->payment_status }}">
                             <td class="ps-3.5">
-                                <a href="javascript:void(0)" onclick="openQuickInvoicePreview({{ $purchase->id }})" class="fw-bold text-primary text-decoration-none font-monospace d-inline-flex align-items-center gap-1">
+                                <a href="#0" role="button" onclick="event.preventDefault(); openQuickInvoicePreview({{ $purchase->id }})" class="fw-bold text-primary text-decoration-none font-monospace d-inline-flex align-items-center gap-1">
                                     <span>{{ $purchase->purchase_no }}</span>
                                     <i class="fa-solid fa-circle-info text-muted opacity-50" style="font-size: 11px;"></i>
                                 </a>

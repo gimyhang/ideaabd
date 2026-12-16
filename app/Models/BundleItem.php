@@ -13,6 +13,11 @@ class BundleItem extends Model
         'book_id',
     ];
 
+    protected $casts = [
+        'bundle_id' => 'integer',
+        'book_id'   => 'integer',
+    ];
+
     public function bundle(): BelongsTo
     {
         return $this->belongsTo(BookBundle::class, 'bundle_id');

@@ -603,14 +603,14 @@ class AdminAccessService
                 if (\App\Support\SchemaCache::has('ebooks')) {
                     $pendingModeration += DB::table('ebooks')->where('status', 'pending')->count();
                 }
-            } catch (\Throwable) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             $activeAdmins = 0;
             try {
                 $activeAdmins = User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUB_ADMIN])
                     ->where('is_active', true)
                     ->count();
-            } catch (\Throwable) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             return [
                 'database'           => $dbOk,
@@ -802,7 +802,7 @@ class AdminAccessService
                     'is_active'   => true,
                     'is_verified' => true,
                 ]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $newRoleName = $user->getRoleDisplayName();

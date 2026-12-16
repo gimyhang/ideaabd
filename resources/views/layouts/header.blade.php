@@ -313,7 +313,7 @@
                                 data-bs-display="static"
                                 aria-expanded="false"
                                 style="min-height: 44px; background: #ffffff;">
-                            <img src="{{ $userAvatarUrl }}" alt="{{ $me->name }}" class="rounded-circle object-fit-cover shadow-xs" style="width: 34px; height: 34px; border: 2px solid #0284c7;" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($me->name) }}&background=0284c7&color=ffffff&size=128&bold=true';">
+                            <img src="{{ $userAvatarUrl }}" alt="{{ $me->name }}" class="rounded-circle object-fit-cover shadow-xs" style="width: 34px; height: 34px; border: 2px solid #0284c7;" onerror="this.onerror=null; this.src='{{ \App\Models\User::initialsAvatar($me->name) }}';">
                             <div class="text-start d-none d-md-block lh-1 pe-1">
                                 <small class="text-muted d-block" style="font-size: 10px;">হ্যালো,</small>
                                 <span class="fw-bold text-dark" style="font-size: 12.5px;">{{ Str::limit($me->name, 12) }}</span>
@@ -323,7 +323,7 @@
                         <ul class="dropdown-menu dropdown-menu-end site-drop border-0 shadow-2xl p-2" style="width: 270px; border-radius: 16px; z-index: 2500 !important; position: absolute !important; right: 0 !important; top: 100% !important; margin-top: 8px !important;">
                             <li class="px-3 py-3 border-bottom mb-2 text-center bg-light" style="margin: -0.5rem -0.5rem 0.5rem -0.5rem; border-top-left-radius: 16px; border-top-right-radius: 16px;">
                                 <div class="mx-auto mb-2 shadow-sm rounded-circle d-flex align-items-center justify-content-center overflow-hidden" style="width: 52px; height: 52px; background: #e2e8f0; border: 2px solid #0284c7;">
-                                    <img src="{{ $userAvatarUrl }}" alt="{{ $me->name }}" class="w-100 h-100 object-fit-cover" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name={{ urlencode($me->name) }}&background=0284c7&color=ffffff&size=128&bold=true';">
+                                    <img src="{{ $userAvatarUrl }}" alt="{{ $me->name }}" class="w-100 h-100 object-fit-cover" onerror="this.onerror=null; this.src='{{ \App\Models\User::initialsAvatar($me->name) }}';">
                                 </div>
                                 <div class="fw-bold text-dark fs-6">{{ $me->name }}</div>
                                 <div class="text-muted small text-truncate">{{ $me->email }}</div>

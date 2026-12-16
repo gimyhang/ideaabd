@@ -20,6 +20,13 @@ class WebzineArticle extends Model
         'order',
     ];
 
+    protected $casts = [
+        'webzine_id'  => 'integer',
+        'author_id'   => 'integer',
+        'page_number' => 'integer',
+        'order'       => 'integer',
+    ];
+
     public function webzine()
     {
         return $this->belongsTo(Webzine::class, 'webzine_id');

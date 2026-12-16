@@ -250,6 +250,7 @@
             color: #555555;
         }
     </style>
+    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
 </head>
 <body>
 

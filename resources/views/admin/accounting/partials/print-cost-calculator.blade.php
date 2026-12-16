@@ -185,7 +185,7 @@
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="pcAddDropdown" style="font-size: 12px;">
                                             @foreach (['Design', 'Paper', 'CTP', 'Press', 'Lamination', 'Cutting', 'Binding', 'Packing', 'Transport', 'Other'] as $g)
-                                                <li><a class="dropdown-item py-1.5 px-3 fw-medium" href="javascript:void(0)" data-add="{{ $g }}">+ {{ $g }}</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 fw-medium" href="#0" role="button" data-add="{{ $g }}">+ {{ $g }}</a></li>
                                             @endforeach
                                         </ul>
                                     </div>

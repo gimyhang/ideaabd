@@ -1,0 +1,4 @@
+.adm-mr-btn.is-pay { color: #7c3aed; border: 1px solid rgba(124, 58, 237, .45); background: rgba(124, 58, 237, .06); }
+            .adm-mr-btn.is-pay:hover { color: #fff; background: #7c3aed; }
+            .adm-mr-btn.is-get { color: #059669; border: 1px solid rgba(5, 150, 105, .45); background: rgba(5, 150, 105, .06); }
+            .adm-mr-btn.is-get:hover { color: #fff; background: #059669; }

@@ -37,7 +37,8 @@ class User extends Authenticatable
         'force_password_reset', 'ip_whitelist', 'session_invalidated_at',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    // Never sent along when a user is turned into JSON (API answers, model dumps): secrets and the identity details in reg_data.
+    protected $hidden = ['password', 'remember_token', 'reg_data', 'ip_whitelist', 'otp_expires_at', 'session_invalidated_at', 'must_change_password', 'force_password_reset'];
 
     protected function casts(): array
     {
@@ -257,16 +258,26 @@ class User extends Authenticatable
 
     public function getPublisherRecord(): ?\Modules\Publisher\Models\Publisher
     {
-        $publisher = \Modules\Publisher\Models\Publisher::where('email', $this->email)
-            ->orWhere('phone', $this->phone)
-            ->first();
-
-        if (!$publisher && $this->name) {
-            $publisher = \Modules\Publisher\Models\Publisher::where('name', $this->name)->first();
+        // By this account's own e-mail / phone. An empty value never matches: where('email', null) would pick
+        // any publisher without an e-mail.
+        $publisher = null;
+        if (!empty($this->email) || !empty($this->phone)) {
+            $publisher = \Modules\Publisher\Models\Publisher::where(function ($q) {
+                if (!empty($this->email)) $q->orWhere('email', $this->email);
+                if (!empty($this->phone)) $q->orWhere('phone', $this->phone);
+            })->first();
         }
 
-        if (!$publisher && !empty($this->reg_data['publisher_name'])) {
-            $publisher = \Modules\Publisher\Models\Publisher::where('name', $this->reg_data['publisher_name'])->first();
+        // By name only when that publisher's contact belongs to no other account: registering under another
+        // house's name must not open its books, orders and payments.
+        foreach (array_filter([$this->name, $this->reg_data['publisher_name'] ?? null]) as $name) {
+            if ($publisher) {
+                break;
+            }
+            $candidate = \Modules\Publisher\Models\Publisher::where('name', $name)->first();
+            if ($candidate && !$this->contactBelongsToSomeoneElse($candidate->email, $candidate->phone)) {
+                $publisher = $candidate;
+            }
         }
 
         // Auto-create publisher record if not found but user is approved publisher
@@ -332,6 +343,19 @@ class User extends Authenticatable
         return $this->authorProfile();
     }
 
+    /** Is this e-mail or phone the login of another account? */
+    private function contactBelongsToSomeoneElse(?string $email, ?string $phone): bool
+    {
+        if (empty($email) && empty($phone)) {
+            return false;
+        }
+
+        return static::query()->whereKeyNot($this->id ?? 0)->where(function ($q) use ($email, $phone) {
+            if (!empty($email)) $q->orWhere('email', $email);
+            if (!empty($phone)) $q->orWhere('phone', $phone);
+        })->exists();
+    }
+
     public function getAuthorRecord(): ?\Modules\Author\Models\Author
     {
         if (empty($this->id)) {
@@ -345,8 +369,9 @@ class User extends Authenticatable
             }
 
             if (!empty($this->email) || !empty($this->phone)) {
-                $author = \Modules\Author\Models\Author::where(function($q) {
-                    if (!empty($this->email)) $q->where('email', $this->email);
+                // Only a profile nobody has claimed yet: another author's record never opens for this account.
+                $author = \Modules\Author\Models\Author::whereNull('user_id')->where(function($q) {
+                    if (!empty($this->email)) $q->orWhere('email', $this->email);
                     if (!empty($this->phone)) $q->orWhere('phone', $this->phone);
                 })->first();
             }
@@ -356,11 +381,11 @@ class User extends Authenticatable
             $nameBn = !empty($regData['name_bn']) ? trim($regData['name_bn']) : (!empty($regData['name_bangla']) ? trim($regData['name_bangla']) : $penName);
 
             if (!$author && !empty($penName)) {
-                $author = \Modules\Author\Models\Author::where('name', $penName)->orWhere('name_bn', $penName)->first();
+                $author = \Modules\Author\Models\Author::whereNull('user_id')->where(fn ($q) => $q->where('name', $penName)->orWhere('name_bn', $penName))->first();
             }
 
             if (!$author && !empty($this->name)) {
-                $author = \Modules\Author\Models\Author::where('name', $this->name)->orWhere('name_en', $this->name)->first();
+                $author = \Modules\Author\Models\Author::whereNull('user_id')->where(fn ($q) => $q->where('name', $this->name)->orWhere('name_en', $this->name))->first();
             }
 
             if (!$author && $this->exists && ($this->isAuthor() || $this->isAdmin() || $this->reg_type === 'author')) {
@@ -410,7 +435,7 @@ class User extends Authenticatable
             if ($emp && !empty($emp->designation)) {
                 return $emp->designation;
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return match ($this->role) {
             'admin'     => 'ব্যবস্থাপনা পরিচালক (অ্যাডমিন)',
@@ -435,7 +460,7 @@ class User extends Authenticatable
             if ($emp && !empty($emp->designation)) {
                 return $emp->designation;
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return match ($this->role) {
             'admin'     => 'Managing Director / Admin',
@@ -475,7 +500,7 @@ class User extends Authenticatable
                 if ($author && !empty($author->avatar)) {
                     $avatar = $author->avatar;
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         if (empty($avatar)) {
@@ -489,7 +514,7 @@ class User extends Authenticatable
                 } elseif ($emp && !empty($emp->photo)) {
                     $avatar = $emp->photo;
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         if (!empty($avatar)) {
@@ -515,8 +540,23 @@ class User extends Authenticatable
             return asset('storage/' . $cleanPath);
         }
 
-        $cleanName = urlencode($this->name ?: 'User');
-        return "https://ui-avatars.com/api/?name={$cleanName}&background=0284c7&color=ffffff&size=128&bold=true";
+        return self::initialsAvatar($this->name);
+    }
+
+    /**
+     * A letter avatar drawn here (inline SVG), so a member's name is never sent to an outside image service.
+     */
+    public static function initialsAvatar(?string $name, string $background = '#0284c7'): string
+    {
+        $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: ['U'];
+        $letters = mb_strtoupper(mb_substr($words[0], 0, 1) . (isset($words[1]) ? mb_substr($words[1], 0, 1) : ''));
+        $text = htmlspecialchars($letters, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+            . '<rect width="128" height="128" fill="' . htmlspecialchars($background, ENT_QUOTES) . '"/>'
+            . '<text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700">'
+            . $text . '</text></svg>';
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 
     /**

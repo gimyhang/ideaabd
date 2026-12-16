@@ -8,6 +8,19 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
 {
+    /** Pages about one person: kept out of every search index. */
+    public const PRIVATE_PATHS = [
+        'admin', 'admin/*', 'seller', 'seller/*', 'subadmin/*', 'publisher/*', 'author/*', 'portal/*',
+        'my-account', 'my-account/*', 'account/*', 'profile', 'profile/*', 'cart', 'cart/*', 'checkout', 'checkout/*',
+        'login', 'login/*', 'password/*', 'logout', 'otp/*',
+        'card/*', 'coupon/*', 'v/*', 'rsu/card/*', 'rsu/pdf/*', 'rsu/coupon/*', 'rsu/verify/*',
+        'event/card/*', 'event/coupon/*', 'event/verify/*', 'event/attend/*', 'event/registration/*',
+        'event-registration/*', 'event-confirmed/*', 'pathagar/slip/*', 'pathagar/acknowledgment/*',
+        'invoices/view/*', 'track-order', 'track-order/*', 'orders/*', 'order/*', 'reviews',
+        'books/*/quick-view', 'shop/*/quick-view', 'products/quick-view/*',
+        'ebooks/*/read', 'ebooks/*/stream', 'ebooks/*/download', 'storage/documents/*',
+    ];
+
     /**
      * Handle an incoming request.
      */
@@ -33,6 +46,12 @@ class SecurityHeaders
         // camera=() here used to block the camera on every page, so "take photo" could never open it.
         $camera = $request->is('admin', 'admin/*', 'seller', 'seller/*', 'subadmin/*', 'publisher/*', 'author/*') ? 'camera=(self)' : 'camera=()';
         $response->headers->set('Permissions-Policy', "geolocation=(), microphone=(), {$camera}, payment=(), usb=()");
+
+        // Personal pages (accounts, cards, invoices, orders, login/register) never appear in any search engine,
+        // even when someone links to them. Author, publisher and book pages stay fully indexable.
+        if ($request->is(self::PRIVATE_PATHS)) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
 
         // Admin pages must never be cached by a shared proxy or the back button.
         if ($request->is('admin', 'admin/*', 'seller/*')) {

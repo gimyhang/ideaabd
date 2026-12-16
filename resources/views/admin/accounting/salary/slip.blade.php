@@ -8,33 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-        }
-        .salary-slip-card {
-            max-width: 820px;
-            margin: 30px auto;
-            background: #ffffff;
-            border-radius: 16px;
-            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
-            border: 1px solid #e2e8f0;
-            padding: 36px 40px;
-        }
-        @media print {
-            body { background: #ffffff; }
-            .salary-slip-card {
-                border: none;
-                box-shadow: none;
-                padding: 0;
-                margin: 0;
-                max-width: 100%;
-            }
-            .no-print { display: none !important; }
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/extracted/admin-accounting-salary-slip.css') }}">
 </head>
 <body>
 

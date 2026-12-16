@@ -176,7 +176,11 @@ class CampaignSeparationTest extends TestCase
         $this->assertSame('rejected', $rejected->fresh()->status);
         $this->assertSame('confirmed', $ok->fresh()->status);
 
-        $this->get('/v/RSU-2026-003')->assertOk();
+        // the bare (sequential) number checks nobody in; the card's QR carries the key
+        $this->get('/v/RSU-2026-003')->assertForbidden();
+        $this->assertSame('confirmed', $ok->fresh()->status);
+
+        $this->get($ok->securedUrl('verify'))->assertOk();
         $this->assertSame('attended', $ok->fresh()->status);
     }
 

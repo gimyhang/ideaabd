@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminDashboardSetting;
+use App\Http\Requests\StoreAuthorHonorariumRequest;
 use App\Models\AuthorHonorarium;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -19,25 +20,9 @@ class AuthorHonorariumController extends Controller
     /**
      * Store and process a reader's honorarium (সম্মানি) for a blog post author.
      */
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(StoreAuthorHonorariumRequest $request): JsonResponse|RedirectResponse
     {
-        $validated = $request->validate([
-            'blog_post_id'          => 'required|exists:blog_posts,id',
-            'amount'                => 'required|numeric|min:5|max:100000',
-            'payment_method'        => 'nullable|string|in:bkash,nagad,rocket,card,sslcommerz,manual',
-            'sender_name'           => 'nullable|string|max:150',
-            'sender_phone'          => 'nullable|string|max:50',
-            'sender_email'          => 'nullable|email|max:150',
-            'sender_account_number' => 'nullable|string|max:50',
-            'trx_id'                => 'required|string|max:100',
-            'message'               => 'nullable|string|max:1000',
-            'is_anonymous'          => 'nullable|boolean',
-        ], [
-            'amount.required' => 'অনুগ্রহ করে সম্মানির টাকার পরিমাণ লিখুন বা নির্বাচন করুন।',
-            'amount.min'      => 'সম্মানির পরিমাণ সর্বনিম্ন ৫ টাকা হতে হবে।',
-            'amount.max'      => 'সম্মানির পরিমাণ সর্বোচ্চ ১,০০,০০০ টাকা হতে পারে।',
-            'trx_id.required' => 'অনুগ্রহ করে পেমেন্টের ট্রানজেকশন আইডি (TrxID) প্রদান করুন।',
-        ]);
+        $validated = $request->validated();
 
         $post = BlogPost::findOrFail($validated['blog_post_id']);
         $author = $post->resolveAuthorRecord();

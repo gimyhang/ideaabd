@@ -366,7 +366,7 @@ class LibraryRegistrationAdminController extends Controller
         // Send SMS to Library Representative
         if ($request->boolean('send_sms_alert')) {
             try {
-                $ackUrl = url('/pathagar/acknowledgment/' . $registration->registration_number);
+                $ackUrl = $registration->securedUrl('ack');
                 $smsMsg = "আইডিয়া প্রকাশন — '{$registration->institution_or_org}'-এর জন্য {$totalAllocated} টি বই বরাদ্দ করা হয়েছে (তারিখ: {$validated['dispatched_date']})। বই পাওয়ার পর প্রাপ্তিস্বীকার লিংক: {$ackUrl} — আইডিয়া প্রকাশন";
                 SmsService::send($registration->phone, $smsMsg);
             } catch (\Throwable $e) {
@@ -441,7 +441,7 @@ class LibraryRegistrationAdminController extends Controller
 
         if ($newStatus === 'confirmed') {
             try {
-                $slipUrl = url('/pathagar/slip/' . $registration->registration_number);
+                $slipUrl = $registration->securedUrl('slip');
                 $smsText = "অভিনন্দন! বাৎসরিক বিনামূল্যে বই বিতরণ কর্মসূচিতে '{$registration->institution_or_org}'-এর নিবন্ধন অনুমোদিত হয়েছে। স্লিপ: {$slipUrl} — আইডিয়া প্রকাশন";
                 SmsService::send($registration->phone, $smsText);
             } catch (\Throwable $e) {

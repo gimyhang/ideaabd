@@ -375,18 +375,4 @@
         </div>
     </div>
 </div>
-<style>
-.studio-preset-card {
-    transition: all 0.15s ease-in-out;
-    cursor: pointer;
-}
-.studio-preset-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-.studio-preset-card.active {
-    border-color: #2563eb !important;
-    outline: 2px solid #2563eb;
-    background: #eff6ff !important;
-}
-</style>
+<link rel="stylesheet" href="{{ asset('css/extracted/admin-content-book_cover_studio_modal.css') }}">

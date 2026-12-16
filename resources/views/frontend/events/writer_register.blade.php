@@ -940,7 +940,7 @@
                 </div>
                 <div class="d-flex gap-2">
                     @if($isRegApproved)
-                        <a href="{{ route('event.registration.print', $existingRegistration->registration_number) }}" target="_blank" class="btn btn-warning text-dark fw-bold rounded-pill px-3 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5" style="font-size: 13px;">
+                        <a href="{{ $existingRegistration->securedUrl() }}" target="_blank" class="btn btn-warning text-dark fw-bold rounded-pill px-3 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5" style="font-size: 13px;">
                             <i class="fa-solid fa-id-card"></i>
                             <span>আমন্ত্রণ কার্ড ডাউনলোড</span>
                         </a>

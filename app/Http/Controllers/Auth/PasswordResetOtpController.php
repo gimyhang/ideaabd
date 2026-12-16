@@ -172,7 +172,7 @@ class PasswordResetOtpController extends Controller
         Cache::forget($cacheKey);
         try {
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         Log::info("Password successfully reset via mobile OTP for User ID: {$user->id} ({$user->phone})");
 

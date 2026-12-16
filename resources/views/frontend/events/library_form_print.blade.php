@@ -487,7 +487,7 @@
         <button onclick="window.print()" class="btn-action btn-print">
             🖨️ আবেদন ফরম প্রিন্ট করুন
         </button>
-        <a href="{{ route('event.registration.pdf', $registration->registration_number) }}" class="btn-action btn-pdf">
+        <a href="{{ $registration->securedUrl('pdf') }}" class="btn-action btn-pdf">
             📥 পিডিএফ ডাউনলোড
         </a>
     </div>

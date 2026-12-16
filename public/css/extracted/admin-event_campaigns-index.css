@@ -1,0 +1,9 @@
+.aec-table-row {
+            transition: all 0.2s ease;
+        }
+        .aec-table-row:hover {
+            background-color: rgba(241, 245, 249, 0.6) !important;
+        }
+        .dark-mode .aec-table-row:hover {
+            background-color: rgba(30, 41, 59, 0.7) !important;
+        }

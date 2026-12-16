@@ -1180,7 +1180,7 @@ document.getElementById('formCustomizerForm').addEventListener('submit', functio
         btn.disabled = false;
         btn.innerHTML = originalText;
         if (data.success) {
-            alert('✔ ' + data.message);
+            (window.adminNotice || alert)(data.message);
             location.reload();
         } else {
             (window.adminNotice || alert)('সেভ করতে সমস্যা হয়েছে: ' + (data.message || 'Error occurred'));

@@ -219,7 +219,7 @@ class AuthorController extends Controller
         $ebooks = collect();
         try {
             $ebooks = $authorRecord->ebooks()->where('is_active', true)->take(6)->get();
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         // Load author blog posts / Ideapatra articles (connected through author_id, user_id, submitted_by, or owner_name)
         $blogPosts = collect();

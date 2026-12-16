@@ -31,6 +31,7 @@ use Modules\Book\Models\Book;
 
 class IdeaAccountingController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     private const SELLER_BILL_CATEGORY = 'সেলার বিক্রয় বিল';
 
     /**
@@ -668,7 +669,13 @@ class IdeaAccountingController extends Controller
      */
     public function invoices(Request $request): mixed
     {
-        return redirect()->route('admin.accounting.index', array_merge(['stream' => 'invoices'], $request->all()));
+        $allowedParams = $request->only([
+            'type', 'status', 'search', 'q', 'from', 'to',
+            'date_from', 'date_to', 'page', 'per_page', 'calculator',
+            'sort', 'direction',
+        ]);
+
+        return redirect()->route('admin.accounting.index', array_merge(['stream' => 'invoices'], $allowedParams));
     }
 
     /**
@@ -3845,16 +3852,16 @@ class IdeaAccountingController extends Controller
                         // Primary target: public/images/settings
                         $targetDir = public_path('images/settings');
                         if (!is_dir($targetDir)) {
-                            @mkdir($targetDir, 0777, true);
+                            (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true);
                         }
-                        @file_put_contents($targetDir . '/' . $filename, $decoded);
+                        (is_writable(dirname($targetDir . '/' . $filename)) ? file_put_contents($targetDir . '/' . $filename, $decoded) : false);
 
                         // Backup target: storage/app/public/settings
                         $storageDir = storage_path('app/public/settings');
                         if (!is_dir($storageDir)) {
-                            @mkdir($storageDir, 0777, true);
+                            (!is_dir($storageDir) ? mkdir($storageDir, 0755, true) : true);
                         }
-                        @file_put_contents($storageDir . '/' . $filename, $decoded);
+                        (is_writable(dirname($storageDir . '/' . $filename)) ? file_put_contents($storageDir . '/' . $filename, $decoded) : false);
 
                         // Never save a logo path whose file was not written (a read-only folder used to fail silently
                         // and the old logo kept showing while the page said "saved").
@@ -3874,7 +3881,7 @@ class IdeaAccountingController extends Controller
                 
                 $targetDir = public_path('images/settings');
                 if (!is_dir($targetDir)) {
-                    @mkdir($targetDir, 0777, true);
+                    (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true);
                 }
                 $file->move($targetDir, $filename);
                 $settings['logo'] = 'images/settings/' . $filename;
@@ -3900,7 +3907,7 @@ class IdeaAccountingController extends Controller
                 $ext = $file->getClientOriginalExtension() ?: 'png';
                 $filename = 'mfs_qr_' . time() . '.' . $ext;
                 $targetDir = public_path('images/settings');
-                if (!is_dir($targetDir)) { @mkdir($targetDir, 0777, true); }
+                if (!is_dir($targetDir)) { (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true); }
                 $file->move($targetDir, $filename);
                 $settings['mfs_qr_image'] = 'images/settings/' . $filename;
             }
@@ -3916,7 +3923,7 @@ class IdeaAccountingController extends Controller
                 $ext = $file->getClientOriginalExtension() ?: 'png';
                 $filename = 'bank_qr_' . time() . '.' . $ext;
                 $targetDir = public_path('images/settings');
-                if (!is_dir($targetDir)) { @mkdir($targetDir, 0777, true); }
+                if (!is_dir($targetDir)) { (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true); }
                 $file->move($targetDir, $filename);
                 $settings['bank_qr_image'] = 'images/settings/' . $filename;
             }
@@ -3935,7 +3942,7 @@ class IdeaAccountingController extends Controller
 
                 $targetDir = public_path('images/settings');
                 if (!is_dir($targetDir)) {
-                    @mkdir($targetDir, 0777, true);
+                    (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true);
                 }
                 $file->move($targetDir, $filename);
                 $settings['payment_qr_image'] = 'images/settings/' . $filename;
@@ -3951,9 +3958,9 @@ class IdeaAccountingController extends Controller
 
                         $targetDir = public_path('images/settings');
                         if (!is_dir($targetDir)) {
-                            @mkdir($targetDir, 0777, true);
+                            (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true);
                         }
-                        @file_put_contents($targetDir . '/' . $filename, $decoded);
+                        (is_writable(dirname($targetDir . '/' . $filename)) ? file_put_contents($targetDir . '/' . $filename, $decoded) : false);
                         $settings['payment_qr_image'] = 'images/settings/' . $filename;
                     }
                 }
@@ -4169,10 +4176,9 @@ class IdeaAccountingController extends Controller
      */
     public function publicShow(string $token): View
     {
-        $invoice = IdeaInvoice::where('access_token', $token)
-            ->orWhere('invoice_no', $token)
-            ->orWhere('id', is_numeric($token) ? $token : 0)
-            ->firstOrFail();
+        // Only the long random link token opens a document: invoice numbers and ids can be guessed one by one.
+        abort_if(strlen($token) < 20, 404);
+        $invoice = IdeaInvoice::where('access_token', $token)->firstOrFail();
 
         $invoiceSettings = self::getInvoiceSettings();
 
@@ -4182,9 +4188,8 @@ class IdeaAccountingController extends Controller
     /** Link-preview image (og:image) for the public document link shared on WhatsApp / Messenger. */
     public function publicOgImage(string $token)
     {
-        $invoice = IdeaInvoice::where('access_token', $token)
-            ->orWhere('invoice_no', $token)
-            ->firstOrFail();
+        abort_if(strlen($token) < 20, 404);
+        $invoice = IdeaInvoice::where('access_token', $token)->firstOrFail();
 
         try {
             $file = \App\Services\InvoiceOgImage::path($invoice);

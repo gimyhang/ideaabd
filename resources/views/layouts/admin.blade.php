@@ -115,8 +115,12 @@
     @stack('styles')
     {{-- admin-wide finishing layer: gradient buttons, dark mode for inline white boxes --}}
     <link rel="stylesheet" href="{{ asset('css/admin-modern.css') }}?v={{ @filemtime(public_path('css/admin-modern.css')) ?: 1 }}">
+    {{-- site-wide 3D finishing layer: raised buttons, cards, tables, forms; calm gradients --}}
+    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
+    {{-- admin-3d-pro: 3D menus, submenus, keycap buttons & kinetic graphics across all admin pages --}}
+    <link rel="stylesheet" href="{{ asset('css/admin-3d-pro.css') }}?v={{ @filemtime(public_path('css/admin-3d-pro.css')) ?: 1 }}">
 </head>
-<body class="{{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
+<body class="adm-body-3d {{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
 
 @include('admin.partials.sidebar')
 <div class="adm-backdrop" data-side-close></div>
@@ -124,7 +128,7 @@
 <div class="adm-main">
     @include('admin.partials.topbar')
 
-    <div class="adm-content">
+    <div class="adm-content" data-ui-brief>
         @unless(View::hasSection('hide_header'))
         {{-- Page heading + breadcrumb --}}
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 d-print-none">
@@ -598,5 +602,7 @@
 
 <script src="{{ asset('js/responsive.js') }}?v={{ @filemtime(public_path('js/responsive.js')) }}" defer></script>
 @stack('scripts')
+    <script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>
+<script src="{{ asset('js/admin-3d-pro.js') }}?v={{ @filemtime(public_path('js/admin-3d-pro.js')) ?: 1 }}" defer></script>
 </body>
 </html>

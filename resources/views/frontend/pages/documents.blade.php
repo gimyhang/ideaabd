@@ -869,7 +869,7 @@ function triggerDocDownload(title) {
 
 function copyDocLink() {
     navigator.clipboard.writeText(window.location.href).then(() => {
-        alert('ডকুমেন্ট পেজের অফিশিয়াল লিংক কপি করা হয়েছে!');
+        (window.siteNotice || alert)('ডকুমেন্ট পেজের অফিশিয়াল লিংক কপি করা হয়েছে!');
     });
 }
 </script>

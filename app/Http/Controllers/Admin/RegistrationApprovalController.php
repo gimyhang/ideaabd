@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 
 class RegistrationApprovalController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     // Dedicated role-specific & approval queue endpoints for separate admin menu navigation
     public function authors(Request $request)
     {
@@ -146,6 +147,20 @@ class RegistrationApprovalController extends Controller
     }
 
     // AJAX Details endpoint for popup modal preview
+    /** The identity document (NID) the user uploaded. A file still on the public disk is moved to the private one first. */
+    public function document(User $user)
+    {
+        $reg = (array) ($user->reg_data ?? []);
+        $stored = $reg['nid_file'] ?? null;
+        abort_unless($stored, 404);
+        if (! \App\Support\PrivateDocs::isPrivate($stored)) {
+            $reg['nid_file'] = $stored = \App\Support\PrivateDocs::secure($stored);
+            $user->forceFill(['reg_data' => $reg])->saveQuietly();
+        }
+
+        return \App\Support\PrivateDocs::response($stored);
+    }
+
     public function details(User $user)
     {
         $regData = is_array($user->reg_data) ? $user->reg_data : [];
@@ -286,7 +301,7 @@ class RegistrationApprovalController extends Controller
         // Process NID File upload if present
         if ($request->hasFile('nid_file')) {
             try {
-                $nidPath = $request->file('nid_file')->store('documents/nid', 'public');
+                $nidPath = \App\Support\PrivateDocs::store($request->file('nid_file'));
                 $regData['nid_file'] = $nidPath;
             } catch (\Throwable $e) {
                 Log::warning("NID file upload failed: " . $e->getMessage());
@@ -395,7 +410,7 @@ class RegistrationApprovalController extends Controller
                 try {
                     \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
                     \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                 // Sync blog posts owner_name
                 \Modules\Blog\Models\BlogPost::where('author_id', $user->id)
@@ -508,7 +523,7 @@ class RegistrationApprovalController extends Controller
                 try {
                     \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
                     \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                 // Sync blog posts owner_name
                 \Modules\Blog\Models\BlogPost::where('author_id', $user->id)
@@ -637,12 +652,12 @@ class RegistrationApprovalController extends Controller
         if ($user->role === 'author' || $user->reg_type === 'author') {
             try {
                 DB::table('authors')->where('email', $user->email)->orWhere('phone', $user->phone)->update(['is_active' => $user->is_active]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
         if ($user->role === 'publisher' || $user->reg_type === 'publisher') {
             try {
                 DB::table('publishers')->where('email', $user->email)->orWhere('phone', $user->phone)->update(['is_active' => $user->is_active]);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $statusText = $user->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
@@ -724,7 +739,7 @@ class RegistrationApprovalController extends Controller
             try {
                 \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
                 \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             $authorUrl = route('authors.show', $author->slug ?: $author->id);
 
@@ -732,7 +747,7 @@ class RegistrationApprovalController extends Controller
                 return response()->json([
                     'success'    => true,
                     'message'    => 'লেখক প্রোফাইল সফলভাবে লেখক ডিরেক্টরিতে সিঙ্ক ও লাইভ করা হয়েছে!',
-                    'author'     => $author,
+                    'author'     => $author?->makeVisible(\Modules\Author\Models\Author::PRIVATE_FIELDS),
                     'author_url' => $authorUrl,
                 ]);
             }

@@ -191,7 +191,20 @@ class IdeaInvoice extends Model
 
     public function getPublicUrlAttribute(): string
     {
-        return route('invoices.public.show', $this->access_token ?: $this->invoice_no);
+        return route('invoices.public.show', $this->ensureAccessToken());
+    }
+
+    /** The random token behind the public link; documents made before tokens existed get one now. */
+    public function ensureAccessToken(): string
+    {
+        if (empty($this->access_token) || strlen((string) $this->access_token) < 20) {
+            $this->forceFill(['access_token' => \Illuminate\Support\Str::random(32)]);
+            if ($this->exists) {
+                $this->saveQuietly();
+            }
+        }
+
+        return (string) $this->access_token;
     }
 
     public function getTypeLabelAttribute(): string

@@ -44,14 +44,14 @@ class SmsService
             $dbApiKey = '';
         }
 
-        $activeApiKey = $dbApiKey !== '' ? $dbApiKey : env('SMS_GATEWAY_API_KEY', env('BULKSMSBD_API_KEY', self::DEFAULT_API_KEY));
+        $activeApiKey = $dbApiKey !== '' ? $dbApiKey : (config('services.sms.api_key') ?: self::DEFAULT_API_KEY);
 
         $dbSenderId = trim((string) ($settings['sender_id'] ?? ''));
         if ($dbSenderId === '' || in_array(strtolower($dbSenderId), ['your_sender_id', 'your_sms_api_key', 'sender_id_here'], true) || $dbSenderId === $activeApiKey) {
             $dbSenderId = '';
         }
 
-        $envSenderId = trim((string) env('SMS_GATEWAY_SENDER_ID', env('BULKSMSBD_SENDER_ID', '')));
+        $envSenderId = trim((string) config('services.sms.sender_id', ''));
         if ($envSenderId === $activeApiKey || in_array(strtolower($envSenderId), ['your_sender_id', 'sender_id_here'], true)) {
             $envSenderId = '';
         }
@@ -59,11 +59,11 @@ class SmsService
         $activeSenderId = $dbSenderId !== '' ? $dbSenderId : ($envSenderId !== '' ? $envSenderId : self::DEFAULT_SENDER_ID);
 
         $creds = [
-            'provider'  => $settings['provider'] ?? env('SMS_GATEWAY_PROVIDER', 'bulksmsbd'),
-            'url'       => $settings['url'] ?? env('SMS_GATEWAY_URL', self::DEFAULT_API_URL),
+            'provider'  => $settings['provider'] ?? config('services.sms.provider', 'bulksmsbd'),
+            'url'       => $settings['url'] ?? (config('services.sms.url') ?: self::DEFAULT_API_URL),
             'api_key'   => $activeApiKey,
             'sender_id' => $activeSenderId,
-            'client_id' => $settings['client_id'] ?? env('ALAAP_SMS_CLIENT_ID', ''),
+            'client_id' => $settings['client_id'] ?? config('services.sms.client_id', ''),
         ];
 
         if (($creds['api_key'] ?? '') === self::DEFAULT_API_KEY) {
@@ -94,7 +94,7 @@ class SmsService
         if ($text === '') {
             return '';
         }
-        $keys = array_filter([self::getCredentials()['api_key'] ?? '', self::DEFAULT_API_KEY, (string) env('SMS_GATEWAY_API_KEY', '')], fn ($k) => strlen((string) $k) >= 8);
+        $keys = array_filter([self::getCredentials()['api_key'] ?? '', self::DEFAULT_API_KEY, (string) config('services.sms.api_key', '')], fn ($k) => strlen((string) $k) >= 8);
         foreach (array_unique($keys) as $k) {
             $text = str_replace($k, self::maskSecret($k), $text);
         }

@@ -43,6 +43,12 @@ class Author extends Model
 
     use HasFactory, SoftDeletes, Moderatable, HasSeo;
 
+    /** Private to staff and the owner: never part of a public JSON answer (admin endpoints make them visible). */
+    public const PRIVATE_FIELDS = ['email', 'phone', 'wallet_balance', 'total_payout_withdrawn', 'payout_account_type',
+        'payout_account_details', 'royalty_percentage', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason'];
+
+    protected $hidden = self::PRIVATE_FIELDS;
+
     protected $fillable = [
         'name',
         'name_bn',

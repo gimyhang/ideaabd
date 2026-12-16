@@ -3,7 +3,7 @@
     $modalPrefix = $prefix ?? '';
     $modalId = "smsModal{$modalPrefix}{$item->id}";
     $cleanPhone = preg_replace('/[^0-9]/', '', $item->phone);
-    $cardUrl = url('/card/' . $item->registration_number);
+    $cardUrl = method_exists($item, 'securedUrl') ? $item->securedUrl() : url('/card/' . $item->registration_number);
     $campaign = $item->campaign ?? ($campaign ?? null);
     $campTitle = $campaign?->title ?? 'রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলা';
 

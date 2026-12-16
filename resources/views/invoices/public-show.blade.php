@@ -19,8 +19,8 @@
             in_array($invoice->type, ['invoice', 'challan'], true) && (float) $invoice->due_amount > 0 ? 'বকেয়া ৳' . number_format((float) $invoice->due_amount, 2) : null,
             $invoice->invoice_date ? 'তারিখ ' . $invoice->invoice_date->format('d M Y') : null,
         ])->filter()->implode(' · ');
-        $ogImage = route('invoices.public.og', $invoice->access_token ?: $invoice->invoice_no) . '?v=' . \App\Services\InvoiceOgImage::version($invoice);
-        $ogUrl = route('invoices.public.show', $invoice->access_token ?: $invoice->invoice_no);
+        $ogImage = route('invoices.public.og', $invoice->ensureAccessToken()) . '?v=' . \App\Services\InvoiceOgImage::version($invoice);
+        $ogUrl = route('invoices.public.show', $invoice->ensureAccessToken());
     @endphp
     <title>{{ $ogTitle }}</title>
     <meta name="robots" content="noindex, nofollow">
@@ -634,7 +634,7 @@
 
     $invoiceUrl = $invoice->public_url;
     $qrCodeSize = $settings['qr_code_size'] ?? '60px';
-    $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=" . urlencode($invoiceUrl);
+    $qrCodeUrl = \App\Services\BarcodeService::generateQrCodeDataUri($invoiceUrl, 160);
     $mfsQrSrc = !empty($settings['mfs_qr_image']) 
         ? \App\Support\SiteSetting::resolveImageUrl($settings['mfs_qr_image']) 
         : (!empty($settings['payment_qr_image']) ? \App\Support\SiteSetting::resolveImageUrl($settings['payment_qr_image']) : $qrCodeUrl);

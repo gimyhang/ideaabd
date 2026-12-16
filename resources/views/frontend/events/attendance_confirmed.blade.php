@@ -156,7 +156,7 @@
 
                     {{-- Action Buttons --}}
                     <div class="d-flex flex-column flex-sm-row align-items-center justify-content-center gap-2.5 pt-2">
-                        <a href="{{ route('event.registration.print', $registration->registration_number) }}" class="btn btn-primary btn-lg rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-inline-flex align-items-center justify-content-center gap-2" style="font-size: 14.5px;">
+                        <a href="{{ $registration->securedUrl() }}" class="btn btn-primary btn-lg rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-inline-flex align-items-center justify-content-center gap-2" style="font-size: 14.5px;">
                             <i class="fa-solid fa-id-card"></i> আমন্ত্রণ কার্ড দেখুন / প্রিন্ট করুন
                         </a>
 

@@ -15,6 +15,12 @@ class BookSlugRedirect extends Model
 
     protected $fillable = ['book_id', 'old_slug'];
 
+    protected $casts = [
+        'book_id'    => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
     public static function remember(int $bookId, ?string $oldSlug): void
     {
         $oldSlug = trim((string) $oldSlug);

@@ -299,7 +299,7 @@
         <button type="button" onclick="window.print()" class="btn-act btn-print">
             <i class="fa-solid fa-print"></i> প্রিন্ট করুন (Ctrl + P)
         </button>
-        <a href="{{ route('event.registration.print', $registration->registration_number) }}" class="btn-act btn-card">
+        <a href="{{ $registration->securedUrl() }}" class="btn-act btn-card">
             <i class="fa-solid fa-id-card"></i> আমন্ত্রণ কার্ড
         </a>
         <a href="{{ url('/') }}" class="btn-act btn-home">
@@ -456,7 +456,7 @@
                 }, 'image/png');
             } catch (e) {
                 console.error(e);
-                alert('ডাউনলোড সম্পন্ন করা যায়নি।');
+                (window.siteNotice || alert)('ডাউনলোড সম্পন্ন করা যায়নি।');
             }
         }
     </script>

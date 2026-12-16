@@ -33,6 +33,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminSmsController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     private const GROUPS = 'all,customers,authors,publishers,sellers,libraries,custom';
 
     public function __construct(
@@ -875,6 +876,8 @@ class AdminSmsController extends Controller
             return $setting->value;
         }
 
+        $baseUrl = rtrim((string) config('app.url', 'https://www.ideaabd.com'), '/');
+
         return [
             [
                 'id'          => 'tpl_eid_discount',
@@ -882,9 +885,9 @@ class AdminSmsController extends Controller
                 'channel'     => 'both',
                 'tag'         => 'Marketing',
                 'subject'     => 'আইডিয়া প্রকাশনে বিশেষ বই উৎসব — আকর্ষণীয় ছাড়ে বই সংগ্রহ করুন!',
-                'body'        => "সম্মানিত {name},\nআইডিয়া প্রকাশনের বিশেষ বই মেলায় আপনার পছন্দের বই সংগ্রহ করতে ভিজিট করুন: https://ideaabd.com/books । প্রোমোকোড ব্যবহারে পান আকর্ষণীয় ছাড়!",
+                'body'        => "সম্মানিত {name},\nআইডিয়া প্রকাশনের বিশেষ বই মেলায় আপনার পছন্দের বই সংগ্রহ করতে ভিজিট করুন: {$baseUrl}/books । প্রোমোকোড ব্যবহারে পান আকর্ষণীয় ছাড়!",
                 'action_text' => 'বইয়ের তালিকা দেখুন',
-                'action_url'  => 'https://ideaabd.com/books',
+                'action_url'  => "{$baseUrl}/books",
             ],
             [
                 'id'          => 'tpl_library_grant',
@@ -894,7 +897,7 @@ class AdminSmsController extends Controller
                 'subject'     => 'পাঠাগার উন্নয়ন ও বই অনুদান ২০২৬ সংক্রান্ত আপডেট — আইডিয়া প্রকাশন',
                 'body'        => "সুপ্রিয় {name},\nআইডিয়া পাঠাগার উন্নয়ন বই অনুদান কার্যক্রমে আপনার আবেদনের অগ্রগতি সংক্রান্ত তথ্যের জন্য ওয়েবসাইট ভিজিট করুন। ধন্যবাদ, আইডিয়া প্রকাশন।",
                 'action_text' => 'পাঠাগার ড্যাশবোর্ড',
-                'action_url'  => 'https://ideaabd.com/pathagar',
+                'action_url'  => "{$baseUrl}/pathagar",
             ],
             [
                 'id'          => 'tpl_order_confirmed',
@@ -904,7 +907,7 @@ class AdminSmsController extends Controller
                 'subject'     => 'আপনার অর্ডার #{order_id} নিশ্চিত করা হয়েছে',
                 'body'        => "প্রিয় {name}, আইডিয়া প্রকাশনে আপনার অর্ডার #{order_id} সফলভাবে কনফার্ম হয়েছে। খুব দ্রুত আপনার ঠিকানায় পাঠানো হবে। হেল্পলাইন: 01726976982",
                 'action_text' => 'অর্ডার ট্র্যাক করুন',
-                'action_url'  => 'https://ideaabd.com/orders',
+                'action_url'  => "{$baseUrl}/orders",
             ],
             [
                 'id'          => 'tpl_payment_reminder',
@@ -912,9 +915,9 @@ class AdminSmsController extends Controller
                 'channel'     => 'both',
                 'tag'         => 'Billing',
                 'subject'     => 'বকেয়া বিল পরিশোধ সংক্রান্ত নোটিশ — আইডিয়া প্রকাশন',
-                'body'        => "সম্মানিত {name}, আপনার ইনভয়েসের বকেয়া ৳{due_amount} টাকা পরিশোধের জন্য লিংকটি ভিজিট করুন: https://ideaabd.com/pay । ধন্যবাদ।",
+                'body'        => "সম্মানিত {name}, আপনার ইনভয়েসের বকেয়া ৳{due_amount} টাকা পরিশোধের জন্য লিংকটি ভিজিট করুন: {$baseUrl}/pay । ধন্যবাদ।",
                 'action_text' => 'পেমেন্ট সম্পন্ন করুন',
-                'action_url'  => 'https://ideaabd.com/pay',
+                'action_url'  => "{$baseUrl}/pay",
             ],
         ];
     }

@@ -17,17 +17,17 @@ Route::prefix('admin/inventory')->name('admin.inventory.')->middleware(['web', '
     Route::get('books', [InventoryAdminController::class, 'searchBooks'])->name('books');
     Route::get('books/{id}', [InventoryAdminController::class, 'bookLedger'])->whereNumber('id')->name('book');
     Route::get('export', [InventoryAdminController::class, 'export'])->name('export');
-    Route::post('stock-in', [InventoryAdminController::class, 'stockIn'])->name('stock-in');
-    Route::post('opening-balance', [InventoryAdminController::class, 'openingBalance'])->name('opening-balance');
+    Route::post('stock-in', [InventoryAdminController::class, 'stockIn'])->middleware('throttle:60,1')->name('stock-in');
+    Route::post('opening-balance', [InventoryAdminController::class, 'openingBalance'])->middleware('throttle:60,1')->name('opening-balance');
 
     Route::get('locations', [InventoryAdminController::class, 'locations'])->name('locations');
-    Route::post('locations', [InventoryAdminController::class, 'storeLocation'])->name('locations.store');
-    Route::put('locations/{id}', [InventoryAdminController::class, 'updateLocation'])->name('locations.update');
+    Route::post('locations', [InventoryAdminController::class, 'storeLocation'])->middleware('throttle:60,1')->name('locations.store');
+    Route::put('locations/{id}', [InventoryAdminController::class, 'updateLocation'])->middleware('throttle:60,1')->name('locations.update');
 
     Route::get('transfers', [InventoryAdminController::class, 'transfers'])->name('transfers');
-    Route::post('transfers', [InventoryAdminController::class, 'storeTransfer'])->name('transfers.store');
+    Route::post('transfers', [InventoryAdminController::class, 'storeTransfer'])->middleware('throttle:60,1')->name('transfers.store');
     Route::get('transfers/{id}', [InventoryAdminController::class, 'showTransfer'])->name('transfers.show');
-    Route::post('transfers/{id}/receive', [InventoryAdminController::class, 'receiveTransfer'])->name('transfers.receive');
+    Route::post('transfers/{id}/receive', [InventoryAdminController::class, 'receiveTransfer'])->middleware('throttle:60,1')->name('transfers.receive');
     Route::post('transfers/{id}/cancel', [InventoryAdminController::class, 'cancelTransfer'])->name('transfers.cancel');
 
     Route::get('wastages', [InventoryAdminController::class, 'wastages'])->name('wastages');

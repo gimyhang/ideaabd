@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('payment')->name('api.payment.')->controller(PaymentController::class)->group(function () {
 
     // পেমেন্ট শুরু করার রাউট (শুধুমাত্র লগইন করা ব্যবহারকারীদের জন্য)
-    Route::middleware(['auth'])->group(function () {
+    Route::middleware(['auth', 'throttle:30,1'])->group(function () {
         Route::post('/bkash/create', 'createBkashPayment')->name('bkash.create');
         Route::post('/nagad/create', 'createNagadPayment')->name('nagad.create');
     });

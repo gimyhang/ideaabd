@@ -15,9 +15,10 @@ class GoogleMerchantController extends Controller
      */
     protected function getBaseUrl(): string
     {
-        $baseUrl = config('app.url', 'https://www.ideaabd.com');
+        $canonical = (string) config('app.canonical_url', 'https://www.ideaabd.com');
+        $baseUrl = (string) config('app.url', $canonical);
         if (str_contains($baseUrl, 'localhost') || str_contains($baseUrl, '127.0.0.1')) {
-            $baseUrl = 'https://www.ideaabd.com';
+            $baseUrl = $canonical;
         }
         return rtrim($baseUrl, '/');
     }
@@ -46,7 +47,7 @@ class GoogleMerchantController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasTable('ebooks')) {
                 $ebooks = Ebook::where('is_active', true)->with(['category'])->latest('id')->get();
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         $xml .= '<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">' . "\n";
@@ -161,8 +162,8 @@ class GoogleMerchantController extends Controller
 
         // Keep static file updated for fast crawler access
         try {
-            @file_put_contents(public_path('google-merchant-feed.xml'), $xml);
-        } catch (\Throwable $e) {}
+            (is_writable(dirname(public_path('google-merchant-feed.xml'))) ? file_put_contents(public_path('google-merchant-feed.xml'), $xml) : false);
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=utf-8',

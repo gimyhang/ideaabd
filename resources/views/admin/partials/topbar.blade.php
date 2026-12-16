@@ -8,7 +8,7 @@
 <header class="adm-top">
     <div class="d-flex align-items-center gap-2">
         <button class="adm-iconbtn" data-side-toggle type="button" aria-label="Toggle sidebar" title="Menu">
-            <i class="fa-solid fa-bars-staggered"></i>
+            <span class="adm-kinetic-bars" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
         @if(!request()->routeIs('admin.dashboard'))
             <button class="adm-iconbtn adm-topbar-back-btn d-inline-flex align-items-center justify-content-center" type="button" 
@@ -209,7 +209,7 @@
             <button class="btn d-flex align-items-center gap-2 px-2" data-bs-toggle="dropdown" aria-expanded="false">
                 @php
                     $meAvatarUrl = $me ? $me->avatar_url : null;
-                    if ($meAvatarUrl && str_contains($meAvatarUrl, 'ui-avatars.com')) { $meAvatarUrl = null; }
+                    if ($meAvatarUrl && (str_contains($meAvatarUrl, 'ui-avatars.com') || str_starts_with($meAvatarUrl, 'data:image/svg'))) { $meAvatarUrl = null; }
                 @endphp
                 @if($meAvatarUrl)
                     <img src="{{ $meAvatarUrl }}" alt="{{ $me->name }}" width="34" height="34" decoding="async" class="rounded-circle object-fit-cover shadow-xs border border-2 border-primary" style="width: 34px; height: 34px;" onerror="this.outerHTML='<span class=&quot;adm-avatar shadow-xs&quot;>{{ $initial }}</span>'">

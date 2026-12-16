@@ -54,11 +54,11 @@ class PasswordResetController extends Controller
         // flows always pick the same account when two share a phone.
         $user = \App\Http\Controllers\Auth\LoginController::findOtpAccount($input);
 
-        // Fallback matching with .env admin credentials (ADMIN_PHONE, ADMIN_EMAIL, ADMIN_USERNAME, or 'admin')
+        // Fallback matching with configured admin credentials (ADMIN_PHONE, ADMIN_EMAIL, ADMIN_USERNAME, or 'admin')
         if (!$user) {
-            $adminPhone = preg_replace('/[^0-9]/', '', (string)env('ADMIN_PHONE', '01726976982'));
-            $adminEmail = strtolower((string)env('ADMIN_EMAIL', 'adideabd@gmail.com'));
-            $adminUser  = strtolower((string)env('ADMIN_USERNAME', 'admin'));
+            $adminPhone = preg_replace('/[^0-9]/', '', (string) config('services.admin_auth.phone', '01726976982'));
+            $adminEmail = strtolower((string) config('services.admin_auth.email', 'adideabd@gmail.com'));
+            $adminUser  = strtolower((string) config('services.admin_auth.username', 'admin'));
 
             if ($cleanPhone === $adminPhone || strtolower($input) === $adminEmail || strtolower($input) === $adminUser || strtolower($input) === 'admin') {
                 $user = User::where('role', User::ROLE_ADMIN)->orWhere('email', $adminEmail)->first();
@@ -206,7 +206,7 @@ class PasswordResetController extends Controller
                     $fromName    = config('mail.from.name') ?: 'Idea Publication';
                     $headers = "MIME-Version: 1.0\r\nContent-type: text/html; charset=UTF-8\r\nFrom: =?UTF-8?B?" . base64_encode($fromName) . "?= <{$fromAddress}>\r\nReply-To: {$fromAddress}\r\nX-Mailer: PHP/" . phpversion();
                     $sentViaEmail = (bool) @mail($user->email, $subject, $htmlBody, $headers);
-                } catch (\Throwable $e2) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             }
         }
 
@@ -288,6 +288,18 @@ class PasswordResetController extends Controller
      */
     protected function validateAndGetUserFromOtp(string $phoneOrEmail, string $otpInput): ?User
     {
+        // At most OtpGuard::MAX wrong codes per account, from any number of addresses.
+        if (\App\Support\OtpGuard::locked('reset', $phoneOrEmail)) {
+            return null;
+        }
+        $user = $this->matchResetOtp($phoneOrEmail, $otpInput);
+        $user ? \App\Support\OtpGuard::clear('reset', $phoneOrEmail) : \App\Support\OtpGuard::fail('reset', $phoneOrEmail);
+
+        return $user;
+    }
+
+    private function matchResetOtp(string $phoneOrEmail, string $otpInput): ?User
+    {
         $bn = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
         $en = ['0','1','2','3','4','5','6','7','8','9'];
         $input = trim(str_replace($bn, $en, $phoneOrEmail));
@@ -305,8 +317,8 @@ class PasswordResetController extends Controller
 
         // Check fallback admin
         if (!$user) {
-            $adminPhone = preg_replace('/[^0-9]/', '', (string)env('ADMIN_PHONE', '01726976982'));
-            $adminEmail = strtolower((string)env('ADMIN_EMAIL', 'adideabd@gmail.com'));
+            $adminPhone = preg_replace('/[^0-9]/', '', (string) config('services.admin_auth.phone', '01726976982'));
+            $adminEmail = strtolower((string) config('services.admin_auth.email', 'adideabd@gmail.com'));
             if ($cleanPhone === $adminPhone || strtolower($input) === $adminEmail) {
                 $user = User::where('role', User::ROLE_ADMIN)->orWhere('email', $adminEmail)->first();
             }
@@ -464,7 +476,7 @@ class PasswordResetController extends Controller
         Cache::forget($cacheKey);
         try {
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         SecurityAuditService::passwordResetCompleted($user->id);
         Log::info("Password successfully reset for User ID: {$user->id} ({$user->email})");
@@ -488,7 +500,7 @@ class PasswordResetController extends Controller
             Cache::forget('pwd_reset_otp_' . strtolower(trim($user->email)));
             try {
                 DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
         if (!empty($phoneOrEmail)) {
             $inClean = preg_replace('/[^0-9]/', '', $phoneOrEmail);

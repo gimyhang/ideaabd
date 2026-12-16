@@ -40,3 +40,6 @@ Illuminate\Support\Facades\Schedule::command('images:optimize-existing --limit=6
     ->dailyAt('03:40')
     ->withoutOverlapping(60)
     ->runInBackground();
+
+// Privacy: visitor IPs older than 90 days are cut to their network, so old logs no longer identify anyone
+Illuminate\Support\Facades\Schedule::command('privacy:anonymise-visitors')->dailyAt('03:30')->withoutOverlapping()->name('privacy-anonymise-visitors');

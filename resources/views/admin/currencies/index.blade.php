@@ -26,7 +26,7 @@
                 <h5 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
                     Multi-Currency & Worldwide Pricing Engine
                 </h5>
-                <p class="text-muted small mb-0">Control real-time currency conversion rates (USD, EUR, GBP, AED, SAR, BDT) for worldwide buyers, e-book sales, and international author payouts.</p>
+                <p class="text-muted small mb-0">Live exchange rates for foreign buyers, e-book sales and author payouts.</p>
             </div>
             <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addCurrencyModal">
                 <i class="fa-solid fa-plus me-1"></i> Add New Currency

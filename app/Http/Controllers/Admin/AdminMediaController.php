@@ -31,6 +31,7 @@ use ZipArchive;
  */
 class AdminMediaController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     private const IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'ico', 'bmp', 'avif'];
     private const RASTER_EXT = ['jpg', 'jpeg', 'png', 'webp'];
     private const PER_PAGE = 60;

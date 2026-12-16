@@ -306,7 +306,7 @@
                                         <i class="fa-solid fa-layer-group me-1 text-primary"></i> কাঁচামাল ও প্রেস বিল প্রিসেট তালিকা:
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('অফসেট কাগজ', '২৩x৩৬ ইঞ্চি (ডিমাই - Demy)', 'রিম', 3200, '৮০ GSM অফসেট পেপার (Offset 80 GSM)', '1.67')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('অফসেট কাগজ', '২৩x৩৬ ইঞ্চি (ডিমাই - Demy)', 'রিম', 3200, '৮০ GSM অফসেট পেপার (Offset 80 GSM)', '1.67')">
                                             <div>
                                                 <div class="fw-bold text-dark">১. অফসেট কাগজ</div>
                                                 <small class="text-muted">৮০ GSM ডিমাই (২৩x৩৬) — ১.৬৭ রিম</small>
@@ -314,7 +314,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('গ্লোসি পেপার', '২৩x৩৬ ইঞ্চি (ডিমাই - Demy)', 'রিম', 4500, '১০০ GSM আর্ট পেপার (Art Paper 100 GSM)', '1.00')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('গ্লোসি পেপার', '২৩x৩৬ ইঞ্চি (ডিমাই - Demy)', 'রিম', 4500, '১০০ GSM আর্ট পেপার (Art Paper 100 GSM)', '1.00')">
                                             <div>
                                                 <div class="fw-bold text-dark">২. গ্লোসি পেপার</div>
                                                 <small class="text-muted">১০০ GSM আর্ট পেপার — ১.০০ রিম</small>
@@ -322,7 +322,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('আর্ট কার্ড / বোর্ড', '২২x২৮ ইঞ্চি (Art Card)', 'রিম / পিস', 5200, '৩০০ GSM আর্ট কার্ড (Art Card 300 GSM)', '1.00')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('আর্ট কার্ড / বোর্ড', '২২x২৮ ইঞ্চি (Art Card)', 'রিম / পিস', 5200, '৩০০ GSM আর্ট কার্ড (Art Card 300 GSM)', '1.00')">
                                             <div>
                                                 <div class="fw-bold text-dark">৩. আর্ট কার্ড / বোর্ড</div>
                                                 <small class="text-muted">৩০০ GSM কভার আর্ট কার্ড</small>
@@ -331,7 +331,7 @@
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('প্রিন্টিং বিল প্লেট হিসেবে/ ইমপ্রেশন হিসেবে', '১৬ পৃষ্ঠা ফর্মা (16-Page Forma)', 'ফর্মা', 850, '৪ কালার নিখুঁত প্রিন্ট (4-Color Process)')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('প্রিন্টিং বিল প্লেট হিসেবে/ ইমপ্রেশন হিসেবে', '১৬ পৃষ্ঠা ফর্মা (16-Page Forma)', 'ফর্মা', 850, '৪ কালার নিখুঁত প্রিন্ট (4-Color Process)')">
                                             <div>
                                                 <div class="fw-bold text-dark">৪. প্রিন্টিং বিল প্লেট/ইমপ্রেশন</div>
                                                 <small class="text-muted">৪-কালার / ১-কালার ফর্মা বিল</small>
@@ -339,7 +339,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('সিটিপি', 'ডাবল ক্রাউন প্লেট (Double Crown Plate)', 'প্লেট', 250, 'সিটিপি প্লেট (CTP Plate)')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('সিটিপি', 'ডাবল ক্রাউন প্লেট (Double Crown Plate)', 'প্লেট', 250, 'সিটিপি প্লেট (CTP Plate)')">
                                             <div>
                                                 <div class="fw-bold text-dark">৫. সিটিপি (CTP Plate)</div>
                                                 <small class="text-muted">থার্মাল সিটিপি প্লেট খরচ</small>
@@ -348,7 +348,7 @@
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('লেমিনেশন', 'কভার সাইজ (Cover Size)', 'পিস', 5, 'থার্মাল ম্যাট ফিল্ম (Thermal Matt)')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('লেমিনেশন', 'কভার সাইজ (Cover Size)', 'পিস', 5, 'থার্মাল ম্যাট ফিল্ম (Thermal Matt)')">
                                             <div>
                                                 <div class="fw-bold text-dark">৬. লেমিনেশন</div>
                                                 <small class="text-muted">থার্মাল ম্যাট / গ্লসি ফিল্ম</small>
@@ -356,7 +356,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('স্পট লেমিনেশন', 'কভার সাইজ (Cover Size)', 'পিস', 8, 'স্পট ইউভি (Spot UV Coating)')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('স্পট লেমিনেশন', 'কভার সাইজ (Cover Size)', 'পিস', 8, 'স্পট ইউভি (Spot UV Coating)')">
                                             <div>
                                                 <div class="fw-bold text-dark">৭. স্পট লেমিনেশন</div>
                                                 <small class="text-muted">স্পট ইউভি কোটিং</small>
@@ -364,7 +364,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('এম্বুস', 'টাইটেল / লোগো এরিয়া', 'কপি', 12, 'গোল্ডেন ফয়েল এম্বুসিং (Golden Foil)')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('এম্বুস', 'টাইটেল / লোগো এরিয়া', 'কপি', 12, 'গোল্ডেন ফয়েল এম্বুসিং (Golden Foil)')">
                                             <div>
                                                 <div class="fw-bold text-dark">৮. এম্বুস</div>
                                                 <small class="text-muted">ডাই এম্বুসিং ও গোল্ডেন ফয়েল</small>
@@ -372,7 +372,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('স্ক্রিনপ্রিন্ট', 'কভার / ফেব্রিক', 'কপি', 15, 'ম্যানুয়াল স্ক্রিন প্রিন্টিং')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('স্ক্রিনপ্রিন্ট', 'কভার / ফেব্রিক', 'কপি', 15, 'ম্যানুয়াল স্ক্রিন প্রিন্টিং')">
                                             <div>
                                                 <div class="fw-bold text-dark">৯. স্ক্রিনপ্রিন্ট</div>
                                                 <small class="text-muted">ম্যানুয়াল স্ক্রিন প্রিন্ট</small>
@@ -380,7 +380,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('বাইন্ডিং বিল', 'ডিমাই / রয়েল সাইজ বই', 'কপি', 18, 'সেলাই ও পারফেক্ট গ্লু বাইন্ডিং')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('বাইন্ডিং বিল', 'ডিমাই / রয়েল সাইজ বই', 'কপি', 18, 'সেলাই ও পারফেক্ট গ্লু বাইন্ডিং')">
                                             <div>
                                                 <div class="fw-bold text-dark">১০. বাইন্ডিং বিল / পেস্টিং</div>
                                                 <small class="text-muted">সেলাই, ফর্মা ভাঁজ ও পারফেক্ট বাইন্ডিং</small>
@@ -388,7 +388,7 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="addRawMaterialPreset('ভিজিটিং কার্ড প্রিন্ট', '৩.৫ x ২.০ ইঞ্চি (Visiting Card)', 'বক্স (১০০ পিস)', 350, '৩০০ GSM আর্ট কার্ড (Art Card 300 GSM)')">
+                                        <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); addRawMaterialPreset('ভিজিটিং কার্ড প্রিন্ট', '৩.৫ x ২.০ ইঞ্চি (Visiting Card)', 'বক্স (১০০ পিস)', 350, '৩০০ GSM আর্ট কার্ড (Art Card 300 GSM)')">
                                             <div>
                                                 <div class="fw-bold text-dark">১১. ভিজিটিং কার্ড প্রিন্ট</div>
                                                 <small class="text-muted">৩০০ GSM আর্ট কার্ড ম্যাট + স্পট</small>
@@ -995,7 +995,7 @@
             const titleHtml = highlightMatch(title, query);
 
             html += `
-                <a href="javascript:void(0)" class="list-group-item list-group-item-action p-2.5 px-3 rounded-2 border-0 d-flex align-items-center justify-content-between gap-2 book-suggestion-item text-decoration-none" 
+                <a href="#0" role="button" class="list-group-item list-group-item-action p-2.5 px-3 rounded-2 border-0 d-flex align-items-center justify-content-between gap-2 book-suggestion-item text-decoration-none" 
                    data-item-index="${itemIdx}"
                    onclick="selectBookForRow(${JSON.stringify(book).replace(/"/g, '&quot;')}, ${rowIndex})">
                     <div class="d-flex align-items-center gap-2 text-truncate">

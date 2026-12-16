@@ -16,6 +16,7 @@ use App\Models\PublisherPayment;
 
 class PublisherPortalController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Get or create publisher record for current authenticated user.
      */

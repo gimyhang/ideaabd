@@ -126,15 +126,14 @@ class StorageCleaner
 
         // the page cache must not point at the folder that was just emptied
         if (in_array('pages', $keys, true) || in_array('cache', $keys, true)) {
-            try { \App\Http\Middleware\GuestPageCache::flush(); } catch (\Throwable) {}
+            try { \App\Http\Middleware\GuestPageCache::flush(); } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
         if (in_array('views', $keys, true) && function_exists('opcache_reset')) {
             @opcache_reset();
         }
         try {
             Log::info('Storage cleaned', ['freed' => array_sum(array_column($result, 'bytes')), 'buckets' => array_keys($result), 'partial' => $partial]);
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return ['result' => $result, 'partial' => $partial];
     }
@@ -218,8 +217,7 @@ class StorageCleaner
                     $fn($f);
                 }
             }
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
     }
 
     /** Empty sub-folders left behind (the cache keeps two levels of hash folders). */
@@ -233,8 +231,7 @@ class StorageCleaner
             foreach ($it as $f) {
                 if ($f->isDir()) @rmdir($f->getPathname());
             }
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
     }
 
     public static function human(int $bytes): string

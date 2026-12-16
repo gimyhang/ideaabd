@@ -16,6 +16,12 @@ class BookShare extends Model
 
     protected $fillable = ['book_id', 'channel', 'user_id', 'visitor_hash'];
 
+    protected $casts = [
+        'book_id'    => 'integer',
+        'user_id'    => 'integer',
+        'created_at' => 'datetime',
+    ];
+
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);

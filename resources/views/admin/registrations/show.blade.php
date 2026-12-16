@@ -111,7 +111,7 @@
                                     <td class="fw-semibold text-muted">Nid upload</td>
                                     <td>
                                         @if(!empty($user->reg_data['nid_file']))
-                                            <a href="{{ asset('storage/' . ltrim($user->reg_data['nid_file'], '/')) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs">
+                                            <a href="{{ route('admin.registrations.document', $user) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs">
                                                 <i class="fa-solid fa-file-arrow-down me-1"></i> View / Download NID
                                             </a>
                                         @else
@@ -203,7 +203,7 @@
                                                     <span class="text-muted small font-monospace">{{ basename($value) }}</span>
                                                 </div>
                                             @elseif($key === 'nid_file' && !empty($value))
-                                                <a href="{{ asset('storage/' . ltrim($value, '/')) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs">
+                                                <a href="{{ route('admin.registrations.document', $user) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs">
                                                     <i class="fa-solid fa-file-arrow-down me-1"></i> View / Download Document
                                                 </a>
                                             @elseif(is_array($value))

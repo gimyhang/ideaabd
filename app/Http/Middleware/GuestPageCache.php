@@ -96,7 +96,7 @@ class GuestPageCache
             if (!is_file($file) || filemtime($file) < time() - self::TTL) {
                 return null;
             }
-            $gz = @file_get_contents($file);
+            $gz = (is_readable($file) ? file_get_contents($file) : false);
             $html = $gz !== false ? @gzdecode($gz) : false;
 
             return is_string($html) && $html !== '' ? $html : null;
@@ -109,7 +109,7 @@ class GuestPageCache
     {
         try {
             $dir = dirname($file);
-            if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
                 return;
             }
             $free = @disk_free_space($dir);
@@ -124,7 +124,7 @@ class GuestPageCache
             }
             $gz = gzencode($html, 6);
             $tmp = $file . '.' . getmypid() . '.tmp';
-            if (@file_put_contents($tmp, $gz) !== false && @rename($tmp, $file)) {
+            if ((is_writable(dirname($tmp)) ? file_put_contents($tmp, $gz) : false) !== false && @rename($tmp, $file)) {
                 $budget['files']++;
                 $budget['bytes'] += strlen($gz);
                 Cache::put($countKey, $budget, 86400);
@@ -205,7 +205,7 @@ class GuestPageCache
                 if (!$f->isFile() || $f->getSize() < 400) {
                     continue;
                 }
-                $head = (string) @file_get_contents($f->getPathname(), false, null, 0, 40);
+                $head = is_readable($f->getPathname()) ? (string) file_get_contents($f->getPathname(), false, null, 0, 40) : '';
                 // file cache format: 10-digit expiry + serialized value
                 if (str_contains($head, 'a:2:{s:4:"html";')) {
                     if (@unlink($f->getPathname())) $removed++;
@@ -219,7 +219,7 @@ class GuestPageCache
 
     private function eligible(Request $request): bool
     {
-        if (!env('PAGE_CACHE', true) || !$request->isMethod('GET') || $request->ajax() || $request->expectsJson()) {
+        if (!config('services.page_cache.enabled', true) || !$request->isMethod('GET') || $request->ajax() || $request->expectsJson()) {
             return false;
         }
         if (!$request->hasSession() || $request->user()) {

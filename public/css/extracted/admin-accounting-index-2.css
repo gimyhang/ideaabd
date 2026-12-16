@@ -1,0 +1,6 @@
+@media (max-width: 1200px) {
+    .col-xl-2-4 { flex: 0 0 50% !important; max-width: 50% !important; }
+}
+@media (max-width: 768px) {
+    .col-xl-2-4 { flex: 0 0 100% !important; max-width: 100% !important; }
+}

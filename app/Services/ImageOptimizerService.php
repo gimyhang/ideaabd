@@ -452,7 +452,7 @@ class ImageOptimizerService
                     @mkdir($pubDir, 0777, true);
                 }
                 @file_put_contents($pubFile, $data);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
     }
 
@@ -478,7 +478,7 @@ class ImageOptimizerService
                     @copy($storageFull, $publicFull);
                 }
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
     }
 
     /**

@@ -1454,7 +1454,7 @@ function handleModalFileDrop(e) {
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
         const file = e.dataTransfer.files[0];
         if (!file.type.match('image.*')) {
-            alert('Please drop an image file (JPG, PNG, WebP).');
+            (window.siteNotice || alert)('Please drop an image file (JPG, PNG, WebP).');
             return;
         }
         const fakeInput = { files: [file] };

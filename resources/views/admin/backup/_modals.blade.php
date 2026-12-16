@@ -210,7 +210,7 @@
                             @else
                                 <input type="hidden" name="offsite_disk" value="none">
                                 <input type="hidden" name="offsite_path" value="{{ $settings['offsite_path'] }}">
-                                <p class="text-muted mb-0">কোনো রিমোট ডিস্ক সেট করা নেই। <code>config/filesystems.php</code>-এ S3/FTP/SFTP ডিস্ক যোগ করলে এখানে দেখা যাবে।</p>
+                                <p class="text-muted mb-0">রিমোট ডিস্ক নেই। <code>config/filesystems.php</code>-এ S3/FTP যোগ করুন।</p>
                             @endif
                         </div>
                     </div>

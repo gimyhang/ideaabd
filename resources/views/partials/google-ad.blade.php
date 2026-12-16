@@ -1,10 +1,13 @@
+{{-- No ads on personal pages: the ad network would see (and crawl) their private URLs. --}}
+@if(!request()->is(\App\Http\Middleware\SecurityHeaders::PRIVATE_PATHS))
 @php
     $type = $type ?? 'sidebar'; // 'sidebar', 'video-shorts', 'in-article', 'sticky-anchor', 'multiplex', 'compact-banner'
     $adSettings = \App\Support\SchemaCache::has('admin_dashboard_settings')
         ? \App\Models\AdminDashboardSetting::where('key', 'advertisement_settings')->value('value')
         : null;
-    $adClient = $adSettings['google_adsense_client'] ?? config('services.google_adsense.client_id') ?? env('GOOGLE_ADSENSE_CLIENT_ID', 'ca-pub-4534355865737776');
-    $adSlot = $slot ?? ($adSettings['slot_' . str_replace('-', '_', $type)] ?? env('GOOGLE_ADSENSE_SLOT_' . strtoupper(str_replace('-', '_', $type)), '1234567890'));
+    $adClient = $adSettings['google_adsense_client'] ?? config('services.google_adsense.client_id', 'ca-pub-4534355865737776');
+    $slotKey = str_replace('-', '_', $type);
+    $adSlot = $slot ?? ($adSettings['slot_' . $slotKey] ?? config('services.google_adsense.slots.' . $slotKey, '1234567890'));
 @endphp
 
 {{-- ══════════════════════════════════════════════════════════════════════
@@ -184,3 +187,4 @@
         </script>
     @endpush
 @endonce
+@endif

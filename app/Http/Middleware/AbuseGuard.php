@@ -133,7 +133,7 @@ class AbuseGuard
                 Log::error('AbuseGuard skipped: ' . $e->getMessage());
             }
         } catch (\Throwable) {
-            try { error_log('AbuseGuard skipped: ' . $e->getMessage()); } catch (\Throwable) {}
+            @error_log('AbuseGuard skipped: ' . $e->getMessage());
         }
     }
 

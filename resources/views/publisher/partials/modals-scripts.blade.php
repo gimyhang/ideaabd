@@ -422,7 +422,7 @@ function submitQuickCategory() {
     const input = document.getElementById('quickCatNameInput');
     const val = input ? input.value.trim() : '';
     if (!val) {
-        alert('অনুগ্রহ করে ক্যাটাগরির নাম লিখুন।');
+        (window.siteNotice || alert)('অনুগ্রহ করে ক্যাটাগরির নাম লিখুন।');
         return;
     }
 
@@ -465,7 +465,7 @@ function submitQuickCategory() {
             }
             updatePubMockup();
         } else {
-            alert(data.message || 'ক্যাটাগরি যুক্ত করা সম্ভব হয়নি।');
+            (window.siteNotice || alert)(data.message || 'ক্যাটাগরি যুক্ত করা সম্ভব হয়নি।');
         }
     })
     .catch(err => {

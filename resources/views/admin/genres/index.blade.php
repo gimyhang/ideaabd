@@ -18,7 +18,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
                 <h5 class="fw-bold mb-0">Genre list</h5>
-                <small class="text-muted">One list for the book form, the publisher portal and validation. Changes apply everywhere at once.</small>
+                <small class="text-muted">One list for the book form and publisher portal; changes apply everywhere.</small>
             </div>
             <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="genreCount">{{ $genres->where('is_active', true)->count() }} active</span>
         </div>

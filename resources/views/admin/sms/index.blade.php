@@ -99,7 +99,7 @@
                             </div>
                             <div class="mt-2" id="customListBox" @if($oldGroup !== 'custom') hidden @endif>
                                 <textarea name="custom_list" rows="4" class="form-control sms-form-control font-monospace" placeholder="01712345678 | রহিম | লেখক&#10;rahim@example.com | রহিম&#10;01812345678, 01912345678">{{ old('custom_list') }}</textarea>
-                                <div class="form-text">প্রতি লাইনে একজন: <code>নম্বর বা ইমেইল | নাম | পরিচয়</code>। নাম ছাড়া কমা দিয়ে অনেকগুলো দেওয়া যায়।</div>
+                                <div class="form-text">প্রতি লাইনে: <code>নম্বর বা ইমেইল | নাম | পরিচয়</code>। শুধু নম্বর হলে কমা দিন।</div>
                             </div>
                         </div>
 

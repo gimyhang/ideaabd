@@ -277,7 +277,7 @@
     @endif
 
     <!-- Google AdSense Official Script (Auto-Ads / Offerwalls disabled by default to prevent screen blocking) -->
-    @if(config('services.google_adsense.enabled', true))
+    @if(config('services.google_adsense.enabled', true) && !request()->is(\App\Http\Middleware\SecurityHeaders::PRIVATE_PATHS))
         @php
             $adsenseClientId = config('services.google_adsense.client_id', 'ca-pub-4534355865737776');
             $enableAutoAds = config('services.google_adsense.auto_ads', false);
@@ -489,6 +489,8 @@
     <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ @filemtime(public_path('css/responsive.css')) }}">
     @stack('styles')
     @stack('head')
+    {{-- site-wide 3D finishing layer, after every page style --}}
+    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
 </head>
 <body style="display: flex; flex-direction: column; min-height: 100vh;">
     @include('partials.impersonation-bar')
@@ -603,5 +605,7 @@
     @yield('scripts')
     <script src="{{ asset('js/responsive.js') }}?v={{ @filemtime(public_path('js/responsive.js')) }}" defer></script>
     @stack('scripts')
+<script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>
+<script src="{{ asset('js/site-3d-pro.js') }}?v={{ @filemtime(public_path('js/site-3d-pro.js')) ?: 1 }}" defer></script>
 </body>
 </html>

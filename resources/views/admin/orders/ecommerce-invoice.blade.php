@@ -48,7 +48,7 @@
 
         // Tracking URL & QR Code
         $trackUrl = url('/track-order?order_no=' . ($order->order_number ?? $order->id));
-        $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&margin=0&data=' . urlencode($trackUrl);
+        $qrUrl = \App\Services\BarcodeService::generateQrCodeDataUri($trackUrl, 80);
 
         // WhatsApp Memo Link
         $cleanPhone = preg_replace('/[^0-9]/', '', $order->customer_phone);

@@ -70,14 +70,14 @@
 
                         <!-- Contact Pills -->
                         <div class="d-flex flex-wrap gap-2">
-                            @if($publisher->phone)
-                                <a href="tel:{{ $publisher->phone }}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
-                                    <i class="fa-solid fa-phone me-1.5"></i>{{ $publisher->phone }}
+                            @if($publisher->public_phone)
+                                <a href="tel:{{ $publisher->public_phone }}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
+                                    <i class="fa-solid fa-phone me-1.5"></i>{{ $publisher->public_phone }}
                                 </a>
                             @endif
-                            @if($publisher->email)
-                                <a href="mailto:{{ $publisher->email }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                                    <i class="fa-solid fa-envelope me-1.5"></i>{{ $publisher->email }}
+                            @if($publisher->public_email)
+                                <a href="mailto:{{ $publisher->public_email }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                                    <i class="fa-solid fa-envelope me-1.5"></i>{{ $publisher->public_email }}
                                 </a>
                             @endif
                             @if($publisher->website)

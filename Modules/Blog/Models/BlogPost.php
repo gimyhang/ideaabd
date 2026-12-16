@@ -163,20 +163,20 @@ class BlogPost extends Model
                     if (!\Illuminate\Support\Facades\Schema::hasColumn('blog_posts', 'subtitle')) {
                         unset($post->attributes['subtitle']);
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             }
         });
 
         static::saved(function () {
             try {
                 \App\Http\Controllers\SitemapController::regenerateStaticSitemap();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         });
 
         static::deleted(function () {
             try {
                 \App\Http\Controllers\SitemapController::regenerateStaticSitemap();
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         });
     }
 

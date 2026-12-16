@@ -5,17 +5,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/admin-event-campaign.css') }}?v={{ @filemtime(public_path('css/admin-event-campaign.css')) ?: 1 }}">
-    <style>
-        .aec-table-row {
-            transition: all 0.2s ease;
-        }
-        .aec-table-row:hover {
-            background-color: rgba(241, 245, 249, 0.6) !important;
-        }
-        .dark-mode .aec-table-row:hover {
-            background-color: rgba(30, 41, 59, 0.7) !important;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/extracted/admin-event_campaigns-index.css') }}">
 @endpush
 
 @section('content')

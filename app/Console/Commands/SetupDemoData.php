@@ -48,9 +48,9 @@ class SetupDemoData extends Command
 
         // Create directories
         $this->info('📁 প্রয়োজনীয় ডিরেক্টরি তৈরি করছি...');
-        @mkdir(storage_path('app/ebooks'), 0755, true);
-        @mkdir(storage_path('app/books'), 0755, true);
-        @mkdir(public_path('images'), 0755, true);
+        (!is_dir(storage_path('app/ebooks')) ? mkdir(storage_path('app/ebooks'), 0755, true) : true);
+        (!is_dir(storage_path('app/books')) ? mkdir(storage_path('app/books'), 0755, true) : true);
+        (!is_dir(public_path('images')) ? mkdir(public_path('images'), 0755, true) : true);
         $this->line('   ✓ storage/app/ebooks/');
         $this->line('   ✓ storage/app/books/');
         $this->line('   ✓ public/images/');

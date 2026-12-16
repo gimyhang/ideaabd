@@ -17,6 +17,11 @@ class AdminPermission extends Model
         'description',
     ];
 
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
     /**
      * Module titles in Bangla and icons for UI matrix.
      */

@@ -25,13 +25,14 @@ class PaymentController extends Controller
             $settings = $row?->value['bkash'] ?? [];
         }
 
-        $isSandbox = ($settings['sandbox'] ?? env('BKASH_SANDBOX', true)) == '1' || ($settings['sandbox'] ?? env('BKASH_SANDBOX', true)) === true;
+        $sandboxRaw = $settings['sandbox'] ?? config('services.bkash.sandbox', true);
+        $isSandbox = $sandboxRaw == '1' || $sandboxRaw === true;
 
         return [
-            'app_key'    => $settings['app_key'] ?? config('services.bkash.app_key', env('BKASH_APP_KEY', '')),
-            'app_secret' => $settings['app_secret'] ?? config('services.bkash.app_secret', env('BKASH_APP_SECRET', '')),
-            'username'   => $settings['username'] ?? config('services.bkash.username', env('BKASH_USERNAME', '')),
-            'password'   => $settings['password'] ?? config('services.bkash.password', env('BKASH_PASSWORD', '')),
+            'app_key'    => $settings['app_key'] ?? config('services.bkash.app_key', ''),
+            'app_secret' => $settings['app_secret'] ?? config('services.bkash.app_secret', ''),
+            'username'   => $settings['username'] ?? config('services.bkash.username', ''),
+            'password'   => $settings['password'] ?? config('services.bkash.password', ''),
             'sandbox'    => $isSandbox,
             'base_url'   => $isSandbox
                 ? 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'
@@ -179,13 +180,14 @@ class PaymentController extends Controller
             $settings = $row?->value['nagad'] ?? [];
         }
 
-        $isSandbox = ($settings['sandbox'] ?? env('NAGAD_SANDBOX', true)) == '1' || ($settings['sandbox'] ?? env('NAGAD_SANDBOX', true)) === true;
+        $sandboxRaw = $settings['sandbox'] ?? config('services.nagad.sandbox', true);
+        $isSandbox = $sandboxRaw == '1' || $sandboxRaw === true;
 
         return [
-            'merchant_id'     => $settings['merchant_id'] ?? config('services.nagad.merchant_id', env('NAGAD_MERCHANT_ID', '')),
-            'merchant_number' => $settings['merchant_number'] ?? config('services.nagad.merchant_number', env('NAGAD_MERCHANT_NUMBER', '')),
-            'public_key'      => $settings['public_key'] ?? config('services.nagad.public_key', env('NAGAD_PUBLIC_KEY', '')),
-            'private_key'     => $settings['private_key'] ?? config('services.nagad.private_key', env('NAGAD_PRIVATE_KEY', '')),
+            'merchant_id'     => $settings['merchant_id'] ?? config('services.nagad.merchant_id', ''),
+            'merchant_number' => $settings['merchant_number'] ?? config('services.nagad.merchant_number', ''),
+            'public_key'      => $settings['public_key'] ?? config('services.nagad.public_key', ''),
+            'private_key'     => $settings['private_key'] ?? config('services.nagad.private_key', ''),
             'sandbox'         => $isSandbox,
             'base_url'        => $isSandbox
                 ? 'http://sandbox.mynagad.com:10080/remote-payment-gateway-1.0/api/dfs'
@@ -282,11 +284,12 @@ class PaymentController extends Controller
             $settings = $row?->value['sslcommerz'] ?? [];
         }
 
-        $isSandbox = ($settings['sandbox'] ?? env('SSLCOMMERZ_SANDBOX', true)) == '1' || ($settings['sandbox'] ?? env('SSLCOMMERZ_SANDBOX', true)) === true;
+        $sandboxRaw = $settings['sandbox'] ?? config('services.sslcommerz.sandbox', true);
+        $isSandbox = $sandboxRaw == '1' || $sandboxRaw === true;
 
         return [
-            'store_id'     => $settings['store_id'] ?? config('services.sslcommerz.store_id', env('SSLCOMMERZ_STORE_ID', '')),
-            'store_passwd' => $settings['store_passwd'] ?? config('services.sslcommerz.store_password', env('SSLCOMMERZ_STORE_PASSWORD', '')),
+            'store_id'     => $settings['store_id'] ?? config('services.sslcommerz.store_id', ''),
+            'store_passwd' => $settings['store_passwd'] ?? config('services.sslcommerz.store_password', ''),
             'sandbox'      => $isSandbox,
             'api_url'      => $isSandbox
                 ? 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php'

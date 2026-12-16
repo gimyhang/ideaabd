@@ -58,7 +58,7 @@
             <div class="ck-store-intro">
                 <span class="ck-eyebrow"><i class="fa-solid fa-hard-drive"></i> Disk space</span>
                 <h2 id="ckStoreTitle">Storage</h2>
-                <p>হোস্টিংয়ের জায়গা ভরে গেলে পুরো সাইট বন্ধ হয়ে যায়। নিরাপদ অংশগুলো মুছলে কিছু হারায় না — সাইট দরকার হলে নিজেই আবার তৈরি করে।</p>
+                <p>জায়গা ভরে গেলে সাইট বন্ধ হয়। নিরাপদ অংশ মুছলে কিছু হারায় না।</p>
             </div>
             <div class="ck-store-free">
                 <span>Can free now</span>
@@ -130,7 +130,7 @@
             <span class="ck-main-icon is-blue"><i class="fa-solid fa-rocket"></i></span>
             <div class="ck-main-text">
                 <h3>Speed up</h3>
-                <p>রুট, ভিউ ও ইভেন্ট আগে থেকে তৈরি রাখে। কোড আপডেটের পর একবার চাপুন। কনফিগ ক্যাশ করা হয় না, তাই পেমেন্ট ও SMS নিরাপদ।</p>
+                <p>রুট, ভিউ ও ইভেন্ট আগেই তৈরি রাখে; কোড আপডেটের পর একবার চাপুন।</p>
             </div>
             <button type="button" class="ck-btn ck-btn--primary" data-ck-action="{{ route('admin.cache.optimize') }}" data-busy="দ্রুত করা হচ্ছে…"><i class="fa-solid fa-bolt"></i><span>দ্রুত করুন</span></button>
         </div>
@@ -138,7 +138,7 @@
             <span class="ck-main-icon is-green"><i class="fa-solid fa-fire"></i></span>
             <div class="ck-main-text">
                 <h3>Warm up</h3>
-                <p>হোমপেজ, বইয়ের পাতা ও সাইটম্যাপ একবার খুলে ক্যাশ তৈরি করে, যাতে প্রথম ভিজিটরও দ্রুত পেজ পান।</p>
+                <p>হোমপেজ, বই ও সাইটম্যাপ আগেই ক্যাশ করে, প্রথম ভিজিটরও দ্রুত পায়।</p>
             </div>
             <button type="button" class="ck-btn ck-btn--success" data-ck-action="{{ route('admin.cache.warmup') }}" data-busy="পেজ লোড হচ্ছে…"><i class="fa-solid fa-temperature-arrow-up"></i><span>ওয়ার্ম-আপ</span></button>
         </div>
@@ -146,7 +146,7 @@
             <span class="ck-main-icon is-red"><i class="fa-solid fa-trash-can-arrow-up"></i></span>
             <div class="ck-main-text">
                 <h3>Clear everything</h3>
-                <p>কোনো পরিবর্তন সাইটে না দেখালে এটি শেষ উপায়। পরে “দ্রুত করুন” ও “ওয়ার্ম-আপ” চাপলে আবার দ্রুত হবে।</p>
+                <p>পরিবর্তন না দেখালে শেষ উপায়। পরে “দ্রুত করুন” ও “ওয়ার্ম-আপ” চাপুন।</p>
             </div>
             <button type="button" class="ck-btn ck-btn--danger-soft" data-ck-action="{{ route('admin.cache.clear-all') }}" data-busy="পরিষ্কার হচ্ছে…" data-ck-confirm="সব ক্যাশ পরিষ্কার করবেন? কিছুক্ষণ সাইট একটু ধীরে চলবে।"><i class="fa-solid fa-eraser"></i><span>সব পরিষ্কার</span></button>
         </div>
@@ -217,7 +217,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="ck-note"><i class="fa-solid fa-shield-halved me-1"></i>মুছে ফেললে ক্ষতি নেই — সাইট পরের বার দরকার হলে নিজেই নতুন করে তৈরি করে। গোপন তথ্য (পাসওয়ার্ড, API কি) দেখার সময় লুকানো থাকে।</p>
+            <p class="ck-note"><i class="fa-solid fa-shield-halved me-1"></i>মুছলে ক্ষতি নেই, সাইট নিজেই আবার তৈরি করে। গোপন তথ্য লুকানো থাকে।</p>
         </div>
 
         {{-- Unused images --}}

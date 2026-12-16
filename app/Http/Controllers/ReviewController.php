@@ -172,7 +172,7 @@ class ReviewController extends Controller
     {
         $this->ensureSchemaExists();
 
-        $query = Review::where('is_approved', true)->with('user');
+        $query = Review::where('is_approved', true)->with('user:id,name,avatar');
 
         if ($request->filled('book_id')) {
             $query->where('book_id', $request->integer('book_id'));
@@ -182,7 +182,16 @@ class ReviewController extends Controller
             $query->where('blog_post_id', $request->integer('blog_post_id'));
         }
 
-        $reviews = $query->latest('id')->paginate(15);
+        // Public list: the reviewer's name and picture only. Their phone, e-mail and account details never leave the server.
+        $reviews = $query->latest('id')->paginate(15)->through(fn (Review $r) => [
+            'id'         => $r->id,
+            'rating'     => (int) $r->rating,
+            'title'      => $r->title,
+            'comment'    => $r->comment,
+            'name'       => $r->user?->name ?: ($r->reviewer_name ?: 'পাঠক'),
+            'avatar'     => $r->user?->avatar,
+            'created_at' => $r->created_at?->toIso8601String(),
+        ]);
 
         return response()->json([
             'success' => true,

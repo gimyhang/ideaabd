@@ -215,6 +215,7 @@ class RoleMiddleware
         'admin.registrations.approvals'            => 'users.view|users.manage',
         'admin.registrations.show'                 => 'users.view|users.manage',
         'admin.registrations.details'              => 'users.view|users.manage',
+        'admin.registrations.document'             => 'users.view|users.manage',
         'admin.registrations.edit'                 => 'users.manage',
         'admin.registrations.approve'              => 'users.manage',
         'admin.registrations.reject'               => 'users.manage',

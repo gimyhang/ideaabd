@@ -1,0 +1,366 @@
+/* ==========================================================================
+       ULTRA-MODERN CATEGORY GALLERY & FOLDER SYSTEM
+       ========================================================================== */
+
+    /* Bento Stats Widgets */
+    .bento-stat-card {
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        border-radius: 20px;
+        padding: 16px 18px;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.03), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
+    }
+    .bento-stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.08);
+        border-color: rgba(37, 99, 235, 0.3);
+    }
+    .bento-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+    }
+
+    /* Filter & Search Bar */
+    .filter-glass-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        border-radius: 20px;
+        padding: 14px 18px;
+        box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Responsive Grid: 8 to 10 columns on desktop */
+    .cat-modern-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+    @media (min-width: 576px) { .cat-modern-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
+    @media (min-width: 768px) { .cat-modern-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; } }
+    @media (min-width: 992px) { .cat-modern-grid { grid-template-columns: repeat(6, 1fr); gap: 18px; } }
+    @media (min-width: 1200px) { .cat-modern-grid { grid-template-columns: repeat(8, 1fr); gap: 18px; } }
+    @media (min-width: 1440px) { .cat-modern-grid { grid-template-columns: repeat(9, 1fr); gap: 20px; } }
+    @media (min-width: 1680px) { .cat-modern-grid { grid-template-columns: repeat(10, 1fr); gap: 20px; } }
+
+    /* Modern Category Card */
+    .cat-modern-card {
+        background: linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%);
+        border: 1px solid rgba(226, 232, 240, 0.85);
+        border-radius: 20px;
+        padding: 10px 8px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        position: relative;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04), 0 1px 3px -1px rgba(15, 23, 42, 0.02);
+    }
+    .cat-modern-card:hover {
+        transform: translateY(-5px);
+        background: #ffffff;
+        border-color: rgba(37, 99, 235, 0.4);
+        box-shadow: 0 16px 32px -8px rgba(37, 99, 235, 0.18), 0 6px 12px -3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Top Badges (Book count chip + Active Dot) */
+    .cat-top-bar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+        padding: 0 2px;
+    }
+    .cat-book-chip {
+        font-size: 10px;
+        font-weight: 700;
+        color: #475569;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 1.5px 6px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        line-height: 1;
+        transition: all 0.2s ease;
+    }
+    .cat-modern-card:hover .cat-book-chip {
+        background: #eff6ff;
+        color: #2563eb;
+        border-color: #bfdbfe;
+    }
+    .cat-live-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        position: relative;
+    }
+    .cat-live-dot.active {
+        background-color: #10b981;
+        box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.2);
+    }
+    .cat-live-dot.inactive {
+        background-color: #cbd5e1;
+    }
+
+    /* 100px Full-Bleed Folder Cover Stage */
+    .cat-stage-box {
+        width: 100px;
+        height: 100px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 6px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #f1f5f9;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        border: 2px solid #ffffff;
+        cursor: pointer;
+    }
+
+    /* Multi-Slide Item inside 100px Box */
+    .cat-slide-wrap {
+        width: 100%;
+        height: 100%;
+        position: relative;
+    }
+    .cat-book-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0;
+        visibility: hidden;
+        transform: scale(0.96);
+        transition: opacity 0.5s ease, transform 0.5s ease, visibility 0.5s ease;
+    }
+    .cat-book-img.active {
+        opacity: 1;
+        visibility: visible;
+        transform: scale(1);
+    }
+    .cat-modern-card:hover .cat-book-img.active {
+        transform: scale(1.06);
+    }
+
+    /* Multi-cover Badge Pill */
+    .cat-slide-badge {
+        position: absolute;
+        bottom: 4px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.75);
+        backdrop-filter: blur(4px);
+        color: #ffffff;
+        font-size: 8.5px;
+        font-weight: 700;
+        padding: 1px 5px;
+        border-radius: 8px;
+        z-index: 3;
+        letter-spacing: 0.3px;
+        pointer-events: none;
+    }
+
+    /* Slide Navigation Arrow Pills */
+    .cat-nav-pill {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.85);
+        backdrop-filter: blur(4px);
+        color: #ffffff;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 8.5px;
+        cursor: pointer;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.2s ease;
+        z-index: 5;
+        padding: 0;
+    }
+    .cat-nav-pill.prev { left: 3px; }
+    .cat-nav-pill.next { right: 3px; }
+    .cat-modern-card:hover .cat-nav-pill {
+        opacity: 1;
+        visibility: visible;
+    }
+    .cat-nav-pill:hover {
+        background: #2563eb;
+        transform: translateY(-50%) scale(1.15);
+    }
+
+    /* Category Name Typography - Padding 0 underneath */
+    .cat-title-text {
+        font-family: 'Kalpurush', 'Hind Siliguri', sans-serif;
+        font-weight: 700;
+        font-size: 0.88rem;
+        line-height: 1.22;
+        color: #0f172a;
+        text-decoration: none;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 34px;
+        max-height: 34px;
+        width: 100%;
+        word-break: break-word;
+        transition: color 0.15s ease;
+        margin-bottom: 0px !important;
+        padding-bottom: 0px !important;
+        margin-top: 2px;
+    }
+    .cat-modern-card:hover .cat-title-text {
+        color: #2563eb;
+    }
+
+    /* Parent / Hierarchy Badge */
+    .cat-parent-tag {
+        font-size: 10px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-weight: 600;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: inline-block;
+        margin-top: 3px;
+        margin-bottom: 0px !important;
+        padding-bottom: 2px !important;
+        line-height: 1.15;
+    }
+
+    /* Action Buttons Row */
+    .cat-actions-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(241, 245, 249, 0.9);
+        width: 100%;
+        margin-top: 6px;
+    }
+    .cat-action-circle {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        background: #ffffff;
+        color: #64748b;
+        text-decoration: none;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 0;
+    }
+    .cat-action-circle:hover {
+        transform: translateY(-2px) scale(1.08);
+    }
+    .cat-action-circle.act-view:hover {
+        color: #0d9488;
+        border-color: #99f6e4;
+        background: #f0fdfa;
+        box-shadow: 0 4px 10px rgba(13, 148, 136, 0.15);
+    }
+    .cat-action-circle.act-edit:hover {
+        color: #2563eb;
+        border-color: #bfdbfe;
+        background: #eff6ff;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.15);
+    }
+    .cat-action-circle.act-del:hover {
+        color: #e11d48;
+        border-color: #fecdd3;
+        background: #fff1f2;
+        box-shadow: 0 4px 10px rgba(225, 29, 72, 0.15);
+    }
+
+    /* View Mode Switcher */
+    .view-pill-btn {
+        padding: 6px 14px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #64748b;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .view-pill-btn.active {
+        background: #2563eb;
+        color: #ffffff;
+        border-color: #2563eb;
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Dark Mode Theme */
+    .dark-mode .bento-stat-card,
+    .dark-mode .filter-glass-card {
+        background: #1e293b;
+        border-color: #334155;
+    }
+    .dark-mode .cat-modern-card {
+        background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+        border-color: #334155;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .dark-mode .cat-modern-card:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.6);
+    }
+    .dark-mode .cat-title-text { color: #f8fafc; }
+    .dark-mode .cat-title-text:hover { color: #60a5fa; }
+    .dark-mode .cat-book-chip {
+        background: #334155;
+        color: #cbd5e1;
+        border-color: #475569;
+    }
+    .dark-mode .cat-stage-box {
+        background: #0f172a;
+        border-color: #334155;
+    }
+    .dark-mode .cat-actions-bar {
+        border-top-color: #334155;
+    }
+    .dark-mode .cat-action-circle {
+        background: #0f172a;
+        border-color: #334155;
+        color: #94a3b8;
+    }
+    .dark-mode .view-pill-btn {
+        background: #1e293b;
+        border-color: #334155;
+        color: #94a3b8;
+    }
+    .dark-mode .view-pill-btn.active {
+        background: #3b82f6;
+        color: #ffffff;
+        border-color: #3b82f6;
+    }

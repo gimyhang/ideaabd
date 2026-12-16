@@ -213,15 +213,15 @@
                         </div>
 
                         <!-- Card Footer Links (Website / Phone) -->
-                        @if($publisher->website || $publisher->phone)
+                        @if($publisher->website || $publisher->public_phone)
                         <div class="card-footer bg-light border-top py-2 px-3 d-flex justify-content-center gap-3 small">
                             @if($publisher->website)
                                 <a href="{{ $publisher->website }}" target="_blank" class="text-decoration-none text-muted hover-primary" title="অফিসিয়াল ওয়েবসাইট">
                                     <i class="fa-solid fa-globe me-1 text-primary"></i>ওয়েবসাইট
                                 </a>
                             @endif
-                            @if($publisher->phone)
-                                <a href="tel:{{ $publisher->phone }}" class="text-decoration-none text-muted hover-primary" title="যোগাযোগ">
+                            @if($publisher->public_phone)
+                                <a href="tel:{{ $publisher->public_phone }}" class="text-decoration-none text-muted hover-primary" title="যোগাযোগ">
                                     <i class="fa-solid fa-phone me-1 text-success"></i>কল করুন
                                 </a>
                             @endif

@@ -14,6 +14,7 @@ use App\Services\AdminAccessService;
 
 class AdminController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     public function __construct(
         private readonly AdminDashboardService $dashboard,
         private readonly AdminAccessService $accessService
@@ -46,7 +47,7 @@ class AdminController extends Controller
             if (is_array($noticeVal) && ! empty($noticeVal['active'])) {
                 $systemNotice = $noticeVal;
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         try {
             $stats = $this->dashboard->filteredStats($dateFrom, $dateTo, $period);
@@ -64,8 +65,7 @@ class AdminController extends Controller
                     \App\Services\VisitorStats::rollup(25.0);
                 })->afterResponse();
             }
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         try {
             $salesChart = $this->dashboard->salesSeries($salesPeriod, $dateFrom, $dateTo);
@@ -114,8 +114,7 @@ class AdminController extends Controller
                 'status'  => \App\Services\DatabaseUpdater::status(),
                 'can'     => (bool) $request->user()?->hasPermission('settings.manage'),
             ];
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         // Retrieve SMS balance non-blockingly from cache to avoid delaying page load
         $smsInfo = \Illuminate\Support\Facades\Cache::get('sms_gateway_balance_info', ['balance' => null, 'status' => 'unknown']);
@@ -159,12 +158,7 @@ class AdminController extends Controller
      */
     public function dashboardQuickAction(Request $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'type'   => ['required', 'string', 'in:user,order,blog,book,ebook,book_request,submission,author_update'],
-            'id'     => ['required'],
-            'action' => ['required', 'string', 'in:approve,reject,delete,cancel,process,complete'],
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('dashboardQuickAction'));
 
         $type = $validated['type'];
         $id = $validated['id'];
@@ -225,14 +219,14 @@ class AdminController extends Controller
                                         'is_verified'  => true,
                                     ]
                                 );
-                            } catch (\Throwable $e) {}
+                            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                         }
 
                         // Send SMS if phone exists
                         if (!empty($user->phone)) {
                             try {
                                 \App\Services\SmsService::send($user->phone, "Congratulations {$user->name}! Your {$user->role} account at Idea Prokashon has been approved.");
-                            } catch (\Throwable) {}
+                            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                         }
 
                         $message = "{$user->name} ({$user->role}) এর রেজিস্ট্রেশন সফলভাবে অনুমোদন করা হয়েছে।";
@@ -248,7 +242,7 @@ class AdminController extends Controller
                         if ($user->role === 'author') {
                             try {
                                 DB::table('authors')->where('user_id', $user->id)->orWhere('email', $user->email)->delete();
-                            } catch (\Throwable) {}
+                            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                         }
                         $user->forceDelete();
                         $message = "{$userName} এর আবেদন ও অ্যাকাউন্ট মুছে ফেলা হয়েছে।";
@@ -389,7 +383,7 @@ class AdminController extends Controller
                                     'is_verified' => true,
                                 ]
                             );
-                        } catch (\Throwable $e) {}
+                        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
                         $message = "{$authorUser->name} এর প্রোফাইল আপডেট সফলভাবে অনুমোদন করা হয়েছে।";
                     } elseif ($action === 'reject') {
@@ -442,10 +436,7 @@ class AdminController extends Controller
      */
     public function toggleVerificationSetting(Request $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'type'   => ['required', 'string', 'in:phone,email,both'],
-            'status' => ['required'],
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('toggleVerificationSetting'));
 
         $type = $validated['type'];
         $status = filter_var($validated['status'], FILTER_VALIDATE_BOOLEAN);
@@ -550,10 +541,7 @@ class AdminController extends Controller
      */
     public function quickUpdateStock(Request $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'book_id'  => 'required|integer|exists:books,id',
-            'quantity' => 'required|integer|min:0|max:100000',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickUpdateStock'));
 
         $qty = (int) $validated['quantity'];
         $book = \Modules\Book\Models\Book::findOrFail($validated['book_id']);
@@ -798,7 +786,7 @@ class AdminController extends Controller
                 $totalRevenue = (float) Bill::where('payment_status', 'paid')->sum('total');
                 $totalDue = (float) Bill::whereIn('payment_status', ['pending', 'partial'])->sum('total');
             }
-        } catch (\Throwable) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return view('admin.orders', [
             'bills'   => $bills,
@@ -885,15 +873,7 @@ class AdminController extends Controller
     /** Records money received for an online order (full or part); answers with the refreshed list row. */
     public function updateEcommerceOrderPayment(Request $request, \App\Models\Order $order): \Illuminate\Http\JsonResponse
     {
-        $data = $request->validate([
-            'method'         => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Support\OrderPayment::methods($order->payment_method)))],
-            'amount'         => 'required|numeric|min:0|max:99999999',
-            'transaction_id' => 'nullable|string|max:100',
-            'payment_phone'  => 'nullable|string|max:30',
-        ], [
-            'method.in'       => 'এই পেমেন্ট পদ্ধতি চালু নেই।',
-            'amount.required' => 'কত টাকা পাওয়া গেছে লিখুন।',
-        ]);
+        $data = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateEcommerceOrderPayment', ['payment_method' => $order->payment_method]));
 
         $before = $order->payment_status;
         \App\Support\OrderPayment::record($order, $data);
@@ -932,33 +912,7 @@ class AdminController extends Controller
 
     public function updateEcommerceOrder(Request $request, \App\Models\Order $order)
     {
-        $validated = $request->validate([
-            'customer_name'          => 'sometimes|required|string|max:255',
-            'customer_phone'         => 'sometimes|required|string|max:20',
-            'district'               => 'sometimes|required|string',
-            'thana'                  => 'sometimes|nullable|string|max:100',
-            'post_code'              => 'sometimes|nullable|string|max:20',
-            'house_road'             => 'sometimes|nullable|string|max:255',
-            'customer_address'       => 'sometimes|required|string',
-            'quantity'               => 'sometimes|required|integer|min:1',
-            'unit_price'             => 'sometimes|required|numeric|min:0',
-            'shipping_cost'          => 'sometimes|required|numeric|min:0',
-            'discount_amount'        => 'sometimes|nullable|numeric|min:0',
-            'gift_wrap_fee'          => 'sometimes|nullable|numeric|min:0',
-            'total_amount'           => 'sometimes|required|numeric|min:0',
-            'status'                 => 'sometimes|required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
-            'payment_method'         => 'sometimes|required|string|in:cod,bkash,nagad,rocket,cellfin,upay,bank,card',
-            'payment_status'         => 'sometimes|required|string|in:pending,paid,partial,unpaid',
-            'courier_name'           => 'sometimes|nullable|string|max:100',
-            'tracking_code'          => 'sometimes|nullable|string|max:100',
-            'admin_notes'            => 'sometimes|nullable|string',
-            'is_gift'                => 'sometimes|nullable|boolean',
-            'gift_recipient_name'    => 'sometimes|nullable|string|max:255',
-            'gift_recipient_phone'   => 'sometimes|nullable|string|max:20',
-            'gift_recipient_address' => 'sometimes|nullable|string',
-            'gift_message'           => 'sometimes|nullable|string',
-            'transaction_id'         => 'sometimes|nullable|string|max:100',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateEcommerceOrder'));
 
         if ($request->has('is_gift')) {
             $validated['is_gift'] = $request->boolean('is_gift');
@@ -994,12 +948,7 @@ class AdminController extends Controller
     /** Save new line prices on an open order (today's prices unless the admin typed others). */
     public function ecommerceOrderReprice(Request $request, \App\Models\Order $order): \Illuminate\Http\JsonResponse
     {
-        $request->validate([
-            'prices'   => 'nullable|array',
-            'prices.*' => 'nullable|numeric|min:0|max:9999999',
-            'discount' => 'nullable|numeric|min:0|max:9999999',
-            'shipping' => 'nullable|numeric|min:0|max:99999',
-        ]);
+        $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('ecommerceOrderReprice'));
         try {
             $pv = \App\Services\OrderRepricer::apply($order, (array) $request->input('prices', []), $request->input('discount'), $request->input('shipping'), $request->user());
         } catch (\Illuminate\Validation\ValidationException $ve) {
@@ -1016,11 +965,7 @@ class AdminController extends Controller
 
     public function updateEcommerceOrderStatus(Request $request, \App\Models\Order $order)
     {
-        $validated = $request->validate([
-            'status' => 'required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
-            'courier_name' => 'nullable|string|max:100',
-            'tracking_code' => 'nullable|string|max:100',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateEcommerceOrderStatus'));
 
         if ($validated['status'] === 'delivered' && $order->payment_status !== 'paid') {
             $validated['payment_status'] = 'paid';
@@ -1440,7 +1385,7 @@ class AdminController extends Controller
 
         try {
             \Illuminate\Support\Facades\Cache::flush();
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -1486,15 +1431,7 @@ class AdminController extends Controller
      */
     public function bookCodePreview(Request $request): \Illuminate\Http\JsonResponse
     {
-        $data = $request->validate([
-            'sku'     => 'nullable|string|max:120',
-            'isbn'    => 'nullable|string|max:40',
-            'serial'  => 'nullable|string|max:120',
-            'slug'    => 'nullable|string|max:255',
-            'book_id' => 'nullable|integer|min:1',
-            'source'  => 'nullable|in:auto,sku,isbn,serial',
-            'ecc'     => 'nullable|in:L,M,Q,H',
-        ]);
+        $data = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('bookCodePreview'));
 
         return response()->json(\App\Services\BarcodeService::buildCodes($data));
     }
@@ -1514,8 +1451,7 @@ class AdminController extends Controller
 
         try {
             \Illuminate\Support\Facades\Cache::flush();
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['success' => true, 'updated' => $updated, 'filled' => $filled, 'repaired' => $repaired, 'message' => $message]);
@@ -1529,11 +1465,7 @@ class AdminController extends Controller
      */
     public function checkBookCode(Request $request): \Illuminate\Http\JsonResponse
     {
-        $data = $request->validate([
-            'column' => 'required|in:sku,idea_serial_no',
-            'value'  => 'nullable|string|max:120',
-            'ignore' => 'nullable|integer|min:1',
-        ]);
+        $data = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('checkBookCode'));
 
         $owner = \App\Services\BarcodeService::codeOwner($data['column'], $data['value'] ?? '', $data['ignore'] ?? null);
 
@@ -1719,9 +1651,7 @@ class AdminController extends Controller
 
     public function updateEbookSettings(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $validated = $request->validate([
-            'default_preview_pages' => 'required|integer|min:1|max:100',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateEbookSettings'));
 
         $settings = \App\Support\SiteSetting::get('ebook_settings') ?: [];
         if (!is_array($settings)) {
@@ -1977,25 +1907,7 @@ class AdminController extends Controller
 
     public function updateBlogSettings(Request $request): \Illuminate\Http\RedirectResponse|\Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'hero_badge'        => 'nullable|string|max:255',
-            'hero_title'        => 'nullable|string|max:255',
-            'hero_subtitle'     => 'nullable|string|max:1000',
-            'write_button_text' => 'nullable|string|max:100',
-            'write_button_url'  => 'nullable|string|max:255',
-            'font_family'       => 'nullable|string|max:255',
-            'reading_font_size' => 'nullable|string|max:50',
-            'line_height'       => 'nullable|string|max:50',
-            'poetry_line_height'=> 'nullable|string|max:50',
-            'poetry_align'      => 'nullable|string|in:left,center,justify',
-            'paragraph_margin'  => 'nullable|string|max:50',
-            'reading_bg'        => 'nullable|string|max:50',
-            'show_reading_bar'  => 'nullable|string',
-            'enable_share_bar'  => 'nullable|string',
-            'show_author_box'   => 'nullable|string',
-            'header_gradient'   => 'nullable|string|max:255',
-            'blog_og_banner'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateBlogSettings'));
 
         $settings = [
             'hero_badge'        => $validated['hero_badge'] ?? 'সাহিত্য, শিল্প-সংস্কৃতি, গবেষণা ও মুক্তচিন্তা',
@@ -2350,7 +2262,7 @@ class AdminController extends Controller
 
         try {
             \Illuminate\Support\Facades\Cache::flush();
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         $this->accessService->log('blog_edit_request_approved', "ব্লগ পোস্ট '{$post->title}' এর লেখক কারেকশন রিকোয়েস্ট অনুমোদন ও রিপ্লেস করা হয়েছে");
 
@@ -2596,17 +2508,7 @@ class AdminController extends Controller
 
     public function quickStoreAuthor(Request $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'slug'        => 'nullable|string|max:255',
-            'phone'       => 'nullable|string|max:50',
-            'email'       => 'nullable|email|max:255',
-            'website'     => 'nullable|url|max:255',
-            'bio'         => 'nullable|string|max:20000',
-            'is_active'   => 'nullable|boolean',
-            'is_verified' => 'nullable|boolean',
-            'avatar_file' => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickStoreAuthor'));
 
         $avatarPath = null;
         if ($request->hasFile('avatar_file')) {
@@ -2630,7 +2532,7 @@ class AdminController extends Controller
         return response()->json([
             'success' => true,
             'message' => "লেখক '{$author->name}' সফলভাবে সংরক্ষিত ও সিঙ্ক হয়েছে!",
-            'author'  => $author,
+            'author'  => $author?->makeVisible(\Modules\Author\Models\Author::PRIVATE_FIELDS),
         ]);
     }
 
@@ -2638,17 +2540,7 @@ class AdminController extends Controller
     {
         $author = \Modules\Author\Models\Author::findOrFail($id);
 
-        $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'slug'        => 'nullable|string|max:255|unique:authors,slug,' . $author->id,
-            'phone'       => 'nullable|string|max:50',
-            'email'       => 'nullable|email|max:255',
-            'website'     => 'nullable|url|max:255',
-            'bio'         => 'nullable|string|max:20000',
-            'is_active'   => 'nullable|boolean',
-            'is_verified' => 'nullable|boolean',
-            'avatar_file' => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickUpdateAuthor', ['id' => $author->id]));
 
         $updates = [
             'name'    => $validated['name'],
@@ -2687,7 +2579,7 @@ class AdminController extends Controller
         return response()->json([
             'success' => true,
             'message' => "লেখকের তথ্য সফলভাবে সংরক্ষিত হয়েছে!",
-            'author'  => $author,
+            'author'  => $author?->makeVisible(\Modules\Author\Models\Author::PRIVATE_FIELDS),
         ]);
     }
 
@@ -2707,7 +2599,7 @@ class AdminController extends Controller
         try {
             \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
             \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         $statusText = $author->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
         $this->accessService->log('author_status_toggle', "লেখক '{$author->name}' {$statusText} করা হয়েছে");
@@ -2739,7 +2631,7 @@ class AdminController extends Controller
         try {
             \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
             \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         $vText = $author->is_verified ? 'যাচাইকৃত (Verified)' : 'সাধারণ (Unverified)';
         $this->accessService->log('author_verified_toggle', "লেখক '{$author->name}' কে {$vText} হিসেবে চিহ্নিত করা হয়েছে");
@@ -2755,11 +2647,7 @@ class AdminController extends Controller
     {
         $author = \Modules\Author\Models\Author::findOrFail($id);
 
-        $validated = $request->validate([
-            'password'      => ['nullable', 'string', 'min:8', 'max:100', new \App\Rules\StrongPassword()],
-            'auto_generate' => 'nullable|boolean',
-            'notify_author' => 'nullable|boolean',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('resetAuthorPassword'));
 
         // Determine or generate new friendly password
         $newPassword = !empty($validated['password']) ? trim($validated['password']) : ('Idea@' . random_int(100000, 999999) . \Illuminate\Support\Str::random(3));
@@ -2827,7 +2715,7 @@ class AdminController extends Controller
 
         return response()->json([
             'success' => true,
-            'author'  => $author,
+            'author'  => $author?->makeVisible(\Modules\Author\Models\Author::PRIVATE_FIELDS),
         ]);
     }
 
@@ -2850,7 +2738,7 @@ class AdminController extends Controller
         try {
             \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
             \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         if (request()->wantsJson() || request()->ajax()) {
             return response()->json([
@@ -2864,11 +2752,7 @@ class AdminController extends Controller
 
     public function bulkAuthorAction(Request $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'action' => 'required|string|in:activate,deactivate,verify,unverify,delete',
-            'ids'    => 'required|array|min:1',
-            'ids.*'  => 'required|integer',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('bulkAuthorAction'));
 
         $ids = $validated['ids'];
         $action = $validated['action'];
@@ -2905,7 +2789,7 @@ class AdminController extends Controller
         try {
             \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
             \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         $this->accessService->log('author_bulk_action', "বাল্ক অ্যাকশন: {$action} (মোট: {$count})");
 
@@ -2979,17 +2863,7 @@ class AdminController extends Controller
 
     public function quickStorePublisher(Request $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'slug'        => 'nullable|string|max:255|unique:publishers,slug',
-            'phone'       => 'nullable|string|max:50',
-            'email'       => 'nullable|email|max:255',
-            'address'     => 'nullable|string|max:500',
-            'website'     => 'nullable|url|max:255',
-            'description' => 'nullable|string|max:2000',
-            'is_active'   => 'nullable|boolean',
-            'logo_file'   => 'nullable|image|max:3072',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickStorePublisher'));
 
         $slug = !empty($validated['slug']) 
             ? \Illuminate\Support\Str::slug($validated['slug'])
@@ -3021,7 +2895,7 @@ class AdminController extends Controller
         return response()->json([
             'success'   => true,
             'message'   => "নতুন প্রকাশক '{$publisher->name}' সফলভাবে তৈরি হয়েছে!",
-            'publisher' => $publisher,
+            'publisher' => $publisher?->makeVisible(\Modules\Publisher\Models\Publisher::PRIVATE_FIELDS),
         ]);
     }
 
@@ -3029,17 +2903,7 @@ class AdminController extends Controller
     {
         $publisher = \Modules\Publisher\Models\Publisher::findOrFail($id);
 
-        $validated = $request->validate([
-            'name'        => 'required|string|max:255',
-            'slug'        => 'nullable|string|max:255|unique:publishers,slug,' . $publisher->id,
-            'phone'       => 'nullable|string|max:50',
-            'email'       => 'nullable|email|max:255',
-            'address'     => 'nullable|string|max:500',
-            'website'     => 'nullable|url|max:255',
-            'description' => 'nullable|string|max:2000',
-            'is_active'   => 'nullable|boolean',
-            'logo_file'   => 'nullable|image|max:3072',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickUpdatePublisher', ['id' => $publisher->id]));
 
         $updates = [
             'name'        => $validated['name'],
@@ -3066,7 +2930,7 @@ class AdminController extends Controller
         return response()->json([
             'success'   => true,
             'message'   => "প্রকাশক '{$publisher->name}' এর তথ্য সফলভাবে আপডেট হয়েছে!",
-            'publisher' => $publisher,
+            'publisher' => $publisher?->makeVisible(\Modules\Publisher\Models\Publisher::PRIVATE_FIELDS),
         ]);
     }
 
@@ -3183,23 +3047,7 @@ class AdminController extends Controller
     {
         $publisher = \Modules\Publisher\Models\Publisher::findOrFail($id);
 
-        $validated = $request->validate([
-            'recipient_email'  => 'required|email',
-            'subject'          => 'nullable|string|max:255',
-            'delivery_date'    => 'nullable|string|max:100',
-            'notes'            => 'nullable|string|max:1000',
-            'create_invoice'   => 'nullable|boolean',
-            'items'            => 'required|array|min:1',
-            'items.*.book_id'  => 'nullable|integer',
-            'items.*.title'    => 'required|string|max:255',
-            'items.*.author'   => 'nullable|string|max:255',
-            'items.*.edition'  => 'nullable|string|max:100',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.unit_price'          => 'required|numeric|min:0',
-            'items.*.commission_percent'  => 'nullable|numeric|min:0|max:100',
-            'items.*.cost_price'          => 'required|numeric|min:0',
-            'items.*.total_price'         => 'required|numeric|min:0',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('sendPublisherPurchaseOrderEmail'));
 
         $poDate = date('Ymd');
         $randomSeq = strtoupper(\Illuminate\Support\Str::random(4));
@@ -3312,15 +3160,7 @@ class AdminController extends Controller
     {
         $publisher = \Modules\Publisher\Models\Publisher::findOrFail($id);
 
-        $validated = $request->validate([
-            'amount'          => 'required|numeric|min:1',
-            'payment_date'    => 'nullable|date',
-            'payment_method'  => 'nullable|string|max:50',
-            'transaction_ref' => 'nullable|string|max:100',
-            'transaction_id'  => 'nullable|string|max:100',
-            'note'            => 'nullable|string|max:500',
-            'notes'           => 'nullable|string|max:500',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickPublisherPayment'));
 
         $paymentNo = \App\Models\PublisherPayment::nextPaymentNo();
         $amount = (float) $validated['amount'];
@@ -3386,23 +3226,7 @@ class AdminController extends Controller
     public function quickUpdateBook(Request $request): \Illuminate\Http\JsonResponse
     {
         try {
-            $validated = $request->validate([
-                'book_id'                  => 'required|integer|exists:books,id',
-                'title'                    => 'nullable|string|max:255',
-                'cover_type'               => 'nullable|string|in:paperback,hardcover,both',
-                'price'                    => 'nullable|numeric|min:0',
-                'discount_price'           => 'nullable|numeric|min:0',
-                'cost_price'               => 'nullable|numeric|min:0',
-                'hardcover_cost_price'     => 'nullable|numeric|min:0',
-                'hardcover_price'          => 'nullable|numeric|min:0',
-                'hardcover_discount_price' => 'nullable|numeric|min:0',
-                'edition'                  => 'nullable|string|max:100',
-                'stock_quantity'           => 'nullable|integer|min:0',
-                'stock_status'             => 'nullable|string|in:in_stock,low,out,out_of_stock,pre_order,upcoming,backorder',
-                'is_active'                => 'nullable',
-                'mod_status'               => 'nullable|string|in:pending,approved,rejected',
-                'cover_image_file'         => 'nullable|image|max:15360',
-            ]);
+            $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickUpdateBook'));
 
             $book = \Modules\Book\Models\Book::findOrFail($validated['book_id']);
 
@@ -3572,29 +3396,7 @@ class AdminController extends Controller
     public function quickStoreBook(Request $request): \Illuminate\Http\JsonResponse
     {
         try {
-            $validated = $request->validate([
-                'title'                    => 'required|string|max:255',
-                'category_id'              => 'nullable',
-                'category_name'            => 'nullable|string|max:255',
-                'author_name'              => 'nullable|string|max:255',
-                'author_id'                => 'nullable',
-                'publisher_id'             => 'nullable',
-                'cover_type'               => 'nullable|string|in:paperback,hardcover,both',
-                'price'                    => 'nullable|numeric|min:0|required_without:hardcover_price',   // hardcover-only books post hardcover_price
-                'hardcover_price'          => 'nullable|numeric|min:0|required_without:price',
-                'discount_price'           => 'nullable|numeric|min:0',
-                'cost_price'               => 'nullable|numeric|min:0',
-                'hardcover_cost_price'     => 'nullable|numeric|min:0',
-                'hardcover_discount_price' => 'nullable|numeric|min:0',
-                'edition'                  => 'nullable|string|max:100',
-                'stock_quantity'           => 'nullable|integer|min:0',
-                'stock_status'             => 'nullable|string|in:in_stock,low,out,out_of_stock,pre_order,upcoming,backorder',
-                'is_active'                => 'nullable',
-                'isbn'                     => 'nullable|string|max:50',
-                'cover_theme'              => 'nullable|string|max:50',
-                'cover_image_file'         => 'nullable|image|max:15360',
-                'auto_cover_base64'        => 'nullable|string',
-            ]);
+            $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickStoreBook'));
 
             $title = trim($validated['title']);
             $authorName = trim((string) $request->input('author_name'));
@@ -3994,12 +3796,7 @@ class AdminController extends Controller
 
     public function broadcastMessage(Request $request): \Illuminate\Http\RedirectResponse
     {
-        $validated = $request->validate([
-            'target_group' => 'required|string|in:all,with_orders,high_value',
-            'channel'      => 'required|string|in:sms,notice,email,whatsapp',
-            'title'        => 'nullable|string|max:255',
-            'message_body' => 'required|string|max:1000',
-        ]);
+        $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('broadcastMessage'));
 
         $query = User::whereIn('role', ['buyer', 'customer']);
         if ($validated['target_group'] === 'with_orders') {

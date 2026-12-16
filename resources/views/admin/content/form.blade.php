@@ -2933,7 +2933,7 @@ function updateLiveMockupCardGeneric() {
     }
     const blogMockAuthor = document.getElementById('blogMockupAuthor');
     if (blogMockAuthor) {
-        blogMockAuthor.textContent = '✍️ রচনা: ' + (authorVal || 'আইডিয়া প্রকাশন');
+        blogMockAuthor.textContent = 'রচনা: ' + (authorVal || 'আইডিয়া প্রকাশন');
     }
 
     // Pricing & Format Badge calculation (prioritize selected cover type)
@@ -4378,7 +4378,7 @@ function generatePhotocardCover(fieldName = 'featured_image') {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 24px "Hind Siliguri", "Kalpurush", sans-serif';
-        ctx.fillText('✍️ রচনা: ' + author, 80, 608);
+        ctx.fillText('রচনা: ' + author, 80, 608);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#fbbf24';
@@ -4527,15 +4527,5 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<style>
-@keyframes pulseGlowRed {
-    0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); border-color: #dc2626; }
-    50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.25); border-color: #dc2626; }
-    100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); border-color: #dc2626; }
-}
-.pulse-focus-highlight {
-    animation: pulseGlowRed 1.2s ease-in-out 2 !important;
-    border-color: #dc2626 !important;
-}
-</style>
+<link rel="stylesheet" href="{{ asset('css/extracted/admin-content-form.css') }}">
 @endpush

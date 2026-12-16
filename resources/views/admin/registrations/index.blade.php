@@ -407,7 +407,7 @@ body.dark-mode .modal-body textarea {
 
                                         <div class="min-w-0">
                                             <div class="fw-bold text-dark text-truncate" style="font-size: 0.90rem;">
-                                                <a href="javascript:void(0)" onclick="openRegDetailsModal({{ $user->id }})" class="text-decoration-none text-dark hover-primary" title="{{ $user->name }}">
+                                                <a href="#0" role="button" onclick="event.preventDefault(); openRegDetailsModal({{ $user->id }})" class="text-decoration-none text-dark hover-primary" title="{{ $user->name }}">
                                                     {{ $user->name }}
                                                 </a>
                                             </div>

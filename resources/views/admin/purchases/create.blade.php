@@ -242,7 +242,7 @@
                                     <i class="fa-solid fa-layer-group me-1 text-primary"></i> Quick Presets:
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Offset Paper', '23x36 Demy', 'Ream', 3200, '80 GSM Offset Paper', '1.67')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Offset Paper', '23x36 Demy', 'Ream', 3200, '80 GSM Offset Paper', '1.67')">
                                         <div>
                                             <div class="fw-bold text-dark">1. Offset Paper</div>
                                             <small class="text-muted">80 GSM Demy (23x36) — 1.67 Reams</small>
@@ -250,7 +250,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Glossy Art Paper', '23x36 Demy', 'Ream', 4500, '100 GSM Art Paper', '1.00')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Glossy Art Paper', '23x36 Demy', 'Ream', 4500, '100 GSM Art Paper', '1.00')">
                                         <div>
                                             <div class="fw-bold text-dark">2. Glossy Art Paper</div>
                                             <small class="text-muted">100 GSM Art Paper</small>
@@ -258,7 +258,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Cover Card Board', '22x28 Art Card', 'Ream', 5200, '300 GSM Cover Card', '1.00')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Cover Card Board', '22x28 Art Card', 'Ream', 5200, '300 GSM Cover Card', '1.00')">
                                         <div>
                                             <div class="fw-bold text-dark">3. Cover Card Board</div>
                                             <small class="text-muted">300 GSM Art Card Board</small>
@@ -267,7 +267,7 @@
                                 </li>
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Printing Bill (Forma)', '16-Page Forma', 'Forma', 850, '4-Color Process Print')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Printing Bill (Forma)', '16-Page Forma', 'Forma', 850, '4-Color Process Print')">
                                         <div>
                                             <div class="fw-bold text-dark">4. Printing Bill (Forma)</div>
                                             <small class="text-muted">4-Color Process Printing</small>
@@ -275,7 +275,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('CTP Plate', 'Double Crown', 'Plate', 250, 'Thermal CTP Plate')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('CTP Plate', 'Double Crown', 'Plate', 250, 'Thermal CTP Plate')">
                                         <div>
                                             <div class="fw-bold text-dark">5. CTP Thermal Plate</div>
                                             <small class="text-muted">Double Crown CTP Plate</small>
@@ -284,7 +284,7 @@
                                 </li>
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Thermal Matte Lamination', 'Cover Size', 'Pcs', 5, 'Matte Film Coating')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Thermal Matte Lamination', 'Cover Size', 'Pcs', 5, 'Matte Film Coating')">
                                         <div>
                                             <div class="fw-bold text-dark">6. Matte Lamination</div>
                                             <small class="text-muted">Thermal Matte / Glossy Film</small>
@@ -292,7 +292,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Spot UV Lamination', 'Cover Size', 'Pcs', 8, 'Spot UV Coating')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Spot UV Lamination', 'Cover Size', 'Pcs', 8, 'Spot UV Coating')">
                                         <div>
                                             <div class="fw-bold text-dark">7. Spot UV Coating</div>
                                             <small class="text-muted">Spot UV Lamination</small>
@@ -300,7 +300,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Foil Embossing', 'Title / Logo', 'Copy', 12, 'Golden Foil Stamping')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Foil Embossing', 'Title / Logo', 'Copy', 12, 'Golden Foil Stamping')">
                                         <div>
                                             <div class="fw-bold text-dark">8. Foil Stamping & Embossing</div>
                                             <small class="text-muted">Golden / Silver Foil Stamping</small>
@@ -308,7 +308,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="javascript:void(0)" onclick="applyRawMaterialPreset('Book Binding & Pasting', 'Demy / Royal Book', 'Copy', 18, 'Stitched & Perfect Hot Glue')">
+                                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Book Binding & Pasting', 'Demy / Royal Book', 'Copy', 18, 'Stitched & Perfect Hot Glue')">
                                         <div>
                                             <div class="fw-bold text-dark">9. Book Binding & Pasting</div>
                                             <small class="text-muted">Thread Stitched & Perfect Hot Glue</small>
@@ -1194,7 +1194,7 @@
 
         books.forEach((b, itemIdx) => {
             const item = document.createElement('a');
-            item.href = 'javascript:void(0)';
+            item.href = '#0';
             item.className = 'list-group-item list-group-item-action p-2.5 px-3 d-flex align-items-center justify-content-between gap-2 text-decoration-none book-suggestion-item';
             item.setAttribute('data-item-index', itemIdx);
 

@@ -44,6 +44,8 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'Asia/Dhaka'),
 
+    'canonical_url' => env('APP_CANONICAL_URL', 'https://www.ideaabd.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

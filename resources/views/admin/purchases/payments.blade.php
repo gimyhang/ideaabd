@@ -373,7 +373,7 @@
                                     <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">List</button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="max-height: 200px; overflow-y: auto;">
                                         @foreach($rawVendors as $vnd)
-                                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="setModalVendor('{{ addslashes($vnd) }}')">{{ $vnd }}</a></li>
+                                            <li><a class="dropdown-item" href="#0" role="button" onclick="event.preventDefault(); setModalVendor('{{ addslashes($vnd) }}')">{{ $vnd }}</a></li>
                                         @endforeach
                                     </ul>
                                 </div>

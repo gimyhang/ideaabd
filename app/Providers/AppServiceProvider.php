@@ -48,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
         // use that same address: links on "ideaabd.com" redirect to www, and a page whose og:url / canonical points
         // back to the non-www address is a redirect loop for Facebook's crawler (shared links stay plain text, no preview).
         if (isset($_SERVER['HTTP_HOST']) && preg_match('/(^|\.)ideaabd\.com(:\d+)?$/i', (string) $_SERVER['HTTP_HOST'])) {
-            \Illuminate\Support\Facades\URL::forceRootUrl('https://www.ideaabd.com');
+            \Illuminate\Support\Facades\URL::forceRootUrl((string) config('app.canonical_url', 'https://www.ideaabd.com'));
         }
 
         // Register global security headers middleware for web routes

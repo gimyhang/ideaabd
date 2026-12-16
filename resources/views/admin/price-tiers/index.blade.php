@@ -18,7 +18,7 @@
     @if(session('success'))<div class="alert alert-success py-2">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
 
-    <p class="cg-sub mb-3">কে কোন দামে বই পায়, তা এখানে ঠিক করুন। বিল বা চালান তৈরির সময় “দামের স্তর” বাছলে সব বইয়ের লাইনে মুদ্রিত দাম থেকে এই ছাড় বসে যাবে।</p>
+    <p class="cg-sub mb-3">কে কত ছাড়ে বই পাবে, এখানে ঠিক করুন। বিল/চালানে স্তর বাছলে ছাড় নিজেই বসে।</p>
 
     <section class="cg-card mb-3">
         <div class="table-responsive">

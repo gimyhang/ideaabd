@@ -74,6 +74,11 @@ class Book extends Model
      *
      * @var array<int, string>
      */
+    /** Who submitted the book and the buying price are never part of a public JSON answer. */
+    public const PRIVATE_FIELDS = ['owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason'];
+
+    protected $hidden = self::PRIVATE_FIELDS;
+
     protected $fillable = [
         'vendor_id',
         'category_id',

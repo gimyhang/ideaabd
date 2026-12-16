@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 
 class PublicEventRegistrationController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Show the public registration form for a given slug (e.g. /jsb, /rsu, /pathagar).
      * The campaign's own kind (scholarship / writer / library / event) picks the form - never the address typed.
@@ -666,7 +667,7 @@ class PublicEventRegistrationController extends Controller
 
         // Confirmation SMS with Direct Card Link (Admin Approval required if applicable)
         try {
-            $downloadUrl = route('event.registration.print', $regNumber);
+            $downloadUrl = $registration->securedUrl();
             if ($isLibrary) {
                 if ($requiresApproval) {
                     $smsText = "আইডিয়া প্রকাশন — আপনার পাঠাগারের নিবন্ধন সফলভাবে জমা হয়েছে! Reg No: #{$regNumber}। এডমিন অনুমোদন দিলে আপনাকে মেসেজে চূড়ান্ত স্লিপের লিংক পাঠানো হবে। www.ideaabd.com";
@@ -689,7 +690,7 @@ class PublicEventRegistrationController extends Controller
             Log::warning("Event SMS error: " . $e->getMessage());
         }
 
-        $this->rememberRegistration($campaign, $registration);
+        $this->rememberRegistration($campaign, $registration, true);
 
         if ($isLibrary) {
             $successNotice = 'ধন্যবাদ! আপনার পাঠাগার নিবন্ধন সম্পন্ন হয়েছে।';
@@ -725,14 +726,20 @@ class PublicEventRegistrationController extends Controller
     }
 
     /** What the "thank you" page shows. Tied to its campaign, so another campaign's page never displays it. */
-    protected function rememberRegistration(EventCampaign $campaign, EventRegistration $registration): void
+    protected function rememberRegistration(EventCampaign $campaign, EventRegistration $registration, bool $justCreated = false): void
     {
+        // Only the browser that just made this registration may open its card; one that merely typed a phone
+        // number already on file sees the number, never the other person's name or mobile.
+        if ($justCreated) {
+            session(['reg_access.' . md5($registration->registration_number) => true]);
+        }
+        $mask = fn (?string $v) => $justCreated ? $v : ($v ? mb_substr($v, 0, 1) . '***' : $v);
         session(['recent_event_registration' => [
             'campaign_title'      => $campaign->title,
             'campaign_slug'       => $campaign->slug,
             'registration_number' => $registration->registration_number,
-            'name'                => $registration->name,
-            'phone'               => $registration->phone,
+            'name'                => $mask($registration->name),
+            'phone'               => $justCreated ? $registration->phone : ($registration->phone ? substr($registration->phone, 0, 3) . '*****' . substr($registration->phone, -3) : null),
             'category'            => $registration->designation_or_class,
             'created_at'          => ($registration->created_at ?? now())->format('d M, Y - h:i A'),
             'amount_paid'         => $registration->amount_paid,
@@ -785,11 +792,11 @@ class PublicEventRegistrationController extends Controller
 
             $dir = dirname($fullPath);
             if (!is_dir($dir)) {
-                @mkdir($dir, 0755, true);
+                (!is_dir($dir) ? mkdir($dir, 0755, true) : true);
             }
             $pubDir = dirname($pubPath);
             if (!is_dir($pubDir)) {
-                @mkdir($pubDir, 0755, true);
+                (!is_dir($pubDir) ? mkdir($pubDir, 0755, true) : true);
             }
 
             $src = @imagecreatefromstring($imgData);
@@ -814,7 +821,7 @@ class PublicEventRegistrationController extends Controller
                                 break;
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             }
 
             $w = imagesx($src);
@@ -842,7 +849,7 @@ class PublicEventRegistrationController extends Controller
             imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $targetW, $targetH, $cropW, $cropH);
 
             imagejpeg($dst, $fullPath, 88);
-            @copy($fullPath, $pubPath);
+            (is_file($fullPath) ? copy($fullPath, $pubPath) : false);
 
             imagedestroy($src);
             imagedestroy($dst);
@@ -863,6 +870,62 @@ class PublicEventRegistrationController extends Controller
         $user = auth()->user();
 
         return $user && ($user->isSubAdmin() || (int) $registration->user_id === (int) $user->id);
+    }
+
+    /**
+     * Who may open a registration's card, coupon, slip or acknowledgment: whoever holds its key (sent by SMS and on
+     * the success page), the account that owns it, or staff. A bare sequential number opens nothing.
+     */
+    protected function mayOpenRegistration(EventRegistration $registration): bool
+    {
+        $request = request();
+        $sessionKey = 'reg_access.' . md5($registration->registration_number);
+        if ($request->hasValidSignature() || $registration->hasAccessKey($request->query('k'))) {
+            if ($request->hasSession()) {
+                $request->session()->put($sessionKey, true);
+            }
+            return true;
+        }
+        if ($request->hasSession() && $request->session()->get($sessionKey) === true) {
+            return true;
+        }
+        $user = auth()->user();
+
+        return $user && ($user->isSubAdmin() || ($registration->user_id && (int) $registration->user_id === (int) $user->id));
+    }
+
+    /** The registration's page is locked: the holder unlocks it with the mobile number used to register. */
+    protected function registrationLocked(EventRegistration $registration)
+    {
+        return response()->view('frontend.events.registration_locked', [
+            'registration' => $registration,
+            'returnTo'     => '/' . ltrim(request()->path(), '/'),
+        ], 403);
+    }
+
+    /** Unlocks a registration's pages in this browser when the mobile number matches the one it was made with. */
+    public function unlockRegistration(Request $request, string $registrationNumber)
+    {
+        $data = $request->validate([
+            'phone'     => 'required|string|max:20',
+            'return_to' => 'nullable|string|max:300',
+        ]);
+        $registration = EventRegistration::where('registration_number', $registrationNumber)->firstOrFail();
+
+        $given = substr(preg_replace('/\D/', '', $data['phone']), -10);
+        $own   = substr(preg_replace('/\D/', '', (string) $registration->phone), -10);
+        if (strlen($given) < 10 || $own === '' || !hash_equals($own, $given)) {
+            return back()->withInput()->with('error', 'মোবাইল নম্বরটি এই নিবন্ধনের সাথে মেলেনি।');
+        }
+
+        $request->session()->put('reg_access.' . md5($registration->registration_number), true);
+        $to = (string) ($data['return_to'] ?? '');
+        // Only a local path of this site; never an outside address.
+        if ($to === '' || !str_starts_with($to, '/') || str_starts_with($to, '//') || str_contains($to, '\\')) {
+            $to = '/card/' . rawurlencode($registration->registration_number);
+        }
+
+        return redirect($to);
     }
 
     protected function scholarshipLinkExpired(EventCampaign $campaign)
@@ -977,6 +1040,9 @@ class PublicEventRegistrationController extends Controller
         if ($isScholarship && !$this->mayOpenScholarshipForm($registration)) {
             return $this->scholarshipLinkExpired($campaign);
         }
+        if (!$isScholarship && !$this->mayOpenRegistration($registration)) {
+            return $this->registrationLocked($registration);
+        }
         $isLibrary = $registration->isLibrary();
 
         // Check Admin Approval for Event Cards & Library passes
@@ -1014,6 +1080,9 @@ class PublicEventRegistrationController extends Controller
         $isScholarship = $campaign->isScholarship();
         if ($isScholarship && !$this->mayOpenScholarshipForm($registration)) {
             return $this->scholarshipLinkExpired($campaign);
+        }
+        if (!$isScholarship && !$this->mayOpenRegistration($registration)) {
+            return $this->registrationLocked($registration);
         }
         $isLibrary = $registration->isLibrary();
 
@@ -1061,6 +1130,9 @@ class PublicEventRegistrationController extends Controller
         $registration = EventRegistration::with('campaign')
             ->where('registration_number', $registrationNumber)
             ->firstOrFail();
+        if (!$this->mayOpenRegistration($registration)) {
+            return $this->registrationLocked($registration);
+        }
 
         $campaign = $registration->campaign;
         abort_unless($campaign, 404);
@@ -1081,6 +1153,9 @@ class PublicEventRegistrationController extends Controller
         $registration = EventRegistration::with('campaign')
             ->where('registration_number', $registrationNumber)
             ->firstOrFail();
+        if (!$this->mayOpenRegistration($registration)) {
+            return $this->registrationLocked($registration);
+        }
 
         return view('frontend.events.library_acknowledgment', compact('registration'));
     }
@@ -1093,6 +1168,7 @@ class PublicEventRegistrationController extends Controller
         $registration = EventRegistration::with('campaign')
             ->where('registration_number', $registrationNumber)
             ->firstOrFail();
+        abort_unless($this->mayOpenRegistration($registration), 403);
 
         if (!in_array($registration->status, self::APPROVED_STATUSES, true)) {
             return back()->with('error', 'এই নিবন্ধনটি এখনও অনুমোদিত হয়নি।');
@@ -1146,6 +1222,9 @@ class PublicEventRegistrationController extends Controller
         $registration = EventRegistration::with('campaign')
             ->where('registration_number', $registrationNumber)
             ->firstOrFail();
+        if (!$this->mayOpenRegistration($registration)) {
+            return $this->registrationLocked($registration);
+        }
 
         $isApproved = in_array($registration->status, self::APPROVED_STATUSES, true);
         if (!$isApproved) {
@@ -1176,6 +1255,13 @@ class PublicEventRegistrationController extends Controller
         // Only an approved entry can be checked in; a pending or rejected one never becomes "attended".
         if (!in_array($registration->status, self::APPROVED_STATUSES, true)) {
             abort(403, 'এই নিবন্ধনটি অনুমোদিত নয়, তাই উপস্থিতি নিশ্চিত করা যাবে না।');
+        }
+        // Checking someone in changes their record: only the card holder (QR carries the key) or staff may do it.
+        if (!$this->mayOpenRegistration($registration)) {
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => 'এই লিংকটি যাচাই করা যায়নি।'], 403);
+            }
+            return $this->registrationLocked($registration);
         }
         $campaign = $registration->campaign;
         $alreadyAttended = ($registration->status === 'attended');
@@ -1213,7 +1299,7 @@ class PublicEventRegistrationController extends Controller
                     'reg_no'       => $registration->registration_number,
                     'designation'  => $registration->designation_or_class,
                     'institution'  => $registration->institution_or_org,
-                    'phone'        => $registration->phone,
+                    'phone'        => $registration->phone ? substr($registration->phone, 0, 3) . '*****' . substr($registration->phone, -3) : null,
                 ],
                 'campaign_title'   => $campaign ? $campaign->title : '',
                 'message'          => $alreadyAttended 

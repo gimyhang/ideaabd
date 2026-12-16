@@ -2225,7 +2225,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4 text-center">
-                <img loading="lazy" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={{ urlencode($campaign->public_url) }}" alt="QR Code" class="img-fluid rounded-3 border p-2 mb-3 shadow-xs">
+                <img loading="lazy" src="{{ \App\Services\BarcodeService::generateQrCodeDataUri($campaign->public_url, 220) }}" alt="QR Code" class="img-fluid rounded-3 border p-2 mb-3 shadow-xs">
                 <div class="small text-muted font-monospace mb-2">{{ $campaign->public_url }}</div>
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 copy-slug-btn" data-url="{{ $campaign->public_url }}">
                     Copy Link
@@ -4279,7 +4279,7 @@
                         window.showToast('<i class="fa-solid fa-circle-check text-success me-1"></i> ' + data.message);
                     }
                 } else {
-                    alert(data.message);
+                    (window.adminNotice || alert)(data.message);
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
                 }

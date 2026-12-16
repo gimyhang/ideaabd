@@ -13,6 +13,7 @@ use Modules\SEO\Services\SitemapService;
 
 class AdminSeoController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     public function __construct(
         protected AutoSeoScannerService $scannerService,
         protected SitemapService $sitemapService

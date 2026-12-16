@@ -1159,7 +1159,7 @@
             const titleHtml = highlightMatch(title, query);
 
             html += `
-                <a href="javascript:void(0)" class="list-group-item list-group-item-action p-2.5 px-3 rounded-2 border-0 d-flex align-items-center justify-content-between gap-2 book-suggestion-item text-decoration-none" 
+                <a href="#0" role="button" class="list-group-item list-group-item-action p-2.5 px-3 rounded-2 border-0 d-flex align-items-center justify-content-between gap-2 book-suggestion-item text-decoration-none" 
                    data-item-index="${itemIdx}"
                    onclick="selectBookForRow(${book.id}, ${rowIndex}, 'hardcover')">
                     <div class="d-flex align-items-center gap-2 text-truncate">
@@ -2962,7 +2962,7 @@
 
                 if (validCount === 0) {
                     e.preventDefault();
-                    alert('Please enter at least one item title and description.');
+                    (window.adminNotice || alert)('Please enter at least one item title and description.');
                     const firstTitle = document.querySelector('#itemsBody .item-title');
                     if (firstTitle) firstTitle.focus();
                     return false;
@@ -2974,197 +2974,6 @@
 
 @include('admin.accounting.partials.print-cost-calculator')
 
-<style>
-    .invoice-canvas-card {
-        max-width: 1240px;
-        margin: 0 auto;
-        background: #ffffff;
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 14px;
-        box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-    }
-    .destination-box {
-        background-color: #f8fafc !important;
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 8px !important;
-    }
-    .invoice-table-wrap {
-        border-radius: 8px;
-        overflow-x: auto !important;
-        border: 1px solid #cbd5e1 !important;
-        background: #fff;
-    }
-    #itemsTable {
-        width: 100%;
-        min-width: 980px;
-        border-collapse: collapse;
-        margin-bottom: 0;
-    }
-    #itemsTable thead th {
-        background-color: #f8fafc;
-        color: #1e293b;
-        font-weight: 700;
-        font-size: 11px;
-        letter-spacing: 0.4px;
-        padding: 10px 6px;
-        border-bottom: 2px solid #94a3b8;
-        border-right: 1px solid #cbd5e1;
-        vertical-align: middle;
-        white-space: nowrap;
-    }
-    #itemsTable thead th:last-child {
-        border-right: none;
-    }
-    #itemsTable tbody td {
-        padding: 7px 6px;
-        vertical-align: middle;
-        background-color: #fff;
-        border-bottom: 1px solid #cbd5e1;
-        border-right: 1px solid #cbd5e1;
-        transition: background-color 0.15s ease;
-    }
-    #itemsTable tbody td:last-child {
-        border-right: none;
-    }
-    #itemsTable tbody tr:hover td {
-        background-color: #f8fafc;
-    }
-    #itemsTable tfoot td {
-        background-color: #f8fafc;
-        padding: 8px 10px;
-        border-top: 2px solid #94a3b8;
-        border-right: 1px solid #cbd5e1;
-        vertical-align: middle;
-    }
-    #itemsTable tfoot td:last-child {
-        border-right: none;
-    }
-    #itemsTable .item-serial-num {
-        font-size: 12px;
-        user-select: none;
-    }
-    #itemsTable input[type="number"]::-webkit-outer-spin-button,
-    #itemsTable input[type="number"]::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-    }
-    #itemsTable input[type="number"] {
-        -moz-appearance: textfield;
-        padding: 5px 6px !important;
-    }
-    #itemsTable .form-control:not(textarea), 
-    #itemsTable .form-select {
-        height: 48px;
-        min-height: 48px;
-        font-size: 13px;
-        border-radius: 5px;
-        border: 1px solid #cbd5e1;
-        padding: 6px 8px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        background-color: #ffffff;
-    }
-    #itemsTable textarea.form-control {
-        min-height: 48px;
-        max-height: 240px;
-        font-size: 13px;
-        border-radius: 5px;
-        border: 1px solid #cbd5e1;
-        padding: 8px 8px;
-        line-height: 1.4;
-        resize: vertical;
-        overflow-y: hidden;
-        transition: height 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-        background-color: #ffffff;
-    }
-    #itemsTable .input-group {
-        align-items: stretch;
-    }
-    #itemsTable .input-group > .btn {
-        height: auto !important;
-    }
-    .btn-row-calc {
-        background-color: #fffbeb !important;
-        border-color: #fde68a !important;
-        color: #b45309 !important;
-        width: 28px;
-        height: 28px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.15s ease;
-    }
-    .btn-row-calc:hover {
-        background-color: #fef3c7 !important;
-        border-color: #f59e0b !important;
-        color: #92400e !important;
-        transform: scale(1.08);
-    }
-    #itemsTable .form-control:focus, 
-    #itemsTable .form-select:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.15);
-        background-color: #ffffff;
-    }
-    #itemsTable .item-title {
-        font-weight: 600;
-        color: #0f172a;
-    }
-    #itemsTable .item-author {
-        color: #475569;
-    }
-    #itemsTable .item-subtotal {
-        color: #0f172a;
-        font-weight: 700;
-        padding-right: 8px;
-    }
-    .table-responsive::-webkit-scrollbar {
-        height: 8px;
-    }
-    .table-responsive::-webkit-scrollbar-track {
-        background: #f1f5f9;
-        border-radius: 4px;
-    }
-    .table-responsive::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 4px;
-    }
-    .table-responsive::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-    }
-    /* ── Enhanced Prominent High-Visibility Calculator Checkboxes ── */
-    .calc-check {
-        width: 22px !important;
-        height: 22px !important;
-        min-width: 22px !important;
-        cursor: pointer !important;
-        border: 2.5px solid #2563eb !important;
-        border-radius: 6px !important;
-        background-color: #ffffff !important;
-        transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
-        box-shadow: 0 1px 4px rgba(37, 99, 235, 0.18) !important;
-        vertical-align: middle;
-    }
-    .calc-check:hover {
-        border-color: #1d4ed8 !important;
-        transform: scale(1.12);
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22) !important;
-    }
-    .calc-check:checked {
-        background-color: #2563eb !important;
-        border-color: #2563eb !important;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3) !important;
-    }
-    .book-search-dropdown {
-        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16), 0 4px 10px rgba(0, 0, 0, 0.08) !important;
-        border: 1px solid #cbd5e1 !important;
-    }
-    .book-suggestion-item {
-        transition: background-color 0.15s ease;
-    }
-    .book-suggestion-item:hover,
-    .book-suggestion-item.active {
-        background-color: #f0fdf4 !important;
-    }
-</style>
+<link rel="stylesheet" href="{{ asset('css/extracted/admin-accounting-invoices-edit.css') }}">
 
 @endsection

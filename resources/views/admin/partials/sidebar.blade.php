@@ -268,7 +268,7 @@
                     <div class="adm-nav__group {{ $groupHasActive ? 'is-active-group' : '' }}" data-group-id="{{ $groupId }}">
                         <div class="adm-nav__group-header" onclick="toggleNavGroup('{{ $groupId }}')">
                             <span>{{ $t($group) }}</span>
-                            <i class="fa-solid fa-chevron-down adm-nav__group-chevron"></i>
+                            <span class="adm-kinetic-chevron" aria-hidden="true"></span>
                         </div>
                         <div class="adm-nav__group-items" id="{{ $groupId }}">
                             @foreach ($items as $item)

@@ -259,12 +259,12 @@
                                 <i class="fa-solid fa-bolt text-amber-500 me-1"></i>দ্রুত বিষয় নির্বাচন করুন:
                             </label>
                             <div class="d-flex flex-wrap gap-1.5 quick-topic-chips">
-                                <button type="button" class="topic-chip" onclick="selectTopic('বই অর্ডার ও ডেলিভারি জিজ্ঞাসা')">📚 বই অর্ডার</button>
-                                <button type="button" class="topic-chip" onclick="selectTopic('লেখক প্রকাশনা ও পান্ডুলিপি জমা')">✍️ পান্ডুলিপি জমা</button>
-                                <button type="button" class="topic-chip" onclick="selectTopic('সেলার ও পাইকারি বুকশপ পার্টনারশিপ')">💼 পাইকারি বুকশপ</button>
-                                <button type="button" class="topic-chip" onclick="selectTopic('পেমেন্ট, ইনভয়েস ও রয়্যালটি')">💳 রয়্যালটি ও পেমেন্ট</button>
-                                <button type="button" class="topic-chip" onclick="selectTopic('ই-বুক ও ডিজিটাল লাইব্রেরি')">📱 ই-বুক</button>
-                                <button type="button" class="topic-chip" onclick="selectTopic('অন্যান্য পরামর্শ ও সাধারণ অনুসন্ধান')">💬 অন্যান্য</button>
+                                <button type="button" class="topic-chip" onclick="selectTopic('বই অর্ডার ও ডেলিভারি জিজ্ঞাসা')">বই অর্ডার</button>
+                                <button type="button" class="topic-chip" onclick="selectTopic('লেখক প্রকাশনা ও পান্ডুলিপি জমা')">পান্ডুলিপি জমা</button>
+                                <button type="button" class="topic-chip" onclick="selectTopic('সেলার ও পাইকারি বুকশপ পার্টনারশিপ')">পাইকারি বুকশপ</button>
+                                <button type="button" class="topic-chip" onclick="selectTopic('পেমেন্ট, ইনভয়েস ও রয়্যালটি')">রয়্যালটি ও পেমেন্ট</button>
+                                <button type="button" class="topic-chip" onclick="selectTopic('ই-বুক ও ডিজিটাল লাইব্রেরি')">ই-বুক</button>
+                                <button type="button" class="topic-chip" onclick="selectTopic('অন্যান্য পরামর্শ ও সাধারণ অনুসন্ধান')">অন্যান্য</button>
                             </div>
                         </div>
 
@@ -327,12 +327,12 @@
                                         <span class="input-icon"><i class="fa-solid fa-list-check"></i></span>
                                         <select name="subject" id="contactSubject" class="form-select modern-input" required>
                                             <option value="" disabled selected>বিষয় নির্বাচন করুন...</option>
-                                            <option value="বই অর্ডার ও ডেলিভারি জিজ্ঞাসা">📚 বই অর্ডার ও ডেলিভারি জিজ্ঞাসা</option>
-                                            <option value="লেখক প্রকাশনা ও পান্ডুলিপি জমা">✍️ লেখক প্রকাশনা ও পান্ডুলিপি জমা</option>
-                                            <option value="সেলার ও পাইকারি বুকশপ পার্টনারশিপ">💼 সেলার ও পাইকারি বুকশপ</option>
-                                            <option value="পেমেন্ট, ইনভয়েস ও রয়্যালটি">💳 পেমেন্ট, ইনভয়েস ও রয়্যালটি</option>
-                                            <option value="ই-বুক ও ডিজিটাল লাইব্রেরি">📱 ই-বুক ও ডিজিটাল রিডার</option>
-                                            <option value="অন্যান্য পরামর্শ ও সাধারণ অনুসন্ধান">💬 অন্যান্য সাধারণ অনুসন্ধান</option>
+                                            <option value="বই অর্ডার ও ডেলিভারি জিজ্ঞাসা">বই অর্ডার ও ডেলিভারি জিজ্ঞাসা</option>
+                                            <option value="লেখক প্রকাশনা ও পান্ডুলিপি জমা">লেখক প্রকাশনা ও পান্ডুলিপি জমা</option>
+                                            <option value="সেলার ও পাইকারি বুকশপ পার্টনারশিপ">সেলার ও পাইকারি বুকশপ</option>
+                                            <option value="পেমেন্ট, ইনভয়েস ও রয়্যালটি">পেমেন্ট, ইনভয়েস ও রয়্যালটি</option>
+                                            <option value="ই-বুক ও ডিজিটাল লাইব্রেরি">ই-বুক ও ডিজিটাল রিডার</option>
+                                            <option value="অন্যান্য পরামর্শ ও সাধারণ অনুসন্ধান">অন্যান্য সাধারণ অনুসন্ধান</option>
                                         </select>
                                     </div>
                                 </div>

@@ -163,7 +163,7 @@
         <div class="text-center py-5">
             <div class="rm-empty mb-3"><i class="fa-solid fa-warehouse"></i></div>
             <h6 class="fw-bold">কোনো উপকরণ পাওয়া যায়নি</h6>
-            <p class="text-muted small mb-3">কাঁচামাল ক্রয় ইনভয়েস করলে উপকরণ স্বয়ংক্রিয়ভাবে যুক্ত হয়। চাইলে শুরুর মজুদসহ হাতে যোগ করুন।</p>
+            <p class="text-muted small mb-3">ক্রয় ইনভয়েসে উপকরণ নিজেই যুক্ত হয়; চাইলে হাতে যোগ করুন।</p>
             <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-rm-new><i class="fa-solid fa-plus me-1"></i> নতুন উপকরণ</button>
         </div>
     @else

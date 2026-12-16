@@ -564,7 +564,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const contentVal = (document.getElementById('hiddenContent').value || '').trim();
             if (!contentVal || contentVal === '<p><br></p>' || contentVal === '<br>') {
                 e.preventDefault();
-                alert('অনুগ্রহ করে ব্লগের মূল বিষয়বস্তু বা রচনা লিখুন।');
+                (window.siteNotice || alert)('অনুগ্রহ করে ব্লগের মূল বিষয়বস্তু বা রচনা লিখুন।');
                 document.getElementById('authorContentEditable').focus();
                 return false;
             }

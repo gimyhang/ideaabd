@@ -37,6 +37,7 @@ use Illuminate\View\View;
  */
 class ContentController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /** Where an uploaded file lands, relative to storage/app/public. */
     private const UPLOAD_DISK = 'public';
 
@@ -294,8 +295,7 @@ class ContentController extends Controller
 
         try {
             \Illuminate\Support\Facades\Cache::flush();
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return redirect()
             ->route($spec['listRoute'])
@@ -482,8 +482,7 @@ class ContentController extends Controller
 
         try {
             \Illuminate\Support\Facades\Cache::flush();
-        } catch (\Throwable) {
-        }
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return redirect()
             ->route($spec['listRoute'])
@@ -527,7 +526,7 @@ class ContentController extends Controller
 
         try {
             \Illuminate\Support\Facades\Cache::flush();
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         return redirect()->route($spec['listRoute'])
             ->with('success', "{$spec['label']} অনুমোদন ও প্রকাশ করা হয়েছে এবং সংশ্লিষ্ট লেখককে ইমেইল পাঠানো হয়েছে।");

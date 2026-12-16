@@ -14,6 +14,11 @@ class Publisher extends Model
 {
     use HasFactory, SoftDeletes, Moderatable, HasSeo;
 
+    /** Private to staff: never part of a public JSON answer (admin endpoints make them visible). */
+    public const PRIVATE_FIELDS = ['email', 'phone', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason'];
+
+    protected $hidden = self::PRIVATE_FIELDS;
+
     protected $fillable = [
         'name',
         'slug',
@@ -104,6 +109,32 @@ class Publisher extends Model
     /**
      * Unicode-safe Publisher initials (Bengali & English)
      */
+    /**
+     * Contact shown on the public directory. A number or e-mail that is someone's login (copied from the
+     * publisher's account when it was approved) stays private; a separate business contact is shown.
+     */
+    public function getPublicPhoneAttribute(): ?string
+    {
+        $phone = trim((string) $this->phone);
+        if ($phone === '') {
+            return null;
+        }
+        $local = \App\Support\PhoneNormalizer::toLocal($phone);
+        $isLogin = \App\Models\User::whereIn('phone', array_unique([$phone, $local, \App\Support\PhoneNormalizer::toE164($phone)]))->exists();
+
+        return $isLogin ? null : $phone;
+    }
+
+    public function getPublicEmailAttribute(): ?string
+    {
+        $email = trim((string) $this->email);
+        if ($email === '') {
+            return null;
+        }
+
+        return \App\Models\User::where('email', $email)->exists() ? null : $email;
+    }
+
     public function getInitialsAttribute(): string
     {
         $name = trim($this->name ?? '');

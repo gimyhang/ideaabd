@@ -90,7 +90,7 @@
         }
 
         $trackUrl = $trackingCode ? url('/track-order?order_no=' . urlencode($trackingCode)) : url('/track-order?order_no=' . urlencode($docNo));
-        $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&margin=0&data=' . urlencode($trackUrl);
+        $qrUrl = \App\Services\BarcodeService::generateQrCodeDataUri($trackUrl, 100);
     @endphp
 
     <title>Slip #{{ $docNo }} — {{ $customerName }}</title>

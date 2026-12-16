@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class VisitorReportController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     public const PERIODS = ['today' => 'আজ', '7d' => '৭ দিন', '30d' => '৩০ দিন', '90d' => '৯০ দিন'];
 
     /** Search engines: shown, never suggested for blocking. */

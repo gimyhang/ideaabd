@@ -20,6 +20,12 @@ class SupportTicket extends Model
         'status',
     ];
 
+    protected $casts = [
+        'user_id'    => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

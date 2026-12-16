@@ -14,7 +14,7 @@
     $logoSrc = \App\Support\SiteSetting::billLogoUrl($bizLogo);
 
     $purchaseUrl = route('admin.purchases.show', $purchase->id);
-    $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=4&data=" . urlencode($purchaseUrl);
+    $qrCodeUrl = \App\Services\BarcodeService::generateQrCodeDataUri($purchaseUrl, 130);
 
     $totalQuantity = 0;
     $totalReams = 0;

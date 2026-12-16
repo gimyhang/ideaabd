@@ -77,45 +77,14 @@
     {{-- ========================================================================= --}}
     {{-- 2. ALPHABETICAL & BENGALI CHARACTER FILTER BAR                            --}}
     {{-- ========================================================================= --}}
-    <div class="card p-3 mb-4 border-0 shadow-sm rounded-4 bg-white">
-        <div class="d-flex align-items-center gap-2 mb-2 pb-2 border-bottom">
-            <i class="fa-solid fa-arrow-down-a-z text-primary fs-5"></i>
-            <span class="small fw-bold text-dark">বর্ণানুক্রমিক ফিল্টার:</span>
-            
-            @if(request('letter') || request('q') || request('filter') || request('category_id'))
-                <a href="{{ route('authors.index') }}" class="btn btn-sm btn-link text-danger text-decoration-none ms-auto p-0 small fw-bold">
-                    <i class="fa-solid fa-rotate-left me-1"></i>সকল ফিল্টার মুছুন
-                </a>
-            @endif
-        </div>
-        
-        {{-- Bengali Letters --}}
-        <div class="d-flex flex-wrap gap-1 mb-2">
-            <a href="{{ route('authors.index', array_merge(request()->except(['page', 'letter']))) }}" 
-               class="btn btn-sm {{ !request('letter') ? 'btn-primary' : 'btn-light border' }} rounded-pill px-3 py-1 fw-bold small">
-                সকল
+    {{-- Alphabet filter hidden on request; only the reset link remains when a filter is active --}}
+    @if(request('letter') || request('q') || request('filter') || request('category_id'))
+        <div class="d-flex justify-content-end mb-3">
+            <a href="{{ route('authors.index') }}" class="btn btn-sm btn-light border text-danger rounded-pill px-3 fw-bold small">
+                <i class="fa-solid fa-rotate-left me-1"></i>সকল ফিল্টার মুছুন
             </a>
-            @foreach(['অ','আ','ই','উ','এ','ও','ক','খ','গ','ঘ','চ','ছ','জ','ট','ড','ত','থ','দ','ধ','ন','প','ফ','ব','ভ','ম','য','র','ল','শ','স','হ'] as $bnChar)
-                <a href="{{ route('authors.index', array_merge(request()->except(['page']), ['letter' => $bnChar])) }}" 
-                   class="btn btn-sm {{ request('letter') === $bnChar ? 'btn-primary' : 'btn-light border' }} rounded-pill px-2 py-1 small fw-semibold transition-all"
-                   style="min-width: 32px;">
-                    {{ $bnChar }}
-                </a>
-            @endforeach
         </div>
-
-        {{-- English Letters --}}
-        <div class="d-flex flex-wrap gap-1 pt-2 border-top">
-            <span class="small text-muted align-self-center me-1" style="font-size: 0.75rem;">A-Z:</span>
-            @foreach(range('A','Z') as $char)
-                <a href="{{ route('authors.index', array_merge(request()->except(['page']), ['letter' => $char])) }}" 
-                   class="btn btn-sm {{ request('letter') === $char ? 'btn-primary' : 'btn-light border' }} rounded-pill px-2 py-1 small"
-                   style="min-width: 30px; font-size: 0.75rem;">
-                    {{ $char }}
-                </a>
-            @endforeach
-        </div>
-    </div>
+    @endif
 
     {{-- ========================================================================= --}}
     {{-- 3. MAIN CONTENT LAYOUT                                                    --}}

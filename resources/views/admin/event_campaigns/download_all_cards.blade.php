@@ -734,7 +734,7 @@
                 $location = count($locationParts) > 0 ? implode(', ', $locationParts) : 'রংপুর';
 
                 // Verification URL & BaconQrCode SVG Data URI (Zero Network Requests)
-                $verifyUrl = route('event.attendance.verify', $registration->registration_number);
+                $verifyUrl = $registration->securedUrl('verify');
                 $qrApiUrl  = \App\Services\BarcodeService::generateQrCodeDataUri($verifyUrl, $qrCodeSize);
 
                 $cleanName = trim(preg_replace('/[^a-zA-Z0-9_\-]/', '_', $registration->name), '_');
@@ -1048,7 +1048,7 @@
                 }, 1800);
             } catch (err) {
                 console.error('ZIP generation error:', err);
-                alert('ZIP ফাইল তৈরিতে সমস্যা হয়েছে: ' + (err.message || err));
+                (window.adminNotice || alert)('ZIP ফাইল তৈরিতে সমস্যা হয়েছে: ' + (err.message || err));
                 progressOverlay.style.display = 'none';
                 btnZip.disabled = false;
             }

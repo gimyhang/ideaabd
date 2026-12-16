@@ -59,7 +59,7 @@
         'publisher' => [
             '@type' => 'Organization',
             'name' => 'আইডিয়া প্রকাশন (Idea Publication)',
-            'url' => 'https://www.ideaabd.com',
+            'url' => config('app.url', url('/')),
             'logo' => [
                 '@type' => 'ImageObject',
                 'url' => asset('images/logo.png'),

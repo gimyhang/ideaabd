@@ -7,7 +7,7 @@
     <title>@yield('title')</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     @stack('styles')
-    <style>body { background: #fff; padding: 12px; font-family: 'Hind Siliguri', system-ui, sans-serif; }</style>
+    <link rel="stylesheet" href="{{ asset('css/extracted/admin-books-_scan_bare.css') }}">
 </head>
 <body class="cs-embed">
     @yield('content')

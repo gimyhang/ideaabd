@@ -275,7 +275,7 @@
                             <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
                                 <span>Nid upload:</span>
                                 @if(!empty($regData['nid_file']))
-                                    <a href="{{ asset('storage/' . ltrim($regData['nid_file'], '/')) }}" target="_blank" class="badge bg-primary-subtle text-primary border text-decoration-none">
+                                    <a href="{{ route('admin.registrations.document', $user) }}" target="_blank" class="badge bg-primary-subtle text-primary border text-decoration-none">
                                         <i class="fa-solid fa-file-arrow-down me-1"></i> View Current Document
                                     </a>
                                 @endif

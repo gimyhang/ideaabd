@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 
 class PublisherPurchaseController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * List all purchases (Separated into 3 classes: Books, Raw Materials, and Other Purchases).
      */

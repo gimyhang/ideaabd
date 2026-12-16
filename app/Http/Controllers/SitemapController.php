@@ -19,14 +19,16 @@ use Modules\Research\Models\ResearchPaper;
 
 class SitemapController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Get clean normalized production base URL.
      */
     protected function getBaseUrl(): string
     {
-        $baseUrl = config('app.url', 'https://www.ideaabd.com');
+        $canonical = (string) config('app.canonical_url', 'https://www.ideaabd.com');
+        $baseUrl = (string) config('app.url', $canonical);
         if (str_contains($baseUrl, 'localhost') || str_contains($baseUrl, '127.0.0.1')) {
-            $baseUrl = 'https://www.ideaabd.com';
+            $baseUrl = $canonical;
         }
         return rtrim($baseUrl, '/');
     }
@@ -76,8 +78,8 @@ class SitemapController extends Controller
         $xml = \Illuminate\Support\Facades\Cache::remember('master_sitemap_xml_v2', 1800, function () {
             $generated = $this->generateMasterSitemapXml();
             try {
-                @file_put_contents(public_path('sitemap.xml'), $generated);
-            } catch (\Throwable $e) {}
+                (is_writable(dirname(public_path('sitemap.xml'))) ? file_put_contents(public_path('sitemap.xml'), $generated) : false);
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             return $generated;
         });
 
@@ -97,21 +99,23 @@ class SitemapController extends Controller
             $controller = new self();
             $masterXml = $controller->generateMasterSitemapXml();
             $root = rtrim((string) (config('sitemap.static_dir') ?: public_path()), '/\\');   // tests write elsewhere
-            @file_put_contents($root . '/sitemap.xml', $masterXml);
+            (is_writable(dirname($root . '/sitemap.xml')) ? file_put_contents($root . '/sitemap.xml', $masterXml) : false);
 
             $sitemapsDir = $root . '/sitemaps';
             if (!is_dir($sitemapsDir)) {
-                @mkdir($sitemapsDir, 0755, true);
+                (!is_dir($sitemapsDir) ? mkdir($sitemapsDir, 0755, true) : true);
             }
 
-            @file_put_contents($sitemapsDir . '/posts.xml', $controller->postsSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/books.xml', $controller->booksSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/ebooks.xml', $controller->ebooksSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/authors.xml', $controller->authorsSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/publishers.xml', $controller->publishersSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/categories.xml', $controller->categoriesSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/pages.xml', $controller->pagesSitemap()->getContent());
-            @file_put_contents($sitemapsDir . '/sitemap-index.xml', $controller->sitemapIndex()->getContent());
+            if (is_writable($sitemapsDir)) {
+                file_put_contents($sitemapsDir . '/posts.xml', $controller->postsSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/books.xml', $controller->booksSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/ebooks.xml', $controller->ebooksSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/authors.xml', $controller->authorsSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/publishers.xml', $controller->publishersSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/categories.xml', $controller->categoriesSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/pages.xml', $controller->pagesSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/sitemap-index.xml', $controller->sitemapIndex()->getContent());
+            }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("Could not auto regenerate sitemap: " . $e->getMessage());
         }
@@ -237,7 +241,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.86</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // All Ideapatra / Blog Tags & Submenus
@@ -261,7 +265,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.75</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // All Published Blog Posts & Ideapatra Articles
@@ -296,7 +300,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -349,7 +353,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.88</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 3. All Active Individual Books
@@ -385,7 +389,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -444,7 +448,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -494,7 +498,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -545,7 +549,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -595,7 +599,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -633,7 +637,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.85</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 2. Blog / Ideapatra Tags
@@ -649,7 +653,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.75</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 3. Bookshop Categories & Subcategories
@@ -666,7 +670,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.85</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -705,7 +709,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.80</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';
@@ -782,7 +786,6 @@ class SitemapController extends Controller
             ['url' => '/contact', 'priority' => '0.75', 'freq' => 'monthly'],
             ['url' => '/register/author', 'priority' => '0.78', 'freq' => 'monthly'],
             ['url' => '/register/publisher', 'priority' => '0.78', 'freq' => 'monthly'],
-            ['url' => '/my-account', 'priority' => '0.60', 'freq' => 'monthly'],
 
             // Bookshop Submenus & Filter Pages
             ['url' => '/books?sort=bestselling', 'priority' => '0.92', 'freq' => 'daily'],
@@ -816,7 +819,7 @@ class SitemapController extends Controller
                         'freq' => 'daily',
                     ];
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // Include any custom nav items defined in SiteSetting::headerNav()
@@ -846,7 +849,7 @@ class SitemapController extends Controller
                     ];
                 }
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
         // Deduplicate static/menu pages by normalized path
         $deduped = [];
@@ -914,7 +917,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.85</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 3. Blog & Ideapatra Tags
@@ -930,7 +933,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.75</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 4. Published Blog Posts (Articles & Ideapatra)
@@ -962,7 +965,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 5. Book Categories (Submenus)
@@ -979,7 +982,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.88</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 6. Active & Approved Books
@@ -1015,7 +1018,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 7. Authors
@@ -1045,7 +1048,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 8. Publishers
@@ -1074,7 +1077,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 9. Ebooks
@@ -1103,7 +1106,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 10. Webzines
@@ -1130,7 +1133,7 @@ class SitemapController extends Controller
 
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         // 11. Research Papers
@@ -1148,7 +1151,7 @@ class SitemapController extends Controller
                     $xml .= "    <priority>0.80</priority>\n";
                     $xml .= "  </url>\n";
                 }
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $xml .= '</urlset>';

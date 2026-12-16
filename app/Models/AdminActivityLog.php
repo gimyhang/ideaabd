@@ -19,6 +19,13 @@ class AdminActivityLog extends Model
         'user_agent',
     ];
 
+    protected $casts = [
+        'user_id'    => 'integer',
+        'target_id'  => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

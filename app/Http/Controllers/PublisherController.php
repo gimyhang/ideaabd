@@ -40,7 +40,7 @@ class PublisherController extends Controller
                 if (DB::getSchemaBuilder()->hasTable('books')) {
                     $stats['total_books'] = Book::query()->where('is_active', true)->whereNotNull('publisher_id')->count();
                 }
-            } catch (\Throwable) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             $query = Publisher::query()
                 ->where('is_active', true)

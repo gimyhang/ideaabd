@@ -18,6 +18,12 @@
     # process when the browser disconnects, cutting a campaign off part-way). Admin paths only.
     RewriteRule ^admin/(sms|cache|backup|system|dashboard) - [E=noabort:1,E=noconntimeout:1]
 
+    # Private files under storage are never served directly: ID documents, and full e-book files (readers get
+    # them only through the app, after an access check). Covers and other images stay public.
+    RewriteRule ^storage/(documents|kyc_documents)/ - [F,L,NC]
+    RewriteRule ^storage/ebooks/(?!covers/).*\.(epub|pdf)$ - [F,L,NC]
+    RewriteRule ^storage/.*\.(php\d?|phtml|phar|env|ini|log|sql|sqlite|bak)$ - [F,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

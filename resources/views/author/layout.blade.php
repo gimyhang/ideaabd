@@ -180,6 +180,7 @@
     {{-- shared device rules (phones/tablets) --}}
     <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ @filemtime(public_path('css/responsive.css')) }}">
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
 </head>
 <body>
 
@@ -491,7 +492,7 @@
         </header>
 
         {{-- Page Body --}}
-        <main class="flex-grow-1 p-3 p-md-4">
+        <main class="flex-grow-1 p-3 p-md-4" data-ui-brief>
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show d-flex align-items-center rounded-4 mb-4 shadow-xs" role="alert">
                     <i class="fas fa-circle-check fs-5 me-2 text-success"></i>
@@ -664,5 +665,7 @@
     </script>
     <script src="{{ asset('js/responsive.js') }}?v={{ @filemtime(public_path('js/responsive.js')) }}" defer></script>
     @stack('scripts')
+    <script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>
+    <script src="{{ asset('js/site-3d-pro.js') }}?v={{ @filemtime(public_path('js/site-3d-pro.js')) ?: 1 }}" defer></script>
 </body>
 </html>

@@ -406,8 +406,9 @@ class ProductController extends Controller
     /**
      * Quick View Modal via AJAX.
      */
-    public function quickView(int $id)
+    public function quickView(int|string $id)
     {
+        abort_unless(ctype_digit((string) $id), 404);
         $product = Product::with('category')->findOrFail($id);
         return response()->json([
             'id' => $product->id,

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreAuthorBlogPostRequest;
+use App\Http\Requests\SubmitAuthorBlogEditRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Modules\Blog\Models\BlogPost;
@@ -12,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 
 class AuthorBlogController extends Controller
 {
+    use \App\Http\Controllers\Concerns\HasControllerUtilities;
     /**
      * Public gateway for writing blog posts.
      * Directs guests to login/register, pending authors to approval status, and approved authors to write dashboard.
@@ -175,7 +178,7 @@ class AuthorBlogController extends Controller
     /**
      * Submit an edit request / correction for a published post.
      */
-    public function submitEditRequest(Request $request, int $id): RedirectResponse
+    public function submitEditRequest(SubmitAuthorBlogEditRequest $request, int $id): RedirectResponse
     {
         $user = auth()->user();
 
@@ -186,21 +189,7 @@ class AuthorBlogController extends Controller
         $author = $user->getAuthorRecord();
         $post = $this->getAuthorPostsBaseQuery($user, $author)->where('id', $id)->firstOrFail();
 
-        $rules = [
-            'title'          => 'required|string|max:255',
-            'subtitle'       => 'nullable|string|max:500',
-            'category_id'    => 'nullable|integer',
-            'excerpt'        => 'nullable|string|max:1000',
-            'content'        => 'required|string',
-            'featured_image' => 'nullable|image|max:8192',
-            'notes'          => 'nullable|string|max:1000',
-        ];
-
-        $validated = $request->validate($rules, [
-            'title.required'   => 'ব্লগ পোস্টের শিরোনাম দিন।',
-            'content.required' => 'ব্লগের মূল বিষয়বস্তু বা রচনা লিখুন।',
-            'featured_image.image' => 'ছবি ফাইলটি একটি বৈধ ইমেজ হতে হবে।',
-        ]);
+        $validated = $request->validated();
 
         $categoryId = $request->input('category_id') ?: $post->category_id;
         $categoryName = BlogCategory::where('id', $categoryId)->value('name') ?? ($post->category?->name ?? 'General');
@@ -209,11 +198,11 @@ class AuthorBlogController extends Controller
         if ($request->hasFile('featured_image')) {
             try {
                 $imagePath = \App\Services\ImageOptimizerService::convertAndStore($request->file('featured_image'), 'blog', 'public');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         } elseif ($request->filled('ai_photocard_data')) {
             try {
                 $imagePath = \App\Services\ImageOptimizerService::convertBase64AndStore($request->input('ai_photocard_data'), 'blog', 'public');
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
         $editData = [
@@ -240,32 +229,12 @@ class AuthorBlogController extends Controller
     /**
      * Store a new blog post created by the author.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreAuthorBlogPostRequest $request): RedirectResponse
     {
         $hasAiImage = !empty($request->input('ai_photocard_data'));
         $hasUpload = $request->hasFile('featured_image');
 
-        $rules = [
-            'title'          => 'required|string|max:255',
-            'subtitle'       => 'nullable|string|max:500',
-            'category_id'    => 'nullable|integer',
-            'excerpt'        => 'nullable|string|max:1000',
-            'content'        => 'required|string',
-            'featured_image' => 'nullable|image|max:8192',
-            'action_type'    => 'required|in:draft,submit',
-        ];
-
-        if ($request->input('action_type') === 'submit') {
-            $rules['agree_policy'] = 'accepted';
-        }
-
-        $validated = $request->validate($rules, [
-            'title.required'        => 'ব্লগ পোস্টের শিরোনাম দিন।',
-            'content.required'      => 'ব্লগের মূল বিষয়বস্তু বা রচনা লিখুন।',
-            'featured_image.image'  => 'ফটোকার্ডটি একটি বৈধ ছবি (JPG, PNG, WebP) হতে হবে।',
-            'featured_image.max'    => 'ছবি ফাইলের সর্বোচ্চ সাইজ ৮ মেগাবাইট হতে পারবে।',
-            'agree_policy.accepted' => 'লেখা জমা দেওয়ার পূর্বে প্রকাশনার শর্তাবলি ও সম্পাদকীয় নীতিমালায় সম্মতি প্রদান করুন।',
-        ]);
+        $validated = $request->validated();
 
         $user = auth()->user();
 
@@ -325,7 +294,7 @@ class AuthorBlogController extends Controller
                         \Illuminate\Support\Facades\Schema::table('blog_posts', function (\Illuminate\Database\Schema\Blueprint $table) {
                             $table->string('subtitle', 500)->nullable()->after('title');
                         });
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                 }
                 if (\Illuminate\Support\Facades\Schema::hasColumn('blog_posts', 'subtitle')) {
                     $post->subtitle = $validated['subtitle'];
@@ -364,7 +333,7 @@ class AuthorBlogController extends Controller
     /**
      * Update an existing draft or rejected blog post.
      */
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(StoreAuthorBlogPostRequest $request, int $id): RedirectResponse
     {
         $user = auth()->user();
         if (!$user->isAdmin() && (!$user->isAuthor() || $user->reg_status !== 'approved' || !$user->is_active)) {
@@ -382,27 +351,7 @@ class AuthorBlogController extends Controller
         $hasAiImage = !empty($request->input('ai_photocard_data'));
         $hasUpload = $request->hasFile('featured_image');
 
-        $rules = [
-            'title'          => 'required|string|max:255',
-            'subtitle'       => 'nullable|string|max:500',
-            'category_id'    => 'nullable|integer',
-            'excerpt'        => 'nullable|string|max:1000',
-            'content'        => 'required|string',
-            'featured_image' => 'nullable|image|max:8192',
-            'action_type'    => 'required|in:draft,submit',
-        ];
-
-        if ($request->input('action_type') === 'submit') {
-            $rules['agree_policy'] = 'accepted';
-        }
-
-        $validated = $request->validate($rules, [
-            'title.required'        => 'ব্লগ পোস্টের শিরোনাম দিন।',
-            'content.required'      => 'ব্লগের মূল বিষয়বস্তু বা রচনা লিখুন।',
-            'featured_image.image'  => 'ফটোকার্ডটি একটি বৈধ ছবি (JPG, PNG, WebP) হতে হবে।',
-            'featured_image.max'    => 'ছবি ফাইলের সর্বোচ্চ সাইজ ৮ মেগাবাইট হতে পারবে।',
-            'agree_policy.accepted' => 'লেখা জমা দেওয়ার পূর্বে প্রকাশনার শর্তাবলি ও সম্পাদকীয় নীতিমালায় সম্মতি প্রদান করুন।',
-        ]);
+        $validated = $request->validated();
 
         $isSubmit = ($validated['action_type'] ?? 'submit') === 'submit';
 
@@ -447,7 +396,7 @@ class AuthorBlogController extends Controller
                     \Illuminate\Support\Facades\Schema::table('blog_posts', function (\Illuminate\Database\Schema\Blueprint $table) {
                         $table->string('subtitle', 500)->nullable()->after('title');
                     });
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn('blog_posts', 'subtitle')) {
                 $post->subtitle = $validated['subtitle'] ?: null;

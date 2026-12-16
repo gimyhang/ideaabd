@@ -62,9 +62,10 @@ class BlogPostOgImageService
      */
     public static function toCanonicalHttpsUrl(string $url): string
     {
-        $canonicalDomain = rtrim(config('app.url', 'https://www.ideaabd.com'), '/');
+        $canonical = (string) config('app.canonical_url', 'https://www.ideaabd.com');
+        $canonicalDomain = rtrim((string) config('app.url', $canonical), '/');
         if (str_contains($canonicalDomain, 'localhost') || str_contains($canonicalDomain, '127.0.0.1')) {
-            $canonicalDomain = 'https://www.ideaabd.com';
+            $canonicalDomain = rtrim($canonical, '/');
         }
 
         $canonicalDomain = preg_replace('/^http:\/\//i', 'https://', $canonicalDomain);

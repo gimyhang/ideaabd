@@ -124,7 +124,7 @@
     $qrOffsetY      = max(-35, min(60, intval($cardDesign['qr_offset_y'] ?? 0)));
     $qrCaptionText  = $cardDesign['qr_caption_text'] ?? 'উপস্থিতি যাচাই ও নিশ্চিতকরণ QR কোড';
     $qrSubtext      = $cardDesign['qr_subtext'] ?? 'ক্লিক বা স্ক্যান করলেই অনুষ্ঠানে উপস্থিতি নিশ্চিত হবে';
-    $verifyUrl      = route('event.attendance.verify', $registration->registration_number);
+    $verifyUrl      = $registration->securedUrl('verify');
     $qrApiUrl       = \App\Services\BarcodeService::generateQrCodeDataUri($verifyUrl, $qrCodeSize);
 
     // Extract dynamic Card Number
@@ -665,7 +665,7 @@
             <button type="button" onclick="window.print()" class="btn-action btn-print">
                 <i class="fa-solid fa-print"></i> প্রিন্ট করুন
             </button>
-            <a href="{{ route('event.registration.coupon', $registration->registration_number) }}" target="_blank" class="btn-action" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff;" title="খাবার ও র‍্যাফেল ড্র কুপন স্লিপ (৮x২ ইঞ্চি)">
+            <a href="{{ $registration->securedUrl('coupon') }}" target="_blank" class="btn-action" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff;" title="খাবার ও র‍্যাফেল ড্র কুপন স্লিপ (৮x২ ইঞ্চি)">
                 <i class="fa-solid fa-ticket"></i> খাবার ও ড্র কুপন
             </a>
             <a href="{{ url('/') }}" class="btn-action btn-back">

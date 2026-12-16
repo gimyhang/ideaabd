@@ -13,4 +13,9 @@ class SiteTranslation extends Model
         'text_en',
         'text_ar',
     ];
+
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
 }
