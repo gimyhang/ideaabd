@@ -23,3 +23,14 @@ footer { margin-top: 1.4rem; padding-top: .7rem; border-top: 1px solid #aab8c4; 
     .toolbar { display: none; }
     footer { break-inside: avoid; }
 }
+
+/* applicant photo + NID copy on the application print */
+.applicant { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.2rem; break-inside: avoid; }
+.applicant h2 { margin: 0 0 .2rem; font-size: 1.35rem; }
+.applicant p { margin: 0; color: #44586b; }
+.applicant-photo { width: 35mm; height: 45mm; flex: none; object-fit: cover; border: 1px solid #aab8c4; border-radius: .4rem; background: #f3f6f9; }
+.applicant-photo--empty { display: flex; align-items: center; justify-content: center; color: #7a8a9a; font-size: .85rem; }
+.identity-copy { margin-top: 1.4rem; padding-top: 1rem; border-top: 2px solid #185876; break-inside: avoid; }
+.identity-copy h2 { margin: 0 0 .6rem; }
+.identity-copy #identity-image { max-height: 120mm; border: 1px solid #cdd8e2; border-radius: .4rem; }
+.identity-note { margin-top: 1rem; color: #44586b; font-size: .9rem; }

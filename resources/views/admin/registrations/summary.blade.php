@@ -21,22 +21,60 @@
         'থানা' => ['thana'], 'জেলা' => ['district', 'city'], 'পোস্ট কোড' => ['post_code'], 'দেশ' => ['country'],
         'লেখার বিষয়' => ['genres', 'genre'], 'পরিচিতি' => ['bio'], 'ওয়েবসাইট' => ['website'],
         'ফেসবুক' => ['facebook'], 'ইউটিউব' => ['youtube'], 'টুইটার' => ['twitter'], 'অঞ্চল' => ['zone'],
+        'যোগাযোগের ব্যক্তি' => ['contact_person'], 'বিভাগ' => ['categories', 'category'],
+        'ট্রেড লাইসেন্স নম্বর' => ['trade_license_no'], 'প্রতিষ্ঠার সাল' => ['established_year'],
+        'প্রকাশনীর নাম' => ['publisher_name'], 'বিবরণ' => ['description'],
+        'পেমেন্টের মাধ্যম' => ['payout_account_type', 'payout_method'], 'পেমেন্ট অ্যাকাউন্ট' => ['payout_account_details', 'payout_number'],
+        'দেশের কোড' => ['country_code'],
     ];
+    $toText = function ($value) {
+        if (is_array($value)) {
+            $value = implode(', ', array_filter(\Illuminate\Support\Arr::flatten($value), 'is_scalar'));
+        }
+        if (is_bool($value)) {
+            return $value ? 'হ্যাঁ' : 'না';
+        }
+        return is_scalar($value) && trim((string) $value) !== '' ? (string) $value : null;
+    };
+    // already in the top rows, or internal ids that mean nothing on paper
+    $shown = ['name', 'email', 'phone', 'mobile', 'role', 'reg_type', 'reg_status', 'author_id', 'publisher_id', 'seller_id', 'user_id'];
     foreach ($labels as $label => $keys) {
         foreach ($keys as $key) {
-            $value = $fields[$key] ?? null;
-            if (is_array($value)) {
-                $value = implode(', ', array_filter($value, 'is_scalar'));
-            }
-            if (is_scalar($value) && trim((string) $value) !== '') {
+            $value = $toText($fields[$key] ?? null);
+            if ($value !== null) {
                 $rows[$label] = $value;
+                $shown = array_merge($shown, $keys);
                 break;
             }
         }
     }
-    $identity = $fields['nid'] ?? $fields['nid_or_passport'] ?? $fields['nid_number'] ?? null;
-    if (is_scalar($identity) && trim((string) $identity) !== '') {
-        $rows['এনআইডি / পাসপোর্ট'] = '••••' . (mb_strlen(trim((string) $identity)) > 4 ? ' ' . mb_substr(trim((string) $identity), -4) : '');
+
+    // Identity number: in full for staff who may open the NID copy, masked for view-only staff.
+    $identityKeys = ['nid', 'nid_or_passport', 'nid_number', 'identity'];
+    $shown = array_merge($shown, $identityKeys);
+    $identity = null;
+    foreach ($identityKeys as $key) {
+        if (($identity = $toText($fields[$key] ?? null)) !== null) {
+            break;
+        }
+    }
+    if ($identity !== null) {
+        $identity = trim($identity);
+        $rows['এনআইডি / পাসপোর্ট'] = auth()->user()?->hasPermission('users.manage')
+            ? $identity
+            : '••••' . (mb_strlen($identity) > 4 ? ' ' . mb_substr($identity, -4) : '');
+    }
+
+    // Everything else the applicant submitted, except secrets, files and form plumbing.
+    $hidden = '/(pass(word)?|otp|token|secret|captcha|_hp|hp_field|honeypot|^b_check|^remember$|^robots$|^viewport$|^slug_preview$|^has_custom_password$|^password_set_at$|^nid_file$|^avatar$|^logo$|_file$|_path$|^_)/i';
+    foreach ($fields as $key => $value) {
+        if (!is_string($key) || in_array($key, $shown, true) || preg_match($hidden, $key)) {
+            continue;
+        }
+        $value = $toText($value);
+        if ($value !== null) {
+            $rows[ucfirst(str_replace('_', ' ', $key))] = $value;
+        }
     }
 @endphp
 <dl class="registration-summary row g-2 mb-0">

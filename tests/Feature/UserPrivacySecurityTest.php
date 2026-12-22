@@ -129,6 +129,25 @@ class UserPrivacySecurityTest extends TestCase
         $this->get(route('admin.registrations.print', $viewer))->assertNotFound();
     }
 
+    public function test_admin_application_print_shows_everything_but_secrets(): void
+    {
+        $applicant = $this->user(['avatar' => 'avatars/face.jpg', 'reg_data' => [
+            'nid' => '12345678901', 'father_name' => 'Abdul Karim', 'shop_name' => 'Boi Ghor',
+            'nid_file' => 'private:documents/nid/sample.png', 'custom_note' => 'Second shop in Sylhet',
+            'password' => 'Plain#Secret1', 'password_confirmation' => 'Plain#Secret1', 'otp_code' => 'private-otp',
+            'author_hp_field' => 'bot-trap',
+        ]]);
+        $admin = $this->user(['email' => 'admin@x.test', 'phone' => '01893572849', 'role' => 'admin']);
+
+        $this->actingAs($admin)->get(route('admin.registrations.print', $applicant))->assertOk()
+            ->assertSee('Victim')->assertSee('12345678901')->assertSee('Abdul Karim')->assertSee('Boi Ghor')
+            ->assertSee('Second shop in Sylhet')
+            ->assertSee(url('storage/avatars/face.jpg'), false)
+            ->assertSee(route('admin.registrations.document', $applicant), false)
+            ->assertDontSee('Plain#Secret1')->assertDontSee('private-otp')->assertDontSee('bot-trap')
+            ->assertDontSee('private:documents');
+    }
+
     public function test_private_image_and_pdf_previews_and_missing_document(): void
     {
         Storage::fake('local');
