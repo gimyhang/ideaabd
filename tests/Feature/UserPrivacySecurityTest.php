@@ -142,6 +142,8 @@ class UserPrivacySecurityTest extends TestCase
         $this->actingAs($admin)->get(route('admin.registrations.print', $applicant))->assertOk()
             ->assertSee('Victim')->assertSee('12345678901')->assertSee('Abdul Karim')->assertSee('Boi Ghor')
             ->assertSee('Second shop in Sylhet')
+            ->assertSee('নিবন্ধনের আবেদন ফরম')->assertSee('form-photo', false)->assertSee('অঙ্গীকারনামা')
+            ->assertSee('আবেদনকারীর স্বাক্ষর')->assertSee('শুধুমাত্র অফিসের ব্যবহারের জন্য')
             ->assertSee(url('storage/avatars/face.jpg'), false)
             ->assertSee(route('admin.registrations.document', $applicant), false)
             ->assertDontSee('Plain#Secret1')->assertDontSee('private-otp')->assertDontSee('bot-trap')

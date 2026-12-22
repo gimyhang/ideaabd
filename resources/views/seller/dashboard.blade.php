@@ -46,6 +46,52 @@
         <div class="alert alert-danger alert-dismissible fade show" role="alert">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ"></button></div>
     @endif
 
+    {{-- The seller's own profile: how complete it is and what is still missing --}}
+    @php
+        $completion = !$isAdmin && $profile ? \App\Support\ProfileCompletion::of($profile) : null;
+        $itemBn = ['Photo' => 'ছবি', 'Name' => 'নাম', 'Mobile' => 'মোবাইল যাচাই', 'Email' => 'ইমেইল', 'Address' => 'ঠিকানা ও জেলা',
+                   'Shop' => 'দোকানের নাম', 'License' => 'ট্রেড লাইসেন্স', 'NID' => 'এনআইডি'];
+    @endphp
+    @if($completion && $completion['percent'] < 100)
+        <section class="sd-profile">
+            <div class="sd-profile-ring" style="--p: {{ $completion['percent'] }}">
+                <span>{{ Bn::num($completion['percent']) }}%</span>
+            </div>
+            <div class="sd-profile-body">
+                <h2>দোকানের প্রোফাইল সম্পূর্ণ করুন</h2>
+                <p>বাকি আছে:
+                    @foreach($completion['missing'] as $label)
+                        <span class="sd-chip">{{ $itemBn[$label] ?? $label }}</span>
+                    @endforeach
+                </p>
+            </div>
+            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="btn btn-warning rounded-pill px-4 fw-bold">এখনই পূরণ করুন</a>
+        </section>
+    @endif
+
+    {{-- Feature keys: everything a seller does, one click away --}}
+    @php
+        $billScope = $sellerId ? ['seller_id' => $sellerId] : [];
+        $features = [
+            ['green',  'fa-file-circle-plus',     'নতুন বিল',      'ইনভয়েস, চালান বা কোটেশন', route('subadmin.bills.create')],
+            ['indigo', 'fa-file-invoice-dollar',  'সব বিল',        Bn::num($stats->bills) . 'টি বিল',     route('subadmin.bills.index', $billScope)],
+            ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',   '৳' . Bn::num($stats->due) . ' বাকি',  route('subadmin.bills.index', $billScope + ['payment_status' => 'unpaid'])],
+            ['amber',  'fa-wallet',               'হিসাব-নিকাশ',    'আয়, আদায় ও লেজার',      route('subadmin.accounts', $billScope)],
+            ['cyan',   'fa-file-arrow-down',      'বিল ডাউনলোড',    'এক্সেলে খোলার মতো CSV',  route('subadmin.bills.export', $billScope)],
+            ['violet', 'fa-book-open',            'বইয়ের তালিকা',   'দাম ও স্টক দেখুন',       route('book.index')],
+            ['teal',   'fa-id-card',              'দোকানের প্রোফাইল', $completion ? 'প্রোফাইল ' . Bn::num($completion['percent']) . '% পূর্ণ' : 'তথ্য ও কাগজপত্র', route('my-account', ['tab' => 'kyc'])],
+            ['slate',  'fa-headset',              'সহায়তা',        'প্রশ্ন বা সমস্যা জানান',  route('contact')],
+        ];
+    @endphp
+    <nav class="sd-features" aria-label="দ্রুত কাজ">
+        @foreach($features as [$tone, $icon, $title, $sub, $href])
+            <a href="{{ $href }}" class="sd-feature sd-feature--{{ $tone }}">
+                <span class="sd-feature-icon"><i class="fas {{ $icon }}"></i></span>
+                <span class="sd-feature-text"><b>{{ $title }}</b><small>{{ $sub }}</small></span>
+            </a>
+        @endforeach
+    </nav>
+
     {{-- Admin: look at one seller or at everyone --}}
     @if($isAdmin && count($sellersList))
         <form method="GET" action="{{ route('subadmin.dashboard') }}" class="d-flex align-items-center gap-2 mb-3">

@@ -1,36 +1,86 @@
+/* Registration print: the application as a paper form (A4), plus the separate NID-copy page. */
 * { box-sizing: border-box; }
-body { margin: 0; padding: 1rem; background: #edf2f7; color: #16283b; font: 1rem/1.55 system-ui, sans-serif; }
-.toolbar, main { max-width: 190mm; margin: 0 auto 1rem; }
+body { margin: 0; padding: 1rem; background: #e9eef3; color: #111; font: 15px/1.5 "Kalpurush", "SolaimanLipi", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; }
+.toolbar, main { max-width: 210mm; margin: 0 auto 1rem; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.toolbar a { color: #234d74; }
-button { background: #124f70; color: white; border: 0; border-radius: .6rem; padding: .65rem 1rem; font: inherit; cursor: pointer; }
+.toolbar a { color: #1d4569; }
+button { background: #124f70; color: #fff; border: 0; border-radius: .6rem; padding: .65rem 1.1rem; font: inherit; font-weight: 700; cursor: pointer;
+         box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 0 #0b3249; }
 button:disabled { opacity: .55; }
-main { padding: clamp(1rem, 4vw, 2.4rem); background: white; border: 1px solid #cdd8e2; border-radius: .85rem; }
-header { border-bottom: 2px solid #185876; margin-bottom: 1.2rem; }
-header p, footer, dt { color: #44586b; }
-h1 { font-size: 1.65rem; margin: .3rem 0 1rem; }
-h2 { font-size: 1.1rem; }
+main { padding: 14mm 14mm 12mm; background: #fff; border: 1px solid #c9d3dd; box-shadow: 0 12px 30px -18px rgba(15, 23, 42, .5); }
+h1, h2 { margin: 0; }
+footer { margin-top: 8mm; padding-top: 2mm; border-top: 1px solid #999; font-size: 11px; color: #555; text-align: center; }
+
+/* ── letterhead + photo box ─────────────────────────────── */
+.form-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8mm; padding-bottom: 4mm; border-bottom: 3px double #222; }
+.form-org { display: flex; align-items: center; gap: 4mm; min-width: 0; }
+.form-logo { width: 18mm; height: 18mm; object-fit: contain; flex: none; }
+.form-org-name { font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: .01em; }
+.form-org-line { font-size: 12.5px; color: #333; }
+.form-photo { flex: none; width: 35mm; height: 45mm; border: 1.5px solid #222; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fafafa; }
+.form-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.form-photo span { font-size: 12px; color: #666; text-align: center; line-height: 1.4; }
+
+.form-title { margin: 5mm 0 4mm; text-align: center; font-size: 19px; }
+.form-title span { display: inline-block; padding: 1.5mm 7mm; border: 1.5px solid #222; border-radius: 2mm; background: #f2f2f2; }
+
+/* ── tables ─────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; }
+.form-ref { margin-bottom: 4mm; font-size: 13.5px; }
+.form-ref th, .form-ref td { border: 1px solid #333; padding: 1.6mm 2.4mm; }
+.form-ref th { background: #f0f0f0; font-weight: 700; white-space: nowrap; width: 1%; }
+
+.form-table { margin-bottom: 4mm; font-size: 14px; break-inside: auto; }
+.form-table caption { caption-side: top; text-align: left; padding: 1.6mm 2.4mm; font-weight: 800; font-size: 15px; color: #fff; background: #2b2b2b;
+                      border: 1px solid #222; border-bottom: 0; }
+.form-table th, .form-table td { border: 1px solid #333; padding: 1.8mm 2.6mm; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.form-table tr { break-inside: avoid; }
+.form-table th { font-weight: 700; background: #f5f5f5; }
+.form-table td { white-space: pre-line; min-height: 7mm; }
+.form-table td.no { width: 11mm; white-space: nowrap; text-align: center; color: #444; background: #fafafa; }
+.form-table col.c-no { width: 11mm; }
+.form-table col.c-label { width: 36%; }
+.form-table td.blank { height: 14mm; }
+.box { display: inline-block; width: 4mm; height: 4mm; border: 1.2px solid #222; vertical-align: -0.6mm; margin-right: 1mm; }
+
+/* ── declaration + signatures ───────────────────────────── */
+.form-declare { margin: 5mm 0 4mm; padding: 3mm 4mm; border: 1px solid #333; break-inside: avoid; }
+.form-declare h2 { font-size: 15px; margin-bottom: 1.5mm; }
+.form-declare p { margin: 0; font-size: 13.5px; text-align: justify; }
+.form-signs { display: flex; justify-content: space-between; gap: 12mm; margin-top: 14mm; font-size: 13px; break-inside: avoid; }
+.form-signs div { flex: 1; text-align: center; }
+.form-signs span { display: block; border-top: 1px dashed #222; margin-bottom: 1.2mm; }
+.form-signs--office { margin: 14mm 0 2mm; }
+.form-office caption { background: #555; }
+
+/* ── NID attachment / document page ─────────────────────── */
+.identity-copy { break-before: page; page-break-before: always; padding-top: 2mm; }
+.identity-copy h2 { font-size: 17px; padding-bottom: 2mm; border-bottom: 2px solid #222; }
+.identity-of { margin: 2mm 0 4mm; color: #333; }
+#identity-image { display: block; max-width: 100%; max-height: 220mm; object-fit: contain; margin: 4mm auto; border: 1px solid #bbb; }
+.identity-note { margin-top: 4mm; color: #555; font-size: 13px; }
+.doc-head { border-bottom: 2px solid #185876; margin-bottom: 1.2rem; }
+.doc-head p { color: #44586b; margin: 0; }
+.doc-head h1 { font-size: 1.5rem; margin: .3rem 0 1rem; }
+
+/* summary list (used by the separate admin page partial when printed from there) */
 .registration-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1.2rem; }
-.registration-summary div { border-bottom: 1px solid #dae1e8; padding-bottom: .4rem; overflow-wrap: anywhere; break-inside: avoid; }
-dd { margin: .2rem 0; white-space: pre-line; }
-dt, footer { font-size: .85rem; }
-#identity-image { display: block; max-width: 100%; max-height: 190mm; object-fit: contain; margin: 1rem auto; }
-footer { margin-top: 1.4rem; padding-top: .7rem; border-top: 1px solid #aab8c4; }
-@media screen and (max-width: 540px) { .registration-summary { grid-template-columns: 1fr; } }
-@page { size: A4; margin: 14mm; }
-@media print {
-    body, main { margin: 0; padding: 0; border: 0; background: white; }
-    .toolbar { display: none; }
-    footer { break-inside: avoid; }
+
+@media screen and (max-width: 640px) {
+    main { padding: 5mm; }
+    .form-head { flex-direction: column-reverse; align-items: center; text-align: center; }
+    .form-org { flex-direction: column; }
+    .form-ref, .form-ref tbody, .form-ref tr, .form-ref th, .form-ref td { display: block; width: auto; }
+    .form-table col.c-label { width: 42%; }
 }
 
-/* applicant photo + NID copy on the application print */
-.applicant { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.2rem; break-inside: avoid; }
-.applicant h2 { margin: 0 0 .2rem; font-size: 1.35rem; }
-.applicant p { margin: 0; color: #44586b; }
-.applicant-photo { width: 35mm; height: 45mm; flex: none; object-fit: cover; border: 1px solid #aab8c4; border-radius: .4rem; background: #f3f6f9; }
-.applicant-photo--empty { display: flex; align-items: center; justify-content: center; color: #7a8a9a; font-size: .85rem; }
-.identity-copy { margin-top: 1.4rem; padding-top: 1rem; border-top: 2px solid #185876; break-inside: avoid; }
-.identity-copy h2 { margin: 0 0 .6rem; }
-.identity-copy #identity-image { max-height: 120mm; border: 1px solid #cdd8e2; border-radius: .4rem; }
-.identity-note { margin-top: 1rem; color: #44586b; font-size: .9rem; }
+@page { size: A4; margin: 10mm; }
+@media print {
+    body { padding: 0; background: #fff; font-size: 13.5px; }
+    .toolbar { display: none; }
+    main { max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; }
+    .form-table caption, .form-ref th, .form-table th, .form-table td.no, .form-title span {
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    a { color: inherit; text-decoration: none; }
+}

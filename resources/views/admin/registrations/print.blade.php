@@ -1,57 +1,160 @@
+@php
+    use App\Support\Bn;
+    use App\Support\RegistrationSheet;
+    use App\Support\SiteSetting;
+
+    $canManage = (bool) auth()->user()?->hasPermission('users.manage');
+    $orgName = SiteSetting::name();
+
+    if (!$document) {
+        $reg = is_array($user->reg_data) ? $user->reg_data : [];
+        $type = $user->reg_type ?: $user->role;
+        $typeLabel = RegistrationSheet::typeLabel($type);
+        $sections = RegistrationSheet::sections($user, $reg, $canManage);
+        $orgAddress = SiteSetting::get('contact_address');
+        $orgPhone = SiteSetting::get('contact_phone');
+        $orgEmail = SiteSetting::get('contact_email');
+
+        // This page's CSP only allows images from this site: use the logo's own path, and only if the file is here.
+        $logoPath = parse_url((string) SiteSetting::logoUrl(), PHP_URL_PATH);
+        $logoUrl = $logoPath && is_file(public_path(ltrim(rawurldecode($logoPath), '/'))) ? url($logoPath) : null;
+
+        $author = method_exists($user, 'getAuthorRecord') ? $user->getAuthorRecord() : null;
+        $rawPhoto = $user->avatar ?: ($author?->avatar ?: ($reg['avatar'] ?? ($reg['logo'] ?? null)));
+        $photoUrl = null;
+        if (is_string($rawPhoto) && $rawPhoto !== '' && !preg_match('#^((https?:)?//|private:|data:)#i', $rawPhoto)) {
+            $photoUrl = preg_match('#^/?storage/#', $rawPhoto) ? url(ltrim($rawPhoto, '/'))
+                : (str_starts_with($rawPhoto, '/') ? url($rawPhoto) : url('storage/' . $rawPhoto));
+        }
+
+        $nidFile = is_string($reg['nid_file'] ?? null) && $reg['nid_file'] !== '' ? $reg['nid_file'] : null;
+        $canSeeNid = $nidFile && $canManage;
+        $nidIsPdf = $nidFile && str_ends_with(strtolower($nidFile), '.pdf');
+
+        $letters = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ'];
+        $status = $user->reg_status;
+    }
+@endphp
 <!doctype html>
 <html lang="bn">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <title>{{ $document ? 'এনআইডি প্রিভিউ' : 'নিবন্ধনের আবেদন' }} #{{ $user->id }}</title>
-    <link rel="stylesheet" href="{{ url('css/registration-print.css') }}">
-    <script src="{{ url('js/registration-print.js') }}" defer></script>
+    <title>{{ $document ? 'এনআইডি প্রিভিউ' : 'নিবন্ধনের আবেদন ফরম' }} #{{ $user->id }}</title>
+    <link rel="stylesheet" href="{{ url('css/registration-print.css') }}?v={{ @filemtime(public_path('css/registration-print.css')) ?: 1 }}">
+    <script src="{{ url('js/registration-print.js') }}?v={{ @filemtime(public_path('js/registration-print.js')) ?: 1 }}" defer></script>
 </head>
 <body data-mode="{{ $document ? 'document' : 'application' }}">
     <nav class="toolbar" aria-label="প্রিন্ট নিয়ন্ত্রণ">
         <a href="{{ route('admin.registrations.show', $user) }}">আবেদনের বিস্তারিত</a>
-        <button type="button" id="print-copy" @disabled($document)>{{ $document ? 'এনআইডি প্রিন্ট' : 'আবেদন প্রিন্ট' }}</button>
+        <button type="button" id="print-copy" @disabled($document)>{{ $document ? 'এনআইডি প্রিন্ট' : 'আবেদন ফরম প্রিন্ট' }}</button>
     </nav>
-    <main>
-        <header>
-            <p>{{ config('brand.name') }} · আবেদন #{{ \App\Support\Bn::digits($user->id) }}</p>
-            <h1>{{ $document ? 'পরিচয়পত্রের কপি' : 'নিবন্ধনের আবেদন' }}</h1>
-        </header>
-        @if ($document)
+
+    @if ($document)
+        <main>
+            <header class="doc-head">
+                <p>{{ $orgName }} · আবেদন #{{ Bn::digits($user->id) }}</p>
+                <h1>পরিচয়পত্রের কপি</h1>
+            </header>
             <h2>{{ $user->name }}</h2>
             <img id="identity-image" src="{{ route('admin.registrations.document', $user) }}" alt="আবেদনকারীর দাখিলকৃত পরিচয়পত্র">
             <p role="alert" id="image-error" hidden>নথি লোড হয়নি। আবার চেষ্টা করতে পৃষ্ঠাটি রিফ্রেশ করুন।</p>
-        @else
+            <footer>গোপনীয় · অভ্যন্তরীণ ব্যবহার · কর্মী #{{ auth()->id() }} · {{ now()->format('d-m-Y H:i T') }}</footer>
+        </main>
+    @else
+        <main class="form-sheet">
+            {{-- Letterhead with the photo box on the right --}}
+            <header class="form-head">
+                <div class="form-org">
+                    @if ($logoUrl)<img class="form-logo" src="{{ $logoUrl }}" alt="">@endif
+                    <div>
+                        <div class="form-org-name">{{ $orgName }}</div>
+                        @if ($orgAddress)<div class="form-org-line">{{ $orgAddress }}</div>@endif
+                        @if ($orgPhone || $orgEmail)<div class="form-org-line">{{ collect([$orgPhone ? 'ফোন: ' . $orgPhone : null, $orgEmail ? 'ইমেইল: ' . $orgEmail : null])->filter()->implode(' · ') }}</div>@endif
+                    </div>
+                </div>
+                <div class="form-photo">
+                    @if ($photoUrl)
+                        <img src="{{ $photoUrl }}" alt="{{ $user->name }}-এর ছবি">
+                    @else
+                        <span>পাসপোর্ট সাইজ<br>ছবি</span>
+                    @endif
+                </div>
+            </header>
+
+            <h1 class="form-title"><span>{{ $typeLabel }} নিবন্ধনের আবেদন ফরম</span></h1>
+
+            <table class="form-ref">
+                <tr>
+                    <th>আবেদন নং</th><td>{{ Bn::digits(str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)) }}</td>
+                    <th>আবেদনের তারিখ</th><td>{{ $user->created_at ? Bn::digits($user->created_at->format('d-m-Y')) : '' }}</td>
+                    <th>অবস্থা</th><td>{{ RegistrationSheet::statusLabel($status) }}</td>
+                </tr>
+            </table>
+
+            {{-- ক. Applicant: name and contact always come first --}}
             @php
-                $reg = is_array($user->reg_data) ? $user->reg_data : [];
-                $author = method_exists($user, 'getAuthorRecord') ? $user->getAuthorRecord() : null;
-                $rawPhoto = $user->avatar ?: ($author?->avatar ?: ($reg['avatar'] ?? ($reg['logo'] ?? null)));
-                // the page's CSP only allows images from this site, so outside photo links are left out
-                $photoUrl = null;
-                if (is_string($rawPhoto) && $rawPhoto !== '' && !preg_match('#^((https?:)?//|private:|data:)#i', $rawPhoto)) {
-                    $photoUrl = preg_match('#^/?storage/#', $rawPhoto) ? url(ltrim($rawPhoto, '/'))
-                        : (str_starts_with($rawPhoto, '/') ? url($rawPhoto) : url('storage/' . $rawPhoto));
-                }
-                $nidFile = is_string($reg['nid_file'] ?? null) && $reg['nid_file'] !== '' ? $reg['nid_file'] : null;
-                $canSeeNid = $nidFile && auth()->user()?->hasPermission('users.manage');
-                $nidIsPdf = $nidFile && str_ends_with(strtolower($nidFile), '.pdf');
+                $first = ['আবেদনকারীর নাম' => $user->name, 'মোবাইল নম্বর' => $user->phone, 'ইমেইল' => $user->email]
+                    + ($sections['ব্যক্তিগত তথ্য'] ?? []);
+                $sections = ['ব্যক্তিগত তথ্য' => array_filter($first, fn ($v) => filled($v))] + $sections;
+                $n = 0;
             @endphp
-            <section class="applicant">
-                @if ($photoUrl)
-                    <img class="applicant-photo" src="{{ $photoUrl }}" alt="{{ $user->name }}-এর ছবি">
-                @else
-                    <div class="applicant-photo applicant-photo--empty">ছবি নেই</div>
-                @endif
-                <div>
-                    <h2>{{ $user->name }}</h2>
-                    <p>{{ $user->phone }}@if($user->email) · {{ $user->email }}@endif</p>
+            @foreach ($sections as $title => $rows)
+                <table class="form-table">
+                    <caption>{{ $letters[$loop->index] ?? Bn::digits($loop->iteration) }}. {{ $title }}</caption>
+                    <colgroup><col class="c-no"><col class="c-label"><col></colgroup>
+                    <tbody>
+                        @foreach ($rows as $label => $value)
+                            <tr>
+                                <td class="no">{{ Bn::digits(++$n) }}</td>
+                                <th scope="row">{{ $label }}</th>
+                                <td>{{ $value }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endforeach
+
+            @if ($user->rejection_reason)
+                <table class="form-table">
+                    <caption>প্রত্যাখ্যানের কারণ</caption>
+                    <tbody><tr><td>{{ $user->rejection_reason }}</td></tr></tbody>
+                </table>
+            @endif
+
+            {{-- Declaration and signatures --}}
+            <section class="form-declare">
+                <h2>অঙ্গীকারনামা</h2>
+                <p>আমি এই মর্মে অঙ্গীকার করছি যে, এই আবেদন ফরমে প্রদত্ত সকল তথ্য সত্য ও সঠিক। কোনো তথ্য মিথ্যা বা ভুল প্রমাণিত হলে কর্তৃপক্ষ আমার আবেদন ও অ্যাকাউন্ট বাতিল করতে পারবে এবং {{ $orgName }}-এর নীতিমালা মেনে চলতে আমি বাধ্য থাকব।</p>
+                <div class="form-signs">
+                    <div><span></span>আবেদনকারীর স্বাক্ষর</div>
+                    <div><span></span>তারিখ</div>
                 </div>
             </section>
-            @include('admin.registrations.summary')
+
+            {{-- Office use --}}
+            <table class="form-table form-office">
+                <caption>শুধুমাত্র অফিসের ব্যবহারের জন্য</caption>
+                <colgroup><col class="c-label"><col></colgroup>
+                <tbody>
+                    <tr><th scope="row">তথ্য যাচাই</th><td><span class="box"></span> সঠিক &nbsp;&nbsp; <span class="box"></span> সংশোধন প্রয়োজন</td></tr>
+                    <tr><th scope="row">সিদ্ধান্ত</th><td><span class="box"></span> অনুমোদিত &nbsp;&nbsp; <span class="box"></span> প্রত্যাখ্যাত</td></tr>
+                    <tr><th scope="row">মন্তব্য</th><td class="blank"></td></tr>
+                </tbody>
+            </table>
+            <div class="form-signs form-signs--office">
+                <div><span></span>যাচাইকারীর স্বাক্ষর</div>
+                <div><span></span>অনুমোদনকারীর স্বাক্ষর ও সিল</div>
+            </div>
+
+            <footer>গোপনীয় · অভ্যন্তরীণ ব্যবহার · প্রিন্ট করেছেন কর্মী #{{ Bn::digits(auth()->id()) }} · {{ Bn::digits(now()->format('d-m-Y h:i A')) }}</footer>
+
+            {{-- Attachment: NID copy on its own page --}}
             @if ($canSeeNid)
                 <section class="identity-copy">
-                    <h2>জাতীয় পরিচয়পত্রের কপি</h2>
+                    <h2>সংযুক্তি: জাতীয় পরিচয়পত্রের কপি</h2>
+                    <p class="identity-of">{{ $user->name }} · আবেদন নং {{ Bn::digits(str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)) }}</p>
                     @if ($nidIsPdf)
                         <p>পরিচয়পত্রটি PDF ফাইল। <a href="{{ route('admin.registrations.document-preview', $user) }}" target="_blank" rel="noopener">আলাদা খুলে প্রিন্ট করুন</a>।</p>
                     @else
@@ -64,8 +167,7 @@
             @else
                 <p class="identity-note">আবেদনকারী পরিচয়পত্রের কপি জমা দেননি।</p>
             @endif
-        @endif
-        <footer>গোপনীয় · অভ্যন্তরীণ ব্যবহার · কর্মী #{{ auth()->id() }} · {{ now()->format('d-m-Y H:i T') }}</footer>
-    </main>
+        </main>
+    @endif
 </body>
 </html>

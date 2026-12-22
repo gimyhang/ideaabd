@@ -6,12 +6,15 @@
     $shop        = $shopName ?? ($owner ? ($owner->reg_data['shop_name'] ?? ($owner->name . ' - Bookshop')) : 'All sellers');
     $address     = $shopAddress ?? ($owner ? ($owner->reg_data['address'] ?? $owner->address ?? null) : null);
     $license     = $tradeLicense ?? ($owner ? ($owner->reg_data['trade_license'] ?? null) : null);
+    $unpaidView  = request()->routeIs('subadmin.bills.index') && request('payment_status') === 'unpaid';
+    // [route, params, icon, label, colour, is this the current page]
     $nav = [
-        ['subadmin.dashboard',     'fa-gauge-high',          'Dashboard'],
-        ['subadmin.bills.create',  'fa-plus',                'New Bill'],
-        ['subadmin.bills.index',   'fa-file-invoice-dollar', 'Bills'],
-        ['subadmin.accounts',      'fa-wallet',              'Accounts'],
-        ['my-account',             'fa-user',                'My Account'],
+        ['subadmin.dashboard',    [],                             'fa-gauge-high',          'Dashboard', 'blue',   request()->routeIs('subadmin.dashboard')],
+        ['subadmin.bills.create', [],                             'fa-plus',                'New Bill', 'green',  request()->routeIs('subadmin.bills.create')],
+        ['subadmin.bills.index',  [],                             'fa-file-invoice-dollar', 'Bills', 'indigo', request()->routeIs('subadmin.bills.index', 'subadmin.bills.show', 'subadmin.bills.edit') && !$unpaidView],
+        ['subadmin.bills.index',  ['payment_status' => 'unpaid'], 'fa-hand-holding-dollar', 'Dues', 'rose',   $unpaidView],
+        ['subadmin.accounts',     [],                             'fa-wallet',              'Accounts', 'amber',  request()->routeIs('subadmin.accounts')],
+        ['my-account',            ['tab' => 'kyc'],               'fa-id-card',             'Profile', 'teal',   false],
     ];
 @endphp
 <link rel="stylesheet" href="{{ asset('css/seller-panel.css') }}?v={{ @filemtime(public_path('css/seller-panel.css')) ?: 1 }}">
@@ -20,7 +23,12 @@
     <div class="sp-head-top">
         <div class="sp-logo"><i class="fas fa-store"></i></div>
         <div class="me-auto min-w-0">
-            <h1 class="sp-shop text-truncate">{{ $shop }}</h1>
+            <h1 class="sp-shop text-truncate">
+                {{ $shop }}
+                @if($owner && $owner->isApproved())
+                    <span class="sp-verified" title="এডমিন অনুমোদিত বিক্রেতা"><i class="fas fa-circle-check"></i> Verified</span>
+                @endif
+            </h1>
             <div class="sp-meta">
                 @if($owner)
                     <span><i class="fas fa-user me-1"></i>{{ $owner->name }}</span>
@@ -38,10 +46,10 @@
         </div>
     </div>
 
-    <nav class="sp-nav" aria-label="Seller menu">
-        @foreach($nav as [$route, $icon, $label])
-            <a href="{{ route($route) }}" class="{{ request()->routeIs($route) ? 'active' : '' }}" @if(request()->routeIs($route)) aria-current="page" @endif>
-                <i class="fas {{ $icon }}"></i>{{ $label }}
+    <nav class="sp-nav sp-nav-3d" aria-label="Seller menu">
+        @foreach($nav as [$route, $params, $icon, $label, $tone, $active])
+            <a href="{{ route($route, $params) }}" class="sp-key sp-key--{{ $tone }} {{ $active ? 'active' : '' }}" @if($active) aria-current="page" @endif>
+                <span class="sp-key-icon"><i class="fas {{ $icon }}"></i></span>{{ $label }}
             </a>
         @endforeach
     </nav>

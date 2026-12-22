@@ -38,6 +38,7 @@ class Bill extends Model
     ];
 
     protected $casts = [
+        'seller_id'   => 'integer',   // ownership checks compare it strictly with auth()->id()
         'items'       => 'array',
         'bill_date'   => 'date',
         'subtotal'    => 'decimal:2',

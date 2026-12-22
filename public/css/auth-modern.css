@@ -45,3 +45,18 @@ body.dark-mode .am-card, body.dark-mode .am-btn { background: #111827; border-co
 body.dark-mode .am-list, body.dark-mode .am-list > div { border-color: #1f2937; }
 body.dark-mode .am-list dd { color: #f1f5f9; }
 body.dark-mode .am-btn--primary { background: #2563eb; color: #fff; }
+
+/* profile completion on the "pending" page */
+.am-progress { margin-bottom: 1rem; padding: 1rem; border: 1px solid #e3e8ef; border-radius: 14px;
+    background: linear-gradient(180deg, #f8fbff 0%, #f1f5fa 100%); box-shadow: inset 0 1px 0 #fff, 0 10px 22px -16px rgba(15, 23, 42, .35); }
+.am-progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .45rem; }
+.am-progress-head span { font-size: 1.35rem; font-weight: 800; color: #1d4ed8; }
+.am-progress-bar { height: 12px; border-radius: 999px; background: #e2e8f0; box-shadow: inset 0 1px 3px rgba(15, 23, 42, .18); overflow: hidden; }
+.am-progress-bar i { display: block; height: 100%; border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 60%), linear-gradient(90deg, #22c55e, #0ea5e9);
+    transition: width .6s ease; }
+.am-progress-missing { margin: .6rem 0 .3rem; font-size: .88rem; font-weight: 600; color: #b45309; }
+.am-progress-missing.is-done { color: #15803d; }
+.am-progress-note { margin: 0 0 .8rem; font-size: .8rem; color: #64748b; }
+body.dark-mode .am-progress { background: #0f172a; border-color: #1f2937; box-shadow: none; }
+body.dark-mode .am-progress-bar { background: #1f2937; }
