@@ -28,7 +28,7 @@
             <i class="fa-solid fa-file-csv text-success"></i> <span>Export</span>
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="window.print()" title="Print">
-            <i class="fa-solid fa-print"></i> <span>Print</span>
+            <i class="fa-solid fa-print"></i> <span>তালিকা প্রিন্ট</span>
         </button>
         <a href="{{ route('admin.users') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5">
             <i class="fa-solid fa-users"></i> <span>Users</span>
@@ -376,6 +376,7 @@ body.dark-mode .modal-body textarea {
                         </tr>
                     </thead>
                     <tbody>
+                        @php $canViewDocument = auth()->user()->hasPermission('users.manage'); @endphp
                         @foreach ($registrations as $n => $user)
                             @php
                                 $regData = is_array($user->reg_data) ? $user->reg_data : [];
@@ -523,6 +524,7 @@ body.dark-mode .modal-body textarea {
                                 {{-- 6. Action Icons Toolbar --}}
                                 <td class="text-end pe-3">
                                     <div class="d-inline-flex gap-1.5 align-items-center justify-content-end" id="regActions-{{ $user->id }}">
+                                        @include('admin.registrations.print-actions')
                                         {{-- View Button --}}
                                         <button type="button" 
                                                 class="action-btn-circle text-info" 
@@ -534,7 +536,7 @@ body.dark-mode .modal-body textarea {
                                         {{-- Dynamic Role Appointment & Promotion Button --}}
                                         <button type="button" 
                                                 class="action-btn-circle text-primary" 
-                                                onclick="openRegAssignRoleModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ $user->role }}', '{{ $user->custom_role_id ?? '' }}', '{{ $user->reg_status }}', {{ $user->is_active ? 'true' : 'false' }})" 
+                                                onclick="openRegAssignRoleModal({{ $user->id }}, @js($user->name), '{{ $user->role }}', '{{ $user->custom_role_id ?? '' }}', '{{ $user->reg_status }}', {{ $user->is_active ? 'true' : 'false' }})"
                                                 title="Assign Role & Designation">
                                             <i class="fa-solid fa-crown"></i>
                                         </button>
@@ -555,7 +557,7 @@ body.dark-mode .modal-body textarea {
                                             <button type="button" 
                                                     id="btnApprove-{{ $user->id }}"
                                                     class="action-btn-circle text-success" 
-                                                    onclick="ajaxApproveUser({{ $user->id }}, '{{ addslashes($user->name) }}', this)"
+                                                    onclick="ajaxApproveUser({{ $user->id }}, @js($user->name), this)"
                                                     title="Approved (Click to re-verify)">
                                                 <i class="fa-solid fa-check-double"></i>
                                             </button>
@@ -563,7 +565,7 @@ body.dark-mode .modal-body textarea {
                                             <button type="button" 
                                                     id="btnApprove-{{ $user->id }}"
                                                     class="action-btn-circle bg-success text-white shadow-sm" 
-                                                    onclick="ajaxApproveUser({{ $user->id }}, '{{ addslashes($user->name) }}', this)"
+                                                    onclick="ajaxApproveUser({{ $user->id }}, @js($user->name), this)"
                                                     title="Approve & Activate Account">
                                                 <i class="fa-solid fa-check"></i>
                                             </button>
@@ -574,7 +576,7 @@ body.dark-mode .modal-body textarea {
                                             <button type="button" 
                                                     id="btnReject-{{ $user->id }}"
                                                     class="action-btn-circle bg-danger text-white shadow-sm" 
-                                                    onclick="openRejectModal({{ $user->id }}, '{{ addslashes($user->name) }}')"
+                                                    onclick="openRejectModal({{ $user->id }}, @js($user->name))"
                                                     title="Rejected (Click to edit reason)">
                                                 <i class="fa-solid fa-ban"></i>
                                             </button>
@@ -582,7 +584,7 @@ body.dark-mode .modal-body textarea {
                                             <button type="button" 
                                                     id="btnReject-{{ $user->id }}"
                                                     class="action-btn-circle text-danger" 
-                                                    onclick="openRejectModal({{ $user->id }}, '{{ addslashes($user->name) }}')"
+                                                    onclick="openRejectModal({{ $user->id }}, @js($user->name))"
                                                     title="Decline Application">
                                                 <i class="fa-solid fa-xmark"></i>
                                             </button>
@@ -598,7 +600,7 @@ body.dark-mode .modal-body textarea {
                                         {{-- Delete Button --}}
                                         <button type="button" 
                                                 class="action-btn-circle text-danger" 
-                                                onclick="ajaxDeleteUser({{ $user->id }}, '{{ addslashes($user->name) }}')" 
+                                                onclick="ajaxDeleteUser({{ $user->id }}, @js($user->name))"
                                                 title="Delete Application & Account">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
@@ -763,7 +765,7 @@ body.dark-mode .modal-body textarea {
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
                     <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="fa-solid fa-check me-1"></i> Confirm Role Assignment
+                        Confirm Role Assignment
                     </button>
                 </div>
             </form>
@@ -1128,6 +1130,7 @@ window.openRegDetailsModal = function(userId) {
     const modalEl = document.getElementById('regDetailsModal');
     if (!modalEl) return;
 
+    modalEl.dataset.applicant = String(userId);
     document.getElementById('modalUserName').textContent = 'Loading...';
     document.getElementById('modalUserRoleBadge').textContent = `ID: #${userId}`;
     const avatarBox = document.getElementById('modalAvatarBox');
@@ -1151,148 +1154,45 @@ window.openRegDetailsModal = function(userId) {
     })
     .then(res => res.json())
     .then(data => {
+        if (modalEl.dataset.applicant !== String(userId)) return;
         if (data.success && data.user) {
             const u = data.user;
-            const r = data.reg_data || {};
-            const auth = data.author || {};
 
             document.getElementById('modalUserName').textContent = u.name;
             document.getElementById('modalUserRoleBadge').textContent = `Role: ${(u.reg_type || u.role).toUpperCase()} | ID: #${u.id}`;
 
             if (avatarBox) {
+                avatarBox.textContent = u.name.slice(0, 1);
                 if (data.avatar_url) {
-                    avatarBox.innerHTML = `<img src="${data.avatar_url}" class="w-100 h-100 object-fit-cover" alt="${u.name}">`;
-                } else {
-                    avatarBox.innerHTML = `<div class="w-100 h-100 d-flex align-items-center justify-content-center text-primary fw-bold fs-5">${u.name.substring(0,1)}</div>`;
+                    const photo = new Image();
+                    photo.src = data.avatar_url;
+                    photo.alt = '';
+                    photo.className = 'w-100 h-100 object-fit-cover';
+                    avatarBox.replaceChildren(photo);
                 }
             }
-
-            let extraHtml = '';
-            if (u.role === 'author' || u.reg_type === 'author') {
-                extraHtml = `
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Bengali Name (Native)</small>
-                        <div class="fw-semibold text-dark">${r.name_bn || r.name_bangla || auth.name_bn || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Pen Name</small>
-                        <div class="fw-semibold text-dark">${r.pen_name || auth.name || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Father's Name</small>
-                        <div class="fw-semibold text-dark">${r.father_name || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Mother's Name</small>
-                        <div class="fw-semibold text-dark">${r.mother_name || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">NID / Passport Number</small>
-                        <div class="fw-semibold text-dark font-monospace">${r.nid_or_passport || r.nid || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Genre / Writing Category</small>
-                        <div class="fw-semibold text-dark">${Array.isArray(r.genres) ? r.genres.join(', ') : (r.genre || '—')}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Profession</small>
-                        <div class="fw-semibold text-dark">${r.profession || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Royalty Payout Method</small>
-                        <div class="fw-semibold text-dark">${r.payout_method ? `<span class="badge bg-light text-dark border me-1">${r.payout_method.toUpperCase()}</span>` : ''}${r.payout_number || '—'}</div>
-                    </div>
-                    <div class="col-12">
-                        <small class="text-muted d-block">Present Address</small>
-                        <div class="fw-semibold text-dark">${r.present_address || r.address || '—'}</div>
-                    </div>
-                `;
-            } else if (u.role === 'publisher' || u.reg_type === 'publisher') {
-                extraHtml = `
-                    <div class="col-sm-6"><small class="text-muted d-block">Publishing House Name</small><div class="fw-semibold text-dark">${r.publisher_name || '—'}</div></div>
-                    <div class="col-sm-6"><small class="text-muted d-block">Trade License Number</small><div class="fw-semibold text-dark font-monospace">${r.trade_license || '—'}</div></div>
-                    <div class="col-sm-6"><small class="text-muted d-block">Year of Establishment</small><div class="fw-semibold text-dark">${r.established || '—'}</div></div>
-                    <div class="col-sm-6"><small class="text-muted d-block">Office Address</small><div class="fw-semibold text-dark">${r.address || '—'}</div></div>
-                `;
-            } else if (u.role === 'seller' || u.reg_type === 'seller') {
-                extraHtml = `
-                    <div class="col-sm-6"><small class="text-muted d-block">Bookshop / Store Name</small><div class="fw-semibold text-dark">${r.shop_name || '—'}</div></div>
-                    <div class="col-sm-6"><small class="text-muted d-block">Trade License</small><div class="fw-semibold text-dark font-monospace">${r.trade_license || '—'}</div></div>
-                    <div class="col-sm-6"><small class="text-muted d-block">Address & District</small><div class="fw-semibold text-dark">${r.address || r.district || '—'}</div></div>
-                `;
-            }
-
-            document.getElementById('modalDetailsBody').innerHTML = `
-                <div class="row g-3">
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Full Name</small>
-                        <div class="fw-semibold text-dark fs-6">${u.name}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Email Address</small>
-                        <div class="fw-semibold text-dark"><a href="mailto:${u.email}" class="text-decoration-none text-primary">${u.email}</a></div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Phone Number</small>
-                        <div class="fw-semibold text-dark"><a href="tel:${u.phone}" class="text-decoration-none text-dark font-monospace">${u.phone}</a></div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Status & Activity</small>
-                        <div class="d-flex gap-2 align-items-center mt-1" id="modalStatusBadges">
-                            <span class="badge ${u.reg_status === 'approved' ? 'bg-success' : (u.reg_status === 'pending' ? 'bg-warning text-dark' : 'bg-danger')} rounded-pill px-3 py-1">
-                                ${(u.reg_status || 'pending').toUpperCase()}
-                            </span>
-                            <span class="badge ${u.is_active ? 'bg-primary' : 'bg-secondary'} rounded-pill px-3 py-1">
-                                ${u.is_active ? 'Active' : 'Inactive'}
-                            </span>
-                        </div>
-                    </div>
-                    ${extraHtml}
-                    <div class="col-12">
-                        <small class="text-muted d-block">Biography & Background Notes</small>
-                        <div class="bg-light p-3 rounded-3 small text-dark mt-1 border" style="max-height: 150px; overflow-y: auto; white-space: pre-line;">
-                            ${r.bio ? r.bio : '<em class="text-muted">No biography or notes provided.</em>'}
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Application Date</small>
-                        <div class="small text-muted">${data.created_at_formatted || '—'}</div>
-                    </div>
-                    <div class="col-sm-6">
-                        <small class="text-muted d-block">Approval Date</small>
-                        <div class="small text-muted">${data.approved_at_formatted || '—'}</div>
-                    </div>
-                    ${u.rejection_reason ? `
-                        <div class="col-12">
-                            <div class="alert alert-danger mb-0 small rounded-3">
-                                <strong>Rejection Reason:</strong> ${u.rejection_reason}
-                            </div>
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-
-            const safeName = (u.name || '').replace(/'/g, "\\'");
+            document.getElementById('modalDetailsBody').innerHTML = data.summary_html;
             let authorDirectoryBtn = '';
             if (data.author_slug) {
                 authorDirectoryBtn = `
-                    <a href="/authors/${data.author_slug}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3" title="View Public Profile">
+                    <a href="/authors/${encodeURIComponent(data.author_slug)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info btn-sm rounded-pill px-3" title="View Public Profile">
                         <i class="fa-solid fa-globe me-1"></i> Public Profile
                     </a>
                 `;
             }
 
             document.getElementById('modalFooterActions').innerHTML = `
+                ${data.actions_html}
                 ${authorDirectoryBtn}
                 <a href="/admin/registrations/${u.id}/edit" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                    <i class="fa-solid fa-pen-to-square me-1"></i> Edit Profile
+                    Edit Profile
                 </a>
                 ${u.reg_status !== 'approved' ? `
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" onclick="bootstrap.Modal.getInstance(document.getElementById('regDetailsModal')).hide(); openRejectModal(${u.id}, '${safeName}');">
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" data-reg-reject>
                         <i class="fa-solid fa-circle-xmark me-1"></i> Decline Request
                     </button>
-                    <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="ajaxApproveUser(${u.id}, '${safeName}', this)">
-                        <i class="fa-solid fa-circle-check me-1"></i> Approve & Activate
+                    <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" data-reg-approve>
+                        Approve & Activate
                     </button>
                 ` : `
                     <span class="badge bg-success-subtle text-success border border-success-subtle py-2 px-3 rounded-pill fw-bold">
@@ -1300,9 +1200,19 @@ window.openRegDetailsModal = function(userId) {
                     </span>
                 `}
             `;
+            const footer = document.getElementById('modalFooterActions');
+            footer.querySelector('[data-reg-reject]')?.addEventListener('click', () => {
+                bootstrap.Modal.getInstance(modalEl)?.hide();
+                openRejectModal(u.id, u.name);
+            });
+            const approve = footer.querySelector('[data-reg-approve]');
+            approve?.addEventListener('click', () => ajaxApproveUser(u.id, u.name, approve));
+        } else {
+            throw new Error('Missing application');
         }
     })
     .catch(err => {
+        if (modalEl.dataset.applicant !== String(userId)) return;
         document.getElementById('modalDetailsBody').innerHTML = '<div class="alert alert-danger mb-0">Failed to load application details.</div>';
     });
 };
@@ -1356,25 +1266,31 @@ window.exportRegistrationsToCSV = function() {
 
     @foreach($registrations as $u)
         csv.push([
-            '{{ $u->id }}',
-            '"{{ addslashes($u->name) }}"',
-            '"{{ $u->role }}"',
-            '"{{ $u->email }}"',
-            '"{{ $u->phone }}"',
-            '"{{ $u->reg_status }}"',
+            @js($u->id),
+            @js($u->name),
+            @js($u->role),
+            @js($u->email),
+            @js($u->phone),
+            @js($u->reg_status),
             '{{ $u->is_active ? "Yes" : "No" }}',
             '{{ $u->created_at ? $u->created_at->format("Y-m-d H:i:s") : "" }}'
         ]);
     @endforeach
 
-    let csvContent = "data:text/csv;charset=utf-8,\uFEFF" + csv.map(e => e.join(",")).join("\n");
-    let encodedUri = encodeURI(csvContent);
+    const quoteCell = value => {
+        let text = String(value ?? '');
+        if (/^\s*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csvContent = '\uFEFF' + csv.map(row => row.map(quoteCell).join(',')).join('\r\n');
+    const encodedUri = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8' }));
     let link = document.createElement("a");
     link.setAttribute("href", encodedUri);
     link.setAttribute("download", "registrations_ideaabd.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(encodedUri), 1000);
     showToast('CSV file downloaded successfully!', true);
 };
 </script>

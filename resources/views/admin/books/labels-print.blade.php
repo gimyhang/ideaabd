@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="label-footer">
-                        <span class="label-brand">{{ $isIdea ? '⭐ আইডিয়া প্রকাশন' : ($book->publisher?->name ?? 'বইমেলা স্টল') }}</span>
+                        <span class="label-brand">{{ $isIdea ? 'আইডিয়া প্রকাশন' : ($book->publisher?->name ?? 'বইমেলা স্টল') }}</span>
                         <span class="label-sku">{{ $serial }}</span>
                     </div>
                 </div>

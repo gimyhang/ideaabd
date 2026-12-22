@@ -15,13 +15,13 @@
             <span id="stSearchCount" class="st-search-count" hidden></span>
         </div>
         <button type="submit" form="systemSettingsForm" class="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-2 shadow-xs" id="stSaveTop">
-            <i class="fa-solid fa-floppy-disk"></i> Save
+            Save
         </button>
         <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2" data-cache-quick="all">
             <i class="fa-solid fa-broom"></i> Cache
         </button>
         <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-2">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i> Site
+            Site
         </a>
     </div>
 @endsection
@@ -627,7 +627,7 @@
                                     <i class="fa-solid fa-rotate-left me-1"></i> Restore
                                 </button>
                                 <button type="button" class="btn btn-warning btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-xs text-dark d-inline-flex align-items-center gap-1.5" onclick="addNewHeroSlide()">
-                                    <i class="fa-solid fa-plus"></i> Add
+                                    Add
                                 </button>
                             </div>
                         </div>
@@ -696,7 +696,7 @@
 
                         <div class="d-flex justify-content-between align-items-center">
                             <button type="button" class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 fw-bold shadow-2xs" onclick="addNewHeroSlide()">
-                                <i class="fa-solid fa-plus me-1"></i> Add
+                                Add
                             </button>
                             <span class="small text-muted">
                                 <i class="fa-solid fa-circle-info text-primary me-1"></i>  <strong>Save Changes</strong> button.
@@ -722,7 +722,7 @@
                                     <i class="fa-solid fa-rotate-left me-1"></i> Restore
                                 </button>
                                 <button type="button" class="btn btn-success btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" onclick="addCustomMenuItem()">
-                                    <i class="fa-solid fa-plus"></i> Add
+                                    Add
                                 </button>
                             </div>
                         </div>
@@ -786,7 +786,7 @@
 
                         <div class="d-flex justify-content-between align-items-center">
                             <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold" onclick="addCustomMenuItem()">
-                                <i class="fa-solid fa-plus me-1"></i> Add
+                                Add
                             </button>
                             <span class="small text-muted">
                                 <i class="fa-solid fa-circle-info text-primary me-1"></i>  <strong>Save Changes</strong> button.
@@ -1589,7 +1589,7 @@
                                             <i class="fa-solid fa-users text-info me-1"></i> Members
                                         </label>
                                         <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-1" onclick="addBoardMemberRow()">
-                                            <i class="fa-solid fa-plus me-1"></i> Add
+                                            Add
                                         </button>
                                     </div>
                                     
@@ -1676,7 +1676,7 @@
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <a href="{{ route('terms') }}" target="_blank" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
-                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View
+                                    View
                                 </a>
                             </div>
                         </div>
@@ -1828,7 +1828,7 @@
                                 <p class="text-muted small mb-0"></p>
                             </div>
                             <a href="{{ route('about') }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
-                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View
+                                View
                             </a>
                         </div>
 
@@ -2000,7 +2000,7 @@
                                 <p class="text-muted small mb-0"></p>
                             </div>
                             <a href="{{ route('contact') }}" target="_blank" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
-                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View
+                                View
                             </a>
                         </div>
 
@@ -2111,7 +2111,7 @@
                                 <p class="text-muted small mb-0"></p>
                             </div>
                             <a href="{{ route('webzine.index') }}" target="_blank" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold text-dark">
-                                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View
+                                View
                             </a>
                         </div>
 
@@ -2186,7 +2186,7 @@
     <div class="st-save" id="stSave" role="status" aria-live="polite">
         <b><i class="fa-solid fa-circle-exclamation me-1"></i> Unsaved changes</b>
         <button type="button" class="st-btn" id="stDiscard">Discard</button>
-        <button type="button" class="st-btn primary" id="stSaveBtn"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+        <button type="button" class="st-btn primary" id="stSaveBtn">Save</button>
     </div>
 </div>
 
@@ -2239,7 +2239,7 @@
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-light rounded-pill px-3 fw-semibold" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs" onclick="applyCroppedImage()">
-                        <i class="fa-solid fa-check me-1.5"></i> Apply Crop
+                        Apply Crop
                     </button>
                 </div>
             </div>

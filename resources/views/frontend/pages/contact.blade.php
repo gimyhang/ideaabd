@@ -1392,7 +1392,7 @@ function sendViaWhatsApp() {
     const subject = document.getElementById('contactSubject')?.value || 'সাধারণ জিজ্ঞাসা';
     const message = document.getElementById('contactMessage')?.value.trim() || '';
 
-    const text = `আইডিয়া প্রকাশন কাস্টমার সাপোর্ট:\n\n👤 নাম: ${name}\n📞 ফোন: ${phone}\n📌 বিষয়শ্রেণী: ${subject}\n💬 বার্তা: ${message}`;
+    const text = `আইডিয়া প্রকাশন কাস্টমার সাপোর্ট:\n\nনাম: ${name}\nফোন: ${phone}\nবিষয়শ্রেণী: ${subject}\nবার্তা: ${message}`;
     const rawNumber = '{{ $cleanWhatsapp }}';
     const url = `https://wa.me/${rawNumber}?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');

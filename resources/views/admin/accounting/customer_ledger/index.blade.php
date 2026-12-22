@@ -46,7 +46,7 @@
     <div class="d-flex gap-2 align-items-center">
         @if($statement && $activeCustomer)
             <button type="button" class="btn btn-light border btn-sm px-3" onclick="window.print()">
-                <i class="fa-solid fa-print me-1"></i> প্রিন্ট
+                প্রিন্ট
             </button>
         @endif
         <button type="button" class="btn btn-dark btn-sm px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#collectLedgerPaymentModal"

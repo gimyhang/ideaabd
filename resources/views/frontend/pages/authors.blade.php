@@ -33,14 +33,14 @@
                         @if($author->image)
                             <img src="{{ $author->image }}" alt="{{ $author->name }}" class="w-full h-full object-cover" />
                         @else
-                            <div class="text-6xl">👤</div>
+                            <div class="text-6xl"><i class="fa-solid fa-user" aria-hidden="true"></i></div>
                         @endif
                     </div>
                     <div class="p-6">
                         <h3 class="text-lg font-bold text-slate-900 group-hover:text-indigo-600">{{ $author->name }}</h3>
                         <p class="text-sm text-slate-600 mt-2">{{ \Illuminate\Support\Str::limit($author->bio, 100) }}</p>
                         <div class="mt-4 flex items-center gap-2 text-xs text-slate-500">
-                            <span>📚 {{ $author->books_count ?? 0 }} বই</span>
+                            <span>{{ $author->books_count ?? 0 }} বই</span>
                         </div>
                     </div>
                 </a>

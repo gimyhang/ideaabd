@@ -485,10 +485,10 @@
     </div>
     <div style="display: flex; gap: 8px;">
         <button onclick="window.print()" class="btn-action btn-print">
-            🖨️ আবেদন ফরম প্রিন্ট করুন
+            আবেদন ফরম প্রিন্ট করুন
         </button>
         <a href="{{ $registration->securedUrl('pdf') }}" class="btn-action btn-pdf">
-            📥 পিডিএফ ডাউনলোড
+            পিডিএফ ডাউনলোড
         </a>
     </div>
 </div>
@@ -508,7 +508,7 @@
                         <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="lh-emblem-img">
                     @else
                         <div class="lh-emblem-icon" style="color: {{ $themeColor }};">
-                            🏛️
+                            {{ mb_substr($brandName, 0, 1) }}
                         </div>
                     @endif
                 </div>
@@ -536,7 +536,7 @@
                     </div>
                 @else
                     <div class="lh-photo-thumb-placeholder">
-                        <span>🏛️ পাঠাগার ছবি</span>
+                        <span>পাঠাগার ছবি</span>
                     </div>
                 @endif
             </td>
@@ -552,7 +552,7 @@
     <table class="official-record-banner-table">
         <tr>
             <td style="width: 38%;">
-                <span class="rec-label">📅 আবেদনের তারিখ:</span>
+                <span class="rec-label">আবেদনের তারিখ:</span>
                 <span class="rec-val">{{ $registration->created_at ? $registration->created_at->format('d M, Y - h:i A') : date('d M, Y') }}</span>
             </td>
             <td style="width: 32%; text-align: center;">
@@ -560,11 +560,11 @@
                 @if(in_array($registration->status, ['confirmed', 'approved', 'selected']))
                     <span class="status-pill status-approved">✔ অনুমোদিত (Approved)</span>
                 @else
-                    <span class="status-pill status-pending">⏳ যাচাই প্রক্রিয়াধীন (Pending)</span>
+                    <span class="status-pill status-pending">যাচাই প্রক্রিয়াধীন (Pending)</span>
                 @endif
             </td>
             <td style="width: 30%; text-align: right;">
-                <span class="rec-label">📦 গ্রহণ মাধ্যম:</span>
+                <span class="rec-label">গ্রহণ মাধ্যম:</span>
                 <span class="rec-val" style="font-size: 10px;">{{ $formData['delivery_method'] ?? 'অফিস থেকে সরাসরি গ্রহণ' }}</span>
             </td>
         </tr>

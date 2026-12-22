@@ -412,10 +412,10 @@
                                                     </span>
                                                     <div class="d-flex gap-1 mt-1">
                                                         <button type="button" class="btn btn-xs btn-success rounded-pill px-2 py-0.5 fw-bold" onclick="approveUserAjax({{ $user->id }}, '{{ addslashes($user->name) }}')">
-                                                            <i class="fa-solid fa-check"></i> Approve
+                                                            Approve
                                                         </button>
                                                         <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0.5" onclick="rejectUserModal({{ $user->id }}, '{{ addslashes($user->name) }}')">
-                                                            <i class="fa-solid fa-xmark"></i> Reject
+                                                            Reject
                                                         </button>
                                                     </div>
                                                 </div>
@@ -832,7 +832,7 @@
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
                     <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-check me-1.5"></i> Assign
+                        Assign
                     </button>
                 </div>
             </form>

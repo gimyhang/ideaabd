@@ -651,7 +651,7 @@
 
                                             <!-- Searchable Dropdown Menu -->
                                             <div class="dropdown-menu country-menu-clean shadow-lg" aria-labelledby="countryDropdownBtn">
-                                                <input type="text" class="country-search-clean" id="countrySearchBox" placeholder="🔍 দেশ বা ডায়াল কোড খুঁজুন..." oninput="filterCountries(this.value)" autocomplete="off">
+                                                <input type="text" class="country-search-clean" id="countrySearchBox" placeholder="দেশ বা ডায়াল কোড খুঁজুন..." oninput="filterCountries(this.value)" autocomplete="off">
 
                                                 <div id="countriesListContainer">
                                                     @foreach($countries as $c)

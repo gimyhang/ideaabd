@@ -86,7 +86,7 @@
         el.style.cssText = 'display:block;text-decoration:none;color:#0f172a;background:#fff;border:1px solid #e2e8f0;border-left:5px solid #16a34a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.35);font-size:13px;line-height:1.45;';
         el.innerHTML =
             '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">' +
-                '<strong style="color:#16a34a;">🛒 নতুন অর্ডার #' + esc(o.number) + '</strong>' +
+                '<strong style="color:#16a34a;">নতুন অর্ডার #' + esc(o.number) + '</strong>' +
                 '<span style="font-weight:800;">৳' + bn(Math.round(o.total)) + '</span>' +
             '</div>' +
             '<div style="font-weight:600;">' + esc(o.name) + ' · ' + esc(o.phone) + '</div>' +
@@ -113,7 +113,7 @@
         if (!('Notification' in window) || Notification.permission !== 'default' || store('ideaabd.orderAlertAsked') === '1') return;
         var b = document.createElement('button');
         b.type = 'button';
-        b.textContent = '🔔 নতুন অর্ডারের নোটিফিকেশন চালু করুন';
+        b.textContent = 'নতুন অর্ডারের নোটিফিকেশন চালু করুন';
         b.style.cssText = 'border:0;border-radius:999px;padding:10px 16px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;box-shadow:0 10px 24px -10px rgba(15,23,42,.6);cursor:pointer;';
         b.onclick = function () {
             unlockAudio();

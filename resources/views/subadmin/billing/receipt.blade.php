@@ -31,7 +31,7 @@
 <body onload="window.print()">
     <div class="no-print text-center my-1" style="margin-bottom: 15px;">
         <button onclick="window.print()" style="padding: 6px 15px; font-weight: bold; cursor: pointer; background: #0066cc; color: #fff; border: 0; border-radius: 4px;">
-            🖨️ Print
+            Print
         </button>
         <button onclick="window.close()" style="padding: 6px 12px; cursor: pointer; border: 1px solid #ccc; background: #fff; border-radius: 4px; margin-left: 5px;">
             Close

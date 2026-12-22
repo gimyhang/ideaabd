@@ -16,7 +16,7 @@
         </button>
     </form>
     <a href="{{ route('admin.sub-admins.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-        <i class="fa-solid fa-arrow-left me-1"></i> Directory
+        Directory
     </a>
 @endsection
 

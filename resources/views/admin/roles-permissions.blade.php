@@ -12,7 +12,7 @@
 @endpush
 
 @section('actions')
-    <button type="button" class="iam-btn primary" onclick="iamRoleForm(null)"><i class="fa-solid fa-plus"></i> New role</button>
+    <button type="button" class="iam-btn primary" onclick="iamRoleForm(null)">New role</button>
 @endsection
 
 @section('content')
@@ -127,7 +127,7 @@
                     <div class="iam-save" id="iamSave">
                         <b><span id="iamDirtyN">0</span> unsaved <span id="iamDirtyS">changes</span></b>
                         <button type="button" class="iam-btn sm" data-act="discard">Discard</button>
-                        <button type="button" class="iam-btn sm primary" data-act="save"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                        <button type="button" class="iam-btn sm primary" data-act="save">Save</button>
                     </div>
                 @endif
             </div>
@@ -158,7 +158,7 @@
                                 </div>
                                 <div class="d-flex gap-2 pt-2 border-top" style="border-color: var(--iam-line) !important">
                                     @if(!$r->is_system)
-                                        <button type="button" class="iam-btn sm" data-role-edit="{{ json_encode($rjson) }}"><i class="fa-solid fa-pen"></i> Edit</button>
+                                        <button type="button" class="iam-btn sm" data-role-edit="{{ json_encode($rjson) }}">Edit</button>
                                     @endif
                                     <button type="button" class="iam-btn sm" data-role-clone="{{ json_encode(['id' => $r->id, 'name' => $r->name]) }}"><i class="fa-solid fa-copy"></i> Clone</button>
                                     @if(!$r->is_system)
@@ -361,7 +361,7 @@
                         <div class="iam-insp-list d-flex flex-column gap-3"></div>
                     </div>
                 </div>
-                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">Cancel</button><button class="iam-btn primary"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">Cancel</button><button class="iam-btn primary">Save</button></div>
             </form>
         </div></div>
     </div>

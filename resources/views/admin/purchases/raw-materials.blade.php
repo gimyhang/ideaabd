@@ -24,7 +24,7 @@
 @section('actions')
     <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" data-rm-new>
-            <i class="fa-solid fa-plus me-1"></i> নতুন উপকরণ
+            নতুন উপকরণ
         </button>
         <a href="{{ route('admin.purchases.create', ['type' => 'raw_materials']) }}" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold text-dark">
             <i class="fa-solid fa-cart-plus me-1"></i> কাঁচামাল ক্রয়
@@ -149,7 +149,7 @@
             </select>
         </div>
         <div class="col-5 col-md-3 d-flex gap-2">
-            <button class="btn btn-primary rounded-pill w-100 fw-semibold"><i class="fa-solid fa-filter me-1"></i> খুঁজুন</button>
+            <button class="btn btn-primary rounded-pill w-100 fw-semibold">খুঁজুন</button>
             @if($search || $status || $group)
                 <a href="{{ route('admin.purchases.raw.index') }}" class="btn btn-light border rounded-pill" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
             @endif
@@ -164,7 +164,7 @@
             <div class="rm-empty mb-3"><i class="fa-solid fa-warehouse"></i></div>
             <h6 class="fw-bold">কোনো উপকরণ পাওয়া যায়নি</h6>
             <p class="text-muted small mb-3">ক্রয় ইনভয়েসে উপকরণ নিজেই যুক্ত হয়; চাইলে হাতে যোগ করুন।</p>
-            <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-rm-new><i class="fa-solid fa-plus me-1"></i> নতুন উপকরণ</button>
+            <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-rm-new>নতুন উপকরণ</button>
         </div>
     @else
         <div class="table-responsive">
@@ -291,7 +291,7 @@
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold"><i class="fa-solid fa-check me-1"></i> সংরক্ষণ</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">সংরক্ষণ</button>
             </div>
         </form>
     </div>
@@ -356,7 +356,7 @@
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold"><i class="fa-solid fa-check me-1"></i> সংরক্ষণ</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">সংরক্ষণ</button>
             </div>
         </form>
     </div>

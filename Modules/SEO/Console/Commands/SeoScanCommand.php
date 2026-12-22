@@ -26,7 +26,7 @@ class SeoScanCommand extends Command
      */
     public function handle(AutoSeoScannerService $scannerService): int
     {
-        $this->info('🚀 Starting Idea Prakashan Automated SEO Scanner...');
+        $this->info('Starting Idea Prakashan Automated SEO Scanner...');
 
         $summary = $scannerService->batchScanAll();
 
@@ -45,7 +45,7 @@ class SeoScanCommand extends Command
             ]
         );
 
-        $this->info("✅ Successfully generated and optimized SEO meta tags for {$summary['total']} items!");
+        $this->info("Successfully generated and optimized SEO meta tags for {$summary['total']} items!");
 
         return Command::SUCCESS;
     }

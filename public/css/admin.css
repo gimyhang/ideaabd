@@ -234,7 +234,7 @@ body.side-open .adm-backdrop {
     outline: none;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
 .adm-side__search-input:hover {

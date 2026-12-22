@@ -70,7 +70,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-pill">
-                            <i class="fa-solid fa-trash-can me-1"></i> Remove Avatar
+                            Remove Avatar
                         </button>
                     </form>
                 @endif
@@ -169,7 +169,7 @@
                                 </div>
                                 <div class="col-12 text-end">
                                     <button type="submit" class="btn btn-primary px-4 shadow-sm">
-                                        <i class="fa-solid fa-floppy-disk me-1.5"></i>Save Profile
+                                        Save Profile
                                     </button>
                                 </div>
                             </div>
@@ -283,7 +283,7 @@
 
                             <div class="text-end">
                                 <button type="submit" class="btn btn-success px-4 shadow-sm">
-                                    <i class="fa-solid fa-check me-1.5"></i>Save Preferences
+                                    Save Preferences
                                 </button>
                             </div>
                         </form>
@@ -307,7 +307,7 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                <i class="fa-solid fa-trash-can me-1"></i>Remove Signature
+                                                Remove Signature
                                             </button>
                                         </form>
                                     @else

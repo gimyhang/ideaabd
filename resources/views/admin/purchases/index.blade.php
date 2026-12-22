@@ -242,7 +242,7 @@
                 </div>
             </div>
             <div class="col-md-2 col-sm-12 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100 fw-semibold rounded-pill"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold rounded-pill">Filter</button>
                 @if(request()->hasAny(['search', 'publisher_id', 'payment_status', 'date_from', 'date_to', 'period']))
                     <a href="{{ route('admin.purchases.index', $category ? ['category' => $category] : []) }}" class="btn btn-light border rounded-pill px-3" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
                 @endif
@@ -411,7 +411,7 @@
                                             </li>
                                             <li>
                                                 <a class="dropdown-item py-1.5 small fw-semibold" href="{{ route('admin.purchases.edit', $purchase->id) }}">
-                                                    <i class="fa-solid fa-pen text-warning me-2"></i> Edit
+                                                    Edit
                                                 </a>
                                             </li>
                                             <li>
@@ -425,7 +425,7 @@
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="dropdown-item py-1.5 small text-danger fw-semibold">
-                                                        <i class="fa-solid fa-trash-can me-2"></i> Delete
+                                                        Delete
                                                     </button>
                                                 </form>
                                             </li>
@@ -935,10 +935,10 @@ function openQuickInvoicePreview(purchaseId) {
         if (linksEl) {
             linksEl.innerHTML = `
                 <a href="{{ url('admin/purchases') }}/${p.id}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Full Page
+                    Full Page
                 </a>
                 <a href="{{ url('admin/purchases') }}/${p.id}/edit" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3">
-                    <i class="fa-solid fa-pen me-1"></i> Edit
+                    Edit
                 </a>
             `;
         }

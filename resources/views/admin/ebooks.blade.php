@@ -293,7 +293,7 @@
                                     @if($ebook->mod_status === 'pending')
                                         <button type="button" class="btn btn-sm btn-success rounded-pill px-2.5 py-0.5 fw-semibold shadow-xs" 
                                                 onclick="ajaxApproveEbook({{ $ebook->id }})" title="Approve & Publish to Live Store">
-                                            <i class="fa-solid fa-check me-1"></i> Approve
+                                            Approve
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0.5" 
                                                 data-bs-toggle="modal" data-bs-target="#rejectModal{{ $ebook->id }}" title="Reject / Request Revision">
@@ -302,7 +302,7 @@
                                     @elseif($ebook->mod_status === 'rejected')
                                         <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0.5 fw-semibold" 
                                                 onclick="ajaxApproveEbook({{ $ebook->id }})" title="Re-approve E-Book">
-                                            <i class="fa-solid fa-check me-1"></i> Approve
+                                            Approve
                                         </button>
                                     @endif
 
@@ -424,7 +424,7 @@
                         <div class="modal-footer border-top py-2.5 px-4 bg-light bg-opacity-50">
                             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
                             <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">
-                                <i class="fa-solid fa-check me-1"></i> Save
+                                Save
                             </button>
                         </div>
                     </form>

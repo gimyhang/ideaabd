@@ -8,7 +8,7 @@
     $adminFont = $userPrefs['font_family'] ?? $siteTheme['font_family'] ?? 'Kalpurush';
 @endphp
 <!DOCTYPE html>
-<html lang="en" 
+<html lang="bn" class="@yield('admin_html_class')"
       data-theme-mode="{{ $adminThemeMode }}" 
       data-primary-color="{{ $adminPrimary }}" 
       data-secondary-color="{{ $adminSecondary }}" 
@@ -31,16 +31,15 @@
         <link rel="icon" href="{{ asset('favicon.ico') }}">
     @endif
 
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js" crossorigin>
+    <link rel="preload" as="script" href="{{ asset('vendor/bootstrap-5.3.0/bootstrap.bundle.min.js') }}">
     <link rel="preload" as="style" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) ?: 1 }}">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <link href="{{ asset('vendor/bootstrap-5.3.0/bootstrap.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/font-awesome-6.6.0/css/all.min.css') }}">
 
     {{-- Admin stylesheet lives in /public so deploys need no vite build step --}}
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) ?: 1 }}">
@@ -93,7 +92,7 @@
         (function() {
             var localMode = localStorage.getItem('adm-theme-mode') || '{{ $adminThemeMode }}';
             var isDark = localMode === 'dark' || (localMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            if (isDark || localStorage.getItem('adm-dark-mode') === '1') {
+            if (isDark) {
                 document.documentElement.classList.add('dark-mode');
             }
             var customBrand = localStorage.getItem('adm-theme-primary') || '{{ $adminPrimary }}';
@@ -113,14 +112,10 @@
     {{-- shared device rules (phones/tablets) --}}
     <link rel="stylesheet" href="{{ asset('css/responsive.css') }}?v={{ @filemtime(public_path('css/responsive.css')) }}">
     @stack('styles')
-    {{-- admin-wide finishing layer: gradient buttons, dark mode for inline white boxes --}}
+    {{-- Shared admin controls and surfaces --}}
     <link rel="stylesheet" href="{{ asset('css/admin-modern.css') }}?v={{ @filemtime(public_path('css/admin-modern.css')) ?: 1 }}">
-    {{-- site-wide 3D finishing layer: raised buttons, cards, tables, forms; calm gradients --}}
-    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
-    {{-- admin-3d-pro: 3D menus, submenus, keycap buttons & kinetic graphics across all admin pages --}}
-    <link rel="stylesheet" href="{{ asset('css/admin-3d-pro.css') }}?v={{ @filemtime(public_path('css/admin-3d-pro.css')) ?: 1 }}">
 </head>
-<body class="adm-body-3d {{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
+<body class="{{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
 
 @include('admin.partials.sidebar')
 <div class="adm-backdrop" data-side-close></div>
@@ -203,7 +198,7 @@
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="{{ asset('vendor/bootstrap-5.3.0/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('js/modal-guard.js') }}?v={{ @filemtime(public_path('js/modal-guard.js')) ?: 1 }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 <script>
@@ -412,10 +407,8 @@
     (function () {
         var body = document.body;
         var MINI_KEY = 'adm-side-mini';
-        var DARK_KEY = 'adm-dark-mode';
 
         if (localStorage.getItem(MINI_KEY) === '1') body.classList.add('side-mini');
-        if (localStorage.getItem(DARK_KEY) === '1') body.classList.add('dark-mode');
 
         var dynBrand = localStorage.getItem('adm-dynamic-brand');
         var dynBrand2 = localStorage.getItem('adm-dynamic-brand2');
@@ -544,15 +537,6 @@
             }
         });
 
-        // Theme toggle
-        document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                body.classList.toggle('dark-mode');
-                var isDark = body.classList.contains('dark-mode');
-                localStorage.setItem(DARK_KEY, isDark ? '1' : '0');
-            });
-        });
-
         // Smart Backspace / Alt+ArrowLeft Navigation for Admin Dashboards
         document.addEventListener('keydown', function(e) {
             var activeEl = document.activeElement;
@@ -603,6 +587,5 @@
 <script src="{{ asset('js/responsive.js') }}?v={{ @filemtime(public_path('js/responsive.js')) }}" defer></script>
 @stack('scripts')
     <script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>
-<script src="{{ asset('js/admin-3d-pro.js') }}?v={{ @filemtime(public_path('js/admin-3d-pro.js')) ?: 1 }}" defer></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
             <h1 class="h3 fw-bold mb-0 text-gray-900">New Campaign</h1>
         </div>
         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 small">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back
+            Back
         </a>
     </div>
 
@@ -201,7 +201,7 @@
                             Custom Fields (কমানো / বাড়ানো)
                         </h5>
                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="addCustomField()">
-                            <i class="fa-solid fa-plus me-1"></i> Add Field (বাড়ানো)
+                            Add Field (বাড়ানো)
                         </button>
                     </div>
                     <p class="text-muted small mb-3">

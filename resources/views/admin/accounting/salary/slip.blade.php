@@ -16,7 +16,7 @@
     <!-- Action Bar -->
     <div class="d-flex justify-content-between align-items-center mb-3 no-print max-w-820 mx-auto" style="max-width: 820px;">
         <a href="{{ route('admin.accounting.salary.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Register
+            Back to Register
         </a>
         <button onclick="window.print()" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
             <i class="fa-solid fa-print me-1"></i> Print Pay Slip

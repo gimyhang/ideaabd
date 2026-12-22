@@ -295,7 +295,7 @@
             <i class="fa-solid fa-download"></i> কুপন স্লিপ ডাউনলোড (PNG)
         </button>
         <button type="button" onclick="window.print()" class="btn-act btn-print">
-            <i class="fa-solid fa-print"></i> প্রিন্ট করুন (Ctrl + P)
+            প্রিন্ট করুন (Ctrl + P)
         </button>
         <a href="{{ $registration->securedUrl() }}" class="btn-act btn-card">
             <i class="fa-solid fa-id-card"></i> আমন্ত্রণ কার্ড

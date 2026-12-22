@@ -9,7 +9,7 @@
 
 @section('actions')
     <a href="{{ route('admin.content.create', 'blog_categories') }}" class="btn btn-primary rounded-pill px-3 shadow-xs">
-        <i class="fa-solid fa-plus me-1"></i> Create Category
+        Create Category
     </a>
     <a href="{{ route('admin.blog') }}" class="btn btn-outline-secondary rounded-pill px-3">
         <i class="fa-solid fa-blog me-1"></i> View All Posts
@@ -67,7 +67,7 @@
             </div>
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1 rounded-pill"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+            <button type="submit" class="btn btn-primary flex-grow-1 rounded-pill">Filter</button>
             @if($search)
                 <a href="{{ route('admin.blog-categories') }}" class="btn btn-outline-secondary rounded-pill" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
             @endif

@@ -14,7 +14,7 @@
             @forelse($papers as $paper)
                 <article class="shop-card">
                     <div class="h-40 bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center">
-                        <span class="text-4xl">📊</span>
+                        <span class="text-4xl"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
                     </div>
                     <div class="p-4">
                         <h3 class="font-bold mb-2 line-clamp-2">{{ $paper->title }}</h3>

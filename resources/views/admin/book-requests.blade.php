@@ -10,7 +10,7 @@
 @section('actions')
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3.5 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addRequestModal">
-            <i class="fa-solid fa-circle-plus me-1.5"></i> Add New Request
+            Add New Request
         </button>
         <a href="{{ route('admin.purchases.create') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
             <i class="fa-solid fa-cart-plus me-1.5"></i> Purchase Order
@@ -130,7 +130,7 @@
             <div class="col-6 col-md-2">
                 <select name="status" class="form-select bg-light" onchange="this.form.submit()">
                     <option value="">All Statuses</option>
-                    <option value="pending" @selected($status === 'pending')>⏳ Pending</option>
+                    <option value="pending" @selected($status === 'pending')>Pending</option>
                     <option value="processing" @selected($status === 'processing')>Processing</option>
                     <option value="available" @selected($status === 'available')>Available</option>
                     <option value="closed" @selected($status === 'closed')>Closed</option>
@@ -148,7 +148,7 @@
             {{-- Actions --}}
             <div class="col-6 col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary w-100 rounded-3 fw-semibold">
-                    <i class="fa-solid fa-filter me-1"></i> Filter
+                    Filter
                 </button>
                 @if($search || $status || $dateFrom || $dateTo)
                     <a href="{{ route('admin.book-requests.index') }}" class="btn btn-light border rounded-3 text-danger" title="Clear Filters">
@@ -234,7 +234,7 @@
                                 {{-- Quick Link to check in catalog / purchase --}}
                                 <div class="mt-1">
                                     <a href="{{ route('admin.books', ['search' => $req->book_title]) }}" target="_blank" class="text-decoration-none small text-muted hover-primary" style="font-size: 0.73rem;">
-                                        <i class="fa-solid fa-magnifying-glass me-0.5"></i>Check Catalog
+                                        Check Catalog
                                     </a>
                                     <span class="text-muted mx-1">•</span>
                                     <a href="{{ route('admin.purchases.create') }}" class="text-decoration-none small text-success hover-underline" style="font-size: 0.73rem;">
@@ -292,7 +292,7 @@
                                 <select class="form-select form-select-sm rounded-pill fw-semibold {{ $req->status_badge_class }}" 
                                         style="font-size: 0.76rem;" 
                                         onchange="updateRequestStatus({{ $req->id }}, this.value, this)">
-                                    <option value="pending" @selected($req->status === 'pending')>⏳ Pending</option>
+                                    <option value="pending" @selected($req->status === 'pending')>Pending</option>
                                     <option value="processing" @selected($req->status === 'processing')>Processing</option>
                                     <option value="available" @selected($req->status === 'available')>Available</option>
                                     <option value="closed" @selected($req->status === 'closed')>Closed</option>
@@ -332,7 +332,7 @@
                                     <h6 class="fw-bold text-dark">No Book Requests Found</h6>
                                     <p class="small text-muted mb-3">Requests submitted by readers will appear here automatically.</p>
                                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-3.5" data-bs-toggle="modal" data-bs-target="#addRequestModal">
-                                        <i class="fa-solid fa-plus me-1"></i> Add New Request
+                                        Add New Request
                                     </button>
                                 </div>
                             </td>
@@ -412,7 +412,7 @@
                         <div class="col-sm-6">
                             <label class="form-label small fw-bold">Status</label>
                             <select name="status" class="form-select rounded-3">
-                                <option value="pending">⏳ Pending</option>
+                                <option value="pending">Pending</option>
                                 <option value="processing">Processing</option>
                                 <option value="available">Available</option>
                                 <option value="closed">Closed</option>

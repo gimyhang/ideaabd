@@ -260,7 +260,7 @@
     {{-- Bulk actions --}}
     <div class="lib-bulk" id="libBulk" hidden>
         <b><span id="libBulkCount">0</span> selected</b>
-        <button type="button" class="btn btn-sm btn-success rounded-pill" data-bulk="approve"><i class="fa-solid fa-circle-check me-1"></i> Approve</button>
+        <button type="button" class="btn btn-sm btn-success rounded-pill" data-bulk="approve">Approve</button>
         <button type="button" class="btn btn-sm btn-warning rounded-pill" data-bulk="pending"><i class="fa-solid fa-hourglass-half me-1"></i> Mark pending</button>
         <button type="button" class="btn btn-sm btn-outline-danger rounded-pill bg-white" data-bulk="reject"><i class="fa-solid fa-ban me-1"></i> Reject</button>
         <button type="button" class="btn btn-sm btn-link text-white" id="libBulkClear">Clear</button>
@@ -521,7 +521,7 @@
                             <i class="fa-solid fa-wand-magic-sparkles me-1"></i> কোড রি-জেনারেট করুন
                         </button>
                         <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" id="btnSaveCustomizer">
-                            <i class="fa-solid fa-check me-1"></i> সেটিংস সংরক্ষণ করুন
+                            সেটিংস সংরক্ষণ করুন
                         </button>
                     </div>
                 </div>
@@ -582,10 +582,10 @@
                             </div>
                             <div class="d-flex align-items-center gap-1.5">
                                 <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-semibold" onclick="addMultipleBookRows(3)">
-                                    <i class="fa-solid fa-plus me-1"></i> +3 Rows
+                                    +3 Rows
                                 </button>
                                 <button type="button" class="btn btn-xs btn-success rounded-pill px-2.5 py-1 fw-bold shadow-sm" onclick="addBookRow()">
-                                    <i class="fa-solid fa-plus me-1"></i> Add Book
+                                    Add Book
                                 </button>
                             </div>
                         </div>
@@ -630,7 +630,7 @@
                 <div class="modal-footer border-top p-3">
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold shadow-sm" id="btnSaveDispatch">
-                        <i class="fa-solid fa-check me-1"></i> Save & Dispatch
+                        Save & Dispatch
                     </button>
                 </div>
             </form>
@@ -966,7 +966,7 @@ function openDetailsModal(lib) {
     const pdfUrl = "{{ url('/admin/libraries') }}/" + lib.id + "/pdf";
     document.getElementById('detailsModalActions').innerHTML = `
         <a href="${printUrl}" target="_blank" class="btn btn-outline-success rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
-            <i class="fa-solid fa-print"></i> Print Official Form (PDF View)
+            Print Official Form (PDF View)
         </a>
         <a href="${pdfUrl}" class="btn btn-danger rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
             <i class="fa-solid fa-file-pdf"></i> Download PDF

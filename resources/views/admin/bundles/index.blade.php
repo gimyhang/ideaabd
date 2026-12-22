@@ -9,7 +9,7 @@
 
 @section('actions')
     <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#createBundleModal">
-        <i class="fa-solid fa-plus me-1"></i> Create Book Combo
+        Create Book Combo
     </button>
 @endsection
 

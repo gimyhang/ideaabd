@@ -100,7 +100,7 @@
 
             <div class="col-6 col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-semibold">
-                    <i class="fa-solid fa-filter me-1"></i> ফিল্টার
+                    ফিল্টার
                 </button>
                 @if(request()->hasAny(['search', 'author_id', 'method', 'status', 'from_date', 'to_date']))
                     <a href="{{ route('admin.author-honorariums.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="ফিল্টার রিসেট">
@@ -237,7 +237,7 @@
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="completed">
                                                 <button type="submit" class="dropdown-item small text-success">
-                                                    <i class="fa-solid fa-circle-check me-1.5"></i> সফল (Completed)
+                                                    সফল (Completed)
                                                 </button>
                                             </form>
                                         </li>
@@ -267,7 +267,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="dropdown-item small text-danger">
-                                                    <i class="fa-solid fa-trash-can me-1.5"></i> রেকর্ড মুছুন
+                                                    রেকর্ড মুছুন
                                                 </button>
                                             </form>
                                         </li>
@@ -361,7 +361,7 @@
                     <div class="d-flex justify-content-end gap-2 pt-2 border-top">
                         <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                         <button type="submit" class="btn btn-sm btn-warning fw-bold rounded-pill px-4" id="btnSubmitPasswordReset">
-                            <i class="fa-solid fa-save me-1"></i>পাসওয়ার্ড সংরক্ষণ করুন
+                            পাসওয়ার্ড সংরক্ষণ করুন
                         </button>
                     </div>
                 </form>

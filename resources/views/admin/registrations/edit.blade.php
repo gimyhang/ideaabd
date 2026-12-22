@@ -20,12 +20,12 @@
             </button>
             @if($authorRec && $authorRec->slug)
                 <a href="{{ route('authors.show', $authorRec->slug) }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
-                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Directory View
+                    Directory View
                 </a>
             @endif
         @endif
         <a href="{{ route('admin.registrations.show', $user) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back
+            Back
         </a>
         <a href="{{ route('admin.registrations.index') }}" class="btn btn-light border btn-sm rounded-pill px-3">
             <i class="fa-solid fa-list me-1"></i> All Requests
@@ -275,8 +275,8 @@
                             <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
                                 <span>Nid upload:</span>
                                 @if(!empty($regData['nid_file']))
-                                    <a href="{{ route('admin.registrations.document', $user) }}" target="_blank" class="badge bg-primary-subtle text-primary border text-decoration-none">
-                                        <i class="fa-solid fa-file-arrow-down me-1"></i> View Current Document
+                                    <a href="{{ route('admin.registrations.document-preview', $user) }}" target="_blank" rel="noopener noreferrer" class="badge bg-primary-subtle text-primary border text-decoration-none">
+                                        <i class="fa-regular fa-id-card me-1"></i> এনআইডি প্রিভিউ ও প্রিন্ট
                                     </a>
                                 @endif
                             </label>
@@ -461,7 +461,7 @@
                         Cancel
                     </a>
                     <button type="submit" class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm" id="submitBtn">
-                        <i class="fa-solid fa-save me-1"></i> Save Changes & Photo
+                        Save Changes & Photo
                     </button>
                 </div>
             </form>
@@ -561,7 +561,7 @@
             <div class="modal-footer border-0 pt-0 px-4 pb-3.5 d-flex justify-content-between">
                 <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="adminApplyPhotoBtn" onclick="applyCroppedPhotoToForm()" disabled>
-                    <i class="fa-solid fa-check me-1"></i> Apply Photo
+                    Apply Photo
                 </button>
             </div>
         </div>

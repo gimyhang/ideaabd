@@ -197,14 +197,14 @@
     <!-- Top Action Bar for Web View -->
     <div class="action-bar no-print">
         <div style="font-weight: 700; font-size: 13px;">
-            📄 Invoice Preview — {{ $invoice->invoice_number }}
+            Invoice Preview — {{ $invoice->invoice_number }}
         </div>
         <div style="display: flex; gap: 10px;">
             <a href="javascript:history.back()" class="btn-back">
                 ← Back to Order
             </a>
             <button onclick="window.print()" class="btn-print">
-                🖨️ Print / Save as PDF (A4)
+                Print / Save as PDF (A4)
             </button>
         </div>
     </div>

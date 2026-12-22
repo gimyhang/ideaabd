@@ -80,7 +80,7 @@
 
         @if($statement)
             <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-                <i class="fa-solid fa-print me-1.5"></i> স্টেটমেন্ট প্রিন্ট / PDF
+                স্টেটমেন্ট প্রিন্ট / PDF
             </button>
             <a href="{{ route('admin.purchases.ledger') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
                 <i class="fa-solid fa-users me-1"></i> সকল পাওনাদার তালিকা
@@ -88,7 +88,7 @@
         @endif
 
         <a href="{{ route('admin.purchases.create') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs fw-semibold">
-            <i class="fa-solid fa-plus me-1"></i> নতুন ক্রয় বিল
+            নতুন ক্রয় বিল
         </a>
     </div>
 @endsection

@@ -115,7 +115,7 @@
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'daily'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'daily' ? 'btn-warning text-dark' : 'btn-light border text-dark' }}">
-                        ⏱️ Daily Wage ({{ $dailyWageCount }})
+                        Daily Wage ({{ $dailyWageCount }})
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'monthly'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'monthly' ? 'btn-primary text-white' : 'btn-light border text-dark' }}">
@@ -303,7 +303,7 @@
                                                 </li>
                                                 <li>
                                                     <button type="button" class="dropdown-item small" onclick="openEditEmployeeModal({{ $emp->toJson() }})">
-                                                        <i class="fa-solid fa-pen-to-square text-primary me-2"></i> Edit Details
+                                                        Edit Details
                                                     </button>
                                                 </li>
                                                 <li>
@@ -317,7 +317,7 @@
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="dropdown-item small text-danger">
-                                                            <i class="fa-solid fa-trash me-2"></i> Delete Staff
+                                                            Delete Staff
                                                         </button>
                                                     </form>
                                                 </li>

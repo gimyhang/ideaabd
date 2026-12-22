@@ -22,7 +22,7 @@
             <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
         </button>
         <a href="{{ route('admin.purchases.show', $purchase->id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Invoice
+            Back to Invoice
         </a>
     </div>
 @endsection
@@ -75,7 +75,7 @@
                                 <i class="fa-solid fa-list-check me-1"></i> Select from Directory
                             </button>
                             <button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-muted" id="btnNewPub" onclick="setPublisherMode(true)">
-                                <i class="fa-solid fa-circle-plus me-1"></i> + New Publisher
+                                + New Publisher
                             </button>
                         </div>
                     @endif
@@ -738,7 +738,7 @@
                         </label>
                         <select name="payment_type" id="paymentType" class="form-select form-select-md fw-semibold" required onchange="onPaymentTypeChangeEdit()">
                             <option value="cash" @selected(old('payment_type', $purchase->payment_type) == 'cash')>Cash (Full Paid)</option>
-                            <option value="credit" @selected(old('payment_type', $purchase->payment_type) == 'credit')>⏳ Credit (Full Due)</option>
+                            <option value="credit" @selected(old('payment_type', $purchase->payment_type) == 'credit')>Credit (Full Due)</option>
                             <option value="partial" @selected(old('payment_type', $purchase->payment_type) == 'partial')>Partial Payment</option>
                             <option value="installment" @selected(old('payment_type', $purchase->payment_type) == 'installment')>Installments</option>
                         </select>

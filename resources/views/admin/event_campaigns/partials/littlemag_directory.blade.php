@@ -14,7 +14,7 @@
 
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <a href="{{ route('admin.event-campaigns.print-all', ['campaign' => $campaign->id, 'type' => 'littlemag']) }}" target="_blank" class="btn btn-sm btn-light text-dark rounded-pill px-3 py-1.5 fw-bold shadow-sm" title="এক ক্লিকে সকল লিটিলম্যাগ সম্পাদকের পূর্ণ তালিকা প্রিন্ট করুন">
-                    <i class="fa-solid fa-print me-1 text-danger"></i> সকল সম্পাদক প্রিন্ট (Print All)
+                    সকল সম্পাদক প্রিন্ট (Print All)
                 </a>
                 <a href="{{ route('admin.event-campaigns.export', ['campaign' => $campaign->id, 'type' => 'littlemag']) }}" class="btn btn-sm btn-success rounded-pill px-3 py-1.5 fw-bold shadow-sm">
                     <i class="fa-solid fa-file-excel me-1"></i> এক্সপোর্ট (CSV)
@@ -223,7 +223,7 @@
                                         </button>
                                     @else
                                         <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="এপ্রুভ করুন (স্বাগত ও কার্ড ডাউনলোড এসএমএস যাবে)">
-                                            <i class="fa-solid fa-check"></i> এপ্রুভ
+                                            এপ্রুভ
                                         </button>
                                     @endif
                                 </form>
@@ -238,7 +238,7 @@
                                         </button>
                                     @else
                                         <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="আবেদন বাতিল করুন (নোটিশ এসএমএস যাবে)">
-                                            <i class="fa-solid fa-xmark"></i> বাতিল
+                                            বাতিল
                                         </button>
                                     @endif
                                 </form>
@@ -340,11 +340,11 @@
                                         </div>
                                         <div class="modal-footer py-2.5 px-4 bg-white border-top d-flex justify-content-between">
                                             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#editRegModalLm{{ $lm->id }}">
-                                                <i class="fa-solid fa-pen-to-square me-1"></i> তথ্য এডিট করুন
+                                                তথ্য এডিট করুন
                                             </button>
                                             <div class="d-flex gap-2">
                                                 <a href="{{ route('admin.event-campaigns.registrations.print', $lm->id) }}" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3">
-                                                    <i class="fa-solid fa-print me-1"></i> প্রিন্ট কার্ড
+                                                    প্রিন্ট কার্ড
                                                 </a>
                                                 <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                                             </div>
@@ -474,7 +474,7 @@
                                                             <option value="confirmed" {{ $lm->status === 'confirmed' ? 'selected' : '' }}>✓ Approved / Confirmed</option>
                                                             <option value="selected" {{ $lm->status === 'selected' ? 'selected' : '' }}>★ Selected</option>
                                                             <option value="attended" {{ $lm->status === 'attended' ? 'selected' : '' }}>Attended</option>
-                                                            <option value="pending" {{ $lm->status === 'pending' ? 'selected' : '' }}>⏳ Pending</option>
+                                                            <option value="pending" {{ $lm->status === 'pending' ? 'selected' : '' }}>Pending</option>
                                                             <option value="rejected" {{ $lm->status === 'rejected' ? 'selected' : '' }}>✕ Rejected</option>
                                                         </select>
                                                     </div>
@@ -502,12 +502,12 @@
                                             </div>
                                             <div class="modal-footer border-top py-2.5 bg-light d-flex justify-content-between">
                                                 <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 btn-delete-reg" data-id="{{ $lm->id }}" data-name="{{ $lm->name }}" data-url="{{ route('admin.event-campaigns.registrations.destroy', $lm->id) }}">
-                                                    <i class="fa-solid fa-trash me-1"></i> ডিলিট
+                                                    ডিলিট
                                                 </button>
                                                 <div class="d-flex gap-2">
                                                     <button type="button" class="btn btn-light border btn-sm rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                                                     <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
-                                                        <i class="fa-solid fa-floppy-disk me-1"></i> পরিবর্তন সংরক্ষণ
+                                                        পরিবর্তন সংরক্ষণ
                                                     </button>
                                                 </div>
                                             </div>

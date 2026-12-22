@@ -22,7 +22,9 @@ final class PrivateDocs
 
     public static function store(UploadedFile $file, string $folder = 'documents/nid'): string
     {
-        return self::PREFIX . $file->store($folder, 'local');
+        $path = $file->store($folder, 'local');
+        throw_unless($path, \RuntimeException::class, 'Identity document could not be stored.');
+        return self::PREFIX . $path;
     }
 
     public static function isPrivate(?string $stored): bool
@@ -37,27 +39,44 @@ final class PrivateDocs
             return $stored;
         }
         $path = ltrim($stored, '/');
-        if (str_contains($path, '..') || ! Storage::disk('public')->exists($path)) {
+        if (! preg_match('~^(?:documents/nid|kyc_documents)/~', $path) || str_contains($path, '..') || str_contains($path, '\\')) {
             return $stored;
         }
-        $target = 'documents/legacy/' . basename($path);
-        Storage::disk('local')->put($target, Storage::disk('public')->get($path));
-        Storage::disk('public')->delete($path);
+        $target = 'documents/legacy/' . $path;
+        $private = Storage::disk('local');
+        $public = Storage::disk('public');
+        if (! $public->exists($path)) {
+            return $private->exists($target) ? self::PREFIX . $target : $stored;
+        }
+        $contents = $public->get($path);
+        throw_unless(is_string($contents) && $private->put($target, $contents), \RuntimeException::class, 'Identity document could not be moved.');
+        throw_unless($public->delete($path), \RuntimeException::class, 'Identity document could not be made private.');
 
         return self::PREFIX . $target;
     }
 
-    /** Streams the document to an authorised viewer; never cached, never guessed as HTML. */
-    public static function response(?string $stored): Response
+    /** Only serve private identity documents in formats the registration form accepts. */
+    public static function mimeType(?string $stored): string
     {
         abort_unless(self::isPrivate($stored), 404);
         $path = substr($stored, strlen(self::PREFIX));
-        abort_if(str_contains($path, '..') || ! Storage::disk('local')->exists($path), 404);
+        abort_unless(preg_match('~^documents/(?:nid|legacy)/~', $path) && ! str_contains($path, '..') && ! str_contains($path, '\\') && Storage::disk('local')->exists($path), 404);
+        $mime = Storage::disk('local')->mimeType($path);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], true), 415);
+        return $mime;
+    }
 
-        return Storage::disk('local')->response($path, basename($path), [
+    public static function response(?string $stored): Response
+    {
+        $mime = self::mimeType($stored);
+        $path = substr($stored, strlen(self::PREFIX));
+        return Storage::disk('local')->response($path, 'identity-document.' . match ($mime) {
+            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'application/pdf' => 'pdf',
+        }, [
+            'Content-Type'           => $mime,
             'Cache-Control'          => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+            'Content-Security-Policy' => "default-src 'none'; object-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
             'X-Robots-Tag'           => 'noindex, nofollow',
         ], 'inline');
     }

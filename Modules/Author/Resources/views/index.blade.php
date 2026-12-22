@@ -15,7 +15,7 @@
             @forelse($authors as $author)
                 <div class="shop-card text-center">
                     <div class="w-24 h-24 mx-auto mb-4 bg-gradient-to-br from-brand-400 to-accent rounded-full flex items-center justify-center">
-                        <span class="text-4xl">📝</span>
+                        <span class="text-4xl"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
                     </div>
                     <h3 class="font-bold text-lg mb-2">{{ $author->name }}</h3>
                     <p class="text-sm text-slate-600 mb-4">{{ Str::limit($author->bio, 100) }}</p>

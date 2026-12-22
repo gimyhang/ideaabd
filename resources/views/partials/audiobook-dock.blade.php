@@ -180,16 +180,16 @@
     <div class="d-flex align-items-center justify-content-between gap-2 w-100">
         <!-- Playback Navigation Buttons -->
         <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
-            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.prev()" title="পূর্ববর্তী বাক্য (⏮) বা বাম তীর চিহ্ন">
+            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.prev()" title="পূর্ববর্তী বাক্য, বা বাম তীর চিহ্ন">
                 <i class="fa-solid fa-backward-step"></i>
             </button>
             <button type="button" class="audio-dock-btn primary" id="dockPlayPauseBtn" onclick="IdeaAudiobook.togglePlayPause()" title="প্লে / পজ (Spacebar)">
                 <i class="fa-solid fa-pause" id="dockPlayPauseIcon"></i>
             </button>
-            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.next()" title="পরবর্তী বাক্য (⏭) বা ডান তীর চিহ্ন">
+            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.next()" title="পরবর্তী বাক্য, বা ডান তীর চিহ্ন">
                 <i class="fa-solid fa-forward-step"></i>
             </button>
-            <button type="button" class="audio-dock-btn text-danger" onclick="IdeaAudiobook.stop(true)" title="পাঠ বন্ধ করুন (⏹) বা Esc">
+            <button type="button" class="audio-dock-btn text-danger" onclick="IdeaAudiobook.stop(true)" title="পাঠ বন্ধ করুন (Esc)">
                 <i class="fa-solid fa-stop"></i>
             </button>
         </div>
@@ -247,7 +247,7 @@
                     <li><h6 class="dropdown-header text-muted small" style="font-size: 11px;">বাংলা ভয়েস ও স্বর</h6></li>
                     <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('bd')"><span>🇧🇩 বাংলা (বাংলাদেশ)</span> <i class="fa-solid fa-check text-info ms-2" id="vCheckBD"></i></button></li>
                     <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('in')"><span>🇮🇳 বাংলা (ভারত)</span> <i class="fa-solid fa-check text-info ms-2 d-none" id="vCheckIN"></i></button></li>
-                    <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('default')"><span>🌐 ব্রাউজার ডিফল্ট</span> <i class="fa-solid fa-check text-info ms-2 d-none" id="vCheckDef"></i></button></li>
+                    <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('default')"><span>ব্রাউজার ডিফল্ট</span> <i class="fa-solid fa-check text-info ms-2 d-none" id="vCheckDef"></i></button></li>
                     <li><hr class="dropdown-divider opacity-25"></li>
                     <li><h6 class="dropdown-header text-muted small" style="font-size: 11px;">কণ্ঠের স্বর (Pitch)</h6></li>
                     <li><button class="dropdown-item small" type="button" onclick="IdeaAudiobook.setPitch(0.9, 'গম্ভীর')">গম্ভীর স্বর (Deep)</button></li>

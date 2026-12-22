@@ -18,7 +18,7 @@
                 </div>
                 <form class="d-flex gap-2" action="{{ route('admin.activity-logs') }}" method="GET">
                     <input type="search" name="search" class="form-control form-control-sm rounded-pill px-3" placeholder="Search IP, description..." value="{{ request('search') }}">
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="fa-solid fa-magnifying-glass me-1"></i> Search</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Search</button>
                 </form>
             </div>
 

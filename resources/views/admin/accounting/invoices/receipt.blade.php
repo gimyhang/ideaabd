@@ -67,7 +67,16 @@
 @section('content')
 <style>
     :root {
-        --rcp-primary: {{ $settings['receipt_primary_color'] ?? '#059669' }
+        --rcp-primary: {{ $settings['receipt_primary_color'] ?? '#059669' }};
+        --rcp-stamp-ink: {{ $settings['receipt_stamp_color'] ?? '#6b21a8' }};
+        --rcp-logo-h: {{ $settings['receipt_logo_height'] ?? '58px' }};
+        --rcp-logo-w: {{ $settings['receipt_logo_width'] ?? '155px' }};
+        --rcp-stamp-size: {{ $settings['receipt_stamp_size'] ?? '135px' }};
+        --rcp-stamp-deg: {{ ($settings['receipt_stamp_rotation'] ?? '-10') . 'deg' }};
+        --rcp-stamp-top: {{ $settings['receipt_stamp_top'] ?? '-30px' }};
+        --rcp-stamp-right: {{ $settings['receipt_stamp_right'] ?? '25px' }};
+        --rcp-font-scale: {{ $settings['receipt_font_scale'] ?? '1' }};
+    }
 </style>
 <link rel="stylesheet" href="{{ asset('css/extracted/admin-accounting-invoices-receipt.css') }}">
 
@@ -946,7 +955,7 @@
                 <i class="fa-solid fa-rotate-left me-1"></i> Reset Defaults
             </button>
             <button type="button" class="btn btn-primary btn-sm rounded-pill px-3.5 fw-bold shadow-sm" id="btnSaveReceiptSettings" onclick="saveReceiptCustomizerSettings()">
-                <i class="fa-solid fa-floppy-disk me-1.5"></i> Save as Default
+                Save as Default
             </button>
         </div>
     </div>

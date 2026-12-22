@@ -1,13 +1,3 @@
-};
-        --rcp-stamp-ink: {{ $settings['receipt_stamp_color'] ?? '#6b21a8' }};
-        --rcp-logo-h: {{ $settings['receipt_logo_height'] ?? '58px' }};
-        --rcp-logo-w: {{ $settings['receipt_logo_width'] ?? '155px' }};
-        --rcp-stamp-size: {{ $settings['receipt_stamp_size'] ?? '135px' }};
-        --rcp-stamp-deg: {{ ($settings['receipt_stamp_rotation'] ?? '-10') . 'deg' }};
-        --rcp-stamp-top: {{ $settings['receipt_stamp_top'] ?? '-30px' }};
-        --rcp-stamp-right: {{ $settings['receipt_stamp_right'] ?? '25px' }};
-        --rcp-font-scale: {{ $settings['receipt_font_scale'] ?? '1' }};
-    }
     @page {
         size: A4 portrait;
         margin: 6mm 8mm;

@@ -278,7 +278,7 @@
                         @if(count($campaignLogs))
                             <form action="{{ route('admin.sms.logs.clear') }}" method="POST" class="d-inline" data-confirm="সব ক্যাম্পেইনের ইতিহাস মুছে ফেলবেন? (প্রতিটি নম্বরের রেকর্ড Balance ট্যাবে থেকে যাবে)" data-confirm-icon="error">
                                 @csrf
-                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3"><i class="fa-solid fa-trash-can me-1"></i> মুছুন</button>
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">মুছুন</button>
                             </form>
                         @endif
                     </div>
@@ -328,7 +328,7 @@
                         <h5 class="mb-0 fw-bold">টেমপ্লেট</h5>
                         <div class="small text-muted">বারবার লেখা বার্তা সংরক্ষণ করে রাখুন; "ব্যবহার" চাপলে Send-এ বসে যায়।</div>
                     </div>
-                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" data-tpl-new><i class="fa-solid fa-plus me-1"></i> নতুন টেমপ্লেট</button>
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" data-tpl-new>নতুন টেমপ্লেট</button>
                 </div>
                 <div class="p-3">
                     <div class="row g-3">
@@ -408,7 +408,7 @@
                                     </details>
                                 </div>
                             </div>
-                            <button type="submit" class="btn btn-primary rounded-pill px-4 mt-4"><i class="fa-solid fa-floppy-disk me-1"></i> যাচাই ও সংরক্ষণ</button>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 mt-4">যাচাই ও সংরক্ষণ</button>
                         </form>
                     </div>
                 </div>
@@ -466,7 +466,7 @@
                                     </details>
                                 </div>
                             </div>
-                            <button type="submit" class="btn btn-primary rounded-pill px-4 mt-4"><i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ</button>
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 mt-4">সংরক্ষণ</button>
                         </form>
                     </div>
                 </div>
@@ -543,7 +543,7 @@
                 <div class="modal-footer border-top px-4 py-3">
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4">
-                        <i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ করুন
+                        সংরক্ষণ করুন
                     </button>
                 </div>
             </form>

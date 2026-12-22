@@ -110,7 +110,7 @@
         </div>
         <div class="col-6 col-md-2 d-flex gap-2">
             <button type="submit" class="btn btn-primary flex-grow-1 rounded-3 fw-bold">
-                <i class="fa-solid fa-filter me-1"></i> ফিল্টার
+                ফিল্টার
             </button>
             @if(request()->hasAny(['search', 'parent_id', 'is_active', 'per_page']))
                 <a href="{{ route('admin.categories') }}" class="btn btn-outline-secondary rounded-3" title="রিসেট">
@@ -288,7 +288,7 @@
             <h5 class="fw-bold text-dark">কোন ক্যাটাগরি পাওয়া যায়নি!</h5>
             <p class="small text-muted mb-3">আপনার সার্চ ফিল্টারে কোন তথ্য নেই অথবা নতুন ক্যাটাগরি তৈরি করুন।</p>
             <a href="{{ route('admin.content.create', 'categories') }}" class="btn btn-primary rounded-pill px-4">
-                <i class="fa-solid fa-plus me-1"></i> নতুন ক্যাটাগরি তৈরি করুন
+                নতুন ক্যাটাগরি তৈরি করুন
             </a>
         </div>
     @endif

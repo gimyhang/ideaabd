@@ -15,7 +15,7 @@
 
 @section('actions')
     <a href="{{ route('admin.accounting.invoices.show', $invoice->id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-        <i class="fa-solid fa-arrow-left me-1"></i> Back
+        Back
     </a>
 @endsection
 
@@ -499,7 +499,7 @@
             </span>
             <div class="d-flex align-items-center gap-2">
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-2xs" id="btnAddItemBtn" onclick="addItemRow()">
-                    <i class="fa-solid fa-plus me-1"></i> Add Item Row
+                    Add Item Row
                 </button>
             </div>
         </div>
@@ -683,7 +683,7 @@
 
         <div class="d-flex align-items-center justify-content-between mb-3 px-1">
             <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-bold shadow-2xs" onclick="addItemRow()">
-                <i class="fa-solid fa-plus me-1"></i> Add Item Row
+                Add Item Row
             </button>
             <span class="small text-muted font-monospace" style="font-size: 11px;">
                 <i class="fa-solid fa-calculator me-1 text-secondary"></i>Live totals calculate automatically
@@ -867,13 +867,13 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4 pt-3 border-top">
             <div class="d-flex align-items-center gap-2">
                 <a href="{{ route('admin.accounting.invoices.show', $invoice->id) }}" class="btn btn-outline-secondary rounded-pill px-4 py-2 small fw-semibold">
-                    <i class="fa-solid fa-arrow-left me-1"></i> Cancel & Return
+                    Cancel & Return
                 </a>
             </div>
 
             <div class="d-flex align-items-center gap-2">
                 <button type="submit" id="submitBtn" class="btn btn-primary rounded-pill px-5 py-2.5 fw-bold shadow-sm fs-6">
-                    <i class="fa-solid fa-save me-1.5"></i> Save Changes
+                    Save Changes
                 </button>
             </div>
         </div>
@@ -943,7 +943,7 @@
                 <div class="modal-footer bg-light py-2.5">
                     <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" id="qbSubmitBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-circle-check me-1"></i> Save & Insert Book
+                        Save & Insert Book
                     </button>
                 </div>
             </form>

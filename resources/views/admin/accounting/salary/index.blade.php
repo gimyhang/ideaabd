@@ -321,7 +321,7 @@
             <div class="modal-footer bg-light border-top p-3">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm">
-                    <i class="fa-solid fa-check me-1.5"></i> Confirm Salary Disbursement
+                    Confirm Salary Disbursement
                 </button>
             </div>
         </form>

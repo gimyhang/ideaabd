@@ -29,7 +29,7 @@
                 <p class="text-muted small mb-0">Live exchange rates for foreign buyers, e-book sales and author payouts.</p>
             </div>
             <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addCurrencyModal">
-                <i class="fa-solid fa-plus me-1"></i> Add New Currency
+                Add New Currency
             </button>
         </div>
     </div>
@@ -86,7 +86,7 @@
                                 <td class="text-end pe-3">
                                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1"
                                             onclick="openEditCurrencyModal({{ $curr->id }}, '{{ $curr->code }}', '{{ addslashes($curr->name) }}', '{{ $curr->symbol }}', {{ $curr->exchange_rate_to_bdt }}, {{ $curr->is_active ? 1 : 0 }})">
-                                        <i class="fa-solid fa-pen"></i> Edit
+                                        Edit
                                     </button>
                                 </td>
                             </tr>

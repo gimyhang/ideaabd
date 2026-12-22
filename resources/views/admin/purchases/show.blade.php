@@ -61,12 +61,12 @@
 
         {{-- Print / PDF Button --}}
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-            <i class="fa-solid fa-print me-1.5"></i> Print / PDF
+            Print / PDF
         </button>
 
         {{-- Edit Document Button --}}
         <a href="{{ route('admin.purchases.edit', $purchase->id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-            <i class="fa-solid fa-pen-to-square me-1"></i> Edit Invoice
+            Edit Invoice
         </a>
 
         {{-- Customize Memo Header Settings Button --}}
@@ -76,7 +76,7 @@
 
         {{-- Back to List --}}
         <a href="{{ route('admin.purchases.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+            Back to List
         </a>
     </div>
 @endsection

@@ -26,7 +26,7 @@
         </div>
         <div class="content">
             <div style="text-align: center;">
-                <span class="alert-timer">⏳ কোডের মেয়াদ {{ $expireMinutes }} মিনিট</span>
+                <span class="alert-timer">কোডের মেয়াদ {{ $expireMinutes }} মিনিট</span>
             </div>
             
             <h2 style="font-size: 18px; color: #0f172a; margin-top: 0;">প্রিয় গ্রাহক,</h2>
@@ -41,7 +41,7 @@
             </div>
 
             <div class="whatsapp-box">
-                💬 <strong>জরুরি সহায়তা / হেল্পলাইন:</strong> ০১৭২৬-৯৭৬৯৮২ / ০১৫৫৮-৭১২৮১০ | <a href="https://www.ideaabd.com" style="color: #0369a1; font-weight: bold; text-decoration: none;">www.ideaabd.com</a>
+                <strong>জরুরি সহায়তা / হেল্পলাইন:</strong> ০১৭২৬-৯৭৬৯৮২ / ০১৫৫৮-৭১২৮১০ | <a href="https://www.ideaabd.com" style="color: #0369a1; font-weight: bold; text-decoration: none;">www.ideaabd.com</a>
             </div>
         </div>
         <div class="footer">

@@ -78,7 +78,7 @@
             <i class="fa-solid fa-print me-1.5"></i> প্রিন্ট / PDF ভাউচার
         </button>
         <a href="{{ route('admin.purchases.ledger', ['party' => $payment->publisher_id ? 'pub_' . $payment->publisher_id : 'vendor_' . $payment->vendor_name]) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            <i class="fa-solid fa-arrow-left me-1"></i> ভেন্ডর লেজার
+            ভেন্ডর লেজার
         </a>
     </div>
 @endsection

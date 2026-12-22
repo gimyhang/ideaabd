@@ -31,10 +31,10 @@
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-outline-primary rounded-pill px-3 py-1.5 small fw-semibold">
-                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Live
+                View Live
             </a>
             <a href="{{ route('admin.event-campaigns.show', $campaign->id) }}" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 small">
-                <i class="fa-solid fa-arrow-left me-1"></i> Back
+                Back
             </a>
         </div>
     </div>
@@ -336,7 +336,7 @@
                             Custom Fields (কমানো / বাড়ানো)
                         </h5>
                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="addCustomField()">
-                            <i class="fa-solid fa-plus me-1"></i> Add Field (বাড়ানো)
+                            Add Field (বাড়ানো)
                         </button>
                     </div>
                     <p class="text-muted small mb-3">
@@ -487,7 +487,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2">
-                        <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                        Save Changes
                     </button>
                 </div>
 

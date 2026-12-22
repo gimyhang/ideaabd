@@ -28,12 +28,46 @@
         setTimeout(function () { el.remove(); }, 3200);
     };
 
-    function makeWave() {
-        var w = document.createElement('span');
-        w.className = 'ui-3d-wave';
-        w.setAttribute('aria-hidden', 'true');
-        w.innerHTML = '<i></i><i></i><i></i>';
-        return w;
+    // Cards that lean toward the pointer (styles: css/site-depth.css → .dp-tilt).
+    // Mouse/trackpad only, and never for people who asked for reduced motion.
+    var TILT_SELECTOR = '.amz-bookshelf-item, .eb-card, .trust-card, .publisher-slide-card';
+    var MAX_TILT = 7; // degrees
+    var canTilt = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function bindTilt(card) {
+        if (card.dataset.dpTilt) return;
+        card.dataset.dpTilt = '1';
+        card.classList.add('dp-tilt');
+        var frame = 0;
+        card.addEventListener('pointermove', function (e) {
+            if (e.pointerType !== 'mouse') return;
+            var x = e.clientX, y = e.clientY;
+            if (frame) return;
+            frame = requestAnimationFrame(function () {
+                frame = 0;
+                var r = card.getBoundingClientRect();
+                if (!r.width || !r.height) return;
+                var px = (x - r.left) / r.width, py = (y - r.top) / r.height;
+                card.style.setProperty('--tilt-y', ((px - 0.5) * 2 * MAX_TILT).toFixed(2) + 'deg');
+                card.style.setProperty('--tilt-x', ((0.5 - py) * 2 * MAX_TILT).toFixed(2) + 'deg');
+                card.style.setProperty('--glare-x', (px * 100).toFixed(1) + '%');
+                card.style.setProperty('--glare-y', (py * 100).toFixed(1) + '%');
+                card.classList.add('is-tilting');
+            });
+        });
+        card.addEventListener('pointerleave', function () {
+            if (frame) { cancelAnimationFrame(frame); frame = 0; }
+            card.classList.remove('is-tilting');
+        });
+    }
+
+    function tiltAll(scope) {
+        if (!canTilt || !scope || document.body.classList.contains('adm-body-3d')) return;
+        var cards = scope.querySelectorAll(TILT_SELECTOR);
+        for (var i = 0; i < cards.length; i++) {
+            if (!cards[i].closest('[data-no-3d]')) bindTilt(cards[i]);
+        }
     }
 
     function upgrade(root) {
@@ -57,12 +91,26 @@
         }
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () { upgrade(); });
-    } else {
+    function run() {
         upgrade();
+        tiltAll(document.body);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', run);
+    } else {
+        run();
     }
     ['shown.bs.tab', 'shown.bs.modal'].forEach(function (ev) {
-        document.addEventListener(ev, function () { upgrade(); });
+        document.addEventListener(ev, run);
     });
+
+    // Cards loaded later (sliders, "load more", search results) get the tilt too.
+    if (canTilt && window.MutationObserver) {
+        var pending = 0;
+        new MutationObserver(function () {
+            if (pending) return;
+            pending = setTimeout(function () { pending = 0; tiltAll(document.body); }, 250);
+        }).observe(document.documentElement, { childList: true, subtree: true });
+    }
 })();

@@ -72,7 +72,7 @@
             <div class="col-md-3"><label class="form-label small fw-bold">Slug <span class="text-muted fw-normal">(optional)</span></label><input type="text" name="slug" class="form-control" placeholder="made automatically" pattern="[a-z0-9_]+" maxlength="100"></div>
             <div class="col-md-4"><label class="form-label small fw-bold">English</label><input type="text" name="name_en" class="form-control" maxlength="150" placeholder="optional if Bangla is given"></div>
             <div class="col-md-3"><label class="form-label small fw-bold">Bangla</label><input type="text" name="name_bn" class="form-control" maxlength="150" placeholder="optional if English is given"></div>
-            <div class="col-md-2"><button class="btn btn-primary w-100 fw-bold"><i class="fa-solid fa-plus me-1"></i> Add</button></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100 fw-bold">Add</button></div>
         </form>
         <div class="small text-muted mt-2">Type the name in Bangla or English (or both); the slug is made for you. It is permanent (books store it).</div>
     </div>

@@ -217,7 +217,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="settingsSave"><i class="fa-solid fa-check me-1"></i>Save</button>
+                    <button type="submit" class="btn btn-primary" id="settingsSave">Save</button>
                 </div>
             </form>
         </div>

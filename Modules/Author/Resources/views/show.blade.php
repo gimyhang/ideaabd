@@ -6,7 +6,7 @@
         <div class="container mx-auto px-4 text-white">
             <div class="flex flex-col md:flex-row gap-8">
                 <div class="w-32 h-32 bg-white rounded-full flex items-center justify-center flex-shrink-0">
-                    <span class="text-6xl">📝</span>
+                    <span class="text-6xl"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
                 </div>
                 <div>
                     <h1 class="text-4xl font-bold mb-2">{{ $author->name }}</h1>
@@ -29,7 +29,7 @@
                 @foreach($posts as $post)
                     <article class="shop-card">
                         <div class="h-40 bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center">
-                            <span class="text-4xl">📄</span>
+                            <span class="text-4xl"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
                         </div>
                         <div class="p-4">
                             <h3 class="font-bold mb-2">{{ $post->title }}</h3>

@@ -139,7 +139,7 @@
 
         <div class="bk-tile">
             <div class="bk-tile-top"><i class="fa-solid fa-calendar-check is-green"></i><span>Auto</span>
-                <button type="button" class="bk-link" data-bs-toggle="modal" data-bs-target="#settingsModal"><i class="fa-solid fa-pen"></i> Edit</button></div>
+                <button type="button" class="bk-link" data-bs-toggle="modal" data-bs-target="#settingsModal">Edit</button></div>
             @if($settings['auto_backup_enabled'])
                 <strong class="is-on"><span class="bk-dot"></span>{{ $freqLabel[$settings['backup_frequency']] }} · {{ $settings['backup_time'] }}</strong>
                 <small>পরবর্তী: {{ $next?->format('d M, h:i A') }} · {{ $settings['backup_mode'] === 'db_only' ? 'Database' : 'Full' }}</small>

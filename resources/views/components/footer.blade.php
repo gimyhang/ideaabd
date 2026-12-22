@@ -50,15 +50,15 @@
             </h4>
             <div class="space-y-2 text-slate-600 text-xs">
                 <p class="flex items-center gap-2">
-                    <span>📍</span>
+                    <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span>
                     <span>ঢাকা, বাংলাদেশ</span>
                 </p>
                 <p class="flex items-center gap-2">
-                    <span>✉️</span>
+                    <span><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
                     <span class="font-mono text-slate-800">ideapbd@gmail.com</span>
                 </p>
                 <p class="flex items-center gap-2">
-                    <span>📞</span>
+                    <span><i class="fa-solid fa-phone" aria-hidden="true"></i></span>
                     <span class="font-mono text-slate-800">+8801726976982</span>
                 </p>
             </div>

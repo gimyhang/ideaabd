@@ -123,7 +123,7 @@
     <div class="md-resultbar">
         <label class="md-check"><input type="checkbox" id="mdCheckPage"><span></span></label>
         <span id="mdResultText">Loading…</span>
-        <button type="button" class="md-linkbtn" id="mdClearFilters" hidden><i class="fa-solid fa-xmark"></i> Clear filters</button>
+        <button type="button" class="md-linkbtn" id="mdClearFilters" hidden>Clear filters</button>
     </div>
 
     <div class="md-grid" id="mdGrid" aria-live="polite"></div>

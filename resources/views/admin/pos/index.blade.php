@@ -104,7 +104,7 @@
                     <span data-f="cart-summary">খালি</span>
                 </div>
                 <div class="ps-cart__tools">
-                    <button type="button" class="ps-btn ps-btn--sm" data-action="manual" title="হাতে লিখে আইটেম যোগ (F6)"><i class="fa-solid fa-pen"></i> হাতে লিখুন</button>
+                    <button type="button" class="ps-btn ps-btn--sm" data-action="manual" title="হাতে লিখে আইটেম যোগ (F6)">হাতে লিখুন</button>
                     <button type="button" class="ps-btn ps-btn--sm" data-action="hold" title="বিল রেখে দিন (F8)"><i class="fa-solid fa-pause"></i> রাখুন</button>
                     <button type="button" class="ps-btn ps-btn--sm ps-btn--ghost-danger" data-action="clear" title="খালি করুন"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
@@ -298,7 +298,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="ps-btn" data-action="print-shift"><i class="fa-solid fa-print"></i> প্রিন্ট</button>
+                <button type="button" class="ps-btn" data-action="print-shift">প্রিন্ট</button>
                 <button type="button" class="ps-btn" data-bs-dismiss="modal">বন্ধ</button>
             </div>
         </div>

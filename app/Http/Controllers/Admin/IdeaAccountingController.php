@@ -4321,8 +4321,8 @@ class IdeaAccountingController extends Controller
             $count = count($successRecipients);
             $recipientsList = implode(', ', $successRecipients);
             $successMsg = ($count > 1)
-                ? "📧 মেইল সেন্ড রিপোর্ট: মোট {$count}টি ঠিকানায় ({$recipientsList}) সফলভাবে বিল ও চালানের ডিজিটাল লিংক পাঠানো হয়েছে।"
-                : "📧 মেইল সেন্ড রিপোর্ট: গ্রাহকের ইমেইল ({$successRecipients[0]}) এ সফলভাবে বিল ও চালানের ডিজিটাল লিংক পাঠানো হয়েছে।";
+                ? "মেইল সেন্ড রিপোর্ট: মোট {$count}টি ঠিকানায় ({$recipientsList}) সফলভাবে বিল ও চালানের ডিজিটাল লিংক পাঠানো হয়েছে।"
+                : "মেইল সেন্ড রিপোর্ট: গ্রাহকের ইমেইল ({$successRecipients[0]}) এ সফলভাবে বিল ও চালানের ডিজিটাল লিংক পাঠানো হয়েছে।";
 
             if (!empty($failedRecipients)) {
                 $successMsg .= " [ব্যর্থ: " . implode(', ', $failedRecipients) . "]";

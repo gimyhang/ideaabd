@@ -138,7 +138,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-xs">
-                    <i class="fa-solid fa-floppy-disk me-1.5"></i> Save Changes
+                    Save Changes
                 </button>
             </div>
 
@@ -1063,7 +1063,7 @@
                     <i class="fa-solid fa-circle-info me-1 text-primary"></i> Click <strong>Save Changes</strong> to apply your gateway configurations.
                 </span>
                 <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-xs">
-                    <i class="fa-solid fa-floppy-disk me-1.5"></i> Save Changes
+                    Save Changes
                 </button>
             </div>
         </div>

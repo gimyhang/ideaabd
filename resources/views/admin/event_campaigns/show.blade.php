@@ -265,7 +265,7 @@
                         <i class="fa-solid fa-layer-group me-1"></i> Go to Library Dashboard
                     </a>
                     <a href="{{ url('/pathagar') }}" target="_blank" class="btn btn-outline-success rounded-pill px-3 py-1.5 small fw-semibold">
-                        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Public Apply Form
+                        Public Apply Form
                     </a>
                 </div>
             </div>
@@ -920,7 +920,7 @@
                 </a>
                 @endunless
                 <a href="{{ route('admin.event-campaigns.print-all', $campaign->id) }}?{{ http_build_query(request()->all()) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-xs" title="বর্তমান ফিল্টার অনুযায়ী সকল তালিকা ও আবেদন ফরম এক কমান্ডে প্রিন্ট করুন">
-                    <i class="fa-solid fa-print me-1.5"></i> প্রিন্ট (তালিকা ও ফরম)
+                    প্রিন্ট (তালিকা ও ফরম)
                 </a>
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" onclick="window.print()" title="বর্তমান পেজ প্রিন্ট">
                     <i class="fa-solid fa-file-invoice me-1"></i> পেজ
@@ -1261,11 +1261,11 @@
                                                 <input type="hidden" name="status" value="{{ in_array($reg->status, ['confirmed', 'approved', 'selected']) ? 'pending' : 'confirmed' }}">
                                                 @if(in_array($reg->status, ['confirmed', 'approved', 'selected']))
                                                     <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="Approved (ক্লিক করে পেন্ডিং করুন)">
-                                                        <i class="fa-solid fa-circle-check me-1"></i> Approved
+                                                        Approved
                                                     </button>
                                                 @else
                                                     <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="অবিলম্বে এপ্রুভ করুন">
-                                                        <i class="fa-solid fa-check me-1"></i> Approve
+                                                        Approve
                                                     </button>
                                                 @endif
                                             </form>
@@ -1280,7 +1280,7 @@
                                                     </button>
                                                 @else
                                                     <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="আবেদন অবিলম্বে বাতিল করুন">
-                                                        <i class="fa-solid fa-xmark me-1"></i> বাতিল
+                                                        বাতিল
                                                     </button>
                                                 @endif
                                             </form>
@@ -1385,7 +1385,7 @@
                                                     </li>
                                                     <li class="nav-item" role="presentation">
                                                         <button class="nav-link rounded-pill px-3 py-1.5 fw-bold btn-sm text-primary" id="edit-tab-btn-{{ $reg->id }}" data-bs-toggle="pill" data-bs-target="#edit-tab-content-{{ $reg->id }}" type="button" role="tab">
-                                                            <i class="fa-solid fa-pen-to-square me-1.5"></i> Edit
+                                                            Edit
                                                         </button>
                                                     </li>
                                                 </ul>
@@ -1422,7 +1422,7 @@
                                                     </div>
 
                                                     <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" class="btn btn-dark btn-sm rounded-pill px-3 shadow-none">
-                                                        <i class="fa-solid fa-print me-1"></i> প্রিন্ট
+                                                        প্রিন্ট
                                                     </a>
                                                     <a href="{{ route('admin.event-campaigns.registrations.pdf', $reg->id) }}" class="btn btn-danger btn-sm rounded-pill px-3 shadow-none">
                                                         <i class="fa-solid fa-file-pdf me-1"></i> PDF
@@ -1773,7 +1773,7 @@
                                                         {{-- Footer Action Bar for Tab 1 --}}
                                                         <div class="mt-4 pt-3 border-top d-flex justify-content-end align-items-center gap-2">
                                                             <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold shadow-none" onclick="document.getElementById('edit-tab-btn-{{ $reg->id }}').click()">
-                                                                <i class="fa-solid fa-pen-to-square me-1"></i> এডিট
+                                                                এডিট
                                                             </button>
                                                             <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                                                         </div>
@@ -1966,7 +1966,7 @@
                                                                         <option value="confirmed" {{ $reg->status === 'confirmed' ? 'selected' : '' }}>✓ Confirmed / Approved</option>
                                                                         <option value="selected" {{ $reg->status === 'selected' ? 'selected' : '' }}>★ Selected</option>
                                                                         <option value="attended" {{ $reg->status === 'attended' ? 'selected' : '' }}>Attended</option>
-                                                                        <option value="pending" {{ $reg->status === 'pending' ? 'selected' : '' }}>⏳ Pending</option>
+                                                                        <option value="pending" {{ $reg->status === 'pending' ? 'selected' : '' }}>Pending</option>
                                                                         <option value="rejected" {{ $reg->status === 'rejected' ? 'selected' : '' }}>✕ Rejected</option>
                                                                     </select>
                                                                 </div>
@@ -2001,12 +2001,12 @@
                                                             {{-- Modal Footer --}}
                                                             <div class="modal-footer border-top py-2.5 bg-light d-flex justify-content-between mt-4">
                                                                 <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 btn-delete-reg" data-id="{{ $reg->id }}" data-name="{{ $reg->name }}" data-url="{{ route('admin.event-campaigns.registrations.destroy', $reg->id) }}">
-                                                                    <i class="fa-solid fa-trash me-1"></i> ডিলিট করুন
+                                                                    ডিলিট করুন
                                                                 </button>
                                                                 <div class="d-flex gap-2">
                                                                     <button type="button" class="btn btn-light border btn-sm rounded-pill px-3" onclick="document.getElementById('view-tab-btn-{{ $reg->id }}').click()">বাতিল</button>
                                                                     <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
-                                                                        <i class="fa-solid fa-floppy-disk me-1"></i> পরিবর্তন সংরক্ষণ করুন
+                                                                        পরিবর্তন সংরক্ষণ করুন
                                                                     </button>
                                                                 </div>
                                                             </div>
@@ -2102,7 +2102,7 @@
                                                         <div class="d-flex justify-content-end gap-2">
                                                             <button type="button" class="btn btn-light border btn-sm rounded-pill px-3" data-bs-dismiss="modal">Close</button>
                                                             <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
-                                                                <i class="fa-solid fa-save me-1"></i> Save Evaluation
+                                                                Save Evaluation
                                                             </button>
                                                         </div>
                                                     </div>
@@ -2187,7 +2187,7 @@
     <div class="vr bg-secondary opacity-50"></div>
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-sm btn-success rounded-pill px-3" onclick="executeBulkAction('approve')">
-            <i class="fa-solid fa-check me-1"></i> Approve
+            Approve
         </button>
         @if($isScholarship)
             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="executeBulkAction('select_scholarship')">
@@ -2204,7 +2204,7 @@
             <i class="fa-solid fa-map-location-dot me-1"></i> বিভাগ অমিল ঠিক করুন
         </button>
         <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="executeBulkAction('delete')">
-            <i class="fa-solid fa-trash me-1"></i> Delete
+            Delete
         </button>
     </div>
 </div>
@@ -2263,7 +2263,7 @@
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> লাইভ ফরম দেখুন
+                            লাইভ ফরম দেখুন
                         </a>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
@@ -2297,7 +2297,7 @@
                                         
                                         <div class="d-flex align-items-center gap-2">
                                             <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2.5 rounded-pill small" id="fhlBtnModalRemoveLogo" onclick="fhlTriggerRemoveLogo()">
-                                                <i class="fa-solid fa-trash-can me-1"></i> লোগো মুছুন
+                                                লোগো মুছুন
                                             </button>
                                             <span class="text-muted" style="font-size: 11px;">(PNG, SVG, JPG, WebP)</span>
                                         </div>
@@ -2441,7 +2441,7 @@
                         বাতিল
                     </button>
                     <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-bold shadow-sm" id="fhlBtnSaveFormLogoSettings">
-                        <i class="fa-solid fa-floppy-disk me-1.5"></i> পরিবর্তনগুলো সংরক্ষণ করুন
+                        পরিবর্তনগুলো সংরক্ষণ করুন
                     </button>
                 </div>
             </form>
@@ -2778,7 +2778,7 @@
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <button type="submit" form="cardDesignCustomizerForm" class="btn btn-primary rounded-pill btn-sm px-3.5 py-1.5 fw-bold shadow-sm" id="btnSaveCardCustomizerHeader">
-                            <i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ
+                            সংরক্ষণ
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-bold" id="btnResetCardDefaults" title="ডিফল্ট ডিজাইনে ফিরিয়ে আনুন">
                             <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
@@ -3644,7 +3644,7 @@
                                             <small class="text-muted" style="font-size: 11px;">ক্লিক করে দেখুন চেক-ইন পেজ কেমন দেখায়</small>
                                         </div>
                                         <a href="{{ $cDemoVerifyUrl }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3">
-                                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> টেস্ট লিংক খুলুন
+                                            টেস্ট লিংক খুলুন
                                         </a>
                                     </div>
                                 </div>
@@ -3756,10 +3756,10 @@
 
                 <div class="modal-footer border-top py-2.5 bg-light d-flex align-items-center justify-content-between">
                     <button type="button" class="btn btn-light border rounded-pill btn-sm px-3" data-bs-dismiss="modal">
-                        <i class="fa-solid fa-xmark me-1"></i> বাতিল
+                        বাতিল
                     </button>
                     <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-bold shadow-sm" id="btnSaveCardCustomizer">
-                        <i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -3894,7 +3894,7 @@
                                 <option value="confirmed" selected>✓ Confirmed / Approved</option>
                                 <option value="selected">★ Selected</option>
                                 <option value="attended">Attended</option>
-                                <option value="pending">⏳ Pending</option>
+                                <option value="pending">Pending</option>
                             </select>
                         </div>
                         @unless($isScholarship)
@@ -4022,7 +4022,7 @@
             <div class="modal-footer py-2.5 px-4 bg-light border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-light border btn-sm rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm" onclick="applyParticipantPhotoCrop()">
-                    <i class="fa-solid fa-check me-1"></i> এডজাস্ট ও ক্রপ সম্পন্ন করুন
+                    এডজাস্ট ও ক্রপ সম্পন্ন করুন
                 </button>
             </div>
         </div>

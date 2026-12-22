@@ -47,7 +47,7 @@
             <p>এখন পাঠকরা আপনার লেখাটি সরাসরি ওয়েবসাইটে পড়তে ও মন্তব্য করতে পারবেন। নিচে দেওয়া বাটনে ক্লিক করে আপনার প্রকাশিত লেখাটি দেখুন:</p>
 
             <div style="background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-top: 20px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                🔔 <strong>বিশেষ বিজ্ঞপ্তি:</strong> এটি আইডিয়া প্রকাশনের একটি স্বয়ংক্রিয় অফিসিয়াল বার্তা, এতে রিপ্লাই (Reply) করার প্রয়োজন নেই। যেকোনো তথ্য বা জরুরি প্রয়োজনে অনুগ্রহ করে আমাদের হেল্পলাইনে <strong>০১৭২৬-৯৭৬৯৮২ / ০১৫৫৮-৭১২৮১০</strong> নম্বরে কল করুন অথবা ভিজিট করুন <a href="https://www.ideaabd.com" style="color: #198754; text-decoration: none; font-weight: bold;">www.ideaabd.com</a>।
+                <strong>বিশেষ বিজ্ঞপ্তি:</strong> এটি আইডিয়া প্রকাশনের একটি স্বয়ংক্রিয় অফিসিয়াল বার্তা, এতে রিপ্লাই (Reply) করার প্রয়োজন নেই। যেকোনো তথ্য বা জরুরি প্রয়োজনে অনুগ্রহ করে আমাদের হেল্পলাইনে <strong>০১৭২৬-৯৭৬৯৮২ / ০১৫৫৮-৭১২৮১০</strong> নম্বরে কল করুন অথবা ভিজিট করুন <a href="https://www.ideaabd.com" style="color: #198754; text-decoration: none; font-weight: bold;">www.ideaabd.com</a>।
             </div>
         </div>
         <div class="footer">

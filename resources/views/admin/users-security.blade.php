@@ -205,7 +205,7 @@
                     </select>
                 @endif
                 @if($q !== '' || $status !== '')
-                    <a href="{{ route('admin.users.security.index', ['tab' => $tab]) }}" class="sec-btn sm"><i class="fa-solid fa-xmark"></i> Reset</a>
+                    <a href="{{ route('admin.users.security.index', ['tab' => $tab]) }}" class="sec-btn sm">Reset</a>
                 @endif
             </div>
             <span class="muted small">Your IP: <span class="mono">{{ $myIp }}</span></span>
@@ -380,7 +380,7 @@
                             <label class="form-check-label small fw-semibold" for="forceChangeToggle">Require a password change at first login</label>
                         </div>
                     </div>
-                    <div class="modal-footer"><button type="button" class="sec-btn" data-bs-dismiss="modal">Cancel</button><button class="sec-btn primary"><i class="fa-solid fa-check"></i> Set password &amp; unblock</button></div>
+                    <div class="modal-footer"><button type="button" class="sec-btn" data-bs-dismiss="modal">Cancel</button><button class="sec-btn primary">Set password &amp; unblock</button></div>
                 </form>
             </div>
         </div>

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\SecurityAuditService;
+use App\Support\PrivateDocs;
 use App\Mail\UserApprovedMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,7 @@ use Illuminate\Support\Str;
 
 class RegistrationApprovalController extends Controller
 {
+    private const APPLICANT_ROLES = ['seller', 'publisher', 'author', 'buyer', 'customer'];
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
     // Dedicated role-specific & approval queue endpoints for separate admin menu navigation
     public function authors(Request $request)
@@ -48,7 +51,7 @@ class RegistrationApprovalController extends Controller
     // List all registrations with rich filtering & stats
     public function index(Request $request)
     {
-        $allowedRoles = ['seller', 'publisher', 'author', 'buyer', 'customer'];
+        $allowedRoles = self::APPLICANT_ROLES;
         $query = User::whereIn('role', $allowedRoles);
 
         // Status filter
@@ -135,6 +138,7 @@ class RegistrationApprovalController extends Controller
     // Show individual registration detail page
     public function show(User $user)
     {
+        $this->requireApplicant($user);
         $assignableRoles = app(\App\Services\AdminAccessService::class)->getAllAssignableRoles();
         return view('admin.registrations.show', compact('user', 'assignableRoles'));
     }
@@ -146,23 +150,71 @@ class RegistrationApprovalController extends Controller
         return view('admin.registrations.edit', compact('user', 'assignableRoles'));
     }
 
-    // AJAX Details endpoint for popup modal preview
-    /** The identity document (NID) the user uploaded. A file still on the public disk is moved to the private one first. */
-    public function document(User $user)
+    private function requireApplicant(User $user): void
     {
-        $reg = (array) ($user->reg_data ?? []);
-        $stored = $reg['nid_file'] ?? null;
-        abort_unless($stored, 404);
-        if (! \App\Support\PrivateDocs::isPrivate($stored)) {
-            $reg['nid_file'] = $stored = \App\Support\PrivateDocs::secure($stored);
-            $user->forceFill(['reg_data' => $reg])->saveQuietly();
+        abort_unless(in_array($user->role, self::APPLICANT_ROLES, true), 404);
+    }
+
+    private function documentPath(User $user): string
+    {
+        $this->requireApplicant($user);
+        $stored = $user->reg_data['nid_file'] ?? null;
+        abort_unless(is_string($stored) && $stored !== '', 404);
+        if (PrivateDocs::isPrivate($stored)) {
+            return $stored;
         }
 
-        return \App\Support\PrivateDocs::response($stored);
+        return DB::transaction(function () use ($user) {
+            $locked = User::lockForUpdate()->findOrFail($user->id);
+            $this->requireApplicant($locked);
+            $reg = $locked->reg_data;
+            $stored = PrivateDocs::secure($reg['nid_file'] ?? null);
+            abort_unless(PrivateDocs::isPrivate($stored), 404);
+            $reg['nid_file'] = $stored;
+            $locked->forceFill(['reg_data' => $reg])->saveQuietly();
+            return $stored;
+        });
+    }
+
+    private function logAccess(User $user, string $event): void
+    {
+        SecurityAuditService::log($event, ['staff_id' => auth()->id(), 'applicant_id' => $user->id]);
+    }
+
+    public function printApplication(User $user)
+    {
+        $this->requireApplicant($user);
+        $this->logAccess($user, 'REGISTRATION_PRINT_REQUEST');
+        return $this->printView($user, false);
+    }
+
+    public function previewDocument(User $user)
+    {
+        $stored = $this->documentPath($user);
+        $mime = PrivateDocs::mimeType($stored);
+        $this->logAccess($user, 'REGISTRATION_DOCUMENT_PREVIEW');
+        // A top-level PDF opens the browser's own multipage preview and print controls.
+        return $mime === 'application/pdf' ? PrivateDocs::response($stored) : $this->printView($user, true);
+    }
+
+    private function printView(User $user, bool $document)
+    {
+        return response()->view('admin.registrations.print', compact('user', 'document'), 200, [
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function document(User $user)
+    {
+        $response = PrivateDocs::response($this->documentPath($user));
+        $this->logAccess($user, 'REGISTRATION_DOCUMENT_OPEN');
+        return $response;
     }
 
     public function details(User $user)
     {
+        $this->requireApplicant($user);
         $regData = is_array($user->reg_data) ? $user->reg_data : [];
         $author = $user->getAuthorRecord();
 
@@ -212,7 +264,8 @@ class RegistrationApprovalController extends Controller
                 'rejection_reason'  => $user->rejection_reason,
             ],
             'avatar_url'            => $avatarUrl,
-            'reg_data'              => $regData,
+            'summary_html'          => view('admin.registrations.summary', ['user' => $user, 'fields' => $regData])->render(),
+            'actions_html'          => view('admin.registrations.print-actions', compact('user'))->render(),
             'author'                => $author ? [
                 'id'            => $author->id,
                 'name'          => $author->name,
@@ -304,14 +357,15 @@ class RegistrationApprovalController extends Controller
                 $nidPath = \App\Support\PrivateDocs::store($request->file('nid_file'));
                 $regData['nid_file'] = $nidPath;
             } catch (\Throwable $e) {
-                Log::warning("NID file upload failed: " . $e->getMessage());
+                report($e);
+                throw \Illuminate\Validation\ValidationException::withMessages(['nid_file' => 'পরিচয়পত্র সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।']);
             }
         }
 
         // Update extra reg_data fields (Author Bengali/English names, pen name, genres, bio, nid, addresses, etc.)
         $extraFields = [
             'full_name', 'name_bn', 'name_en', 'name_bangla', 'name_english',
-            'pen_name', 'genre', 'genres', 'bio', 'nid', 'nid_file', 'dob', 'profession',
+            'pen_name', 'genre', 'genres', 'bio', 'nid', 'dob', 'profession',
             'payout_number', 'present_address', 'permanent_address', 'father_name', 'mother_name',
             'shop_name', 'zone', 'publisher_name', 'address', 'trade_license',
             'website', 'facebook', 'twitter', 'youtube'

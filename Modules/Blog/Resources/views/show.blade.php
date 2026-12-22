@@ -1541,7 +1541,7 @@
             if (countDisplay) {
                 countDisplay.textContent = currentLikes + 1;
             }
-            showToast('আপনার সুন্দর ভালোবাসার প্রতিক্রিয়ার জন্য ধন্যবাদ! ❤️', 'fa-solid fa-heart text-danger');
+            showToast('আপনার সুন্দর ভালোবাসার প্রতিক্রিয়ার জন্য ধন্যবাদ!', 'fa-solid fa-heart text-danger');
         } else {
             showToast('আপনি ইতিমধ্যে এই লেখায় ভালোবাসা জানিয়েছেন!', 'fa-solid fa-heart text-danger');
         }

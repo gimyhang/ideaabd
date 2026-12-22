@@ -1,0 +1,218 @@
+/* ==========================================================================
+   SITE-DEPTH: the storefront's 3D layer. Loaded after ui-3d.css, storefront only.
+
+   ui-3d.css raises single controls (buttons, cards, inputs). This file gives the
+   pages themselves physical depth:
+   • book covers are drawn as real books: shaded spine, stacked page edges,
+     and they turn slightly toward the reader on hover
+   • section panels sit on a second sheet, like stacked paper
+   • the hero and dark banners get a lit top edge and a floor in perspective
+   • author photos are shaded like coins, headings get a soft engraved edge
+   • cards follow the pointer (site-3d-pro.js sets --tilt-x / --tilt-y)
+
+   Screen only: printouts stay flat. Reduced-motion users get depth without motion.
+   ========================================================================== */
+
+:root {
+    --dp-page:       #f6f2e9;                 /* paper edge colours */
+    --dp-page-line:  #d8d1c1;
+    --dp-shadow:     rgba(24, 33, 48, .34);
+    --dp-sheet:      #eef2f6;
+    --dp-sheet-line: rgba(120, 138, 160, .24);
+    --dp-lift:       0 1px 0 rgba(255, 255, 255, .9) inset, 0 2px 4px rgba(24, 33, 48, .05), 0 22px 40px -26px rgba(24, 33, 48, .40);
+}
+[data-bs-theme="dark"], [data-theme="dark"], .dark-mode {
+    --dp-page:       #c9c2b2;
+    --dp-page-line:  #8a8477;
+    --dp-shadow:     rgba(0, 0, 0, .65);
+    --dp-sheet:      #18202b;
+    --dp-sheet-line: rgba(148, 163, 184, .14);
+    --dp-lift:       0 1px 0 rgba(255, 255, 255, .05) inset, 0 2px 4px rgba(0, 0, 0, .3), 0 22px 40px -24px rgba(0, 0, 0, .8);
+}
+
+@media screen {
+
+/* ── 1. Books: spine, page edges, a quarter turn on hover ───────────────── */
+.book-cover-frame,
+.home-topseller-cover {
+    border-radius: 3px 6px 6px 3px !important;
+    box-shadow:
+        1px 1px 0 var(--dp-page),
+        2px 2px 0 var(--dp-page-line),
+        3px 3px 0 var(--dp-page),
+        4px 4px 0 var(--dp-page-line),
+        10px 14px 18px -8px var(--dp-shadow) !important;
+    transform: perspective(900px) rotateY(0deg);
+    transform-origin: left center;
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .45s ease;
+}
+/* spine: a darker strip with a crease, and a soft light across the front board */
+.book-cover-frame::before,
+.eb-card__cover::before,
+.home-topseller-cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(90deg,
+            rgba(0, 0, 0, .30) 0%,
+            rgba(0, 0, 0, .08) 3.2%,
+            rgba(255, 255, 255, .22) 4.4%,
+            rgba(255, 255, 255, 0) 7%,
+            rgba(0, 0, 0, .05) 8.5%,
+            rgba(0, 0, 0, 0) 12%),
+        linear-gradient(115deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 42%);
+}
+.amz-bookshelf-item:hover .book-cover-frame,
+a:hover > .home-topseller-cover {
+    transform: perspective(900px) rotateY(-16deg) translateX(3px);
+    box-shadow:
+        1px 1px 0 var(--dp-page),
+        2px 2px 0 var(--dp-page-line),
+        3px 3px 0 var(--dp-page),
+        4px 4px 0 var(--dp-page-line),
+        5px 5px 0 var(--dp-page),
+        6px 6px 0 var(--dp-page-line),
+        18px 20px 24px -10px var(--dp-shadow) !important;
+}
+/* sale / format badges stay above the spine shading */
+.book-cover-frame .badge, .home-topseller-cover .badge { z-index: 3; }
+/* e-book cards show their cover edge to edge: spine shading only, no turn */
+.eb-card { position: relative; }
+
+/* ── 2. Section panels: a second sheet underneath ───────────────────────── */
+main section > .container > .card.rounded-4,
+main .eb-card {
+    box-shadow:
+        var(--dp-lift),
+        0 7px 0 -3px var(--dp-sheet),
+        0 8px 0 -3px var(--dp-sheet-line) !important;
+}
+main .eb-card { transition: transform .25s ease, box-shadow .25s ease; }
+
+/* ── 3. Hero & dark banners: lit top edge, depth shadow, perspective floor ─ */
+#homeHeroCarousel {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        0 2px 0 rgba(0, 0, 0, .06),
+        0 34px 60px -34px rgba(16, 24, 40, .65) !important;
+    isolation: isolate;
+}
+#homeHeroCarousel .carousel-item::after {
+    content: "";
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -2px;
+    height: 46%;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .10) 0 1px, transparent 1px 64px),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, .10) 0 1px, transparent 1px 36px);
+    transform: perspective(420px) rotateX(62deg);
+    transform-origin: bottom center;
+    -webkit-mask-image: linear-gradient(0deg, #000 0%, transparent 85%);
+    mask-image: linear-gradient(0deg, #000 0%, transparent 85%);
+}
+#homeHeroCarousel .carousel-item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        radial-gradient(60% 80% at 85% 10%, rgba(255, 255, 255, .16), transparent 60%),
+        linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 30%);
+}
+#homeHeroCarousel .carousel-caption,
+#homeHeroCarousel .carousel-item .row,
+#homeHeroCarousel .carousel-control-prev,
+#homeHeroCarousel .carousel-control-next,
+#homeHeroCarousel .carousel-indicators { z-index: 2; }
+#homeHeroCarousel .carousel-item h1,
+#homeHeroCarousel .carousel-item h2 {
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 3px 0 rgba(0, 0, 0, .12), 0 10px 24px rgba(0, 0, 0, .35);
+}
+#homeHeroCarousel .carousel-control-prev-icon,
+#homeHeroCarousel .carousel-control-next-icon {
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45));
+}
+
+/* any dark, gradient-painted banner block inside a section */
+main section .rounded-4[style*="gradient"],
+main section .rounded-4[class*="bg-dark"] {
+    position: relative;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .18),
+        inset 0 -1px 0 rgba(0, 0, 0, .25),
+        0 28px 50px -30px rgba(16, 24, 40, .7) !important;
+}
+
+/* ── 4. Author photos: shaded like a coin ───────────────────────────────── */
+.idea-author-slider .rounded-circle {
+    box-shadow:
+        0 0 0 3px var(--ui-surface, #fbfcfd),
+        0 0 0 4px rgba(120, 138, 160, .28),
+        0 12px 20px -10px var(--dp-shadow) !important;
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
+}
+.idea-author-slider .rounded-circle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, 0) 42%),
+                radial-gradient(circle at 70% 85%, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, 0) 55%);
+}
+.idea-author-slider a:hover .rounded-circle {
+    transform: translateY(-3px) rotateX(8deg);
+    box-shadow:
+        0 0 0 3px var(--ui-surface, #fbfcfd),
+        0 0 0 4px rgba(53, 103, 204, .45),
+        0 18px 26px -12px var(--dp-shadow) !important;
+}
+
+/* ── 5. Headings: a soft engraved edge on light pages ───────────────────── */
+html:not([data-bs-theme="dark"]):not([data-theme="dark"]) main section :is(h2, h3, h4.fw-bold, h5.fw-bold):not(.text-white):not([class*="text-light"]) {
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .95), 0 2px 3px rgba(24, 33, 48, .10);
+}
+
+/* ── 6. Pointer tilt (site-3d-pro.js marks the card and sets the angles) ─ */
+.dp-tilt:not(.position-absolute):not(.position-fixed):not(.position-sticky) { position: relative; }
+.dp-tilt {
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+.dp-tilt.is-tilting {
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-4px) !important;
+    transition: transform .08s linear, box-shadow .2s ease !important;
+}
+.dp-tilt::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(320px circle at var(--glare-x, 50%) var(--glare-y, 0%), rgba(255, 255, 255, .28), transparent 55%);
+    transition: opacity .25s ease;
+}
+.dp-tilt.is-tilting::after { opacity: 1; }
+
+/* ── Motion off for people who asked for that ───────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    .book-cover-frame, .home-topseller-cover,
+    .idea-author-slider .rounded-circle, .dp-tilt { transition: none !important; }
+    .amz-bookshelf-item:hover .book-cover-frame,
+    a:hover > .home-topseller-cover,
+    .idea-author-slider a:hover .rounded-circle,
+    .dp-tilt.is-tilting { transform: none !important; }
+}
+
+} /* end @media screen */

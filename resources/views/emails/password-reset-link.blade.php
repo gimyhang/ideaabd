@@ -28,7 +28,7 @@
         </div>
         <div class="content">
             <div style="text-align: center;">
-                <span class="alert-timer">⏳ কোডের মেয়াদ {{ $expireMinutes }} মিনিট</span>
+                <span class="alert-timer">কোডের মেয়াদ {{ $expireMinutes }} মিনিট</span>
             </div>
             
             <h2 style="font-size: 20px; color: #0f172a; margin-top: 0;">প্রিয় {{ $user->name }},</h2>
@@ -49,11 +49,11 @@
             </div>
 
             <div class="whatsapp-box">
-                💬 <strong>জরুরি সহায়তা / হোয়াটসঅ্যাপ:</strong> যেকোনো প্রয়োজনে সরাসরি আমাদের অফিশিয়াল হেল্পলাইনে যোগাযোগ করুন: <strong>০১৭২৬-৯৭৬৯৮২ / ০১৫৫৮-৭১২৮১০</strong>
+                <strong>জরুরি সহায়তা / হোয়াটসঅ্যাপ:</strong> যেকোনো প্রয়োজনে সরাসরি আমাদের অফিশিয়াল হেল্পলাইনে যোগাযোগ করুন: <strong>০১৭২৬-৯৭৬৯৮২ / ০১৫৫৮-৭১২৮১০</strong>
             </div>
 
             <div style="background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-top: 22px; text-align: center; font-size: 12px; color: #64748b; line-height: 1.5;">
-                🔔 <strong>বিশেষ বিজ্ঞপ্তি:</strong> এটি আইডিয়া প্রকাশনের একটি স্বয়ংক্রিয় অফিসিয়াল বার্তা, এতে রিপ্লাই (Reply) করার প্রয়োজন নেই। যেকোনো তথ্য বা প্রয়োজনে আমাদের হেল্পলাইনে কল করুন অথবা ভিজিট করুন <a href="https://www.ideaabd.com" style="color: #0066cc; text-decoration: none; font-weight: bold;">www.ideaabd.com</a>।
+                <strong>বিশেষ বিজ্ঞপ্তি:</strong> এটি আইডিয়া প্রকাশনের একটি স্বয়ংক্রিয় অফিসিয়াল বার্তা, এতে রিপ্লাই (Reply) করার প্রয়োজন নেই। যেকোনো তথ্য বা প্রয়োজনে আমাদের হেল্পলাইনে কল করুন অথবা ভিজিট করুন <a href="https://www.ideaabd.com" style="color: #0066cc; text-decoration: none; font-weight: bold;">www.ideaabd.com</a>।
             </div>
         </div>
         <div class="footer">

@@ -130,7 +130,7 @@
                 <div class="modal-footer bg-light p-3 d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-check me-1.5"></i> পরিবর্তন সংরক্ষণ করুন
+                        পরিবর্তন সংরক্ষণ করুন
                     </button>
                 </div>
             </form>

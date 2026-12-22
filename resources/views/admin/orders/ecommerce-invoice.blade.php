@@ -569,13 +569,13 @@
     <!-- Top Action Bar (Hidden on Print) -->
     <nav class="inv-action-bar d-print-none" aria-label="ইনভয়েসের কাজ">
         <a href="{{ route('admin.ecommerce-orders') }}" class="inv-btn" title="অর্ডারের তালিকায় ফিরুন">
-            <i class="fa-solid fa-arrow-left"></i> তালিকা
+            তালিকা
         </a>
         <a href="{{ route('admin.ecommerce-orders.slip', $order) }}" target="_blank" rel="noopener" class="inv-btn" title="পার্সেল স্লিপ ও লেবেল">
             <i class="fa-solid fa-tag"></i> স্লিপ
         </a>
         <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalQuickEdit" title="পেমেন্ট, কুরিয়ার ও নোট সম্পাদনা">
-            <i class="fa-solid fa-pen-to-square"></i> সম্পাদনা
+            সম্পাদনা
         </button>
         <button type="button" class="inv-btn" data-bs-toggle="modal" data-bs-target="#modalReprice" title="অর্ডারের দাম বর্তমান দামে হালনাগাদ">
             <i class="fa-solid fa-rotate"></i> হালনাগাদ
@@ -587,7 +587,7 @@
             <i class="fa-solid fa-link"></i> <span>লিংক</span>
         </button>
         <button type="button" onclick="window.print()" class="inv-btn inv-btn-primary" title="ইনভয়েস প্রিন্ট করুন">
-            <i class="fa-solid fa-print"></i> প্রিন্ট
+            প্রিন্ট
         </button>
     </nav>
 
@@ -872,7 +872,7 @@
                     <div class="modal-footer border-top p-2.5">
                         <button type="button" class="btn btn-sm btn-outline-secondary px-3" data-bs-dismiss="modal">বাতিল</button>
                         <button type="submit" id="btnSaveQuickEdit" class="btn btn-sm btn-dark px-3 fw-bold">
-                            <i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ
+                            সংরক্ষণ
                         </button>
                     </div>
                 </form>
@@ -924,7 +924,7 @@
                 <div class="modal-footer p-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">বাতিল</button>
                     @unless($reprice['blocked'])
-                        <button type="button" class="btn btn-sm btn-dark fw-bold" id="rpSave"><i class="fa-solid fa-floppy-disk me-1"></i> হালনাগাদ</button>
+                        <button type="button" class="btn btn-sm btn-dark fw-bold" id="rpSave">হালনাগাদ</button>
                     @endunless
                 </div>
             </div>

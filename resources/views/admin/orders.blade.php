@@ -9,7 +9,7 @@
 @section('actions')
     @if (Route::has('subadmin.bills.create'))
         <a href="{{ route('subadmin.bills.create') }}" class="btn btn-primary rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-plus me-1"></i> Create New Bill
+            Create New Bill
         </a>
     @endif
 @endsection

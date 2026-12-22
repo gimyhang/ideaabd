@@ -82,7 +82,10 @@ class SecurityHeaders
                 "object-src 'none'",
                 'upgrade-insecure-requests',
             ]) . ';';
-            $response->headers->set('Content-Security-Policy', $csp);
+            $privatePrint = $request->routeIs('admin.registrations.print', 'admin.registrations.document-preview', 'admin.registrations.document');
+            if (! $privatePrint || ! $response->headers->has('Content-Security-Policy')) {
+                $response->headers->set('Content-Security-Policy', $csp);
+            }
 
             // Enforce HSTS
             $response->headers->set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');

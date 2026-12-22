@@ -524,7 +524,7 @@ async function generateAutoTitleCard() {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 24px "Hind Siliguri", "Kalpurush", sans-serif';
-        ctx.fillText('✍️ রচনা: ' + authorName, 80, 608);
+        ctx.fillText('রচনা: ' + authorName, 80, 608);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#fbbf24';

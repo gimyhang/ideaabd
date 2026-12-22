@@ -707,7 +707,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/customers', 'customers')->name('customers');
         Route::get('/approvals', 'approvals')->name('approvals');
         Route::get('/{user}/details', 'details')->name('details');
-        Route::get('/{user}/document', 'document')->name('document');   // NID scan, private disk only
+        Route::get('/{user}/print', 'printApplication')->middleware('throttle:30,1,registration-print')->name('print');
+        Route::get('/{user}/document/preview', 'previewDocument')->middleware('throttle:30,1,registration-preview')->name('document-preview');
+        Route::get('/{user}/document', 'document')->middleware('throttle:60,1,registration-document')->name('document');
         Route::get('/{user}', 'show')->name('show');
         Route::get('/{user}/edit', 'edit')->name('edit');
         Route::put('/{user}', 'update')->name('update');

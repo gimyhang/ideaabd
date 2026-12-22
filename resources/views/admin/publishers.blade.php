@@ -13,13 +13,13 @@
             <i class="fa-solid fa-file-csv me-1"></i> Export (CSV)
         </button>
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" onclick="window.print()" title="Print List">
-            <i class="fa-solid fa-print me-1"></i> Print
+            Print
         </button>
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-xs" onclick="openAddPublisherModal()">
-            <i class="fa-solid fa-circle-plus me-1"></i> Add New Publisher
+            Add New Publisher
         </button>
         <a href="{{ route('publishers.index') }}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Storefront
+            View Storefront
         </a>
     </div>
 @endsection
@@ -193,7 +193,7 @@
                 @endif
 
                 <a href="{{ route('admin.publishers') }}" class="btn btn-link btn-xs text-danger text-decoration-none fw-bold ms-auto">
-                    <i class="fa-solid fa-trash-can me-1"></i> Clear All Filters
+                    Clear All Filters
                 </a>
             </div>
         @endif
@@ -401,7 +401,7 @@
                                     <h5 class="fw-bold text-dark mb-1">No Publishers Found</h5>
                                     <p class="text-muted small mb-3">Add a new publisher to catalog or adjust your search filter.</p>
                                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="openAddPublisherModal()">
-                                        <i class="fa-solid fa-plus me-1"></i> Add New Publisher
+                                        Add New Publisher
                                     </button>
                                 </div>
                             </td>
@@ -491,7 +491,7 @@
                 <div class="modal-footer bg-light py-2.5">
                     <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" id="addPubSubmitBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-circle-plus me-1"></i> Save Publisher
+                        Save Publisher
                     </button>
                 </div>
             </form>
@@ -572,7 +572,7 @@
                 <div class="modal-footer bg-light py-2.5">
                     <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" id="editPubSubmitBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-circle-check me-1"></i> Update Publisher
+                        Update Publisher
                     </button>
                 </div>
             </form>

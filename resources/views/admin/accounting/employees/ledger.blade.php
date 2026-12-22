@@ -109,12 +109,12 @@
                     @endif
 
                     <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-semibold">
-                        <i class="fa-solid fa-arrow-left me-1"></i> Staff List
+                        Staff List
                     </a>
 
                     <!-- Add Work / Task Log Button -->
                     <button type="button" class="btn text-white rounded-pill px-3.5 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addWorkModal" style="background-color: {{ $role['accent_color'] }}; border-color: {{ $role['accent_color'] }};">
-                        <i class="fa-solid fa-circle-plus me-1.5"></i> Add Work Log
+                        Add Work Log
                     </button>
 
                     <!-- Record Cash Payout Button -->
@@ -124,7 +124,7 @@
 
                     <!-- Print Button -->
                     <button onclick="window.print()" class="btn btn-dark rounded-pill px-3 py-2 fw-bold shadow-sm">
-                        <i class="fa-solid fa-print me-1"></i> Print A4
+                        Print A4
                     </button>
                 </div>
             </div>
@@ -292,7 +292,7 @@
                                     <td class="text-center font-monospace">
                                         @if($book['incomplete_qty'] > 0)
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5 fw-bold rounded-pill">
-                                                ⏳ {{ number_format((float)$book['incomplete_qty']) }} Left
+                                                {{ number_format((float)$book['incomplete_qty']) }} Left
                                             </span>
                                         @else
                                             <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill">
@@ -481,7 +481,7 @@
                                         <h6 class="fw-bold text-dark">No Ledger Records Found</h6>
                                         <p class="small text-muted mb-3">Add daily work logs or cash withdrawals to start building this staff ledger.</p>
                                         <button type="button" class="btn btn-sm text-white rounded-pill px-3 py-1.5 fw-semibold" data-bs-toggle="modal" data-bs-target="#addWorkModal" style="background-color: {{ $role['accent_color'] }};">
-                                            <i class="fa-solid fa-circle-plus me-1"></i> Add First Work Log
+                                            Add First Work Log
                                         </button>
                                     </div>
                                 </td>
@@ -660,7 +660,7 @@
                 <div class="modal-footer bg-light border-0 py-3 px-4">
                     <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn text-white rounded-pill px-4 fw-bold shadow-sm" style="background-color: {{ $role['accent_color'] }};">
-                        <i class="fa-solid fa-circle-check me-1"></i> Save Work Log
+                        Save Work Log
                     </button>
                 </div>
             </form>

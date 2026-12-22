@@ -689,7 +689,7 @@ class ImageOptimizerService
   <text x="600" y="{$dividerY}" dy="6" fill="#fef08a" font-size="20" text-anchor="middle">❖ ─── ✦ ─── ❖</text>
   <line x1="680" y1="{$dividerY}" x2="900" y2="{$dividerY}" stroke="url(#gold)" stroke-width="2" opacity="0.85" />
   <line x1="80" y1="565" x2="1120" y2="565" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
-  <text x="85" y="605" fill="#ffffff" font-family="'Hind Siliguri', 'SolaimanLipi', 'Kalpurush', sans-serif" font-size="24" font-weight="bold">✍️ রচনা: {$safeAuthor}</text>
+  <text x="85" y="605" fill="#ffffff" font-family="'Hind Siliguri', 'SolaimanLipi', 'Kalpurush', sans-serif" font-size="24" font-weight="bold">রচনা: {$safeAuthor}</text>
   <text x="1115" y="605" fill="#fbbf24" font-family="'Hind Siliguri', 'SolaimanLipi', 'Kalpurush', sans-serif" font-size="22" font-weight="bold" text-anchor="end">আইডিয়া প্রকাশন | ideaprakashan.com</text>
 </svg>
 SVG;

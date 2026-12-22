@@ -142,7 +142,7 @@
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0 ps-0 rounded-end" placeholder="Search name, phone, email...">
                 </div>
                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
-                    <i class="fa-solid fa-filter me-1"></i> Search
+                    Search
                 </button>
                 @if(request('search'))
                     <a href="{{ route('admin.customers', ['filter' => $filter ?? 'all']) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" title="Clear Search">
@@ -294,7 +294,7 @@
                                     <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-1 fw-semibold d-flex align-items-center gap-1 shadow-2xs" 
                                             onclick='openCustomerProfileModal(@json($customer))' 
                                             title="View Customer Profile & Order History">
-                                        <i class="fa-solid fa-eye"></i> Details
+                                        Details
                                     </button>
 
                                     <!-- Quick Verification Toggle Dropdown -->
@@ -663,7 +663,7 @@ function openCustomerProfileModal(customer) {
                 <td class="text-center">${statusBadge}</td>
                 <td class="text-end pe-3">
                     <a href="/admin/ecommerce-orders/${order.id}" class="btn btn-xs btn-outline-secondary rounded-pill px-2" target="_blank">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> View
+                        View
                     </a>
                 </td>
             `;

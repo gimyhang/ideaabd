@@ -1222,7 +1222,7 @@ class AdminDashboardService
                 return [
                     'country'  => $row->country ?: $code,
                     'code'     => $code,
-                    'flag'     => $flagEmojis[$code] ?? '🌐',
+                    'flag'     => $flagEmojis[$code] ?? '',
                     'visitors' => (int) $row->total,
                     'share'    => round(($row->total / $total) * 100, 1) . '%',
                 ];

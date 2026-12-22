@@ -10,7 +10,7 @@
 @section('actions')
     <div class="d-flex align-items-center gap-2">
         <a href="{{ route('admin.reports.print', request()->all()) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
-            Print Report
+            প্রতিবেদন প্রিন্ট করুন
         </a>
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5" data-theme-toggle title="Theme Switcher">
             <i class="fa-solid fa-moon"></i>
@@ -21,15 +21,6 @@
 @section('content')
 <div class="d-flex flex-column gap-4">
 
-    <!-- Flash Messages -->
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0" role="alert">
-            <i class="fa-solid fa-circle-check me-2"></i>
-            <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
     {{-- System Notice Banner (if set) --}}
     @if (!empty($systemNotice) && !empty($systemNotice['text']))
         <div class="alert alert-{{ $systemNotice['type'] ?? 'info' }} alert-dismissible d-flex align-items-center gap-2 mb-0 shadow-sm" role="alert">
@@ -38,6 +29,8 @@
             <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
+
+    @include('admin.partials.feature-directory')
 
     {{-- ========================================================================= --}}
     {{-- REAL-TIME PENDING NOTIFICATION & ACTION HUB                               --}}
@@ -59,7 +52,7 @@
         <div class="card-header bg-warning-subtle bg-opacity-40 py-2.5 px-3 px-md-4 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
                 <div class="d-flex align-items-center gap-2">
-                    <h6 class="fw-bold mb-0 text-dark">Pending Hub</h6>
+                    <h2 class="h6 fw-bold mb-0 text-dark">অপেক্ষমাণ কাজ</h2>
                     <span class="badge {{ $totalAlertsCount > 0 ? 'bg-danger text-white' : 'bg-success text-white' }} rounded-pill font-monospace" id="totalPendingCountBadge">
                         {{ $totalAlertsCount }}
                     </span>
@@ -74,7 +67,7 @@
                 <button class="btn btn-warning btn-sm rounded-pill px-3 py-1.5 fw-bold text-dark shadow-xs d-flex align-items-center gap-1.5 hover-lift" 
                         type="button" data-bs-toggle="modal" data-bs-target="#pendingActionCenterModal">
                     
-                    <span>Action Center</span>
+                    <span>কাজের তালিকা</span>
                     <span class="badge bg-danger text-white rounded-pill ms-1" id="actionPanelCountBadge">{{ $totalAlertsCount }}</span>
                 </button>
             </div>
@@ -96,7 +89,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('users')" class="btn btn-danger btn-sm rounded-pill w-100 py-1 fw-bold small text-white mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -113,7 +106,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('orders')" class="btn btn-warning btn-sm rounded-pill w-100 py-1 fw-bold small text-dark mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -130,7 +123,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('blogs')" class="btn btn-success btn-sm rounded-pill w-100 py-1 fw-bold small text-white mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -147,7 +140,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('books')" class="btn btn-primary btn-sm rounded-pill w-100 py-1 fw-bold small text-white mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -164,7 +157,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('books')" class="btn btn-secondary btn-sm rounded-pill w-100 py-1 fw-bold small text-white mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -181,7 +174,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('requests')" class="btn btn-info btn-sm rounded-pill w-100 py-1 fw-bold small text-white mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -198,7 +191,7 @@
                             </div>
                         </div>
                         <button type="button" onclick="openPendingCenterTab('submissions')" class="btn btn-dark btn-sm rounded-pill w-100 py-1 fw-bold small text-white mt-1 d-flex align-items-center justify-content-center gap-1 shadow-2xs">
-                            Manage <i class="fa-solid fa-arrow-right ms-auto"></i>
+                            ব্যবস্থাপনা
                         </button>
                     </div>
                 </div>
@@ -208,7 +201,7 @@
 
         <div class="card-body p-4 text-center text-muted small" id="pendingEmptyState" style="display: {{ $totalAlertsCount > 0 ? 'none' : 'block' }};">
             
-            <span class="fw-semibold text-dark">All pending requests cleared!</span> No pending requests at this moment.
+            <span class="fw-semibold text-dark">এই মুহূর্তে কোনো কাজ অপেক্ষমাণ নেই।</span>
         </div>
     </div>
 
@@ -218,7 +211,7 @@
     {{-- ========================================================================= --}}
     <div class="adm-command-bar d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-2 small fw-bold text-dark ps-1">
-            <span class="fs-6">Quick Actions:</span>
+            <span class="fs-6">দ্রুত কাজ</span>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2.5">
             {{-- Phone Verification Switch --}}
@@ -289,49 +282,49 @@
     {{-- ========================================================================= --}}
     {{-- 1. DATE RANGE & PERIOD FILTER BAR                                         --}}
     {{-- ========================================================================= --}}
-    <div class="adm-card p-3.5 bg-white">
+    <div class="adm-card p-3 p-md-4 bg-white">
         <form action="{{ route('admin.dashboard') }}" method="GET" class="row g-2 align-items-center">
             
             <!-- Quick Presets -->
-            <div class="col-12 col-xl-5">
+            <div class="col-12 col-xl-4">
                 {{-- Six equal buttons in one row (wrapping into equal rows on phones); "All Time" used to drop onto its own full-width row --}}
-                <div class="btn-group btn-group-sm w-100 flex-wrap dash-periods" role="group">
+                <div class="btn-group btn-group-sm w-100 flex-wrap dash-periods" role="group" aria-label="প্রতিবেদনের সময়সীমা">
                     <a href="{{ route('admin.dashboard', ['period' => 'today']) }}" 
-                       class="btn {{ ($currentPeriod === 'today') ? 'btn-primary' : 'btn-outline-secondary' }}">Today</a>
+                       class="btn {{ ($currentPeriod === 'today') ? 'btn-primary' : 'btn-outline-secondary' }}">আজ</a>
                     <a href="{{ route('admin.dashboard', ['period' => 'yesterday']) }}" 
-                       class="btn {{ ($currentPeriod === 'yesterday') ? 'btn-primary' : 'btn-outline-secondary' }}">Yesterday</a>
+                       class="btn {{ ($currentPeriod === 'yesterday') ? 'btn-primary' : 'btn-outline-secondary' }}">গতকাল</a>
                     <a href="{{ route('admin.dashboard', ['period' => 'week']) }}" 
-                       class="btn {{ ($currentPeriod === 'week') ? 'btn-primary' : 'btn-outline-secondary' }}">7 Days</a>
+                       class="btn {{ ($currentPeriod === 'week') ? 'btn-primary' : 'btn-outline-secondary' }}">৭ দিন</a>
                     <a href="{{ route('admin.dashboard', ['period' => 'month']) }}" 
-                       class="btn {{ ($currentPeriod === 'month') ? 'btn-primary' : 'btn-outline-secondary' }}">This Month</a>
+                       class="btn {{ ($currentPeriod === 'month') ? 'btn-primary' : 'btn-outline-secondary' }}">এই মাস</a>
                     <a href="{{ route('admin.dashboard', ['period' => 'year']) }}" 
-                       class="btn {{ ($currentPeriod === 'year') ? 'btn-primary' : 'btn-outline-secondary' }}">This Year</a>
+                       class="btn {{ ($currentPeriod === 'year') ? 'btn-primary' : 'btn-outline-secondary' }}">এই বছর</a>
                     <a href="{{ route('admin.dashboard', ['period' => 'all']) }}" 
-                       class="btn {{ ($currentPeriod === 'all' && !$dateFrom) ? 'btn-primary' : 'btn-outline-secondary' }}">All Time</a>
+                       class="btn {{ ($currentPeriod === 'all' && !$dateFrom) ? 'btn-primary' : 'btn-outline-secondary' }}">সব সময়</a>
                 </div>
             </div>
 
             <!-- Custom Date Range Pickers -->
             <div class="col-12 col-sm-6 col-xl-3">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="fa-solid fa-calendar-day text-muted"></i></span>
-                    <input type="date" name="date_from" value="{{ $dateFrom }}" class="form-control" title="Start Date">
+                    <label class="input-group-text" for="dashDateFrom">শুরু</label>
+                    <input id="dashDateFrom" type="date" name="date_from" value="{{ $dateFrom }}" class="form-control">
                 </div>
             </div>
             <div class="col-12 col-sm-6 col-xl-3">
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="fa-solid fa-calendar-check text-muted"></i></span>
-                    <input type="date" name="date_to" value="{{ $dateTo }}" class="form-control" title="End Date">
+                    <label class="input-group-text" for="dashDateTo">শেষ</label>
+                    <input id="dashDateTo" type="date" name="date_to" value="{{ $dateTo }}" class="form-control">
                 </div>
             </div>
 
             <!-- Submit & Reset -->
-            <div class="col-12 col-xl-1 d-flex gap-1">
+            <div class="col-12 col-xl-2 d-flex flex-wrap gap-1">
                 <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold" title="Apply Filter">
-                    <i class="fa-solid fa-filter"></i>
+                    ফিল্টার
                 </button>
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary" title="Reset">
-                    <i class="fa-solid fa-rotate-left"></i>
+                    রিসেট
                 </a>
             </div>
 
@@ -393,7 +386,7 @@
         <!-- 1. Today's Revenue & Worldwide Multi-Currency -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: var(--ok);">
-                <p class="kpi__label">Today Sales</p>
+                <p class="kpi__label">আজকের বিক্রয়</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['today_revenue'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot d-flex align-items-center justify-content-between">
                     <span class="badge bg-light text-primary border font-monospace small">≈ ${{ number_format($stats['today_revenue_usd'] ?? 0, 2) }} USD</span>
@@ -409,7 +402,7 @@
         <!-- 2. Selected Period Orders -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: var(--brand);">
-                <p class="kpi__label">Orders</p>
+                <p class="kpi__label">নির্বাচিত সময়ের অর্ডার</p>
                 <h3 class="kpi__value text-dark">{{ $stats['filtered_orders'] ?? 0 }}</h3>
                 <p class="kpi__foot">
                     <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">Pending: {{ $stats['pending_orders'] ?? 0 }}</span>
@@ -421,7 +414,7 @@
         <!-- 3. Boi Mela Stall POS & Subscriptions Pulse -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: #ff6b35;">
-                <p class="kpi__label">POS Sales</p>
+                <p class="kpi__label">আজকের কাউন্টার বিক্রয়</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['pos']['today_sales'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot">
                     Bills: <strong>{{ $stats['pos']['today_count'] ?? 0 }}</strong> | <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">Open POS</a>
@@ -432,7 +425,7 @@
         <!-- 4. Total Billed / Paid Collection (Global Multi-Currency) -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: #7048e8;">
-                <p class="kpi__label">Total Revenue</p>
+                <p class="kpi__label">নির্বাচিত সময়ের আয়</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot">
                     <span class="badge bg-light text-dark border font-monospace">≈ ${{ number_format($stats['revenue_usd'] ?? 0, 2) }} USD</span>
@@ -656,8 +649,8 @@
                             <span class="spinner-grow spinner-grow-sm text-success" style="width: 7px; height: 7px;" role="status"></span>
                             <span title="Visitors who opened a public page in the last 5 minutes">Live: <strong id="liveTrafficCounter" data-url="{{ route('admin.dashboard.live-visitors') }}">{{ $stats['global_traffic']['live_online'] ?? '—' }}</strong></span>
                         </span>
-                        @if(Route::has('admin.analytics'))
-                            <a href="{{ route('admin.analytics') }}" class="btn btn-xs btn-light border rounded-circle p-1" style="width: 26px; height: 26px; display: grid; place-items: center;" title="View Full Analytics">
+                        @if(auth()->user()?->isAdmin())
+                            <a href="{{ route('admin.visitor-reports') }}" class="btn btn-sm btn-light border rounded-pill" title="দর্শনার্থীর পূর্ণ প্রতিবেদন" aria-label="দর্শনার্থীর পূর্ণ প্রতিবেদন">
                                 <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i>
                             </a>
                         @endif
@@ -780,7 +773,7 @@
                 <div class="adm-card__head flex-wrap gap-2">
                     <h6 class="mb-0 fw-bold">Recent Orders</h6>
                     <a href="{{ route('admin.ecommerce-orders') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                        View All <i class="fa-solid fa-arrow-right ms-1"></i>
+                        সব দেখুন
                     </a>
                 </div>
                 <div class="adm-card__body p-0">
@@ -883,7 +876,7 @@
                 </div>
                 <div class="adm-card__foot text-center py-2.5">
                     <a href="{{ route('admin.books') }}" class="small text-decoration-none fw-semibold">
-                        View All Books <i class="fa-solid fa-arrow-right ms-1"></i>
+                        সব বই দেখুন
                     </a>
                 </div>
             </div>
@@ -1955,7 +1948,7 @@
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <h6 class="fw-bold text-dark mb-0">Users & Authors</h6>
                             <a href="{{ route('admin.registrations.index', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
-                                View All <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                                সব দেখুন
                             </a>
                         </div>
 
@@ -2042,7 +2035,7 @@
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <h6 class="fw-bold text-dark mb-0">Pending Orders</h6>
                             <a href="{{ route('admin.ecommerce-orders', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
-                                View All <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                                সব দেখুন
                             </a>
                         </div>
 
@@ -2105,7 +2098,7 @@
                         <div class="d-flex align-items-center justify-content-between mb-3">
                             <h6 class="fw-bold text-dark mb-0">Blogs</h6>
                             <a href="{{ route('admin.blog', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
-                                View All <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                                সব দেখুন
                             </a>
                         </div>
 
@@ -2527,10 +2520,20 @@
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    
+
+    if (typeof Chart === 'undefined') {
+        document.querySelectorAll('#salesAnalyticsChart, #paymentSplitChart, #visitorAnalyticsChart, #deptDistributionChart').forEach(canvas => {
+            const message = document.createElement('p');
+            message.className = 'text-muted small text-center my-4';
+            message.textContent = 'চার্ট লোড করা যায়নি। আবার দেখতে পেজটি রিফ্রেশ করুন।';
+            canvas.replaceWith(message);
+        });
+        return;
+    }
+
     // 1. Sales Analytics Trend Chart
     const salesCtx = document.getElementById('salesAnalyticsChart');
     if (salesCtx) {
@@ -3259,6 +3262,8 @@ function viewPendingUserDetails(userId) {
     const footerEl = document.getElementById('pendingUserDetailModalFooter');
     
     if (!modalEl || !bodyEl) return;
+    modalEl.dataset.applicant = String(userId);
+    footerEl?.replaceChildren();
     
     const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
     modal.show();
@@ -3275,74 +3280,14 @@ function viewPendingUserDetails(userId) {
     })
     .then(res => res.json())
     .then(data => {
+        if (modalEl.dataset.applicant !== String(userId)) return;
         if (!data.success || !data.user) {
             bodyEl.innerHTML = `<div class="alert alert-danger mb-0">User profile could not be loaded.</div>`;
             return;
         }
 
         const u = data.user;
-        const regData = u.reg_data || {};
-        // letter avatar drawn in the browser: the name never goes to an outside image service
-        const avatarFallback = (name) => {
-            const parts = String(name || 'U').trim().split(/\s+/);
-            const letters = (Array.from(parts[0] || 'U')[0] + (parts[1] ? Array.from(parts[1])[0] : '')).toUpperCase()
-                .replace(/[<>&"']/g, '');
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#0D8ABC"/><text x="50%" y="50%" dy=".35em" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="52" font-weight="700">${letters}</text></svg>`;
-            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        };
-        const avatarSrc = u.avatar_url || avatarFallback(u.name);
-        const roleLabel = (u.role || 'User').toUpperCase();
-        const statusBadge = u.reg_status === 'approved' 
-            ? '<span class="badge bg-success">Approved</span>' 
-            : (u.reg_status === 'rejected' ? '<span class="badge bg-danger">Rejected</span>' : '<span class="badge bg-warning text-dark">Pending</span>');
-
-        bodyEl.innerHTML = `
-            <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
-                <img src="${avatarSrc}" alt="${u.name}" class="rounded-circle border shadow-xs" style="width: 64px; height: 64px; object-fit: cover;">
-                <div>
-                    <h5 class="fw-bold mb-1 text-dark">${u.name}</h5>
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">${roleLabel}</span>
-                        ${statusBadge}
-                        ${regData.pen_name ? `<span class="badge bg-light text-dark border">Pen Name: ${regData.pen_name}</span>` : ''}
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-3">
-                <div class="col-sm-6">
-                    <div class="p-2.5 bg-light rounded-3">
-                        <div class="small text-muted mb-0.5"><i class="fa-solid fa-envelope me-1.5 text-secondary"></i>Email</div>
-                        <div class="fw-semibold text-dark text-break">${u.email || '—'}</div>
-                    </div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="p-2.5 bg-light rounded-3">
-                        <div class="small text-muted mb-0.5"><i class="fa-solid fa-phone me-1.5 text-secondary"></i>Phone</div>
-                        <div class="fw-semibold text-dark">${u.phone || '—'}</div>
-                    </div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="p-2.5 bg-light rounded-3">
-                        <div class="small text-muted mb-0.5"><i class="fa-solid fa-location-dot me-1.5 text-secondary"></i>Address / City</div>
-                        <div class="fw-semibold text-dark">${regData.address || regData.city || '—'}</div>
-                    </div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="p-2.5 bg-light rounded-3">
-                        <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1.5 text-secondary"></i>Registered Date</div>
-                        <div class="fw-semibold text-dark">${u.created_at ? new Date(u.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}</div>
-                    </div>
-                </div>
-                ${regData.bio ? `
-                <div class="col-12">
-                    <div class="p-3 bg-light rounded-3">
-                        <div class="small text-muted mb-1"><i class="fa-solid fa-quote-left me-1.5 text-secondary"></i>Biography</div>
-                        <div class="small text-dark lh-base">${regData.bio}</div>
-                    </div>
-                </div>` : ''}
-            </div>
-        `;
+        bodyEl.innerHTML = data.summary_html;
 
         if (footerEl) {
             footerEl.innerHTML = `
@@ -3351,19 +3296,24 @@ function viewPendingUserDetails(userId) {
                         <i class="fa-solid fa-up-right-from-square me-1"></i> Full Profile
                     </a>
                     <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingUserDetailModal'))?.hide(); promptRejectReason('user', ${u.id}, '${u.name.replace(/'/g, "\\'")}')">
+                        <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" data-reject-registration>
                             <i class="fa-solid fa-ban me-1"></i> Reject
                         </button>
                         <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingUserDetailModal'))?.hide(); executeDashboardQuickAction('user', ${u.id}, 'approve', '', this)">
-                            <i class="fa-solid fa-check me-1"></i> Approve
+                            Approve
                         </button>
                     </div>
                 </div>
             `;
+            footerEl.insertAdjacentHTML('afterbegin', data.actions_html);
+            footerEl.querySelector('[data-reject-registration]').addEventListener('click', () => {
+                modal.hide();
+                promptRejectReason('user', u.id, u.name);
+            });
         }
     })
     .catch(err => {
-        console.error(err);
+        if (modalEl.dataset.applicant !== String(userId)) return;
         bodyEl.innerHTML = `<div class="alert alert-danger mb-0">Error loading profile data.</div>`;
     });
 }
@@ -3425,7 +3375,7 @@ function previewBookRequestModal(id, title, author, customer, phone, notes, date
                     <i class="fa-solid fa-ban me-1"></i> Reject
                 </button>
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); executeDashboardQuickAction('book_request', ${id}, 'approve', '', this)">
-                    <i class="fa-solid fa-check me-1"></i> Start Sourcing
+                    Start Sourcing
                 </button>
             </div>
         </div>
@@ -3480,7 +3430,7 @@ function previewSubmissionModal(id, title, author, phone, category, excerpt, fil
                     <i class="fa-solid fa-ban me-1"></i> Reject
                 </button>
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); executeDashboardQuickAction('submission', ${id}, 'approve', '', this)">
-                    <i class="fa-solid fa-check me-1"></i> Approve
+                    Approve
                 </button>
             </div>
         </div>

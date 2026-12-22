@@ -77,8 +77,8 @@ body {
     color: #0f172a !important;
 }
 
-[data-bs-theme="light"] .bg-white,
-[data-theme="light"] .bg-white {
+[data-bs-theme="light"] .bg-white:not([class*="bg-opacity-"]),
+[data-theme="light"] .bg-white:not([class*="bg-opacity-"]) {
     background-color: #ffffff !important;
 }
 
@@ -162,8 +162,8 @@ body {
 }
 
 /* 3. Surface & Background Protection */
-[data-bs-theme="dark"] .bg-white,
-[data-theme="dark"] .bg-white {
+[data-bs-theme="dark"] .bg-white:not([class*="bg-opacity-"]),
+[data-theme="dark"] .bg-white:not([class*="bg-opacity-"]) {
     background-color: var(--app-card) !important;
     color: var(--app-text-primary) !important;
     border-color: var(--app-border) !important;

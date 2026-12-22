@@ -413,7 +413,7 @@ function previewPubBookCover(input) {
 function previewPubPdfName(input) {
     if (input.files && input.files[0]) {
         const txt = document.getElementById('pubPdfFilenameText');
-        if (txt) txt.innerText = '📄 ' + input.files[0].name;
+        if (txt) txt.innerText = input.files[0].name;
     }
 }
 

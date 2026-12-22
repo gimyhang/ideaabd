@@ -63,11 +63,11 @@
     <!-- Action Bar (hidden in print) -->
     <div class="d-flex align-items-center justify-content-between mb-4 pb-3 border-bottom no-print">
         <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+            Back to Dashboard
         </a>
         <div class="d-flex gap-2">
             <button onclick="window.print()" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-xs">
-                <i class="fa-solid fa-print me-1.5"></i> Print / Save PDF
+                Print / Save PDF
             </button>
         </div>
     </div>

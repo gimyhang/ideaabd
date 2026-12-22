@@ -1138,8 +1138,8 @@ class BackupService
         $s    = $this->settings();
         $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: config('app.name');
         $text = $ok
-            ? "✅ {$host}: ব্যাকআপ তৈরি হয়েছে ({$result['filename']}, {$result['size']})" . ($result['offsite'] ? " · {$result['offsite']}" : '')
-            : "❌ {$host}: ব্যাকআপ ব্যর্থ — {$error}";
+            ? "{$host}: ব্যাকআপ তৈরি হয়েছে ({$result['filename']}, {$result['size']})" . ($result['offsite'] ? " · {$result['offsite']}" : '')
+            : "{$host}: ব্যাকআপ ব্যর্থ — {$error}";
 
         if (!empty($s['telegram_alerts_enabled'])) {
             $this->telegram($text);

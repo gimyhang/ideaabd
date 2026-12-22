@@ -45,7 +45,7 @@ class VisitorLog extends Model
     {
         $code = strtoupper((string) ($this->country_code ?: 'BD'));
         if (strlen($code) !== 2) {
-            return '🌐';
+            return '';
         }
         $flag = '';
         foreach (str_split($code) as $char) {

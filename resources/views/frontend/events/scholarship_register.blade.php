@@ -483,7 +483,7 @@
                         <div class="photo-cell-box" onclick="document.getElementById('rawPhotoInput').click()" title="Click to upload/optimize photo">
                             <img id="previewImg" class="photo-cell-img" alt="Student Photo">
                             <div id="uploadPrompt" class="p-2 text-center">
-                                <div style="font-size: 24px;">📷</div>
+                                <div style="font-size: 24px;"><i class="fa-solid fa-camera" aria-hidden="true"></i></div>
                                 <div style="font-size: 11px; font-weight: bold; color: var(--sch-theme, #0f3a68);">Student Photo <span class="text-danger">*</span></div>
                                 <div style="font-size: 9.5px; color: #64748b;">Auto-Optimized</div>
                             </div>
@@ -930,7 +930,7 @@
             <div class="p-3 bg-white">
                 <textarea name="scholarship_reason" id="reasonText" rows="3" class="grid-input" placeholder="State briefly why you need this scholarship (Max 50 words in English)..." oninput="handleWordCount(this)" required>{{ old('scholarship_reason') }}</textarea>
                 <div id="wordLimitAlert" class="text-danger small mt-1 d-none font-monospace">
-                    ⚠ Exceeded 50 words limit. Extra words will be ignored.
+                    <i class="fa-solid fa-triangle-exclamation"></i> Exceeded 50 words limit. Extra words will be ignored.
                 </div>
             </div>
 

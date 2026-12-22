@@ -63,7 +63,7 @@
             @if($paper->pdf_file_path)
                 <div class="bg-white rounded-lg p-8 mb-8">
                     <a href="{{ route('research.download', $paper->slug) }}" class="inline-block px-6 py-3 bg-brand-600 text-white rounded-lg font-bold hover:bg-brand-700">
-                        📥 PDF ডাউনলোড করুন
+                        PDF ডাউনলোড করুন
                     </a>
                 </div>
             @endif
@@ -75,7 +75,7 @@
                         @foreach($related as $relatedPaper)
                             <article class="shop-card">
                                 <div class="h-20 bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center">
-                                    <span class="text-2xl">📄</span>
+                                    <span class="text-2xl"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
                                 </div>
                                 <div class="p-3">
                                     <h3 class="font-bold text-sm mb-1 line-clamp-2">{{ $relatedPaper->title }}</h3>

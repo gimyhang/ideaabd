@@ -115,8 +115,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: বই ক্রয়, ক্যাশ অন ডেলিভারি, অনলাইন চেকআউট</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -142,8 +142,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: ডেলিভারি সময়, কুরিয়ার চার্জ, সারাদেশে হোম ডেলিভারি</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -167,8 +167,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: পার্সেল ট্র্যাকিং, এসএমএস আপডেট, লাইভ লোকেশন</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -193,8 +193,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: লেখক পোর্টাল, পান্ডুলিপি রিভিউ, প্রকাশনা প্রস্তাব</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -219,8 +219,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: আইডিয়াপত্র, লেখক সম্মানী, বিকাশ পেমেন্ট</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -249,8 +249,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: বই প্রকাশনা, প্রচ্ছদ ডিজাইন, প্রিন্টিং প্যাকেজ</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -275,8 +275,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: ISBN রেজিস্ট্রেশন, কপিরাইট সুরক্ষা, জাতীয় গ্রন্থকেন্দ্র</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -301,8 +301,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: সেলার রেজিস্ট্রেশন, বুকশপ অনুমোদন, ড্যাশবোর্ড ইনভয়েস</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -330,8 +330,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: পাইকারি ডিসকাউন্ট, বুকশপ কমিশন, বাল্ক ক্রয়</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -355,8 +355,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: পেমেন্ট গেটওয়ে, বিকাশ, নগদ, মাস্টারকার্ড</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -380,8 +380,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: ৭ দিনের রিটার্ন পলিসি, ফ্রি রিপ্লেসমেন্ট, রিফান্ড গ্যারান্টি</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -406,8 +406,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: ই-বুক লাইব্রেরি, ডিজিটাল রিডার, বুকমার্কিং</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -432,8 +432,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: প্রাতিষ্ঠানিক অর্ডার, ভ্যাট ইনভয়েস, লাইব্রেরি রিকুইজিশন</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -457,8 +457,8 @@
                                         <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: সাপোর্ট সময়সূচী, হেল্পলাইন, কাস্টমার কেয়ার</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">👍 হ্যাঁ</button>
-                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">👎 না</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
+                                            <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, false)">না</button>
                                         </div>
                                     </div>
                                 </div>
@@ -631,7 +631,7 @@ document.addEventListener('DOMContentLoaded', function() {
             noResultState.classList.add('d-none');
             visibleFaqCount.textContent = `(${visibleCount}টি প্রশ্নোত্তর প্রদর্শিত)`;
             if (query.length > 0) {
-                counter.textContent = `🔍 "${query}" এর সাথে সম্পর্কিত ${visibleCount}টি উত্তর পাওয়া গেছে`;
+                counter.textContent = `"${query}" এর সাথে সম্পর্কিত ${visibleCount}টি উত্তর পাওয়া গেছে`;
                 counter.classList.remove('d-none');
             } else {
                 counter.classList.add('d-none');

@@ -361,7 +361,7 @@
                    class="btn btn-sm {{ in_array(($currentStatus ?? 'approved'), ['approved', 'confirmed']) ? 'btn-success text-white fw-bold shadow-xs' : 'btn-outline-secondary text-white' }}" 
                    style="font-size: 11.5px;" 
                    title="পেন্ডিং বাদ দিয়ে শুধুমাত্র অনুমোদিত তালিকা ও ফরম লোড করুন">
-                    <i class="fa-solid fa-circle-check me-1"></i> অনুমোদিত (পেন্ডিং ছাড়া)
+                    অনুমোদিত (পেন্ডিং ছাড়া)
                 </a>
                 <a href="?{{ http_build_query(array_merge(request()->all(), ['status' => 'pending'])) }}" 
                    class="btn btn-sm {{ ($currentStatus ?? '') === 'pending' ? 'btn-warning text-dark fw-bold shadow-xs' : 'btn-outline-secondary text-white' }}" 
@@ -433,7 +433,7 @@
                 <i class="fa-solid fa-list-check me-1"></i> শুধু তালিকা প্রিন্ট
             </button>
             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-sm" onclick="printAllSections()" title="তালিকা ও সকল আবেদন ফরম একসাথে প্রিন্ট করুন">
-                <i class="fa-solid fa-print me-1"></i> সম্পূর্ণ প্রিন্ট
+                সম্পূর্ণ প্রিন্ট
             </button>
             <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-2.5" onclick="window.close()" title="উইন্ডো বন্ধ করুন">
                 <i class="fa-solid fa-xmark"></i>

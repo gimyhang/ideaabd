@@ -14,7 +14,7 @@
             <i class="fa-solid fa-file-csv me-1"></i> Export (CSV)
         </button>
         <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs" onclick="window.print()">
-            <i class="fa-solid fa-print me-1"></i> Print Report
+            Print Report
         </button>
     </div>
 @endsection
@@ -98,7 +98,7 @@
                     </a>
                 @endif
                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                    <i class="fa-solid fa-filter me-1"></i> Generate Report
+                    Generate Report
                 </button>
             </div>
         </form>

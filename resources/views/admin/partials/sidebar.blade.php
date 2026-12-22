@@ -34,156 +34,9 @@
         ];
     });
 
-    $pending = $sidebarBadges['pending'] ?? 0;
-    $pendingAuthors = $sidebarBadges['authors'] ?? 0;
-    $pendingPublishers = $sidebarBadges['publishers'] ?? 0;
-    $pendingSellers = $sidebarBadges['sellers'] ?? 0;
-    $pendingPayouts = $sidebarBadges['payouts'] ?? 0;
-    $pendingHonorariums = $sidebarBadges['honorariums'] ?? 0;
-    $pendingPasswordRequests = $sidebarBadges['password_requests'] ?? 0;
-    $newInquiries = $sidebarBadges['inquiries'] ?? 0;
-
-    $menu = [
-        null => [
-            ['route' => 'admin.dashboard', 'icon' => 'gauge-high', 'label' => 'Dashboard'],
-        ],
-        'Catalog' => [
-            ['route' => 'admin.books',          'icon' => 'book',          'label' => 'Books'],
-            ['route' => 'admin.books.scan',     'icon' => 'camera',        'label' => 'Find by cover'],
-            ['route' => 'admin.stock-alerts.index', 'icon' => 'bell', 'label' => 'Stock alerts', 'active' => ['admin.inventory.alerts'],
-             'badge' => ($lowStock = \App\Support\StockAlerts::count()) > 0 ? $lowStock : null, 'badgeClass' => 'bg-warning text-dark'],
-            ['route' => 'admin.products.electronics', 'icon' => 'laptop',       'label' => 'Electronics'],
-            ['route' => 'admin.products.stationery',  'icon' => 'pen-ruler',    'label' => 'Stationery'],
-            ['route' => 'admin.products.appliance',   'icon' => 'blender',      'label' => 'Appliances'],
-            ['route' => 'admin.bundles.index',  'icon' => 'boxes-stacked', 'label' => 'Bundles'],
-            ['route' => 'admin.categories',     'icon' => 'folder-tree',   'label' => 'Categories'],
-            ['route' => 'admin.genres.index',   'icon' => 'tags',          'label' => 'Genres'],
-            ['route' => 'admin.authors',        'icon' => 'pen-fancy',     'label' => 'Authors'],
-            ['route' => 'admin.publishers',     'icon' => 'building',      'label' => 'Publishers'],
-        ],
-        'Ebooks' => [
-            ['route' => 'admin.ebooks',                 'icon' => 'tablet-screen-button', 'label' => 'Titles'],
-            ['route' => 'admin.subscriptions.index',    'icon' => 'crown',                'label' => 'Club'],
-            ['route' => 'admin.ebook-sales-report',     'icon' => 'chart-column',             'label' => 'Reports'],
-            ['route' => 'admin.author-royalties.index', 'icon' => 'award',       'label' => 'Royalties'],
-            ['route' => 'admin.author-payouts.index',   'icon' => 'hand-holding-dollar',  'label' => 'Payouts', 'active' => ['admin.royalty-payout-logs'],
-             'badge' => $pendingPayouts > 0 ? $pendingPayouts : null, 'badgeClass' => 'bg-warning text-dark'],
-        ],
-        // 'active' = other routes that light the same link (create / show / edit pages, sub-pages)
-        'Purchases' => [
-            ['route' => 'admin.purchases.index',    'icon' => 'cart-flatbed',        'label' => 'Purchases',
-             'active' => ['admin.purchases.create', 'admin.purchases.show', 'admin.purchases.edit']],
-            ['route' => 'admin.purchases.payments', 'icon' => 'money-bill-transfer', 'label' => 'Payments'],
-            ['route' => 'admin.purchases.ledger',   'icon' => 'truck-field',       'label' => 'Supplier ledger'],
-            ['route' => 'admin.purchases.raw.index', 'icon' => 'scroll',             'label' => 'Raw stock', 'active' => ['admin.purchases.raw.*']],
-            ['route' => 'admin.purchases.items.stock', 'icon' => 'cubes',    'label' => 'Items',
-             'active' => ['admin.purchases.items.*', 'admin.purchases.stationery', 'admin.purchases.electronics']],
-            ['route' => 'admin.purchases.monthly-report', 'icon' => 'calendar-days',     'label' => 'Monthly'],
-        ],
-        'Inventory' => [
-            ['route' => 'admin.inventory.index',     'icon' => 'warehouse',          'label' => 'Stock'],
-            ['route' => 'admin.production.index',    'icon' => 'print',              'label' => 'Production'],
-            ['route' => 'admin.inventory.locations', 'icon' => 'location-dot',       'label' => 'Locations'],
-            ['route' => 'admin.inventory.transfers', 'icon' => 'truck-ramp-box',     'label' => 'Transfers'],
-            ['route' => 'admin.inventory.wastages',  'icon' => 'trash-can','label' => 'Wastage'],
-            ['route' => 'admin.inventory.logs',      'icon' => 'clock-rotate-left',  'label' => 'Movements'],
-        ],
-        'Accounting' => [
-            ['route' => 'admin.accounting.index',                  'icon' => 'scale-balanced',      'label' => 'Transactions'],
-            ['route' => 'admin.accounting.invoices.index',         'icon' => 'file-invoice-dollar', 'label' => 'Invoices', 'url' => route('admin.accounting.index', ['stream' => 'invoices'])],
-            ['route' => 'admin.accounting.invoices.index',         'icon' => 'file-lines',          'label' => 'Quotations', 'type' => 'quotation', 'url' => route('admin.accounting.index', ['stream' => 'invoices', 'type' => 'quotation'])],
-            ['route' => 'admin.accounting.invoices.index',         'icon' => 'calculator',          'label' => 'Calculator', 'type' => 'calculator', 'url' => route('admin.accounting.index', ['stream' => 'invoices', 'type' => 'quotation', 'calculator' => '1'])],
-            ['route' => 'admin.receipts.index',                   'icon' => 'receipt',             'label' => 'Receipts'],
-            ['route' => 'admin.accounting.customer-ledger.index', 'icon' => 'address-book',       'label' => 'Customer ledger'],
-            ['route' => 'admin.accounting.tax-vat-deductions.index', 'icon' => 'percent',           'label' => 'Tax'],
-            ['route' => 'admin.accounting.reports.index',          'icon' => 'chart-pie',           'label' => 'Finance reports'],
-            ['route' => 'admin.accounting.salary.index',           'icon' => 'money-check-dollar',  'label' => 'Payroll'],
-            ['route' => 'admin.accounting.employees.index',        'icon' => 'users-gear',          'label' => 'Employees'],
-        ],
-        'Content' => [
-            ['route' => 'admin.blog',                     'icon' => 'newspaper',          'label' => 'Blog'],
-            ['route' => 'admin.moderation',               'icon' => 'clipboard-check',    'label' => 'Review queue'],
-            ['route' => 'admin.author-honorariums.index', 'icon' => 'hand-holding-heart', 'label' => 'Honorariums',
-             'badge' => $pendingHonorariums > 0 ? $pendingHonorariums : null, 'badgeClass' => 'bg-danger text-white'],
-            ['route' => 'admin.webzines',                 'icon' => 'book-open',          'label' => 'Webzines'],
-        ],
-        'Sales' => [
-            ['route' => 'admin.pos.index',        'icon' => 'cash-register', 'label' => 'POS'],
-            ['route' => 'admin.pos.stall-report', 'icon' => 'store',         'label' => 'Book fair'],
-            ['route' => 'admin.consignments.index', 'icon' => 'handshake',   'label' => 'Consignment', 'active' => ['admin.consignments.*']],
-            ['route' => 'admin.price-tiers.index', 'icon' => 'layer-group',         'label' => 'Price tiers'],
-            ['route' => 'admin.ecommerce-orders', 'icon' => 'cart-shopping', 'label' => 'Orders'],
-            ['route' => 'admin.orders',           'icon' => 'file-invoice',  'label' => 'Bills'],
-            ['route' => 'admin.gateway-reports',  'icon' => 'credit-card',   'label' => 'Online payments'],
-            ['route' => 'admin.affiliates.index', 'icon' => 'bullhorn',      'label' => 'Affiliates'],
-            ['route' => 'admin.book-requests.index', 'icon' => 'code-pull-request', 'label' => 'Requests'],
-        ],
-        'Users' => [
-            ['route' => 'admin.users',                   'icon' => 'users',           'label' => 'Users'],
-            ['route' => 'admin.registrations.index',   'icon' => 'user-check',      'label' => 'Registrations', 'active' => ['admin.registrations.*'],
-             'badge' => $pending > 0 ? $pending : null, 'badgeClass' => 'bg-danger text-white'],
-            ['route' => 'admin.users.security.index',    'icon' => 'shield-halved',   'label' => 'Security',
-             'badge' => $pendingPasswordRequests > 0 ? $pendingPasswordRequests : null, 'badgeClass' => 'bg-danger text-white'],
-            ['route' => 'admin.sub-admins.index',        'icon' => 'user-shield',     'label' => 'Staff'],
-            ['route' => 'admin.event-campaigns.index',   'icon' => 'calendar-check',  'label' => 'Campaigns'],
-            ['route' => 'admin.libraries.index',         'icon' => 'book-open-reader','label' => 'Libraries'],
-            ['route' => 'admin.tickets.index',           'icon' => 'ticket',          'label' => 'Tickets'],
-            ['route' => 'admin.communication.index',     'icon' => 'envelope-open-text', 'label' => 'Inquiries',
-             'badge' => $newInquiries > 0 ? $newInquiries : null, 'badgeClass' => 'bg-warning text-dark'],
-        ],
-        'System' => [
-            ['route' => 'admin.seo.index',           'icon' => 'magnifying-glass-chart', 'label' => 'SEO'],
-            ['route' => 'admin.currencies.index',    'icon' => 'coins',           'label' => 'Currencies'],
-            ['route' => 'admin.translations.index',  'icon' => 'language',        'label' => 'Translations'],
-            ['route' => 'admin.sms.index',           'icon' => 'comment-sms',     'label' => 'SMS'],
-            ['route' => 'admin.roles.index',         'icon' => 'key',             'label' => 'Roles'],
-            ['route' => 'admin.visitor-reports',     'icon' => 'chart-line',     'label' => 'Visitors'],
-            ['route' => 'admin.system-settings',     'icon' => 'sliders',         'label' => 'Settings'],
-            ['route' => 'admin.payments.index',      'icon' => 'building-columns',     'label' => 'Gateways'],
-            ['route' => 'admin.cache.manage',        'icon' => 'bolt',            'label' => 'Cache'],
-            ['route' => 'admin.media.index',         'icon' => 'images',          'label' => 'Media'],
-            ['route' => 'admin.backup.index',        'icon' => 'database',        'label' => 'Backup'],
-            ['route' => 'admin.audit-logs.index',    'icon' => 'clipboard-list',   'label' => 'Audit'],
-        ],
-        'Seller' => [
-            ['route' => 'subadmin.dashboard',    'icon' => 'chart-simple',         'label' => 'Dashboard'],
-            ['route' => 'subadmin.bills.create', 'icon' => 'plus-circle',        'label' => 'New'],
-            ['route' => 'subadmin.bills.index',  'icon' => 'file-signature', 'label' => 'Seller bills'],
-            ['route' => 'subadmin.accounts',     'icon' => 'wallet',             'label' => 'Accounts'],
-        ],
-        'Website' => [
-            ['route' => 'home', 'icon' => 'arrow-up-right-from-square', 'label' => 'Website', 'target' => '_blank'],
-        ],
-    ];
-
-    // An admin sees every bill under Seller → Seller bills; "Bills" stays only for staff who lack that view.
-    if (auth()->user()?->isAdmin()) {
-        $menu['Sales'] = array_values(array_filter($menu['Sales'], fn ($i) => $i['route'] !== 'admin.orders'));
-    }
-
-    // One-word Bangla menu names (the English name is kept in data-label so search still matches it).
-    $bn = [
-        'Dashboard' => 'ড্যাশবোর্ড', 'Catalog' => 'ক্যাটালগ', 'Books' => 'বই', 'Electronics' => 'ইলেকট্রনিক্স',
-        'Stationery' => 'স্টেশনারি', 'Appliances' => 'যন্ত্রপাতি', 'Bundles' => 'প্যাকেজ', 'Categories' => 'বিভাগ', 'Genres' => 'জনরা',
-        'Authors' => 'লেখক', 'Publishers' => 'প্রকাশক', 'Ebooks' => 'ই-বুক', 'Titles' => 'শিরোনাম', 'Club' => 'ক্লাব',
-        'Reports' => 'প্রতিবেদন', 'Royalties' => 'রয়্যালটি', 'Payouts' => 'উত্তোলন', 'Logs' => 'লগ',
-        'Purchases' => 'ক্রয়', 'Payments' => 'পরিশোধ', 'Supplier ledger' => 'সরবরাহকারী খতিয়ান', 'Raw stock' => 'কাঁচামাল', 'Monthly' => 'মাসিক প্রতিবেদন', 'Items' => 'পণ্য ক্রয়',
-        'Inventory' => 'মজুদ ব্যবস্থাপনা',
-        'Production' => 'উৎপাদন', 'Stock' => 'মজুদ', 'Locations' => 'অবস্থান', 'Transfers' => 'স্থানান্তর',
-        'Wastage' => 'অপচয়', 'Alerts' => 'সতর্কতা', 'Movements' => 'চলাচল',
-        'Accounting' => 'হিসাব', 'Transactions' => 'লেনদেন', 'Invoices' => 'ইনভয়েস', 'Quotations' => 'কোটেশন', 'Calculator' => 'ক্যালকুলেটর',
-        'Customer ledger' => 'গ্রাহক খতিয়ান', 'Finance reports' => 'আয়-ব্যয় প্রতিবেদন', 'Seller bills' => 'বিক্রেতার বিল', 'Receipts' => 'মানি রসিদ', 'Tax' => 'কর', 'Payroll' => 'বেতন', 'Employees' => 'কর্মী',
-        'Content' => 'কনটেন্ট', 'Blog' => 'ব্লগ', 'Honorariums' => 'সম্মানী', 'Webzines' => 'ওয়েবজিন',
-        'Sales' => 'বিক্রয়', 'POS' => 'কাউন্টার', 'Book fair' => 'বইমেলা / স্টল', 'Consignment' => 'কনসাইনমেন্ট', 'Find by cover' => 'প্রচ্ছদে খুঁজুন', 'Stock alerts' => 'স্টক সতর্কতা', 'Price tiers' => 'দামের স্তর', 'Orders' => 'অনলাইন অর্ডার', 'Bills' => 'বিল', 'Affiliates' => 'অ্যাফিলিয়েট', 'Online payments' => 'অনলাইন পেমেন্ট',
-        'Gateways' => 'পেমেন্ট গেটওয়ে', 'SMS' => 'এসএমএস', 'Requests' => 'বইয়ের অনুরোধ',
-        'Users' => 'ব্যবহারকারী', 'Sellers' => 'বিক্রেতা', 'Customers' => 'গ্রাহক', 'Approvals' => 'অনুমোদন',
-        'Security' => 'নিরাপত্তা', 'Staff' => 'কর্মকর্তা', 'Campaigns' => 'ক্যাম্পেইন', 'Libraries' => 'গ্রন্থাগার', 'Tickets' => 'টিকিট', 'Registrations' => 'নিবন্ধন', 'Inquiries' => 'যোগাযোগ বার্তা',
-        'System' => 'সিস্টেম', 'SEO' => 'এসইও', 'Currencies' => 'মুদ্রা', 'Translations' => 'অনুবাদ', 'Communication' => 'যোগাযোগ',
-        'Roles' => 'ভূমিকা', 'Visitors' => 'দর্শক', 'Settings' => 'সেটিংস', 'Cache' => 'ক্যাশ', 'Media' => 'মিডিয়া',
-        'Backup' => 'ব্যাকআপ', 'Audit' => 'নিরীক্ষা', 'Seller' => 'বিক্রেতা প্যানেল', 
-        'Website' => 'ওয়েবসাইট',
-    ];
-    $t = fn ($s) => $bn[$s] ?? $s;
+    $sidebarBadges['stock'] = \App\Support\StockAlerts::count();
+    $menu = \App\Support\AdminNavigation::groups(auth()->user(), $sidebarBadges);
+    $t = [\App\Support\AdminNavigation::class, 'label'];
 
 @endphp
 
@@ -208,10 +61,10 @@
     <div class="adm-side__search-wrap">
         <div class="adm-side__search-box">
             <i class="fa-solid fa-magnifying-glass adm-side__search-icon"></i>
-            <input type="text" id="admSidebarSearch" class="adm-side__search-input" placeholder="Search (Ctrl+K)" autocomplete="off">
+            <input type="text" id="admSidebarSearch" class="adm-side__search-input" placeholder="মেনু খুঁজুন" aria-label="মেনু খুঁজুন" autocomplete="off">
             <span id="admSidebarMatchCounter" class="adm-side__match-badge d-none">0</span>
-            <span class="adm-side__search-shortcut" id="admSidebarShortcut">⌘K</span>
-            <button type="button" id="admSidebarSearchClear" class="adm-side__search-clear" title="Clear">
+            <span class="adm-side__search-shortcut" id="admSidebarShortcut">Ctrl K</span>
+            <button type="button" id="admSidebarSearchClear" class="adm-side__search-clear" title="সার্চ মুছুন">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -221,35 +74,9 @@
     <div class="adm-side__favorites" id="admRecent" aria-label="সম্প্রতি দেখা" hidden></div>
 
     <!-- 3. Dynamic Collapsible Navigation Tree -->
-    <nav class="adm-nav" id="admNavTree">
-        @php $sidebarAuthUser = auth()->user(); @endphp
+    <nav class="adm-nav" id="admNavTree" aria-label="প্রধান মেনু">
         @foreach ($menu as $group => $items)
             @php
-                $items = array_filter($items, function ($i) use ($sidebarAuthUser) {
-                    if (! Route::has($i['route'])) return false;
-                    if (! $sidebarAuthUser) return false;
-                    if ($sidebarAuthUser->isAdmin()) return ! str_starts_with($i['route'], 'subadmin.');
-
-                    // STRICT EXCLUSIVE LOCK: Core security, system settings, gateways & IAM are Super Admin only
-                    $exclusiveAdminRoutes = [
-                        'admin.roles.index',
-                        'admin.system-settings',
-                        'admin.backup.index',
-                        'admin.cache.manage',
-                        'admin.audit-logs.index',
-                        'admin.users.security.index',
-                        'admin.sub-admins.index',
-                        'admin.payments.index',
-                        'admin.currencies.index',
-                        'admin.visitor-reports',
-                    ];
-                    if (in_array($i['route'], $exclusiveAdminRoutes, true)) {
-                        return false;
-                    }
-
-                    if ($i['route'] === 'home') return true;
-                    return \App\Http\Middleware\RoleMiddleware::canOpen($sidebarAuthUser, $i['route']);
-                });
                 $groupId = $group ? 'nav-grp-' . \Illuminate\Support\Str::slug($group) : 'nav-grp-main';
 
                 // Check if any child item in this group is active
@@ -265,11 +92,11 @@
 
             @if (! empty($items))
                 @if ($group)
-                    <div class="adm-nav__group {{ $groupHasActive ? 'is-active-group' : '' }}" data-group-id="{{ $groupId }}">
-                        <div class="adm-nav__group-header" onclick="toggleNavGroup('{{ $groupId }}')">
+                    <div class="adm-nav__group {{ $groupHasActive ? 'is-active-group' : '' }}" data-group-id="{{ $groupId }}" data-feature-group="{{ $group }}">
+                        <button type="button" class="adm-nav__group-header" aria-expanded="true" aria-controls="{{ $groupId }}" onclick="toggleNavGroup('{{ $groupId }}')">
                             <span>{{ $t($group) }}</span>
-                            <span class="adm-kinetic-chevron" aria-hidden="true"></span>
-                        </div>
+                            <i class="fa-solid fa-chevron-down adm-nav__group-chevron" aria-hidden="true"></i>
+                        </button>
                         <div class="adm-nav__group-items" id="{{ $groupId }}">
                             @foreach ($items as $item)
                                 @php
@@ -306,11 +133,11 @@
                                 <a href="{{ $href }}"
                                    class="adm-nav__link {{ $active ? 'is-active' : '' }}"
                                    data-label="{{ strtolower($item['label'] . ' ' . $group . ' ' . $t($item['label']) . ' ' . $t($group)) }}"
-                                   data-tooltip="{{ $t($item['label']) }}"
+                                   data-tooltip="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
                                    @isset($item['target']) target="{{ $item['target'] }}" rel="noopener" @endisset
                                    @if ($active) id="activeNavItem" aria-current="page" @endif>
                                     
-                                    <span class="adm-nav__mini" aria-hidden="true">{{ \App\Support\NavMini::of($item['label']) }}</span>
+                                    <i class="fa-solid fa-{{ $item['icon'] }} {{ in_array($item['icon'], ['comment-sms', 'envelope-open-text', 'money-bill-transfer', 'credit-card', 'building-columns', 'hand-holding-dollar', 'wallet', 'receipt'], true) ? '' : 'adm-nav__compact-icon' }}" aria-hidden="true"></i>
                                     <span class="adm-nav__text">{{ $t($item['label']) }}</span>
                                     @if (! empty($item['badge']))
                                         <span class="badge {{ $item['badgeClass'] ?? 'bg-primary' }}">{{ $item['badge'] }}</span>
@@ -329,22 +156,22 @@
                         <a href="{{ $href }}"
                            class="adm-nav__link {{ $active ? 'is-active' : '' }}"
                            data-label="{{ strtolower($item['label'] . ' ' . $t($item['label'])) }}"
-                           data-tooltip="{{ $t($item['label']) }}"
+                           data-tooltip="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
                            @if ($active) id="activeNavItem" aria-current="page" @endif>
                             
-                            <span class="adm-nav__mini" aria-hidden="true">{{ \App\Support\NavMini::of($item['label']) }}</span>
+                            <i class="fa-solid fa-{{ $item['icon'] }} adm-nav__compact-icon" aria-hidden="true"></i>
                             <span class="adm-nav__text">{{ $t($item['label']) }}</span>
                         </a>
                     @endforeach
                 @endif
             @endif
         @endforeach
+        <p id="admNavEmpty" class="small px-3 py-2" hidden>কোনো মেনু পাওয়া যায়নি।</p>
     </nav>
 
     <div class="adm-side__foot adm-brand__text d-flex justify-content-between align-items-center">
-        <span>v2.0</span>
-        <button type="button" class="btn btn-xs p-0 text-white-50 text-decoration-none" onclick="toggleAllNavGroups()" title="Toggle">
-            Toggle
+        <button type="button" class="btn btn-xs p-0 text-white-50 text-decoration-none" onclick="toggleAllNavGroups()" id="admToggleGroups">
+            সব বিভাগ গুটিয়ে নিন
         </button>
     </div>
 </aside>
@@ -367,6 +194,7 @@
         let list = [];
         try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
         const known = new Set(Array.from(document.querySelectorAll('#admNavTree .adm-nav__link')).map(a => a.getAttribute('href')));
+        if (!Array.isArray(list)) list = [];
         list = list.filter(x => x && known.has(x.h)); // menu changed or no permission any more
         const cur = document.getElementById('activeNavItem');
         if (cur) {
@@ -386,141 +214,103 @@
         box.hidden = chips.length === 0;
     })();
 
-    // Apply saved collapsed state (except if the group contains the active item)
-    document.querySelectorAll('.adm-nav__group').forEach(group => {
-        const gid = group.getAttribute('data-group-id');
-        const hasActive = group.classList.contains('is-active-group');
-
-        if (!hasActive && collapsedGroups.includes(gid)) {
-            group.classList.add('is-collapsed');
-        } else if (hasActive) {
-            group.classList.remove('is-collapsed');
-        }
-    });
-
-    window.toggleNavGroup = function(groupId) {
-        const group = document.querySelector(`.adm-nav__group[data-group-id="${groupId}"]`);
-        if (!group) return;
-
-        group.classList.toggle('is-collapsed');
-
-        let saved = [];
-        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e){}
-
-        if (group.classList.contains('is-collapsed')) {
-            if (!saved.includes(groupId)) saved.push(groupId);
-        } else {
-            saved = saved.filter(id => id !== groupId);
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    };
-
-    window.toggleAllNavGroups = function() {
-        const groups = document.querySelectorAll('.adm-nav__group');
-        const anyExpanded = Array.from(groups).some(g => !g.classList.contains('is-collapsed'));
-
-        groups.forEach(g => {
-            if (anyExpanded) {
-                g.classList.add('is-collapsed');
-            } else {
-                g.classList.remove('is-collapsed');
-            }
-        });
-
-        const allIds = anyExpanded ? Array.from(groups).map(g => g.getAttribute('data-group-id')) : [];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(allIds));
-    };
-
-    // 2. Real-Time Spotlight Search Filter
+    const tree = document.getElementById('admNavTree');
+    const groups = Array.from(tree.querySelectorAll('.adm-nav__group'));
+    const links = Array.from(tree.querySelectorAll('.adm-nav__link'));
     const searchInput = document.getElementById('admSidebarSearch');
     const clearBtn = document.getElementById('admSidebarSearchClear');
     const shortcutBadge = document.getElementById('admSidebarShortcut');
     const matchBadge = document.getElementById('admSidebarMatchCounter');
-    const navLinks = document.querySelectorAll('.adm-nav__link');
-    const navGroups = document.querySelectorAll('.adm-nav__group');
+    const toggleAll = document.getElementById('admToggleGroups');
+    const folded = new Set(Array.isArray(collapsedGroups) ? collapsedGroups : []);
+    groups.filter(group => group.classList.contains('is-active-group'))
+        .forEach(group => folded.delete(group.dataset.groupId));
 
-    if (searchInput) {
-        searchInput.addEventListener('input', function() {
-            const term = this.value.trim().toLowerCase();
-            if (term.length > 0) {
-                if (clearBtn) clearBtn.style.display = 'block';
-                if (shortcutBadge) shortcutBadge.style.display = 'none';
+    function setFolded(group, collapsed) {
+        group.classList.toggle('is-collapsed', collapsed);
+        group.querySelector('button').setAttribute('aria-expanded', String(!collapsed));
+    }
 
-                let totalMatches = 0;
+    function updateToggleLabel() {
+        toggleAll.textContent = groups.some(group => !group.classList.contains('is-collapsed'))
+            ? 'সব বিভাগ গুটিয়ে নিন' : 'সব বিভাগ খুলুন';
+    }
 
-                navGroups.forEach(g => {
-                    let groupHasMatch = false;
-                    const items = g.querySelectorAll('.adm-nav__link');
+    function remember(group, collapse) {
+        if (collapse) folded.add(group.dataset.groupId);
+        else folded.delete(group.dataset.groupId);
+        setFolded(group, collapse);
+    }
 
-                    items.forEach(link => {
-                        const text = link.getAttribute('data-label') || '';
-                        const textSpan = link.querySelector('.adm-nav__text');
-                        const originalText = textSpan ? textSpan.innerText : '';
+    function saveGroups() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(folded)));
+        updateToggleLabel();
+    }
 
-                        if (text.includes(term)) {
-                            link.style.display = 'flex';
-                            groupHasMatch = true;
-                            totalMatches++;
-                            // Highlight text
-                            if (textSpan) {
-                                const regex = new RegExp(`(${term})`, 'gi');
-                                textSpan.innerHTML = originalText.replace(regex, '<mark>$1</mark>');
-                            }
-                        } else {
-                            link.style.display = 'none';
-                        }
-                    });
+    window.toggleNavGroup = function(groupId) {
+        const group = document.getElementById(groupId).closest('.adm-nav__group');
+        const collapse = !group.classList.contains('is-collapsed');
+        if (searchInput.value.trim()) return setFolded(group, collapse);
+        remember(group, collapse);
+        saveGroups();
+    };
 
-                    if (groupHasMatch) {
-                        g.style.display = 'block';
-                        g.classList.remove('is-collapsed'); // Expand automatically when searching!
-                    } else {
-                        g.style.display = 'none';
-                    }
-                });
+    window.toggleAllNavGroups = function() {
+        const collapse = groups.some(group => !group.classList.contains('is-collapsed'));
+        groups.forEach(group => remember(group, collapse));
+        saveGroups();
+    };
 
-                if (matchBadge) {
-                    matchBadge.textContent = `${totalMatches}`;
-                    matchBadge.classList.remove('d-none');
-                }
-            } else {
-                clearSearchFilter();
-            }
+    function filterMenu() {
+        const term = searchInput.value.trim().toLowerCase();
+        let matches = 0;
+        links.forEach(link => {
+            link.hidden = !link.dataset.label.includes(term);
+            if (!link.hidden) matches++;
         });
-
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function() {
-                searchInput.value = '';
-                clearSearchFilter();
-                searchInput.focus();
-            });
-        }
+        groups.forEach(group => {
+            group.hidden = !group.querySelector('.adm-nav__link:not([hidden])');
+            setFolded(group, !term && folded.has(group.dataset.groupId));
+        });
+        clearBtn.style.display = term ? 'block' : 'none';
+        shortcutBadge.hidden = Boolean(term);
+        matchBadge.textContent = String(matches);
+        matchBadge.classList.toggle('d-none', !term);
+        document.getElementById('admNavEmpty').hidden = matches > 0;
+        toggleAll.hidden = Boolean(term) || !groups.length;
+        updateToggleLabel();
     }
 
     function clearSearchFilter() {
-        if (clearBtn) clearBtn.style.display = 'none';
-        if (shortcutBadge) shortcutBadge.style.display = '';
-        if (matchBadge) matchBadge.classList.add('d-none');
-        navLinks.forEach(link => {
-            link.style.display = 'flex';
-            const textSpan = link.querySelector('.adm-nav__text');
-            if (textSpan) textSpan.innerHTML = textSpan.innerText; // remove <mark>
-        });
-        navGroups.forEach(g => {
-            g.style.display = 'block';
-            const gid = g.getAttribute('data-group-id');
-            const hasActive = g.classList.contains('is-active-group');
-            if (!hasActive && collapsedGroups.includes(gid)) {
-                g.classList.add('is-collapsed');
-            }
-        });
+        searchInput.value = '';
+        filterMenu();
     }
+
+    searchInput.addEventListener('input', filterMenu);
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key !== 'ArrowDown') return;
+        const first = links.find(link => link.getClientRects().length > 0);
+        if (first) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
+    clearBtn.addEventListener('click', function() {
+        clearSearchFilter();
+        searchInput.focus();
+    });
+    shortcutBadge.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
+    filterMenu();
 
     // Global Shortcut: Ctrl+K or Cmd+K focuses search
     document.addEventListener('keydown', function(e) {
         if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
             e.preventDefault();
             if (searchInput) {
+                const mobile = window.matchMedia('(max-width: 991.98px)').matches;
+                if (mobile ? !document.body.classList.contains('side-open') : document.body.classList.contains('side-mini')) {
+                    document.querySelector('.adm-top [data-side-toggle]').click();
+                }
                 searchInput.focus();
                 searchInput.select();
             }

@@ -108,13 +108,13 @@
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
-                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> লাইভ ফরম দেখুন
+                লাইভ ফরম দেখুন
             </a>
             <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-bold" onclick="resetStudioDefaults()">
                 <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
             </button>
             <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-4 fw-bold shadow-sm" id="btnStudioTopSave" onclick="saveFormStudioAjax()">
-                <i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ করুন
+                সংরক্ষণ করুন
             </button>
         </div>
     </div>
@@ -154,7 +154,7 @@
                                         <input type="file" name="logo_image" id="studioLogoFileInput" class="form-control form-control-sm mb-1.5" accept="image/*" onchange="handleStudioLogoFile(this)">
                                         <div class="d-flex align-items-center gap-2">
                                             <button type="button" class="btn btn-outline-danger btn-sm py-0.5 px-2.5 rounded-pill small" onclick="removeStudioLogo()">
-                                                <i class="fa-solid fa-trash-can me-1"></i> লোগো মুছুন
+                                                লোগো মুছুন
                                             </button>
                                             <span class="text-muted" style="font-size: 10.5px;">PNG, SVG, JPG, WebP</span>
                                         </div>
@@ -567,7 +567,7 @@
                                 <div class="input-group input-group-sm mb-2">
                                     <input type="text" id="studioNewCatInput" class="form-control" placeholder="নতুন ক্যাটাগরি লিখুন..." onkeypress="if(event.key==='Enter'){event.preventDefault();addStudioCategory();}">
                                     <button type="button" class="btn btn-dark fw-bold px-3" onclick="addStudioCategory()">
-                                        <i class="fa-solid fa-plus me-1"></i> যোগ করুন
+                                        যোগ করুন
                                     </button>
                                 </div>
 
@@ -708,7 +708,7 @@
                         <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
                     </button>
                     <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm" id="btnStudioSaveSubmit" onclick="saveFormStudioAjax()">
-                        <i class="fa-solid fa-floppy-disk me-1.5"></i> পরিবর্তনগুলো সংরক্ষণ করুন
+                        পরিবর্তনগুলো সংরক্ষণ করুন
                     </button>
                 </div>
             </form>

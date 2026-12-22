@@ -175,7 +175,7 @@
                 </div>
                 <div class="col-12 col-md-2 d-flex gap-2">
                     <button type="submit" class="btn btn-primary rounded-pill px-3 fw-bold flex-grow-1">
-                        <i class="fa-solid fa-filter me-1"></i> Filter
+                        Filter
                     </button>
                     @if(request()->hasAny(['search', 'type', 'status']))
                         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-light rounded-pill px-3 border" title="Reset Filters">
@@ -365,7 +365,7 @@
                                 <h5 class="fw-bold text-dark">কোনো ক্যাম্পেইন পাওয়া যায়নি</h5>
                                 <p class="small text-muted mb-3">নতুন ক্যাম্পেইন তৈরি করুন</p>
                                 <a href="{{ route('admin.event-campaigns.create') }}" class="btn btn-primary rounded-pill px-4 shadow-sm">
-                                    <i class="fa-solid fa-plus me-1"></i> New Campaign তৈরি করুন
+                                    New Campaign তৈরি করুন
                                 </a>
                             </td>
                         </tr>
@@ -417,7 +417,7 @@
                 <div class="modal-footer border-top py-2 px-4 bg-light">
                     <button type="button" class="btn btn-light rounded-pill btn-sm px-3 border" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-bold">
-                        <i class="fa-solid fa-save me-1"></i> Save Changes
+                        Save Changes
                     </button>
                 </div>
             </form>

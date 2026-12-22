@@ -263,7 +263,7 @@ class AdminBackupController extends Controller
             }
         }
 
-        $res = $this->backups->telegram('✅ ব্যাকআপ অ্যালার্ট টেস্ট — ' . date('d M Y, h:i A'), $data['telegram_bot_token'] ?? null, $data['telegram_chat_id'] ?? null);
+        $res = $this->backups->telegram('ব্যাকআপ অ্যালার্ট টেস্ট — ' . date('d M Y, h:i A'), $data['telegram_bot_token'] ?? null, $data['telegram_chat_id'] ?? null);
 
         return response()->json(['success' => $res['ok'], 'message' => $res['message']], $res['ok'] ? 200 : 422);
     }

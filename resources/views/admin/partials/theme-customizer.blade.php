@@ -270,7 +270,7 @@
     <div class="offcanvas-footer p-3 border-top bg-light d-flex flex-column gap-2">
         <div class="d-flex align-items-center gap-2">
             <button type="button" class="btn btn-primary btn-sm flex-grow-1 rounded-pill fw-bold py-2 shadow-sm" onclick="saveThemePreferences(false)">
-                <i class="fa-solid fa-circle-check me-1"></i> প্রোফাইলে সংরক্ষণ
+                প্রোফাইলে সংরক্ষণ
             </button>
             @if(auth()->user() && auth()->user()->isAdmin())
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-bold py-2" onclick="saveThemePreferences(true)" title="Save as global default for all admins">

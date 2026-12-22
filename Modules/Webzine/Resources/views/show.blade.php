@@ -190,7 +190,7 @@
                                         @if($issue->cover_url)
                                             <img src="{{ $issue->cover_url }}" alt="{{ $issue->title }}" class="w-100 h-100 object-fit-cover">
                                         @else
-                                            <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted small">📰</div>
+                                            <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted small"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></div>
                                         @endif
                                     </div>
                                     <div class="flex-grow-1">

@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Support;
+
+use App\Http\Middleware\RoleMiddleware;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
+
+final class AdminNavigation
+{
+    private const LABELS = [
+        'General' => 'সাধারণ', 'Dashboard' => 'ড্যাশবোর্ড', 'Catalog' => 'ক্যাটালগ', 'Books' => 'বই', 'Electronics' => 'ইলেকট্রনিক্স',
+        'Stationery' => 'স্টেশনারি', 'Appliances' => 'যন্ত্রপাতি', 'Bundles' => 'প্যাকেজ', 'Categories' => 'বিভাগ', 'Genres' => 'জনরা',
+        'Authors' => 'লেখক', 'Publishers' => 'প্রকাশক', 'Ebooks' => 'ই-বুক', 'Titles' => 'শিরোনাম', 'Club' => 'ক্লাব',
+        'Reports' => 'প্রতিবেদন', 'Royalties' => 'রয়্যালটি', 'Payouts' => 'উত্তোলন', 'Logs' => 'লগ',
+        'Purchases' => 'ক্রয়', 'Payments' => 'পরিশোধ', 'Supplier ledger' => 'সরবরাহকারী খতিয়ান', 'Raw stock' => 'কাঁচামাল', 'Monthly' => 'মাসিক প্রতিবেদন', 'Items' => 'পণ্য ক্রয়',
+        'Inventory' => 'মজুদ ব্যবস্থাপনা',
+        'Production' => 'উৎপাদন', 'Stock' => 'মজুদ', 'Locations' => 'অবস্থান', 'Transfers' => 'স্থানান্তর',
+        'Wastage' => 'অপচয়', 'Alerts' => 'সতর্কতা', 'Movements' => 'চলাচল',
+        'Accounting' => 'হিসাব', 'Transactions' => 'লেনদেন', 'Invoices' => 'ইনভয়েস', 'Quotations' => 'কোটেশন', 'Calculator' => 'ক্যালকুলেটর',
+        'Customer ledger' => 'গ্রাহক খতিয়ান', 'Finance reports' => 'আয়-ব্যয় প্রতিবেদন', 'Seller bills' => 'বিক্রেতার বিল', 'Receipts' => 'মানি রসিদ', 'Tax' => 'কর', 'Payroll' => 'বেতন', 'Employees' => 'কর্মী',
+        'Content' => 'কনটেন্ট', 'Blog' => 'ব্লগ', 'Honorariums' => 'সম্মানী', 'Webzines' => 'ওয়েবজিন',
+        'Sales' => 'বিক্রয়', 'POS' => 'কাউন্টার', 'Book fair' => 'বইমেলা / স্টল', 'Consignment' => 'কনসাইনমেন্ট', 'Find by cover' => 'প্রচ্ছদে খুঁজুন', 'Stock alerts' => 'স্টক সতর্কতা', 'Price tiers' => 'দামের স্তর', 'Orders' => 'অনলাইন অর্ডার', 'Bills' => 'বিল', 'Affiliates' => 'অ্যাফিলিয়েট', 'Online payments' => 'অনলাইন পেমেন্ট',
+        'Gateways' => 'পেমেন্ট গেটওয়ে', 'SMS' => 'এসএমএস', 'Requests' => 'বইয়ের অনুরোধ',
+        'Users' => 'ব্যবহারকারী', 'Sellers' => 'বিক্রেতা', 'Customers' => 'গ্রাহক', 'Approvals' => 'অনুমোদন',
+        'Security' => 'নিরাপত্তা', 'Staff' => 'কর্মকর্তা', 'Campaigns' => 'ক্যাম্পেইন', 'Libraries' => 'গ্রন্থাগার', 'Tickets' => 'টিকিট', 'Registrations' => 'নিবন্ধন', 'Inquiries' => 'যোগাযোগ বার্তা',
+        'System' => 'সিস্টেম', 'SEO' => 'এসইও', 'Currencies' => 'মুদ্রা', 'Translations' => 'অনুবাদ', 'Communication' => 'যোগাযোগ',
+        'Roles' => 'ভূমিকা', 'Visitors' => 'দর্শক', 'Settings' => 'সেটিংস', 'Cache' => 'ক্যাশ', 'Media' => 'মিডিয়া',
+        'Backup' => 'ব্যাকআপ', 'Audit' => 'নিরীক্ষা', 'Seller' => 'বিক্রেতা প্যানেল',
+        'Website' => 'ওয়েবসাইট', 'Review queue' => 'পর্যালোচনা', 'New' => 'নতুন', 'Accounts' => 'হিসাবসমূহ',
+    ];
+
+    private const DASHBOARD_ACTIONS = [
+        'Catalog' => [
+            ['route' => 'admin.content.create', 'icon' => 'book-medical', 'label' => 'নতুন বই', 'params' => ['type' => 'books']],
+            ['route' => 'admin.content.create', 'icon' => 'folder-plus', 'label' => 'নতুন বিভাগ', 'params' => ['type' => 'categories']],
+            ['route' => 'admin.products.create', 'icon' => 'laptop', 'label' => 'ইলেকট্রনিক্স যোগ করুন', 'params' => ['type' => 'electronics']],
+            ['route' => 'admin.products.create', 'icon' => 'pen-ruler', 'label' => 'স্টেশনারি যোগ করুন', 'params' => ['type' => 'stationery']],
+            ['route' => 'admin.products.create', 'icon' => 'blender', 'label' => 'যন্ত্রপাতি যোগ করুন', 'params' => ['type' => 'appliance']],
+            ['route' => 'admin.content.create', 'icon' => 'user-pen', 'label' => 'লেখক যোগ করুন', 'params' => ['type' => 'authors']],
+            ['route' => 'admin.content.create', 'icon' => 'building', 'label' => 'প্রকাশক যোগ করুন', 'params' => ['type' => 'publishers']],
+        ],
+        'Ebooks' => [
+            ['route' => 'admin.content.create', 'icon' => 'tablet-screen-button', 'label' => 'ই-বুক যোগ করুন', 'params' => ['type' => 'ebooks']],
+            ['route' => 'admin.royalty-payout-logs', 'icon' => 'clock-rotate-left', 'label' => 'রয়্যালটি পরিশোধের ইতিহাস'],
+        ],
+        'Purchases' => [
+            ['route' => 'admin.purchases.create', 'icon' => 'cart-plus', 'label' => 'নতুন ক্রয়'],
+            ['route' => 'admin.purchases.stationery', 'icon' => 'pencil', 'label' => 'স্টেশনারি ক্রয়'],
+            ['route' => 'admin.purchases.electronics', 'icon' => 'microchip', 'label' => 'ইলেকট্রনিক্স ক্রয়'],
+        ],
+        'Accounting' => [
+            ['route' => 'admin.accounting.invoices.create', 'icon' => 'file-invoice-dollar', 'label' => 'নতুন ইনভয়েস', 'params' => ['type' => 'invoice']],
+            ['route' => 'admin.accounting.invoices.create', 'icon' => 'file-pen', 'label' => 'নতুন কোটেশন', 'params' => ['type' => 'quotation']],
+        ],
+        'Content' => [
+            ['route' => 'admin.content.create', 'icon' => 'pen-nib', 'label' => 'ব্লগ লিখুন', 'params' => ['type' => 'blog']],
+            ['route' => 'admin.content.create', 'icon' => 'book-open', 'label' => 'নতুন ওয়েবজিন', 'params' => ['type' => 'webzines']],
+            ['route' => 'admin.blog-categories', 'icon' => 'folder-tree', 'label' => 'ব্লগের বিভাগ'],
+            ['route' => 'admin.content.create', 'icon' => 'folder-plus', 'label' => 'ব্লগের বিভাগ যোগ করুন', 'params' => ['type' => 'blog_categories']],
+        ],
+        'Sales' => [
+            ['route' => 'admin.consignments.create', 'icon' => 'truck-fast', 'label' => 'নতুন কনসাইনমেন্ট'],
+        ],
+        'Users' => [
+            ['route' => 'admin.customers', 'icon' => 'address-book', 'label' => 'গ্রাহক তালিকা'],
+            ['route' => 'admin.event-campaigns.create', 'icon' => 'calendar-plus', 'label' => 'নতুন ক্যাম্পেইন'],
+            ['route' => 'admin.registrations.index', 'icon' => 'hourglass-half', 'label' => 'অপেক্ষমাণ নিবন্ধন', 'params' => ['status' => 'pending']],
+            ['route' => 'admin.registrations.index', 'icon' => 'user-check', 'label' => 'অনুমোদিত নিবন্ধন', 'params' => ['status' => 'approved']],
+            ['route' => 'admin.registrations.index', 'icon' => 'user-xmark', 'label' => 'বাতিল নিবন্ধন', 'params' => ['status' => 'rejected']],
+        ],
+        'System' => [
+            ['route' => 'admin.profile', 'icon' => 'circle-user', 'label' => 'আমার প্রোফাইল'],
+            ['route' => 'admin.reports.print', 'icon' => 'print', 'label' => 'প্রতিবেদন প্রিন্ট'],
+        ],
+        'Inventory' => [
+            ['route' => 'admin.inventory.export', 'icon' => 'file-export', 'label' => 'মজুদের তালিকা রপ্তানি'],
+        ],
+    ];
+
+    private const ADMIN_ONLY = [
+        'admin.roles.index', 'admin.system-settings', 'admin.backup.index', 'admin.cache.manage',
+        'admin.audit-logs.index', 'admin.users.security.index', 'admin.sub-admins.index',
+        'admin.payments.index', 'admin.currencies.index', 'admin.visitor-reports',
+    ];
+
+    public static function label(string $name): string
+    {
+        return self::LABELS[$name] ?? $name;
+    }
+
+    public static function groups(?User $user, array $badges = [], bool $includeActions = false): array
+    {
+        $menu = [
+            null => [
+                ['route' => 'admin.dashboard', 'icon' => 'gauge-high', 'label' => 'Dashboard'],
+            ],
+            'Catalog' => [
+                ['route' => 'admin.books',          'icon' => 'book',          'label' => 'Books'],
+                ['route' => 'admin.books.scan',     'icon' => 'camera',        'label' => 'Find by cover'],
+                ['route' => 'admin.stock-alerts.index', 'icon' => 'bell', 'label' => 'Stock alerts', 'active' => ['admin.inventory.alerts'],
+                 'badge' => $badges['stock'] ?? null, 'badgeClass' => 'bg-warning text-dark'],
+                ['route' => 'admin.products.electronics', 'icon' => 'laptop',       'label' => 'Electronics'],
+                ['route' => 'admin.products.stationery',  'icon' => 'pen-ruler',    'label' => 'Stationery'],
+                ['route' => 'admin.products.appliance',   'icon' => 'blender',      'label' => 'Appliances'],
+                ['route' => 'admin.bundles.index',  'icon' => 'boxes-stacked', 'label' => 'Bundles'],
+                ['route' => 'admin.categories',     'icon' => 'folder-tree',   'label' => 'Categories'],
+                ['route' => 'admin.genres.index',   'icon' => 'tags',          'label' => 'Genres'],
+                ['route' => 'admin.authors',        'icon' => 'pen-fancy',     'label' => 'Authors'],
+                ['route' => 'admin.publishers',     'icon' => 'building',      'label' => 'Publishers'],
+            ],
+            'Ebooks' => [
+                ['route' => 'admin.ebooks',                 'icon' => 'tablet-screen-button', 'label' => 'Titles'],
+                ['route' => 'admin.subscriptions.index',    'icon' => 'crown',                'label' => 'Club'],
+                ['route' => 'admin.ebook-sales-report',     'icon' => 'chart-column',             'label' => 'Reports'],
+                ['route' => 'admin.author-royalties.index', 'icon' => 'award',       'label' => 'Royalties'],
+                ['route' => 'admin.author-payouts.index',   'icon' => 'hand-holding-dollar',  'label' => 'Payouts', 'active' => ['admin.royalty-payout-logs'],
+                 'badge' => $badges['payouts'] ?? null, 'badgeClass' => 'bg-warning text-dark'],
+            ],
+            // 'active' = other routes that light the same link (create / show / edit pages, sub-pages)
+            'Purchases' => [
+                ['route' => 'admin.purchases.index',    'icon' => 'cart-flatbed',        'label' => 'Purchases',
+                 'active' => ['admin.purchases.create', 'admin.purchases.show', 'admin.purchases.edit']],
+                ['route' => 'admin.purchases.payments', 'icon' => 'money-bill-transfer', 'label' => 'Payments'],
+                ['route' => 'admin.purchases.ledger',   'icon' => 'truck-field',       'label' => 'Supplier ledger'],
+                ['route' => 'admin.purchases.raw.index', 'icon' => 'scroll',             'label' => 'Raw stock', 'active' => ['admin.purchases.raw.*']],
+                ['route' => 'admin.purchases.items.stock', 'icon' => 'cubes',    'label' => 'Items',
+                 'active' => ['admin.purchases.items.*', 'admin.purchases.stationery', 'admin.purchases.electronics']],
+                ['route' => 'admin.purchases.monthly-report', 'icon' => 'calendar-days',     'label' => 'Monthly'],
+            ],
+            'Inventory' => [
+                ['route' => 'admin.inventory.index',     'icon' => 'warehouse',          'label' => 'Stock'],
+                ['route' => 'admin.production.index',    'icon' => 'print',              'label' => 'Production'],
+                ['route' => 'admin.inventory.locations', 'icon' => 'location-dot',       'label' => 'Locations'],
+                ['route' => 'admin.inventory.transfers', 'icon' => 'truck-ramp-box',     'label' => 'Transfers'],
+                ['route' => 'admin.inventory.wastages',  'icon' => 'trash-can','label' => 'Wastage'],
+                ['route' => 'admin.inventory.logs',      'icon' => 'clock-rotate-left',  'label' => 'Movements'],
+            ],
+            'Accounting' => [
+                ['route' => 'admin.accounting.index',                  'icon' => 'scale-balanced',      'label' => 'Transactions'],
+                ['route' => 'admin.accounting.invoices.index',         'icon' => 'file-invoice-dollar', 'label' => 'Invoices', 'url' => route('admin.accounting.index', ['stream' => 'invoices'])],
+                ['route' => 'admin.accounting.invoices.index',         'icon' => 'file-lines',          'label' => 'Quotations', 'type' => 'quotation', 'url' => route('admin.accounting.index', ['stream' => 'invoices', 'type' => 'quotation'])],
+                ['route' => 'admin.accounting.invoices.index',         'icon' => 'calculator',          'label' => 'Calculator', 'type' => 'calculator', 'url' => route('admin.accounting.index', ['stream' => 'invoices', 'type' => 'quotation', 'calculator' => '1'])],
+                ['route' => 'admin.receipts.index',                   'icon' => 'receipt',             'label' => 'Receipts'],
+                ['route' => 'admin.accounting.customer-ledger.index', 'icon' => 'address-book',       'label' => 'Customer ledger'],
+                ['route' => 'admin.accounting.tax-vat-deductions.index', 'icon' => 'percent',           'label' => 'Tax'],
+                ['route' => 'admin.accounting.reports.index',          'icon' => 'chart-pie',           'label' => 'Finance reports'],
+                ['route' => 'admin.accounting.salary.index',           'icon' => 'money-check-dollar',  'label' => 'Payroll'],
+                ['route' => 'admin.accounting.employees.index',        'icon' => 'users-gear',          'label' => 'Employees'],
+            ],
+            'Content' => [
+                ['route' => 'admin.blog',                     'icon' => 'newspaper',          'label' => 'Blog'],
+                ['route' => 'admin.moderation',               'icon' => 'clipboard-check',    'label' => 'Review queue'],
+                ['route' => 'admin.author-honorariums.index', 'icon' => 'hand-holding-heart', 'label' => 'Honorariums',
+                 'badge' => $badges['honorariums'] ?? null, 'badgeClass' => 'bg-danger text-white'],
+                ['route' => 'admin.webzines',                 'icon' => 'book-open',          'label' => 'Webzines'],
+            ],
+            'Sales' => [
+                ['route' => 'admin.pos.index',        'icon' => 'cash-register', 'label' => 'POS'],
+                ['route' => 'admin.pos.stall-report', 'icon' => 'store',         'label' => 'Book fair'],
+                ['route' => 'admin.consignments.index', 'icon' => 'handshake',   'label' => 'Consignment', 'active' => ['admin.consignments.*']],
+                ['route' => 'admin.price-tiers.index', 'icon' => 'layer-group',         'label' => 'Price tiers'],
+                ['route' => 'admin.ecommerce-orders', 'icon' => 'cart-shopping', 'label' => 'Orders'],
+                ['route' => 'admin.orders',           'icon' => 'file-invoice',  'label' => 'Bills'],
+                ['route' => 'admin.gateway-reports',  'icon' => 'credit-card',   'label' => 'Online payments'],
+                ['route' => 'admin.affiliates.index', 'icon' => 'bullhorn',      'label' => 'Affiliates'],
+                ['route' => 'admin.book-requests.index', 'icon' => 'code-pull-request', 'label' => 'Requests'],
+            ],
+            'Users' => [
+                ['route' => 'admin.users',                   'icon' => 'users',           'label' => 'Users'],
+                ['route' => 'admin.registrations.index',   'icon' => 'user-check',      'label' => 'Registrations', 'active' => ['admin.registrations.*'],
+                 'badge' => $badges['pending'] ?? null, 'badgeClass' => 'bg-danger text-white'],
+                ['route' => 'admin.users.security.index',    'icon' => 'shield-halved',   'label' => 'Security',
+                 'badge' => $badges['password_requests'] ?? null, 'badgeClass' => 'bg-danger text-white'],
+                ['route' => 'admin.sub-admins.index',        'icon' => 'user-shield',     'label' => 'Staff'],
+                ['route' => 'admin.event-campaigns.index',   'icon' => 'calendar-check',  'label' => 'Campaigns'],
+                ['route' => 'admin.libraries.index',         'icon' => 'book-open-reader','label' => 'Libraries'],
+                ['route' => 'admin.tickets.index',           'icon' => 'ticket',          'label' => 'Tickets'],
+                ['route' => 'admin.communication.index',     'icon' => 'envelope-open-text', 'label' => 'Inquiries',
+                 'badge' => $badges['inquiries'] ?? null, 'badgeClass' => 'bg-warning text-dark'],
+            ],
+            'System' => [
+                ['route' => 'admin.seo.index',           'icon' => 'magnifying-glass-chart', 'label' => 'SEO'],
+                ['route' => 'admin.currencies.index',    'icon' => 'coins',           'label' => 'Currencies'],
+                ['route' => 'admin.translations.index',  'icon' => 'language',        'label' => 'Translations'],
+                ['route' => 'admin.sms.index',           'icon' => 'comment-sms',     'label' => 'SMS'],
+                ['route' => 'admin.roles.index',         'icon' => 'key',             'label' => 'Roles'],
+                ['route' => 'admin.visitor-reports',     'icon' => 'chart-line',     'label' => 'Visitors'],
+                ['route' => 'admin.system-settings',     'icon' => 'sliders',         'label' => 'Settings'],
+                ['route' => 'admin.payments.index',      'icon' => 'building-columns',     'label' => 'Gateways'],
+                ['route' => 'admin.cache.manage',        'icon' => 'bolt',            'label' => 'Cache'],
+                ['route' => 'admin.media.index',         'icon' => 'images',          'label' => 'Media'],
+                ['route' => 'admin.backup.index',        'icon' => 'database',        'label' => 'Backup'],
+                ['route' => 'admin.audit-logs.index',    'icon' => 'clipboard-list',   'label' => 'Audit'],
+            ],
+            'Seller' => [
+                ['route' => 'subadmin.dashboard',    'icon' => 'chart-simple',         'label' => 'Dashboard'],
+                ['route' => 'subadmin.bills.create', 'icon' => 'plus-circle',        'label' => 'New'],
+                ['route' => 'subadmin.bills.index',  'icon' => 'file-signature', 'label' => 'Seller bills'],
+                ['route' => 'subadmin.accounts',     'icon' => 'wallet',             'label' => 'Accounts'],
+            ],
+            'Website' => [
+                ['route' => 'home', 'icon' => 'arrow-up-right-from-square', 'label' => 'Website', 'target' => '_blank'],
+            ],
+        ];
+
+        if ($includeActions) {
+            foreach (self::DASHBOARD_ACTIONS as $group => $actions) {
+                $menu[$group] = array_merge($menu[$group], $actions);
+            }
+        }
+
+        foreach ($menu as $group => $items) {
+            $menu[$group] = array_filter($items, static function (array $item) use ($user) {
+                $route = $item['route'];
+                if (! $user || ! Route::has($route)) {
+                    return false;
+                }
+                if ($user->isAdmin()) {
+                    return ! str_starts_with($route, 'subadmin.');
+                }
+
+                return ! in_array($route, self::ADMIN_ONLY, true)
+                    && ($route === 'home' || RoleMiddleware::canOpen($user, $route, $item['params'] ?? []));
+            });
+        }
+
+        return array_filter($menu);
+    }
+}

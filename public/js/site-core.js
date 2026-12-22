@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 4. Developer Console Warning & Obfuscated Security Stream
     try {
         console.log(
-            "%c🛑 সাবধান! STOP! | 0x7FA3 0x9B12 0x3F88 0x0119 0xEE43 0x889A",
+            "%cসাবধান! STOP! | 0x7FA3 0x9B12 0x3F88 0x0119 0xEE43 0x889A",
             "color: #ef4444; font-size: 26px; font-weight: 900; -webkit-text-stroke: 1px black;"
         );
         console.log(

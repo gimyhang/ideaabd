@@ -12,7 +12,7 @@
         <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
     </button>
     <a href="{{ route('admin.purchases.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-        <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+        Back to List
     </a>
 @endsection
 
@@ -506,7 +506,7 @@
                     {{-- Add Row Trigger Button at Bottom of Table --}}
                     <div class="mt-3 d-flex justify-content-start align-items-center">
                         <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3.5 py-1.5 fw-semibold shadow-xs" onclick="addItemRow()">
-                            <i class="fa-solid fa-circle-plus me-1"></i> + Add Another Item
+                            + Add Another Item
                         </button>
                     </div>
 
@@ -641,7 +641,7 @@
                         </label>
                         <select name="payment_type" id="paymentType" class="form-select form-select-md fw-semibold" required onchange="onPaymentTypeChange()">
                             <option value="cash">Cash (Full Paid)</option>
-                            <option value="credit">⏳ Credit (Full Due)</option>
+                            <option value="credit">Credit (Full Due)</option>
                             <option value="partial">Partial Payment</option>
                             <option value="installment">Installments</option>
                         </select>

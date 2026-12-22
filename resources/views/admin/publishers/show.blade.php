@@ -11,7 +11,7 @@
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         <a href="{{ route('admin.publishers') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-arrow-left me-1"></i> All Publishers
+            All Publishers
         </a>
         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs" onclick="openMakePaymentModal()">
             <i class="fa-solid fa-hand-holding-dollar me-1"></i> Record Payment
@@ -22,7 +22,7 @@
         </a>
         @if($publisher->slug)
             <a href="{{ route('publishers.show', $publisher->slug) }}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-xs">
-                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Storefront
+                View Storefront
             </a>
         @endif
     </div>
@@ -423,7 +423,7 @@
                         <i class="fa-solid fa-paper-plane me-1"></i> Send PO via Email
                     </button>
                     <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 shadow-xs" onclick="printPurchaseOrderSlip()" id="printPoBtn" disabled>
-                        <i class="fa-solid fa-print me-1"></i> Print PO Slip
+                        Print PO Slip
                     </button>
                 </div>
             </div>
@@ -646,7 +646,7 @@
                                         <h6 class="fw-bold text-dark mb-1">No books found in this publisher catalog</h6>
                                         <p class="text-muted small mb-3">Add books to this publisher or reset your search filters.</p>
                                         <a href="{{ route('admin.content.create', 'books') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                                            <i class="fa-solid fa-circle-plus me-1"></i> Add First Book
+                                            Add First Book
                                         </a>
                                     </div>
                                 </td>
@@ -676,7 +676,7 @@
             <div class="p-3 bg-light bg-opacity-75 border-bottom d-flex align-items-center justify-content-between">
                 <h6 class="fw-bold text-dark mb-0">Purchase Invoices & History</h6>
                 <a href="{{ route('admin.purchases.create') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                    <i class="fa-solid fa-plus me-1"></i> Create New Purchase Invoice
+                    Create New Purchase Invoice
                 </a>
             </div>
 
@@ -718,7 +718,7 @@
                                 </td>
                                 <td class="text-end pe-3">
                                     <a href="{{ route('admin.purchases.show', $purchase->id) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2.5">
-                                        <i class="fa-solid fa-eye me-1"></i> View Invoice
+                                        View Invoice
                                     </a>
                                 </td>
                             </tr>
@@ -728,7 +728,7 @@
                                     <i class="fa-solid fa-receipt fs-2 opacity-50 mb-2"></i>
                                     <h6>No purchase invoices recorded yet</h6>
                                     <a href="{{ route('admin.purchases.create') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 mt-2">
-                                        <i class="fa-solid fa-plus me-1"></i> Create First Invoice
+                                        Create First Invoice
                                     </a>
                                 </td>
                             </tr>
@@ -895,7 +895,7 @@
                 <i class="fa-solid fa-times me-1"></i> Clear
             </button>
             <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3" onclick="printPurchaseOrderSlip()">
-                <i class="fa-solid fa-print me-1"></i> Print PO Slip
+                Print PO Slip
             </button>
             <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow" onclick="openPurchaseOrderModal()">
                 <i class="fa-solid fa-paper-plane me-1.5"></i> Send PO via Email
@@ -1117,7 +1117,7 @@
                 <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" id="savePublisherBtn">
-                        <i class="fa-solid fa-save me-1"></i> Save Changes
+                        Save Changes
                     </button>
                 </div>
             </form>

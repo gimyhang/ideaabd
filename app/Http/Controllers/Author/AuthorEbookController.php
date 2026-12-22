@@ -623,7 +623,7 @@ class AuthorEbookController extends Controller
 
   <!-- Author Section (High-Contrast Clean Text) -->
   <rect x="180" y="740" width="440" height="68" rx="34" fill="{$palette['badgeBg']}" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
-  <text x="400" y="782" fill="{$palette['text']}" font-family="'Hind Siliguri', 'Kalpurush', sans-serif" font-size="24" font-weight="bold" text-anchor="middle">✍️ রচনা: {$safeAuthor}</text>
+  <text x="400" y="782" fill="{$palette['text']}" font-family="'Hind Siliguri', 'Kalpurush', sans-serif" font-size="24" font-weight="bold" text-anchor="middle">রচনা: {$safeAuthor}</text>
 
   <!-- Bottom Publisher Seal & Brand Bar -->
   <line x1="80" y1="1020" x2="720" y2="1020" stroke="#cbd5e1" stroke-width="1.5" />

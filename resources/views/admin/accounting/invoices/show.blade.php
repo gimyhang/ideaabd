@@ -159,7 +159,7 @@
         </a>
 
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-            <i class="fa-solid fa-print me-1.5"></i> Print / PDF
+            Print / PDF
         </button>
 
         {{-- Send Invoice Link to Customer Email Button --}}
@@ -176,12 +176,12 @@
         </button>
 
         <a href="{{ $invoice->public_url }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" title="Preview public view">
-            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Customer View
+            Customer View
         </a>
 
         {{-- Edit Document Button --}}
         <a href="{{ route('admin.accounting.invoices.edit', $invoice->id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-            <i class="fa-solid fa-pen-to-square me-1"></i> Edit Document
+            Edit Document
         </a>
 
         {{-- Customize Memo Header Settings Button --}}
@@ -211,7 +211,7 @@
         @endif
 
         <a href="{{ route('admin.accounting.invoices.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+            Back to List
         </a>
     </div>
 @endsection
@@ -1320,7 +1320,7 @@
 </div>
 @endif
 
-{{-- 📧 EMAIL DISPATCH & DELIVERY REPORT SECTION (D-PRINT-NONE) --}}
+{{-- EMAIL DISPATCH & DELIVERY REPORT SECTION (D-PRINT-NONE) --}}
 <div class="row justify-content-center mt-3 mb-4 d-print-none">
     <div class="col-lg-10">
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
@@ -3118,7 +3118,7 @@ function updateCalcDisplays(net, deductions, gross) {
                 <div class="modal-footer border-top py-2.5">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary fw-semibold px-4 shadow-sm">
-                        <i class="fa-solid fa-save me-1"></i> Save Settings
+                        Save Settings
                     </button>
                 </div>
             </form>

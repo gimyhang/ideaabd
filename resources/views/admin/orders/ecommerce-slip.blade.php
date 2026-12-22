@@ -796,7 +796,7 @@
     <div class="slip-actions format-{{ $currentFormat }}">
         <div class="slip-actions-group">
             <a href="{{ $backUrl }}" class="btn-clean" title="Go back">
-                <i class="fa-solid fa-arrow-left"></i> Back
+                Back
             </a>
             @if($invoiceUrl)
                 <a href="{{ $invoiceUrl }}" class="btn-clean" title="View invoice">
@@ -814,7 +814,7 @@
             </div>
 
             <button type="button" onclick="window.print()" class="btn-clean btn-clean-primary" title="Print slip (Ctrl + P)">
-                <i class="fa-solid fa-print"></i> Print Slip
+                Print Slip
             </button>
         </div>
     </div>

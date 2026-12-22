@@ -171,7 +171,7 @@
                                     </label>
                                     <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2.5 rounded-pill fw-semibold" 
                                             data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" style="font-size: 11.5px;">
-                                        <i class="fa-solid fa-circle-plus me-1"></i>+ Add New Author
+                                        + Add New Author
                                     </button>
                                 </div>
 
@@ -224,7 +224,7 @@
                                 </label>
                                 <button type="button" class="btn btn-link text-primary p-0 text-decoration-none small fw-semibold"
                                         data-bs-toggle="modal" data-bs-target="#{{ $targetModalId }}">
-                                    <i class="fa-solid fa-circle-plus me-1"></i>+ Add Category
+                                    + Add Category
                                 </button>
                             </div>
                             
@@ -292,7 +292,7 @@
                                     </div>
                                     <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 rounded-pill fw-semibold"
                                             data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" style="font-size: 11.5px;">
-                                        <i class="fa-solid fa-circle-plus me-1"></i>+ Add New Author
+                                        + Add New Author
                                     </button>
                                 </div>
 
@@ -382,7 +382,7 @@
                                 </label>
                                 <button type="button" class="btn btn-link text-primary p-0 text-decoration-none small fw-semibold"
                                         data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal">
-                                    <i class="fa-solid fa-circle-plus me-1"></i>+ Add Publisher
+                                    + Add Publisher
                                 </button>
                             </div>
 
@@ -785,18 +785,18 @@
                                     @if (($field['lookup'] ?? '') === 'blog_categories' || $spec['key'] === 'blog')
                                         <button type="button" class="btn btn-link text-primary p-0 text-decoration-none small fw-semibold"
                                                 data-bs-toggle="modal" data-bs-target="#quickAddBlogCategoryModal">
-                                            <i class="fa-solid fa-circle-plus me-1"></i>+ Add New Category
+                                            + Add New Category
                                         </button>
                                     @elseif (($field['lookup'] ?? '') === 'categories' || in_array($spec['key'], ['books', 'ebooks'], true))
                                         <button type="button" class="btn btn-link text-primary p-0 text-decoration-none small fw-semibold"
                                                 data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal">
-                                            <i class="fa-solid fa-circle-plus me-1"></i>+ Add New Category
+                                            + Add New Category
                                         </button>
                                     @endif
                                 @elseif ($name === 'publisher_id' && ($field['lookup'] ?? '') === 'publishers')
                                     <button type="button" class="btn btn-link text-primary p-0 text-decoration-none small fw-semibold"
                                             data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal">
-                                        <i class="fa-solid fa-circle-plus me-1"></i>+ Add New Publisher
+                                        + Add New Publisher
                                     </button>
                                 @endif
                             </div>
@@ -954,7 +954,7 @@
                                             </button>
                                             @if($spec['key'] === 'blog')
                                                 <button type="button" class="btn btn-sm btn-outline-success border py-1 px-2.5 fw-semibold" onclick="openBlogLivePreviewModal('f-{{ $name }}')" title="Live Article Reader Preview">
-                                                    <i class="fa-solid fa-eye me-1"></i> Reader Preview
+                                                    Reader Preview
                                                 </button>
                                             @endif
 
@@ -1115,7 +1115,7 @@
                                                 </div>
                                                 <a href="{{ $fileUrl }}" target="_blank" rel="noopener"
                                                    class="btn btn-sm btn-outline-primary py-0.5 px-2 rounded-pill fw-semibold text-decoration-none" style="font-size: 11px;">
-                                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View / Open File
+                                                    View / Open File
                                                 </a>
                                             </div>
                                             <div class="form-check form-switch mb-0">
@@ -1183,7 +1183,7 @@
                                 </p>
                             </div>
                             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-xs" onclick="addWebzineTocRow()">
-                                <i class="fa-solid fa-circle-plus me-1"></i>+ Add TOC Entry / Article
+                                + Add TOC Entry / Article
                             </button>
                         </div>
 
@@ -1260,7 +1260,7 @@
                         </div>
                         <div class="d-flex justify-content-between align-items-center mt-2">
                             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="addWebzineTocRow()">
-                                <i class="fa-solid fa-plus me-1"></i> Add Another Entry
+                                Add Another Entry
                             </button>
                             <span class="small text-muted"><i class="fa-solid fa-circle-info me-1 text-primary"></i>Page number links directly to the page in the digital reader.</span>
                         </div>
@@ -1371,7 +1371,7 @@
                                 <i class="fa-solid fa-book-open me-1"></i> Open in Digital Reader
                             </a>
                             <a href="{{ route('webzine.show', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill">
-                                <i class="fa-solid fa-eye me-1"></i> Public Page Preview
+                                Public Page Preview
                             </a>
                         </div>
                     @endif
@@ -1507,7 +1507,7 @@
         <div class="d-grid gap-2">
             @if ($spec['key'] === 'blog')
                 <button type="submit" name="save_and_approve" value="1" class="btn btn-success rounded-pill py-2.5 fw-bold shadow-xs">
-                    <i class="fa-solid fa-circle-check me-1.5"></i> এপ্রুভ ও পাবলিশ করুন
+                    এপ্রুভ ও পাবলিশ করুন
                 </button>
             @endif
             <button type="submit" class="btn btn-primary rounded-pill py-2.5 fw-bold shadow-xs">

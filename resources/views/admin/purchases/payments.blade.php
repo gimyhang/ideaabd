@@ -19,7 +19,7 @@
             <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
         </button>
         <a href="{{ route('admin.purchases.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-arrow-left me-1"></i> Purchases List
+            Purchases List
         </a>
     </div>
 @endsection
@@ -229,7 +229,7 @@
                         </select>
                     </div>
                     <div class="col-md-2 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                        <button type="submit" class="btn btn-primary w-100">Filter</button>
                         @if(request()->hasAny(['search', 'publisher_id', 'vendor_name', 'payment_method', 'date_from']))
                             <a href="{{ route('admin.purchases.payments') }}" class="btn btn-light border" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
                         @endif

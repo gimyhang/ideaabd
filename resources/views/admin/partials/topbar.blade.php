@@ -8,7 +8,7 @@
 <header class="adm-top">
     <div class="d-flex align-items-center gap-2">
         <button class="adm-iconbtn" data-side-toggle type="button" aria-label="Toggle sidebar" title="Menu">
-            <span class="adm-kinetic-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
         @if(!request()->routeIs('admin.dashboard'))
             <button class="adm-iconbtn adm-topbar-back-btn d-inline-flex align-items-center justify-content-center" type="button" 
@@ -26,25 +26,23 @@
         <div class="adm-search__inner position-relative">
             <i class="fa-solid fa-magnifying-glass adm-search__icon"></i>
             <input type="search" name="search" class="adm-search__input"
-                   placeholder="Search (Ctrl+K)" value="{{ request('search') }}" aria-label="Search" autocomplete="off">
-            <span class="adm-search__kbd"><kbd>⌘K</kbd></span>
+                   placeholder="বই খুঁজুন" value="{{ request('search') }}" aria-label="বই খুঁজুন" autocomplete="off">
         </div>
     </form>
     @endif
 
     <div class="d-flex align-items-center gap-2 ms-auto">
-        {{-- Quick Create Dropdown --}}
+        @php
+            $addTypes = array_filter(['books' => 'Book', 'ebooks' => 'Ebook', 'blog' => 'Post', 'webzines' => 'Webzine', 'authors' => 'Author', 'publishers' => 'Publisher'],
+                fn ($k) => \App\Http\Middleware\RoleMiddleware::canOpen($me, 'admin.content.create', ['type' => $k]), ARRAY_FILTER_USE_KEY);
+            $addOrders = array_filter(['admin.purchases.create', 'subadmin.bills.create'], $can);
+        @endphp
+        @if ($addTypes || $addOrders)
         <div class="dropdown">
-            <button class="btn btn-primary btn-sm d-flex align-items-center gap-1 dropdown-toggle fw-semibold py-1.5 px-2.5" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fa-solid fa-circle-plus"></i>
-                <span class="d-none d-sm-inline">Add</span>
+            <button class="btn btn-primary btn-sm d-flex align-items-center gap-1 dropdown-toggle fw-semibold py-1.5 px-2.5" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="নতুন যোগ করুন">
+                <span>যোগ করুন</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                @php
-                    $addTypes = array_filter(['books' => 'Book', 'ebooks' => 'Ebook', 'blog' => 'Post', 'webzines' => 'Webzine', 'authors' => 'Author', 'publishers' => 'Publisher'],
-                        fn ($k) => \App\Http\Middleware\RoleMiddleware::canOpen($me, 'admin.content.create', ['type' => $k]), ARRAY_FILTER_USE_KEY);
-                    $addOrders = array_filter(['admin.purchases.create', 'subadmin.bills.create'], $can);
-                @endphp
                 @if ($addTypes)
                 <li><h6 class="dropdown-header text-uppercase small text-muted">Catalog</h6></li>
                 @foreach ($addTypes as $k => $label)
@@ -63,6 +61,8 @@
                 @endif
             </ul>
         </div>
+
+        @endif
 
         {{-- Unified Real-Time Notification Center Dropdown --}}
         @php

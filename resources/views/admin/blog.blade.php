@@ -23,10 +23,10 @@
         <i class="fa-solid fa-shapes me-1"></i> Categories
     </a>
     <a href="{{ route('admin.content.create', 'blog') }}" class="btn btn-dark rounded-pill px-3 shadow-xs fw-semibold">
-        <i class="fa-solid fa-plus me-1"></i> Create
+        Create
     </a>
     <a href="{{ route('blog.index') }}" target="_blank" rel="noopener" class="btn btn-outline-primary rounded-pill px-3 shadow-xs">
-        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Visit
+        Visit
     </a>
 @endsection
 
@@ -257,7 +257,7 @@
 
             <!-- Action Buttons -->
             <div class="col-lg-2 col-md-3 col-6 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100 rounded-3"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                <button type="submit" class="btn btn-primary w-100 rounded-3">Filter</button>
                 @if(request()->hasAny(['search', 'status', 'category', 'is_featured', 'per_page']))
                     <a href="{{ route('admin.blog') }}" class="btn btn-light border rounded-3" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
                 @endif
@@ -305,7 +305,7 @@
                 <h5 class="fw-bold text-muted">Empty</h5>
                 <p class="text-muted small">Create a new post or try adjusting your search filters.</p>
                 <a href="{{ route('admin.content.create', 'blog') }}" class="btn btn-primary btn-sm rounded-pill px-4">
-                    <i class="fa-solid fa-plus me-1"></i> Create
+                    Create
                 </a>
             </div>
         @else
@@ -441,8 +441,8 @@
                                             id="statusSelect{{ $post->id }}"
                                             onchange="updatePostStatus({{ $post->id }}, this.value)">
                                         <option value="published" @selected($isPublished)>✓ Published</option>
-                                        <option value="pending" @selected($isPending)>⏳ Pending</option>
-                                        <option value="hold" @selected($isHold)>⏸️ Hold</option>
+                                        <option value="pending" @selected($isPending)>Pending</option>
+                                        <option value="hold" @selected($isHold)>Hold</option>
                                         <option value="draft" @selected($isDraft)>Draft</option>
                                         <option value="rejected" @selected($isRejected)>✕ Rejected</option>
                                     </select>
@@ -469,7 +469,7 @@
                                                 id="viewBtn{{ $post->id }}" 
                                                 onclick="openBlogPostPreviewModal({{ $post->id }})" 
                                                 title="View & Preview Article / বিস্তারিত প্রিভিউ দেখুন">
-                                            <i class="fa-solid fa-eye me-1"></i> View
+                                            View
                                         </button>
 
                                         {{-- 2. Pending Edit Request Review Button --}}
@@ -492,14 +492,14 @@
                                             <button type="button" class="adm-action-btn btn btn-success shadow-xs btn-approve-action text-white" 
                                                     id="approveBtn{{ $post->id }}"
                                                     onclick="updatePostStatus({{ $post->id }}, 'published', this)" title="Approve & Publish Immediately">
-                                                <i class="fa-solid fa-circle-check me-1"></i> Approve
+                                                Approve
                                             </button>
                                         @endif
 
                                         {{-- 6. Edit Button --}}
                                         <a href="{{ route('admin.content.edit', ['type' => 'blog', 'id' => $post->id]) }}" 
                                            class="adm-action-btn btn btn-outline-primary shadow-xs" title="Edit Post">
-                                            <i class="fa-solid fa-pen-to-square me-1"></i> Edit
+                                            Edit
                                         </a>
 
                                         {{-- More: secondary actions --}}
@@ -906,7 +906,7 @@
                 <div class="modal-footer bg-white py-3 px-4 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-save me-1.5"></i> Save
+                        Save
                     </button>
                 </div>
             </form>
@@ -1012,7 +1012,7 @@
             <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex justify-content-between">
                 <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs" onclick="applyBannerCrop()">
-                    <i class="fa-solid fa-check me-1"></i> Apply
+                    Apply
                 </button>
             </div>
         </div>
@@ -1205,13 +1205,13 @@
                         <i class="fa-solid fa-times me-1"></i> Dismiss
                     </button>
                     <a href="#" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3.5" id="btnModalEditManual">
-                        <i class="fa-solid fa-pen-to-square me-1"></i> Edit
+                        Edit
                     </a>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-light btn-sm rounded-pill px-3.5" data-bs-dismiss="modal">বন্ধ করুন</button>
                     <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-sm" id="btnModalApproveEditReq" onclick="triggerApproveEditRequest()">
-                        <i class="fa-solid fa-circle-check me-1"></i> Approve
+                        Approve
                     </button>
                 </div>
             </div>

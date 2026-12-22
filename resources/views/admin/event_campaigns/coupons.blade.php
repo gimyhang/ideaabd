@@ -90,10 +90,10 @@
                     <i class="fa-solid fa-file-zipper"></i> সব স্লিপ জিপ
                 </button>
                 <button type="button" onclick="window.print()" class="btn-status-filter" style="background: linear-gradient(135deg, #10b981, #059669); border: none; color: #ffffff; font-weight: 700;" title="এক ক্লিকে সকল কুপন প্রিন্ট করুন (Ctrl + P)">
-                    <i class="fa-solid fa-print"></i> এক ক্লিকে সব প্রিন্ট (Ctrl + P)
+                    এক ক্লিকে সব প্রিন্ট (Ctrl + P)
                 </button>
                 <a href="{{ route('admin.event-campaigns.show', $campaign->id) }}" class="btn-status-filter" style="background: #334155; border: none; color: #ffffff;">
-                    <i class="fa-solid fa-arrow-left"></i> ব্যাক
+                    ব্যাক
                 </a>
             </div>
         </div>

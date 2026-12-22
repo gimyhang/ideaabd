@@ -251,7 +251,7 @@
                             @foreach($durations as $dv => $dl)<option value="{{ $dv }}" @selected($dv === 'forever')>{{ $dl }}</option>@endforeach
                         </select>
                         <input type="text" name="reason" class="form-control form-control-sm" maxlength="200" placeholder="কারণ (ঐচ্ছিক)" aria-label="কারণ">
-                        <button type="submit" class="vr-btn vr-btn--dark vr-btn--sm"><i class="fa-solid fa-plus"></i> ব্লক</button>
+                        <button type="submit" class="vr-btn vr-btn--dark vr-btn--sm">ব্লক</button>
                     </form>
                     <div id="vrBlockedWrap">
                         @if($s['blocked']->isEmpty())
@@ -302,7 +302,7 @@
                 <i class="fa-solid fa-broom"></i> ১৫ দিন আগের সব মুছুন
             </button>
             <button type="button" class="vr-btn vr-btn--warn vr-btn--sm" data-cleanup-days="7">
-                <i class="fa-solid fa-trash-can"></i> ৭ দিন আগের সব মুছুন
+                ৭ দিন আগের সব মুছুন
             </button>
         </div>
     </section>
@@ -365,6 +365,6 @@
 
 @push('scripts')
 <script>window.vrInitial = @json($data);</script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}"></script>
 <script src="{{ asset('js/admin-visitors.js') }}?v={{ @filemtime(public_path('js/admin-visitors.js')) ?: 1 }}"></script>
 @endpush

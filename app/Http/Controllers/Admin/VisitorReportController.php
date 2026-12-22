@@ -638,7 +638,7 @@ class VisitorReportController extends Controller
     {
         $cc = strtoupper((string) $cc);
         if (strlen($cc) !== 2 || !ctype_alpha($cc)) {
-            return '🌐';
+            return '';
         }
 
         return mb_chr(ord($cc[0]) + 127397, 'UTF-8') . mb_chr(ord($cc[1]) + 127397, 'UTF-8');

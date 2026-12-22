@@ -158,7 +158,7 @@
                                         পঠিত
                                     </button>
                                     <button type="button" class="ideapatra-clean-tab" id="tabBtnFeatured" onclick="switchIdeapatraTab('featured')">
-                                        সম্মানিপ্রাপ্ত
+                                        সম্মানীপ্রাপ্ত
                                     </button>
                                 </div>
                             </div>
@@ -250,7 +250,7 @@
                                 </div>
                             </div>
 
-                            {{-- TAB 2: সম্মানিপ্রাপ্ত / নির্বাচিত সেরা লেখা (PHOTO CARDS, NO NUMBERS) --}}
+                            {{-- TAB 2: সম্মানীপ্রাপ্ত / নির্বাচিত সেরা লেখা (PHOTO CARDS, NO NUMBERS) --}}
                             <div id="ideapatraSecFeatured" class="d-flex flex-column justify-content-between h-100" style="display: none !important;">
                                 @php
                                     $leadHonPost = $topHonorariumBlogPosts->first();
@@ -272,7 +272,7 @@
                                             <img src="{{ $lhImg }}" alt="{{ $leadHonPost->title }}">
                                             <div class="position-absolute top-0 start-0 m-2.5">
                                                 <span class="badge bg-success text-white fw-bold px-2.5 py-1 rounded-pill" style="font-size: 12.5px;">
-                                                    {{ $lhHonorarium > 0 ? '৳' . number_format($lhHonorarium, 0) . ' সম্মানি' : 'সম্মানিপ্রাপ্ত' }}
+                                                    {{ $lhHonorarium > 0 ? '৳' . number_format($lhHonorarium, 0) . ' সম্মানি' : 'সম্মানীপ্রাপ্ত' }}
                                                 </span>
                                             </div>
                                         </a>
@@ -318,7 +318,7 @@
                                             <div class="flex-grow-1 overflow-hidden min-w-0">
                                                 <div class="d-flex align-items-center justify-content-between mb-0.5">
                                                     <span class="badge bg-success-subtle text-success rounded-pill fw-semibold px-2 py-0.5" style="font-size: 11.5px;">
-                                                        {{ $hHonorarium > 0 ? '৳' . number_format($lhHonorarium, 0) . ' সম্মানি' : 'সম্মানিপ্রাপ্ত' }}
+                                                        {{ $hHonorarium > 0 ? '৳' . number_format($lhHonorarium, 0) . ' সম্মানি' : 'সম্মানীপ্রাপ্ত' }}
                                                     </span>
                                                     <span class="text-muted small" style="font-size: 12px;">{{ $hCat }}</span>
                                                 </div>

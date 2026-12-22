@@ -151,7 +151,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
         <div class="dropdown">
             <button class="btn btn-primary btn-sm rounded-pill px-3.5 fw-semibold shadow-xs dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="fa-solid fa-circle-plus me-1"></i> New Document
+                New Document
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow rounded-3 border-0 p-2" style="min-width: 220px;">
                 <li><h6 class="dropdown-header small text-uppercase fw-bold text-muted px-2 py-1">Document Type:</h6></li>
@@ -479,19 +479,19 @@
         <div class="d-flex align-items-center gap-2">
             @if($currentType === 'quotation')
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'quotation']) }}" class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold shadow-xs">
-                    <i class="fa-solid fa-circle-plus me-1"></i> New Quotation
+                    New Quotation
                 </a>
             @elseif($currentType === 'tender')
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'tender']) }}" class="btn btn-sm rounded-pill px-3 fw-semibold text-white shadow-xs" style="background-color: #9333ea;">
-                    <i class="fa-solid fa-circle-plus me-1"></i> New Tender Proposal
+                    New Tender Proposal
                 </a>
             @elseif($currentType === 'challan')
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'challan']) }}" class="btn btn-info btn-sm rounded-pill px-3 fw-semibold text-white shadow-xs">
-                    <i class="fa-solid fa-circle-plus me-1"></i> New Delivery Challan
+                    New Delivery Challan
                 </a>
             @else
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'invoice']) }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold shadow-xs">
-                    <i class="fa-solid fa-circle-plus me-1"></i> New Invoice / Bill
+                    New Invoice / Bill
                 </a>
             @endif
         </div>
@@ -506,19 +506,19 @@
             <p class="text-muted small">Click the button above to create a new document in this folder.</p>
             @if($currentType === 'quotation')
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'quotation']) }}" class="btn btn-warning btn-sm rounded-pill px-3.5 fw-semibold mt-2">
-                    <i class="fa-solid fa-circle-plus me-1"></i> Create New Quotation
+                    Create New Quotation
                 </a>
             @elseif($currentType === 'tender')
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'tender']) }}" class="btn btn-sm rounded-pill px-3.5 fw-semibold text-white mt-2" style="background-color: #9333ea;">
-                    <i class="fa-solid fa-circle-plus me-1"></i> Create New Tender Proposal
+                    Create New Tender Proposal
                 </a>
             @elseif($currentType === 'challan')
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'challan']) }}" class="btn btn-info btn-sm rounded-pill px-3.5 fw-semibold text-white mt-2">
-                    <i class="fa-solid fa-circle-plus me-1"></i> Create New Challan
+                    Create New Challan
                 </a>
             @else
                 <a href="{{ route('admin.accounting.invoices.create', ['type' => 'invoice']) }}" class="btn btn-primary btn-sm rounded-pill px-3.5 fw-semibold mt-2">
-                    <i class="fa-solid fa-circle-plus me-1"></i> Create New Invoice
+                    Create New Invoice
                 </a>
             @endif
         </div>
@@ -758,7 +758,7 @@
                                             {{-- Edit --}}
                                             <li>
                                                 <a class="dropdown-item rounded-2 py-1.5 fw-semibold d-flex align-items-center gap-2 text-dark" href="{{ route('admin.accounting.invoices.edit', $inv->id) }}">
-                                                    <i class="fa-solid fa-pen-to-square text-warning"></i> Edit Document
+                                                    Edit Document
                                                 </a>
                                             </li>
 
@@ -770,7 +770,7 @@
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="dropdown-item rounded-2 py-1.5 fw-semibold d-flex align-items-center gap-2 text-danger">
-                                                        <i class="fa-solid fa-trash-can"></i> Delete
+                                                        Delete
                                                     </button>
                                                 </form>
                                             </li>
@@ -948,7 +948,7 @@
             <div class="modal-footer border-top py-2.5 d-flex justify-content-between bg-light">
                 <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger btn-sm rounded-pill px-4 fw-semibold shadow-xs" onclick="executeBulkAction('delete')">
-                    <i class="fa-solid fa-trash-can me-1"></i> Yes, Delete Selected
+                    Yes, Delete Selected
                 </button>
             </div>
         </div>
@@ -1338,7 +1338,7 @@
                     <div>
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-primary fw-semibold px-4 shadow-sm">
-                            <i class="fa-solid fa-save me-1"></i> Save Settings
+                            Save Settings
                         </button>
                     </div>
                 </div>

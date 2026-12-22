@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 1rem; background: #edf2f7; color: #16283b; font: 1rem/1.55 system-ui, sans-serif; }
+.toolbar, main { max-width: 190mm; margin: 0 auto 1rem; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.toolbar a { color: #234d74; }
+button { background: #124f70; color: white; border: 0; border-radius: .6rem; padding: .65rem 1rem; font: inherit; cursor: pointer; }
+button:disabled { opacity: .55; }
+main { padding: clamp(1rem, 4vw, 2.4rem); background: white; border: 1px solid #cdd8e2; border-radius: .85rem; }
+header { border-bottom: 2px solid #185876; margin-bottom: 1.2rem; }
+header p, footer, dt { color: #44586b; }
+h1 { font-size: 1.65rem; margin: .3rem 0 1rem; }
+h2 { font-size: 1.1rem; }
+.registration-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem 1.2rem; }
+.registration-summary div { border-bottom: 1px solid #dae1e8; padding-bottom: .4rem; overflow-wrap: anywhere; break-inside: avoid; }
+dd { margin: .2rem 0; white-space: pre-line; }
+dt, footer { font-size: .85rem; }
+#identity-image { display: block; max-width: 100%; max-height: 190mm; object-fit: contain; margin: 1rem auto; }
+footer { margin-top: 1.4rem; padding-top: .7rem; border-top: 1px solid #aab8c4; }
+@media screen and (max-width: 540px) { .registration-summary { grid-template-columns: 1fr; } }
+@page { size: A4; margin: 14mm; }
+@media print {
+    body, main { margin: 0; padding: 0; border: 0; background: white; }
+    .toolbar { display: none; }
+    footer { break-inside: avoid; }
+}

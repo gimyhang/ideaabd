@@ -141,7 +141,7 @@
                     <i class="fa-solid fa-calculator me-1"></i>Calculator
                 </button>
                 <button type="button" class="btn btn-warning btn-sm fw-semibold text-dark rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#quickQuotationModal">
-                    <i class="fa-solid fa-plus me-1"></i>Create
+                    Create
                 </button>
             </div>
         @endif
@@ -568,7 +568,7 @@
                 <div class="modal-footer bg-light py-2.5 px-4 d-flex justify-content-between align-items-center">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm" id="quickPaySubmitBtn">
-                        <i class="fa-solid fa-check me-1"></i> Confirm
+                        Confirm
                     </button>
                 </div>
             </form>
@@ -664,7 +664,7 @@
                 <div class="modal-footer bg-light py-2.5 px-4 d-flex justify-content-between align-items-center">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm">
-                        <i class="fa-solid fa-floppy-disk me-1.5"></i> Save
+                        Save
                     </button>
                 </div>
             </form>
@@ -758,7 +758,7 @@
                 <div class="modal-footer bg-light py-2.5 px-4 d-flex justify-content-between align-items-center">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-danger rounded-pill px-5 fw-bold shadow-sm">
-                        <i class="fa-solid fa-floppy-disk me-1.5"></i> Save
+                        Save
                     </button>
                 </div>
             </form>
@@ -768,7 +768,7 @@
 
 @push('scripts')
 {{-- Chart.js CDN for Interactive Financial Visualizations --}}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}"></script>
 
 <script>
 // --- 1. Universal Quick Pay Modal Trigger & Form Submit ---

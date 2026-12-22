@@ -172,7 +172,7 @@
                         <label class="form-label small fw-bold text-dark mb-0">Team <span class="text-danger">*</span></label>
                         <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2.5 rounded-pill fw-semibold" 
                                 data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" style="font-size: 11.5px;">
-                            <i class="fa-solid fa-plus me-1"></i>+ Add
+                            + Add
                         </button>
                     </div>
 
@@ -334,7 +334,7 @@
         </button>
 
         <a href="{{ route($spec['listRoute']) }}" class="btn btn-outline-secondary w-100 rounded-pill fw-semibold btn-sm py-2">
-            <i class="fa-solid fa-arrow-left me-1"></i> Cancel & Back to List
+            Cancel & Back to List
         </a>
     </div>
 

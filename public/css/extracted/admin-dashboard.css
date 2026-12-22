@@ -7,13 +7,27 @@
     .dash-periods { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
     .dash-periods > .btn { border-radius: 8px !important; }
 }
-.badge-pulse {
-    animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+.kpi .kpi__label {
+    letter-spacing: normal;
+    padding-right: 0;
+    font-size: .94rem;
 }
-@keyframes pulse-ring {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7); }
-    70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(234, 179, 8, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+.kpi .kpi__value {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.kpi:hover {
+    transform: none;
+}
+.kpi::after { content: none; }
+@media screen {
+    .adm-content .kpi::before {
+        background: linear-gradient(100deg, transparent -55%, var(--bar, var(--brand)) 65%), var(--card-bg, #fff);
+    }
+    .adm-content .kpi, body.dark-mode .adm-content .kpi {
+        background-image: linear-gradient(155deg, rgba(148, 163, 184, .10), transparent 54%, rgba(15, 23, 42, .05));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 5px rgba(15, 23, 42, .11);
+    }
 }
 .hover-lift {
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;

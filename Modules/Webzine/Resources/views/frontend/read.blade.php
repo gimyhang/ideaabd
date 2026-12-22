@@ -9,7 +9,7 @@
             <p class="text-lg text-indigo-600 mb-6">{{ $webzine->issue ?? 'ডিজিটাল সংকলন' }}</p>
             
             <div class="bg-slate-50 rounded-2xl p-8 text-center">
-                <div class="text-8xl mb-4">📰</div>
+                <div class="text-8xl mb-4"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></div>
                 <p class="text-slate-600 text-lg">ওয়েবজিন পাঠক সিস্টেম এখানে চলবে</p>
                 <p class="text-slate-500 mt-4">{{ $webzine->description ?? 'ওয়েবজিন সামগ্রী' }}</p>
             </div>

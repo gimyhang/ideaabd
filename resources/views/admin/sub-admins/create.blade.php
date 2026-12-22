@@ -67,7 +67,7 @@
             </div>
 
             <div class="adm-card__foot p-3 border-top bg-light rounded-bottom-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs"><i class="fa-solid fa-check me-1"></i> Create Account</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs">Create Account</button>
                 <a href="{{ route('admin.sub-admins.index') }}" class="btn btn-outline-secondary rounded-pill px-3">Cancel</a>
             </div>
         </form>

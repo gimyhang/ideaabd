@@ -140,7 +140,7 @@
                             </ul>
                         </div>
                         <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-2.5 py-1" onclick="event.stopPropagation(); printSingleSection('geo-sec-{{ $divSlug }}');" title="এই বিভাগ প্রিন্ট করুন">
-                            <i class="fa-solid fa-print me-1"></i> প্রিন্ট
+                            প্রিন্ট
                         </button>
                         <i class="fa-solid fa-chevron-down text-muted transition-transform ms-1" id="chevron-{{ $divSlug }}"></i>
                     </div>

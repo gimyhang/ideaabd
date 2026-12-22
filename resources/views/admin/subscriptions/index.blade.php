@@ -16,7 +16,7 @@
             <i class="fa-solid fa-user-plus me-1.5"></i> সাবস্ক্রিপশন প্রদান
         </button>
         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3.5 shadow-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addPlanModal">
-            <i class="fa-solid fa-circle-plus me-1.5"></i> নতুন প্ল্যান তৈরি
+            নতুন প্ল্যান তৈরি
         </button>
     </div>
 @endsection
@@ -78,7 +78,7 @@
                 <small class="text-muted">পাঠকদের জন্য আনলিমিটেড ই-বুক ও ডিজিটাল পড়ার প্ল্যান তালিকা</small>
             </div>
             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3.5 shadow-2xs fw-semibold" data-bs-toggle="modal" data-bs-target="#addPlanModal">
-                <i class="fa-solid fa-plus me-1.5"></i> নতুন প্ল্যান যোগ করুন
+                নতুন প্ল্যান যোগ করুন
             </button>
         </div>
         <div class="adm-card__body p-4">
@@ -154,7 +154,7 @@
 
                                     <div class="d-flex align-items-center gap-1">
                                         <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold" data-bs-toggle="modal" data-bs-target="#editPlanModal{{ $plan->id }}">
-                                            <i class="fa-solid fa-pen me-1"></i> এডিট
+                                            এডিট
                                         </button>
                                         <form action="{{ route('admin.subscriptions.plans.destroy', $plan) }}" method="POST" class="d-inline" onsubmit="return confirm('আপনি কি নিশ্চিত যে এই প্ল্যানটি মুছে ফেলতে চান?')">
                                             @csrf

@@ -87,13 +87,9 @@
                 isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
             }
 
-            if (isDark) {
-                document.body.classList.add('dark-mode');
-                localStorage.setItem('adm-dark-mode', '1');
-            } else {
-                document.body.classList.remove('dark-mode');
-                localStorage.setItem('adm-dark-mode', '0');
-            }
+            document.documentElement.classList.toggle('dark-mode', isDark);
+            document.body.classList.toggle('dark-mode', isDark);
+            localStorage.setItem('adm-dark-mode', isDark ? '1' : '0');
 
             if (save !== false) {
                 localStorage.setItem(KEYS.MODE, mode);
@@ -105,8 +101,7 @@
         },
 
         toggleMode: function () {
-            var current = this.state.mode;
-            var next = current === 'dark' ? 'light' : 'dark';
+            var next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
             this.setMode(next, true);
         },
 

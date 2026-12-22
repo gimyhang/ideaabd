@@ -106,6 +106,60 @@ class UserPrivacySecurityTest extends TestCase
             ->get(route('admin.registrations.document', $owner))->assertForbidden();
     }
 
+    public function test_application_copy_masks_identity_and_separates_document_access(): void
+    {
+        $applicant = $this->user(['reg_data' => ['nid' => '12345678901', 'otp_code' => 'private-otp', 'nid_file' => 'private:documents/nid/sample.png']]);
+        $viewer = $this->user(['email' => 'viewer@x.test', 'phone' => '01893572848', 'role' => 'sub_admin']);
+        $permission = DB::table('admin_permissions')->where('key', 'users.view')->value('id');
+        if (! $permission) {
+            $permission = DB::table('admin_permissions')->insertGetId(['key' => 'users.view', 'name' => 'View users']);
+        }
+        DB::table('user_has_permissions')->insert(['user_id' => $viewer->id, 'permission_id' => $permission, 'is_granted' => true]);
+        DB::table('user_has_permissions')->insert([
+            'user_id' => $viewer->id, 'permission_id' => DB::table('admin_permissions')->where('key', 'users.manage')->value('id'),
+            'is_granted' => false,
+        ]);
+        $this->assertFalse($viewer->hasPermission('users.manage'));
+        $this->actingAs($viewer)->get(route('admin.registrations.print', $applicant))
+            ->assertOk()->assertSee('•••• 8901')->assertDontSee('12345678901')->assertDontSee('private-otp');
+        $this->getJson(route('admin.registrations.details', $applicant))->assertOk()
+            ->assertJsonMissingPath('reg_data.nid_file')->assertDontSee('private-otp')->assertDontSee('12345678901');
+        $this->get(route('admin.registrations.document-preview', $applicant))->assertForbidden();
+        $this->get(route('admin.registrations.document', $applicant))->assertForbidden();
+        $this->get(route('admin.registrations.print', $viewer))->assertNotFound();
+    }
+
+    public function test_private_image_and_pdf_previews_and_missing_document(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        $applicant = $this->user();
+        $admin = $this->user(['email' => 'admin@x.test', 'phone' => '01893572849', 'role' => 'admin']);
+        $preview = route('admin.registrations.document-preview', $applicant);
+        $this->actingAs($admin)->get($preview)->assertNotFound();
+        $this->get(route('admin.registrations.index'))->assertOk()->assertSee(route('admin.registrations.print', $applicant));
+        $path = 'documents/nid/scan.png';
+        Storage::disk('public')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9qkAAAAASUVORK5CYII='));
+        $applicant->update(['reg_data' => ['nid_file' => $path]]);
+        $this->get($preview)->assertOk()->assertSee('এনআইডি প্রিন্ট');
+        $this->get(route('admin.registrations.show', $applicant))->assertOk()->assertSee($preview);
+        Storage::disk('public')->assertMissing($path);
+        $this->get(route('admin.registrations.document', $applicant))->assertOk()->assertHeader('Content-Type', 'image/png');
+        Storage::disk('local')->put('documents/nid/pages.pdf', "%PDF-1.4\n%%EOF");
+        $applicant->update(['reg_data' => ['nid_file' => 'private:documents/nid/pages.pdf']]);
+        $pdf = $this->get($preview)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString('no-store', $pdf->headers->get('Cache-Control'));
+        $this->assertStringContainsString('inline', $pdf->headers->get('Content-Disposition'));
+        $this->put(route('admin.registrations.update', $applicant), [
+            'name' => $applicant->name, 'email' => $applicant->email, 'phone' => $applicant->phone,
+            'role' => 'buyer', 'reg_status' => 'approved', 'is_active' => true,
+            'nid_file' => UploadedFile::fake()->image('replacement.jpg'),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertTrue(PrivateDocs::isPrivate($applicant->fresh()->reg_data['nid_file']));
+        $this->get($preview)->assertOk()->assertSee('এনআইডি প্রিন্ট');
+        $this->get(route('admin.registrations.document', $applicant))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    }
+
     public function test_reviews_list_shows_no_contact_data(): void
     {
         $u = $this->user(['reg_data' => ['nid_number' => '9988776655']]);
