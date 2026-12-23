@@ -164,9 +164,11 @@ class BackupHubTest extends TestCase
     {
         $res = $this->svc->create('db_only');
         $copy = UploadedFile::fake()->createWithContent('mine.sql.gz', File::get($this->dir . '/' . $res['filename']));
+        // the server's copy is gone (the usual reason to upload a backup kept on a computer)
+        File::delete($this->dir . '/' . $res['filename']);
 
         $this->actingAs($this->admin())->postJson('/admin/backup/upload', ['backup_file' => $copy])->assertOk()->assertJsonPath('success', true);
-        $this->assertCount(2, $this->svc->files());
+        $this->assertCount(1, $this->svc->files());
     }
 
     // ---- restore
@@ -549,5 +551,45 @@ class BackupHubTest extends TestCase
         $this->assertSame('daily', $s['backup_frequency']);
         $this->assertSame(7, $s['retention_days']);
         $this->assertSame('03:15', $s['backup_time'], 'the chosen time is kept');
+    }
+
+    public function test_a_backup_of_unchanged_data_replaces_the_old_copy_instead_of_doubling(): void
+    {
+        $first = $this->svc->create('db_only');
+        sleep(1); // a new file name (the time is in it)
+        DB::table('sessions')->insert(['id' => 'x1', 'payload' => 'p', 'last_activity' => time()]); // working data only
+        $second = $this->svc->create('db_only');
+
+        $this->assertSame([$first['filename']], $second['replaced']);
+        $names = array_column($this->svc->files(), 'filename');
+        $this->assertSame([$second['filename']], $names, 'one copy of the same data');
+
+        // real data changed: a genuinely new backup, the old one stays
+        sleep(1);
+        DB::table('bk_probe')->insert(['note' => 'new row']);
+        $third = $this->svc->create('db_only');
+        $this->assertSame([], $third['replaced']);
+        $this->assertCount(2, $this->svc->files());
+    }
+
+    public function test_a_database_backup_never_replaces_a_full_one(): void
+    {
+        $this->svc->create('data_media');
+        sleep(1);
+        $db = $this->svc->create('db_only');
+        $this->assertSame([], $db['replaced']);
+        $this->assertCount(2, $this->svc->files());
+    }
+
+    public function test_uploading_a_backup_that_is_already_here_is_refused(): void
+    {
+        $db = $this->svc->create('db_only');
+        $copy = sys_get_temp_dir() . '/' . $db['filename'];
+        File::copy($this->dir . '/' . $db['filename'], $copy);
+
+        $this->actingAs($this->admin())->postJson('/admin/backup/upload', ['backup_file' => new UploadedFile($copy, $db['filename'], null, null, true)])
+            ->assertStatus(409)->assertJsonPath('success', false);
+        $this->assertCount(1, $this->svc->files(), 'no second copy was kept');
+        @unlink($copy);
     }
 }

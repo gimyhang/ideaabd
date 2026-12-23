@@ -519,6 +519,8 @@ class BackupService
 
         $stamp = date('Y-m-d_H-i-s');
         $hash  = hash_init('sha256');
+        [$track, $fingerprint] = $this->contentFingerprint();
+        $media = hash_init('sha256');
         $bytes = 0;
         $full  = static fn () => new \RuntimeException('ফাইল লেখা যায়নি — সার্ভারের ডিস্ক বা কোটা ভরে গেছে। পুরনো ব্যাকআপ মুছুন বা cPanel-এ জায়গা দেখুন।');
         // work files live next to the backups (".part" is never listed), not in the server's small temp folder
@@ -538,10 +540,11 @@ class BackupService
                 if (!$gz) {
                     throw $full();
                 }
-                $this->dumpTo(function (string $chunk) use ($gz, $useGz, $hash, &$bytes, $full) {
+                $this->dumpTo(function (string $chunk) use ($gz, $useGz, $hash, &$bytes, $full, $track) {
                     if ($chunk === '') {
                         return;
                     }
+                    $track($chunk);
                     if (($useGz ? gzwrite($gz, $chunk) : fwrite($gz, $chunk)) === false) {
                         throw $full();
                     }
@@ -559,7 +562,8 @@ class BackupService
                 if (!$fh) {
                     throw $full();
                 }
-                $this->dumpTo(function (string $chunk) use ($fh, $hash, &$bytes, $full) {
+                $this->dumpTo(function (string $chunk) use ($fh, $hash, &$bytes, $full, $track) {
+                    $track($chunk);
                     if ($chunk !== '' && fwrite($fh, $chunk) === false) {
                         throw $full();
                     }
@@ -583,6 +587,7 @@ class BackupService
                     if ($root && File::isDirectory($root)) {
                         foreach (File::allFiles($root) as $f) {
                             $zip->addFile($f->getRealPath(), $prefix . '/' . str_replace('\\', '/', $f->getRelativePathname()));
+                            hash_update($media, $prefix . '/' . $f->getRelativePathname() . '|' . $f->getSize() . '|' . $f->getMTime() . "\n");
                             $mediaCount++;
                         }
                     }
@@ -610,6 +615,9 @@ class BackupService
             }
         }
 
+        // the same data as an earlier backup of the same kind: keep only this newest copy, never two of the same
+        $replaced = $this->dropDuplicates($name, $mode . ':' . $fingerprint() . ($mode === 'db_only' ? '' : ':' . hash_final($media)));
+
         $this->prune();
 
         $path    = $this->dir() . '/' . $name;
@@ -622,7 +630,90 @@ class BackupService
             'is_zip'     => str_ends_with($name, '.zip'),
             'offsite'    => $offsite,
             'created_at' => date('d M Y, h:i A'),
+            'replaced'   => $replaced,
         ];
+    }
+
+    /** Tables that only hold short-lived working data: a change there alone does not make a backup "new". */
+    public const VOLATILE_TABLES = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
+
+    /**
+     * [$track, $result]: feed every dump chunk to $track; $result() then gives a fingerprint of the data itself —
+     * without the "Created <date>" header and the working tables — so two backups of unchanged data match.
+     */
+    private function contentFingerprint(): array
+    {
+        $ctx  = hash_init('sha256');
+        $skip = false;
+        $track = function (string $chunk) use ($ctx, &$skip): void {
+            if (str_starts_with($chunk, '-- Backup of ')) {
+                return;
+            }
+            if (preg_match('/^-- (\w+)\nDROP TABLE IF EXISTS/', $chunk, $m)) {
+                $skip = in_array($m[1], self::VOLATILE_TABLES, true);
+            }
+            if (!$skip) {
+                hash_update($ctx, $chunk);
+            }
+        };
+        $done = null;
+
+        return [$track, function () use ($ctx, &$done): string { return $done ??= hash_final($ctx); }];
+    }
+
+    private function indexPath(): string
+    {
+        return $this->dir() . '/.backup-index.json';
+    }
+
+    /** filename => ['sig' => data fingerprint, 'sha' => file checksum]; entries of deleted files are dropped. */
+    private function readIndex(): array
+    {
+        $raw = @file_get_contents($this->indexPath());
+        $map = is_string($raw) ? (json_decode($raw, true) ?: []) : [];
+
+        return array_filter($map, fn ($v, $k) => is_array($v) && is_file($this->dir() . '/' . $k), ARRAY_FILTER_USE_BOTH);
+    }
+
+    private function writeIndex(array $map): void
+    {
+        @file_put_contents($this->indexPath(), json_encode($map, JSON_UNESCAPED_SLASHES), LOCK_EX);
+    }
+
+    /** Remember $name's fingerprint and delete older backups with the same one. Returns the deleted names. */
+    private function dropDuplicates(string $name, string $sig): array
+    {
+        $map = $this->readIndex();
+        $gone = [];
+        foreach ($map as $file => $entry) {
+            if ($file !== $name && ($entry['sig'] ?? null) === $sig && File::delete($this->dir() . '/' . $file)) {
+                $gone[] = $file;
+                unset($map[$file]);
+            }
+        }
+        $map[$name] = ['sig' => $sig, 'sha' => @hash_file('sha256', $this->dir() . '/' . $name) ?: null];
+        $this->writeIndex($map);
+
+        return $gone;
+    }
+
+    /** An existing backup that is byte-for-byte the same as $path (checked by size first, so it stays cheap), or null. */
+    public function sameFileAs(string $path): ?string
+    {
+        $size = @filesize($path);
+        $sha  = null;
+        foreach ($this->files() as $f) {
+            $other = $this->dir() . '/' . $f['filename'];
+            if ($f['size_bytes'] !== $size || realpath($other) === realpath($path)) {
+                continue;
+            }
+            $sha ??= hash_file('sha256', $path);
+            if (hash_file('sha256', $other) === $sha) {
+                return $f['filename'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -687,7 +778,7 @@ class BackupService
         } else {
             $write("SET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE = \"NO_AUTO_VALUE_ON_ZERO\";\n\n");
             $tables = [];
-            foreach (DB::select('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"') as $row) {
+            foreach (DB::select("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'") as $row) {
                 $cells = (array) $row;
                 $t     = (string) reset($cells);
                 $res   = (array) DB::select("SHOW CREATE TABLE `{$t}`")[0];

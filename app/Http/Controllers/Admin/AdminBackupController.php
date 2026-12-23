@@ -83,7 +83,8 @@ class AdminBackupController extends Controller
             return $this->fail($request, 'ব্যাকআপ ব্যর্থ: ' . $result['message'], 500);
         }
 
-        $msg = "ব্যাকআপ তৈরি হয়েছে: {$result['filename']} ({$result['size']})" . ($result['offsite'] ? ' · ' . $result['offsite'] : '');
+        $msg = "ব্যাকআপ তৈরি হয়েছে: {$result['filename']} ({$result['size']})" . ($result['offsite'] ? ' · ' . $result['offsite'] : '')
+            . (!empty($result['replaced']) ? ' · তথ্য বদলায়নি, তাই আগের একই কপি (' . count($result['replaced']) . 'টি) সরিয়ে শুধু নতুনটি রাখা হয়েছে' : '');
         $this->logAction('create_backup', $msg);
 
         return $request->wantsJson()
@@ -105,6 +106,13 @@ class AdminBackupController extends Controller
         $name = 'uploaded_' . date('Y-m-d_H-i-s') . '_' . preg_replace('/[^A-Za-z0-9_.-]/', '', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $ext;
         $file->move($this->backups->dir(), $name);
         $path = $this->backups->dir() . '/' . $name;
+
+        // the same file is already here: a second copy would only take space
+        if ($same = $this->backups->sameFileAs($path)) {
+            File::delete($path);
+
+            return $this->fail($request, "এই ব্যাকআপটি আগে থেকেই আছে: {$same} — দ্বিতীয় কপি রাখা হয়নি।", 409);
+        }
 
         // a file that is not a backup is refused now, not when someone tries to restore it
         if (filesize($path) <= 64 * 1048576) {
