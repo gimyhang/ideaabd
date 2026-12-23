@@ -1,0 +1,184 @@
+/* Admin dashboard: order rows and their buttons (resources/views/admin/partials/dashboard-order-*.blade.php,
+   public/js/admin-dashboard-orders.js). Raised "keys" with a coloured base edge that press down when clicked. */
+
+.dord {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dord-btn {
+    --c1: #f8fafc;
+    --c2: #e2e8f0;
+    --edge: #cbd5e1;
+    --ink: #334155;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    min-width: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    font: 600 12.5px/1 inherit;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--c1), var(--c2));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .55),
+        0 3px 0 var(--edge),
+        0 6px 12px -6px rgba(15, 23, 42, .35);
+    transform: translateY(0);
+    transition: transform .12s ease, box-shadow .12s ease, filter .15s ease;
+}
+.dord-btn:hover { filter: brightness(1.05) saturate(1.08); color: var(--ink); }
+.dord-btn:active,
+.dord-btn.is-pressed {
+    transform: translateY(3px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 0 var(--edge), 0 2px 4px -2px rgba(15, 23, 42, .3);
+}
+.dord-btn:focus-visible { outline: 3px solid rgba(37, 99, 235, .45); outline-offset: 2px; }
+.dord-btn[hidden] { display: none !important; }
+.dord-btn:disabled,
+.dord-btn.is-locked { opacity: .55; cursor: progress; pointer-events: none; }
+.dord-btn i { font-size: 12px; }
+
+.dord-btn--next   { --c1: #34d399; --c2: #059669; --edge: #047857; --ink: #fff; padding: 0 14px; }
+.dord-btn--next i { transition: transform .2s ease; }
+.dord-btn--next:hover i { transform: translateX(2px); }
+.dord-btn--warn   { --c1: #fde68a; --c2: #f59e0b; --edge: #b45309; --ink: #451a03; }
+.dord-btn--danger { --c1: #fecaca; --c2: #f87171; --edge: #b91c1c; --ink: #7f1d1d; padding: 0 10px; }
+.dord-btn--ghost  { --c1: #ffffff; --c2: #eef2ff; --edge: #c7d2fe; --ink: #4338ca; padding: 0 10px; }
+
+.dord--compact .dord-btn { min-height: 28px; min-width: 28px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
+.dord--compact .dord-btn--next { padding: 0 11px; }
+
+/* Status chip: colour follows Order::status_badge */
+.dord-chip {
+    --t: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px 3px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--t);
+    background: color-mix(in srgb, var(--t) 12%, #fff);
+    border: 1px solid color-mix(in srgb, var(--t) 28%, #fff);
+    white-space: nowrap;
+}
+.dord-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--t); }
+.dord-chip[data-tone="warning"]   { --t: #b45309; }
+.dord-chip[data-tone="info"]      { --t: #0369a1; }
+.dord-chip[data-tone="primary"]   { --t: #1d4ed8; }
+.dord-chip[data-tone="indigo"]    { --t: #4338ca; }
+.dord-chip[data-tone="success"]   { --t: #047857; }
+.dord-chip[data-tone="danger"]    { --t: #b91c1c; }
+.dord-chip[data-tone="secondary"] { --t: #475569; }
+.dord-chip[data-tone="warning"]::before { animation: dord-blink 1.6s ease-in-out infinite; }
+
+/* Pending pane rows */
+.dord-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #f59e0b;
+    border-radius: 12px;
+    box-shadow: 0 1px 0 #e2e8f0, 0 8px 18px -14px rgba(15, 23, 42, .45);
+    transition: opacity .3s ease, transform .3s ease, border-color .3s ease;
+}
+.dord-row:hover { border-color: #cbd5e1; border-left-color: #f59e0b; }
+.dord-row__main { min-width: 0; flex: 1 1 320px; }
+.dord-row__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 4px; }
+.dord-row__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #64748b; }
+.dord-row__meta i { margin-right: 5px; color: #94a3b8; }
+.dord-no { font: 700 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1d4ed8; text-decoration: none; }
+.dord-no:hover { text-decoration: underline; }
+.dord-name { font-size: 14px; color: #0f172a; }
+.dord-amt { font: 700 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #0f172a; background: #f1f5f9; border-radius: 6px; padding: 4px 7px; }
+.dord-pay { font-size: 11.5px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 8px; }
+
+.dord-row.dord-new   { animation: dord-in .5s ease both; border-left-color: #10b981; }
+.dord-flash          { animation: dord-flash 1.1s ease; }
+.dord-out            { opacity: 0 !important; transform: translateX(16px) scale(.98); }
+
+/* "Live" marker beside the pane title */
+.dord-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #047857;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+}
+.dord-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #10b981; animation: dord-blink 1.6s ease-in-out infinite; }
+
+@keyframes dord-blink { 50% { opacity: .25; } }
+@keyframes dord-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes dord-flash { 0% { background-color: #fef9c3; } 100% { background-color: transparent; } }
+
+@media (max-width: 575.98px) {
+    .dord-row .dord { width: 100%; justify-content: flex-start; }
+}
+
+/* Dark admin theme */
+body.dark-mode .dord-row { background: #111827; border-color: #1f2937; border-left-color: #f59e0b; }
+body.dark-mode .dord-name,
+body.dark-mode .dord-amt { color: #e5e7eb; }
+body.dark-mode .dord-amt,
+body.dark-mode .dord-pay { background: #1f2937; border-color: #334155; color: #cbd5e1; }
+body.dark-mode .dord-no { color: #93c5fd; }
+body.dark-mode .dord-chip { background: color-mix(in srgb, var(--t) 22%, #111827); border-color: color-mix(in srgb, var(--t) 45%, #111827); color: color-mix(in srgb, var(--t) 45%, #fff); }
+body.dark-mode .dord-btn--ghost { --c1: #1f2937; --c2: #111827; --edge: #374151; --ink: #c7d2fe; }
+
+@media (prefers-reduced-motion: reduce) {
+    .dord-btn, .dord-row, .dord-btn--next i { transition: none; }
+    .dord-chip::before, .dord-live::before, .dord-row.dord-new, .dord-flash { animation: none; }
+}
+@media print { .dord { display: none; } }
+
+/* ── "দ্রুত কাজ" strip and the pending-hub buttons: filled colour keys instead of pale outlines ──
+   (the 3D edge itself comes from admin-3d-pro.css; this gives each key its own colour and edge tone) */
+.adm-command-bar .btn:not(.btn-link),
+#dashboardPendingAlertsHub .btn.w-100 {
+    --k1: #60a5fa; --k2: #2563eb; --ui-edge: rgba(29, 78, 216, .6);
+    background: linear-gradient(180deg, var(--k1), var(--k2)) !important;
+    border: 0 !important;
+    color: #fff !important;
+    font-weight: 700;
+    letter-spacing: .1px;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .18);
+}
+.adm-command-bar .btn.btn-outline-primary:not(.btn-link)   { --k1: #60a5fa; --k2: #2563eb; --ui-edge: rgba(29, 78, 216, .6); }
+.adm-command-bar .btn.btn-outline-warning:not(.btn-link),
+#dashboardPendingAlertsHub .btn.btn-warning:not(.btn-link) { --k1: #fcd34d; --k2: #f59e0b; --ui-edge: rgba(180, 83, 9, .65); color: #422006 !important; text-shadow: none; }
+.adm-command-bar .btn.btn-outline-success:not(.btn-link)   { --k1: #34d399; --k2: #059669; --ui-edge: rgba(4, 120, 87, .65); }
+.adm-command-bar .btn.btn-outline-info:not(.btn-link)      { --k1: #22d3ee; --k2: #0891b2; --ui-edge: rgba(14, 116, 144, .65); }
+.adm-command-bar .btn.btn-outline-secondary:not(.btn-link) { --k1: #94a3b8; --k2: #475569; --ui-edge: rgba(51, 65, 85, .65); }
+.adm-command-bar .btn.adm-mr-btn.is-pay:not(.btn-link)     { --k1: #c084fc; --k2: #7c3aed; --ui-edge: rgba(91, 33, 182, .6); }
+.adm-command-bar .btn.adm-mr-btn.is-get:not(.btn-link)     { --k1: #2dd4bf; --k2: #0d9488; --ui-edge: rgba(15, 118, 110, .65); }
+.adm-command-bar .btn:not(.btn-link) .badge { background: rgba(255, 255, 255, .25) !important; color: inherit !important; }
+#dashboardPendingAlertsHub .btn.btn-danger:not(.btn-link)    { --k1: #fb7185; --k2: #e11d48; --ui-edge: rgba(159, 18, 57, .6); }
+#dashboardPendingAlertsHub .btn.btn-success:not(.btn-link)   { --k1: #34d399; --k2: #059669; --ui-edge: rgba(4, 120, 87, .65); }
+#dashboardPendingAlertsHub .btn.btn-primary:not(.btn-link)   { --k1: #60a5fa; --k2: #2563eb; --ui-edge: rgba(29, 78, 216, .6); }
+#dashboardPendingAlertsHub .btn.btn-secondary:not(.btn-link) { --k1: #a78bfa; --k2: #6d28d9; --ui-edge: rgba(76, 29, 149, .6); }
+#dashboardPendingAlertsHub .btn.btn-info:not(.btn-link)      { --k1: #22d3ee; --k2: #0891b2; --ui-edge: rgba(14, 116, 144, .65); }
+#dashboardPendingAlertsHub .btn.btn-dark:not(.btn-link)      { --k1: #64748b; --k2: #1e293b; --ui-edge: rgba(15, 23, 42, .7); }
+.adm-command-bar .btn:not(.btn-link):hover,
+#dashboardPendingAlertsHub .btn.w-100:hover { filter: brightness(1.06) saturate(1.1); }

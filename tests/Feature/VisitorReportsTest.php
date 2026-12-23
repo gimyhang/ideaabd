@@ -153,4 +153,32 @@ class VisitorReportsTest extends TestCase
             ->assertJsonPath('all_time.views', 3)
             ->assertJsonPath('kpi.views', 3);
     }
+
+    public function test_live_feed_sends_visit_time_and_readable_titles(): void
+    {
+        // An old row stored the bare route name as its title.
+        $this->seedVisit(['url' => 'https://www.ideaabd.com/ebooks?author=a&category=b', 'page_title' => 'ebook.index', 'visited_at' => now()->subSeconds(30)]);
+
+        $res = $this->actingAs($this->admin())->getJson(route('admin.visitor-reports.live'))->assertOk();
+
+        $row = $res->json('rows.0');
+        $this->assertSame('ই-বুক ক্যাটালগ', $row['title'], 'route names are never shown as the page');
+        $this->assertIsInt($row['ts'], 'the browser works out the age from the visit time');
+        $this->assertEqualsWithDelta(now()->timestamp, $res->json('now'), 5);
+    }
+
+    public function test_tracker_names_pages_in_bangla_not_route_names(): void
+    {
+        $t = fn (string $p) => \App\Http\Middleware\TrackVisitor::pageTitle($p, 'ebook.index');
+        $this->assertSame('ই-বুক ক্যাটালগ', $t('ebooks'));
+        $this->assertSame('ই-বুক: amar boi', $t('ebooks/amar-boi'));
+        $this->assertSame('ব্লগ বিভাগ: kobita', $t('blog/category/kobita'));
+        $this->assertSame('/some/page', $t('some/page'));
+    }
+
+    public function test_filter_combinations_are_not_indexed(): void
+    {
+        $this->get('/ebooks?author=a&category=b')->assertOk()->assertSee('noindex, follow', false);
+        $this->get('/ebooks?category=b')->assertOk()->assertDontSee('noindex, follow', false);
+    }
 }

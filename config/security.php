@@ -10,6 +10,13 @@ return [
     'global_per_minute'  => (int) env('ABUSE_GLOBAL_PER_MINUTE', 240),
     'member_per_minute'  => (int) env('ABUSE_MEMBER_PER_MINUTE', 600),
 
+    // Self-declared bots, scripts (curl, python, headless browsers…), clients without a User-Agent and fake search
+    // engines (say "Googlebot" but are not Google): pages per minute. Real Google / Bing and link previews are exempt.
+    'bot_per_minute'     => (int) env('ABUSE_BOT_PER_MINUTE', 30),
+    // Catalogue pages with two or more filters at once (/ebooks?author=…&category=…): pages per minute, anyone.
+    // A person browsing never comes close; a crawler walking every combination does.
+    'filter_per_minute'  => (int) env('ABUSE_FILTER_PER_MINUTE', 40),
+
     // Scanners and exploit kits: the User-Agent contains one of these words → 403.
     'blocked_agents' => [
         'sqlmap', 'nikto', 'nmap', 'masscan', 'acunetix', 'nessus', 'openvas', 'havij', 'dirbuster', 'gobuster', 'wpscan',

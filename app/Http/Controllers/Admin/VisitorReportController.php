@@ -25,8 +25,6 @@ class VisitorReportController extends Controller
     public const PERIODS = ['today' => 'আজ', '7d' => '৭ দিন', '30d' => '৩০ দিন', '90d' => '৯০ দিন'];
 
     /** Search engines: shown, never suggested for blocking. */
-    private const GOOD_BOTS = ['googlebot', 'bingbot', 'duckduckbot', 'yandexbot', 'applebot', 'baiduspider', 'facebookexternalhit', 'twitterbot', 'linkedinbot', 'whatsapp', 'telegrambot', 'slurp'];
-    private const BAD_AGENT = ['bot', 'crawl', 'spider', 'scrap', 'curl', 'wget', 'python', 'java/', 'go-http', 'okhttp', 'headless', 'phantom', 'httpclient', 'libwww', 'axios', 'node-fetch', 'scrapy'];
 
     public function __construct()
     {
@@ -48,6 +46,12 @@ class VisitorReportController extends Controller
             'security' => $this->security($request),
             'storage'  => $this->storageStats(),
             'myIp'     => $request->ip(),
+            'cloudflare' => [
+                'on'      => \App\Support\Cloudflare::viaCloudflare($request),
+                'country' => \App\Support\Cloudflare::country($request),
+                'only'    => (bool) config('cloudflare.only'),
+                'misconf' => \App\Support\Cloudflare::isEdge($request->ip()),
+            ],
         ]);
     }
 
@@ -92,17 +96,18 @@ class VisitorReportController extends Controller
                 'mine'    => $r->ip_address === $myIp,
                 'path'    => $this->path($r->url),
                 'url'     => $r->url,
-                'title'   => (string) $r->page_title,
+                'title'   => $this->title($r->page_title, $r->url),
                 'device'  => $r->device ?: 'desktop',
                 'client'  => trim(($r->browser ?: '') . ' · ' . ($r->os ?: ''), ' ·'),
                 'place'   => trim(($r->city ? $r->city . ', ' : '') . ($r->country ?: ''), ', '),
                 'flag'    => $this->flag($r->country_code),
                 'source'  => $r->traffic_source ?: 'Direct',
                 'user'    => $r->user?->name,
-                'bot'     => $this->agentKind((string) $r->user_agent),
+                'bot'     => $this->agentKind((string) $r->user_agent, $r->ip_address),
                 'blocked' => isset($blocked[$r->ip_address]),
                 'ago'     => optional($r->visited_at)->diffForHumans(null, true, true),
                 'time'    => optional($r->visited_at)->format('d M, h:i:s A'),
+                'ts'      => optional($r->visited_at)->timestamp,
             ]);
 
         if ($filter === 'bot') {
@@ -112,6 +117,7 @@ class VisitorReportController extends Controller
         }
 
         return response()->json([
+            'now'  => now()->timestamp,
             'live' => VisitorLog::where('visited_at', '>=', now()->subMinutes(5))->distinct('ip_address')->count('ip_address'),
             'rows' => $rows->take($isFiltered ? 60 : 30)->values(),
         ]);
@@ -133,10 +139,10 @@ class VisitorReportController extends Controller
             'first'   => $first ? Carbon::parse($first)->format('d M Y, h:i A') : null,
             'place'   => trim(($rows->first()?->city ? $rows->first()->city . ', ' : '') . ($rows->first()?->country ?? ''), ', '),
             'agent'   => (string) $rows->first()?->user_agent,
-            'kind'    => $this->agentKind((string) $rows->first()?->user_agent),
+            'kind'    => $this->agentKind((string) $rows->first()?->user_agent, $ip),
             'blocked' => $blockedRow ? ['reason' => $blockedRow->reason, 'until' => $blockedRow->expires_at ? Carbon::parse($blockedRow->expires_at)->format('d M, h:i A') : null] : null,
             'mine'    => $ip === $request->ip(),
-            'visits'  => $rows->map(fn ($r) => ['path' => $this->path($r->url), 'title' => (string) $r->page_title, 'time' => optional($r->visited_at)->format('d M, h:i:s A')]),
+            'visits'  => $rows->map(fn ($r) => ['path' => $this->path($r->url), 'title' => $this->title($r->page_title, $r->url), 'time' => optional($r->visited_at)->format('d M, h:i:s A')]),
         ]);
     }
 
@@ -151,6 +157,10 @@ class VisitorReportController extends Controller
         // never lock the admin out
         if ($ip === $request->ip()) {
             return $this->answer($request, false, 'এটি আপনার নিজের IP — ব্লক করলে আপনি নিজেই ঢুকতে পারবেন না।');
+        }
+        // Cloudflare's servers carry every visitor's traffic; this server and private addresses are our own.
+        if (\App\Support\Cloudflare::isProtected($ip)) {
+            return $this->answer($request, false, 'এটি Cloudflare বা এই সার্ভারের নিজস্ব IP — ব্লক করলে সব ভিজিটর আটকে যাবে, তাই ব্লক করা হয়নি।');
         }
         $adminIp = VisitorLog::where('ip_address', $ip)->whereHas('user', fn ($q) => $q->whereIn('role', ['admin', 'sub_admin']))->exists();
         if ($adminIp && !$request->boolean('force')) {
@@ -191,7 +201,7 @@ class VisitorReportController extends Controller
         $blockedIps = [];
         $skipped = 0;
         foreach ($ips as $ip) {
-            if ($ip === $myIp || in_array($ip, $adminIps, true)) {
+            if ($ip === $myIp || in_array($ip, $adminIps, true) || \App\Support\Cloudflare::isProtected($ip)) {
                 $skipped++;
                 continue;
             }
@@ -468,7 +478,7 @@ class VisitorReportController extends Controller
 
             $pages = $in()->selectRaw('url, MAX(page_title) AS t, COUNT(*) AS c, COUNT(DISTINCT ip_address) AS u')
                 ->groupBy('url')->orderByDesc('c')->limit(10)->get()
-                ->map(fn ($r) => ['path' => $this->path($r->url), 'url' => $r->url, 'title' => (string) $r->t, 'count' => (int) $r->c, 'uniques' => (int) $r->u])->values()->all();
+                ->map(fn ($r) => ['path' => $this->path($r->url), 'url' => $r->url, 'title' => $this->title($r->t, $r->url), 'count' => (int) $r->c, 'uniques' => (int) $r->u])->values()->all();
 
             $books = $in()->where('url', 'like', '%/books/%')->selectRaw('url, MAX(page_title) AS t, COUNT(*) AS c')
                 ->groupBy('url')->orderByDesc('c')->limit(8)->get()
@@ -564,29 +574,27 @@ class VisitorReportController extends Controller
         $since = now()->subDay();
         $blocked = IpBlocklist::active();
         $rows = VisitorLog::where('visited_at', '>=', $since)
-            ->selectRaw('ip_address, COUNT(*) AS hits, COUNT(DISTINCT url) AS pages, MIN(visited_at) AS first_at, MAX(visited_at) AS last_at, MAX(user_agent) AS ua, MAX(country) AS country, MAX(country_code) AS cc, MAX(user_id) AS uid')
+            ->selectRaw("ip_address, COUNT(*) AS hits, COUNT(DISTINCT url) AS pages, MIN(visited_at) AS first_at, MAX(visited_at) AS last_at, MAX(user_agent) AS ua, MAX(country) AS country, MAX(country_code) AS cc, MAX(user_id) AS uid, SUM(CASE WHEN url LIKE '%/ebooks?%&%' OR url LIKE '%/books?%&%' OR url LIKE '%/shop?%&%' THEN 1 ELSE 0 END) AS filters")
             ->groupBy('ip_address')->orderByDesc('hits')->limit(200)->get();
 
         $suspects = [];
         $botHits = 0;
         foreach ($rows as $r) {
-            $kind = $this->agentKind((string) $r->ua);
+            $kind = $this->agentKind((string) $r->ua, $r->ip_address);
+            $type = \App\Support\BotDetector::classify((string) $r->ua)['type'];
             $minutes = max(1, Carbon::parse($r->first_at)->diffInMinutes(Carbon::parse($r->last_at)));
             $rate = round($r->hits / $minutes, 1);
-            $why = [];
-            if ($kind === 'bad') { $why[] = 'স্ক্রিপ্ট / বট'; }
-            if ($r->hits >= 300) { $why[] = number_format($r->hits) . ' বার / ২৪ ঘণ্টা'; }
-            if ($rate >= 20 && $r->hits >= 40) { $why[] = "মিনিটে ~{$rate} পেজ"; }
-            if ($r->pages >= 80) { $why[] = $r->pages . 'টি আলাদা পেজ'; }
+            [$risk, $why] = self::risk($kind, $type, (int) $r->hits, (int) $r->pages, (int) $r->filters, $rate);
             if ($kind !== 'human') { $botHits += $r->hits; }
-            // members, search engines, the admin's own IP and local / private addresses are never suspects
+            // members, real search engines, the admin's own IP and local / private addresses are never suspects
             $public = filter_var($r->ip_address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-            if ($why && $kind !== 'good' && !$r->uid && $public && $r->ip_address !== $request->ip()) {
+            if ($risk >= 20 && $kind !== 'good' && !$r->uid && $public && $r->ip_address !== $request->ip()) {
                 $suspects[] = [
                     'ip' => $r->ip_address, 'hits' => (int) $r->hits, 'pages' => (int) $r->pages, 'rate' => $rate,
                     'why' => $why, 'kind' => $kind, 'place' => (string) $r->country, 'flag' => $this->flag($r->cc),
                     'last' => Carbon::parse($r->last_at)->diffForHumans(), 'blocked' => isset($blocked[$r->ip_address]),
-                    'score' => count($why) * 100 + min(99, (int) ($r->hits / 10)),
+                    'score' => $risk * 1000 + min(999, (int) $r->hits),
+                    'risk' => $risk, 'level' => $risk >= 60 ? 'high' : ($risk >= 35 ? 'mid' : 'low'),
                 ];
             }
         }
@@ -605,25 +613,58 @@ class VisitorReportController extends Controller
         ];
     }
 
-    /** human | good (search engine) | bad (script, scraper, unknown bot) */
-    private function agentKind(string $ua): string
+    /**
+     * human | good (real search engine or link preview) | fake (claims to be Google/Bing… but is not) | bad (script, unknown bot).
+     * Uses only a stored DNS verdict, never a lookup, so reports stay fast.
+     */
+    private function agentKind(string $ua, ?string $ip = null): string
     {
-        $ua = strtolower($ua);
-        if ($ua === '') {
-            return 'bad';
-        }
-        foreach (self::GOOD_BOTS as $g) {
-            if (str_contains($ua, $g)) {
-                return 'good';
-            }
-        }
-        foreach (self::BAD_AGENT as $b) {
-            if (str_contains($ua, $b)) {
-                return 'bad';
-            }
+        $c = \App\Support\BotDetector::classify($ua);
+
+        return match ($c['type']) {
+            'search'  => $ip && \App\Support\BotDetector::known($ip) === false ? 'fake' : 'good',
+            'preview' => 'good',
+            'human'   => 'human',
+            default   => 'bad',
+        };
+    }
+
+    /**
+     * How risky an IP's last 24 hours look, 0–100, with the reasons. Each sign adds points:
+     * pretending to be a search engine weighs most, then scripts / no browser name, walking the filter
+     * combinations, a fast steady pace, sheer volume and very many different pages.
+     *
+     * @return array{0:int,1:array<int,string>}
+     */
+    public static function risk(string $kind, string $type, int $hits, int $pages, int $filters, float $rate): array
+    {
+        $score = 0;
+        $why = [];
+        $add = function (int $pts, string $text) use (&$score, &$why) { $score += $pts; $why[] = $text; };
+
+        if ($kind === 'fake') { $add(60, 'নকল সার্চ ইঞ্জিন (Google/Bing সেজেছে)'); }
+        elseif ($type === 'tool') { $add(35, 'স্ক্রিপ্ট / টুল (curl, python…)'); }
+        elseif ($type === 'empty') { $add(35, 'ব্রাউজারের নাম নেই'); }
+        elseif ($type === 'bot') { $add(20, 'অজানা বট'); }
+
+        if ($filters >= 20) { $add(25, number_format($filters) . 'টি ফিল্টার-কম্বিনেশন'); }
+        if ($rate >= 20 && $hits >= 40) { $add(25, "মিনিটে ~{$rate} পেজ"); }
+        elseif ($rate >= 8 && $hits >= 40) { $add(10, "মিনিটে ~{$rate} পেজ"); }
+        if ($hits >= 300) { $add(15, number_format($hits) . ' বার / ২৪ ঘণ্টা'); }
+        if ($pages >= 80) { $add(10, number_format($pages) . 'টি আলাদা পেজ'); }
+
+        return [min(100, $score), $why];
+    }
+
+    /** Older rows stored a route name ("ebook.index") as the title; show a readable one instead. */
+    private function title(?string $title, ?string $url): string
+    {
+        $title = (string) $title;
+        if ($title === '' || preg_match('/^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i', $title)) {
+            return \App\Http\Middleware\TrackVisitor::pageTitle((string) parse_url((string) $url, PHP_URL_PATH));
         }
 
-        return 'human';
+        return $title;
     }
 
     private function path(?string $url): string

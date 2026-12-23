@@ -43,3 +43,6 @@ Illuminate\Support\Facades\Schedule::command('images:optimize-existing --limit=6
 
 // Privacy: visitor IPs older than 90 days are cut to their network, so old logs no longer identify anyone
 Illuminate\Support\Facades\Schedule::command('privacy:anonymise-visitors')->dailyAt('03:30')->withoutOverlapping()->name('privacy-anonymise-visitors');
+
+// Cloudflare: keep the list of its server addresses current (a failed download keeps the old list)
+Illuminate\Support\Facades\Schedule::command('cloudflare:refresh-ips')->weeklyOn(1, '04:10')->withoutOverlapping()->name('cloudflare-refresh-ips');

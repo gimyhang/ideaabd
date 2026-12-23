@@ -167,7 +167,8 @@ class AdminController extends Controller
 
         // The route only needs "dashboard.view"; each action must also be allowed on its own, otherwise
         // anyone who may look at the dashboard could approve people or delete orders and books from it.
-        $destructive = in_array($action, ['delete', 'cancel'], true);
+        // On an order "reject" is a cancellation too: it must need the same right as the orders page's cancel.
+        $destructive = in_array($action, ['delete', 'cancel', 'reject'], true);
         $needed = match ($type) {
             'user', 'author_update'              => 'users.manage',
             'order'                              => $destructive ? 'orders.cancel_refund' : 'orders.manage',
@@ -180,6 +181,7 @@ class AdminController extends Controller
             return response()->json(['success' => false, 'message' => 'এই কাজের অনুমতি আপনার নেই।'], 403);
         }
         $message = 'অ্যাকশন সফলভাবে সম্পন্ন হয়েছে।';
+        $orderPayload = null;
 
         try {
             switch ($type) {
@@ -250,22 +252,12 @@ class AdminController extends Controller
                     break;
 
                 case 'order':
-                    $order = \App\Models\Order::findOrFail($id);
-                    if ($action === 'approve' || $action === 'process') {
-                        $order->update(['status' => 'processing']);
-                        $message = "অর্ডার #{$order->order_number} সফলভাবে কনফার্ম ও প্রসেসিংয়ে নেওয়া হয়েছে।";
-                    } elseif ($action === 'complete') {
-                        $order->update(['status' => 'completed', 'payment_status' => 'paid']);
-                        \App\Services\RoyaltyService::processOrderRoyalties($order);
-                        $message = "অর্ডার #{$order->order_number} সম্পন্ন (Completed) হিসেবে চিহ্নিত করা হয়েছে।";
-                    } elseif ($action === 'reject') {
-                        $order->update(['status' => 'cancelled']);
-                        $message = "অর্ডার #{$order->order_number} বাতিল (Cancelled) করা হয়েছে।";
-                    } elseif ($action === 'delete') {
-                        $orderNum = $order->order_number;
-                        $order->delete();
-                        $message = "অর্ডার #{$orderNum} স্থায়ীভাবে মুছে ফেলা হয়েছে।";
+                    $result = $this->dashboardOrderAction((int) $id, $action, $reason, $validated['from'] ?? null);
+                    if (!$result['ok']) {
+                        return response()->json(['success' => false, 'message' => $result['message'], 'order' => $result['order'] ?? null], $result['code']);
                     }
+                    $message = $result['message'];
+                    $orderPayload = $result['order'];
                     break;
 
                 case 'blog':
@@ -405,6 +397,11 @@ class AdminController extends Controller
             \Illuminate\Support\Facades\Cache::forget('admin_pending_registrations_count');
             \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_alerts');
             \Illuminate\Support\Facades\Cache::forget('admin_sidebar_pending_badges');
+            if ($type === 'order') {
+                foreach ([8, 20] as $lim) {
+                    \Illuminate\Support\Facades\Cache::forget('admin_dash_recent_orders_' . $lim);
+                }
+            }
             foreach ([5, 10, 15, 20, 50] as $lim) {
                 \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_records_' . $lim);
             }
@@ -422,11 +419,17 @@ class AdminController extends Controller
                 'id'        => $id,
                 'action'    => $action,
                 'newAlerts' => $newAlerts,
+                'order'     => $orderPayload,
             ]);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            return response()->json(['success' => false, 'message' => 'আইটেমটি পাওয়া যায়নি — হয়তো আগেই মুছে ফেলা হয়েছে। পাতাটি রিফ্রেশ করুন।'], 404);
         } catch (\Throwable $e) {
+            // the details go to the log, not to the browser (they can carry table names and SQL)
+            \Illuminate\Support\Facades\Log::error('Dashboard quick action failed', ['type' => $type, 'id' => $id, 'action' => $action, 'error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'অ্যাকশন পরিচালনায় ত্রুটি: ' . $e->getMessage(),
+                'message' => 'কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন; সমস্যা থাকলে লগ দেখুন।',
             ], 500);
         }
     }
@@ -507,7 +510,11 @@ class AdminController extends Controller
         return response()->json([
             'success' => true,
             'alerts'  => $alerts,
-            'data'    => $data,
+            // (the raw records are not sent: nothing reads them, and they held customers' and applicants' details)
+            // the dashboard swaps its pending-orders list for this when a new order comes in
+            'orders_html' => auth()->user()?->hasPermission('orders.view')
+                ? view('admin.partials.dashboard-pending-orders', ['orders' => $data['orders'] ?? collect()])->render()
+                : null,
         ]);
     }
 
@@ -967,6 +974,25 @@ class AdminController extends Controller
     {
         $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateEcommerceOrderStatus'));
 
+        // The page sends the status it was showing. If the order moved on since (another admin, the dashboard,
+        // a payment callback), do nothing and hand back the real row: otherwise an old page could pull a shipped
+        // order back to "confirmed" or cancel one that was already delivered.
+        $from = $validated['from'] ?? null;
+        unset($validated['from']);
+        if ($from !== null && $from !== '' && $from !== $order->status) {
+            $msg = "অর্ডার #{$order->order_number} এর মধ্যে \"{$order->statusWord()}\" হয়ে গেছে — কিছু বদলানো হয়নি। সারিটি হালনাগাদ করা হলো।";
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $msg,
+                    'status'  => $order->status,
+                    'row'     => view('admin.orders.partials.order-row', ['order' => $order->fresh('book')])->render(),
+                ], 409);
+            }
+
+            return back()->with('error', $msg);
+        }
+
         if ($validated['status'] === 'delivered' && $order->payment_status !== 'paid') {
             $validated['payment_status'] = 'paid';
         }
@@ -1048,39 +1074,110 @@ class AdminController extends Controller
         return view('admin.orders.ecommerce-slip', compact('order', 'invoiceSettings'));
     }
 
+    /**
+     * One order button on the dashboard. It walks the same steps as the orders page (OrderPayment::NEXT), so the
+     * two never disagree, and it re-reads the order under a lock. When the page sent the status it was showing
+     * ($from) and the order has moved on since (a second click, or another admin), nothing is changed: the
+     * answer carries the order's real state so the page can redraw the row instead of pushing it one step too far.
+     *
+     * @return array{ok: bool, code: int, message: string, order: ?array}
+     */
+    private function dashboardOrderAction(int $id, string $action, ?string $reason, ?string $from = null): array
+    {
+        return DB::transaction(function () use ($id, $action, $reason, $from) {
+            $order = \App\Models\Order::whereKey($id)->lockForUpdate()->first();
+            if (!$order) {
+                return ['ok' => false, 'code' => 404, 'message' => 'অর্ডারটি পাওয়া যায়নি — হয়তো আগেই মুছে ফেলা হয়েছে।', 'order' => ['id' => $id, 'gone' => true]];
+            }
+            $no = $order->order_number ?? $order->id;
+
+            if ($action === 'delete') {
+                $this->purgeOrder($order);
+                $this->accessService->log('order_delete', "অর্ডার #{$no} ড্যাশবোর্ড থেকে মুছে ফেলা হয়েছে");
+
+                return ['ok' => true, 'code' => 200, 'message' => "অর্ডার #{$no} মুছে ফেলা হয়েছে।", 'order' => ['id' => $order->id, 'gone' => true]];
+            }
+
+            if (($from !== null && $from !== '' && $from !== $order->status) || in_array($order->status, self::ORDER_CLOSED, true)) {
+                return [
+                    'ok' => false, 'code' => 409,
+                    'message' => "অর্ডার #{$no} এর মধ্যে \"{$order->statusWord()}\" হয়ে গেছে — কিছু বদলানো হয়নি। সারিটি হালনাগাদ করা হলো।",
+                    'order' => self::dashboardOrderState($order),
+                ];
+            }
+
+            $to = match ($action) {
+                'approve', 'process' => \App\Support\OrderPayment::NEXT[$order->status][0] ?? null,
+                'complete'           => 'delivered',
+                'reject', 'cancel'   => 'cancelled',
+                default              => null,
+            };
+            if ($to === null) {
+                return ['ok' => false, 'code' => 422, 'message' => "অর্ডার #{$no} এর পরের ধাপ নেই।", 'order' => self::dashboardOrderState($order)];
+            }
+
+            $changes = ['status' => $to];
+            if ($to === 'delivered' && $order->payment_status !== 'paid') {
+                $changes['payment_status'] = 'paid'; // same rule as the orders page: delivered means the money came in
+            }
+            if ($to === 'cancelled' && trim((string) $reason) !== '') {
+                $changes['admin_notes'] = trim(trim((string) $order->admin_notes) . "\nবাতিলের কারণ: " . trim((string) $reason));
+            }
+            $before = $order->status;
+            $order->update($changes);
+            $this->accessService->log('order_status_update', "অর্ডার #{$no} স্ট্যাটাস (ড্যাশবোর্ড): {$before} → {$to}");
+
+            $sms = false;
+            try {
+                $sms = \App\Services\OrderAlertService::notifyCustomer($order);
+            } catch (\Throwable) {
+            }
+
+            return [
+                'ok' => true, 'code' => 200,
+                'message' => "অর্ডার #{$no}: {$order->statusWord()}" . ($sms ? ' · গ্রাহককে SMS পাঠানো হয়েছে' : ''),
+                'order' => self::dashboardOrderState($order),
+            ];
+        });
+    }
+
+    /** Statuses an order cannot leave from the dashboard. */
+    private const ORDER_CLOSED = ['delivered', 'cancelled', 'returned'];
+
+    /** What the dashboard needs to redraw one order's buttons. */
+    public static function dashboardOrderState(\App\Models\Order $order): array
+    {
+        $next = \App\Support\OrderPayment::NEXT[$order->status] ?? null;
+
+        return [
+            'id'     => $order->id,
+            'status' => $order->status,
+            'word'   => $order->statusWord(),
+            'tone'   => $order->status_badge,
+            'next'   => $next ? ['status' => $next[0], 'label' => $next[1]] : null,
+            'open'   => !in_array($order->status, self::ORDER_CLOSED, true),
+        ];
+    }
+
+    /** Deletes an order with everything hanging off it (royalties, library entries, consignments, items, payments). */
+    private function purgeOrder(\App\Models\Order $order): void
+    {
+        DB::transaction(function () use ($order) {
+            foreach (['author_royalties', 'user_ebook_library', 'courier_consignments', 'order_items', 'payments'] as $table) {
+                if (\App\Support\SchemaCache::has($table) && Schema::hasColumn($table, 'order_id')) {
+                    DB::table($table)->where('order_id', $order->id)->delete();
+                }
+            }
+            $order->delete();
+        });
+    }
+
     public function destroyEcommerceOrder(Request $request, \App\Models\Order $order)
     {
         try {
             $orderNum = $order->order_number ?? ("#" . $order->id);
 
-            DB::transaction(function () use ($order) {
-                // Delete related author royalties
-                if (\App\Support\SchemaCache::has('author_royalties') && Schema::hasColumn('author_royalties', 'order_id')) {
-                    DB::table('author_royalties')->where('order_id', $order->id)->delete();
-                }
-
-                // Delete related user ebook library entries
-                if (\App\Support\SchemaCache::has('user_ebook_library') && Schema::hasColumn('user_ebook_library', 'order_id')) {
-                    DB::table('user_ebook_library')->where('order_id', $order->id)->delete();
-                }
-
-                // Delete related courier consignments if table exists
-                if (\App\Support\SchemaCache::has('courier_consignments') && Schema::hasColumn('courier_consignments', 'order_id')) {
-                    DB::table('courier_consignments')->where('order_id', $order->id)->delete();
-                }
-
-                // Delete related order items if table exists
-                if (\App\Support\SchemaCache::has('order_items') && Schema::hasColumn('order_items', 'order_id')) {
-                    DB::table('order_items')->where('order_id', $order->id)->delete();
-                }
-
-                // Delete payments if referencing order_id
-                if (\App\Support\SchemaCache::has('payments') && Schema::hasColumn('payments', 'order_id')) {
-                    DB::table('payments')->where('order_id', $order->id)->delete();
-                }
-
-                $order->delete();
-            });
+            $this->purgeOrder($order);
 
             $this->accessService->log('order_delete', "অর্ডার {$orderNum} সফলভাবে মুছে ফেলা হয়েছে");
 

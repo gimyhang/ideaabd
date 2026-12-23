@@ -12,11 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Reverse proxies whose X-Forwarded-* headers are believed. Set TRUSTED_PROXIES in .env to the proxy IPs/CIDRs
-        // (comma separated, e.g. "127.0.0.1,173.245.48.0/20" for Nginx + Cloudflare). Left empty it trusts every sender,
-        // which lets a client fake its IP and slip past the login rate limit and IP whitelists.
-        $trustedProxies = trim((string) env('TRUSTED_PROXIES', ''));
-        $middleware->trustProxies(at: $trustedProxies !== '' ? array_map('trim', explode(',', $trustedProxies)) : '*');
+        // Reverse proxies whose X-Forwarded-* headers are believed: Cloudflare's servers plus this machine and its
+        // private network (see App\Support\Cloudflare). Anyone else's X-Forwarded-For is ignored, so a visitor cannot
+        // fake an IP to dodge blocks and rate limits. TRUSTED_PROXIES in .env (comma separated IPs/CIDRs) replaces the list.
+        $middleware->trustProxies(at: \App\Support\Cloudflare::trustedProxies());
 
         $middleware->validateCsrfTokens(except: [
             'payment/bkash/callback',

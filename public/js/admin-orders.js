@@ -31,7 +31,9 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.success === false) {
             const first = data.errors ? Object.values(data.errors).flat()[0] : null;
-            throw new Error(first || data.message || 'সংরক্ষণ করা যায়নি।');
+            const err = new Error(first || data.message || 'সংরক্ষণ করা যায়নি।');
+            err.data = data;   // e.g. 409: the order changed meanwhile, data.row holds its real state
+            throw err;
         }
         return data;
     }
@@ -74,11 +76,12 @@
 
     async function changeStatus(order, status, extra) {
         try {
-            const data = await send(order.urls.status, 'PATCH', Object.assign({ status, notify_customer: notifyCustomer() ? 1 : 0 }, extra || {}));
+            const data = await send(order.urls.status, 'PATCH', Object.assign({ status, from: order.status, notify_customer: notifyCustomer() ? 1 : 0 }, extra || {}));
             swapRow(order.id, data.row);
             notice(data.message);
         } catch (e) {
             notice(e.message, 'error');
+            if (e.data && e.data.row) { swapRow(order.id, e.data.row); return; }   // changed meanwhile: show its real state
             document.querySelectorAll('#order-' + order.id + ' .op-next').forEach(b => { b.disabled = false; });
             const select = document.querySelector('#order-' + order.id + ' [data-action="status"]');
             if (select) select.value = order.status;

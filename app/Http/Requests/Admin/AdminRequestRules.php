@@ -18,6 +18,7 @@ class AdminRequestRules
             'type'   => ['required', 'string', 'in:user,order,blog,book,ebook,book_request,submission,author_update'],
             'id'     => ['required'],
             'action' => ['required', 'string', 'in:approve,reject,delete,cancel,process,complete'],
+            'from'   => ['nullable', 'string', 'max:20'],   // status the page was showing (orders): stale clicks are refused
             'reason' => ['nullable', 'string', 'max:500'],
         ]],
             'toggleVerificationSetting' => [[
@@ -72,6 +73,7 @@ class AdminRequestRules
         ]],
             'updateEcommerceOrderStatus' => [[
             'status' => 'required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
+            'from' => 'nullable|string|max:20',   // status the page was showing: a change made from an out-of-date page is refused
             'courier_name' => 'nullable|string|max:100',
             'tracking_code' => 'nullable|string|max:100',
         ]],

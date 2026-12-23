@@ -79,6 +79,9 @@ class IpBlocklist
     /** Block (or extend) an IP. $minutes null = until the admin unblocks it. */
     public static function block(string $ip, ?int $minutes, string $reason, string $source = 'manual', ?int $by = null): void
     {
+        if (Cloudflare::isEdge($ip)) {
+            return; // a Cloudflare server carries everyone's traffic: blocking it would shut out every visitor
+        }
         self::ensureSchema();
         $row = [
             'reason'     => mb_substr($reason, 0, 255),

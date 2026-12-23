@@ -135,6 +135,7 @@
             .then(function (d) {
                 if (!d) return;
                 setCount(d.pending || 0);
+                try { document.dispatchEvent(new CustomEvent('admin:orders-pulse', { detail: d })); } catch (e) {} // the dashboard refreshes its order list
                 if (since === null) { store(KEY, String(d.latest_id || 0)); return; } // first visit: start from now, no alert
                 if (d.latest_id > since) store(KEY, String(d.latest_id));
                 if (d['new'] && d['new'].length) {

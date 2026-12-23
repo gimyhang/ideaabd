@@ -786,15 +786,16 @@
                                     <th>Payment</th>
                                     <th>Amount</th>
                                     <th>Status</th>
-                                    <th class="text-end pe-3.5">Invoice</th>
+                                    <th class="text-end pe-3.5">পরের ধাপ</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($recentOrders as $order)
-                                    <tr>
+                                    @php $rNo = $order->order_number ?? $order->id; @endphp
+                                    <tr data-dord-recent="{{ $order->id }}">
                                         <td class="ps-3.5">
-                                            <a href="{{ route('admin.ecommerce-orders.show', $order->id) }}" class="fw-bold text-primary text-decoration-none">
-                                                #{{ $order->order_number }}
+                                            <a href="{{ route('admin.ecommerce-orders', ['search' => $rNo]) }}" class="fw-bold text-primary text-decoration-none" title="অর্ডার তালিকায় খুলুন">
+                                                #{{ $rNo }}
                                             </a>
                                         </td>
                                         <td>
@@ -808,19 +809,10 @@
                                             ৳{{ number_format($order->total_amount, 2) }}
                                         </td>
                                         <td>
-                                            @if($order->status === 'delivered')
-                                                <span class="pill pill--ok">Delivered</span>
-                                            @elseif($order->status === 'pending')
-                                                <span class="pill pill--pending">Pending</span>
-                                            @else
-                                                <span class="pill pill--info">{{ ucfirst($order->status) }}</span>
-                                            @endif
+                                            <span class="dord-chip" data-dord-chip="{{ $order->id }}" data-tone="{{ $order->status_badge }}">{{ $order->statusWord() }}</span>
                                         </td>
                                         <td class="text-end pe-3.5">
-                                            <a href="{{ route('admin.ecommerce-orders.invoice', $order->id) }}" target="_blank" 
-                                               class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" title="Print Invoice">
-                                                <i class="fa-solid fa-print"></i>
-                                            </a>
+                                            @include('admin.partials.dashboard-order-actions', ['order' => $order, 'compact' => true])
                                         </td>
                                     </tr>
                                 @empty
@@ -2033,63 +2025,14 @@
                     {{-- ══ PANE 2: ORDERS ═══════════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="pane-pending-orders" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Pending Orders</h6>
+                            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">Pending Orders <span class="dord-live" title="নতুন অর্ডার এলে তালিকা নিজেই হালনাগাদ হয়">লাইভ</span></h6>
                             <a href="{{ route('admin.ecommerce-orders', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
                                 সব দেখুন
                             </a>
                         </div>
 
                         <div class="d-flex flex-column gap-2.5" id="pendingOrdersListContainer">
-                            @php $pOrders = $pendingData['orders'] ?? collect(); @endphp
-                            @forelse($pOrders as $pOrder)
-                                <div class="card p-3 border rounded-3 bg-white shadow-2xs pending-row-item" id="pendingRow-order-{{ $pOrder->id }}">
-                                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                                        
-                                        <div>
-                                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                <span class="badge bg-warning text-dark font-monospace fw-bold">#{{ $pOrder->order_number }}</span>
-                                                <h6 class="fw-bold text-dark mb-0">{{ $pOrder->customer_name ?: ($pOrder->user?->name ?: 'Customer') }}</h6>
-                                                <span class="badge bg-light text-primary border font-monospace">৳{{ number_format((float)$pOrder->total_amount, 2) }}</span>
-                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill small">{{ $pOrder->payment_method ?: 'Cash On Delivery' }}</span>
-                                            </div>
-                                            <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
-                                                <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pOrder->customer_phone ?: ($pOrder->user?->phone ?: '—') }}</span>
-                                                <span><i class="fa-solid fa-location-dot text-secondary me-1"></i>{{ Str::limit($pOrder->customer_address ?: ($pOrder->full_address ?: '—'), 35) }}</span>
-                                                <span>{{ $pOrder->quantity ?? 1 }} Book(s) {{ $pOrder->book ? '('.$pOrder->book->title.')' : '' }}</span>
-                                                <span>{{ $pOrder->created_at ? $pOrder->created_at->diffForHumans() : '' }}</span>
-                                            </div>
-                                        </div>
-
-                                        <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('admin.ecommerce-orders.show', $pOrder->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview Order Details">
-                                                <span>Preview</span>
-                                            </a>
-                                            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('order', {{ $pOrder->id }}, 'approve', '', this)" title="Confirm Order">
-                                                <span>Confirm</span>
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-2.5 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1" 
-                                                    onclick="executeDashboardQuickAction('order', {{ $pOrder->id }}, 'complete', '', this)" title="Mark Delivered">
-                                                <span>Complete</span>
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('order', {{ $pOrder->id }}, 'Order #{{ $pOrder->order_number }}')" title="Cancel Order">
-                                                <span>Cancel</span>
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('order', {{ $pOrder->id }}, 'delete', '', this)" title="Delete Order">
-                                                <i class="fa-solid fa-trash-can"></i>
-                                            </button>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="p-4 text-center text-muted bg-white rounded-3 border">
-                                    
-                                    No pending orders.
-                                </div>
-                            @endforelse
+                            @include('admin.partials.dashboard-pending-orders', ['orders' => $pendingData['orders'] ?? collect()])
                         </div>
                     </div>
 
@@ -2517,10 +2460,13 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/extracted/admin-dashboard.css') }}">
+<link rel="stylesheet" href="{{ asset('css/admin-dashboard-orders.css') }}?v={{ @filemtime(public_path('css/admin-dashboard-orders.css')) }}">
 @endpush
 
 @push('scripts')
 <script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}" defer></script>
+<span id="dashOrdersCfg" hidden data-url="{{ route('admin.dashboard.quick-action') }}" data-pending="{{ route('admin.dashboard.pending-data') }}" data-count="{{ (int) ($pendingAlerts['orders'] ?? 0) }}"></span>
+<script src="{{ asset('js/admin-dashboard-orders.js') }}?v={{ @filemtime(public_path('js/admin-dashboard-orders.js')) }}" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -3064,6 +3010,11 @@ function showDashboardToast(message, type = 'success') {
 }
 
 function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = null) {
+    // Orders have their own handler (public/js/admin-dashboard-orders.js): it sends the status the row shows,
+    // so a stale or repeated click is refused instead of moving the order one step too far.
+    if (type === 'order' && window.DashOrders) {
+        return window.DashOrders.run(id, action, reason, buttonEl);
+    }
     if (typeof reason !== 'string') {
         reason = '';
     }
@@ -3180,7 +3131,7 @@ function updateDashboardAlertCounts(alerts) {
         if (tabBadge) {
             const tabCnt = (t === 'books' || t === 'book') ? (bookCount + ebookCount) : cnt;
             tabBadge.textContent = tabCnt;
-            tabBadge.className = tabCnt > 0 ? 'badge bg-danger rounded-pill px-2' : 'badge bg-secondary opacity-50 rounded-pill px-2';
+            tabBadge.className = tabCnt > 0 ? 'badge bg-danger rounded-pill px-2 ms-1' : 'badge bg-secondary opacity-50 rounded-pill px-2 ms-1';
         }
         const cardBadge = document.getElementById(`pendingCardCount-${t}`);
         if (cardBadge) {
@@ -3453,6 +3404,9 @@ function reloadPendingData() {
                 showDashboardToast('Pending data refreshed successfully!', 'info');
                 if (data.alerts) {
                     updateDashboardAlertCounts(data.alerts);
+                }
+                if (data.orders_html != null && window.DashOrders) {
+                    window.DashOrders.fill(data.orders_html);
                 }
             } else {
                 showDashboardToast('Failed to refresh data.', 'danger');

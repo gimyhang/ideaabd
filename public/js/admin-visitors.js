@@ -354,16 +354,31 @@
     const feed = $('#vrFeed'), search = $('#vrFeedSearch'), autoBtn = $('#vrToggleAuto'), pollBtn = $('#vrPollNow');
     let lastId = 0, timer = null, searching = '', feedFilter = 'all', paused = false;
 
+    /* Age is worked out here from the visit time and kept ticking, so an older row
+       never shows a smaller age than a newer one, and the digits are always Bangla. */
+    let skew = 0; // this PC's clock minus the server's, so a wrong PC clock doesn't skew the ages
+    function ago(ts) {
+        const s = Math.max(0, Math.floor(Date.now() / 1000 - skew - ts));
+        if (s < 60) return bn(s) + ' সেকেন্ড আগে';
+        if (s < 3600) return bn(Math.floor(s / 60)) + ' মিনিট আগে';
+        if (s < 86400) return bn(Math.floor(s / 3600)) + ' ঘণ্টা আগে';
+        return bn(Math.floor(s / 86400)) + ' দিন আগে';
+    }
+    setInterval(() => {
+        if (document.hidden || !feed) return;
+        $$('[data-ts]', feed).forEach((el) => { el.textContent = ago(Number(el.dataset.ts)); });
+    }, 5000);
+
     function rowHtml(r, fresh) {
         const who = r.user ? `<span class="vr-member"><i class="fa-solid fa-user-check"></i> ${esc(r.user)}</span>` : '';
-        const bot = r.bot === 'bad' ? '<span class="vr-tag vr-tag--bot">বট</span>' : (r.bot === 'good' ? '<span class="vr-tag vr-tag--good">সার্চ ইঞ্জিন</span>' : '');
+        const bot = r.bot === 'fake' ? '<span class="vr-tag vr-tag--bot" title="Google/Bing সেজেছে, কিন্তু DNS যাচাইয়ে মেলেনি">নকল সার্চ ইঞ্জিন</span>' : r.bot === 'bad' ? '<span class="vr-tag vr-tag--bot">বট</span>' : (r.bot === 'good' ? '<span class="vr-tag vr-tag--good">সার্চ ইঞ্জিন</span>' : '');
         const blk = r.blocked ? '<span class="vr-tag vr-tag--blocked">ব্লক</span>' : '';
         const mine = r.mine ? '<span class="vr-tag vr-tag--good">আপনি</span>' : '';
         const blockBtn = r.mine ? '' : (r.blocked
             ? `<button type="button" class="vr-icbtn vr-icbtn--ok" data-quick-unblock="${esc(r.ip)}" title="এক ক্লিকে আনব্লক"><i class="fa-solid fa-lock-open"></i></button>`
             : `<button type="button" class="vr-icbtn vr-icbtn--danger" data-quick-block="${esc(r.ip)}" data-duration="1440" data-reason="লাইভ ফিড থেকে ব্লক" title="এক ক্লিকে ২৪ ঘঃ ব্লক"><i class="fa-solid fa-ban"></i></button>`);
         return `<tr class="${fresh ? 'is-new' : ''}" data-id="${r.id}" data-row-ip="${esc(r.ip)}">
-            <td class="text-nowrap" data-l="সময়"><span title="${esc(r.time)}">${esc(r.ago)}</span></td>
+            <td class="text-nowrap" data-l="সময়"><span title="${esc(r.time)}"${r.ts ? ` data-ts="${Number(r.ts)}"` : ''}>${esc(r.ts ? ago(r.ts) : r.ago)}</span></td>
             <td data-l="ভিজিটর"><button type="button" class="vr-ip" data-ip="${esc(r.ip)}">${esc(r.flag)} ${esc(r.ip)}</button> ${bot}${blk}${mine}<div class="small text-muted">${esc(r.place)} ${who}</div></td>
             <td class="vr-page" data-l="পেজ"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.path)}</a><div class="small text-muted text-truncate">${esc(r.path)}</div></td>
             <td data-l="ডিভাইস"><i class="fa-solid ${DEVICE_IC[r.device] || 'fa-desktop'} me-1 text-muted"></i>${esc(r.client)}</td>
@@ -388,6 +403,7 @@
             if (!filtered && lastId > 0) params.set('after', String(lastId));
             const r = await fetch(root.dataset.liveUrl + '?' + params.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             const d = await r.json();
+            if (d.now) skew = Date.now() / 1000 - d.now;
             $('#vrLiveCount').textContent = bn(d.live);
             if (filtered) {
                 feed.innerHTML = d.rows.length ? d.rows.map((x) => rowHtml(x, false)).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">মিল পাওয়া যায়নি।</td></tr>';
@@ -509,7 +525,7 @@
         try {
             const r = await fetch(root.dataset.ipUrl + '?ip=' + encodeURIComponent(ip), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             const d = await r.json();
-            const kind = { bad: '<span class="vr-tag vr-tag--bot">বট / স্ক্রিপ্ট</span>', good: '<span class="vr-tag vr-tag--good">সার্চ ইঞ্জিন</span>', human: '<span class="vr-tag">মানুষ (ব্রাউজার)</span>' }[d.kind] || '';
+            const kind = { bad: '<span class="vr-tag vr-tag--bot">বট / স্ক্রিপ্ট</span>', good: '<span class="vr-tag vr-tag--good">সার্চ ইঞ্জিন</span>', fake: '<span class="vr-tag vr-tag--bot">নকল সার্চ ইঞ্জিন</span>', human: '<span class="vr-tag">মানুষ (ব্রাউজার)</span>' }[d.kind] || '';
             $('#vrIpBody').innerHTML = `
                 <div class="vr-ipstats">
                     <div><span>মোট ভিউ</span><b>${bn(d.total)}</b></div>

@@ -74,8 +74,21 @@ class AbuseGuard
         if (!$request->attributes->get('abuse.edge')) {
             $request->attributes->set('abuse.edge', true);
 
+            // CLOUDFLARE_ONLY: someone found the server's real address and is going around Cloudflare
+            if (\App\Support\Cloudflare::bypassed($request)) {
+                return $this->deny($request, 403, 'Access denied.');
+            }
+
+            // "The visitor" is Cloudflare itself or this server: the proxy setting is wrong. Blocking or rate limiting
+            // that address would shut out every visitor, so it is never blocked or rate limited (bad agents and probes
+            // are still refused request by request) and the admin is warned once an hour.
+            $shared = \App\Support\Cloudflare::isEdge($ip);
+            if ($shared && Cache::add('abuse:proxy-misconfig', 1, 3600)) {
+                Log::warning('AbuseGuard: visitor IP resolved to a Cloudflare address — check TRUSTED_PROXIES', ['ip' => $ip]);
+            }
+
             // the guard's own short block, or one the admin set (admin/visitor-reports → Security)
-            if (Cache::has("abuse:block:$ip") || \App\Support\IpBlocklist::isBlocked($ip)) {
+            if (!$shared && (Cache::has("abuse:block:$ip") || \App\Support\IpBlocklist::isBlocked($ip))) {
                 return $this->deny($request, 403, 'Access denied.');
             }
 
@@ -93,6 +106,14 @@ class AbuseGuard
             // The route is behind the admin login, so nothing is exposed by letting it through to the router.
             if (!$request->is('admin/backup/download/*') && preg_match(config('security.probe_paths'), $request->path())) {
                 return $this->strike($request, $ip, 'probe ' . $request->path());
+            }
+
+            if ($shared) {
+                return null;
+            }
+
+            if ($denied = $this->limitBots($request, $ip)) {
+                return $denied;
             }
 
             $key = "abuse:global:$ip";
@@ -115,6 +136,47 @@ class AbuseGuard
             if ($response = $this->trap($request, $ip)) {
                 return $response;
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * Tighter limits for automated clients, and for walking the catalogue's filter combinations.
+     * Payment callbacks (bKash, SSLCommerz… are scripts too) are never limited here.
+     */
+    private function limitBots(Request $request, string $ip): ?Response
+    {
+        // this server's own jobs (cron, health checks) use curl/wget from a local address
+        if ($request->is('payment/*', 'api/payment/*', 'up') || \App\Support\Cloudflare::isLocal($ip)) {
+            return null;
+        }
+
+        $bot = \App\Support\BotDetector::classify($request->userAgent());
+        $verifiedSearch = false;
+        $fake = false;
+        if ($bot['type'] === 'search') {
+            $verdict = \App\Support\BotDetector::verdict($ip, $bot['engine']);
+            $verifiedSearch = $verdict !== false; // pending counts as real until the DNS check says otherwise
+            $fake = $verdict === false;
+        }
+
+        if ($fake || in_array($bot['type'], ['tool', 'bot', 'empty'], true)) {
+            $key = "abuse:bot:$ip";
+            if (RateLimiter::tooManyAttempts($key, (int) config('security.bot_per_minute', 30))) {
+                // pretending to be Google and hammering the site: that is a strike towards a block
+                return $fake ? $this->strike($request, $ip, 'fake ' . $bot['engine'])
+                    : $this->deny($request, 429, 'Too many requests. Please slow down.', RateLimiter::availableIn($key));
+            }
+            RateLimiter::hit($key, 60);
+        }
+
+        if (!$verifiedSearch && \App\Support\BotDetector::isFilterCombination($request->path(), $request->query())) {
+            $key = "abuse:filter:$ip";
+            if (RateLimiter::tooManyAttempts($key, (int) config('security.filter_per_minute', 40))) {
+                return $this->deny($request, 429, 'Too many requests. Please slow down.', RateLimiter::availableIn($key));
+            }
+            RateLimiter::hit($key, 60);
         }
 
         return null;
@@ -201,7 +263,7 @@ class AbuseGuard
         $n = (int) Cache::get($key, 0) + 1;
         Cache::put($key, $n, now()->addMinutes(config('security.strike_window_min', 10)));
 
-        if ($n >= config('security.strikes_to_block', 4)) {
+        if ($n >= config('security.strikes_to_block', 4) && !\App\Support\Cloudflare::isEdge($ip)) {
             Cache::put("abuse:block:$ip", true, now()->addMinutes(config('security.block_minutes', 60)));
             Log::warning('AbuseGuard: IP blocked', ['ip' => $ip, 'last' => $why, 'strikes' => $n]);
             \App\Support\IpBlocklist::recordAuto($ip, (int) config('security.block_minutes', 60), $why);

@@ -110,20 +110,11 @@ class TrackVisitor
                     else $os = 'Other OS';
 
                     // 4. Country & Geo Location parsing
-                    $countryCode = strtoupper((string) ($request->header('cf-ipcountry') 
-                        ?: ($request->header('x-country-code') 
-                        ?: ($request->header('cloudfront-viewer-country') ?: ''))));
-
-                    $city = $request->header('cf-ipcity') 
-                        ?: ($request->header('x-city') 
-                        ?: ($request->header('x-real-city') ?: null));
-
+                    // Only believed when the request really came through Cloudflare (a visitor could send these headers
+                    // straight to the server). Unknown stays unknown: no more guessing "Bangladesh" for everyone.
+                    $countryCode = \App\Support\Cloudflare::country($request) ?? '';
+                    $city = \App\Support\Cloudflare::city($request);
                     $ip = (string) $request->ip();
-
-                    if (empty($countryCode) || $countryCode === 'XX' || $countryCode === 'T1') {
-                        // Fallback default for Bangladesh-focused platform / local dev
-                        $countryCode = 'BD';
-                    }
 
                     $countryNames = [
                         'BD' => 'Bangladesh',
@@ -149,7 +140,7 @@ class TrackVisitor
                         'TR' => 'Turkey',
                         'TH' => 'Thailand',
                     ];
-                    $countryName = $countryNames[$countryCode] ?? ($countryCode ?: 'Bangladesh');
+                    $countryName = $countryCode === 'T1' ? 'Tor নেটওয়ার্ক' : ($countryNames[$countryCode] ?? ($countryCode ?: null));
 
                     // 5. Traffic Acquisition Channel & Referer parsing
                     $rawReferer = (string) $request->header('referer');
@@ -184,39 +175,7 @@ class TrackVisitor
                     }
 
                     // 6. Descriptive Human Page Title
-                    $path = trim($request->path(), '/');
-                    $pageTitle = 'Homepage';
-                    if ($path === '' || $path === '/') {
-                        $pageTitle = 'হোমপেজ — আইডিয়া প্রকাশন';
-                    } elseif (str_starts_with($path, 'books/')) {
-                        $pageTitle = 'Book: ' . urldecode(substr($path, 6));
-                    } elseif ($path === 'books' || $path === 'shop') {
-                        $pageTitle = 'বইয়ের ক্যাটালগ ও শপ';
-                    } elseif (str_starts_with($path, 'blog/category/')) {
-                        $pageTitle = 'Blog Category: ' . urldecode(substr($path, 14));
-                    } elseif (str_starts_with($path, 'blog/')) {
-                        $pageTitle = 'Article: ' . urldecode(substr($path, 5));
-                    } elseif ($path === 'blog') {
-                        $pageTitle = 'ব্লগ ও সাহিত্য পাতা';
-                    } elseif (str_starts_with($path, 'authors/')) {
-                        $pageTitle = 'Author Profile: ' . urldecode(substr($path, 8));
-                    } elseif ($path === 'authors') {
-                        $pageTitle = 'লেখক তালিকা';
-                    } elseif (str_starts_with($path, 'publishers/')) {
-                        $pageTitle = 'Publisher: ' . urldecode(substr($path, 11));
-                    } elseif ($path === 'publishers') {
-                        $pageTitle = 'প্রকাশক তালিকা';
-                    } elseif (str_starts_with($path, 'webzines/') || str_starts_with($path, 'webzine/')) {
-                        $pageTitle = 'Webzine: ' . urldecode(substr($path, 8));
-                    } elseif ($path === 'webzine') {
-                        $pageTitle = 'ওয়েবজিন সাময়িকী';
-                    } elseif ($path === 'cart' || $path === 'checkout') {
-                        $pageTitle = 'Shopping Cart & Checkout';
-                    } elseif ($path === 'my-account') {
-                        $pageTitle = 'গ্রাহক ড্যাশবোর্ড';
-                    } else {
-                        $pageTitle = $request->route()?->getName() ?: '/' . $path;
-                    }
+                    $pageTitle = self::pageTitle($request->path(), $request->route()?->getName());
 
                     VisitorLog::create([
                         'ip_address'     => $ip,
@@ -229,7 +188,7 @@ class TrackVisitor
                         'browser'        => $browser,
                         'os'             => $os,
                         'country'        => $countryName,
-                        'country_code'   => $countryCode,
+                        'country_code'   => $countryCode ?: null,
                         'city'           => $city ? substr($city, 0, 100) : null,
                         'referer'        => substr($rawReferer, 0, 1000) ?: null,
                         'traffic_source' => $trafficSource,
@@ -249,5 +208,56 @@ class TrackVisitor
         }
 
         return $response;
+    }
+
+    /** A readable name for a visited path; never a bare route name like "ebook.index". */
+    public static function pageTitle(string $path, ?string $routeName = null): string
+    {
+        $path = trim($path, '/');
+        $tail = fn (int $n) => urldecode(substr($path, $n));
+
+        $exact = [
+            ''           => 'হোমপেজ — আইডিয়া প্রকাশন',
+            'books'      => 'বইয়ের ক্যাটালগ ও শপ',
+            'shop'       => 'বইয়ের ক্যাটালগ ও শপ',
+            'ebooks'     => 'ই-বুক ক্যাটালগ',
+            'blog'       => 'ব্লগ ও সাহিত্য পাতা',
+            'authors'    => 'লেখক তালিকা',
+            'publishers' => 'প্রকাশক তালিকা',
+            'webzine'    => 'ওয়েবজিন সাময়িকী',
+            'webzines'   => 'ওয়েবজিন সাময়িকী',
+            'cart'       => 'কার্ট',
+            'checkout'   => 'চেকআউট',
+            'my-account' => 'গ্রাহক ড্যাশবোর্ড',
+            'research'   => 'গবেষণা',
+            'events'     => 'ইভেন্ট',
+            'pathagar'   => 'পাঠাগার',
+            'scholarship'=> 'বৃত্তি',
+            'login'      => 'লগইন',
+            'register'   => 'নিবন্ধন',
+        ];
+        if (isset($exact[$path])) {
+            return $exact[$path];
+        }
+
+        $prefixes = [
+            'books/'          => 'বই: ',
+            'ebooks/'         => 'ই-বুক: ',
+            'blog/category/'  => 'ব্লগ বিভাগ: ',
+            'blog/'           => 'লেখা: ',
+            'authors/'        => 'লেখক: ',
+            'publishers/'     => 'প্রকাশক: ',
+            'webzines/'       => 'ওয়েবজিন: ',
+            'webzine/'        => 'ওয়েবজিন: ',
+            'research/'       => 'গবেষণা: ',
+            'events/'         => 'ইভেন্ট: ',
+        ];
+        foreach ($prefixes as $prefix => $label) {
+            if (str_starts_with($path, $prefix)) {
+                return $label . str_replace('-', ' ', $tail(strlen($prefix)));
+            }
+        }
+
+        return '/' . $path;
     }
 }

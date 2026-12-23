@@ -59,6 +59,11 @@ Disallow: /products/quick-view/
 Disallow: /ebooks/*/read
 Disallow: /ebooks/*/stream
 Disallow: /ebooks/*/download
+# Catalogue filter combinations (author + category + publisher + sort ...): endless
+# near-duplicate pages that only burn crawl budget. One filter alone stays crawlable.
+Disallow: /ebooks?*&
+Disallow: /books?*&
+Disallow: /shop?*&
 Disallow: /storage/documents/
 Disallow: /storage/kyc_documents/
 # Exploit probes

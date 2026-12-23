@@ -182,7 +182,7 @@
     <meta name="author" content="@yield('meta_author', $defaultSiteName)">
     <meta name="publisher" content="{{ $defaultSiteName }}">
     <meta name="copyright" content="© {{ date('Y') }} {{ $defaultSiteName }}. All Rights Reserved.">
-    <meta name="robots" content="{{ $dbSeo?->robots && str_contains(strtolower($dbSeo->robots), 'noindex') ? 'noindex, follow' : 'index, follow' }}, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="robots" content="{{ ($dbSeo?->robots && str_contains(strtolower($dbSeo->robots), 'noindex')) || count(array_diff(array_keys(request()->query()), ['page'])) >= 2 ? 'noindex, follow' : 'index, follow' }}, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="revisit-after" content="1 days">

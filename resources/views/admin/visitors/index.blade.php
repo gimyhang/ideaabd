@@ -16,6 +16,15 @@
         <a href="#live-feed" class="vr-live" title="গত ৫ মিনিটে সক্রিয় ভিজিটর — লাইভ ফিডে যান">
             <span class="vr-live__dot"></span> লাইভ <b id="vrLiveCount">—</b>
         </a>
+        @isset($cloudflare)
+            @if($cloudflare['misconf'])
+                <span class="vr-cf vr-cf--bad" title="ভিজিটরের IP হিসেবে Cloudflare-এর IP আসছে। .env-এর TRUSTED_PROXIES ঠিক করুন।"><i class="fa-solid fa-triangle-exclamation"></i> Cloudflare সেটআপ ভুল</span>
+            @elseif($cloudflare['on'])
+                <span class="vr-cf vr-cf--ok" title="সাইট Cloudflare-এর মাধ্যমে চলছে{{ $cloudflare['country'] ? ' · আপনার দেশ: ' . $cloudflare['country'] : '' }}{{ $cloudflare['only'] ? ' · সরাসরি সার্ভারে ঢোকা বন্ধ' : '' }}"><i class="fa-solid fa-shield-halved"></i> Cloudflare চালু{{ $cloudflare['only'] ? ' · লক' : '' }}</span>
+            @else
+                <span class="vr-cf vr-cf--off" title="এই অনুরোধ Cloudflare দিয়ে আসেনি। DNS-এ কমলা মেঘ (Proxied) চালু করুন; তার আগে ভিজিটরের দেশ 'অজানা' দেখাবে।"><i class="fa-solid fa-cloud"></i> Cloudflare বন্ধ</span>
+            @endif
+        @endisset
         <div class="vr-seg" role="tablist" aria-label="সময়কাল">
             @foreach($periods as $pk => $pl)
                 <a href="{{ route('admin.visitor-reports', ['period' => $pk]) }}" class="{{ $period === $pk ? 'is-on' : '' }}" data-period="{{ $pk }}" role="tab" aria-selected="{{ $period === $pk ? 'true' : 'false' }}">{{ $pl }}</a>
@@ -197,7 +206,7 @@
                     @else
                         <div class="table-responsive">
                             <table class="table vr-table mb-0" id="vrSuspectTable">
-                                <thead><tr><th>IP</th><th>কেন</th><th class="text-end">ভিউ</th><th class="text-end">এক-ক্লিক অ্যাকশন</th></tr></thead>
+                                <thead><tr><th>IP</th><th title="০–১০০: নকল সার্চ ইঞ্জিন, স্ক্রিপ্ট, ফিল্টার ঘোরা, দ্রুত গতি, অতিরিক্ত ভিউ — প্রতিটি লক্ষণে পয়েন্ট যোগ হয়">ঝুঁকি ও কারণ</th><th class="text-end">ভিউ</th><th class="text-end">এক-ক্লিক অ্যাকশন</th></tr></thead>
                                 <tbody>
                                 @foreach($s['suspects'] as $x)
                                     <tr data-suspect-ip="{{ $x['ip'] }}">
@@ -208,7 +217,7 @@
                                             </div>
                                             <div class="small text-muted">{{ $x['place'] ?: 'অজানা' }} · {{ $x['last'] }}</div>
                                         </td>
-                                        <td>@foreach($x['why'] as $w)<span class="vr-why">{{ $w }}</span>@endforeach</td>
+                                        <td>@isset($x['risk'])<span class="vr-risk vr-risk--{{ $x['level'] }}" title="ঝুঁকি-স্কোর ১০০-এর মধ্যে">{{ ['high' => 'উচ্চ', 'mid' => 'মাঝারি', 'low' => 'কম'][$x['level']] }} · {{ $x['risk'] }}</span>@endisset @foreach($x['why'] as $w)<span class="vr-why">{{ $w }}</span>@endforeach</td>
                                         <td class="text-end fw-semibold">{{ number_format($x['hits']) }}</td>
                                         <td class="text-end text-nowrap" data-suspect-act>
                                             @if($x['blocked'])

@@ -140,7 +140,7 @@ class PaymentController extends Controller
                         ->firstOrFail();
                     $order->update([
                         'payment_status' => 'paid',
-                        'status'         => 'processing',
+                        'status'         => self::statusAfterPayment($order),
                         'transaction_id' => $resData['trxID'] ?? $paymentID,
                         'payment_method' => 'bKash',
                     ]);
@@ -388,7 +388,7 @@ class PaymentController extends Controller
 
         $order->update([
             'payment_status' => 'paid',
-            'status'         => 'processing',
+            'status'         => self::statusAfterPayment($order),
             'payment_method' => 'card',
             'transaction_id' => $val_id ?? $request->input('bank_tran_id', $tran_id),
             'admin_notes'    => trim(($order->admin_notes ?? '') . " | Card: {$card_type}"),
@@ -437,7 +437,7 @@ class PaymentController extends Controller
             if ($order && $order->payment_status !== 'paid' && $this->sslcommerzPaymentIsGenuine($order, $request->input('val_id'))) {
                 $order->update([
                     'payment_status' => 'paid',
-                    'status'         => 'processing',
+                    'status'         => self::statusAfterPayment($order),
                     'transaction_id' => $request->input('val_id', $tran_id),
                 ]);
                 \App\Services\RoyaltyService::processOrderRoyalties($order);
@@ -504,5 +504,22 @@ class PaymentController extends Controller
         $paid = (float) ($data['currency_amount'] ?? $data['amount'] ?? 0);
 
         return $sameTransaction && abs($paid - (float) $order->total_amount) < 0.01;
+    }
+
+    /**
+     * Status once the gateway reports the money in. Only a new order moves on to "processing". A payment that
+     * arrives late must not pull a shipped or delivered order back to "processing", nor quietly revive a
+     * cancelled one: that keeps its status and gets a note, so an admin decides whether to send it or refund.
+     */
+    private static function statusAfterPayment(Order $order): string
+    {
+        if ($order->status === 'pending' || $order->status === null || $order->status === '') {
+            return 'processing';
+        }
+        if (in_array($order->status, ['cancelled', 'returned'], true)) {
+            $order->admin_notes = trim(($order->admin_notes ?? '') . ' | সতর্কতা: বাতিল/ফেরত অর্ডারে অনলাইন পেমেন্ট এসেছে — পাঠাবেন না টাকা ফেরত দেবেন, ঠিক করুন।');
+        }
+
+        return $order->status;
     }
 }
