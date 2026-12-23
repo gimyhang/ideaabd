@@ -58,6 +58,7 @@ class AdminBackupController extends Controller
             'hasToken'     => $settings['telegram_bot_token'] !== '',
             'next'         => $this->backups->nextRun($settings),
             'last'         => $this->backups->lastRun(),
+            'lastDownload' => $this->backups->lastDownload(),
             'disks'        => $this->backups->offsiteDisks(),
             'channels'     => $this->backups->channels($settings),
             'schedulerOk'  => $this->backups->schedulerAlive(),
@@ -212,6 +213,10 @@ class AdminBackupController extends Controller
             return $this->fail($request, 'ব্যাকআপ ফাইল পাওয়া যায়নি।', 404);
         }
         $data = $request->validate(['tables' => 'required|array|min:1|max:500', 'tables.*' => ['string', 'regex:/^[A-Za-z0-9_]+$/']]);
+        // overwriting even one table (users, orders…) is as final as a full restore: the same typed confirmation
+        if (trim((string) $request->input('confirm')) !== self::RESTORE_WORD) {
+            return $this->fail($request, 'নিশ্চিত করতে বক্সে ' . self::RESTORE_WORD . ' লিখুন।', 422);
+        }
 
         try {
             $done = $this->backups->restoreTables($path, $data['tables']);
@@ -282,7 +287,7 @@ class AdminBackupController extends Controller
                 }
             } else {
                 $checked = 0;
-                foreach (DB::select('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"') as $row) {
+                foreach (DB::select("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'") as $row) {
                     $cells = (array) $row;
                     $t     = (string) reset($cells);
                     $checked++;
@@ -317,7 +322,7 @@ class AdminBackupController extends Controller
                 DB::statement('PRAGMA optimize');
             } else {
                 $names = [];
-                foreach (DB::select('SHOW FULL TABLES WHERE Table_type = "BASE TABLE"') as $row) {
+                foreach (DB::select("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'") as $row) {
                     $cells   = (array) $row;
                     $names[] = '`' . reset($cells) . '`';
                 }
@@ -340,8 +345,14 @@ class AdminBackupController extends Controller
     public function download(string $filename): BinaryFileResponse|RedirectResponse
     {
         $path = $this->backups->path($filename);
+        if (!$path) {
+            return back()->with('error', 'ব্যাকআপ ফাইল পাওয়া যায়নি।');
+        }
+        // a backup holds every customer's data: who took a copy, and when, belongs in the audit log
+        $this->logAction('backup_downloaded', "ডাউনলোড: {$filename}");
+        $this->backups->markDownloaded($filename);
 
-        return $path ? response()->download($path) : back()->with('error', 'ব্যাকআপ ফাইল পাওয়া যায়নি।');
+        return response()->download($path);
     }
 
     public function updateSettings(Request $request): RedirectResponse

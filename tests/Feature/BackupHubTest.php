@@ -486,4 +486,68 @@ class BackupHubTest extends TestCase
         $this->actingAs($this->admin())->postJson('/admin/backup/create', ['mode' => 'weird'])->assertStatus(422);
         $this->assertCount(1, $this->svc->files());
     }
+
+    public function test_selective_restore_needs_the_typed_confirmation(): void
+    {
+        $db = $this->svc->create('db_only');
+        DB::table('bk_probe')->delete();
+
+        $this->actingAs($this->admin())->postJson('/admin/backup/selective-restore/' . $db['filename'], ['tables' => ['bk_probe']])
+            ->assertStatus(422)->assertJsonPath('success', false);
+        $this->assertSame(0, DB::table('bk_probe')->count(), 'nothing changed without the word');
+
+        $this->actingAs($this->admin())->postJson('/admin/backup/selective-restore/' . $db['filename'], ['tables' => ['bk_probe'], 'confirm' => 'RESTORE'])
+            ->assertOk()->assertJsonPath('success', true);
+        $this->assertSame(2, DB::table('bk_probe')->count());
+    }
+
+    public function test_weekly_download_reminder_asks_until_a_backup_is_downloaded(): void
+    {
+        $page = fn () => $this->actingAs($this->admin())->get('/admin/dashboard')->getContent();
+
+        $this->assertStringNotContainsString('id="backupReminder"', $page(), 'no backup yet: nothing to offer');
+
+        $db = $this->svc->create('db_only');
+        $this->svc->forgetReminder();
+        $html = $page();
+        $this->assertStringContainsString('id="backupReminder"', $html);
+        $this->assertStringContainsString($db['filename'], $html);
+
+        // downloading it resets the count and is written to the audit log
+        $this->actingAs($this->admin())->get('/admin/backup/download/' . $db['filename'])->assertOk();
+        $this->assertNotEmpty($this->svc->lastDownload()['at']);
+        $this->assertStringNotContainsString('id="backupReminder"', $page());
+
+        // seven days later it asks again
+        Carbon::setTestNow(now()->addDays(7)->addMinute());
+        $this->svc->forgetReminder();
+        $this->assertStringContainsString('id="backupReminder"', $page());
+    }
+
+    public function test_masked_copy_download_does_not_count_as_the_weeks_backup(): void
+    {
+        $this->svc->markDownloaded('idea_anonymized_x.sql.gz');
+        $this->assertSame([], $this->svc->lastDownload());
+    }
+
+    public function test_reminder_is_only_for_admins(): void
+    {
+        $this->svc->create('db_only');
+        $staff = User::create(['name' => 'Staff', 'email' => 'bk-staff@example.test', 'phone' => '01700000067', 'password' => Hash::make('x'),
+            'role' => 'sub_admin', 'reg_type' => 'admin', 'reg_status' => 'approved', 'is_active' => true]);
+        $res = $this->actingAs($staff)->get('/admin/dashboard');
+        $this->assertStringNotContainsString('id="backupReminder"', (string) $res->getContent());
+    }
+
+    public function test_migration_sets_a_backup_every_24_hours_and_keeps_a_week(): void
+    {
+        $this->svc->saveSettings(['backup_frequency' => 'weekly', 'auto_backup_enabled' => false, 'retention_days' => 3, 'backup_time' => '03:15', 'backup_mode' => 'db_only', 'offsite_disk' => 'none']);
+        (require database_path('migrations/2026_12_23_000002_backup_every_24_hours.php'))->up();
+
+        $s = $this->svc->settings();
+        $this->assertTrue($s['auto_backup_enabled']);
+        $this->assertSame('daily', $s['backup_frequency']);
+        $this->assertSame(7, $s['retention_days']);
+        $this->assertSame('03:15', $s['backup_time'], 'the chosen time is kept');
+    }
 }

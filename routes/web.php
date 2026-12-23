@@ -688,7 +688,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Library & Book Grant Management (Admin Dedicated Dashboard)
     Route::prefix('libraries')->name('libraries.')->controller(\App\Http\Controllers\Admin\LibraryRegistrationAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/settings', 'updateSettings')->middleware('throttle:20,1,backup-settings')->name('settings');
+        Route::post('/settings', 'updateSettings')->middleware('throttle:20,1,library-settings')->name('settings');
         Route::get('/export', 'exportCsv')->name('export');
         Route::post('/bulk', 'bulk')->middleware('throttle:30,1,bulk-2512bc')->name('bulk');
         Route::post('/{registration}/dispatch', 'updateDispatch')->name('dispatch');
@@ -735,7 +735,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/campaign', 'campaign')->middleware('throttle:6,1,campaign-7c4cfc')->name('campaign');
         Route::post('/campaigns/tick', 'campaignsTick')->middleware('throttle:40,1,campaigns.tick-64f5b8')->name('campaigns.tick');
         Route::post('/campaigns/{campaign}/action', 'campaignAction')->middleware('throttle:20,1,campaigns.action-23fc27')->name('campaigns.action');
-        Route::post('/settings', 'updateSettings')->middleware('throttle:20,1,backup-settings')->name('settings');
+        Route::post('/settings', 'updateSettings')->middleware('throttle:20,1,sms-settings')->name('settings');
         Route::post('/settings/verify', 'verifySettings')->middleware('throttle:10,1,settings.verify-dfa244')->name('settings.verify');
         Route::post('/send-email-test', 'sendEmailTest')->middleware('throttle:10,1,send-email-test-c60780')->name('send-email-test');
         Route::post('/smtp-settings', 'updateSmtpSettings')->name('smtp-settings');

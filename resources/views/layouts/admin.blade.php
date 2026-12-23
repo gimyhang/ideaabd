@@ -584,6 +584,9 @@
     <script src="{{ asset('js/admin-order-alerts.js') }}?v={{ @filemtime(public_path('js/admin-order-alerts.js')) ?: 1 }}" defer></script>
 @endif
 
+{{-- Weekly reminder to keep a backup copy off the server (admins only) --}}
+@include('admin.partials.backup-reminder')
+
 <script src="{{ asset('js/responsive.js') }}?v={{ @filemtime(public_path('js/responsive.js')) }}" defer></script>
 @stack('scripts')
     <script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>

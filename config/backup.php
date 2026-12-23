@@ -18,7 +18,10 @@ return [
     'critical_pct' => 40,
 
     // How many regular backups to keep (the admin can change it in the settings, up to max_retention).
-    'default_retention' => (int) env('BACKUP_RETENTION', 3),
+    'default_retention' => (int) env('BACKUP_RETENTION', 7), // a backup every 24 h, so a full week of copies is kept
+
+    // The admin is asked to download the latest backup to their own computer this often (a copy off the server).
+    'download_reminder_days' => (int) env('BACKUP_DOWNLOAD_REMINDER_DAYS', 7),
     'max_retention'     => 30,
 
     // Safety snapshots (taken before every restore) and masked developer dumps keep only the newest few.

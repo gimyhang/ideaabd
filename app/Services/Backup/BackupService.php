@@ -25,6 +25,8 @@ class BackupService
 {
     public const SETTINGS_KEY = 'backup_settings';
     public const LAST_RUN_KEY = 'backup_last_run';
+    public const LAST_DOWNLOAD_KEY = 'backup_last_download';
+    private const REMINDER_CACHE = 'backup:download-reminder';
     public const EXTENSIONS   = ['zip', 'sql', 'gz', 'sqlite'];
 
     // ------------------------------------------------------------------ settings
@@ -183,6 +185,53 @@ class BackupService
     public function lastRun(): array
     {
         return $this->readSetting(self::LAST_RUN_KEY);
+    }
+
+    /** The admin downloaded a backup: the weekly "keep a copy on your computer" reminder starts over. */
+    public function markDownloaded(string $filename): void
+    {
+        // a masked copy (fake personal data) or a pre-restore safety copy is not the week's real backup
+        if (str_starts_with($filename, 'pre_restore_') || str_contains($filename, 'anonymized')) {
+            return;
+        }
+        $this->writeSetting(self::LAST_DOWNLOAD_KEY, ['at' => now()->toDateTimeString(), 'file' => $filename, 'by' => auth()->id()]);
+        \Illuminate\Support\Facades\Cache::forget(self::REMINDER_CACHE);
+    }
+
+    public function lastDownload(): array
+    {
+        return $this->readSetting(self::LAST_DOWNLOAD_KEY);
+    }
+
+    /**
+     * When no backup has been downloaded for download_reminder_days (or ever), the newest regular backup to offer:
+     * ['file', 'size', 'created', 'days' (since the last download, null = never)]. Null when nothing is due.
+     * Cached for 10 minutes, since it is checked on every admin page.
+     */
+    public function downloadReminder(): ?array
+    {
+        $every = max(1, (int) config('backup.download_reminder_days', 7));
+
+        return \Illuminate\Support\Facades\Cache::remember(self::REMINDER_CACHE, 600, function () use ($every) {
+            $at = $this->lastDownload()['at'] ?? null;
+            $days = $at ? (int) Carbon::parse($at)->diffInDays(now()) : null;
+            if ($days !== null && $days < $every) {
+                return ['due' => null];
+            }
+            foreach ($this->files() as $f) { // newest first
+                if (in_array($f['category'], ['database', 'archive'], true)) {
+                    return ['due' => ['file' => $f['filename'], 'size' => $f['size'], 'created' => $f['created_at']->timestamp, 'days' => $days, 'every' => $every]];
+                }
+            }
+
+            return ['due' => null];
+        })['due'];
+    }
+
+    /** A new backup was made: the reminder should offer it. */
+    public function forgetReminder(): void
+    {
+        \Illuminate\Support\Facades\Cache::forget(self::REMINDER_CACHE);
     }
 
     private function readSetting(string $key): array
@@ -1167,6 +1216,7 @@ class BackupService
         try {
             $result = $this->create($mode, $source);
             $this->recordRun($source, true, $result['filename']);
+            $this->forgetReminder();
             $this->announce(true, $source, $result);
 
             return ['ok' => true] + $result;

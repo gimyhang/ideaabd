@@ -244,7 +244,7 @@
         v.hidden = false;
         v.className = 'bk-ver ' + (ok ? 'is-ok' : 'is-bad');
         $('i', v).className = 'fa-solid ' + (ok ? 'fa-circle-check' : 'fa-circle-xmark');
-        $('span', v).textContent = ok ? 'Verified' : 'Failed';
+        $('span', v).textContent = ok ? 'যাচাইকৃত' : 'ব্যর্থ';
         v.title = 'যাচাই: এইমাত্র';
     }
 
@@ -321,13 +321,15 @@
     // ---- selective restore
     let selectiveFile = '';
     const picked = () => $$('.pick-check:checked').map((c) => c.value);
-    const updatePicked = () => { const n = picked().length; $('#selCount').textContent = bn(n) + 'টি নির্বাচিত'; $('#selectiveRun').disabled = n === 0; };
+    const selWordOk = () => ($('#selConfirm')?.value || '').trim() === B.restoreWord;
+    const updatePicked = () => { const n = picked().length; $('#selCount').textContent = bn(n) + 'টি নির্বাচিত'; $('#selectiveRun').disabled = n === 0 || !selWordOk(); };
 
     function selective(file) {
         selectiveFile = file;
         $('#selectiveFile').textContent = file;
         $$('.pick-check').forEach((c) => { c.checked = false; });
         $('#selSearch').value = '';
+        if ($('#selConfirm')) $('#selConfirm').value = '';
         $$('.bkp-pick').forEach((p) => p.classList.remove('d-none'));
         updatePicked();
         modal('selectiveModal').show();
@@ -337,6 +339,7 @@
         $('#selAll')?.addEventListener('click', () => { $$('.bkp-pick:not(.d-none) .pick-check').forEach((c) => { c.checked = true; }); updatePicked(); });
         $('#selNone')?.addEventListener('click', () => { $$('.pick-check').forEach((c) => { c.checked = false; }); updatePicked(); });
         $('#pickList')?.addEventListener('change', updatePicked);
+        $('#selConfirm')?.addEventListener('input', updatePicked);
         $('#selSearch')?.addEventListener('input', (e) => {
             const q = e.target.value.toLowerCase().trim();
             $$('.bkp-pick').forEach((p) => p.classList.toggle('d-none', q && !p.dataset.name.includes(q)));
@@ -345,7 +348,7 @@
             const tables = picked();
             if (!tables.length) return toast('warning', 'অন্তত একটি টেবিল বাছাই করুন।');
             if (!(await ask('Restore tables', bn(tables.length) + 'টি টেবিল ব্যাকআপ থেকে বদলে যাবে। এগোবেন?', 'রিস্টোর করুন'))) return;
-            const res = await busy($('#selectiveRun'), () => api('POST', url('selective-restore', selectiveFile), { tables }));
+            const res = await busy($('#selectiveRun'), () => api('POST', url('selective-restore', selectiveFile), { tables, confirm: $('#selConfirm').value.trim() }));
             modal('selectiveModal').hide();
             toast(res.success ? 'success' : 'danger', firstError(res, 'রিস্টোর ব্যর্থ'));
             if (res.success) setTimeout(() => location.reload(), 900);
@@ -409,7 +412,7 @@
     }
 
     async function optimize(_, btn) {
-        if (!(await ask('Optimize', 'সব টেবিল গুছিয়ে খালি জায়গা ফেরত নেওয়া হবে। বড় ডাটাবেজে এক মিনিট লাগতে পারে।', 'Optimize', 'info'))) return;
+        if (!(await ask('অপটিমাইজ', 'সব টেবিল গুছিয়ে খালি জায়গা ফেরত নেওয়া হবে। চলাকালীন টেবিলগুলো কিছুক্ষণ আটকে থাকে, তাই সাইট ধীর হতে পারে — ভিড় কম থাকার সময় (রাতে) চালান। বড় ডাটাবেজে কয়েক মিনিট লাগতে পারে।', 'অপটিমাইজ করুন', 'warning'))) return;
         const d = await busy(btn, () => { progress('Optimize চলছে', 'টেবিল গোছানো হচ্ছে', 'fa-wand-magic-sparkles'); return api('POST', B.routes.optimize); });
         await progressDone();
         if (!d.success) return toast('danger', firstError(d, 'অপটিমাইজ ব্যর্থ'));

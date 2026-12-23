@@ -33,7 +33,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h6 class="modal-title mb-0"><i class="fa-solid fa-envelope me-2 text-primary"></i>Email</h6>
+                <h6 class="modal-title mb-0"><i class="fa-solid fa-envelope me-2 text-primary"></i>ইমেইলে পাঠান</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
             </div>
             <div class="modal-body">
@@ -43,8 +43,8 @@
                 <small class="text-muted">সর্বোচ্চ {{ $mailMaxMb }} MB পর্যন্ত সংযুক্ত হয়।</small>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="emailSend"><i class="fa-solid fa-paper-plane me-1"></i>Send</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
+                <button type="button" class="btn btn-primary" id="emailSend"><i class="fa-solid fa-paper-plane me-1"></i>পাঠান</button>
             </div>
         </div>
     </div>
@@ -57,7 +57,7 @@
             <form id="restoreForm" method="POST">
                 @csrf
                 <div class="modal-header">
-                    <h6 class="modal-title mb-0 text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Restore</h6>
+                    <h6 class="modal-title mb-0 text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>রিস্টোর</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
                 </div>
                 <div class="modal-body">
@@ -69,8 +69,8 @@
                     <small class="text-muted d-block mt-2"><i class="fa-solid fa-shield-halved me-1 text-success"></i>শুরুর আগে বর্তমান ডাটাবেজের সেফটি কপি নেওয়া হয় (Safety ট্যাবে থাকবে)।</small>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger" id="restoreGo" disabled><i class="fa-solid fa-rotate-left me-1"></i>Restore</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-danger" id="restoreGo" disabled><i class="fa-solid fa-rotate-left me-1"></i>রিস্টোর</button>
                 </div>
             </form>
         </div>
@@ -83,15 +83,15 @@
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h6 class="modal-title mb-0">Tables</h6>
+                    <h6 class="modal-title mb-0">টেবিল রিস্টোর</h6>
                     <small class="text-muted font-monospace" id="selectiveFile"></small>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
             </div>
             <div class="modal-body">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="selAll">All</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="selNone">None</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="selAll">সব</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="selNone">কোনোটি না</button>
                     <span class="badge text-bg-light border" id="selCount">০ নির্বাচিত</span>
                     <input type="search" id="selSearch" class="form-control form-control-sm ms-auto" style="max-width:200px" placeholder="খুঁজুন">
                 </div>
@@ -104,10 +104,15 @@
                     @endforeach
                 </div>
             </div>
+            <div class="px-3 pb-2">
+                <label class="form-label small mb-1" for="selConfirm">নিশ্চিত করতে বক্সে <code>{{ \App\Http\Controllers\Admin\AdminBackupController::RESTORE_WORD }}</code> লিখুন</label>
+                <input type="text" id="selConfirm" class="form-control font-monospace" autocomplete="off" spellcheck="false" placeholder="{{ \App\Http\Controllers\Admin\AdminBackupController::RESTORE_WORD }}">
+                <small class="text-muted d-block mt-1"><i class="fa-solid fa-shield-halved me-1 text-success"></i>শুরুর আগে বর্তমান ডাটাবেজের সেফটি কপি নেওয়া হয়।</small>
+            </div>
             <div class="modal-footer">
                 <small class="text-muted me-auto">শুধু বাছাই করা টেবিল বদলাবে</small>
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="selectiveRun"><i class="fa-solid fa-rotate-left me-1"></i>Restore</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
+                <button type="button" class="btn btn-danger" id="selectiveRun"><i class="fa-solid fa-rotate-left me-1"></i>রিস্টোর</button>
             </div>
         </div>
     </div>
@@ -120,14 +125,14 @@
             <form action="{{ route('admin.backup.settings') }}" method="POST">
                 @csrf
                 <div class="modal-header">
-                    <h6 class="modal-title mb-0">Settings</h6>
+                    <h6 class="modal-title mb-0">ব্যাকআপ সেটিংস</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
                 </div>
                 <div class="modal-body">
                     <ul class="nav bkp-tabs mb-3" role="tablist">
-                        <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#setAuto">Auto</button></li>
+                        <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#setAuto">অটো</button></li>
                         <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#setTelegram">Telegram</button></li>
-                        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#setOffsite">Offsite</button></li>
+                        <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#setOffsite">অফসাইট</button></li>
                     </ul>
 
                     <div class="tab-content">
@@ -164,7 +169,7 @@
                                     <label class="form-label small" for="bkEmail">নোটিফিকেশন ইমেইল</label>
                                     <div class="input-group">
                                         <input type="email" name="backup_email" id="bkEmail" class="form-control" value="{{ $settings['backup_email'] }}" placeholder="খালি রাখলে ইমেইল যাবে না">
-                                        <button type="button" class="btn btn-outline-primary" id="mailTest" title="এই ঠিকানায় একটি টেস্ট ইমেইল পাঠান"><i class="fa-solid fa-paper-plane me-1"></i>Test</button>
+                                        <button type="button" class="btn btn-outline-primary" id="mailTest" title="এই ঠিকানায় একটি টেস্ট ইমেইল পাঠান"><i class="fa-solid fa-paper-plane me-1"></i>টেস্ট</button>
                                     </div>
                                 </div>
                             </div>
@@ -186,7 +191,7 @@
                                     <input type="text" name="telegram_chat_id" id="tgChat" class="form-control font-monospace" value="{{ $settings['telegram_chat_id'] }}" placeholder="-100123… বা @channel">
                                 </div>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-primary mt-3" id="tgTest"><i class="fa-solid fa-paper-plane me-1"></i>Test</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-3" id="tgTest"><i class="fa-solid fa-paper-plane me-1"></i>টেস্ট</button>
                         </div>
 
                         <div class="tab-pane fade" id="setOffsite">
@@ -216,8 +221,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="settingsSave">Save</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary" id="settingsSave">সংরক্ষণ</button>
                 </div>
             </form>
         </div>
