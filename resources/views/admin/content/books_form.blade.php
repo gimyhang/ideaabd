@@ -894,6 +894,7 @@
             <div class="d-flex align-items-center justify-content-between mb-2">
                 <div class="a4-doc-section-title mb-0">Barcode &amp; QR</div>
                 <span class="bc-status" id="bcStatus" role="status" aria-live="polite"></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="bcRetry" onclick="refreshBookCodes(true)" hidden>আবার চেষ্টা করুন</button>
             </div>
 
             <div class="bc-grid">
@@ -918,8 +919,8 @@
                         @foreach ($bc['barcode']['warnings'] as $w)<li>{{ $w }}</li>@endforeach
                     </ul>
                     <div class="bc-actions">
-                        <button type="button" class="btn btn-sm btn-dark" id="bcBarcodePng" onclick="downloadBookCode('barcode', 'png')" @disabled(!$bc['barcode']['svg'])>Download PNG</button>
-                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcBarcodeSvg" onclick="downloadBookCode('barcode', 'svg')" @disabled(!$bc['barcode']['svg'])>Download SVG</button>
+                        <button type="button" class="btn btn-sm btn-dark" id="bcBarcodeSvg" onclick="downloadBookCode('barcode', 'svg')" @disabled(!$bc['barcode']['svg'])>Download SVG</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcBarcodePng" onclick="downloadBookCode('barcode', 'png')" @disabled(!$bc['barcode']['svg'])>Download PNG</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="bcBarcodeCopy" onclick="copyBookCode('barcode', this)" @disabled(!$bc['barcode']['svg'])>Copy value</button>
                     </div>
                 </div>
@@ -949,8 +950,8 @@
                         @foreach ($bc['qr']['warnings'] as $w)<li>{{ $w }}</li>@endforeach
                     </ul>
                     <div class="bc-actions">
-                        <button type="button" class="btn btn-sm btn-dark" id="bcQrPng" onclick="downloadBookCode('qr', 'png')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>Download PNG</button>
-                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcQrSvg" onclick="downloadBookCode('qr', 'svg')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>Download SVG</button>
+                        <button type="button" class="btn btn-sm btn-dark" id="bcQrSvg" onclick="downloadBookCode('qr', 'svg')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>Download SVG</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcQrPng" onclick="downloadBookCode('qr', 'png')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>Download PNG</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" id="bcQrCopy" onclick="copyBookCode('qr', this)">Copy link</button>
                         <a id="qrTestLink" href="{{ $bc['qr']['payload'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary{{ $bc['qr']['provisional'] ? ' disabled' : '' }}" @if($bc['qr']['provisional']) aria-disabled="true" tabindex="-1" @endif>Open link</a>
                     </div>
@@ -1082,16 +1083,18 @@
                  ondrop="handleDropzoneDrop(event, this, 'f-cover_image')">
                 <input type="file" id="f-cover_image" name="cover_image" accept="image/jpeg,image/png,image/webp"
                        class="adm-dropzone__file-input"
-                       onchange="previewAdminCoverInput(this)">
+                       data-image-bounds="{{ implode('x', array_slice(\App\Services\ImageOptimizerService::profileFor('books/covers'), 0, 2)) }}"
+                       aria-describedby="coverUploadStatus" onchange="prepareBookImages(this, previewAdminCoverInput)">
                 <div class="d-flex flex-column align-items-center justify-content-center gap-1">
                     <div class="rounded-circle bg-primary-subtle text-primary p-2 d-inline-flex align-items-center justify-content-center shadow-2xs" style="width: 38px; height: 38px;">
                         <i class="fa-solid fa-cloud-arrow-up fs-6"></i>
                     </div>
                     <div class="fw-bold text-dark small mt-1">Upload Cover</div>
-                    <div class="text-muted small" style="font-size: 10.5px;">JPG, PNG, WebP • 2:3</div>
+                    <div class="text-muted small" style="font-size: 10.5px;">JPG, PNG, WebP · বড় ছবি আপলোডের আগে ছোট করা হবে</div>
                 </div>
             </div>
 
+            <div id="coverUploadStatus" class="small text-muted" role="status"></div>
             {{-- Cover Upload Status --}}
             <div id="preview-container-cover_image" class="mt-2 p-2 bg-light rounded-3 border d-none">
                 <div class="d-flex align-items-center gap-2">
@@ -1201,7 +1204,8 @@
                      ondrop="handleDropzoneDrop(event, this, 'f-look_inside_images')">
                     <input type="file" id="f-look_inside_images" name="look_inside_images[]" accept="image/jpeg,image/png,image/bmp,image/webp" multiple
                            class="adm-dropzone__file-input"
-                           onchange="previewAdminMultiImages(this)">
+                           data-image-bounds="{{ implode('x', array_slice(\App\Services\ImageOptimizerService::profileFor('books/look_inside'), 0, 2)) }}"
+                           aria-describedby="sampleUploadStatus" onchange="prepareBookImages(this, previewAdminMultiImages)">
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 py-1">
                         <i class="fa-solid fa-images text-primary fs-4"></i>
                         <div class="fw-bold text-dark small mt-0.5">Upload Sample Pages</div>
@@ -1209,6 +1213,7 @@
                     </div>
                 </div>
 
+                <div id="sampleUploadStatus" class="small text-muted" role="status"></div>
                 {{-- Existing Saved Images Gallery --}}
                 @if(!empty($savedImages))
                     <div class="mb-2 p-2 bg-light rounded-3 border">
@@ -1298,6 +1303,7 @@
 @include('admin.content.book_cover_studio_modal')
 @include('admin.content.book_sample_preview_modal')
 
+<script src="{{ asset('js/book-image-upload.js') }}?v={{ filemtime(public_path('js/book-image-upload.js')) }}"></script>
 <script>
 (function() {
     'use strict';
@@ -2149,7 +2155,7 @@
     // ══════════════════════════════════════════════════════════════════════════
     (function () {
         const $id = (id) => document.getElementById(id);
-        const state = { timer: null, ctrl: null, seq: 0 };
+        const state = { timer: null, ctrl: null, seq: 0, rendered: JSON.stringify(readInputs()) };
         const FORMAT_NAMES = { code128: 'Code 128', ean13: 'EAN-13' };
         const PNG_TARGET = { barcode: 1200, qr: 1024 };  // pixels wide; rounded up to whole pixels per module
         const SVG_SCALE = { barcode: 1.5, qr: 4 };       // px per module for the standalone .svg file
@@ -2213,15 +2219,13 @@
             ['bcQrPng', 'bcQrSvg'].forEach((id) => { if ($id(id)) $id(id).disabled = !qr.svg || !!qr.provisional; });
         }
 
-        async function refresh() {
+        async function refresh(mySeq, inputs) {
             const section = $id('sec-barcode');
             if (!section) return;
-            if (state.ctrl) state.ctrl.abort();
             state.ctrl = new AbortController();
-            const mySeq = ++state.seq;
 
             const params = new URLSearchParams();
-            Object.entries(readInputs()).forEach(([k, v]) => { if (v !== '') params.set(k, v); });
+            Object.entries(inputs).forEach(([k, v]) => { if (v !== '') params.set(k, v); });
 
             const stages = [$id('barcodeSvgContainer'), $id('qrSvgContainer')];
             stages.forEach((s) => s && s.classList.add('is-loading'));
@@ -2235,18 +2239,28 @@
                 const data = await res.json();
                 if (mySeq !== state.seq) return;   // a newer request is already on its way
                 render(data);
+                state.rendered = JSON.stringify(inputs);
                 setStatus('');
             } catch (err) {
-                if (err && err.name === 'AbortError') return;
-                setStatus('Preview not updated. Check your connection; the codes shown may be out of date.', true);
+                if (mySeq !== state.seq || err?.name === 'AbortError') return;
+                setStatus('কোড আপডেট হয়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।', true);
+                $id('bcRetry').hidden = false;
             } finally {
                 if (mySeq === state.seq) stages.forEach((s) => s && s.classList.remove('is-loading'));
             }
         }
 
         window.refreshBookCodes = function (immediate) {
+            const inputs = readInputs();
+            if (JSON.stringify(inputs) === state.rendered) return;
+            state.rendered = null;
             clearTimeout(state.timer);
-            state.timer = setTimeout(refresh, immediate ? 0 : 250);
+            state.ctrl?.abort();
+            const seq = ++state.seq;
+            $id('bcRetry').hidden = true;
+            ['bcBarcodePng', 'bcBarcodeSvg', 'bcBarcodeCopy', 'bcQrPng', 'bcQrSvg'].forEach(id => { $id(id).disabled = true; });
+            setStatus('কোড আপডেট হচ্ছে…');
+            state.timer = setTimeout(() => refresh(seq, inputs), immediate ? 0 : 250);
         };
         // Names the form already calls from its inputs.
         window.updateLiveBarcodePreview = function () { window.refreshBookCodes(); };
@@ -2259,7 +2273,6 @@
         }
 
         function fileBase(kind) {
-            const inp = readInputs();
             if (kind === 'barcode') {
                 const card = $id('bcBarcodeCard');
                 return 'barcode-' + safeName(card?.dataset.value, 'book') + '-' + (card?.dataset.format || 'code128');
@@ -2283,7 +2296,6 @@
             const vb = viewBoxOf(svg);
             if (!vb) return null;
             const clone = svg.cloneNode(true);
-            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
             clone.removeAttribute('style');
             clone.setAttribute('width', String(+(vb.w * scale).toFixed(3)));
             clone.setAttribute('height', String(+(vb.h * scale).toFixed(3)));
@@ -2329,6 +2341,8 @@
         }
 
         window.downloadBookCode = async function (kind, format) {
+            if (JSON.stringify(readInputs()) !== state.rendered) { window.refreshBookCodes(true); return; }
+            if (kind === 'qr' && !$id('sec-barcode').dataset.bookId) return;
             const svg = currentSvg(kind);
             if (!svg) { setStatus('Nothing to download yet. Fill in the SKU, ISBN or Serial first.', true); return; }
             const name = fileBase(kind);
@@ -2336,14 +2350,14 @@
                 if (format === 'svg') {
                     const s = standaloneSvg(svg, SVG_SCALE[kind]);
                     if (!s) throw new Error('no viewBox');
-                    saveBlob(new Blob(['<' + '?xml version="1.0" encoding="UTF-8"?' + '>\n' + s.text], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg');
+                    saveBlob(new Blob([s.text], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg');
                 } else {
                     saveBlob(await svgToPng(svg, kind), name + '.png');
                 }
                 setStatus('');
             } catch (e) {
                 console.error('Code download failed:', e);
-                setStatus('The PNG could not be created in this browser. Use Download SVG instead.', true);
+                setStatus(format.toUpperCase() + ' ফাইল তৈরি করা যায়নি। আবার চেষ্টা করুন।', true);
             }
         };
 
@@ -2488,6 +2502,7 @@
             const file = input.files[0];
             const reader = new FileReader();
             reader.onload = function(e) {
+                if (input.files[0] !== file) return;
                 if (img) img.src = e.target.result;
                 if (filename) filename.textContent = file.name;
                 if (filesize) filesize.textContent = (file.size / 1024).toFixed(1) + ' KB';
@@ -2534,39 +2549,33 @@
             if (summary) summary.classList.add('d-none');
         }
 
+        uploadedSampleImageUrls.forEach(url => URL.revokeObjectURL(url));
         uploadedSampleImageUrls = [];
         Array.from(input.files).forEach((file, idx) => {
-            if (file.type.startsWith('image/')) {
-                uploadedSampleImageUrls.push(URL.createObjectURL(file));
-            }
-            if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const badge = document.createElement('div');
-                    badge.className = 'position-relative border rounded-3 p-1 text-center bg-white shadow-xs';
-                    badge.style.width = '74px';
-                    badge.innerHTML = `
-                        <div class="position-relative rounded overflow-hidden" style="height: 64px;">
-                            <img src="${e.target.result}" class="w-100 h-100 object-fit-cover rounded">
-                            <span class="badge bg-dark position-absolute top-0 start-0 m-0.5" style="font-size: 8px;">#${idx + 1}</span>
-                        </div>
-                        <div class="text-dark fw-semibold text-truncate mt-1" style="font-size: 9.5px;" title="${file.name}">Page ${idx + 1}</div>
-                        <div class="text-muted" style="font-size: 8.5px;">${(file.size/1024).toFixed(0)} KB</div>
-                    `;
-                    container.appendChild(badge);
-                };
-                reader.readAsDataURL(file);
-            }
+            const url = URL.createObjectURL(file);
+            uploadedSampleImageUrls.push(url);
+            const badge = document.createElement('div');
+            badge.className = 'position-relative border rounded-3 p-1 text-center bg-white shadow-xs';
+            badge.style.width = '74px';
+            badge.innerHTML = `
+                <div class="position-relative rounded overflow-hidden" style="height: 64px;">
+                    <img src="${url}" class="w-100 h-100 object-fit-cover rounded">
+                    <span class="badge bg-dark position-absolute top-0 start-0 m-0.5" style="font-size: 8px;">#${idx + 1}</span>
+                </div>
+                <div class="text-dark fw-semibold text-truncate mt-1" style="font-size: 9.5px;">Page ${idx + 1}</div>
+                <div class="text-muted" style="font-size: 8.5px;">${(file.size/1024).toFixed(0)} KB</div>
+            `;
+            badge.title = file.name;
+            container.appendChild(badge);
         });
     };
 
     window.clearAdminMultiImages = function() {
         const input = document.getElementById('f-look_inside_images');
-        if (input) input.value = '';
-        const container = document.getElementById('multiImagesPreviewContainer');
-        if (container) container.innerHTML = '';
-        const summary = document.getElementById('multiImagesSummaryReport');
-        if (summary) summary.classList.add('d-none');
+        if (input) {
+            input.value = '';
+            input.dispatchEvent(new Event('change'));
+        }
     };
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -2639,7 +2648,10 @@
 
     window.clearAdminFileInput = function(inputId, containerId, mockupImgId) {
         const input = document.getElementById(inputId);
-        if (input) input.value = '';
+        if (input) {
+            input.value = '';
+            if (inputId === 'f-cover_image') input.dispatchEvent(new Event('change'));
+        }
         const container = document.getElementById(containerId);
         if (container) container.classList.add('d-none');
         if (inputId === 'f-cover_image') {
@@ -2670,13 +2682,8 @@
             const fileInput = document.getElementById(inputId);
             if (fileInput) {
                 fileInput.files = e.dataTransfer.files;
-                if (inputId === 'f-cover_image') {
-                    previewAdminCoverInput(fileInput);
-                } else if (inputId === 'f-sample_pdf_path') {
-                    previewAdminPdfInput(fileInput);
-                } else if (inputId === 'f-look_inside_images') {
-                    previewAdminMultiImages(fileInput);
-                }
+                fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+                window.bfMarkDirty?.();
             }
         }
     };

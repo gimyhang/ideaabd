@@ -411,7 +411,7 @@ class BarcodeService
             foreach (str_split($pattern) as $w) {
                 $wpx = (int) $w * $module;
                 if ($isBar) {
-                    $bars .= sprintf('M%s %sh%sv%sh-%sz', self::n($x), self::n($top), self::n($wpx), self::n($height), self::n($wpx));
+                    $bars .= 'M' . self::n($x) . ' ' . self::n($top + $height / 2) . 'h' . self::n($wpx);
                 }
                 $x += $wpx;
                 $isBar = !$isBar;
@@ -436,7 +436,7 @@ class BarcodeService
             : 'width="' . self::n($width) . '" height="' . self::n($totalHeight) . '"';
 
         return sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" %s role="img" aria-label="Code 128 barcode %s" shape-rendering="crispEdges"><rect width="%s" height="%s" fill="%s"/><path d="%s" fill="%s"/>%s</svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" %s role="img" aria-label="Code 128 barcode %s" shape-rendering="crispEdges"><rect width="%s" height="%s" fill="%s"/><path d="%s" stroke="%s" stroke-width="%s"/>%s</svg>',
             self::n($width),
             self::n($totalHeight),
             $size,
@@ -446,6 +446,7 @@ class BarcodeService
             $background,
             $bars,
             $color,
+            self::n($height),
             $label
         );
     }
@@ -531,7 +532,7 @@ class BarcodeService
             }
             $h = $height + ($guard ? $guardExtra : 0);
             $w = ($m - $start) * $module;
-            $path .= sprintf('M%s %sh%sv%sh-%sz', self::n($quietL + $start * $module), self::n($top), self::n($w), self::n($h), self::n($w));
+            $path .= sprintf('M%s %sv%sh%sV%sz', self::n($quietL + $start * $module), self::n($top), self::n($h), self::n($w), self::n($top));
         }
 
         $label = '';
@@ -688,7 +689,8 @@ class BarcodeService
                 while ($x < $n && $row[$x] === 1) {
                     $x++;
                 }
-                $path .= sprintf('M%d %dh%dv1h-%dz', $start + $margin, $y + $margin, $x - $start, $x - $start);
+                // A one-module stroke centred on the row draws the full run with square edges.
+                $path .= sprintf('M%d %d.5h%d', $start + $margin, $y + $margin, $x - $start);
             }
         }
 
@@ -699,7 +701,7 @@ class BarcodeService
 
         return [
             'svg' => sprintf(
-                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" %2$s role="img" aria-label="QR code" shape-rendering="crispEdges"><rect width="%1$d" height="%1$d" fill="#ffffff"/><path d="%3$s" fill="#000000"/></svg>',
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" %2$s role="img" aria-label="QR code" shape-rendering="crispEdges"><rect width="%1$d" height="%1$d" fill="#fff"/><path d="%3$s" stroke="#000"/></svg>',
                 $total,
                 $size,
                 $path

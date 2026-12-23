@@ -666,6 +666,8 @@ class ContentController extends Controller
             
             // Allow multiple contributors arrays
             $rules['author_names'] = ['nullable', 'array'];
+            $rules['look_inside_images'] = ['nullable', 'array'];
+            $rules['look_inside_images.*'] = ['file', 'mimes:jpg,jpeg,png,bmp,webp', 'max:10240'];
             $rules['author_names.*'] = ['nullable', 'string', 'max:255'];
             $rules['author_names_en'] = ['nullable', 'array'];
             $rules['author_names_en.*'] = ['nullable', 'string', 'max:255'];
@@ -1180,7 +1182,7 @@ class ContentController extends Controller
                 $files = (array) $request->file('look_inside_images');
                 foreach ($files as $imgFile) {
                     if ($imgFile instanceof \Illuminate\Http\UploadedFile) {
-                        $imagePaths[] = \App\Services\ImageOptimizerService::convertAndStore($imgFile, 'books/look_inside', 'public', 82, 1400, 1800);
+                        $imagePaths[] = \App\Services\ImageOptimizerService::convertAndStore($imgFile, 'books/look_inside', 'public');
                     }
                 }
                 if (!empty($imagePaths)) {
@@ -1210,8 +1212,12 @@ class ContentController extends Controller
      */
     private function handleUpload(Request $request, string $name, array $field, Model $record): string|null|false
     {
+        // Book removes replaced files after commit and checks whether other books share them.
+        $bookFile = $record instanceof \Modules\Book\Models\Book && in_array($name, \App\Support\BookFiles::COLUMNS, true);
         if ($request->boolean("remove_{$name}")) {
-            $this->deleteStoredFile($record->{$name} ?? null);
+            if (!$bookFile) {
+                $this->deleteStoredFile($record->{$name} ?? null);
+            }
 
             return null;
         }
@@ -1225,13 +1231,17 @@ class ContentController extends Controller
         $folder = $field['disk'] ?? 'uploads';
         $mime = $file->getMimeType();
         if (str_starts_with($mime, 'image/') && !str_contains($mime, 'svg')) {
-            $path = \App\Services\ImageOptimizerService::convertAndStore($file, $folder, self::UPLOAD_DISK, 82, 1600, 1600);
+            $path = $bookFile
+                ? \App\Services\ImageOptimizerService::convertAndStore($file, $folder, self::UPLOAD_DISK)
+                : \App\Services\ImageOptimizerService::convertAndStore($file, $folder, self::UPLOAD_DISK, 82, 1600, 1600);
         } else {
             $path = $file->store($folder, self::UPLOAD_DISK);
         }
 
         // Replacing a file should not leave the old one behind on disk.
-        $this->deleteStoredFile($record->{$name} ?? null);
+        if (!$bookFile && $path !== $record->{$name}) {
+            $this->deleteStoredFile($record->{$name} ?? null);
+        }
 
         return $path;
     }

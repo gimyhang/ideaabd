@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\BarcodeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Modules\Book\Models\Book;
@@ -151,6 +152,32 @@ class BookCodesAndFilesTest extends TestCase
 
         @unlink("$dir/shared.webp");
         @unlink("$dir/new.webp");
+    }
+
+    public function test_editing_a_book_resizes_its_cover_and_reuploading_keeps_the_file(): void
+    {
+        $book = $this->book();
+        $url = route('admin.content.update', ['type' => 'books', 'id' => $book->id]);
+        $upload = UploadedFile::fake()->image('wide-cover-' . uniqid() . '.png', 3000, 1500);
+        $this->actingAs($this->admin());
+        $path = null;
+        try {
+            for ($attempt = 0; $attempt < 2; $attempt++) {
+                $this->put($url, $this->payload(['cover_image' => $upload]))->assertSessionHasNoErrors();
+                $saved = $book->fresh()->cover_image;
+                if ($path !== null) {
+                    $this->assertSame($path, $saved);
+                }
+                $path = $saved;
+                $this->assertFileExists(public_path('storage/' . $path));
+                $info = getimagesize(storage_path('app/public/' . $path));
+                $this->assertSame([1200, 600, 'image/webp'], [$info[0], $info[1], $info['mime']]);
+            }
+        } finally {
+            if ($path) {
+                \App\Services\ImageOptimizerService::deleteImageFile($path);
+            }
+        }
     }
 
     public function test_files_outside_our_upload_folder_are_never_removed(): void
