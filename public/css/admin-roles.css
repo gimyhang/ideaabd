@@ -107,3 +107,144 @@ body.dark-mode, body.dark-mode #iamRoot {
 .iam-seg .g input:checked + span { background: var(--iam-ok); color: #fff; } .iam-seg .d input:checked + span { background: var(--iam-bad); color: #fff; }
 
 #iamRoot .modal-content, .modal .modal-content { background: var(--iam-card); color: var(--iam-ink); border: 1px solid var(--iam-line); }
+
+/* =====================================================================
+   3D, colourful controls
+   Every button is a raised key: a gradient face (--k1 → --k2), a solid
+   bottom edge (--ke) and a soft shadow. Hover lifts it, press sinks it.
+   Each action has its own colour, so the meaning shows at a glance.
+   ===================================================================== */
+:root { --k1: #ffffff; --k2: #eef2f7; --ke: #c8d1de; --kt: #1e293b; }
+
+.iam-btn {
+    background: linear-gradient(180deg, var(--k1), var(--k2));
+    color: var(--kt); border: 1px solid rgba(15, 23, 42, .08);
+    box-shadow: 0 3px 0 var(--ke), 0 6px 14px -6px rgba(15, 23, 42, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
+    transform: translateY(0); transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .08);
+}
+.iam-btn:hover { color: var(--kt); border-color: rgba(15, 23, 42, .1); filter: brightness(1.06) saturate(1.08); transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--ke), 0 10px 18px -8px rgba(15, 23, 42, .4), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.iam-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ke), 0 2px 6px -3px rgba(15, 23, 42, .4), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.iam-btn:focus-visible { outline: 3px solid rgba(37, 99, 235, .45); outline-offset: 2px; }
+.iam-btn.sm { box-shadow: 0 2px 0 var(--ke), 0 5px 10px -6px rgba(15, 23, 42, .35), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.iam-btn.sm:active { transform: translateY(2px); }
+
+/* colour keys (white text on all of them) */
+.iam-btn.primary, .iam-btn.danger, .iam-btn[data-act], .iam-btn[data-role-edit], .iam-btn[data-role-clone], .iam-btn[data-staff-inspect],
+.iam-btn[data-staff-edit], .iam-btn[data-tpl], #iamRoot .iam-btn[title="Suspend"], #iamRoot .iam-btn[title="Activate"],
+#iamRoot a.iam-btn, .modal .iam-btn[data-bs-dismiss] { --kt: #fff; }
+.iam-btn.primary, .iam-btn.primary:hover { --k1: #3b82f6; --k2: #1d4ed8; --ke: #1e3a8a; color: #fff; }                               /* New role, Save, Hire */
+.iam-btn[data-act="save"] { --k1: #22c55e; --k2: #15803d; --ke: #14532d; }
+.iam-btn[data-act="discard"] { --k1: #fbbf24; --k2: #d97706; --ke: #92400e; }
+.iam-btn[data-act="role-all"] { --k1: #34d399; --k2: #059669; --ke: #065f46; }
+.iam-btn[data-act="role-none"] { --k1: #fb7185; --k2: #e11d48; --ke: #9f1239; }
+.iam-btn[data-role-edit] { --k1: #fbbf24; --k2: #d97706; --ke: #92400e; }
+.iam-btn[data-role-clone] { --k1: #a78bfa; --k2: #7c3aed; --ke: #4c1d95; }
+.iam-btn[data-staff-inspect] { --k1: #22d3ee; --k2: #0891b2; --ke: #155e75; }
+.iam-btn[data-staff-edit] { --k1: #818cf8; --k2: #4f46e5; --ke: #312e81; }
+#iamRoot .iam-btn[title="Suspend"] { --k1: #fb923c; --k2: #ea580c; --ke: #9a3412; }
+#iamRoot .iam-btn[title="Activate"] { --k1: #4ade80; --k2: #16a34a; --ke: #14532d; }
+.iam-btn.danger, .iam-btn.danger:hover { --k1: #f87171; --k2: #dc2626; --ke: #7f1d1d; color: #fff; background: linear-gradient(180deg, var(--k1), var(--k2)); border-color: rgba(15, 23, 42, .1); }
+#iamRoot a.iam-btn[href*="/admin/users"] { --k1: #2dd4bf; --k2: #0d9488; --ke: #134e4a; }                                                /* Promote */
+#iamRoot a.iam-btn[href*="activity-logs"] { --k1: #818cf8; --k2: #4f46e5; --ke: #312e81; }                                              /* All logs */
+#iamRoot a.iam-btn[href*="#staffTabPane"] { --k1: #94a3b8; --k2: #475569; --ke: #1e293b; }                                             /* Reset */
+.iam-btn[data-tpl] { --k1: #c084fc; --k2: #9333ea; --ke: #581c87; }                                                                   /* role templates */
+.modal .iam-btn[data-bs-dismiss] { --k1: #94a3b8; --k2: #475569; --ke: #1e293b; }                                                     /* Cancel */
+.iam-btn i { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .18)); }
+
+/* segmented switches (All / On / Off, Editor / Compare): sunken tray, raised coloured key when chosen */
+.iam-seg-btns { background: linear-gradient(180deg, #e2e8f0, #f1f5f9); box-shadow: inset 0 2px 4px rgba(15, 23, 42, .14); padding: 4px; gap: 3px; }
+.iam-seg-btns .iam-btn { --k1: transparent; --k2: transparent; --ke: transparent; --kt: #475569; box-shadow: none; background: transparent; text-shadow: none; }
+.iam-seg-btns .iam-btn:hover { transform: none; box-shadow: none; --kt: #0f172a; }
+.iam-seg-btns .iam-btn.active { --kt: #fff; color: #fff; background: linear-gradient(180deg, var(--k1), var(--k2)); box-shadow: 0 2px 0 var(--ke), 0 4px 10px -4px rgba(15, 23, 42, .45); }
+.iam-seg-btns .iam-btn.active[data-mode="all"] { --k1: #60a5fa; --k2: #2563eb; --ke: #1e3a8a; }
+.iam-seg-btns .iam-btn.active[data-mode="on"] { --k1: #4ade80; --k2: #16a34a; --ke: #14532d; }
+.iam-seg-btns .iam-btn.active[data-mode="off"] { --k1: #94a3b8; --k2: #475569; --ke: #1e293b; }
+.iam-seg-btns .iam-btn.active[data-view="editor"] { --k1: #a78bfa; --k2: #7c3aed; --ke: #4c1d95; }
+.iam-seg-btns .iam-btn.active[data-view="matrix"] { --k1: #22d3ee; --k2: #0891b2; --ke: #155e75; }
+
+/* main tabs: each tab has its own colour, the open one is a raised key */
+.iam-tabs { background: linear-gradient(180deg, #e2e8f0, #f1f5f9); box-shadow: inset 0 2px 5px rgba(15, 23, 42, .14); padding: 5px; gap: 6px; }
+.iam-tabs .nav-item:nth-child(1) .nav-link { --t1: #60a5fa; --t2: #2563eb; --te: #1e3a8a; }
+.iam-tabs .nav-item:nth-child(2) .nav-link { --t1: #a78bfa; --t2: #7c3aed; --te: #4c1d95; }
+.iam-tabs .nav-item:nth-child(3) .nav-link { --t1: #4ade80; --t2: #16a34a; --te: #14532d; }
+.iam-tabs .nav-item:nth-child(4) .nav-link { --t1: #fbbf24; --t2: #d97706; --te: #92400e; }
+.iam-tabs .nav-link { color: var(--t2); transition: transform .12s, box-shadow .12s; }
+.iam-tabs .nav-link i { color: var(--t2); }
+.iam-tabs .nav-link:hover { background: rgba(255, 255, 255, .7); transform: translateY(-1px); color: var(--t2); }
+.iam-tabs .nav-link.active, .iam-tabs .nav-link.active:hover { color: #fff; background: linear-gradient(180deg, var(--t1), var(--t2));
+    box-shadow: 0 3px 0 var(--te), 0 8px 16px -8px var(--t2); transform: translateY(-1px); text-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
+.iam-tabs .nav-link.active i { color: #fff; }
+.iam-tabs .nav-link.active .badge { background: rgba(255, 255, 255, .25) !important; color: #fff !important; }
+
+/* small text actions inside module cards (All / None / Toggle all) become mini keys */
+.iam-link { border-radius: 7px; padding: 3px 9px; margin-left: 4px; color: #fff; font-size: 11px;
+    background: linear-gradient(180deg, var(--l1, #60a5fa), var(--l2, #2563eb)); box-shadow: 0 2px 0 var(--le, #1e3a8a); transition: transform .1s, box-shadow .1s; }
+.iam-link:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.iam-link:active { transform: translateY(2px); box-shadow: 0 0 0 var(--le, #1e3a8a); }
+.iam-link[data-act="mod-all"] { --l1: #34d399; --l2: #059669; --le: #065f46; }
+.iam-link[data-act="mod-none"] { --l1: #fb7185; --l2: #e11d48; --le: #9f1239; }
+
+/* role rail: raised cards in the role's own colour */
+.iam-role { --c: #2563eb; border: 1px solid var(--iam-line); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 35%, #cbd5e1), 0 6px 14px -10px rgba(15, 23, 42, .4);
+    transition: transform .12s, box-shadow .12s, background .12s; }
+.iam-role:hover { transform: translateY(-2px); border-color: var(--c); }
+.iam-role:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 35%, #cbd5e1); }
+.iam-role.active { border-color: var(--c); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, var(--iam-card)), var(--iam-card) 70%);
+    box-shadow: inset 4px 0 0 var(--c), 0 3px 0 var(--c), 0 10px 18px -10px var(--c); }
+.iam-role-ico { background-image: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(0, 0, 0, .12)); box-shadow: 0 3px 0 rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.iam-bar i { background-image: linear-gradient(90deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0)); }
+
+/* module cards: raised, with a header tinted in the module colour */
+.iam-mod { --c: #2563eb; box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 25%, var(--iam-line)), 0 12px 22px -16px rgba(15, 23, 42, .45); border-top: 3px solid var(--c); }
+.iam-mod header { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, var(--iam-card)), color-mix(in srgb, var(--c) 6%, var(--iam-card))); }
+.iam-mod-ico { background-image: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(0, 0, 0, .12)); box-shadow: 0 2px 0 rgba(0, 0, 0, .22); }
+.iam-perm:hover { background: color-mix(in srgb, var(--c, #2563eb) 7%, var(--iam-card)); }
+
+/* switches: green and raised when on */
+#iamRoot .form-switch .form-check-input, .modal .form-switch .form-check-input { width: 2.6em; height: 1.4em; cursor: pointer; border-color: #cbd5e1;
+    box-shadow: inset 0 2px 3px rgba(15, 23, 42, .18); }
+#iamRoot .form-switch .form-check-input:checked, .modal .form-switch .form-check-input:checked { background-color: #16a34a; border-color: #15803d;
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, .2), 0 0 0 3px rgba(34, 197, 94, .18); }
+
+/* KPI and role cards lift like tiles */
+.iam-kpi { border-top: 4px solid var(--c, var(--iam-brand)); box-shadow: 0 4px 0 color-mix(in srgb, var(--c, #2563eb) 22%, var(--iam-line)), var(--iam-shadow); transition: transform .15s; }
+.iam-kpi:hover { transform: translateY(-3px); }
+.iam-kpi .n { color: var(--c, var(--iam-ink)); }
+.iam-rcard { box-shadow: 0 4px 0 color-mix(in srgb, var(--c, #2563eb) 25%, var(--iam-line)), var(--iam-shadow); transition: transform .15s, box-shadow .15s; }
+.iam-rcard:hover { transform: translateY(-3px); box-shadow: 0 6px 0 color-mix(in srgb, var(--c, #2563eb) 35%, var(--iam-line)), 0 18px 28px -18px var(--c, #2563eb); }
+.iam-lock { box-shadow: 0 4px 0 #0b1226, 0 14px 26px -14px rgba(30, 58, 138, .8); }
+.iam-chip { box-shadow: 0 2px 0 rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .3); }
+
+/* inspector Grant / Deny / Default switches */
+.iam-seg { box-shadow: inset 0 2px 3px rgba(15, 23, 42, .12); }
+.iam-seg input:checked + span { box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.iam-seg .g input:checked + span { background: linear-gradient(180deg, #4ade80, #16a34a); }
+.iam-seg .d input:checked + span { background: linear-gradient(180deg, #f87171, #dc2626); }
+
+/* floating save bar */
+.iam-save { box-shadow: 0 5px 0 #020617, 0 20px 40px -14px rgba(2, 6, 23, .7); }
+.iam-save .iam-btn[data-act="discard"] { background: linear-gradient(180deg, var(--k1), var(--k2)); border-color: transparent; }
+.iam-save .iam-btn.primary { background: linear-gradient(180deg, #22c55e, #15803d); border-color: transparent; --ke: #14532d; }
+
+/* inputs and selects: sunken wells; module cards keep their own height */
+.iam-input, .iam-select { background: linear-gradient(180deg, #f8fafc, var(--iam-card)); box-shadow: inset 0 2px 4px rgba(15, 23, 42, .1), 0 1px 0 rgba(255, 255, 255, .8); }
+.iam-input:focus, .iam-select:focus { border-color: #8b5cf6; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .08), 0 0 0 3px rgba(139, 92, 246, .22); }
+.iam-tools .iam-select { border-color: #c4b5fd; color: #6d28d9; font-weight: 600; }
+body.dark-mode .iam-input, body.dark-mode .iam-select { background: #0f172a; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); }
+body.dark-mode .iam-tools .iam-select { color: #c4b5fd; border-color: #4c1d95; }
+.iam-mods { align-items: start; }
+
+/* dark mode: darker trays and edges */
+body.dark-mode { --k1: #23324d; --k2: #1a2740; --ke: #0b1222; --kt: #e2e8f0; }
+body.dark-mode .iam-seg-btns, body.dark-mode .iam-tabs { background: linear-gradient(180deg, #0f172a, #16213a); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .5); }
+body.dark-mode .iam-seg-btns .iam-btn { --kt: #cbd5e1; }
+body.dark-mode .iam-tabs .nav-link:not(.active) { color: var(--t1); }
+body.dark-mode .iam-tabs .nav-link:not(.active) i { color: var(--t1); }
+body.dark-mode .iam-tabs .nav-link:hover:not(.active) { background: rgba(255, 255, 255, .06); }
+
+@media (prefers-reduced-motion: reduce) {
+    .iam-btn, .iam-role, .iam-kpi, .iam-rcard, .iam-tabs .nav-link, .iam-link { transition: none; }
+    .iam-btn:hover, .iam-role:hover, .iam-kpi:hover, .iam-rcard:hover, .iam-tabs .nav-link:hover { transform: none; }
+}

@@ -62,7 +62,7 @@
             return !q || (r.name + ' ' + r.department + ' ' + r.slug).toLowerCase().indexOf(q) > -1;
         }).map(function (r) {
             var on = state[r.slug].size, pct = allIds.length ? Math.round(on / allIds.length * 100) : 0;
-            return '<button type="button" class="iam-role ' + (r.slug === cur ? 'active' : '') + '" data-role="' + esc(r.slug) + '">'
+            return '<button type="button" class="iam-role ' + (r.slug === cur ? 'active' : '') + '" data-role="' + esc(r.slug) + '" style="--c:' + esc(r.color) + '">'
                 + '<span class="iam-role-ico" style="background:' + esc(r.color) + '"><i class="' + esc(r.icon) + '"></i></span>'
                 + '<span class="iam-role-txt"><b>' + esc(r.name) + '</b><small>' + esc(r.department) + '</small>'
                 + '<span class="iam-bar"><i style="width:' + pct + '%;background:' + esc(r.color) + '"></i></span></span>'
@@ -101,7 +101,7 @@
             var perms = m.perms.filter(function (p) { return permVisible(p, set.has(p.id)); });
             if (!perms.length) return '';
             var on = m.perms.filter(function (p) { return set.has(p.id); }).length;
-            return '<section class="iam-mod" data-mod="' + esc(m.key) + '">'
+            return '<section class="iam-mod" data-mod="' + esc(m.key) + '" style="--c:' + esc(m.color) + '">'
                 + '<header><span class="iam-mod-ico" style="background:' + esc(m.color) + '"><i class="' + esc(m.icon) + '"></i></span>'
                 + '<b>' + esc(m.title) + '</b><span class="iam-pill">' + on + '/' + m.perms.length + '</span>'
                 + '<span class="ms-auto"><button type="button" class="iam-link" data-act="mod-all" data-mod="' + esc(m.key) + '">All</button>'
