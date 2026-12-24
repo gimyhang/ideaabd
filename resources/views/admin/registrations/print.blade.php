@@ -68,6 +68,7 @@
         <main class="form-sheet">
             {{-- Letterhead with the photo box on the right --}}
             <header class="form-head">
+                <div class="form-head-main">
                 <div class="form-org">
                     @if ($logoUrl)<img class="form-logo" src="{{ $logoUrl }}" alt="">@endif
                     <div>
@@ -75,6 +76,16 @@
                         @if ($orgAddress)<div class="form-org-line">{{ $orgAddress }}</div>@endif
                         @if ($orgPhone || $orgEmail)<div class="form-org-line">{{ collect([$orgPhone ? 'ফোন: ' . $orgPhone : null, $orgEmail ? 'ইমেইল: ' . $orgEmail : null])->filter()->implode(' · ') }}</div>@endif
                     </div>
+                </div>
+            <h1 class="form-title"><span>{{ $typeLabel }} নিবন্ধনের আবেদন ফরম</span></h1>
+
+            <table class="form-ref">
+                <tr>
+                    <th>আবেদন নং</th><td>{{ Bn::digits(str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)) }}</td>
+                    <th>আবেদনের তারিখ</th><td>{{ $user->created_at ? Bn::digits($user->created_at->format('d-m-Y')) : '' }}</td>
+                    <th>অবস্থা</th><td>{{ RegistrationSheet::statusLabel($status) }}</td>
+                </tr>
+            </table>
                 </div>
                 <div class="form-photo">
                     @if ($photoUrl)
@@ -85,15 +96,6 @@
                 </div>
             </header>
 
-            <h1 class="form-title"><span>{{ $typeLabel }} নিবন্ধনের আবেদন ফরম</span></h1>
-
-            <table class="form-ref">
-                <tr>
-                    <th>আবেদন নং</th><td>{{ Bn::digits(str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)) }}</td>
-                    <th>আবেদনের তারিখ</th><td>{{ $user->created_at ? Bn::digits($user->created_at->format('d-m-Y')) : '' }}</td>
-                    <th>অবস্থা</th><td>{{ RegistrationSheet::statusLabel($status) }}</td>
-                </tr>
-            </table>
 
             {{-- ক. Applicant: name and contact always come first --}}
             @php
@@ -105,13 +107,33 @@
             @foreach ($sections as $title => $rows)
                 <table class="form-table">
                     <caption>{{ $letters[$loop->index] ?? Bn::digits($loop->iteration) }}. {{ $title }}</caption>
-                    <colgroup><col class="c-no"><col class="c-label"><col></colgroup>
+                    <colgroup><col class="c-no"><col class="c-label"><col class="c-value"><col class="c-no"><col class="c-label"><col class="c-value"></colgroup>
                     <tbody>
-                        @foreach ($rows as $label => $value)
+                        @php
+                            // two short answers share a line so the whole form fits two A4 pages; long ones get a full line
+                            $lines = [];
+                            $half = null;
+                            foreach ($rows as $label => $value) {
+                                $cell = [Bn::digits(++$n), $label, $value];
+                                if (mb_strlen((string) $value) > 34 || str_contains((string) $value, "\n") || str_contains($label, 'ঠিকানা')) {
+                                    if ($half) { $lines[] = [$half]; $half = null; }
+                                    $lines[] = [$cell];
+                                } elseif ($half) {
+                                    $lines[] = [$half, $cell];
+                                    $half = null;
+                                } else {
+                                    $half = $cell;
+                                }
+                            }
+                            if ($half) { $lines[] = [$half]; }
+                        @endphp
+                        @foreach ($lines as $line)
                             <tr>
-                                <td class="no">{{ Bn::digits(++$n) }}</td>
-                                <th scope="row">{{ $label }}</th>
-                                <td>{{ $value }}</td>
+                                @foreach ($line as [$no, $label, $value])
+                                    <td class="no">{{ $no }}</td>
+                                    <th scope="row">{{ $label }}</th>
+                                    <td @if (count($line) === 1) colspan="4" @endif>{{ $value }}</td>
+                                @endforeach
                             </tr>
                         @endforeach
                     </tbody>

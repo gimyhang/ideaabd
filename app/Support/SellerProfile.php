@@ -83,6 +83,14 @@ class SellerProfile
         return $regData;
     }
 
+    /** A year typed in Bangla digits is still a year; without this the whole form, files included, would be refused. */
+    public static function latinYear(\Illuminate\Http\Request $request): void
+    {
+        if (is_string($year = $request->input('established'))) {
+            $request->merge(['established' => trim(strtr($year, array_combine(preg_split('//u', '০১২৩৪৫৬৭৮৯', -1, PREG_SPLIT_NO_EMPTY), range(0, 9))))]);
+        }
+    }
+
     /** The seller type on file. An account that already gave a licence before types existed counts as a business. */
     public static function type(array $data): ?string
     {

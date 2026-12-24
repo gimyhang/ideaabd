@@ -166,4 +166,36 @@ class SellerOnboardingTest extends TestCase
         $this->actingAs($seller)->post(route('subadmin.bills.store'), $data)->assertSessionHasNoErrors();
         $this->actingAs($seller)->post(route('subadmin.bills.store'), $data)->assertSessionHasErrors('bill_no');
     }
+
+    public function test_details_and_files_are_saved_before_approval_and_the_portal_opens_only_on_approval(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $admin = $this->user('admin');
+        $seller = $this->applicant();
+
+        // the applicant, not yet approved
+        $this->kyc($seller, ['seller_type' => 'business', 'shop_name' => 'বই ঘর', 'seller_trade_license' => 'TL-9', 'established' => '২০১৫', 'father_name' => 'করিম',
+            'trade_license_file' => \Illuminate\Http\UploadedFile::fake()->image('tl.jpg'), 'nid_file' => \Illuminate\Http\UploadedFile::fake()->image('nid.jpg')])
+            ->assertSessionHasNoErrors();
+        $data = $seller->fresh()->reg_data;
+        $this->assertSame(['বই ঘর', 'TL-9', '2015', 'করিম'], [$data['shop_name'], $data['trade_license'], $data['established'], $data['father_name']]);
+        $this->assertArrayHasKey('trade_license_file', $data);
+        $this->assertArrayHasKey('nid_file', $data);
+        $this->actingAs($seller->fresh())->get('/seller/dashboard')->assertRedirect(route('pending.approval'));
+
+        // the admin fills in more on the applicant's behalf, still without approving
+        $this->actingAs($admin)->put(route('admin.registrations.update', $seller), [
+            'name' => $seller->name, 'email' => $seller->email, 'phone' => $seller->phone, 'role' => 'seller', 'reg_status' => 'pending',
+            'seller_type' => 'business', 'mother_name' => 'রহিমা', 'established' => '২০১৬',
+        ])->assertSessionHasNoErrors();
+        $data = $seller->fresh()->reg_data;
+        $this->assertSame(['বই ঘর', 'রহিমা', '2016'], [$data['shop_name'], $data['mother_name'], $data['established']]);
+        $this->assertArrayHasKey('trade_license_file', $data);
+        foreach (['/seller/dashboard', '/seller/bills/create', '/seller/pay'] as $url) {
+            $this->actingAs($seller->fresh())->get($url)->assertRedirect(route('pending.approval'));
+        }
+
+        $this->actingAs($admin)->patch(route('admin.registrations.approve', $seller))->assertSessionHasNoErrors();
+        $this->actingAs($seller->fresh())->get('/seller/dashboard')->assertOk();
+    }
 }

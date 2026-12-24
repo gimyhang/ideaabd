@@ -285,6 +285,7 @@ class RegistrationApprovalController extends Controller
     // Update registration detail
     public function update(Request $request, User $user)
     {
+        \App\Support\SellerProfile::latinYear($request);
         $validated = $request->validate([
             'name'           => ['required', 'string', 'max:255'],
             'name_bn'        => ['nullable', 'string', 'max:255'],

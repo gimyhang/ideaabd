@@ -12,9 +12,11 @@ h1, h2 { margin: 0; }
 footer { margin-top: 8mm; padding-top: 2mm; border-top: 1px solid #999; font-size: 11px; color: #555; text-align: center; }
 
 /* ── letterhead + photo box ─────────────────────────────── */
-.form-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8mm; padding-bottom: 4mm; border-bottom: 3px double #222; }
+.form-head-main { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 2mm; }
+.form-head-main .form-title, .form-head-main .form-ref { margin: 0; }
+.form-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6mm; padding-bottom: 4mm; border-bottom: 3px double #222; }
 .form-org { display: flex; align-items: center; gap: 4mm; min-width: 0; }
-.form-logo { width: 18mm; height: 18mm; object-fit: contain; flex: none; }
+.form-logo { width: calc(18mm + 15px); height: calc(18mm + 15px); object-fit: contain; flex: none; }
 .form-org-name { font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: .01em; }
 .form-org-line { font-size: 12.5px; color: #333; }
 .form-photo { flex: none; width: 35mm; height: 45mm; border: 1.5px solid #222; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fafafa; }
@@ -38,9 +40,10 @@ table { width: 100%; border-collapse: collapse; }
 .form-table th { font-weight: 700; background: #f5f5f5; }
 .form-table td { white-space: pre-line; min-height: 7mm; }
 .form-table td.no { width: 11mm; white-space: nowrap; text-align: center; color: #444; background: #fafafa; }
-.form-table col.c-no { width: 11mm; }
-.form-table col.c-label { width: 36%; }
-.form-table td.blank { height: 14mm; }
+.form-table col.c-no { width: 9mm; }
+.form-table col.c-label { width: 19%; }
+.form-table td.no { width: 9mm; }
+.form-table td.blank { height: 9mm; }
 .box { display: inline-block; width: 4mm; height: 4mm; border: 1.2px solid #222; vertical-align: -0.6mm; margin-right: 1mm; }
 
 /* ── declaration + signatures ───────────────────────────── */
@@ -54,7 +57,7 @@ table { width: 100%; border-collapse: collapse; }
 .form-office caption { background: #555; }
 
 /* ── NID attachment / document page ─────────────────────── */
-.identity-copy { break-before: page; page-break-before: always; padding-top: 2mm; }
+.identity-copy { break-inside: avoid; page-break-inside: avoid; margin-top: 5mm; }
 .identity-copy h2 { font-size: 17px; padding-bottom: 2mm; border-bottom: 2px solid #222; }
 .identity-of { margin: 2mm 0 4mm; color: #333; }
 #identity-image { display: block; max-width: 100%; max-height: 220mm; object-fit: contain; margin: 4mm auto; border: 1px solid #bbb; }
@@ -70,8 +73,10 @@ table { width: 100%; border-collapse: collapse; }
     main { padding: 5mm; }
     .form-head { flex-direction: column-reverse; align-items: center; text-align: center; }
     .form-org { flex-direction: column; }
+    .form-head-main { align-self: auto; width: 100%; }
     .form-ref, .form-ref tbody, .form-ref tr, .form-ref th, .form-ref td { display: block; width: auto; }
-    .form-table col.c-label { width: 42%; }
+    .form-table { font-size: 11px; }
+    .form-table th, .form-table td { padding: 1mm; }
 }
 
 @page { size: A4; margin: 10mm; }
@@ -89,4 +94,29 @@ table { width: 100%; border-collapse: collapse; }
         -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
     a { color: inherit; text-decoration: none; }
+}
+
+/* Paper: tight enough for the whole application to fit two A4 pages */
+@media print {
+    body { font-size: 12.5px; line-height: 1.35; }
+    .form-logo { width: calc(15mm + 15px); height: calc(15mm + 15px); }
+    .form-org-name { font-size: 20px; }
+    .form-photo { width: 30mm; height: 38mm; }
+    .form-head { padding-bottom: 2.5mm; }
+    .form-title { font-size: 16px; }
+    .form-ref { font-size: 12px; }
+    .form-head { margin-bottom: 2.5mm; }
+    .form-ref th, .form-ref td { padding: 1mm 2mm; }
+    .form-table { margin-bottom: 2.5mm; font-size: 12px; }
+    .form-table caption { padding: 1mm 2mm; font-size: 13px; }
+    .form-table th, .form-table td { padding: .9mm 1.6mm; }
+    .form-declare { margin: 2.5mm 0; padding: 2mm 3mm; }
+    .form-declare p { font-size: 12px; }
+    .form-signs { margin-top: 9mm; }
+    .form-signs--office { margin: 9mm 0 1mm; }
+    footer { margin-top: 3mm; }
+    .identity-copy { margin-top: 3mm; }
+    .identity-copy h2 { font-size: 14px; padding-bottom: 1mm; }
+    .identity-of { margin: 1mm 0; }
+    .identity-copy #identity-image { max-height: 75mm; margin: 2mm auto; }
 }

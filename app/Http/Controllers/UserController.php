@@ -559,6 +559,7 @@ class UserController extends Controller
         // A seller says which kind they are; a business must give its name and trade licence, a representative needs neither.
         $asSeller = $request->input('requested_role', $user->reg_type ?: $user->role) === 'seller';
         $isBusiness = $asSeller && $request->input('seller_type') === 'business';
+        \App\Support\SellerProfile::latinYear($request);
 
         $validated = $request->validate([
             'name'                   => 'nullable|string|max:255',
