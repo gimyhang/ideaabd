@@ -1650,3 +1650,6 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
         transition-duration: .01ms !important;
     }
 }
+
+/* The meter is a light box even on the dark theme: its figure must stay dark */
+.acc-meter, .acc-meter .acc-meter-top b, .acc-meter .acc-meter-top span:first-child { color: #0f172a !important; }

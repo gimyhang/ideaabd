@@ -198,4 +198,37 @@ class SellerOnboardingTest extends TestCase
         $this->actingAs($admin)->patch(route('admin.registrations.approve', $seller))->assertSessionHasNoErrors();
         $this->actingAs($seller->fresh())->get('/seller/dashboard')->assertOk();
     }
+
+    /** Submits what a phone browser really sends: every box of the page, hidden role sections included, mostly empty. */
+    public function test_the_real_kyc_form_saves_with_its_empty_boxes(): void
+    {
+        foreach (['representative', 'business'] as $type) {
+            $seller = $this->applicant();
+            $page = $this->actingAs($seller)->get('/my-account?tab=kyc')->assertOk()->getContent();
+            $dom = new \DOMDocument();
+            @$dom->loadHTML('<?xml encoding="utf-8"?>' . $page);
+            $x = new \DOMXPath($dom);
+
+            $pairs = [];
+            foreach ($x->query('//form[@id="kycForm"]//input | //form[@id="kycForm"]//select | //form[@id="kycForm"]//textarea') as $el) {
+                $name = $el->getAttribute('name');
+                if ($name === '' || in_array($el->getAttribute('type'), ['file', 'radio', 'checkbox'], true)) {
+                    continue;
+                }
+                $value = $el->nodeName === 'textarea' ? $el->textContent : $el->getAttribute('value');
+                if ($el->nodeName === 'select') {
+                    $chosen = $x->query('.//option[@selected]', $el)->item(0);
+                    $value = $chosen ? $chosen->getAttribute('value') : '';
+                }
+                $pairs[] = urlencode($name) . '=' . urlencode($value);
+            }
+            parse_str(implode('&', $pairs), $form);
+            $this->assertArrayHasKey('genres', $form);
+            $form = array_merge($form, ['requested_role' => 'seller', 'seller_type' => $type, 'father_name' => 'করিম'],
+                $type === 'business' ? ['shop_name' => 'বই ঘর', 'seller_trade_license' => 'TL-1'] : []);
+
+            $this->actingAs($seller)->from('/my-account?tab=kyc')->post(route('my-account.kyc.update'), $form)->assertSessionHasNoErrors();
+            $this->assertSame('করিম', $seller->fresh()->reg_data['father_name']);
+        }
+    }
 }

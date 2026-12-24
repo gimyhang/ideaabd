@@ -568,7 +568,7 @@ class UserController extends Controller
             'pen_name'               => 'nullable|string|max:255',
             'avatar'                 => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
             'genres'                 => 'nullable|array',
-            'genres.*'               => 'string|max:100',
+            'genres.*'               => 'nullable|string|max:100',
             'bio'                    => 'nullable|string|max:5000',
             'nid'                    => 'nullable|string|max:50',
             'nid_file'               => 'nullable|file|mimes:jpeg,png,jpg,webp,pdf|max:10240',
@@ -624,7 +624,7 @@ class UserController extends Controller
         if (!empty($validated['name_bn'])) $regData['name_bn'] = $validated['name_bn'];
         if (!empty($validated['name_en'])) $regData['name_en'] = $validated['name_en'];
         if (!empty($validated['pen_name'])) $regData['pen_name'] = $validated['pen_name'];
-        if (isset($validated['genres'])) $regData['genres'] = $validated['genres'];
+        if ($genres = array_values(array_filter($validated['genres'] ?? []))) $regData['genres'] = $genres;   // an empty box wipes nothing
         if (!empty($validated['bio'])) $regData['bio'] = $validated['bio'];
         if (!empty($validated['nid'])) $regData['nid'] = $validated['nid'];
         if (!empty($validated['payout_account_type'])) $regData['payout_type'] = $validated['payout_account_type'];
