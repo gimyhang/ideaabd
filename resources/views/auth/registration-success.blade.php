@@ -15,9 +15,6 @@
     // How much of the profile is filled in, and what is still missing (only portal applicants have more to add).
     $completion = $me && !$approved && in_array(\App\Support\ProfileCompletion::role($me), ['author', 'publisher', 'seller'], true)
         ? \App\Support\ProfileCompletion::of($me) : null;
-    $itemBn = ['Photo' => 'ছবি', 'Name' => 'নাম', 'Mobile' => 'মোবাইল যাচাই', 'Email' => 'ইমেইল', 'Address' => 'ঠিকানা ও জেলা',
-               'Shop' => 'দোকানের নাম', 'License' => 'ট্রেড লাইসেন্স', 'NID' => 'এনআইডি', 'Bio' => 'পরিচিতি',
-               'Payout' => 'পেমেন্ট অ্যাকাউন্ট', 'Publisher' => 'প্রকাশনীর নাম'];
 
     $rows = array_filter([
         'নাম'      => $summary['name'] ?? $me?->name,
@@ -70,7 +67,7 @@
                     </div>
                     @if($completion['missing'])
                         <p class="am-progress-missing">
-                            বাকি: {{ collect($completion['missing'])->map(fn ($l) => $itemBn[$l] ?? $l)->implode(' · ') }}
+                            বাকি: {{ collect($completion['missing'])->implode(' · ') }}
                         </p>
                     @else
                         <p class="am-progress-missing is-done"><i class="fa-solid fa-circle-check"></i> সব তথ্য দেওয়া হয়েছে।</p>

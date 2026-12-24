@@ -200,6 +200,13 @@
                         <img id="identity-image" src="{{ route('admin.registrations.document', $user) }}" alt="আবেদনকারীর দাখিলকৃত পরিচয়পত্র">
                         <p role="alert" id="image-error" hidden>পরিচয়পত্রের ছবি লোড হয়নি। পৃষ্ঠাটি রিফ্রেশ করুন।</p>
                     @endif
+                    @if (!empty($reg['nid_back_file']))
+                        @if (str_ends_with(strtolower($reg['nid_back_file']), '.pdf'))
+                            <p>পেছনের পিঠ PDF ফাইল। <a href="{{ route('admin.registrations.document-preview', [$user, 'side' => 'back']) }}" target="_blank" rel="noopener">আলাদা খুলে প্রিন্ট করুন</a>।</p>
+                        @else
+                            <img class="identity-back" src="{{ route('admin.registrations.document', [$user, 'side' => 'back']) }}" alt="পরিচয়পত্রের পেছনের পিঠ">
+                        @endif
+                    @endif
                 </section>
             @elseif ($nidFile)
                 <p class="identity-note">পরিচয়পত্রের কপি দেখার অনুমতি আপনার নেই।</p>

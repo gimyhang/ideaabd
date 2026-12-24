@@ -158,19 +158,20 @@ class RegistrationApprovalController extends Controller
     private function documentPath(User $user): string
     {
         $this->requireApplicant($user);
-        $stored = $user->reg_data['nid_file'] ?? null;
+        $field = request()->query('side') === 'back' ? 'nid_back_file' : 'nid_file';
+        $stored = $user->reg_data[$field] ?? null;
         abort_unless(is_string($stored) && $stored !== '', 404);
         if (PrivateDocs::isPrivate($stored)) {
             return $stored;
         }
 
-        return DB::transaction(function () use ($user) {
+        return DB::transaction(function () use ($user, $field) {
             $locked = User::lockForUpdate()->findOrFail($user->id);
             $this->requireApplicant($locked);
             $reg = $locked->reg_data;
-            $stored = PrivateDocs::secure($reg['nid_file'] ?? null);
+            $stored = PrivateDocs::secure($reg[$field] ?? null);
             abort_unless(PrivateDocs::isPrivate($stored), 404);
-            $reg['nid_file'] = $stored;
+            $reg[$field] = $stored;
             $locked->forceFill(['reg_data' => $reg])->saveQuietly();
             return $stored;
         });

@@ -120,3 +120,7 @@ table { width: 100%; border-collapse: collapse; }
     .identity-of { margin: 1mm 0; }
     .identity-copy #identity-image { max-height: 75mm; margin: 2mm auto; }
 }
+
+/* NID, both sides: kept small enough to stay on the second page */
+.identity-copy .identity-back { display: block; max-width: 100%; max-height: 75mm; margin: 3mm auto 0; }
+@media print { .identity-copy:has(.identity-back) img { max-height: 55mm; } }

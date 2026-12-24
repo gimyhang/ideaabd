@@ -14,8 +14,10 @@
     $isSeller = $user->role === 'seller' || $user->reg_type === 'seller';
     $isAdmin = $user->isAdmin();
     $regData = is_array($user->reg_data) ? $user->reg_data : [];
-    $isApproved = ($user->reg_status === 'approved');
-    $isPending = !$isApproved && ($user->reg_status === 'pending' || !empty($regData['kyc_submitted_at']));
+    $portalRoles = ['author', 'publisher', 'seller'];
+    $isApplicant = in_array($user->role, $portalRoles, true) || in_array($user->reg_type, $portalRoles, true);
+    $isApproved = ($isApplicant && $user->reg_status === 'approved');   // a plain reader has nothing to be verified for
+    $isPending = $isApplicant && !$isApproved && ($user->reg_status === 'pending' || !empty($regData['kyc_submitted_at']));
 
     $ordersCount = (int) ($totalOrdersCount ?? $myOrders->total() ?? 0);
     $ebooksCount = $myEbooks->count();
@@ -54,12 +56,6 @@
     <div class="amz-container">
 
         {{-- Flash messages --}}
-        @if(session('success'))
-            <div class="acc-flash is-ok" role="status">
-                <span>{{ session('success') }}</span>
-                <button type="button" class="acc-flash-close" data-bs-dismiss="alert" onclick="this.parentElement.remove()" aria-label="বন্ধ করুন">বন্ধ</button>
-            </div>
-        @endif
         @if(session('error'))
             <div class="acc-flash is-bad" role="alert">
                 <span>{{ session('error') }}</span>
@@ -842,7 +838,7 @@
                 {{-- Live meter: shows what the profile will reach once this form is saved --}}
                 <div class="acc-meter" id="kycMeter"
                      data-server='@json($kycItems)'
-                     data-nid-file="{{ empty($regData['nid_file']) ? 0 : 1 }}"
+                     data-nid-file="{{ empty($regData['nid_file']) && empty($regData['nid_back_file']) ? 0 : 1 }}"
                      data-saved="{{ $kycPercent }}">
                     <div class="acc-meter-top">
                         <span><b id="kycMeterValue">{{ $kycPercent }}</b>% সম্পন্ন</span>
@@ -855,6 +851,7 @@
                 @if($activeTab === 'kyc' && $errors->any())
                     <div class="alert alert-danger" role="alert"><ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
                 @endif
+                <div class="alert alert-danger d-none" id="kycErrorBox" role="alert" tabindex="-1"></div>
 
                 <form action="{{ route('my-account.kyc.update') }}" method="POST" enctype="multipart/form-data" id="kycForm">
                     @csrf
@@ -874,6 +871,13 @@
                             <option value="publisher" @selected($currentRole === 'publisher')>প্রকাশক ও প্রকাশনী</option>
                             <option value="seller" @selected($currentRole === 'seller')>সেলার / বুকশপ</option>
                         </select>
+                        @error('requested_role')<div class="s3d-error">{{ $message }}</div>@enderror
+                        @if($isApproved && in_array($user->role, $portalRoles, true))
+                            <label class="kyc-confirm d-none" id="kycRoleConfirm" data-locked-role="{{ $user->role }}">
+                                <input type="checkbox" name="confirm_role_change" value="1">
+                                <span>আমি জানি, ভূমিকা বদলালে এডমিন অনুমোদন না দেওয়া পর্যন্ত আমার বর্তমান ড্যাশবোর্ড বন্ধ থাকবে।</span>
+                            </label>
+                        @endif
                     </div>
 
                     {{-- Profile Photo --}}
@@ -888,7 +892,9 @@
                         </div>
                         <div class="flex-grow-1">
                             <label class="form-label fw-semibold text-dark small mb-1">প্রোফাইল ছবি</label>
-                            <input type="file" name="avatar" class="form-control form-control-sm" accept="image/*" onchange="previewKycPhoto(this)">
+                            <input type="file" name="avatar" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" onchange="previewKycPhoto(this)">
+                            <div class="small text-muted mt-1">JPG, PNG বা WebP ছবি, সর্বোচ্চ ১০ MB</div>
+                            @error('avatar')<div class="s3d-error">{{ $message }}</div>@enderror
                         </div>
                     </div>
 
@@ -896,11 +902,14 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">পুরো নাম (বাংলায়)</label>
-                            <input type="text" name="name_bn" class="form-control" placeholder="বাংলা নাম" value="{{ old('name_bn', $regData['name_bn'] ?? $user->name) }}">
+                            <input type="text" name="name_bn" class="form-control" placeholder="বাংলা নাম" value="{{ old('name_bn', $regData['name_bn'] ?? (preg_match('/\p{Bengali}/u', (string) $user->name) ? $user->name : '')) }}">
+                            <div class="small text-muted mt-1">অ্যাকাউন্টের মূল নাম বদলায় নিরাপত্তা ট্যাব থেকে।</div>
+                            @error('name_bn')<div class="s3d-error">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-dark small">Full Name (English)</label>
-                            <input type="text" name="name_en" class="form-control" placeholder="English Name" value="{{ old('name_en', $regData['name_en'] ?? '') }}">
+                            <label class="form-label fw-semibold text-dark small">পুরো নাম (ইংরেজিতে)</label>
+                            <input type="text" name="name_en" class="form-control" placeholder="ইংরেজি বড় বা ছোট হাতের অক্ষরে" value="{{ old('name_en', $regData['name_en'] ?? '') }}">
+                            @error('name_en')<div class="s3d-error">{{ $message }}</div>@enderror
                         </div>
                     </div>
 
@@ -959,13 +968,34 @@
                     <div class="mb-3">
                         <div class="fw-semibold text-dark small mb-2">যোগাযোগের ঠিকানা</div>
                         <div class="row g-2 mb-2">
+                            @php
+                                $districtValue = (string) old('district', $regData['district'] ?? ($defaultAddress['district'] ?? ''));
+                                $districts = collect(\App\Support\BangladeshGeo::DIVISIONS)->flatten();
+                                $districtKnown = \App\Support\BangladeshGeo::normalizeDistrict($districtValue);
+                                $districtPick = $districtKnown && $districts->contains($districtKnown) ? $districtKnown : $districtValue;
+                            @endphp
                             <div class="col-md-6">
-                                <label class="form-label small text-muted">জেলা</label>
-                                <input type="text" name="district" class="form-control" placeholder="জেলা" value="{{ old('district', $regData['district'] ?? ($defaultAddress['district'] ?? '')) }}">
+                                <label class="form-label small text-muted" for="kycDistrict">জেলা</label>
+                                <select name="district" id="kycDistrict" class="form-select">
+                                    <option value="">জেলা বেছে নিন</option>
+                                    @if($districtPick !== '' && !$districts->contains($districtPick))
+                                        <option value="{{ $districtPick }}" selected>{{ $districtPick }}</option>
+                                    @endif
+                                    @foreach(\App\Support\BangladeshGeo::DIVISIONS as $division => $list)
+                                        <optgroup label="{{ $division }} বিভাগ">
+                                            @foreach($list as $district)
+                                                <option value="{{ $district }}" @selected($districtPick === $district)>{{ $district }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endforeach
+                                </select>
+                                @error('district')<div class="s3d-error">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small text-muted">থানা / উপজেলা</label>
-                                <input type="text" name="thana" class="form-control" placeholder="থানা / উপজেলা" value="{{ old('thana', $regData['thana'] ?? ($defaultAddress['thana'] ?? '')) }}">
+                                <label class="form-label small text-muted" for="kycThana">থানা / উপজেলা</label>
+                                <input type="text" name="thana" id="kycThana" class="form-control" list="kycThanaList" autocomplete="off" placeholder="লিখুন বা তালিকা থেকে নিন" value="{{ old('thana', $regData['thana'] ?? ($defaultAddress['thana'] ?? '')) }}">
+                                <datalist id="kycThanaList"></datalist>
+                                @error('thana')<div class="s3d-error">{{ $message }}</div>@enderror
                             </div>
                         </div>
                         <div>
@@ -976,45 +1006,57 @@
 
                     {{-- National ID Verification --}}
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold text-dark small">জাতীয় পরিচয়পত্র (NID)</label>
-                            <input type="text" name="nid" class="form-control" placeholder="১০ বা ১৭ ডিজিট" value="{{ old('nid', $regData['nid'] ?? '') }}">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-dark small" for="kycNid">জাতীয় পরিচয়পত্র (NID) নম্বর</label>
+                            <input type="text" name="nid" id="kycNid" class="form-control" inputmode="numeric" maxlength="25" placeholder="১০, ১৩ বা ১৭ ডিজিট" value="{{ old('nid', $regData['nid'] ?? '') }}">
+                            @error('nid')<div class="s3d-error">{{ $message }}</div>@enderror
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold text-dark small">NID ফাইল (PDF/ছবি)</label>
-                            <input type="file" name="nid_file" class="form-control" accept="image/*,.pdf">
-                            @if(!empty($regData['nid_file']))
-                                <small class="text-success d-block mt-1">আপলোড করা আছে</small>
-                            @endif
-                        </div>
+                        @foreach(['nid_file' => 'NID-র সামনের পিঠ', 'nid_back_file' => 'NID-র পেছনের পিঠ'] as $doc => $docLabel)
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small" for="kyc_{{ $doc }}">{{ $docLabel }}</label>
+                                <input type="file" name="{{ $doc }}" id="kyc_{{ $doc }}" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf">
+                                @if(!empty($regData[$doc]))
+                                    <small class="text-success d-block mt-1">জমা আছে; বদলাতে চাইলে নতুন ফাইল দিন।</small>
+                                @else
+                                    <small class="text-muted d-block mt-1">ছবি বা PDF, সর্বোচ্চ ১০ MB</small>
+                                @endif
+                                @error($doc)<div class="s3d-error">{{ $message }}</div>@enderror
+                            </div>
+                        @endforeach
                     </div>
 
                     {{-- Payout Settings --}}
+                    @php $payoutValue = old('payout_account_type', $regData['payout_type'] ?? ''); @endphp
                     <div class="row g-3 mb-4">
                         <div class="col-md-5">
-                            <label class="form-label fw-semibold text-dark small">পেমেন্ট মাধ্যম</label>
-                            <select name="payout_account_type" class="form-select">
-                                <option value="bkash" {{ ($regData['payout_type'] ?? '') === 'bkash' ? 'selected' : '' }}>বিকাশ (bKash)</option>
-                                <option value="nagad" {{ ($regData['payout_type'] ?? '') === 'nagad' ? 'selected' : '' }}>নগদ (Nagad)</option>
-                                <option value="rocket" {{ ($regData['payout_type'] ?? '') === 'rocket' ? 'selected' : '' }}>রকেট (Rocket)</option>
-                                <option value="bank" {{ ($regData['payout_type'] ?? '') === 'bank' ? 'selected' : '' }}>ব্যাংক অ্যাকাউন্ট</option>
+                            <label class="form-label fw-semibold text-dark small" for="kycPayoutType">পেমেন্ট মাধ্যম</label>
+                            <select name="payout_account_type" id="kycPayoutType" class="form-select">
+                                <option value="">বেছে নিন</option>
+                                @foreach(['bkash' => 'বিকাশ (bKash)', 'nagad' => 'নগদ (Nagad)', 'rocket' => 'রকেট (Rocket)', 'bank' => 'ব্যাংক অ্যাকাউন্ট'] as $value => $label)
+                                    <option value="{{ $value }}" @selected($payoutValue === $value)>{{ $label }}</option>
+                                @endforeach
                             </select>
+                            @error('payout_account_type')<div class="s3d-error">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-7">
-                            <label class="form-label fw-semibold text-dark small">অ্যাকাউন্ট নম্বর ও বিবরণ</label>
-                            <input type="text" name="payout_account_details" class="form-control" placeholder="অ্যাকাউন্ট নম্বর" value="{{ old('payout_account_details', $regData['payout_details'] ?? '') }}">
+                            <label class="form-label fw-semibold text-dark small" for="kycPayoutDetails">অ্যাকাউন্ট নম্বর ও বিবরণ</label>
+                            <input type="text" name="payout_account_details" id="kycPayoutDetails" class="form-control" placeholder="মোবাইল বা ব্যাংক অ্যাকাউন্ট নম্বর" value="{{ old('payout_account_details', $regData['payout_details'] ?? '') }}">
+                            @error('payout_account_details')<div class="s3d-error">{{ $message }}</div>@enderror
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2 kyc-savebar">
                         <button type="submit" class="s3d-btn s3d-btn--green">
                             কেওয়াইসি তথ্য সংরক্ষণ করুন
                         </button>
-                        <button type="button" class="s3d-btn s3d-btn--slate" onclick="closeAllPanels()">
+                        <button type="button" class="s3d-btn s3d-btn--slate" id="kycCancel">
                             বাতিল
                         </button>
                     </div>
                 </form>
+                <link rel="stylesheet" href="{{ asset('css/kyc-form.css') }}?v={{ @filemtime(public_path('css/kyc-form.css')) ?: 1 }}">
+                <script src="{{ asset('js/bd-geo-data.js') }}?v={{ @filemtime(public_path('js/bd-geo-data.js')) ?: 1 }}" defer></script>
+                <script src="{{ asset('js/kyc-form.js') }}?v={{ @filemtime(public_path('js/kyc-form.js')) ?: 1 }}" defer></script>
             </div>
         </div>
 

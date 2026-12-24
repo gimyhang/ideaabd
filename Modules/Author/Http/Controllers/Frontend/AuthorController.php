@@ -82,6 +82,16 @@ class AuthorController extends Controller
 
         $validated = $request->validate($rules, $messages);
 
+        // An email or phone number alone never opens an existing account: its owner has to sign in first.
+        if (!Auth::check()) {
+            $typed = \App\Support\PhoneNormalizer::normalize($validated['phone'], $validated['country_code'] ?? '+880')['local_phone'];
+            if (User::withTrashed()->where('email', strtolower($validated['email']))->orWhere('phone', $typed)->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'email' => 'এই ইমেইল বা মোবাইল নম্বরে আগে থেকেই অ্যাকাউন্ট আছে। লগইন করে লেখক আবেদন করুন।',
+                ]);
+            }
+        }
+
         // 3. Clean and Merge Phone Number using universal PhoneNormalizer
         $pInfo = \App\Support\PhoneNormalizer::normalize($validated['phone'], $validated['country_code'] ?? '+880');
         $fullPhone = $pInfo['local_phone'];
@@ -191,7 +201,7 @@ class AuthorController extends Controller
             'owner_phone'            => $fullPhone,
             'is_active'              => true,
             'is_verified'            => false,
-        ]);
+        ], false);
 
         // Send registration confirmation SMS
         try {

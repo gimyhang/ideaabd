@@ -374,6 +374,11 @@ class User extends Authenticatable
                 return $author;
             }
 
+            // Matching by email, phone or name, and creating a profile, waits for the admin's approval.
+            if ($this->reg_status !== self::STATUS_APPROVED && !$this->isAdmin()) {
+                return null;
+            }
+
             if (!empty($this->email) || !empty($this->phone)) {
                 // Only a profile nobody has claimed yet: another author's record never opens for this account.
                 $author = \Modules\Author\Models\Author::whereNull('user_id')->where(function($q) {

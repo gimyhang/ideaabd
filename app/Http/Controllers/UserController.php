@@ -555,25 +555,57 @@ class UserController extends Controller
     {
         $user = auth()->user();
         $role = $user->role ?: ($user->reg_type ?: 'buyer');
+        $portal = ['author', 'publisher', 'seller'];
 
         // A seller says which kind they are; a business must give its name and trade licence, a representative needs neither.
         $asSeller = $request->input('requested_role', $user->reg_type ?: $user->role) === 'seller';
         $isBusiness = $asSeller && $request->input('seller_type') === 'business';
         \App\Support\SellerProfile::latinYear($request);
 
+        $regData = is_array($user->reg_data) ? $user->reg_data : [];
+
+        // Numbers typed with Bangla digits, spaces or dashes are accepted.
+        $digits = fn (string $v) => strtr($v, array_combine(preg_split('//u', '০১২৩৪৫৬৭৮৯', -1, PREG_SPLIT_NO_EMPTY), range(0, 9)));
+        if (is_string($nid = $request->input('nid'))) {
+            $request->merge(['nid' => preg_replace('/[\s\-]+/u', '', $digits($nid))]);
+        }
+        $payoutType = $request->input('payout_account_type');
+        if (is_string($account = $request->input('payout_account_details')) && in_array($payoutType, ['bkash', 'nagad', 'rocket'], true)) {
+            $request->merge(['payout_account_details' => preg_replace('/^\+?88(?=01)/', '', preg_replace('/[\s\-]+/u', '', $digits($account)))]);
+        }
+
+        // Only a value that was actually changed is checked, so an old record never blocks the rest of the form.
+        $nidRule = function ($attribute, $value, $fail) use ($regData) {
+            if ($value !== ($regData['nid'] ?? null) && !preg_match('/^(\d{10}|\d{13}|\d{17})$/', (string) $value)) {
+                $fail('NID নম্বর ১০, ১৩ বা ১৭ ডিজিটের হতে হবে।');
+            }
+        };
+        $accountRule = function ($attribute, $value, $fail) use ($regData, $payoutType) {
+            if ($value === ($regData['payout_details'] ?? null) && $payoutType === ($regData['payout_type'] ?? null)) {
+                return;
+            }
+            if (!$payoutType) {
+                $fail('আগে পেমেন্ট মাধ্যম বেছে নিন।');
+            } elseif (in_array($payoutType, ['bkash', 'nagad'], true) && !preg_match('/^01[3-9]\d{8}$/', (string) $value)) {
+                $fail('সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (01XXXXXXXXX)।');
+            } elseif ($payoutType === 'rocket' && !preg_match('/^01[3-9]\d{8,9}$/', (string) $value)) {
+                $fail('সঠিক রকেট নম্বর দিন (১১ বা ১২ ডিজিট)।');
+            }
+        };
+
         $validated = $request->validate([
-            'name'                   => 'nullable|string|max:255',
             'name_bn'                => 'nullable|string|max:255',
             'name_en'                => 'nullable|string|max:255',
             'pen_name'               => 'nullable|string|max:255',
-            'avatar'                 => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
+            'avatar'                 => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:10240',
             'genres'                 => 'nullable|array',
-            'genres.*'               => 'nullable|string|max:100',
+            'genres.*'               => 'nullable|string|max:500',
             'bio'                    => 'nullable|string|max:5000',
-            'nid'                    => 'nullable|string|max:50',
+            'nid'                    => ['nullable', 'string', 'max:50', $nidRule],
             'nid_file'               => 'nullable|file|mimes:jpeg,png,jpg,webp,pdf|max:10240',
-            'payout_account_type'    => 'nullable|string|max:50',
-            'payout_account_details' => 'nullable|string|max:255',
+            'nid_back_file'          => 'nullable|file|mimes:jpeg,png,jpg,webp,pdf|max:10240',
+            'payout_account_type'    => 'nullable|string|in:bkash,nagad,rocket,bank',
+            'payout_account_details' => ['nullable', 'string', 'max:255', $accountRule],
             'publisher_name'         => 'nullable|string|max:255',
             'established'            => 'nullable|digits:4',
             'trade_license'          => 'nullable|string|max:100',
@@ -592,48 +624,114 @@ class UserController extends Controller
             'seller_type.required'          => 'বিক্রেতার ধরন বেছে নিন।',
             'shop_name.required'            => 'প্রতিষ্ঠানের নাম দিন।',
             'seller_trade_license.required' => 'প্রতিষ্ঠানের জন্য ট্রেড লাইসেন্স নম্বর দিতে হবে।',
-        ]);
+        ], $this->kycAttributeNames());
 
-        $regData = is_array($user->reg_data) ? $user->reg_data : [];
+        // Handle Requested Role Change/Upgrade from KYC. Staff accounts never change role from here.
+        $staff = !in_array($user->role, [null, '', 'customer', 'buyer', 'author', 'publisher', 'seller'], true);
+        $formRole = !empty($validated['requested_role'])
+            ? ($validated['requested_role'] === 'customer' ? 'buyer' : $validated['requested_role'])
+            : ($user->reg_type ?: $role);
 
-        // Handle Requested Role Change/Upgrade from KYC
-        if (!empty($validated['requested_role'])) {
-            $targetRole = ($validated['requested_role'] === 'customer') ? 'buyer' : $validated['requested_role'];
-            $regData['category'] = $targetRole;
-            if ($targetRole !== 'buyer' && $user->role !== $targetRole) {
-                $user->reg_type = $targetRole;
+        if (!empty($validated['requested_role']) && !$staff) {
+            $approvedPortal = in_array($user->role, $portal, true) && $user->reg_status === 'approved';
+            $regData['category'] = $formRole;
+
+            if ($formRole === 'buyer') {
+                if ($approvedPortal) {
+                    if ($user->reg_type === $user->role || !$user->reg_type) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'requested_role' => 'অনুমোদিত ভূমিকা ছাড়তে এডমিনের সাথে যোগাযোগ করুন।',
+                        ]);
+                    }
+                    $user->reg_type = $user->role;   // drop the pending switch
+                } elseif (in_array($user->reg_type, $portal, true) || in_array($user->role, $portal, true)) {
+                    // withdraw an application that was never approved
+                    if (in_array($user->role, $portal, true)) {
+                        $user->role = 'customer';
+                    }
+                    $user->reg_type = null;
+                    $user->reg_status = 'approved';   // the normal state of a reader account
+                }
+            } elseif ($formRole === $user->role) {
+                $user->reg_type = $formRole;
+            } else {
+                if ($approvedPortal && $user->reg_type !== $formRole && !$request->boolean('confirm_role_change')) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'confirm_role_change' => 'ভূমিকা বদলালে অনুমোদন না হওয়া পর্যন্ত বর্তমান ড্যাশবোর্ড বন্ধ থাকবে। রাজি থাকলে টিক দিন।',
+                    ]);
+                }
+                $user->reg_type = $formRole;
                 $user->reg_status = 'pending';
-                $role = $targetRole;
+                $role = $formRole;
             }
         }
 
         // 1. Handle Avatar Upload (Optimized via ImageOptimizerService)
         if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
+            $oldAvatar = $user->avatar;
             $avatarPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('avatar'), 'avatars', 'public', 85, 600, 600);
             $user->avatar = $avatarPath;
             $regData['avatar'] = $avatarPath;
+
+            // An approved author's public page keeps the old photo until the admin approves the update.
+            if ($user->role === 'author' && $user->reg_status === 'approved') {
+                $public = \Modules\Author\Models\Author::where('user_id', $user->id)->first();
+                if ($public && !$public->avatar) {
+                    $oldAvatar ? $public->update(['avatar' => $oldAvatar]) : $regData['avatar_pending'] = true;
+                }
+            }
         }
 
-        // 2. Handle NID Document Upload
-        if ($request->hasFile('nid_file') && $request->file('nid_file')->isValid()) {
-            $nidPath = \App\Support\PrivateDocs::store($request->file('nid_file'));
-            $regData['nid_file'] = $nidPath;
+        // 2. Handle NID Document Upload (both sides are private files)
+        foreach (['nid_file', 'nid_back_file'] as $doc) {
+            if ($request->hasFile($doc) && $request->file($doc)->isValid()) {
+                $regData[$doc] = \App\Support\PrivateDocs::store($request->file($doc));
+            }
         }
 
-        // 3. Populate KYC Meta Fields
-        if (!empty($validated['name_bn'])) $regData['name_bn'] = $validated['name_bn'];
-        if (!empty($validated['name_en'])) $regData['name_en'] = $validated['name_en'];
-        if (!empty($validated['pen_name'])) $regData['pen_name'] = $validated['pen_name'];
-        if ($genres = array_values(array_filter($validated['genres'] ?? []))) $regData['genres'] = $genres;   // an empty box wipes nothing
-        if (!empty($validated['bio'])) $regData['bio'] = $validated['bio'];
-        if (!empty($validated['nid'])) $regData['nid'] = $validated['nid'];
-        if (!empty($validated['payout_account_type'])) $regData['payout_type'] = $validated['payout_account_type'];
-        if (!empty($validated['payout_account_details'])) $regData['payout_details'] = $validated['payout_account_details'];
-        if (!empty($validated['publisher_name'])) $regData['publisher_name'] = $validated['publisher_name'];
-        if (!empty($validated['established'])) $regData['established'] = $validated['established'];
-        // publisher and seller each have their own licence box; the chosen role's one counts
-        $license = $asSeller ? ($validated['seller_trade_license'] ?? null) : ($validated['trade_license'] ?? null);
-        if (!empty($license)) $regData['trade_license'] = $license;
+        // 3. Populate KYC Meta Fields. A box that was sent empty clears the saved answer.
+        $keep = function (string $key, string $input, bool $blank = false) use (&$regData, $request, $validated) {
+            if (!$request->has($input)) {
+                return;
+            }
+            if (filled($validated[$input] ?? null)) {
+                $regData[$key] = $validated[$input];
+            } elseif ($blank) {
+                $regData[$key] = '';   // stays empty instead of falling back to a default
+            } else {
+                unset($regData[$key]);
+            }
+        };
+
+        $keep('name_bn', 'name_bn', true);
+        $keep('name_en', 'name_en');
+        $keep('nid', 'nid');
+        $keep('payout_type', 'payout_account_type');
+        $keep('payout_details', 'payout_account_details');
+        $keep('address', 'address', true);
+        $keep('district', 'district', true);
+        $keep('thana', 'thana', true);
+
+        // The boxes of the other roles are on the page but hidden; only the chosen role's ones count.
+        if ($formRole === 'author') {
+            $keep('pen_name', 'pen_name');
+            $keep('bio', 'bio');
+            if ($request->has('genres')) {
+                $genres = array_values(array_filter(array_map('trim', preg_split('/[,،]/u', implode(',', array_filter($validated['genres'] ?? []))))));
+                if ($genres) {
+                    $regData['genres'] = $genres;
+                } else {
+                    unset($regData['genres']);
+                }
+            }
+        } elseif ($formRole === 'publisher') {
+            $keep('publisher_name', 'publisher_name');
+            $keep('established', 'established');
+            $keep('trade_license', 'trade_license');
+        } elseif ($formRole === 'seller') {
+            $keep('trade_license', 'seller_trade_license');
+        }
+
         if ($asSeller) {
             // the licence has its own box (above); the publisher's hidden boxes must not overwrite the seller's answers
             $sellerInput = $validated;
@@ -641,24 +739,20 @@ class UserController extends Controller
             $regData = \App\Support\SellerProfile::apply($regData, $sellerInput);
             $regData = \App\Support\SellerProfile::storeFiles($request, $regData);
         }
-        if (!empty($validated['address'])) $regData['address'] = $validated['address'];
-        if (!empty($validated['district'])) $regData['district'] = $validated['district'];
-        if (!empty($validated['thana'])) $regData['thana'] = $validated['thana'];
 
         $regData['kyc_submitted_at'] = now()->toIso8601String();
         if ($role === 'author' || $user->reg_type === 'author') {
             $regData['profile_update_status'] = 'pending';
         }
 
-        // Update User Model
-        if (!empty($validated['name_bn'])) {
+        // The account name is changed only in the security tab; this form fills it when the account has none.
+        if (!trim((string) $user->name) && !empty($validated['name_bn'])) {
             $user->name = $validated['name_bn'];
-        } elseif (!empty($validated['name'])) {
-            $user->name = $validated['name'];
         }
 
         $user->reg_data = $regData;
-        if ($user->reg_status !== 'approved') {
+        $applicant = in_array($user->role, $portal, true) || in_array($user->reg_type, $portal, true);
+        if (!$staff && $applicant && $user->reg_status !== 'approved') {
             $user->reg_status = 'pending';
         }
         $user->save();
@@ -667,28 +761,43 @@ class UserController extends Controller
         \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_records_10');
         \Illuminate\Support\Facades\Cache::forget('admin_sidebar_pending_badges');
 
-        // 4. Sync with Module Models (Author / Publisher)
-        if (($role === 'author' || $user->reg_type === 'author') && class_exists(\Modules\Author\Models\Author::class)) {
-            try {
-                \Modules\Author\Models\Author::findOrCreateUnified([
-                    'name'                   => $user->name,
-                    'name_bn'                => $validated['name_bn'] ?? null,
-                    'name_en'                => $validated['name_en'] ?? null,
-                    'bio'                    => $validated['bio'] ?? null,
-                    'avatar'                 => $user->avatar,
-                    'email'                  => $user->email,
-                    'phone'                  => $user->phone,
-                    'user_id'                => $user->id,
-                    'payout_account_type'    => $validated['payout_account_type'] ?? 'bkash',
-                    'payout_account_details' => $validated['payout_account_details'] ?? null,
-                ]);
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Author KYC sync error: ' . $e->getMessage());
-            }
+        // Nothing is copied to the public author page here: the admin's approval does that.
+        $message = match (true) {
+            !$applicant => 'আপনার তথ্য সংরক্ষণ হয়েছে।',
+            $user->reg_status === 'approved' => $role === 'author'
+                ? 'তথ্য সংরক্ষণ হয়েছে। লেখক পেজের পরিবর্তন এডমিন অনুমোদনের পর দেখা যাবে।'
+                : 'আপনার তথ্য সংরক্ষণ হয়েছে।',
+            default => 'তথ্য জমা হয়েছে। এডমিন পর্যালোচনা করে অনুমোদন দেবেন।',
+        };
+
+        if ($request->expectsJson()) {
+            session()->flash('success', $message);
+
+            return response()->json(['redirect' => route('my-account', ['tab' => 'kyc'])]);
         }
 
-        return redirect()->route('my-account', ['tab' => 'kyc'])
-            ->with('success', 'আপনার KYC ভেরিফিকেশন তথ্য সফলভাবে জমা দেওয়া হয়েছে! এডমিন পর্যালোচনার পর ভেরিফাইড ব্যাজ সক্রিয় হবে।');
+        return redirect()->route('my-account', ['tab' => 'kyc'])->with('success', $message);
+    }
+
+    /** Bangla names for the fields, so an error never shows a technical key. */
+    private function kycAttributeNames(): array
+    {
+        $names = [
+            'name_bn' => 'বাংলা নাম', 'name_en' => 'ইংরেজি নাম', 'pen_name' => 'কলমনাম', 'avatar' => 'প্রোফাইল ছবি',
+            'genres' => 'সাহিত্য শাখা', 'genres.*' => 'সাহিত্য শাখা', 'bio' => 'লেখক বায়ো', 'nid' => 'NID নম্বর',
+            'nid_file' => 'NID-র সামনের পিঠ', 'nid_back_file' => 'NID-র পেছনের পিঠ',
+            'payout_account_type' => 'পেমেন্ট মাধ্যম', 'payout_account_details' => 'অ্যাকাউন্ট নম্বর',
+            'publisher_name' => 'প্রকাশনীর নাম', 'established' => 'প্রতিষ্ঠার সাল', 'trade_license' => 'ট্রেড লাইসেন্স নম্বর',
+            'seller_trade_license' => 'ট্রেড লাইসেন্স নম্বর', 'address' => 'ঠিকানা', 'district' => 'জেলা', 'thana' => 'থানা / উপজেলা',
+            'requested_role' => 'অ্যাকাউন্ট ভূমিকা',
+        ];
+        foreach (\App\Support\SellerProfile::FIELDS as $key => $field) {
+            $names[$key] ??= $field[1];
+        }
+        foreach (\App\Support\SellerProfile::FILES as $key => [$label]) {
+            $names[$key] ??= $label;
+        }
+
+        return $names;
     }
 }
-

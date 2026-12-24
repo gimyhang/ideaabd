@@ -95,7 +95,7 @@ class Author extends Model
      * Ensures only a SINGLE author record exists regardless of where it was initiated:
      * (Admin Directory, Book Entry, Publisher Portal, or User Registration)
      */
-    public static function findOrCreateUnified(array $data): self
+    public static function findOrCreateUnified(array $data, bool $claim = true): ?self
     {
         $name = trim($data['name'] ?? '');
         $nameBn = !empty($data['name_bn']) ? trim((string) $data['name_bn']) : null;
@@ -148,6 +148,18 @@ class Author extends Model
         // 4. Search by Slug (if provided)
         if (!$author && !empty($slug)) {
             $author = self::where('slug', $slug)->first();
+        }
+
+        if ($author && !empty($data['user_id']) && (int) $author->user_id !== (int) $data['user_id']) {
+            // $claim is false for anything a visitor submits: only an admin links an existing profile to an account.
+            if (!$claim) {
+                return null;
+            }
+            // a same-named writer who already has an account keeps their own profile
+            if ($author->user_id && \App\Models\User::whereKey($author->user_id)->exists()) {
+                $author = null;
+                $slug = null;
+            }
         }
 
         // If author already exists, enrich empty fields without overwriting valid data
@@ -303,9 +315,11 @@ class Author extends Model
         // First photo that is really set: the author's own, then the portal account's (empty strings do not count).
         $regData = $this->user?->reg_data;
         $regData = is_array($regData) ? $regData : (json_decode((string) $regData, true) ?: []);
+        // a new account photo stays off the public page while the admin has not approved it
+        $held = !empty($regData['avatar_pending']) && ($regData['profile_update_status'] ?? '') === 'pending';
         $avatar = collect([
             $this->avatar, $this->author_image, $this->photo, $this->image,
-            $this->user?->avatar, $regData['avatar'] ?? null, $regData['photo'] ?? null, $regData['profile_photo'] ?? null,
+            $held ? null : $this->user?->avatar, $held ? null : ($regData['avatar'] ?? null), $regData['photo'] ?? null, $regData['profile_photo'] ?? null,
         ])->first(fn ($v) => is_string($v) && trim($v) !== '');
 
         if (empty($avatar)) {

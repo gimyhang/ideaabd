@@ -846,7 +846,7 @@ class RegistrationController extends Controller
                     'user_id'     => $user->id,
                     'is_active'   => false, // Pending admin approval
                     'is_verified' => false,
-                ]);
+                ], false);
 
                 if ($authorRecord && $authorRecord->id) {
                     $regData['author_id'] = $authorRecord->id;
@@ -1190,7 +1190,7 @@ class RegistrationController extends Controller
                     'user_id'     => $user->id,
                     'is_active'   => false, // Pending admin approval
                     'is_verified' => false,
-                ]);
+                ], false);
             } catch (\Throwable $e) {
                 Log::warning("Could not sync unified author entry on registration: " . $e->getMessage());
             }

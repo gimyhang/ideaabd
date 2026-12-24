@@ -185,9 +185,9 @@ function runCounters(scope) {
 /* ── Live profile meter (mirrors App\Support\ProfileCompletion) ──────── */
 
 const KYC_ROLE_ITEMS = {
-    author: [['bio', 'Bio'], ['nid', 'NID'], ['payout', 'Payout']],
-    publisher: [['house', 'Publisher'], ['license', 'License'], ['nid', 'NID'], ['payout', 'Payout']],
-    seller: [['shop', 'Shop'], ['license', 'License'], ['nid', 'NID']],
+    author: [['bio', 'বায়ো'], ['nid', 'NID'], ['payout', 'পেমেন্ট']],
+    publisher: [['house', 'প্রকাশনী'], ['license', 'ট্রেড লাইসেন্স'], ['nid', 'NID'], ['payout', 'পেমেন্ট']],
+    seller: [['shop', 'প্রতিষ্ঠান'], ['license', 'ট্রেড লাইসেন্স'], ['nid', 'NID']],
     buyer: []
 };
 
@@ -208,21 +208,21 @@ function updateKycMeter() {
 
     const sellerType = (form.querySelector('[name="seller_type"]:checked') || {}).value;
     const roleItems = role === 'seller' && sellerType === 'representative'
-        ? [['emergency', 'Emergency contact'], ['guarantor', 'Guarantor'], ['nid', 'NID'], ['payout', 'Payout']]
+        ? [['emergency', 'জরুরি যোগাযোগ'], ['guarantor', 'জামিনদার'], ['nid', 'NID'], ['payout', 'পেমেন্ট']]
         : (KYC_ROLE_ITEMS[role] || []);
 
     const items = [
-        ['photo', 'Photo', !!server.photo || !!val('avatar')],
-        ['name', 'Name', !!server.name],
-        ['mobile', 'Mobile', !!server.mobile],
-        ['email', 'Email', !!server.email],
-        ['address', 'Address', !!val('district') && !!val('address')]
+        ['photo', 'ছবি', !!server.photo || !!val('avatar')],
+        ['name', 'নাম', !!server.name],
+        ['mobile', 'মোবাইল', !!server.mobile],
+        ['email', 'ইমেইল', !!server.email],
+        ['address', 'ঠিকানা', !!val('district') && !!val('address')]
     ];
     roleItems.forEach(function (pair) {
         const key = pair[0];
         let done = false;
         if (key === 'bio') done = !!val('bio');
-        if (key === 'nid') done = !!val('nid') || !!val('nid_file') || meter.dataset.nidFile === '1';
+        if (key === 'nid') done = !!val('nid') || !!val('nid_file') || !!val('nid_back_file') || meter.dataset.nidFile === '1';
         if (key === 'payout') done = !!val('payout_account_details');
         if (key === 'house') done = !!val('publisher_name');
         if (key === 'emergency') done = !!val('emergency_phone');
@@ -403,8 +403,8 @@ document.addEventListener('DOMContentLoaded', function () {
 function previewKycPhoto(input) {
     if (!input.files || !input.files[0]) return;
     const file = input.files[0];
-    if (file.size > 5 * 1024 * 1024) {
-        alert('ছবির আকার ৫MB এর বেশি হতে পারবে না।');
+    if (file.size > 10 * 1024 * 1024) {
+        alert('ছবির আকার ১০MB এর বেশি হতে পারবে না।');
         input.value = '';
         updateKycMeter();
         return;
