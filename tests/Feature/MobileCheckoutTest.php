@@ -155,9 +155,37 @@ class MobileCheckoutTest extends TestCase
         $this->assertSame(0, Order::whereNull('customer_phone')->count());
     }
 
+    public function test_the_look_inside_reader_shows_what_was_uploaded_and_nothing_invented(): void
+    {
+        $book = $this->book();
+        $page = fn () => $this->get('/books/' . $book->slug)->assertOk()->getContent();
+
+        // nothing uploaded: no button, no reader, no made-up chapters
+        $html = $page();
+        $this->assertStringNotContainsString('samplePreviewModal', $html);
+        $this->assertStringNotContainsString('নমুনা পাঠ', $html);
+
+        // page pictures only
+        $book->forceFill(['look_inside_images' => json_encode(['books/look_inside/p1.webp', 'books/look_inside/p2.webp'])])->save();
+        $html = $page();
+        $this->assertStringContainsString('data-bs-target="#samplePreviewModal"', $html);
+        $this->assertStringContainsString('storage/books/look_inside/p2.webp', $html);
+        $this->assertStringNotContainsString('<iframe src=', $html);
+
+        // a PDF as well: the chosen format wins
+        $book->forceFill(['sample_pdf_path' => 'books/samples/a.pdf', 'look_inside_type' => 'pdf'])->save();
+        $this->assertStringContainsString('storage/books/samples/a.pdf', $page());
+        $book->forceFill(['look_inside_type' => 'images'])->save();
+        $this->assertStringNotContainsString('books/samples/a.pdf', $page());
+
+        $book->forceFill(['stock_status' => 'pre_order'])->save();
+        $this->assertStringContainsString('schema.org/PreOrder', $page());
+    }
+
     public function test_every_buy_button_on_the_book_page_opens_the_one_quick_order_form(): void
     {
         $book = $this->book();
+        $book->forceFill(['sample_pdf_path' => 'books/samples/a.pdf'])->save();
         $html = $this->get('/books/' . $book->slug)->assertOk()->getContent();
 
         // the old long order modal is gone: there is a single order path

@@ -24,7 +24,9 @@
      data-auth="{{ auth()->check() ? '1' : '0' }}"
      data-saved="{{ $inWishlist ? '1' : '0' }}">
 
-    <button type="button" class="ba-btn ba-btn-primary" data-bs-toggle="modal" data-bs-target="#samplePreviewModal">একটু পড়ে দেখুন</button>
+    @if($hasPreview ?? false)
+        <button type="button" class="ba-btn ba-btn-primary" data-bs-toggle="modal" data-bs-target="#samplePreviewModal">একটু পড়ে দেখুন</button>
+    @endif
 
     <button type="button" class="ba-btn" data-ba="share" aria-haspopup="dialog">
         শেয়ার<span class="ba-count" data-ba="share-count" @if($shareCount < 1) hidden @endif>{{ $shareCount }}</span>

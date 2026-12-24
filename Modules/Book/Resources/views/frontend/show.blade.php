@@ -72,12 +72,12 @@
             'name'  => 'আইডিয়া প্রকাশন (Idea Publication)',
             'url'   => config('app.url', url('/')),
         ],
-        'inLanguage'  => 'bn',
+        'inLanguage'  => ['English' => 'en', 'Arabic' => 'ar', 'Urdu' => 'ur', 'Hindi' => 'hi', 'Persian' => 'fa'][$book->language] ?? 'bn',
         'offers'      => [
             '@type'         => 'Offer',
             'price'         => (string) ($book->discount_price > 0 ? $book->discount_price : ($book->price ?: 0)),
             'priceCurrency' => 'BDT',
-            'availability'  => ($book->stock_quantity ?? 1) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            'availability'  => $book->stock_status === 'pre_order' ? 'https://schema.org/PreOrder' : (($book->stock_quantity ?? 1) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'),
             'url'           => route('book.show', $book->slug ?: $book->id),
             'seller'        => [
                 '@type' => 'Organization',
@@ -107,6 +107,18 @@
     } else {
         $samplePdfUrl = null;
     }
+
+    $rawPages = $book->look_inside_images;
+    if (is_string($rawPages)) {
+        $rawPages = json_decode($rawPages, true) ?? explode(',', $rawPages);
+    }
+    $previewImages = collect((array) $rawPages)->map(fn ($p) => trim((string) $p))->filter()
+        ->map(fn ($p) => str_starts_with($p, 'http') ? $p : asset(str_starts_with($p, '/storage/') ? ltrim($p, '/') : 'storage/' . ltrim($p, '/')))
+        ->values();
+    // the format chosen on the book form wins; whatever else was uploaded is used when that one is empty
+    $usePdf = $samplePdfUrl && ($book->look_inside_type !== 'images' || $previewImages->isEmpty());
+    $hasPreview = $usePdf || $previewImages->isNotEmpty();
+    $isPreOrder = $book->stock_status === 'pre_order';
 
     // Paperback / Base Regular Pricing
     $paperbackPrice = (float)($book->price ?? 0);
@@ -185,6 +197,9 @@
                             <div class="book-3d-spine-shadow position-relative overflow-hidden rounded-3 bd-cover" style="aspect-ratio: 3/4.4;">
                                 @if($coverUrl)
                                     <img src="{{ $coverUrl }}" alt="{{ $book->title }}" class="w-100 h-100 object-fit-cover" id="mainBookCover">
+                                    @if($hasPreview)
+                                        <button type="button" class="position-absolute top-0 start-0 w-100 h-100 border-0 bg-transparent p-0 z-2" style="cursor: zoom-in;" data-bs-toggle="modal" data-bs-target="#samplePreviewModal" aria-label="একটু পড়ে দেখুন"></button>
+                                    @endif
                                 @else
                                     <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-light text-muted p-4 text-center">
                                         <h6 class="fw-bold text-dark mb-1 line-clamp-2">{{ $book->title }}</h6>
@@ -520,7 +535,9 @@
                                             </div>
                                             <div>
                                                 <h5 class="fw-bold text-dark mb-1">{{ $author->name }}</h5>
-                                                <p class="text-muted small mb-2"><i class="fa-solid fa-circle-check text-primary me-1"></i>ভেরিফাইড লেখক</p>
+                                                @if($author->is_verified)
+                                                    <p class="text-muted small mb-2"><i class="fa-solid fa-circle-check text-primary me-1"></i>ভেরিফাইড লেখক</p>
+                                                @endif
                                                 <p class="text-secondary small lh-base mb-3">{{ $author->bio ?: ($book->author_bio_text ?: 'লেখকের বিস্তারিত জীবনী শীঘ্রই যুক্ত করা হবে।') }}</p>
                                                 <a href="{{ route('book.index', ['author' => $author->slug]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                                                     লেখকের সকল বই দেখুন <i class="fa-solid fa-arrow-right ms-1"></i>
@@ -807,211 +824,47 @@
                 কার্টে যোগ করুন
             </button>
             <button type="button" class="btn btn-primary btn-sm rounded-pill fw-semibold px-4" onclick="buyNowLive({{ $book->id }}, '{{ addslashes($book->title) }}', currentSelectedPrice, '{{ $coverUrl }}', '{{ $book->slug }}')">
-                এখনই কিনুন
+                {{ $book->stock_status === 'pre_order' ? 'প্রি-অর্ডার করুন' : 'এখনই কিনুন' }}
             </button>
         </div>
     </div>
 </div>
 
-<!-- Interactive "একটু পড়ে দেখুন" (Look Inside / Sample Reader) Modal -->
+<!-- "একটু পড়ে দেখুন": the uploaded sample PDF or page pictures -->
+@if($hasPreview)
 <div class="modal fade" id="samplePreviewModal" tabindex="-1" aria-labelledby="samplePreviewModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden" id="readerModalContent">
-            
-            <!-- Reader Modal Header -->
-            <div class="modal-header bg-dark text-white border-0 py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="d-flex align-items-center gap-2 text-truncate">
-                    <div class="text-truncate">
-                        <h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="samplePreviewModalLabel" style="font-size: 0.95rem;">
-                            একটু পড়ে দেখুন: {{ $book->title }}
-                        </h6>
-                        <span class="small text-light opacity-75" style="font-size: 0.75rem;">{{ $authorNames }}</span>
-                    </div>
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header bg-dark text-white border-0 py-3 px-4">
+                <div class="text-truncate">
+                    <h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="samplePreviewModalLabel" style="font-size: 0.95rem;">একটু পড়ে দেখুন: {{ $book->title }}</h6>
+                    <span class="small text-light opacity-75" style="font-size: 0.75rem;">{{ $authorNames }}</span>
                 </div>
-
-                <!-- Reader Controls: Font & Theme -->
-                <div class="d-flex align-items-center gap-2 ms-auto">
-                    <!-- Font Size -->
-                    <div class="btn-group btn-group-sm bg-secondary bg-opacity-50 rounded-pill p-0.5">
-                        <button type="button" class="btn btn-dark btn-sm rounded-circle py-0 px-2" onclick="changeFontSize(-1)" title="ফন্ট ছোট করুন">A-</button>
-                        <button type="button" class="btn btn-dark btn-sm rounded-circle py-0 px-2" onclick="changeFontSize(1)" title="ফন্ট বড় করুন">A+</button>
-                    </div>
-                    <!-- Theme Switcher -->
-                    <div class="btn-group btn-group-sm bg-secondary bg-opacity-50 rounded-pill p-0.5">
-                        <button type="button" class="btn btn-light btn-sm rounded-circle p-1" style="width: 24px; height: 24px;" onclick="setReaderTheme('light')" title="লাইট মোড"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-1" style="width: 24px; height: 24px; background: #fbf0d9;" onclick="setReaderTheme('sepia')" title="সেপিয়া মোড"></button>
-                        <button type="button" class="btn btn-dark btn-sm rounded-circle p-1 border border-secondary" style="width: 24px; height: 24px;" onclick="setReaderTheme('dark')" title="ডার্ক মোড"></button>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
+                <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <!-- Reader Body -->
-            <div class="modal-body p-4 p-md-5" id="readerBodyContainer" style="background: #ffffff; min-height: 480px; transition: background 0.3s ease, color 0.3s ease;">
-                @if($samplePdfUrl)
-                    <!-- PDF Embedded View -->
-                    <div class="w-100 h-100 rounded-3 overflow-hidden" style="min-height: 500px;">
-                        <iframe src="{{ $samplePdfUrl }}#toolbar=0" class="w-100 h-100 border-0" style="min-height: 520px;"></iframe>
-                    </div>
+            <div class="modal-body p-2 p-md-3" style="background: #e5e7eb; min-height: 420px;">
+                @if($usePdf)
+                    {{-- many phone browsers cannot show a PDF inside a page, so it can always be opened on its own --}}
+                    <p class="text-center mb-2"><a href="{{ $samplePdfUrl }}" class="btn btn-sm btn-dark rounded-pill px-3" target="_blank" rel="noopener">PDF আলাদা করে খুলুন</a></p>
+                    <iframe src="{{ $samplePdfUrl }}#toolbar=0" class="w-100 border-0 rounded-3" style="height: 68vh;" loading="lazy" title="{{ $book->title }} — নমুনা পাতা"></iframe>
                 @else
-                    <!-- Interactive Digital Chapter Excerpt Reader -->
-                    <div id="digitalBookReader" class="mx-auto" style="max-width: 680px; line-height: 1.85; font-size: 1.05rem;">
-                        
-                        <!-- Page 1: Prologue & Summary -->
-                        <div class="reader-page" id="readerPage1">
-                            <div class="text-center mb-4 pb-3 border-bottom border-secondary border-opacity-25">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold mb-2">
-                                    নমুনা পাঠ — পাতা ১ / ৪
-                                </span>
-                                <h3 class="fw-bold text-dark mt-2 mb-1" id="readerTitle1">{{ $book->title }}</h3>
-                                <p class="text-muted small mb-0">{{ $authorNames }} | আইডিয়া প্রকাশন</p>
-                            </div>
-                            
-                            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-                                বই পরিচিতি ও ফ্ল্যাপ
-                            </h5>
-                            <div class="mb-4 text-justify" style="text-align: justify;">
-                                {!! nl2br(e($book->description ?: 'এই বইটি সমকালীন চিন্তা, দর্শন ও গভীর ভাবনার এক অপূর্ব সংকলন। লেখকের প্রাঞ্জল ভাষা ও সাবলীল উপস্থাপনা পাঠককে প্রথম থেকে শেষ অবধি মুগ্ধ করে রাখবে। জীবনের নানা বাঁকে পাওয়া অভিজ্ঞতা, ইতিহাস ও মননশীলতার মেলবন্ধনে রচিত হয়েছে এই অনন্য সৃষ্টি।')) !!}
-                            </div>
-                            
-                            <div class="p-3 bg-light bg-opacity-75 rounded-4 border border-secondary border-opacity-25 mt-4">
-                                <h6 class="fw-bold mb-1 text-primary">প্রকাশকের কথা:</h6>
-                                <p class="small text-muted mb-0">
-                                    আইডিয়া প্রকাশন সবসময় সৃজনশীল ও মানসম্মত সাহিত্য পাঠকের কাছে পৌঁছে দিতে প্রতিশ্রুতিবদ্ধ। সম্পূর্ণ বইটি সংগ্রহ করে উপভোগ করুন এক অনন্য পাঠ-অভিজ্ঞতা।
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- Page 2: Table of Contents -->
-                        <div class="reader-page d-none" id="readerPage2">
-                            <div class="text-center mb-4 pb-3 border-bottom border-secondary border-opacity-25">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold mb-2">
-                                    নমুনা পাঠ — পাতা ২ / ৪
-                                </span>
-                                <h4 class="fw-bold text-dark mt-1">সূচিপত্র ও বিষয়বিন্যাস</h4>
-                            </div>
-
-                            <div class="list-group list-group-flush rounded-3 border">
-                                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <span class="fw-semibold">১. প্রারম্ভিকা ও লেখকের নিবেদন</span>
-                                    <span class="badge bg-light text-muted border">পৃষ্ঠা ৭</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <span class="fw-semibold">২. প্রথম অধ্যায়: প্রেক্ষাপট ও যাত্রা শুরু</span>
-                                    <span class="badge bg-light text-muted border">পৃষ্ঠা ১৫</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <span class="fw-semibold">৩. দ্বিতীয় অধ্যায়: সংঘাত ও আত্মোপলব্ধি</span>
-                                    <span class="badge bg-light text-muted border">পৃষ্ঠা ৪২</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <span class="fw-semibold">৪. তৃতীয় অধ্যায়: মুক্তির অন্বেষণ</span>
-                                    <span class="badge bg-light text-muted border">পৃষ্ঠা ৭৮</span>
-                                </div>
-                                <div class="list-group-item d-flex justify-content-between align-items-center p-3">
-                                    <span class="fw-semibold">৫. উপসংহার ও প্রাসঙ্গিক ভাবনা</span>
-                                    <span class="badge bg-light text-muted border">পৃষ্ঠা ১২০</span>
-                                </div>
-                        <!-- Page 3: Chapter 1 Excerpt -->
-                        <div class="reader-page d-none" id="readerPage3">
-                            <div class="text-center mb-4 pb-3 border-bottom border-secondary border-opacity-25">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold mb-2">
-                                    নমুনা পাঠ — পাতা ৩ / ৪
-                                </span>
-                                <h4 class="fw-bold text-dark mt-1">প্রথম অধ্যায়: যাত্রার সূচনা</h4>
-                            </div>
-
-                            <div style="text-align: justify; text-indent: 1.5rem;" class="mb-3">
-                                সকালের নরম রোদে যখন চারপাশ ঝলমল করে ওঠে, তখন মনে হয় জীবন এক অনন্ত সম্ভাবনার নাম। প্রতিটি বাঁকে জমে থাকা অভিজ্ঞতা আর উপলব্ধি মানুষকে প্রতিনিয়ত নতুন এক উপলব্ধির মুখোমুখি দাঁড় করিয়ে দেয়। যে পথ আমরা অতিক্রম করে এসেছি, তা কেবল দূরত্বের পরিমাপ নয়, বরং আত্মার রূপান্তর।
-                            </div>
-                            <div style="text-align: justify; text-indent: 1.5rem;" class="mb-3">
-                                নীরবতার নিজস্ব একটি ভাষা আছে। যখন সমস্ত কোলাহল স্তব্ধ হয়ে আসে, তখন মনের গভীর থেকে জেগে ওঠে এক অদ্ভুত অনুভূতি। সেই অনুভূতির ভেতর দিয়েই শুরু হয় নিজেকে নতুন করে চেনার পালা।
-                            </div>
-                            <div style="text-align: justify; text-indent: 1.5rem;" class="mb-4">
-                                মানুষের চিন্তার গভীরতা পরিমাপ করা যায় তার নীরবতার ঘনত্ব দিয়ে। যে যত বেশি গভীরে প্রবেশ করেছে, সে তত বেশি বুঝেছে যে বাহ্যিক কোলাহলের চেয়ে অন্তর্গত প্রশান্তি কতখানি মূল্যবান।
-                            </div>
-
-                            <div class="text-center p-3 bg-light rounded-3 border text-muted small">
-                                <i class="fa-solid fa-ellipsis fs-4 d-block mb-1 opacity-50"></i>
-                                সম্পূর্ণ অধ্যায় ও অবশিষ্ট পৃষ্ঠাসমূহ পড়তে বইটি সরাসরি অর্ডার করুন।
-                            </div>
-                        </div>
-
-                        <!-- Page 4: Author Bio & Specs -->
-                        <div class="reader-page d-none" id="readerPage4">
-                            <div class="text-center mb-4 pb-3 border-bottom border-secondary border-opacity-25">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-bold mb-2">
-                                    নমুনা পাঠ — পাতা ৪ / ৪
-                                </span>
-                                <h4 class="fw-bold text-dark mt-1">লেখক ও প্রকাশনা বিবরণ</h4>
-                            </div>
-
-                            <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-4 border mb-4">
-                                <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0 shadow-xs" style="width: 52px; height: 52px; font-size: 1.3rem;">
-                                    {{ mb_substr($authorNames, 0, 1) }}
-                                </div>
-                                <div>
-                                    <h6 class="fw-bold text-dark mb-0">{{ $authorNames }}</h6>
-                                    <p class="small text-muted mb-0">সমকালীন চিন্তাশীল লেখক ও গবেষক। আইডিয়া প্রকাশন থেকে প্রকাশিত একাধিক পাঠকপ্রিয় গ্রন্থের রচয়িতা।</p>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-sm align-middle small mb-0">
-                                    <tbody>
-                                        <tr>
-                                            <th class="bg-light text-muted w-50">বইয়ের নাম</th>
-                                            <td class="fw-bold text-dark">{{ $book->title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th class="bg-light text-muted">প্রকাশনা</th>
-                                            <td>{{ $book->publisher->name ?? 'আইডিয়া প্রকাশন' }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th class="bg-light text-muted">ক্যাটাগরি</th>
-                                            <td>{{ $book->category->name ?? 'সাধারণ' }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th class="bg-light text-muted">মুদ্রিত মূল্য</th>
-                                            <td class="fw-bold text-danger">৳ @bn(round($finalPrice))</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                    </div>
+                    @foreach($previewImages as $page)
+                        <img src="{{ $page }}" alt="{{ $book->title }} — নমুনা পাতা {{ $loop->iteration }}" class="d-block mx-auto mb-3 shadow-sm bg-white" style="max-width: 100%; height: auto;" loading="lazy">
+                    @endforeach
                 @endif
             </div>
 
-            <!-- Reader Modal Footer (Pagination Controls & Buy Button) -->
-            <div class="modal-footer bg-light border-0 py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                @if(!$samplePdfUrl)
-                    <!-- Page Flip Controls -->
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" id="prevPageBtn" onclick="switchReaderPage(-1)" disabled>
-                            <i class="fa-solid fa-chevron-left me-1"></i> পূর্ববর্তী
-                        </button>
-                        <span class="badge bg-white text-dark border px-2.5 py-1.5 small fw-bold" id="readerPageIndicator">১ / ৪</span>
-                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" id="nextPageBtn" onclick="switchReaderPage(1)">
-                            পরবর্তী <i class="fa-solid fa-chevron-right ms-1"></i>
-                        </button>
-                    </div>
-                @else
-                    <div></div>
-                @endif
-
-                <div class="d-flex align-items-center gap-2 ms-auto">
-                    <button type="button" class="btn btn-light rounded-pill px-3 fw-semibold" data-bs-dismiss="modal">বন্ধ করুন</button>
-                    <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal" onclick="setTimeout(function () { buyNowLive({{ $book->id }}, '{{ addslashes($book->title) }}', currentSelectedPrice, '{{ $coverUrl }}', '{{ $book->slug }}'); }, 350)">
-                        বইটি এখনই কিনুন
-                    </button>
-                </div>
+            <div class="modal-footer bg-light border-0 py-3 px-4">
+                <button type="button" class="btn btn-light rounded-pill px-3 fw-semibold" data-bs-dismiss="modal">বন্ধ করুন</button>
+                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal" onclick="setTimeout(function () { buyNowLive({{ $book->id }}, '{{ addslashes($book->title) }}', currentSelectedPrice, '{{ $coverUrl }}', '{{ $book->slug }}'); }, 350)">
+                    {{ $isPreOrder ? 'প্রি-অর্ডার করুন' : 'বইটি এখনই কিনুন' }}
+                </button>
             </div>
-
         </div>
     </div>
 </div>
+@endif
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/book-actions.css') }}?v={{ @filemtime(public_path('css/book-actions.css')) }}">
@@ -1109,47 +962,6 @@
                 @endforeach
             @endif
             showToast('কম্বো প্যাকেজ যুক্ত হয়েছে!', 'সবগুলো বই একসাথে আপনার কার্টে যুক্ত করা হয়েছে।');
-        }
-    }
-
-    let currentReaderPage = 1;
-    const totalReaderPages = 4;
-    let currentReaderFontSize = 1.05;
-
-    function switchReaderPage(direction) {
-        let newPage = currentReaderPage + direction;
-        if (newPage < 1 || newPage > totalReaderPages) return;
-
-        document.getElementById(`readerPage${currentReaderPage}`).classList.add('d-none');
-        document.getElementById(`readerPage${newPage}`).classList.remove('d-none');
-        currentReaderPage = newPage;
-
-        document.getElementById('readerPageIndicator').textContent = `${currentReaderPage.toLocaleString('bn-BD')} / ৪`;
-        document.getElementById('prevPageBtn').disabled = (currentReaderPage === 1);
-        document.getElementById('nextPageBtn').disabled = (currentReaderPage === totalReaderPages);
-    }
-
-    function changeFontSize(delta) {
-        currentReaderFontSize = Math.max(0.85, Math.min(1.4, currentReaderFontSize + (delta * 0.08)));
-        const reader = document.getElementById('digitalBookReader');
-        if (reader) {
-            reader.style.fontSize = currentReaderFontSize + 'rem';
-        }
-    }
-
-    function setReaderTheme(theme) {
-        const container = document.getElementById('readerBodyContainer');
-        if (!container) return;
-
-        if (theme === 'sepia') {
-            container.style.background = '#fbf0d9';
-            container.style.color = '#5f4b32';
-        } else if (theme === 'dark') {
-            container.style.background = '#1e293b';
-            container.style.color = '#f1f5f9';
-        } else {
-            container.style.background = '#ffffff';
-            container.style.color = '#1e293b';
         }
     }
 
