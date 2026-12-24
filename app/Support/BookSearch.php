@@ -150,7 +150,7 @@ final class BookSearch
     }
 
     /** SQL: the text starts with a Bangla letter (Unicode block U+0980–U+09FF). */
-    private static function isBangla(string $expr): string
+    public static function isBangla(string $expr): string
     {
         return DB::connection()->getDriverName() === 'sqlite'
             ? "unicode(substr({$expr}, 1, 1)) BETWEEN 2432 AND 2559"

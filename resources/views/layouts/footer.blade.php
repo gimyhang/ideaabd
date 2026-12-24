@@ -74,9 +74,9 @@
 
             {{-- Column 2: Dynamic Catalog & Menu --}}
             <div class="col-lg-2 col-md-3 col-6">
-                <h6 class="footer-heading text-white fw-bold mb-3 position-relative pb-2">
+                <h2 class="footer-heading fs-6 text-white fw-bold mb-3 position-relative pb-2">
                     <span>ক্যাটালগ ও মেনু</span>
-                </h6>
+                </h2>
                 <ul class="list-unstyled mb-0 footer-links">
                     @php
                         $footerNav = \App\Support\SiteSetting::headerNav();
@@ -90,9 +90,9 @@
 
             {{-- Column 3: Customer Care & Policies (Pure Bengali, Clean Links) --}}
             <div class="col-lg-2 col-md-3 col-6">
-                <h6 class="footer-heading text-white fw-bold mb-3 position-relative pb-2">
+                <h2 class="footer-heading fs-6 text-white fw-bold mb-3 position-relative pb-2">
                     <span>নীতিমালা ও সহায়তা</span>
-                </h6>
+                </h2>
                 <ul class="list-unstyled mb-0 footer-links">
                     <li><a href="{{ route('terms') }}">ব্যবহারের শর্তাবলী</a></li>
                     <li><a href="{{ route('privacy') }}">গোপনীয়তা নীতি</a></li>
@@ -105,9 +105,9 @@
 
             {{-- Column 4: Editorial Board --}}
             <div class="col-lg-2 col-md-6 col-6">
-                <h6 class="footer-heading text-white fw-bold mb-3 position-relative pb-2">
+                <h2 class="footer-heading fs-6 text-white fw-bold mb-3 position-relative pb-2">
                     <span>আইডিয়াপত্র ও সম্পাদনা</span>
-                </h6>
+                </h2>
                 <div class="small text-slate-300" style="font-size: 13px; line-height: 1.8; color: #cbd5e1;">
                     <div class="mb-1.5">
                         <span class="text-white-50 d-block" style="font-size: 11px;">প্রকাশক:</span>
@@ -132,9 +132,9 @@
 
             {{-- Column 5: Contact Info & Newsletter --}}
             <div class="col-lg-3 col-md-6">
-                <h6 class="footer-heading text-white fw-bold mb-3 position-relative pb-2">
+                <h2 class="footer-heading fs-6 text-white fw-bold mb-3 position-relative pb-2">
                     <span>যোগাযোগ ও বার্তা</span>
-                </h6>
+                </h2>
                 <div class="mb-3" style="font-size: 13px; color: #cbd5e1;">
                     <div class="d-flex align-items-center gap-2 mb-2">
                         <span class="footer-contact-icon text-info"><i class="fa-solid fa-phone-volume"></i></span>

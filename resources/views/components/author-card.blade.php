@@ -26,7 +26,7 @@
             <div class="rounded-circle overflow-hidden shadow-xs position-relative border border-2 border-white" 
                  style="width: 52px; height: 52px; min-width: 52px; aspect-ratio: 1 / 1; background: {{ $bgColor }};">
                 @if($photoUrl)
-                    <img src="{{ $photoUrl }}" alt="{{ $author->name }}" class="w-100 h-100 object-fit-cover position-absolute top-0 start-0 z-1"
+                    <img src="{{ $photoUrl }}" alt="{{ $author->name }}" width="52" height="52" loading="lazy" class="w-100 h-100 object-fit-cover position-absolute top-0 start-0 z-1"
                          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                     <div class="w-100 h-100 align-items-center justify-content-center text-white fs-5 fw-bold position-absolute top-0 start-0" style="display: none; background: {{ $bgColor }};">
                         {{ $initials }}
@@ -48,11 +48,11 @@
 
         {{-- 2. CENTER: Author Name & Book Count (মাঝে লেখক নাম ও বই সংখ্যা - এলাইন মিডিল) --}}
         <div class="min-w-0 flex-grow-1 text-center d-flex flex-column align-items-center justify-content-center px-1">
-            <h6 class="fw-bold text-dark mb-0.5 text-truncate w-100" style="font-size: 0.92rem;" title="{{ $author->name }}">
+            <h3 class="fw-bold text-dark mb-0.5 text-truncate w-100" style="font-size: 0.92rem;" title="{{ $author->name }}">
                 <a href="{{ $authorUrl }}" class="text-decoration-none text-dark hover-primary">
                     {{ $author->name }}
                 </a>
-            </h6>
+            </h3>
 
             @if($penName)
                 <div class="text-muted small text-truncate w-100 mb-1" style="font-size: 0.72rem;">
@@ -61,15 +61,9 @@
             @endif
 
             <div class="d-flex align-items-center justify-content-center gap-1.5 flex-wrap mt-0.5">
-                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-20 rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 0.70rem;">
+                <span class="badge rounded-pill px-2 py-1 fw-semibold" style="font-size: 0.75rem; background: #eef2ff !important; color: #3730a3 !important; border: 1px solid #c7d2fe;">
                     <i class="fas fa-book-open me-1"></i>@bn($booksCount)টি বই
                 </span>
-
-                @if($author->is_verified)
-                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-20 rounded-pill px-1.5 py-0.5" style="font-size: 0.68rem;">
-                        যাচাইকৃত
-                    </span>
-                @endif
             </div>
         </div>
 
@@ -80,12 +74,11 @@
                     <div class="rounded-2 overflow-hidden shadow-2xs border bg-light position-relative" 
                          style="width: 46px; height: 65px; border-left: 3px solid #1e293b !important;">
                         @if($bookCoverUrl)
-                            <img src="{{ $bookCoverUrl }}" alt="{{ $topBook->title }}" class="w-100 h-100 object-fit-cover">
+                            <img src="{{ $bookCoverUrl }}" alt="{{ $topBook->title }}" width="46" height="65" loading="lazy" class="w-100 h-100 object-fit-cover">
                         @else
-                            {{-- Auto minimal cover for author book without uploaded cover image --}}
-                            <div class="w-100 h-100 d-flex flex-column justify-content-between p-1 text-center" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
-                                <span class="text-white text-truncate fw-bold" style="font-size: 7.5px; line-height: 1.1;">{{ $topBook->title }}</span>
-                                <span class="text-warning small" style="font-size: 7px;">আইডিয়া</span>
+                            {{-- no cover uploaded: an icon; unreadably small text helps nobody (the title is in the link) --}}
+                            <div class="w-100 h-100 d-flex align-items-center justify-content-center" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+                                <i class="fa-solid fa-book text-warning" aria-hidden="true"></i><span class="visually-hidden">{{ $topBook->title }}</span>
                             </div>
                         @endif
                     </div>
@@ -95,9 +88,7 @@
                 <a href="{{ $authorUrl }}" class="text-decoration-none d-inline-block position-relative" title="বইয়ের জন্য অপেক্ষায়">
                     <div class="rounded-2 overflow-hidden shadow-2xs border d-flex flex-column align-items-center justify-content-between p-1 position-relative" 
                          style="width: 46px; height: 65px; background: #f8fafc; border-color: #cbd5e1 !important; border-left: 3px solid #64748b !important;">
-                        <i class="fa-solid fa-book-open text-muted opacity-40 mt-1" style="font-size: 11px;"></i>
-                        <span class="text-muted fw-bold text-uppercase tracking-wider opacity-60" style="font-size: 7px;">IDEA</span>
-                        <div class="w-100 rounded-pill bg-slate-200" style="height: 2px;"></div>
+                        <i class="fa-solid fa-book-open text-muted opacity-50 my-auto" aria-hidden="true"></i>
                     </div>
                 </a>
             @endif

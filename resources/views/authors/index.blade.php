@@ -2,6 +2,25 @@
 
 @section('title', 'সম্মানিত লেখক ও গবেষক ডিরেক্টরি — আইডিয়া প্রকাশন')
 
+@php
+    $page = $authors->currentPage();
+    $listUrl = route('authors.index') . ($page > 1 ? '?page=' . $page : '');
+    $itemList = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'itemListElement' => collect($authors->items())->values()->map(fn ($a, $i) => [
+        '@type' => 'ListItem', 'position' => $authors->firstItem() + $i,
+        'item' => ['@type' => 'Person', 'name' => $a->name, 'url' => route('authors.show', $a->slug ?: $a->id)],
+    ])->all()];
+@endphp
+{{-- every page of the list is its own page to search engines; an empty result is not worth indexing --}}
+@section('canonical', $listUrl)
+@if($authors->total() === 0)
+    @section('noindex', '1')
+@endif
+@section('schema_json')
+<script type="application/ld+json">
+{!! json_encode($itemList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}
+</script>
+@endsection
+
 @section('content')
 <div class="container py-4 mb-5">
 
@@ -22,7 +41,7 @@
             </div>
 
             <h1 class="fw-bold mb-2 text-white" style="font-size: clamp(1.35rem, 4.5vw, 2.2rem);">আমাদের সম্মানিত লেখকগণ</h1>
-            <p class="fs-6 opacity-90 mb-4" style="line-height: 1.6; font-size: clamp(0.85rem, 2.8vw, 1rem) !important;">
+            <p class="fs-6 mb-4" style="color: #e0e7ff; line-height: 1.6; font-size: clamp(0.85rem, 2.8vw, 1rem) !important;">
                 দেশ-বিদেশের প্রথিতযশা ও উদীয়মান লেখকদের পূর্ণাঙ্গ প্রোফাইল, জীবন ও সাহিত্য পরিচিতি এবং প্রকাশিত সকল বইয়ের তালিকা অন্বেষণ করুন।
             </p>
             
@@ -32,7 +51,7 @@
                     <span class="input-group-text bg-transparent border-0 text-muted ps-2.5 ps-sm-3">
                         <i class="fas fa-search fs-6 text-primary"></i>
                     </span>
-                    <input type="text" name="q" id="authorSearchInput" value="{{ request('q') }}" 
+                    <input type="text" name="q" id="authorSearchInput" aria-label="লেখক খুঁজুন" value="{{ request('q') }}" 
                            class="form-control border-0 shadow-none ps-1.5 ps-sm-2 text-dark" 
                            placeholder="লেখকের নাম, বইয়ের নাম বা বিষয় খুঁজুন..."
                            autocomplete="off"
@@ -49,27 +68,14 @@
                 </div>
             </form>
 
-            {{-- Quick Filter Chips (Enhanced Contrast & Mobile Responsive) --}}
-            <div class="d-flex flex-wrap align-items-center gap-1.5 pt-1">
-                <span class="small opacity-85 me-1 text-white fw-semibold" style="font-size: 12px;">জনপ্রিয় ফিল্টার:</span>
-                <a href="{{ route('authors.index', ['filter' => 'most_books']) }}" 
-                   class="badge rounded-pill text-decoration-none px-2.5 py-1.5 d-inline-flex align-items-center gap-1 shadow-2xs {{ request('filter') === 'most_books' ? 'bg-warning text-dark fw-bold' : 'bg-dark bg-opacity-40 text-white border border-white border-opacity-30' }}"
-                   style="font-size: 11.5px;">
-                    <i class="fas fa-trophy text-warning"></i>
-                    <span>শীর্ষ লেখক</span>
-                </a>
-                <a href="{{ route('authors.index', ['filter' => 'verified']) }}" 
-                   class="badge rounded-pill text-decoration-none px-2.5 py-1.5 d-inline-flex align-items-center gap-1 shadow-2xs {{ request('filter') === 'verified' ? 'bg-info text-dark fw-bold' : 'bg-dark bg-opacity-40 text-white border border-white border-opacity-30' }}"
-                   style="font-size: 11.5px;">
-                    <i class="fas fa-circle-check text-info"></i>
-                    <span>ভেরিফাইড লেখক</span>
-                </a>
-                <a href="{{ route('authors.index', ['filter' => 'recent_active']) }}" 
-                   class="badge rounded-pill text-decoration-none px-2.5 py-1.5 d-inline-flex align-items-center gap-1 shadow-2xs {{ request('filter') === 'recent_active' ? 'bg-success text-white fw-bold' : 'bg-dark bg-opacity-40 text-white border border-white border-opacity-30' }}"
-                   style="font-size: 11.5px;">
-                    <i class="fas fa-bolt text-success"></i>
-                    <span>সাম্প্রতিক সক্রিয়</span>
-                </a>
+            <div class="d-flex flex-wrap align-items-center gap-2 pt-1">
+                <span class="small opacity-85 me-1 text-white fw-semibold" style="font-size: 12px;">ফিল্টার:</span>
+                @foreach(['' => 'সব লেখক', 'verified' => 'যাচাইকৃত লেখক', 'with_books' => 'বই আছে এমন'] as $key => $label)
+                    <a href="{{ route('authors.index', array_filter(array_merge(request()->except(['page', 'filter']), ['filter' => $key]))) }}"
+                       @if((string) request('filter') === $key) aria-current="true" @endif
+                       class="badge rounded-pill text-decoration-none px-3 py-2 {{ (string) request('filter') === $key ? 'bg-warning text-dark fw-bold' : 'bg-dark bg-opacity-40 text-white border border-white border-opacity-30' }}"
+                       style="font-size: 12px;">{{ $label }}</a>
+                @endforeach
             </div>
         </div>
     </div>
@@ -97,7 +103,7 @@
             <div class="card p-3 mb-4 border-0 shadow-sm rounded-4 bg-white">
                 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
                     <div class="d-flex align-items-center gap-2">
-                        <h5 class="fw-bold text-dark mb-0">লেখক তালিকা</h5>
+                        <h2 class="h5 fw-bold text-dark mb-0">লেখক তালিকা</h2>
                         @if(isset($authors) && $authors instanceof \Illuminate\Pagination\LengthAwarePaginator)
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1">
                                 @bn($authors->total()) জন লেখক
@@ -113,12 +119,12 @@
                             @if(request('category_id')) <input type="hidden" name="category_id" value="{{ request('category_id') }}"> @endif
                             
                             <label for="sortSelect" class="small text-muted text-nowrap fw-semibold">সাজান:</label>
-                            <select name="sort" id="sortSelect" class="form-select form-select-sm rounded-pill border shadow-xs px-3" onchange="this.form.submit()">
-                                <option value="popular" @selected(request('sort') === 'popular' || !request('sort'))>জনপ্রিয় ও সর্বাধিক বই</option>
-                                <option value="name_asc" @selected(request('sort') === 'name_asc')>নামের ক্রমানুসারে (ক-হ / A-Z)</option>
-                                <option value="name_desc" @selected(request('sort') === 'name_desc')>নামের ক্রমানুসারে (হ-ক / Z-A)</option>
-                                <option value="latest" @selected(request('sort') === 'latest')>সর্বশেষ যোগকৃত</option>
+                            <select name="sort" id="sortSelect" class="form-select form-select-sm rounded-pill border shadow-xs px-3">
+                                @foreach(['popular' => 'সবচেয়ে বেশি বই', 'name_asc' => 'নাম (অ → হ, A → Z)', 'name_desc' => 'নাম (হ → অ, Z → A)', 'latest' => 'সর্বশেষ যোগ হওয়া', 'updated' => 'সম্প্রতি হালনাগাদ'] as $key => $label)
+                                    <option value="{{ $key }}" @selected($sort === $key)>{{ $label }}</option>
+                                @endforeach
                             </select>
+                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 text-nowrap">সাজান</button>
                         </form>
                     </div>
                 </div>
@@ -137,7 +143,7 @@
                                 <i class="fa-solid fa-user-xmark fs-2 text-muted opacity-50"></i>
                             </div>
                             <h5 class="fw-bold text-dark">কোনো লেখক পাওয়া যায়নি</h5>
-                            <p class="text-muted small mb-3">অনুগ্রহ করে ভিন্ন কোনো নাম বা বর্ণ দিয়ে চেষ্টা করুন।</p>
+                            <p class="text-muted small mb-3">বানান বদলে বা অন্য নাম দিয়ে আবার খুঁজুন।</p>
                             <a href="{{ route('authors.index') }}" class="btn btn-primary btn-sm rounded-pill px-4 align-self-center fw-bold">
                                 সকল লেখক দেখুন
                             </a>
@@ -160,48 +166,24 @@
         <div class="col-lg-4 col-xl-3">
             <div class="d-flex flex-column gap-4">
 
-                {{-- Quick Filter Box --}}
-                <div class="card p-3 border-0 shadow-sm rounded-4 bg-white">
-                    <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center justify-content-between">
-                        <span>ফিল্টার মেনু</span>
-                    </h6>
-                    <div class="d-flex flex-column gap-2">
-                        <a href="{{ route('authors.index', array_merge(request()->except('page'), ['filter' => 'most_books'])) }}" 
-                           class="btn btn-sm text-start {{ request('filter') === 'most_books' ? 'btn-primary' : 'btn-light border' }} rounded-3 fw-semibold d-flex align-items-center justify-content-between">
-                            <span><i class="fa-solid fa-trophy me-2 text-warning"></i>সর্বোচ্চ সংখ্যক বই</span>
-                            <i class="fas fa-chevron-right small opacity-50"></i>
-                        </a>
-                        <a href="{{ route('authors.index', array_merge(request()->except('page'), ['filter' => 'verified'])) }}" 
-                           class="btn btn-sm text-start {{ request('filter') === 'verified' ? 'btn-primary' : 'btn-light border' }} rounded-3 fw-semibold d-flex align-items-center justify-content-between">
-                            <span><i class="fa-solid fa-circle-check me-2 text-info"></i>যাচাইকৃত লেখক</span>
-                            <i class="fas fa-chevron-right small opacity-50"></i>
-                        </a>
-                        <a href="{{ route('authors.index', array_merge(request()->except('page'), ['filter' => 'recent_active'])) }}" 
-                           class="btn btn-sm text-start {{ request('filter') === 'recent_active' ? 'btn-primary' : 'btn-light border' }} rounded-3 fw-semibold d-flex align-items-center justify-content-between">
-                            <span><i class="fa-solid fa-bolt me-2 text-success"></i>সাম্প্রতিক সক্রিয়</span>
-                            <i class="fas fa-chevron-right small opacity-50"></i>
-                        </a>
-                    </div>
-                </div>
-
                 {{-- Top Authors Ranking Widget --}}
                 @if(isset($topAuthors) && $topAuthors->isNotEmpty())
                 <div class="card p-3 border-0 shadow-sm rounded-4 bg-white">
-                    <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center">
+                    <h2 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center" style="font-size: 1rem;">
                         
                         <span>শীর্ষ লেখক র‍্যাঙ্কিং</span>
-                    </h6>
+                    </h2>
                     <div class="d-flex flex-column gap-2.5">
                         @foreach($topAuthors as $idx => $top)
                             <a href="{{ route('authors.show', $top->slug ?: $top->id) }}" class="d-flex align-items-center gap-2.5 p-2 rounded-3 text-decoration-none text-dark hover-bg-light transition-all border border-transparent hover-border">
                                 <span class="badge rounded-circle p-0 d-flex align-items-center justify-content-center fw-bold {{ $idx === 0 ? 'bg-warning text-dark' : ($idx === 1 ? 'bg-secondary text-white' : ($idx === 2 ? 'bg-bronze text-white' : 'bg-light text-muted border')) }}" 
                                       style="width: 22px; height: 22px; font-size: 11px;">
-                                    @bn($idx + 1)
+                                    @bn($topAuthors->where('books_count', '>', $top->books_count)->count() + 1)
                                 </span>
                                 
                                 <div class="rounded-circle overflow-hidden shadow-xs flex-shrink-0 position-relative border" style="width: 40px; height: 40px; background: {{ $top->avatar_bg_color ?? '#e2e8f0' }};">
                                     @if($top->avatar_url)
-                                        <img src="{{ $top->avatar_url }}" class="w-100 h-100 object-fit-cover position-absolute top-0 start-0 z-1"
+                                        <img src="{{ $top->avatar_url }}" alt="{{ $top->name }}" width="40" height="40" loading="lazy" class="w-100 h-100 object-fit-cover position-absolute top-0 start-0 z-1"
                                              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                                         <div class="w-100 h-100 align-items-center justify-content-center text-white fw-bold small position-absolute top-0 start-0" style="display: none; background: {{ $top->avatar_bg_color ?? '#4f46e5' }};">
                                             {{ $top->initials ?? mb_substr($top->name, 0, 1) }}
@@ -226,16 +208,16 @@
                 {{-- Popular Book Categories Filter --}}
                 @if(isset($popularCategories) && $popularCategories->isNotEmpty())
                 <div class="card p-3 border-0 shadow-sm rounded-4 bg-white">
-                    <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center">
+                    <h2 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center" style="font-size: 1rem;">
                         
                         <span>বইয়ের ক্যাটাগরি</span>
-                    </h6>
+                    </h2>
                     <div class="d-flex flex-wrap gap-1.5">
                         @foreach($popularCategories as $pCat)
                             <a href="{{ route('authors.index', array_merge(request()->except('page'), ['category_id' => $pCat->id])) }}" 
                                class="badge text-decoration-none rounded-pill px-2.5 py-1.5 {{ request('category_id') == $pCat->id ? 'bg-primary text-white' : 'bg-light text-dark border hover-primary' }}"
                                style="font-size: 0.75rem;">
-                                {{ $pCat->name }} <span class="opacity-75">(@bn($pCat->total_books))</span>
+                                {{ $pCat->name }} <span class="opacity-75" title="এই ক্যাটাগরির লেখক সংখ্যা">(@bn($pCat->total_authors) জন)</span>
                             </a>
                         @endforeach
                     </div>
@@ -249,7 +231,7 @@
                         <div class="rounded-circle bg-white bg-opacity-20 d-inline-flex align-items-center justify-content-center p-3 mb-2">
                             <i class="fa-solid fa-feather-pointed fs-3 text-warning"></i>
                         </div>
-                        <h6 class="fw-bold mb-2">আপনি কি একজন লেখক?</h6>
+                        <h2 class="fw-bold mb-2" style="font-size: 1rem;">আপনি কি একজন লেখক?</h2>
                         <p class="small opacity-90 mb-3" style="font-size: 0.82rem; line-height: 1.5;">
                             আইডিয়া প্রকাশন প্ল্যাটফর্মে যুক্ত হয়ে আপনার সকল বই সারা দেশের পাঠকদের কাছে পৌঁছে দিন।
                         </p>

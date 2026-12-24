@@ -45,7 +45,8 @@ class Author extends Model
 
     /** Private to staff and the owner: never part of a public JSON answer (admin endpoints make them visible). */
     public const PRIVATE_FIELDS = ['email', 'phone', 'wallet_balance', 'total_payout_withdrawn', 'payout_account_type',
-        'payout_account_details', 'royalty_percentage', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason'];
+        'payout_account_details', 'royalty_percentage', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason',
+        'user'];   // the linked account (loaded for the photo) carries its email, phone and balances
 
     protected $hidden = self::PRIVATE_FIELDS;
 
@@ -373,17 +374,17 @@ class Author extends Model
      */
     public function getInitialsAttribute(): string
     {
-        $name = trim($this->name ?? '');
-        if (empty($name)) {
+        $words = preg_split('/\s+/u', trim($this->name ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+        // a title is not part of the name
+        $titles = ['ড', 'ড.', 'ডঃ', 'ডা', 'ডা.', 'ডাঃ', 'মো', 'মো.', 'মোঃ', 'মোছা.', 'মোছাঃ', 'মোসাঃ', 'প্রফেসর', 'অধ্যাপক', 'শ্রী', 'Dr', 'Dr.', 'Prof', 'Prof.', 'Md', 'Md.'];
+        $words = array_values(array_diff($words, $titles)) ?: $words;
+        if (!$words) {
             return 'লে';
         }
 
-        $words = preg_split('/\s+/u', $name);
-        if (count($words) >= 2) {
-            return mb_substr($words[0], 0, 1) . mb_substr($words[1], 0, 1);
-        }
-
-        return mb_substr($name, 0, 1);
+        // whole letters as they are read (consonant with its vowel sign), never a bare code point
+        return collect(array_slice($words, 0, 2))
+            ->map(fn ($w) => preg_match('/^\X/u', $w, $m) ? $m[0] : '')->implode('');
     }
 
     /**

@@ -1180,14 +1180,14 @@
         <div class="mb-3">
             <div class="accordion accordion-flush rounded-4 overflow-hidden border shadow-2xs" id="mobileCatAccordion">
                 <div class="accordion-item border-0">
-                    <h2 class="accordion-header" id="headingMobileCats">
+                    <div class="accordion-header" id="headingMobileCats">
                         <button class="accordion-button collapsed py-2.5 px-3 fw-bold bg-white text-dark shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMobileCats" aria-expanded="false" aria-controls="collapseMobileCats" style="font-size: 13.5px;">
                             <span class="d-flex align-items-center gap-2 text-primary">
-                                <span>Categories</span>
+                                <span>বিষয়সমূহ</span>
                             </span>
                             <span class="badge bg-primary bg-opacity-10 text-primary ms-auto me-2 rounded-pill px-2 py-0.5" style="font-size: 10px;">@bn($headerCategories->count())</span>
                         </button>
-                    </h2>
+                    </div>
                     <div id="collapseMobileCats" class="accordion-collapse collapse" aria-labelledby="headingMobileCats" data-bs-parent="#mobileCatAccordion">
                         <div class="accordion-body p-2 bg-light" style="max-height: 60vh; overflow-y: auto;">
                             @if ($headerCategories->isNotEmpty())

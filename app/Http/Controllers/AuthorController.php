@@ -14,9 +14,12 @@ class AuthorController extends Controller
      */
     public function index(Request $request)
     {
+        // only books the shop really shows are counted or offered
+        $live = fn ($q) => $q->where('books.is_active', true);
+
         $query = Author::query()
-            ->withCount('books')
-            ->with(['books' => function ($q) {
+            ->withCount(['books' => $live])
+            ->with(['user', 'books' => function ($q) {
                 $q->select('books.id', 'books.title', 'books.slug', 'books.cover_image', 'books.price', 'books.sales_count')
                   ->where('books.is_active', true)
                   ->orderByDesc('books.sales_count')
@@ -28,8 +31,16 @@ class AuthorController extends Controller
         // Keyword search (Name, Bio, Slug, or Book Titles)
         if ($request->filled('q') || $request->filled('search')) {
             $term = trim($request->input('q') ?: $request->input('search'));
-            $query->where(function ($sub) use ($term) {
-                $sub->where('name', 'like', '%' . $term . '%')
+            // an English spelling of a Bangla name: compare consonants, so "rabindranath" finds the slug "rbindrnath-…"
+            $skeleton = fn (?string $v) => preg_replace('/[^b-df-hj-np-tv-z]/', '', strtolower((string) $v));
+            $wanted = preg_match('/^[A-Za-z .\-]+$/', $term) ? $skeleton($term) : '';
+            $soundsLike = strlen($wanted) < 3 ? [] : Author::where('is_active', true)->get(['id', 'slug', 'name_en'])
+                ->filter(fn ($a) => str_contains($skeleton($a->slug), $wanted) || str_contains($skeleton($a->name_en), $wanted))
+                ->modelKeys();
+
+            $query->where(function ($sub) use ($term, $soundsLike) {
+                $sub->whereIn('id', $soundsLike)
+                    ->orWhere('name', 'like', '%' . $term . '%')
                     ->orWhere('name_bn', 'like', '%' . $term . '%')
                     ->orWhere('name_en', 'like', '%' . $term . '%')
                     ->orWhere('slug', 'like', '%' . $term . '%')
@@ -73,26 +84,22 @@ class AuthorController extends Controller
             });
         }
 
-        // Quick Filters
-        if ($request->filled('filter')) {
-            match ($request->filter) {
-                'verified'     => $query->where('is_verified', true),
-                'most_books'   => $query->orderByDesc('books_count'),
-                'with_books'   => $query->has('books'),
-                'recent_active'=> $query->latest('updated_at'),
-                default        => null,
-            };
-        }
+        // Filters narrow the list; only "sort" decides the order
+        match ($request->input('filter')) {
+            'verified'   => $query->where('is_verified', true),
+            'with_books' => $query->has('books'),
+            default      => null,
+        };
 
-        // Sorting
-        $sort = $request->input('sort', 'popular');
+        // Sorting (an old "recently active" link still sorts that way)
+        $sort = $request->input('sort', $request->input('filter') === 'recent_active' ? 'updated' : 'popular');
+        $bangla = 'CASE WHEN ' . \App\Support\BookSearch::isBangla('authors.name') . ' THEN 0 ELSE 1 END';
         match ($sort) {
-            'name_asc'   => $query->orderBy('name', 'asc'),
-            'name_desc'  => $query->orderBy('name', 'desc'),
-            'books_desc' => $query->orderByDesc('books_count'),
-            'latest'     => $query->latest('created_at'),
-            'popular'    => $query->orderByDesc('books_count')->latest('id'),
-            default      => $query->orderByDesc('books_count')->latest('id'),
+            'name_asc'  => $query->orderByRaw($bangla)->orderBy('name'),
+            'name_desc' => $query->orderByRaw($bangla)->orderByDesc('name'),
+            'latest'    => $query->latest('created_at'),
+            'updated'   => $query->latest('updated_at'),
+            default     => $query->orderByDesc('books_count')->latest('id'),
         };
 
         // Per page
@@ -104,24 +111,23 @@ class AuthorController extends Controller
             return response()->json([
                 'success' => true,
                 'total'   => $authors->total(),
-                'data'    => $authors->items(),
+                'data'    => collect($authors->items())->map(fn (Author $a) => [
+                    'id' => $a->id, 'name' => $a->name, 'slug' => $a->slug, 'avatar_url' => $a->avatar_url,
+                    'initials' => $a->initials, 'is_verified' => (bool) $a->is_verified, 'books_count' => (int) $a->books_count,
+                ])->all(),
             ]);
         }
 
-        // Sidebar Data: Top Authors by book count
-        $topAuthors = Author::withCount('books')
-            ->where('is_active', true)
-            ->orderByDesc('books_count')
-            ->limit(6)
-            ->get();
+        // a page past the end is not a page
+        if ($authors->total() > 0 && $authors->currentPage() > $authors->lastPage()) {
+            return redirect($authors->url($authors->lastPage()));
+        }
 
-        // Sidebar Data: Featured Verified Authors
-        $featuredAuthors = Author::withCount('books')
+        // Sidebar Data: Top Authors by book count, in the same order as the list itself
+        $topAuthors = Author::withCount(['books' => $live])->with('user')
             ->where('is_active', true)
-            ->where('is_verified', true)
-            ->has('books')
-            ->inRandomOrder()
-            ->limit(4)
+            ->orderByDesc('books_count')->latest('id')
+            ->limit(6)
             ->get();
 
         // Popular Categories with book/author connections
@@ -131,9 +137,15 @@ class AuthorController extends Controller
                 ->join('books', 'categories.id', '=', 'books.category_id')
                 ->where('categories.is_active', true)
                 ->where('books.is_active', true)
-                ->select('categories.id', 'categories.name', 'categories.slug', DB::raw('COUNT(books.id) as total_books'))
+                ->whereNull('books.deleted_at')
+                ->join('book_author', 'book_author.book_id', '=', 'books.id')
+                ->join('authors', 'authors.id', '=', 'book_author.author_id')
+                ->where('authors.is_active', true)
+                ->whereNull('authors.deleted_at')
+                // authors in the category, not books: this is a list of authors
+                ->select('categories.id', 'categories.name', 'categories.slug', DB::raw('COUNT(DISTINCT authors.id) as total_authors'))
                 ->groupBy('categories.id', 'categories.name', 'categories.slug')
-                ->orderByDesc('total_books')
+                ->orderByDesc('total_authors')
                 ->limit(8)
                 ->get();
         }
@@ -142,10 +154,12 @@ class AuthorController extends Controller
         $stats = [
             'total_authors'  => Author::where('is_active', true)->count(),
             'verified_count' => Author::where('is_active', true)->where('is_verified', true)->count(),
-            'total_books'    => Schema::hasTable('book_author') ? DB::table('book_author')->distinct('book_id')->count('book_id') : 0,
+            'total_books'    => Schema::hasTable('book_author') ? \Modules\Book\Models\Book::where('books.is_active', true)
+                ->whereIn('books.id', DB::table('book_author')->join('authors', 'authors.id', '=', 'book_author.author_id')
+                    ->where('authors.is_active', true)->whereNull('authors.deleted_at')->select('book_author.book_id'))->count() : 0,
         ];
 
-        return view('authors.index', compact('authors', 'topAuthors', 'featuredAuthors', 'popularCategories', 'stats'));
+        return view('authors.index', compact('authors', 'topAuthors', 'popularCategories', 'stats', 'sort'));
     }
 
     /**
