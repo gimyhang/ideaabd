@@ -40,7 +40,13 @@ class ProfileCompletion
             'email'   => ['label' => 'Email', 'done' => filled($user->email) && !str_ends_with((string) $user->email, '@customer.ideaabd.com')],
             'address' => ['label' => 'Address', 'done' => $has(['district']) && $has(['address'])],
         ];
-        foreach (self::ROLE_ITEMS[self::role($user)] ?? [] as $key => [$label, $keys]) {
+        $roleItems = self::ROLE_ITEMS[self::role($user)] ?? [];
+        // a sales representative has no shop or trade licence; who to call and who vouches for them instead
+        if (self::role($user) === 'seller' && SellerProfile::type($data) === 'representative') {
+            $roleItems = ['emergency' => ['Emergency contact', ['emergency_phone']], 'guarantor' => ['Guarantor', ['guarantor_phone']],
+                          'nid' => ['NID', ['nid', 'nid_file']], 'payout' => ['Payout', ['payout_details']]];
+        }
+        foreach ($roleItems as $key => [$label, $keys]) {
             $items[$key] = ['label' => $label, 'done' => $has($keys)];
         }
 

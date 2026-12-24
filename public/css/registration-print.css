@@ -75,6 +75,12 @@ table { width: 100%; border-collapse: collapse; }
 }
 
 @page { size: A4; margin: 10mm; }
+/* 3D keys on screen (the toolbar is not printed) */
+.toolbar a, .toolbar button { padding: .65rem 1.2rem; border-radius: .7rem; color: #fff; font-weight: 700; text-decoration: none; transition: transform .12s, box-shadow .12s; }
+.toolbar a { background: linear-gradient(180deg, #8b5cf6, #6d28d9); box-shadow: 0 4px 0 #4c1d95; }
+.toolbar button { background: linear-gradient(180deg, #059669, #047857); box-shadow: 0 4px 0 #064e3b; }
+.toolbar a:hover, .toolbar button:not(:disabled):hover { transform: translateY(-2px); }
+.toolbar a:active, .toolbar button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #1e1b4b; }
 @media print {
     body { padding: 0; background: #fff; font-size: 13.5px; }
     .toolbar { display: none; }

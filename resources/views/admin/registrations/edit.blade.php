@@ -219,10 +219,14 @@
                             <label class="form-label small fw-bold text-dark">
                                 Role <span class="text-danger">*</span>
                             </label>
+                            @php $editType = $user->reg_type ?: $user->role; @endphp
                             <select name="role" class="form-select rounded-3" id="roleSelector">
-                                <option value="author" @selected(old('role', $user->role) === 'author')>Author</option>
-                                <option value="seller" @selected(old('role', $user->role) === 'seller')>Seller</option>
-                                <option value="publisher" @selected(old('role', $user->role) === 'publisher')>Publisher</option>
+                                @if(in_array($editType, ['buyer', 'customer']))
+                                    <option value="buyer" selected>Customer</option>
+                                @endif
+                                <option value="author" @selected(old('role', $editType) === 'author')>Author</option>
+                                <option value="seller" @selected(old('role', $editType) === 'seller')>Seller</option>
+                                <option value="publisher" @selected(old('role', $editType) === 'publisher')>Publisher</option>
                             </select>
                         </div>
 
@@ -400,7 +404,7 @@
                 {{-- ========================================================= --}}
                 {{-- 5. PUBLISHER / SELLER SPECIFIC DETAILS                     --}}
                 {{-- ========================================================= --}}
-                <div id="businessDetailsCard" class="mb-4" style="{{ in_array(old('role', $user->role), ['publisher', 'seller']) ? '' : 'display:none;' }}">
+                <div id="businessDetailsCard" class="mb-4" style="{{ in_array(old('role', $user->reg_type ?: $user->role), ['publisher', 'seller']) ? '' : 'display:none;' }}">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
                         <span>Business & Commercial Details</span>
@@ -452,6 +456,10 @@
                         </div>
                     </div>
                 </div>
+
+                @if(($user->reg_type ?: $user->role) === 'seller')
+                    <div class="mb-4">@include('partials.seller-fields', ['regData' => $regData, 'skip' => ['shop_name', 'trade_license']])</div>
+                @endif
 
                 {{-- ========================================================= --}}
                 {{-- 6. SUBMIT ACTIONS                                         --}}

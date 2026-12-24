@@ -39,7 +39,8 @@ class SellerDashboardController extends Controller
             ? ($sellerId ? User::find($sellerId) : null)
             : $user;
 
-        $bills = Bill::query()->when($scope, fn ($q) => $q->where('seller_id', $scope));
+        $allBills = Bill::query()->when($scope, fn ($q) => $q->where('seller_id', $scope));
+        $bills = (clone $allBills)->sales();   // money figures: invoices only, not challans or quotations
 
         // One query for every number on the cards.
         $todayStart     = now()->startOfDay()->toDateTimeString();
@@ -123,13 +124,13 @@ class SellerDashboardController extends Controller
         // Admin, all sellers: how each seller is doing (one query).
         $leaders = collect();
         if ($isAdmin && !$sellerId) {
-            $leaders = Bill::query()->toBase()->whereNotNull('seller_id')
+            $leaders = Bill::sales()->toBase()->whereNotNull('seller_id')
                 ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(due_amount), 0) AS due, COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) AS month', [$monthStart])
                 ->groupBy('seller_id')->orderByDesc('sales')->limit(8)->get()
                 ->each(fn ($r) => $r->name = $sellersList[$r->seller_id] ?? ('#' . $r->seller_id));
         }
 
-        $recentBills = (clone $bills)->with('seller:id,name')->latest('id')->take(10)->get();
+        $recentBills = (clone $allBills)->with('seller:id,name')->latest('id')->take(10)->get();
 
 
         // Whose shop the banner describes: the seller (or the admin's own account), or nobody for the all-sellers view.
@@ -141,7 +142,7 @@ class SellerDashboardController extends Controller
             'isAdmin'      => $isAdmin,
             'sellerId'     => $sellerId,
             'sellersList'  => $sellersList,
-            'shopName'     => $owner ? ($owner->reg_data['shop_name'] ?? ($owner->name . ' - বুকশপ')) : 'সকল বিক্রেতা',
+            'shopName'     => $owner ? (($owner->reg_data['shop_name'] ?? null) ?: ($owner->name . ' - বুকশপ')) : 'সকল বিক্রেতা',
             'shopAddress'  => $owner ? ($owner->reg_data['address'] ?? $owner->address ?? null) : null,
             'tradeLicense' => $owner ? ($owner->reg_data['trade_license'] ?? null) : null,
             'stats'        => $stats,
@@ -151,6 +152,8 @@ class SellerDashboardController extends Controller
             'days'         => $days,
             'owed'         => $owed,
             'leaders'      => $leaders,
+            'payPlan'      => $plan = $owner?->payPlan,
+            'pay'          => $plan?->monthSummary(),
         ]);
     }
 }

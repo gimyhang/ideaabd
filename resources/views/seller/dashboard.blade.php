@@ -38,6 +38,7 @@
 <div class="container-fluid py-4 px-md-4" style="max-width: 1280px;">
 
     @include('seller.partials.header')
+    <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ"></button></div>
@@ -50,7 +51,8 @@
     @php
         $completion = !$isAdmin && $profile ? \App\Support\ProfileCompletion::of($profile) : null;
         $itemBn = ['Photo' => 'ছবি', 'Name' => 'নাম', 'Mobile' => 'মোবাইল যাচাই', 'Email' => 'ইমেইল', 'Address' => 'ঠিকানা ও জেলা',
-                   'Shop' => 'দোকানের নাম', 'License' => 'ট্রেড লাইসেন্স', 'NID' => 'এনআইডি'];
+                   'Shop' => 'দোকানের নাম', 'License' => 'ট্রেড লাইসেন্স', 'NID' => 'এনআইডি',
+                   'Emergency contact' => 'জরুরি যোগাযোগ', 'Guarantor' => 'জামিনদার', 'Payout' => 'পেমেন্ট অ্যাকাউন্ট'];
     @endphp
     @if($completion && $completion['percent'] < 100)
         <section class="sd-profile">
@@ -65,8 +67,13 @@
                     @endforeach
                 </p>
             </div>
-            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="btn btn-warning rounded-pill px-4 fw-bold">এখনই পূরণ করুন</a>
+            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="s3d-btn s3d-btn--amber">এখনই পূরণ করুন</a>
         </section>
+    @endif
+
+    {{-- Salary / commission: the seller reads it, only the admin sets it --}}
+    @if($profile && !$profile->isAdmin() && ($profile->role === 'seller' || $profile->reg_type === 'seller'))
+        @include('seller.partials.pay-card')
     @endif
 
     {{-- Feature keys: everything a seller does, one click away --}}

@@ -714,6 +714,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/{user}/edit', 'edit')->name('edit');
         Route::put('/{user}', 'update')->name('update');
         Route::post('/{user}/quick-update', 'quickUpdate')->name('quick-update');
+        Route::post('/{user}/pay-plan', 'payPlan')->middleware('throttle:30,1,seller-pay-plan')->name('pay-plan');
+        Route::controller(\App\Http\Controllers\SellerPayController::class)->group(function () {
+            Route::get('/{user}/pay', 'manage')->name('pay');
+            Route::post('/{user}/verify-bills', 'verify')->middleware('throttle:60,1,seller-verify')->name('verify-bills');
+            Route::post('/{user}/payout', 'pay')->middleware('throttle:30,1,seller-payout')->name('payout');
+            Route::post('/{user}/payout/{payout}/void', 'void')->middleware('throttle:30,1,seller-payout-void')->name('payout-void');
+            Route::get('/{user}/payout/{payout}', 'receipt')->name('receipt');
+            Route::get('/{user}/seller-document/{key}', 'document')->middleware('throttle:60,1,seller-document')->name('seller-document');
+        });
         Route::post('/{user}/sync-author', 'syncAuthor')->name('sync-author');
         Route::match(['post', 'patch'], '/{user}/approve', 'approve')->name('approve');
         Route::match(['post', 'patch'], '/{user}/reject', 'reject')->name('reject');
@@ -1029,6 +1038,8 @@ Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'portal.approved
     Route::put('/bills/{bill}', [BillingController::class, 'update'])->name('bills.update');
     Route::delete('/bills/{bill}', [BillingController::class, 'destroy'])->name('bills.destroy');
     Route::get('/accounts', [BillingController::class, 'sellerAccounts'])->name('accounts');
+    Route::get('/pay', [\App\Http\Controllers\SellerPayController::class, 'mine'])->name('pay');
+    Route::get('/pay/receipt/{payout}', [\App\Http\Controllers\SellerPayController::class, 'myReceipt'])->name('pay.receipt');
     Route::get('/api/books/search', [BillingController::class, 'searchBooks'])->name('books.search');
 });
 

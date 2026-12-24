@@ -3,7 +3,7 @@
     $me          = auth()->user();
     $hasProfile  = array_key_exists('profile', get_defined_vars());   // the dashboard says whose shop this is (or null = all sellers)
     $owner       = $hasProfile ? $profile : $me;
-    $shop        = $shopName ?? ($owner ? ($owner->reg_data['shop_name'] ?? ($owner->name . ' - Bookshop')) : 'All sellers');
+    $shop        = $shopName ?? ($owner ? (($owner->reg_data['shop_name'] ?? null) ?: ($owner->name . ' - Bookshop')) : 'All sellers');
     $address     = $shopAddress ?? ($owner ? ($owner->reg_data['address'] ?? $owner->address ?? null) : null);
     $license     = $tradeLicense ?? ($owner ? ($owner->reg_data['trade_license'] ?? null) : null);
     $unpaidView  = request()->routeIs('subadmin.bills.index') && request('payment_status') === 'unpaid';
@@ -14,6 +14,7 @@
         ['subadmin.bills.index',  [],                             'fa-file-invoice-dollar', 'Bills', 'indigo', request()->routeIs('subadmin.bills.index', 'subadmin.bills.show', 'subadmin.bills.edit') && !$unpaidView],
         ['subadmin.bills.index',  ['payment_status' => 'unpaid'], 'fa-hand-holding-dollar', 'Dues', 'rose',   $unpaidView],
         ['subadmin.accounts',     [],                             'fa-wallet',              'Accounts', 'amber',  request()->routeIs('subadmin.accounts')],
+        ...($me && !$me->isAdmin() ? [['subadmin.pay', [], 'fa-money-check-dollar', 'Salary', 'green', request()->routeIs('subadmin.pay')]] : []),
         ['my-account',            ['tab' => 'kyc'],               'fa-id-card',             'Profile', 'teal',   false],
     ];
 @endphp

@@ -1152,17 +1152,25 @@ class RegistrationController extends Controller
         $phoneVerifiedAt = $isActive ? now() : null;
         $emailVerifiedAt = $isActive ? now() : null;
 
+        // A seller applicant may sign in straight away to finish their profile: until approval they are a customer,
+        // and the seller portal stays closed (portal.approved).
+        $role = match ($type) {
+            'buyer'  => User::ROLE_BUYER,
+            'seller' => User::ROLE_CUSTOMER,
+            default  => $type,
+        };
+
         $user = User::create([
             'name'              => $base['name'],
             'email'             => $base['email'],
             'phone'             => $base['phone'],
             'avatar'            => $avatarPath,
             'password'          => Hash::make($base['password']),
-            'role'              => $type === 'buyer' ? User::ROLE_BUYER : $type,
+            'role'              => $role,
             'reg_type'          => $type,
             'reg_status'        => $regStatus,
             'reg_data'          => array_merge($extra, ['otp_code' => $otpCode, 'avatar' => $avatarPath]),
-            'is_active'         => $isActive,
+            'is_active'         => $isActive || $type === 'seller',
             'phone_verified_at' => $phoneVerifiedAt,
             'email_verified_at' => $emailVerifiedAt,
         ]);

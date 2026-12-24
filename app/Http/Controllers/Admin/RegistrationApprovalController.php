@@ -351,6 +351,15 @@ class RegistrationApprovalController extends Controller
             $regData['avatar'] = $avatarPath;
         }
 
+        // Seller details (the same list the KYC page asks for)
+        if ($validated['role'] === 'seller') {
+            $regData = \App\Support\SellerProfile::apply($regData, $request->validate(\App\Support\SellerProfile::rules()));
+        }
+
+        if ($validated['role'] === 'seller') {
+            $regData = \App\Support\SellerProfile::storeFiles($request, $regData);
+        }
+
         // Process NID File upload if present
         if ($request->hasFile('nid_file')) {
             try {
@@ -371,6 +380,11 @@ class RegistrationApprovalController extends Controller
             'website', 'facebook', 'twitter', 'youtube'
         ];
 
+        // for sellers these were handled above, including dropping a representative's business details
+        if ($validated['role'] === 'seller') {
+            $extraFields = array_diff($extraFields, array_keys(\App\Support\SellerProfile::FIELDS));
+        }
+
         foreach ($extraFields as $field) {
             if ($request->has($field)) {
                 $val = $request->input($field);
@@ -390,13 +404,19 @@ class RegistrationApprovalController extends Controller
         $user->name = trim($validated['name']);
         $user->email = $validated['email'];
         $user->phone = $validated['phone'];
-        $user->role = $validated['role'];
+        // An applicant still waiting stays a signed-in customer (role changes on approval).
+        $waiting = $validated['reg_status'] === 'pending' && in_array($user->role, ['customer', 'buyer'], true)
+            && in_array($validated['role'], ['author', 'publisher', 'seller'], true);
+        $user->role = $waiting ? $user->role : $validated['role'];
         $user->reg_type = $validated['role'];
         $user->reg_status = $validated['reg_status'];
         $user->reg_data = $regData;
         
         // Ensure user is only active if approved or explicitly checked when approved
-        $user->is_active = ($validated['reg_status'] === 'approved') ? $request->boolean('is_active', true) : false;
+        // Editing a waiting applicant's details must not lock them out of their own profile.
+        if (!$waiting) {
+            $user->is_active = ($validated['reg_status'] === 'approved') ? $request->boolean('is_active', true) : false;
+        }
 
         if ($wasPending && $isNowApproved) {
             $user->approved_by = auth()->id();
@@ -819,10 +839,53 @@ class RegistrationApprovalController extends Controller
         }
     }
 
+    /** How this seller is paid. The administrator only: staff with account rights may look, not change. */
+    public function payPlan(Request $request, User $user)
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+        abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
+
+        $data = $request->validate([
+            'pay_type'           => ['required', 'in:' . implode(',', array_keys(\App\Models\SellerPayPlan::PAY_TYPES))],
+            'monthly_salary'     => ['nullable', 'required_unless:pay_type,commission', 'numeric', 'min:0', 'max:99999999'],
+            'commission_percent' => ['nullable', 'required_unless:pay_type,salary', 'numeric', 'min:0', 'max:100'],
+            'commission_base'    => ['nullable', 'in:' . implode(',', array_keys(\App\Models\SellerPayPlan::BASES))],
+            'monthly_target'     => ['nullable', 'numeric', 'min:0', 'max:999999999'],
+            'target_rule'        => ['nullable', 'in:' . implode(',', array_keys(\App\Models\SellerPayPlan::TARGET_RULES))],
+            'target_bonus'       => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'note'               => ['nullable', 'string', 'max:500'],
+            'effective_month'    => ['nullable', 'date_format:Y-m', 'before_or_equal:' . now()->format('Y-m')],
+        ], [
+            'monthly_salary.required_unless'     => 'মাসিক বেতনের পরিমাণ দিন।',
+            'commission_percent.required_unless' => 'কমিশনের হার (%) দিন।',
+        ]);
+
+        $salaried = $data['pay_type'] !== 'commission';
+        $commissioned = $data['pay_type'] !== 'salary';
+
+        $user->payPlan()->updateOrCreate(['effective_month' => $data['effective_month'] ?? now()->format('Y-m')], [
+            'pay_type'           => $data['pay_type'],
+            'monthly_salary'     => $salaried ? (float) $data['monthly_salary'] : 0,
+            'commission_percent' => $commissioned ? (float) $data['commission_percent'] : 0,
+            'commission_base'    => $data['commission_base'] ?? 'collected',
+            'monthly_target'     => $commissioned ? (float) ($data['monthly_target'] ?? 0) : 0,
+            'target_rule'        => $data['target_rule'] ?? 'bonus',
+            'target_bonus'       => $commissioned ? (float) ($data['target_bonus'] ?? 0) : 0,
+            'note'               => $data['note'] ?? null,
+            'updated_by'         => auth()->id(),
+        ]);
+        SecurityAuditService::log('SELLER_PAY_PLAN_SAVED', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+
+        return back()->with('success', "{$user->name} — বেতন/কমিশন সংরক্ষণ করা হয়েছে।");
+    }
+
     // Cancel / Delete registration entirely
     public function cancel(Request $request, User $user)
     {
-        abort_unless(in_array($user->role, ['seller', 'publisher', 'author', 'buyer']), 404);
+        // applicants waiting for approval sign in as customers; an ordinary customer account is not deleted from here
+        $unapprovedApplicant = $user->role === 'customer' && $user->reg_status !== User::STATUS_APPROVED
+            && in_array($user->reg_type, ['seller', 'publisher', 'author'], true);
+        abort_unless($unapprovedApplicant || in_array($user->role, ['seller', 'publisher', 'author', 'buyer']), 404);
         $name = $user->name;
 
         // If author, clean up entry in authors directory

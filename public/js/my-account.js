@@ -118,7 +118,8 @@ function closeAllPanels(opts) {
 /* Opens the KYC section and takes the person straight to the missing field. */
 const KYC_FIELD_FOR = {
     photo: 'avatar', address: 'district', bio: 'bio', nid: 'nid', payout: 'payout_account_details',
-    house: 'publisher_name', shop: 'shop_name', license: 'trade_license'
+    house: 'publisher_name', shop: 'shop_name', license: 'trade_license',
+    emergency: 'emergency_phone', guarantor: 'guarantor_phone'
 };
 
 function openKycField(key) {
@@ -205,6 +206,11 @@ function updateKycMeter() {
     };
     const role = (document.getElementById('kycRequestedRoleSelect') || {}).value || 'buyer';
 
+    const sellerType = (form.querySelector('[name="seller_type"]:checked') || {}).value;
+    const roleItems = role === 'seller' && sellerType === 'representative'
+        ? [['emergency', 'Emergency contact'], ['guarantor', 'Guarantor'], ['nid', 'NID'], ['payout', 'Payout']]
+        : (KYC_ROLE_ITEMS[role] || []);
+
     const items = [
         ['photo', 'Photo', !!server.photo || !!val('avatar')],
         ['name', 'Name', !!server.name],
@@ -212,13 +218,15 @@ function updateKycMeter() {
         ['email', 'Email', !!server.email],
         ['address', 'Address', !!val('district') && !!val('address')]
     ];
-    (KYC_ROLE_ITEMS[role] || []).forEach(function (pair) {
+    roleItems.forEach(function (pair) {
         const key = pair[0];
         let done = false;
         if (key === 'bio') done = !!val('bio');
         if (key === 'nid') done = !!val('nid') || !!val('nid_file') || meter.dataset.nidFile === '1';
         if (key === 'payout') done = !!val('payout_account_details');
         if (key === 'house') done = !!val('publisher_name');
+        if (key === 'emergency') done = !!val('emergency_phone');
+        if (key === 'guarantor') done = !!val('guarantor_phone');
         if (key === 'shop') done = !!val('shop_name');
         if (key === 'license') done = !!val(role === 'seller' ? 'seller_trade_license' : 'trade_license');
         items.push([key, pair[1], done]);

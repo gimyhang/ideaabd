@@ -251,6 +251,12 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Bill::class, 'seller_id');
     }
 
+    public function payPlan()
+    {
+        // the newest one: plans are only ever dated this month or earlier
+        return $this->hasOne(\App\Models\SellerPayPlan::class)->orderByDesc('effective_month');
+    }
+
     public function wishlists()
     {
         return $this->hasMany(\Modules\Book\Models\Wishlist::class, 'user_id');

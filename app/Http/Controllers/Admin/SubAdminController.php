@@ -37,7 +37,7 @@ class SubAdminController extends Controller
         // Billed revenue per staff member, so the list is useful at a glance.
         $revenue = collect();
         if ($staff->isNotEmpty() && Schema::hasTable('bills')) {
-            $revenue = Bill::whereIn('seller_id', $staff->pluck('id'))
+            $revenue = Bill::sales()->whereIn('seller_id', $staff->pluck('id'))
                 ->select('seller_id', DB::raw('SUM(total) as revenue'), DB::raw('COUNT(*) as bills'))
                 ->groupBy('seller_id')
                 ->get()
@@ -99,8 +99,9 @@ class SubAdminController extends Controller
             'staff' => $user,
             'bills' => $bills,
             'totals' => [
-                'bills'   => $bills->count(),
-                'revenue' => (float) $bills->sum('total'),
+                // every invoice, not just the twenty listed below
+                'bills'   => Schema::hasTable('bills') ? Bill::where('seller_id', $user->id)->count() : 0,
+                'revenue' => Schema::hasTable('bills') ? (float) Bill::sales()->where('seller_id', $user->id)->sum('total') : 0.0,
             ],
         ]);
     }

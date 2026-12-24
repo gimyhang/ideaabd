@@ -72,9 +72,9 @@ class BillingController extends Controller
             'paid'      => (clone $baseStatQuery)->where('payment_status', 'paid')->count(),
             'unpaid'    => (clone $baseStatQuery)->where('payment_status', 'unpaid')->count(),
             'partial'   => (clone $baseStatQuery)->where('payment_status', 'partial')->count(),
-            'revenue'   => (float) (clone $baseStatQuery)->sum('paid_amount'),
-            'due'       => (float) (clone $baseStatQuery)->sum('due_amount'),
-            'grand_total' => (float) (clone $baseStatQuery)->sum('total'),
+            'revenue'   => (float) (clone $baseStatQuery)->sales()->sum('paid_amount'),
+            'due'       => (float) (clone $baseStatQuery)->sales()->sum('due_amount'),
+            'grand_total' => (float) (clone $baseStatQuery)->sales()->sum('total'),
         ];
 
         $sellers = $isAdmin ? User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUB_ADMIN, User::ROLE_SELLER])->orderBy('name')->pluck('name', 'id')->all() : [];
@@ -245,6 +245,8 @@ class BillingController extends Controller
 
     public function store(Request $request)
     {
+        // a number typed by hand must not already be on another bill (deleted ones keep theirs too)
+        $request->validate(['bill_no' => 'nullable|string|max:60|unique:bills,bill_no'], ['bill_no.unique' => 'This bill number is already used.']);
         $data = $this->validateBill($request);
         $billData = $this->calculateBillTotals($data);
         $billData['seller_id'] = auth()->id();
@@ -526,6 +528,9 @@ class BillingController extends Controller
             $billsQuery->whereBetween('created_at', [$request->start_date . ' 00:00:00', $request->end_date . ' 23:59:59']);
         }
 
+        $recentQuery = clone $billsQuery;
+        $billsQuery->sales();   // the ledger counts invoices only
+
         $totalSales = (float) (clone $billsQuery)->sum('total');
         $paidSales = (float) (clone $billsQuery)->sum('paid_amount');
         $unpaidDue = (float) (clone $billsQuery)->sum('due_amount');
@@ -535,7 +540,7 @@ class BillingController extends Controller
         $nagadCollection = (float) (clone $billsQuery)->where('payment_method', 'nagad')->sum('paid_amount');
         $cardCollection = (float) (clone $billsQuery)->where('payment_method', 'card')->sum('paid_amount');
 
-        $recentBills = $billsQuery->latest()->take(25)->get();
+        $recentBills = $recentQuery->latest()->take(25)->get();
 
         $allSellers = $isAdmin ? User::whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUB_ADMIN, User::ROLE_SELLER])->get() : collect([$seller]);
         $invoiceSettings = IdeaAccountingController::getInvoiceSettings();

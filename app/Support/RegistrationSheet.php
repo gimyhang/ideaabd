@@ -82,14 +82,24 @@ class RegistrationSheet
     /**
      * @return array<string, array<string, string>>  section title => [label => value]; empty sections left out
      */
-    public static function sections(User $user, ?array $fields = null, bool $fullIdentity = false): array
+    public static function sections(User $user, ?array $fields = null, bool $fullIdentity = false, bool $withBlanks = false): array
     {
         $fields ??= is_array($user->reg_data) ? $user->reg_data : (json_decode((string) $user->reg_data, true) ?: []);
         $used = array_merge(self::SKIP, self::IDENTITY_KEYS);
         $out = [];
 
+        // A seller's own questions (see SellerProfile) are listed under their Bangla labels; on the printed form an
+        // unanswered one stays as an empty row, so it can be seen (and written in) rather than silently missing.
+        $seller = ($user->reg_type ?: $user->role) === 'seller';
+        $sellerType = $seller ? SellerProfile::type($fields) : null;
+        $sellerKeys = $seller ? array_merge(array_keys(SellerProfile::FIELDS), ['seller_type', 'seller_trade_license']) : [];
+        $used = array_merge($used, $sellerKeys);
+
         foreach (self::SECTIONS as $title => $labels) {
             foreach ($labels as $label => $keys) {
+                if ($seller && array_intersect($keys, $sellerKeys)) {
+                    continue;
+                }
                 $used = array_merge($used, $keys);
                 foreach ($keys as $key) {
                     if (($value = self::text($fields[$key] ?? null)) !== null) {
@@ -100,13 +110,28 @@ class RegistrationSheet
             }
         }
 
+        if ($seller) {
+            if ($sellerType || $withBlanks) {
+                $out['প্রতিষ্ঠান ও পেশাগত তথ্য']['বিক্রেতার ধরন'] = SellerProfile::TYPES[$sellerType] ?? '';
+            }
+            foreach (SellerProfile::FIELDS as $key => [$group, $label]) {
+                if (!SellerProfile::appliesTo($key, $sellerType)) {
+                    continue;
+                }
+                $value = self::text($fields[$key] ?? ($key === 'trade_license' ? ($fields['seller_trade_license'] ?? null) : null));
+                if ($value !== null && !$fullIdentity && in_array($key, SellerProfile::IDENTITY_FIELDS, true)) {
+                    $value = self::masked($value);
+                }
+                if ($value !== null || $withBlanks) {
+                    $out[SellerProfile::SHEET_SECTIONS[$group]][$label] = $value ?? '';
+                }
+            }
+        }
+
         // identity number goes with the personal details
         foreach (self::IDENTITY_KEYS as $key) {
             if (($identity = self::text($fields[$key] ?? null)) !== null) {
-                $identity = trim($identity);
-                $out['ব্যক্তিগত তথ্য']['এনআইডি / পাসপোর্ট'] = $fullIdentity
-                    ? $identity
-                    : '••••' . (mb_strlen($identity) > 4 ? ' ' . mb_substr($identity, -4) : '');
+                $out['ব্যক্তিগত তথ্য']['এনআইডি / পাসপোর্ট'] = $fullIdentity ? trim($identity) : self::masked($identity);
                 break;
             }
         }
@@ -120,8 +145,17 @@ class RegistrationSheet
             }
         }
 
-        // keep the paper order: the four fixed sections first, then "other"
-        return array_filter(array_merge(array_fill_keys(array_keys(self::SECTIONS), []), [self::OTHER => []], $out));
+        // keep the paper order: the fixed sections first, then "other"
+        $order = ['ব্যক্তিগত তথ্য', 'যোগাযোগ ও ঠিকানা', 'প্রতিষ্ঠান ও পেশাগত তথ্য', 'জরুরি যোগাযোগ ও জামিনদার', 'অনলাইন ও পেমেন্ট', self::OTHER];
+
+        return array_filter(array_merge(array_fill_keys($order, []), $out));
+    }
+
+    private static function masked(string $identity): string
+    {
+        $identity = trim($identity);
+
+        return '••••' . (mb_strlen($identity) > 4 ? ' ' . mb_substr($identity, -4) : '');
     }
 
     private static function text(mixed $value): ?string

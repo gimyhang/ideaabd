@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** One payment of salary or commission to a seller, for one month. */
+class SellerPayout extends Model
+{
+    public const METHODS = ['cash' => 'ক্যাশ', 'bkash' => 'বিকাশ', 'nagad' => 'নগদ (Nagad)', 'bank' => 'ব্যাংক'];
+
+    protected $fillable = [
+        'user_id', 'seller_name', 'month', 'amount', 'earned', 'method', 'reference', 'note', 'paid_on',
+        'created_by', 'voided_at', 'voided_by', 'void_reason',
+    ];
+
+    protected $casts = [
+        'user_id'   => 'integer',
+        'amount'    => 'float',
+        'earned'    => 'float',
+        'paid_on'   => 'date',
+        'voided_at' => 'datetime',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function scopeLive($query)
+    {
+        return $query->whereNull('voided_at');
+    }
+
+    public function getReceiptNoAttribute(): string
+    {
+        return 'PAY-' . str_replace('-', '', $this->month) . '-' . str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);
+    }
+}

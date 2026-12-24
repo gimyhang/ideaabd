@@ -70,6 +70,10 @@
             </div>
         </div>
 
+        @if($user->role === 'seller' || $user->reg_type === 'seller')
+            <div class="col-12 order-last">@include('admin.partials.seller-office', ['seller' => $user])</div>
+        @endif
+
         {{-- Details card --}}
         <div class="col-md-8">
             <div class="card border-0 shadow-sm h-100 rounded-4 bg-white">

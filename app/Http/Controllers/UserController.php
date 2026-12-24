@@ -556,6 +556,10 @@ class UserController extends Controller
         $user = auth()->user();
         $role = $user->role ?: ($user->reg_type ?: 'buyer');
 
+        // A seller says which kind they are; a business must give its name and trade licence, a representative needs neither.
+        $asSeller = $request->input('requested_role', $user->reg_type ?: $user->role) === 'seller';
+        $isBusiness = $asSeller && $request->input('seller_type') === 'business';
+
         $validated = $request->validate([
             'name'                   => 'nullable|string|max:255',
             'name_bn'                => 'nullable|string|max:255',
@@ -572,12 +576,21 @@ class UserController extends Controller
             'publisher_name'         => 'nullable|string|max:255',
             'established'            => 'nullable|digits:4',
             'trade_license'          => 'nullable|string|max:100',
-            'seller_trade_license'   => 'nullable|string|max:100',
-            'shop_name'              => 'nullable|string|max:255',
+            'seller_trade_license'   => [\Illuminate\Validation\Rule::requiredIf($isBusiness), 'nullable', 'string', 'max:100'],
             'address'                => 'nullable|string|max:500',
             'district'               => 'nullable|string|max:100',
             'thana'                  => 'nullable|string|max:100',
             'requested_role'         => 'nullable|string|in:buyer,customer,author,publisher,seller',
+        ] + array_replace(\App\Support\SellerProfile::rules(), [
+            'seller_type' => [\Illuminate\Validation\Rule::requiredIf($asSeller && $request->has('requested_role')), 'nullable', 'in:representative,business'],
+            'shop_name'   => [\Illuminate\Validation\Rule::requiredIf($isBusiness), 'nullable', 'string', 'max:255'],
+            // shared with publishers, who have their own boxes
+            'trade_license' => ['nullable', 'string', 'max:100'],
+            'established'   => ['nullable', 'digits:4'],
+        ]), [
+            'seller_type.required'          => 'বিক্রেতার ধরন বেছে নিন।',
+            'shop_name.required'            => 'প্রতিষ্ঠানের নাম দিন।',
+            'seller_trade_license.required' => 'প্রতিষ্ঠানের জন্য ট্রেড লাইসেন্স নম্বর দিতে হবে।',
         ]);
 
         $regData = is_array($user->reg_data) ? $user->reg_data : [];
@@ -618,9 +631,15 @@ class UserController extends Controller
         if (!empty($validated['publisher_name'])) $regData['publisher_name'] = $validated['publisher_name'];
         if (!empty($validated['established'])) $regData['established'] = $validated['established'];
         // publisher and seller each have their own licence box; the chosen role's one counts
-        $license = $role === 'seller' ? ($validated['seller_trade_license'] ?? null) : ($validated['trade_license'] ?? null);
+        $license = $asSeller ? ($validated['seller_trade_license'] ?? null) : ($validated['trade_license'] ?? null);
         if (!empty($license)) $regData['trade_license'] = $license;
-        if (!empty($validated['shop_name'])) $regData['shop_name'] = $validated['shop_name'];
+        if ($asSeller) {
+            // the licence has its own box (above); the publisher's hidden boxes must not overwrite the seller's answers
+            $sellerInput = $validated;
+            unset($sellerInput['trade_license']);
+            $regData = \App\Support\SellerProfile::apply($regData, $sellerInput);
+            $regData = \App\Support\SellerProfile::storeFiles($request, $regData);
+        }
         if (!empty($validated['address'])) $regData['address'] = $validated['address'];
         if (!empty($validated['district'])) $regData['district'] = $validated['district'];
         if (!empty($validated['thana'])) $regData['thana'] = $validated['thana'];

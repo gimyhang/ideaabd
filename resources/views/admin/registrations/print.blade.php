@@ -10,7 +10,9 @@
         $reg = is_array($user->reg_data) ? $user->reg_data : [];
         $type = $user->reg_type ?: $user->role;
         $typeLabel = RegistrationSheet::typeLabel($type);
-        $sections = RegistrationSheet::sections($user, $reg, $canManage);
+        $sections = RegistrationSheet::sections($user, $reg, $canManage, true);
+        // how a seller is paid is the administrator's business
+        $payPlan = $type === 'seller' && auth()->user()?->isAdmin() ? $user->payPlan : null;
         $orgAddress = SiteSetting::get('contact_address');
         $orgPhone = SiteSetting::get('contact_phone');
         $orgEmail = SiteSetting::get('contact_email');
@@ -31,7 +33,7 @@
         $canSeeNid = $nidFile && $canManage;
         $nidIsPdf = $nidFile && str_ends_with(strtolower($nidFile), '.pdf');
 
-        $letters = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ'];
+        $letters = ['ক', 'খ', 'গ', 'ঘ', 'ঙ', 'চ', 'ছ', 'জ'];
         $status = $user->reg_status;
     }
 @endphp
@@ -95,9 +97,9 @@
 
             {{-- ক. Applicant: name and contact always come first --}}
             @php
-                $first = ['আবেদনকারীর নাম' => $user->name, 'মোবাইল নম্বর' => $user->phone, 'ইমেইল' => $user->email]
+                $first = array_filter(['আবেদনকারীর নাম' => $user->name, 'মোবাইল নম্বর' => $user->phone, 'ইমেইল' => $user->email], fn ($v) => filled($v))
                     + ($sections['ব্যক্তিগত তথ্য'] ?? []);
-                $sections = ['ব্যক্তিগত তথ্য' => array_filter($first, fn ($v) => filled($v))] + $sections;
+                $sections = ['ব্যক্তিগত তথ্য' => $first] + $sections;
                 $n = 0;
             @endphp
             @foreach ($sections as $title => $rows)
@@ -132,6 +134,21 @@
                     <div><span></span>তারিখ</div>
                 </div>
             </section>
+
+            @if ($payPlan)
+                <table class="form-table">
+                    <caption>বেতন ও কমিশন</caption>
+                    <colgroup><col class="c-label"><col></colgroup>
+                    <tbody>
+                        <tr><th scope="row">পদ্ধতি</th><td>{{ \App\Models\SellerPayPlan::PAY_TYPES[$payPlan->pay_type] }}</td></tr>
+                        @if ($payPlan->hasSalary())<tr><th scope="row">মাসিক বেতন</th><td>৳{{ Bn::num($payPlan->monthly_salary) }}</td></tr>@endif
+                        @if ($payPlan->hasCommission())
+                            <tr><th scope="row">কমিশন</th><td>{{ Bn::digits((string) $payPlan->commission_percent) }}% · {{ \App\Models\SellerPayPlan::BASES[$payPlan->commission_base] }}</td></tr>
+                            <tr><th scope="row">মাসিক টার্গেট</th><td>{{ $payPlan->monthly_target > 0 ? '৳' . Bn::num($payPlan->monthly_target) . ' · বোনাস ৳' . Bn::num($payPlan->target_bonus) : 'নেই' }}</td></tr>
+                        @endif
+                    </tbody>
+                </table>
+            @endif
 
             {{-- Office use --}}
             <table class="form-table form-office">

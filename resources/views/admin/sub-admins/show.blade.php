@@ -56,6 +56,7 @@
 
     {{-- Billing summary + recent bills --}}
     <div class="col-lg-8">
+        @include('admin.partials.seller-office', ['seller' => $staff])
         <div class="row g-3 mb-3">
             <div class="col-6">
                 <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar:#0066cc">
@@ -95,7 +96,7 @@
                         <tbody>
                             @foreach ($bills as $bill)
                                 <tr>
-                                    <td class="ps-3 fw-semibold small">{{ $bill->bill_no }}</td>
+                                    <td class="ps-3 fw-semibold small"><a href="{{ route('subadmin.bills.show', $bill) }}">{{ $bill->bill_no }}</a></td>
                                     <td>
                                         <div class="small fw-semibold text-dark">{{ $bill->customer_name ?: 'Unnamed' }}</div>
                                         <div class="text-muted font-monospace" style="font-size:.75rem">{{ $bill->customer_phone }}</div>

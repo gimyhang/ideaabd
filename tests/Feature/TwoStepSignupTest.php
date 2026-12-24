@@ -88,7 +88,7 @@ class TwoStepSignupTest extends TestCase
             $this->assertLessThan(100, ProfileCompletion::of($user)['percent'], "$role starts incomplete");
 
             $this->actingAs($user)->post(route('my-account.kyc.update'), [
-                'requested_role' => $role, 'name_bn' => 'রহিম', 'district' => 'Dhaka', 'thana' => 'Mirpur', 'address' => 'Road 1',
+                'requested_role' => $role, 'seller_type' => 'business', 'name_bn' => 'রহিম', 'district' => 'Dhaka', 'thana' => 'Mirpur', 'address' => 'Road 1',
                 'bio' => 'Writes poems.', 'nid' => '1234567890', 'payout_account_type' => 'bkash', 'payout_account_details' => '01839274699',
                 'publisher_name' => 'Rahim House', 'trade_license' => 'TL-PUB-1', 'shop_name' => 'Rahim Books', 'seller_trade_license' => 'TL-SHOP-1',
             ])->assertRedirect();

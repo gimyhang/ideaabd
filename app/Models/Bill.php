@@ -49,6 +49,12 @@ class Bill extends Model
         'due_amount'  => 'decimal:2',
     ];
 
+    /** Invoices only: a challan is a delivery note and a quotation is an offer, neither is money earned. */
+    public function scopeSales($query)
+    {
+        return $query->where(fn ($q) => $q->where('type', 'invoice')->orWhereNull('type'));
+    }
+
     public function seller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'seller_id');

@@ -1,0 +1,99 @@
+{{-- Admin view of one seller: their invoices, and how they are paid. $seller: User --}}
+@php
+    use App\Models\Bill;
+    use App\Models\SellerPayPlan;
+
+    $plan = $seller->payPlan;
+    $summary = $plan?->monthSummary();
+    $all = Bill::where('seller_id', $seller->id);
+    $billCount = (clone $all)->count();
+    $sales = (float) (clone $all)->sales()->sum('total');
+    $due = (float) (clone $all)->sales()->sum('due_amount');
+    $canSet = auth()->user()->isAdmin();
+    $val = fn (string $key, $default = '') => old($key, $plan?->{$key} ?? $default);
+@endphp
+<link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
+
+<div class="s3d-card" style="--c:#0ea5e9">
+    <h3>বিক্রেতার ইনভয়েস</h3>
+    <p class="mb-3">মোট <b>{{ $billCount }}</b>টি বিল · বিক্রি <b>৳{{ number_format($sales, 2) }}</b> · বকেয়া <b class="text-danger">৳{{ number_format($due, 2) }}</b></p>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="s3d-btn s3d-btn--blue" href="{{ route('subadmin.bills.index', ['seller_id' => $seller->id]) }}">সব ইনভয়েস</a>
+        <a class="s3d-btn s3d-btn--green" href="{{ route('subadmin.dashboard', ['seller_id' => $seller->id]) }}">সেলার ড্যাশবোর্ড</a>
+        <a class="s3d-btn s3d-btn--amber" href="{{ route('subadmin.accounts', ['seller_id' => $seller->id]) }}">হিসাব-নিকাশ</a>
+    </div>
+</div>
+
+@php $files = array_filter(\App\Support\SellerProfile::FILES, fn ($k) => !empty($seller->reg_data[$k]), ARRAY_FILTER_USE_KEY); @endphp
+@if($files && auth()->user()->hasPermission('users.manage'))
+    <div class="s3d-card" style="--c:#e11d48">
+        <h3>জমা দেওয়া কাগজ</h3>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach($files as $key => [$fileLabel])
+                <a class="s3d-btn s3d-btn--rose" href="{{ route('admin.registrations.seller-document', [$seller, $key]) }}" target="_blank" rel="noopener noreferrer">{{ $fileLabel }}</a>
+            @endforeach
+        </div>
+    </div>
+@endif
+
+<div class="s3d-card" style="--c:#8b5cf6">
+    <h3>বেতন / কমিশন</h3>
+    @if($summary)
+        <p class="small mb-2">এ মাসে প্রাপ্য (হিসাব অনুযায়ী): <b>৳{{ number_format($summary['total'], 2) }}</b>
+            @if($summary['target'] > 0) · টার্গেটের {{ $summary['progress'] }}% @endif</p>
+    @endif
+    @if($canSet)
+        <p><a class="s3d-btn s3d-btn--green" href="{{ route('admin.registrations.pay', $seller) }}">বিল যাচাই · পরিশোধ · ইতিহাস</a></p>
+        @if($errors->hasAny(['pay_type', 'monthly_salary', 'commission_percent', 'monthly_target', 'target_bonus']))
+            <div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>
+        @endif
+        <form method="POST" action="{{ route('admin.registrations.pay-plan', $seller) }}" class="row g-3">
+            @csrf
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="pay_type">পদ্ধতি</label>
+                <select name="pay_type" id="pay_type" class="form-select">
+                    @foreach(SellerPayPlan::PAY_TYPES as $k => $label)<option value="{{ $k }}" @selected($val('pay_type', 'salary') === $k)>{{ $label }}</option>@endforeach
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="monthly_salary">মাসিক বেতন (৳)</label>
+                <input type="number" step="0.01" min="0" name="monthly_salary" id="monthly_salary" class="form-control" value="{{ $val('monthly_salary') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="commission_percent">কমিশন (%)</label>
+                <input type="number" step="0.01" min="0" max="100" name="commission_percent" id="commission_percent" class="form-control" value="{{ $val('commission_percent') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="commission_base">কমিশনের ভিত্তি</label>
+                <select name="commission_base" id="commission_base" class="form-select">
+                    @foreach(SellerPayPlan::BASES as $k => $label)<option value="{{ $k }}" @selected($val('commission_base', 'collected') === $k)>{{ $label }}</option>@endforeach
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="monthly_target">মাসিক টার্গেট (৳)</label>
+                <input type="number" step="0.01" min="0" name="monthly_target" id="monthly_target" class="form-control" value="{{ $val('monthly_target') }}" placeholder="না থাকলে ফাঁকা">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="target_bonus">টার্গেট বোনাস (৳)</label>
+                <input type="number" step="0.01" min="0" name="target_bonus" id="target_bonus" class="form-control" value="{{ $val('target_bonus') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="target_rule">টার্গেটের নিয়ম</label>
+                <select name="target_rule" id="target_rule" class="form-select">
+                    @foreach(SellerPayPlan::TARGET_RULES as $k => $label)<option value="{{ $k }}" @selected($val('target_rule', 'bonus') === $k)>{{ $label }}</option>@endforeach
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="pay_note">মন্তব্য (বিক্রেতা দেখতে পাবেন)</label>
+                <input type="text" name="note" id="pay_note" class="form-control" maxlength="500" value="{{ $val('note') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="effective_month">কোন মাস থেকে কার্যকর</label>
+                <input type="month" name="effective_month" id="effective_month" class="form-control" max="{{ now()->format('Y-m') }}" value="{{ old('effective_month', now()->format('Y-m')) }}">
+            </div>
+            <div class="col-12"><button type="submit" class="s3d-btn">বেতন / কমিশন সংরক্ষণ করুন</button></div>
+        </form>
+    @else
+        <p class="mb-0 small text-muted">{{ $plan ? SellerPayPlan::PAY_TYPES[$plan->pay_type] : 'এখনো ঠিক করা হয়নি।' }} — পরিবর্তন করতে পারেন শুধু অ্যাডমিন।</p>
+    @endif
+</div>

@@ -852,6 +852,10 @@
                     <div class="acc-chips" id="kycMeterChips" aria-live="polite"></div>
                 </div>
 
+                @if($activeTab === 'kyc' && $errors->any())
+                    <div class="alert alert-danger" role="alert"><ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                @endif
+
                 <form action="{{ route('my-account.kyc.update') }}" method="POST" enctype="multipart/form-data" id="kycForm">
                     @csrf
                     
@@ -947,20 +951,8 @@
                     </div>
 
                     {{-- Seller Fields --}}
-                    <div id="kycSellerFields" class="{{ $currentRole === 'seller' ? '' : 'd-none' }} p-3 rounded-3 mb-3 border bg-light">
-                        <div class="mb-2 pb-1 border-bottom">
-                            <strong class="text-dark small">বুকশপ ও বিক্রেতা তথ্য</strong>
-                        </div>
-                        <div class="row g-3 mb-2">
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">দোকান / বুকশপের নাম</label>
-                                <input type="text" name="shop_name" class="form-control" placeholder="বুকশপের নাম" value="{{ old('shop_name', $regData['shop_name'] ?? '') }}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">ট্রেড লাইসেন্স নম্বর</label>
-                                <input type="text" name="seller_trade_license" class="form-control" placeholder="লাইসেন্স নম্বর" value="{{ old('seller_trade_license', $regData['trade_license'] ?? '') }}">
-                            </div>
-                        </div>
+                    <div id="kycSellerFields" class="{{ $currentRole === 'seller' ? '' : 'd-none' }} mb-3">
+                        @include('partials.seller-fields', ['regData' => $regData, 'licenseName' => 'seller_trade_license'])
                     </div>
 
                     {{-- Delivery & Business Location Address --}}
@@ -1015,10 +1007,10 @@
                     </div>
 
                     <div class="d-flex align-items-center gap-2">
-                        <button type="submit" class="amz-btn-gold">
+                        <button type="submit" class="s3d-btn s3d-btn--green">
                             কেওয়াইসি তথ্য সংরক্ষণ করুন
                         </button>
-                        <button type="button" class="amz-btn-silver" onclick="closeAllPanels()">
+                        <button type="button" class="s3d-btn s3d-btn--slate" onclick="closeAllPanels()">
                             বাতিল
                         </button>
                     </div>
