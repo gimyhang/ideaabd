@@ -178,7 +178,7 @@
     <meta name="twitter:image:alt" content="{{ $metaPageTitle }}">
 
     <meta name="description" content="{{ Str::limit(strip_tags($metaPageDescription), 220) }}">
-    <meta name="keywords" content="{{ $metaPageKeywords }}">
+    <meta name="keywords" content="{{ \App\Support\SeoTags::keywords($metaPageKeywords, request()->path() === '/') }}">
     <meta name="author" content="@yield('meta_author', $defaultSiteName)">
     <meta name="publisher" content="{{ $defaultSiteName }}">
     <meta name="copyright" content="© {{ date('Y') }} {{ $defaultSiteName }}. All Rights Reserved.">
@@ -218,6 +218,7 @@
                     '@type' => 'Organization',
                     '@id' => $canonicalDomain . '/#organization',
                     'name' => $defaultSiteName,
+                    'alternateName' => \App\Support\SeoTags::BRAND_NAMES,
                     'url' => $canonicalDomain,
                     'logo' => [
                         '@type' => 'ImageObject',
@@ -240,6 +241,7 @@
                     '@id' => $canonicalDomain . '/#website',
                     'url' => $canonicalDomain,
                     'name' => $defaultSiteName,
+                    'alternateName' => \App\Support\SeoTags::BRAND_NAMES,
                     'description' => $defaultSiteTagline,
                     'publisher' => [
                         '@id' => $canonicalDomain . '/#organization',
