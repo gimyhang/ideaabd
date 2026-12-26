@@ -715,6 +715,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::put('/{user}', 'update')->name('update');
         Route::post('/{user}/quick-update', 'quickUpdate')->name('quick-update');
         Route::post('/{user}/pay-plan', 'payPlan')->middleware('throttle:30,1,seller-pay-plan')->name('pay-plan');
+        Route::controller(\App\Http\Controllers\Admin\AppointmentLetterController::class)->group(function () {
+            Route::get('/{user}/appointment', 'edit')->name('appointment');
+            Route::post('/{user}/appointment', 'save')->middleware('throttle:30,1,appointment-save')->name('appointment.save');
+            Route::get('/{user}/appointment/print', 'print')->middleware('throttle:30,1,appointment-print')->name('appointment-print');
+        });
         Route::controller(\App\Http\Controllers\SellerPayController::class)->group(function () {
             Route::get('/{user}/pay', 'manage')->name('pay');
             Route::post('/{user}/verify-bills', 'verify')->middleware('throttle:60,1,seller-verify')->name('verify-bills');
@@ -724,6 +729,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::get('/{user}/seller-document/{key}', 'document')->middleware('throttle:60,1,seller-document')->name('seller-document');
         });
         Route::post('/{user}/sync-author', 'syncAuthor')->name('sync-author');
+        Route::post('/{user}/status', 'changeStatus')->name('status');
         Route::match(['post', 'patch'], '/{user}/approve', 'approve')->name('approve');
         Route::match(['post', 'patch'], '/{user}/reject', 'reject')->name('reject');
         Route::match(['post', 'patch'], '/{user}/toggle-status', 'toggleStatus')->name('toggle-status');

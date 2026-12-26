@@ -424,7 +424,7 @@ body.dark-mode .modal-body textarea {
 
                                 {{-- 2. Role Badge --}}
                                 <td class="text-center">
-                                    <span class="badge bg-{{ $currColor }}-subtle text-{{ $currColor }} border border-{{ $currColor }}-subtle rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.74rem;">
+                                    <span id="roleBadge-{{ $user->id }}" class="badge bg-{{ $currColor }}-subtle text-{{ $currColor }} border border-{{ $currColor }}-subtle rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.74rem;">
                                         <i class="fa-solid fa-{{ $roleIcons[$user->role] ?? 'user' }} me-1"></i>
                                         {{ $roleLabels[$user->role] ?? ucfirst($user->role) }}
                                     </span>
@@ -486,33 +486,7 @@ body.dark-mode .modal-body textarea {
 
                                 {{-- 4. Status & Account Active --}}
                                 <td class="text-center" id="statusBadgeCell-{{ $user->id }}">
-                                    <div class="d-inline-flex flex-column align-items-center justify-content-center">
-                                        @if($user->reg_status === 'pending')
-                                            <span class="badge bg-warning text-dark px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;">
-                                                <i class="fa-solid fa-hourglass-half me-1"></i> Pending
-                                            </span>
-                                        @elseif($user->reg_status === 'approved')
-                                            <span class="badge bg-success text-white px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;">
-                                                <i class="fa-solid fa-circle-check me-1"></i> Approved
-                                            </span>
-                                        @else
-                                            <span class="badge bg-danger text-white px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;" title="{{ $user->rejection_reason ?? 'Rejected' }}">
-                                                <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
-                                            </span>
-                                        @endif
-
-                                        {{-- Active Switch --}}
-                                        <div class="form-check form-switch cursor-pointer mb-0 d-flex align-items-center gap-1.5" style="font-size: 0.75rem;">
-                                            <input class="form-check-input mt-0 cursor-pointer" type="checkbox" role="switch" 
-                                                   id="activeSwitch-{{ $user->id }}" 
-                                                   @checked($user->is_active) 
-                                                   onchange="toggleUserActiveStatus({{ $user->id }}, this)"
-                                                   title="{{ $user->is_active ? 'Active Account' : 'Inactive Account' }}">
-                                            <label class="form-check-label text-muted fw-semibold" for="activeSwitch-{{ $user->id }}" id="activeLabel-{{ $user->id }}">
-                                                {{ $user->is_active ? 'Active' : 'Inactive' }}
-                                            </label>
-                                        </div>
-                                    </div>
+                                    @include('admin.registrations.status-control')
                                 </td>
 
                                 {{-- 5. Creation Date --}}
@@ -804,6 +778,61 @@ window.toggleBioSeeMore = function(userId, btn) {
     }
 };
 
+// Redraw a row's status cell after a change and move the counters
+window.applyStatus = function(userId, data) {
+    const cell = document.getElementById(`statusBadgeCell-${userId}`);
+    const row = document.getElementById(`regRow-${userId}`);
+    if (!cell || !data.status_html) return;
+
+    const before = cell.firstElementChild?.dataset.status;
+    cell.innerHTML = data.status_html;
+    if (row) row.classList.toggle('table-warning-subtle', data.reg_status === 'pending');
+
+    const role = document.getElementById(`roleBadge-${userId}`);
+    if (role && data.role_label) role.textContent = data.role_label;
+
+    if (before === data.reg_status) return;
+    [['pending', 'statPendingCount'], ['approved', 'statApprovedCount']].forEach(([status, id]) => {
+        const stat = document.getElementById(id);
+        if (!stat) return;
+        const step = (data.reg_status === status ? 1 : 0) - (before === status ? 1 : 0);
+        stat.textContent = Math.max(0, (parseInt(stat.textContent.replace(/,/g, '')) || 0) + step).toLocaleString();
+    });
+};
+
+// The status menu on a seller's row
+window.changeSellerStatus = async function(userId, userName, select) {
+    const before = select.dataset.status;
+    const next = select.value;
+    select.value = before; // the menu shows the new value only once the server has saved it
+
+    if (next === 'rejected') {
+        openRejectModal(userId, userName); // a reason is required
+        return;
+    }
+
+    const question = next === 'approved'
+        ? `${userName} — অনুমোদন দেবেন? সেলার ড্যাশবোর্ড চালু হবে।`
+        : `${userName} — আবার Pending করবেন? অনুমোদন না দেওয়া পর্যন্ত সেলার ড্যাশবোর্ড বন্ধ থাকবে।`;
+    if (!confirm(question)) return;
+
+    select.disabled = true;
+    try {
+        const res = await fetch(`/admin/registrations/${userId}/status`, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: next })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || '');
+        applyStatus(userId, data);
+        showToast(data.message, true);
+    } catch (err) {
+        select.disabled = false;
+        showToast(err.message || 'স্ট্যাটাস বদলানো যায়নি। আবার চেষ্টা করুন।', false);
+    }
+};
+
 // 1-Click AJAX Approve User
 window.ajaxApproveUser = function(userId, userName = '', triggerBtn = null) {
     const btn = triggerBtn || document.getElementById(`btnApprove-${userId}`);
@@ -831,27 +860,8 @@ window.ajaxApproveUser = function(userId, userName = '', triggerBtn = null) {
         if (data.success) {
             showToast(data.message || 'Application approved successfully!', true);
 
-            // 1. Update status badge & active switch
-            const statusCell = document.getElementById(`statusBadgeCell-${userId}`);
-            if (statusCell) {
-                statusCell.innerHTML = `
-                    <div class="d-inline-flex flex-column align-items-center justify-content-center">
-                        <span class="badge bg-success text-white px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;">
-                            <i class="fa-solid fa-circle-check me-1"></i> Approved
-                        </span>
-                        <div class="form-check form-switch cursor-pointer mb-0 d-flex align-items-center gap-1.5" style="font-size: 0.75rem;">
-                            <input class="form-check-input mt-0 cursor-pointer" type="checkbox" role="switch" 
-                                   id="activeSwitch-${userId}" 
-                                   checked 
-                                   onchange="toggleUserActiveStatus(${userId}, this)"
-                                   title="Active Account">
-                            <label class="form-check-label text-muted fw-semibold" for="activeSwitch-${userId}" id="activeLabel-${userId}">
-                                Active
-                            </label>
-                        </div>
-                    </div>
-                `;
-            }
+            // 1. Update status badge, switch and counters
+            applyStatus(userId, data);
 
             // 2. Row Flash Animation
             const row = document.getElementById(`regRow-${userId}`);
@@ -876,18 +886,6 @@ window.ajaxApproveUser = function(userId, userName = '', triggerBtn = null) {
                 rejectBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
                 rejectBtn.title = 'Decline Application';
                 rejectBtn.disabled = false;
-            }
-
-            // 4. Update KPI Stat Counters live
-            const pendingStat = document.getElementById('statPendingCount');
-            if (pendingStat) {
-                const cur = parseInt(pendingStat.textContent.replace(/,/g, '')) || 0;
-                if (cur > 0) pendingStat.textContent = (cur - 1).toLocaleString();
-            }
-            const approvedStat = document.getElementById('statApprovedCount');
-            if (approvedStat) {
-                const curApp = parseInt(approvedStat.textContent.replace(/,/g, '')) || 0;
-                approvedStat.textContent = (curApp + 1).toLocaleString();
             }
 
             // 5. Update modal if currently opened
@@ -959,33 +957,7 @@ window.submitAjaxReject = function(event) {
                 bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             }
 
-            // Update status badge & active switch
-            const statusCell = document.getElementById(`statusBadgeCell-${userId}`);
-            if (statusCell) {
-                statusCell.innerHTML = `
-                    <div class="d-inline-flex flex-column align-items-center justify-content-center">
-                        <span class="badge bg-danger text-white px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;" title="${reason}">
-                            <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
-                        </span>
-                        <div class="form-check form-switch cursor-pointer mb-0 d-flex align-items-center gap-1.5" style="font-size: 0.75rem;">
-                            <input class="form-check-input mt-0 cursor-pointer" type="checkbox" role="switch" 
-                                   id="activeSwitch-${userId}" 
-                                   onchange="toggleUserActiveStatus(${userId}, this)"
-                                   title="Inactive Account">
-                            <label class="form-check-label text-muted fw-semibold" for="activeSwitch-${userId}" id="activeLabel-${userId}">
-                                Inactive
-                            </label>
-                        </div>
-                    </div>
-                `;
-            }
-
-            // Update pending counter
-            const pendingStat = document.getElementById('statPendingCount');
-            if (pendingStat) {
-                const cur = parseInt(pendingStat.textContent.replace(/,/g, '')) || 0;
-                if (cur > 0) pendingStat.textContent = (cur - 1).toLocaleString();
-            }
+            applyStatus(userId, data);
         } else {
             showToast(data.message || 'Could not decline application!', false);
         }

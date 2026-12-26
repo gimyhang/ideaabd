@@ -124,3 +124,28 @@ table { width: 100%; border-collapse: collapse; }
 /* NID, both sides: kept small enough to stay on the second page */
 .identity-copy .identity-back { display: block; max-width: 100%; max-height: 75mm; margin: 3mm auto 0; }
 @media print { .identity-copy:has(.identity-back) img { max-height: 55mm; } }
+
+/* ── appointment letter: the letter on one A4 page, duties and terms on the next ── */
+.letter { font-size: 14px; line-height: 1.55; }
+.letter p { margin: 2.2mm 0; text-align: justify; }
+.letter-head { display: flex; align-items: center; gap: 4mm; padding-bottom: 3mm; border-bottom: 3px double #222; }
+.letter-ref { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4mm; margin: 3mm 0; }
+.letter-subject { font-weight: 800; }
+.letter-points { margin: 2mm 0; padding-left: 6mm; }
+.letter-points li, .letter-annex li { margin-bottom: 1.4mm; text-align: justify; overflow-wrap: anywhere; }
+.letter-authority { margin-top: 4mm; break-inside: avoid; }
+.letter-seal { width: 55mm; margin-top: 13mm; border-top: 1px dashed #222; font-size: 12px; color: #555; }
+.letter-accept { margin-top: 4mm; padding-top: 2mm; border-top: 1px solid #333; break-inside: avoid; }
+.letter-accept .form-signs { margin-top: 11mm; }
+.letter-enclosure { font-size: 12.5px; color: #333; }
+.letter-annex { margin-top: 10mm; }
+.letter-annex h2 { font-size: 17px; padding-bottom: 2mm; border-bottom: 2px solid #222; }
+.letter-annex h3 { font-size: 15px; margin: 4mm 0 2mm; }
+.letter-annex ul { margin: 0; padding-left: 6mm; }
+@media print { .letter-annex { break-before: page; margin-top: 0; } }
+@media print {
+    .letter { font-size: 12.6px; line-height: 1.45; }
+    .letter p { margin: 1.6mm 0; }
+    .letter-points li, .letter-annex li { margin-bottom: 1mm; }
+    .letter-seal { margin-top: 11mm; }
+}

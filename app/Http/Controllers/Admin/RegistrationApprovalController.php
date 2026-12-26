@@ -524,6 +524,49 @@ class RegistrationApprovalController extends Controller
         return $this->update($request, $user);
     }
 
+    /** The status menu on a seller's row: pending, approved or rejected. */
+    public function changeStatus(Request $request, User $user)
+    {
+        abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
+        $this->requireApplicant($user);
+        $status = $request->validate(['status' => 'required|in:pending,approved,rejected'])['status'];
+
+        if ($status === User::STATUS_APPROVED) {
+            return $this->approve($request, $user);
+        }
+        if ($status === User::STATUS_REJECTED) {
+            return $this->reject($request, $user);
+        }
+
+        // waiting applicants sign in as customers; the seller portal opens only on approval
+        $user->update([
+            'role'             => 'customer',
+            'reg_type'         => 'seller',
+            'reg_status'       => User::STATUS_PENDING,
+            'approved_by'      => null,
+            'approved_at'      => null,
+            'rejection_reason' => null,
+            'is_active'        => true,
+        ]);
+        SecurityAuditService::log('SELLER_STATUS_PENDING', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+        $message = "{$user->name} — আবার অপেক্ষমাণ (Pending) করা হয়েছে।";
+
+        return $request->wantsJson()
+            ? response()->json(['success' => true, 'message' => $message] + $this->rowState($user))
+            : back()->with('success', $message);
+    }
+
+    /** What the list needs to redraw one row. */
+    private function rowState(User $user): array
+    {
+        return [
+            'reg_status'  => $user->reg_status,
+            'is_active'   => (bool) $user->is_active,
+            'role_label'  => $user->role === 'customer' ? 'Customer' : ucfirst($user->role),
+            'status_html' => view('admin.registrations.status-control', compact('user'))->render(),
+        ];
+    }
+
     // Approve Registration
     public function approve(Request $request, User $user)
     {
@@ -667,10 +710,8 @@ class RegistrationApprovalController extends Controller
             return response()->json([
                 'success'    => true,
                 'message'    => "{$user->name} এর রেজিস্ট্রেশন অনুমোদন করা হয়েছে এবং অ্যাকাউন্টটি সক্রিয় করা হয়েছে।",
-                'reg_status' => 'approved',
-                'is_active'  => true,
                 'user'       => $user,
-            ]);
+            ] + $this->rowState($user));
         }
 
         return redirect()->route('admin.registrations.index')
@@ -708,11 +749,9 @@ class RegistrationApprovalController extends Controller
             return response()->json([
                 'success'    => true,
                 'message'    => "{$user->name} এর রেজিস্ট্রেশন বাতিল করা হয়েছে।",
-                'reg_status' => 'rejected',
-                'is_active'  => false,
                 'reason'     => $request->reason,
                 'user'       => $user,
-            ]);
+            ] + $this->rowState($user));
         }
 
         return redirect()->route('admin.registrations.index')

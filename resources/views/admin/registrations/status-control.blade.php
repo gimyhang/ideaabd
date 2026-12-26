@@ -1,0 +1,35 @@
+{{-- Status and account switch of one row. For a seller the status is a menu; the server sends this again after a change. --}}
+@php
+    $sellerRow = $user->role === 'seller' || $user->reg_type === 'seller';
+    $state = in_array($user->reg_status, ['pending', 'approved'], true) ? $user->reg_status : 'rejected';
+    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'Pending'], 'approved' => ['success', 'white', 'circle-check', 'Approved'], 'rejected' => ['danger', 'white', 'circle-xmark', 'Rejected']][$state];
+@endphp
+<div class="d-inline-flex flex-column align-items-center justify-content-center" data-status="{{ $state }}">
+    @if ($sellerRow)
+        <select class="form-select form-select-sm w-auto rounded-pill fw-semibold mb-1 bg-{{ $look[0] }} text-{{ $look[1] }} border-{{ $look[0] }}"
+                style="font-size: 0.74rem;" id="statusSelect-{{ $user->id }}" data-status="{{ $state }}"
+                aria-label="{{ $user->name }} — অনুমোদনের অবস্থা"
+                @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'Rejected' }}" @endif
+                onchange="changeSellerStatus({{ $user->id }}, @js($user->name), this)">
+            @foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $value => $label)
+                <option value="{{ $value }}" class="bg-white text-dark" @selected($state === $value)>{{ $label }}</option>
+            @endforeach
+        </select>
+    @else
+        <span class="badge bg-{{ $look[0] }} text-{{ $look[1] }} px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;"
+              @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'Rejected' }}" @endif>
+            <i class="fa-solid fa-{{ $look[2] }} me-1"></i> {{ $look[3] }}
+        </span>
+    @endif
+
+    <div class="form-check form-switch cursor-pointer mb-0 d-flex align-items-center gap-1.5" style="font-size: 0.75rem;">
+        <input class="form-check-input mt-0 cursor-pointer" type="checkbox" role="switch"
+               id="activeSwitch-{{ $user->id }}"
+               @checked($user->is_active)
+               onchange="toggleUserActiveStatus({{ $user->id }}, this)"
+               title="{{ $user->is_active ? 'Active Account' : 'Inactive Account' }}">
+        <label class="form-check-label text-muted fw-semibold" for="activeSwitch-{{ $user->id }}" id="activeLabel-{{ $user->id }}">
+            {{ $user->is_active ? 'Active' : 'Inactive' }}
+        </label>
+    </div>
+</div>
