@@ -73,9 +73,10 @@
                      loading="lazy"
                      onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'140\' height=\'200\' viewBox=\'0 0 140 200\'><rect width=\'140\' height=\'200\' fill=\'%231e293b\'/><text x=\'50%25\' y=\'50%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%2338bdf8\' font-size=\'28\' font-weight=\'bold\' font-family=\'sans-serif\'>{{ mb_substr($book->title ?? 'বই', 0, 1, 'UTF-8') }}</text></svg>';">
             @else
+                @php $tone = [['#1e293b', '#0f172a'], ['#14532d', '#052e16'], ['#7c2d12', '#431407'], ['#4c1d95', '#2e1065'], ['#164e63', '#083344'], ['#831843', '#500724']][$book->id % 6]; @endphp
                 <div class="w-100 h-100 d-flex flex-column justify-content-between p-2 text-center position-relative" 
-                     style="background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%); border-top: 3px solid #38bdf8;">
-                    <span class="badge bg-primary bg-opacity-25 text-info px-1.5 py-0.5 rounded-pill mx-auto" style="font-size: 0.60rem;">
+                     style="background: linear-gradient(145deg, {{ $tone[0] }} 0%, {{ $tone[1] }} 100%); border-top: 3px solid #38bdf8;">
+                    <span class="badge bg-primary bg-opacity-25 text-info px-1.5 py-0.5 rounded-pill mx-auto placeholder-topic" style="font-size: 0.60rem;">
                         {{ $book->category->name ?? 'আইডিয়া' }}
                     </span>
                     <div class="my-auto py-1">
@@ -128,14 +129,14 @@
         @endif
 
         <!-- B. Book Title (Centered, Single line with ellipsis, zero margin/padding) -->
-        <h6 class="fw-bold text-truncate w-100" style="font-size: clamp(0.78rem, 2.8vw, 0.86rem); line-height: 1.25; margin: 0 !important; padding: 0 !important;">
-            <a href="{{ route('book.show', $book->slug ?: $book->id) }}" class="text-dark text-decoration-none hover-primary d-block text-truncate" title="{{ $book->title }}">
+        <h6 class="fw-bold w-100" style="font-size: clamp(0.82rem, 2.8vw, 0.9rem); margin: 0 !important; padding: 0 !important;">
+            <a href="{{ route('book.show', $book->slug ?: $book->id) }}" class="text-dark text-decoration-none hover-primary card-title-2" title="{{ $book->title }}">
                 {{ $book->title }}
             </a>
         </h6>
         
         <!-- C. Author Name (Centered, Single line with ellipsis, tight zero margin) -->
-        <div class="text-truncate w-100" style="font-size: clamp(0.68rem, 2.2vw, 0.73rem); line-height: 1.15; margin: 0 !important; padding: 0 !important;">
+        <div class="card-author text-truncate w-100" style="font-size: clamp(0.74rem, 2.2vw, 0.78rem); line-height: 1.15; margin: 0 !important; padding: 0 !important;">
             @if($authorUrl)
                 <a href="{{ $authorUrl }}" class="text-secondary text-decoration-none hover-primary d-block text-truncate">
                     {{ $authorName }}
@@ -151,7 +152,7 @@
                 <span class="fw-bold text-dark" style="font-size: clamp(0.88rem, 3.2vw, 1rem); line-height: 1.1;">
                     ৳@bn(round($cardDiscPrice))
                 </span>
-                <span class="text-muted text-decoration-line-through small" style="font-size: clamp(0.70rem, 2.4vw, 0.75rem); line-height: 1.1;">
+                <span class="card-was text-decoration-line-through" style="font-size: clamp(0.70rem, 2.4vw, 0.75rem); line-height: 1.1;">
                     ৳@bn(round($cardRegularPrice))
                 </span>
             @elseif($cardRegularPrice > 0)
@@ -163,6 +164,24 @@
                 <span class="fw-semibold text-secondary" style="font-size: clamp(0.78rem, 2.8vw, 0.88rem); line-height: 1.1;">
                     মূল্য শীঘ্রই
                 </span>
+            @endif
+        </div>
+
+        {{-- same rule as the book page: a pre-order can be ordered without stock --}}
+        @php
+            $preOrder = $book->stock_status === 'pre_order';
+            $soldOut = !$preOrder && ($book->stock_status === 'out_of_stock' || $isOutOfStock);
+        @endphp
+        <div class="card-cart-wrap">
+            @if($isEbook || $finalPrice <= 0)
+                <a href="{{ route('book.show', $book->slug ?: $book->id) }}" class="btn btn-sm btn-outline-secondary rounded-pill card-cart">বিস্তারিত দেখুন</a>
+            @elseif($soldOut)
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill card-cart" disabled>স্টক আউট</button>
+            @else
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill card-cart"
+                        onclick="window.addToCartLive(this, {{ $book->id }}, @js($book->title), {{ $finalPrice }}, @js($coverUrl ?? ''))">
+                    {{ $preOrder ? 'প্রি-অর্ডার' : 'কার্টে যোগ' }}
+                </button>
             @endif
         </div>
 

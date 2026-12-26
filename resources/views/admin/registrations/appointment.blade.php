@@ -6,13 +6,27 @@
 @section('content')
     <p class="d-flex flex-wrap gap-2 align-items-center">
         <a class="btn btn-outline-secondary btn-sm rounded-pill" href="{{ route('admin.registrations.show', $user) }}">← {{ $user->name }}</a>
-        @if ($saved)
+        @if ($letter?->consented_at)
+            <span class="badge bg-success">প্রার্থী সম্মতি দিয়েছেন</span>
+        @elseif ($letter)
+            <span class="badge bg-warning text-dark">প্রার্থীর সম্মতির অপেক্ষায়</span>
+        @endif
+        <a class="btn btn-success btn-sm rounded-pill" href="{{ route('subadmin.dashboard', ['seller_id' => $user->id]) }}">সেলার ড্যাশবোর্ড ও নিয়োগ</a>
+        @if ($letter)
             <a class="btn btn-outline-primary btn-sm rounded-pill" href="{{ route('admin.registrations.appointment-print', $user) }}" target="_blank" rel="noopener">সংরক্ষিত পত্র দেখুন ও প্রিন্ট করুন</a>
         @endif
     </p>
 
     @if ($errors->any())
         <div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
+    @endif
+
+    @if ($user->reg_status !== 'approved' && !$letter?->released_at && !$letter?->consented_at)
+        <form method="POST" action="{{ route('admin.registrations.status', $user) }}" class="alert alert-info d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            @csrf
+            <span>প্রাথমিক অনুমোদন না দিলে প্রার্থী শর্তাবলি দেখতে পাবেন না। আগে তথ্য ঠিক করে সংরক্ষণ করুন।</span>
+            <button class="btn btn-info btn-sm rounded-pill px-3" name="status" value="preliminary">প্রাথমিক অনুমোদন দিন</button>
+        </form>
     @endif
 
     <form method="POST" action="{{ route('admin.registrations.appointment.save', $user) }}" class="card shadow-sm border-0">
@@ -105,6 +119,7 @@
                 <label class="form-check-label" for="make_default">এই লেখাগুলো পরের নতুন নিয়োগপত্রগুলোতেও ব্যবহার করুন</label>
             </div>
 
+            <p class="small text-muted">প্রাথমিক অনুমোদনের পর প্রার্থী নিজের অ্যাকাউন্টে পত্রটি দেখে স্বাক্ষর করতে পারবেন। স্বাক্ষরের পর কিছু বদলালে আবার স্বাক্ষর লাগবে।</p>
             <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-primary rounded-pill px-4" name="then" value="print">সংরক্ষণ করে প্রিন্ট দেখুন</button>
                 <button class="btn btn-outline-secondary rounded-pill px-4" name="then" value="stay">শুধু সংরক্ষণ</button>

@@ -251,6 +251,11 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Bill::class, 'seller_id');
     }
 
+    public function appointmentLetter()
+    {
+        return $this->hasOne(\App\Models\AppointmentLetter::class);
+    }
+
     public function payPlan()
     {
         // the newest one: plans are only ever dated this month or earlier

@@ -33,7 +33,7 @@ class GuestPageCache
     private const SKIP = [
         'admin', 'author', 'publisher/', 'seller', 'subadmin', 'company-panel', 'my-account', 'user', 'wishlist',
         'cart', 'checkout', 'payment', 'orders', 'track-order', 'login', 'logout', 'register', 'password',
-        'forgot-password', 'reset-password', 'pending-approval', 'auth', 'api', 'tts', 'search/suggest', 'invoices',
+        'forgot-password', 'reset-password', 'pending-approval', 'seller-appointment', 'appointment-verify', 'auth', 'api', 'tts', 'search/suggest', 'invoices',
         'event-registration', 'event', 'rsu', 'card', 'coupon', 'v/', 'pathagar/', 'sitemap', 'feed', 'storage',
         'lang', 'blog/write', 'ideapatra/write', 'share',
     ];

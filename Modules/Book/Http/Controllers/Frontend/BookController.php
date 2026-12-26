@@ -54,6 +54,11 @@ class BookController extends Controller
         $matchedPages = collect();
         $topSeller = null;
         $rawSearch = trim((string)($request->input('search') ?: $request->input('q') ?: ''));
+        $searchScope = (string) $request->input('type', 'all');
+        if (!in_array($searchScope, ['all', 'books', 'authors', 'publishers', 'ebooks', 'categories'], true)) {
+            $searchScope = 'all';
+        }
+        $matchedPublishers = collect();
         $isSearchMode = $request->anyFilled(['search', 'q', 'category', 'author', 'publisher', 'in_stock', 'min_price', 'max_price', 'rating', 'format', 'discount_min', 'sort', 'letter', 'filter', 'stock_status']) || ($request->has('page') && (int)$request->get('page') > 1);
 
         $activeFilterTitle = null;
@@ -102,7 +107,6 @@ class BookController extends Controller
                 ->whereHas('books', fn($q) => $q->where('is_active', true))
                 ->withCount(['books' => fn($q) => $q->where('is_active', true)])
                 ->orderByDesc('books_count')
-                ->take(24)
                 ->get(['id', 'name', 'slug', 'icon_or_image']);
 
             // Resolve human-readable active filter title
@@ -154,7 +158,10 @@ class BookController extends Controller
                         ->first();
                     $catIds = [];
                     if ($matchedCat) {
-                        $catIds = array_merge([$matchedCat->id], $matchedCat->children()->pluck('id')->all());
+                        // categories entered twice under one name are one subject to the reader
+                        $sameIds = \Modules\Book\Models\Category::whereRaw('TRIM(name) = ?', [trim($matchedCat->name)])->pluck('id')->all();
+                        $childIds = \Modules\Book\Models\Category::whereIn('parent_id', $sameIds)->pluck('id')->all();
+                        $catIds = array_values(array_unique(array_merge([$matchedCat->id], $sameIds, $childIds)));
                     }
 
                     $q->where(function ($sub) use ($catVal, $catIds) {
@@ -243,31 +250,6 @@ class BookController extends Controller
                             });
                     });
                 })
-                ->when(!empty($rawSearch), function ($q) use ($rawSearch) {
-                    $tokens = array_filter(preg_split('/\s+/', $rawSearch));
-                    $q->where(function ($master) use ($rawSearch, $tokens) {
-                        $master->where('title', 'LIKE', "%{$rawSearch}%")
-                            ->orWhere('title_en', 'LIKE', "%{$rawSearch}%")
-                            ->orWhere('sku', 'LIKE', "%{$rawSearch}%")
-                            ->orWhere('idea_serial_no', 'LIKE', "%{$rawSearch}%")
-                            ->orWhere('isbn', 'LIKE', "%{$rawSearch}%")
-                            ->orWhere('author_name', 'LIKE', "%{$rawSearch}%")
-                            ->orWhereHas('authors', fn ($a) => $a->where('name', 'LIKE', "%{$rawSearch}%"))
-                            ->orWhereHas('category', fn ($c) => $c->where('name', 'LIKE', "%{$rawSearch}%"))
-                            ->orWhereHas('publisher', fn ($p) => $p->where('name', 'LIKE', "%{$rawSearch}%"));
-
-                        foreach ($tokens as $token) {
-                            $like = "%{$token}%";
-                            $master->orWhere(function ($sub) use ($like) {
-                                $sub->where('title', 'LIKE', $like)
-                                    ->orWhere('title_en', 'LIKE', $like)
-                                    ->orWhere('author_name', 'LIKE', $like)
-                                    ->orWhereHas('authors', fn($a) => $a->where('name', 'LIKE', $like))
-                                    ->orWhereHas('category', fn($c) => $c->where('name', 'LIKE', $like));
-                            });
-                        }
-                    });
-                })
                 ->when($request->filled('letter') && $request->get('letter') !== 'all', function ($q) use ($request) {
                     $letter = $request->string('letter')->trim()->value();
                     if ($letter === 'A-Z') {
@@ -301,6 +283,27 @@ class BookController extends Controller
                         });
                     }
                 });
+
+            // every word has to match; only when nothing does is any single word enough
+            if ($rawSearch !== '') {
+                if ($searchScope === 'ebooks') {
+                    $booksQuery->where('format', 'ebook');
+                }
+                $strict = clone $booksQuery;
+                $this->applyBookSearch($strict, $rawSearch, $searchScope, false);
+                if ($strict->exists()) {
+                    $booksQuery = $strict;
+                } else {
+                    $this->applyBookSearch($booksQuery, $rawSearch, $searchScope, true);
+                }
+                // closest titles first unless the reader chose another order
+                if (in_array($request->string('sort')->value(), ['', 'relevance'], true)) {
+                    $booksQuery->orderByRaw(
+                        'CASE WHEN title = ? THEN 0 WHEN title LIKE ? THEN 1 WHEN title LIKE ? THEN 2 ELSE 3 END',
+                        [$rawSearch, $rawSearch . '%', '%' . $rawSearch . '%']
+                    );
+                }
+            }
 
             // Sorting logic
             match ($request->string('sort')->value()) {
@@ -465,6 +468,32 @@ class BookController extends Controller
             }
         }
 
+        // extra result boxes: only what the chosen scope asks for, and only on the first page
+        if ($rawSearch !== '') {
+            $firstPage = (int) $request->input('page', 1) <= 1;
+            $wants = fn (string $kind) => $firstPage && in_array($searchScope, ['all', $kind], true);
+
+            if ($wants('publishers') && $canUseBooks) {
+                try {
+                    $matchedPublishers = Publisher::query()
+                        ->where('is_active', true)
+                        ->where(fn ($q) => $q->where('name', 'LIKE', "%{$rawSearch}%")->orWhere('slug', 'LIKE', "%{$rawSearch}%"))
+                        ->withCount(['books' => fn ($q) => $q->where('is_active', true)])
+                        ->orderByDesc('books_count')
+                        ->take(6)
+                        ->get();
+                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
+            }
+            if (!$wants('authors')) { $matchedAuthors = collect(); }
+            if (!$wants('categories')) { $matchedCategories = collect(); }
+            if (!$wants('all')) {
+                $matchedPages = [];
+                $matchedBlogPosts = collect();
+                $matchedWebzineArticles = collect();
+                $matchedResearchPapers = collect();
+            }
+        }
+
         // Resolve Active Filter Title
         if ($request->filled('category')) {
             $catObj = Category::where('slug', $request->string('category'))->orWhere('id', $request->input('category'))->first();
@@ -489,8 +518,46 @@ class BookController extends Controller
         }
 
         return view('book::frontend.index', compact(
-            'books', 'categories', 'isSearchMode', 'recentlySold', 'newArrivals', 'bestSellerEbooks', 'categoryBooks', 'sidebarAuthors', 'sidebarPublishers', 'flashSales', 'recentlyViewedBooks', 'topSeller', 'dynamicCategories', 'activeFilterTitle', 'matchedBlogPosts', 'matchedWebzineArticles', 'matchedResearchPapers', 'matchedAuthors', 'matchedCategories', 'matchedPages'
+            'books', 'categories', 'isSearchMode', 'recentlySold', 'newArrivals', 'bestSellerEbooks', 'categoryBooks', 'sidebarAuthors', 'sidebarPublishers', 'flashSales', 'recentlyViewedBooks', 'topSeller', 'dynamicCategories', 'activeFilterTitle', 'matchedBlogPosts', 'matchedWebzineArticles', 'matchedResearchPapers', 'matchedAuthors', 'matchedCategories', 'matchedPages', 'matchedPublishers', 'rawSearch', 'searchScope'
         ));
+    }
+
+    /** Narrow a book query by the search words, looking only where the chosen scope says. */
+    private function applyBookSearch($query, string $search, string $scope, bool $anyWord): void
+    {
+        $match = function ($q, string $term) use ($scope) {
+            $like = "%{$term}%";
+            $q->where(function ($w) use ($like, $scope) {
+                if ($scope === 'authors') {
+                    $w->where('author_name', 'LIKE', $like)
+                        ->orWhereHas('authors', fn ($a) => $a->where('name', 'LIKE', $like));
+                    return;
+                }
+                if ($scope === 'publishers') {
+                    $w->whereHas('publisher', fn ($p) => $p->where('name', 'LIKE', $like));
+                    return;
+                }
+                if ($scope === 'categories') {
+                    $w->whereHas('category', fn ($c) => $c->where('name', 'LIKE', $like))
+                        ->orWhere('sub_category_name', 'LIKE', $like);
+                    return;
+                }
+                foreach (['title', 'title_en', 'sku', 'idea_serial_no', 'isbn', 'author_name'] as $column) {
+                    $w->orWhere($column, 'LIKE', $like);
+                }
+                $w->orWhereHas('authors', fn ($a) => $a->where('name', 'LIKE', $like))
+                    ->orWhereHas('category', fn ($c) => $c->where('name', 'LIKE', $like))
+                    ->orWhereHas('publisher', fn ($p) => $p->where('name', 'LIKE', $like));
+            });
+        };
+
+        $words = array_values(array_filter(preg_split('/\s+/u', $search))) ?: [$search];
+
+        $query->where(function ($master) use ($match, $words, $anyWord) {
+            foreach ($words as $word) {
+                $anyWord ? $master->orWhere(fn ($q) => $match($q, $word)) : $match($master, $word);
+            }
+        });
     }
 
     /**

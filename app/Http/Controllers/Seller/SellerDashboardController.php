@@ -29,6 +29,14 @@ class SellerDashboardController extends Controller
             ? User::whereIn('role', self::SELLER_ROLES)->orderBy('name')->pluck('name', 'id')->all()
             : [];
 
+        // an applicant waiting for appointment signs in as a customer, but the administrator opens their page to appoint
+        if ($isAdmin && $request->filled('seller_id') && !isset($sellersList[(int) $request->input('seller_id')])) {
+            $applicant = User::where('reg_type', 'seller')->find((int) $request->input('seller_id'));
+            if ($applicant) {
+                $sellersList[$applicant->id] = $applicant->name;
+            }
+        }
+
         // Only an admin can pick a seller, and only one that really can own bills.
         $sellerId = $isAdmin && $request->filled('seller_id') && isset($sellersList[(int) $request->input('seller_id')])
             ? (int) $request->input('seller_id')

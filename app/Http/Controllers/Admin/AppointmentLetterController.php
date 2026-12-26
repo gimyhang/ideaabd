@@ -7,8 +7,9 @@ use App\Models\AppointmentLetter;
 use App\Models\User;
 use App\Services\SecurityAuditService;
 use App\Support\Appointment;
-use App\Support\SellerProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 /** Appointment letters of sales representatives. It sets out pay, so only the administrator may open it. */
 class AppointmentLetterController extends Controller
@@ -18,7 +19,7 @@ class AppointmentLetterController extends Controller
         $this->authorizeFor($user);
 
         return view('admin.registrations.appointment', ['user' => $user, 'data' => Appointment::dataFor($user),
-            'saved' => AppointmentLetter::where('user_id', $user->id)->exists()]);
+            'letter' => AppointmentLetter::where('user_id', $user->id)->first()]);
     }
 
     public function save(Request $request, User $user)
@@ -70,7 +71,12 @@ class AppointmentLetterController extends Controller
         }
         $data = array_map(fn ($value) => $value ?? '', $data);
 
-        AppointmentLetter::updateOrCreate(['user_id' => $user->id], ['data' => $data, 'updated_by' => auth()->id()]);
+        $letter = AppointmentLetter::firstOrNew(['user_id' => $user->id]);
+        // consent belongs to the text that was read: a changed letter has to be accepted again
+        if ($letter->exists && $letter->data != $data) {
+            $letter->consented_at = $letter->consent_ip = $letter->signature = null;
+        }
+        $letter->fill(['data' => $data, 'updated_by' => auth()->id()])->save();
         if ($request->boolean('make_default')) {
             AppointmentLetter::updateOrCreate(['user_id' => null], [
                 'data' => array_intersect_key($data, Appointment::WORDING), 'updated_by' => auth()->id(),
@@ -87,17 +93,134 @@ class AppointmentLetterController extends Controller
     {
         $this->authorizeFor($user);
 
-        return response()->view('admin.registrations.appointment-print', ['user' => $user, 'data' => Appointment::dataFor($user)], 200, [
-            'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        return $this->sheet($user, false);
+    }
+
+    /** The candidate reads their own letter here and accepts it. Accepting opens nothing: only the administrator appoints. */
+    public function mine(Request $request)
+    {
+        $this->ownLetter($request->user());
+
+        return $this->sheet($request->user(), true);
+    }
+
+    public function accept(Request $request)
+    {
+        $user = $request->user();
+        $letter = $this->ownLetter($user);
+        $request->validate(['agree' => 'accepted', 'version' => 'required|string', 'signature' => 'required|string|max:300000'],
+            ['agree.accepted' => 'সম্মতি জানাতে টিক দিন।', 'signature.required' => 'ঘরের ভেতরে আপনার স্বাক্ষর দিন।', 'signature.max' => 'স্বাক্ষরটি আবার দিন।']);
+        $signature = (string) $request->input('signature');
+        if (!$this->isPng($signature)) {
+            return redirect()->route('appointment.mine')->withErrors(['signature' => 'ঘরের ভেতরে আপনার স্বাক্ষর দিন।']);
+        }
+        if (!hash_equals($letter->version(), (string) $request->input('version'))) {
+            return redirect()->route('appointment.mine')->withErrors(['agree' => 'পত্রটি এর মধ্যে বদলেছে। আবার পড়ে সম্মতি দিন।']);
+        }
+        if (!$letter->consented_at) {
+            $letter->update(['consented_at' => now(), 'consent_ip' => $request->ip(), 'signature' => $signature,
+                'verify_token' => $letter->verify_token ?: Str::random(40)]);
+            SecurityAuditService::log('APPOINTMENT_LETTER_ACCEPTED', ['seller_id' => $user->id, 'version' => $letter->version()]);
+        }
+
+        return redirect()->route('appointment.mine');
+    }
+
+    /** Where the QR leads. The letter is shown only to someone who also knows the candidate's mobile number. */
+    public function verify(Request $request, string $token)
+    {
+        $letter = AppointmentLetter::whereNotNull('user_id')->where('verify_token', $token)->firstOrFail();
+        $user = User::findOrFail($letter->user_id);
+        $shown = false;
+        $error = null;
+
+        if ($request->isMethod('post')) {
+            $key = 'appointment-verify:' . $letter->id;
+            if (RateLimiter::tooManyAttempts($key, 10)) {
+                $error = 'অনেকবার চেষ্টা হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন।';
+            } elseif (self::mobile($request->input('phone')) !== '' && self::mobile($request->input('phone')) === self::mobile($user->phone)) {
+                $shown = true;
+            } else {
+                RateLimiter::hit($key, 3600);
+                $error = 'মোবাইল নম্বরটি মেলেনি।';
+            }
+        }
+
+        return $this->strict('admin.registrations.appointment-verify', compact('token', 'letter', 'user', 'shown', 'error'), "'self'");
+    }
+
+    /** "Appoint": the pay is fixed and the account approved in one step, after the candidate has accepted. */
+    public function appoint(Request $request, User $user)
+    {
+        $this->authorizeFor($user);
+        abort_if($user->reg_status === User::STATUS_APPROVED, 409, 'আগেই অনুমোদিত।');
+        if (!AppointmentLetter::where('user_id', $user->id)->whereNotNull('consented_at')->exists()) {
+            return back()->with('error', 'প্রার্থী নিয়োগপত্রে এখনও সম্মতি দেননি।');
+        }
+
+        $salary = (float) $request->input('monthly_salary');
+        $percent = (float) $request->input('commission_percent');
+        if ($salary <= 0 && $percent <= 0) {
+            return back()->withInput()->with('error', 'বেতন অথবা কমিশনের হার দিন।');
+        }
+        $request->merge(['pay_type' => $salary > 0 && $percent > 0 ? 'both' : ($salary > 0 ? 'salary' : 'commission')]);
+
+        $approval = app(RegistrationApprovalController::class);
+        $approval->payPlan($request, $user);
+        $approval->approve($request, $user);
+
+        return back()->with('success', "{$user->name} — নিয়োগ দেওয়া হলো। সেলার ড্যাশবোর্ড চালু হয়েছে।");
+    }
+
+    private function sheet(User $user, bool $own)
+    {
+        return $this->strict('admin.registrations.appointment-print', [
+            'user' => $user, 'data' => Appointment::dataFor($user), 'own' => $own,
+            'letter' => AppointmentLetter::where('user_id', $user->id)->first(),
+        ], $own ? "'self'" : "'none'");
+    }
+
+    /** data: images are the signature and the QR, both made or checked by us. */
+    private function strict(string $view, array $data, string $formAction)
+    {
+        return response()->view($view, $data, 200, [
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action {$formAction}",
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    private function isPng(string $uri): bool
+    {
+        if (!str_starts_with($uri, 'data:image/png;base64,')) {
+            return false;
+        }
+        $bytes = base64_decode(substr($uri, 22), true);
+        $size = $bytes ? @getimagesizefromstring($bytes) : false;
+
+        return $size !== false && $size[2] === IMAGETYPE_PNG && $size[0] <= 1200 && $size[1] <= 600;
+    }
+
+    /** The last eleven digits, so +880 and Bangla digits compare equal. */
+    private static function mobile(mixed $value): string
+    {
+        $digits = preg_replace('/\D/', '', strtr(is_string($value) ? $value : '', array_combine(preg_split('//u', '০১২৩৪৫৬৭৮৯', -1, PREG_SPLIT_NO_EMPTY), range(0, 9))));
+
+        return strlen($digits) >= 11 ? substr($digits, -11) : '';
+    }
+
+    private function ownLetter(User $user): AppointmentLetter
+    {
+        abort_unless(Appointment::appliesTo($user), 404);
+
+        $letter = AppointmentLetter::where('user_id', $user->id)->firstOrFail();
+        abort_unless($letter->visibleTo($user), 404);
+
+        return $letter;
     }
 
     private function authorizeFor(User $user): void
     {
         abort_unless(auth()->user()->isAdmin(), 403);
-        abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
-        // a shop or company is not an employee
-        abort_if(SellerProfile::type(is_array($user->reg_data) ? $user->reg_data : []) === 'business', 404);
+        abort_unless(Appointment::appliesTo($user), 404);
     }
 }

@@ -52,7 +52,7 @@ class RegistrationApprovalController extends Controller
     public function index(Request $request)
     {
         $allowedRoles = self::APPLICANT_ROLES;
-        $query = User::whereIn('role', $allowedRoles);
+        $query = User::whereIn('role', $allowedRoles)->with('appointmentLetter');
 
         // Status filter
         if ($request->filled('status')) {
@@ -529,7 +529,8 @@ class RegistrationApprovalController extends Controller
     {
         abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
         $this->requireApplicant($user);
-        $status = $request->validate(['status' => 'required|in:pending,approved,rejected'])['status'];
+        $status = $request->validate(['status' => 'required|in:pending,preliminary,approved,rejected'])['status'];
+        abort_if($status === 'preliminary' && !\App\Support\Appointment::appliesTo($user), 404);
 
         if ($status === User::STATUS_APPROVED) {
             return $this->approve($request, $user);
@@ -548,8 +549,23 @@ class RegistrationApprovalController extends Controller
             'rejection_reason' => null,
             'is_active'        => true,
         ]);
-        SecurityAuditService::log('SELLER_STATUS_PENDING', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
-        $message = "{$user->name} — আবার অপেক্ষমাণ (Pending) করা হয়েছে।";
+        // preliminary approval opens the appointment letter to the candidate and nothing else; plain pending closes it
+        $preliminary = $status === 'preliminary';
+        if ($preliminary) {
+            $letter = \App\Models\AppointmentLetter::firstOrNew(['user_id' => $user->id]);
+            if (!$letter->exists) {
+                $letter->fill(['data' => \App\Support\Appointment::dataFor($user), 'updated_by' => auth()->id()]);
+            }
+            $letter->released_at = now();
+            $letter->save();
+        } else {
+            \App\Models\AppointmentLetter::where('user_id', $user->id)->update(['released_at' => null]);
+        }
+        $user->unsetRelation('appointmentLetter');
+        SecurityAuditService::log($preliminary ? 'SELLER_PRELIMINARY_APPROVAL' : 'SELLER_STATUS_PENDING', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+        $message = $preliminary
+            ? "{$user->name} — প্রাথমিক অনুমোদন দেওয়া হলো। প্রার্থী এখন নিয়োগ শর্তাবলি দেখে স্বাক্ষর করতে পারবেন।"
+            : "{$user->name} — আবার অপেক্ষমাণ (Pending) করা হয়েছে।";
 
         return $request->wantsJson()
             ? response()->json(['success' => true, 'message' => $message] + $this->rowState($user))

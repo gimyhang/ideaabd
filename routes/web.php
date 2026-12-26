@@ -274,6 +274,16 @@ Route::post('/register/verify-otp', [RegistrationController::class, 'verifyOtp']
 Route::post('/register/quick-customer', [RegistrationController::class, 'quickCustomerRegister'])->middleware('throttle:15,1')->name('register.quick-customer');
 Route::get('/pending-approval', [RegistrationController::class, 'pendingApproval'])->name('pending.approval');
 
+// The QR on a signed appointment letter
+Route::match(['get', 'post'], '/appointment-verify/{token}', [\App\Http\Controllers\Admin\AppointmentLetterController::class, 'verify'])
+    ->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1,appointment-verify')->name('appointment.verify');
+
+// A representative's own appointment letter: readable and acceptable before approval
+Route::middleware('auth')->controller(\App\Http\Controllers\Admin\AppointmentLetterController::class)->group(function () {
+    Route::get('/seller-appointment', 'mine')->name('appointment.mine');
+    Route::post('/seller-appointment', 'accept')->middleware('throttle:10,1,appointment-accept')->name('appointment.accept');
+});
+
 Route::get('/register/{type}', [\App\Http\Controllers\WebUtilityController::class, 'registerTypeRedirect'])->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->name('register.form');
 Route::post('/register/{type}', [RegistrationController::class, 'register'])->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->middleware('throttle:15,1')->name('register.submit');
 
@@ -718,6 +728,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::controller(\App\Http\Controllers\Admin\AppointmentLetterController::class)->group(function () {
             Route::get('/{user}/appointment', 'edit')->name('appointment');
             Route::post('/{user}/appointment', 'save')->middleware('throttle:30,1,appointment-save')->name('appointment.save');
+            Route::post('/{user}/appoint', 'appoint')->middleware('throttle:30,1,appoint')->name('appoint');
             Route::get('/{user}/appointment/print', 'print')->middleware('throttle:30,1,appointment-print')->name('appointment-print');
         });
         Route::controller(\App\Http\Controllers\SellerPayController::class)->group(function () {

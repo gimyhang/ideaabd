@@ -82,7 +82,7 @@ class SecurityHeaders
                 "object-src 'none'",
                 'upgrade-insecure-requests',
             ]) . ';';
-            $privatePrint = $request->routeIs('admin.registrations.appointment-print', 'admin.registrations.print', 'admin.registrations.document-preview', 'admin.registrations.document');
+            $privatePrint = $request->routeIs('appointment.mine', 'appointment.verify', 'admin.registrations.appointment-print', 'admin.registrations.print', 'admin.registrations.document-preview', 'admin.registrations.document');
             if (! $privatePrint || ! $response->headers->has('Content-Security-Policy')) {
                 $response->headers->set('Content-Security-Policy', $csp);
             }

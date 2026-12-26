@@ -784,7 +784,8 @@ window.applyStatus = function(userId, data) {
     const row = document.getElementById(`regRow-${userId}`);
     if (!cell || !data.status_html) return;
 
-    const before = cell.firstElementChild?.dataset.status;
+    let before = cell.firstElementChild?.dataset.status;
+    if (before === 'preliminary') before = 'pending'; // the same account status, the counters do not move
     cell.innerHTML = data.status_html;
     if (row) row.classList.toggle('table-warning-subtle', data.reg_status === 'pending');
 
@@ -811,7 +812,9 @@ window.changeSellerStatus = async function(userId, userName, select) {
         return;
     }
 
-    const question = next === 'approved'
+    const question = next === 'preliminary'
+        ? `${userName} — প্রাথমিক অনুমোদন দেবেন? প্রার্থী নিয়োগ শর্তাবলি দেখে স্বাক্ষর করতে পারবেন।`
+        : next === 'approved'
         ? `${userName} — অনুমোদন দেবেন? সেলার ড্যাশবোর্ড চালু হবে।`
         : `${userName} — আবার Pending করবেন? অনুমোদন না দেওয়া পর্যন্ত সেলার ড্যাশবোর্ড বন্ধ থাকবে।`;
     if (!confirm(question)) return;

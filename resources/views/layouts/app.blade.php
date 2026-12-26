@@ -495,6 +495,7 @@
     <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
     {{-- storefront depth: books with spines, stacked panels, hero floor, pointer tilt (js/site-3d-pro.js) --}}
     <link rel="stylesheet" href="{{ asset('css/site-depth.css') }}?v={{ @filemtime(public_path('css/site-depth.css')) ?: 1 }}">
+    <link rel="stylesheet" href="{{ asset('css/storefront-fix.css') }}?v={{ @filemtime(public_path('css/storefront-fix.css')) ?: 1 }}">
 </head>
 <body style="display: flex; flex-direction: column; min-height: 100vh;">
     @include('partials.impersonation-bar')

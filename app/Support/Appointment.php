@@ -47,6 +47,13 @@ TXT;
 অব্যাহতি: কোনো প্রতিনিধি শৃঙ্খলা ভঙ্গ করলে, অসদাচরণ করলে বা অসততার প্রমাণ পাওয়া গেলে প্রতিষ্ঠান কোনো প্রকার নোটিশ ছাড়াই তাৎক্ষণিকভাবে তাকে অব্যাহতি দেওয়ার ক্ষমতা রাখে।
 TXT;
 
+    /** A sales representative (or a seller who has not said which kind): a shop or company is not an employee. */
+    public static function appliesTo(User $user): bool
+    {
+        return ($user->role === User::ROLE_SELLER || $user->reg_type === 'seller')
+            && SellerProfile::type(is_array($user->reg_data) ? $user->reg_data : []) !== 'business';
+    }
+
     /** The saved letter, or a new one filled from the representative's own records. */
     public static function dataFor(User $user): array
     {

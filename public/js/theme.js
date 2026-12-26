@@ -74,7 +74,7 @@
             topIcon.className = isDark ? 'fas fa-sun text-warning' : 'fas fa-moon text-warning';
         }
         if (topLabel) {
-            topLabel.textContent = isDark ? 'Light' : 'Dark';
+            topLabel.textContent = isDark ? 'লাইট' : 'ডার্ক';
         }
 
         // 2. Update any other buttons with [data-theme-toggle]

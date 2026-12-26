@@ -1,0 +1,79 @@
+/* Book listing, book cards, header menus and dropdowns: layout and readability fixes. */
+
+/* ── book cards ─────────────────────────────────────────── */
+/* the page-edge shadow under a cover was lying on top of the title */
+.amz-bookshelf-item .book-cover-frame { margin-bottom: 13px !important; }
+.card-title-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.6em; line-height: 1.3 !important; }
+.amz-bookshelf-item .card-author, .amz-bookshelf-item .card-author a { color: #475569 !important; }
+.amz-bookshelf-item .card-was { color: #64748b !important; font-size: .8rem !important; }
+.book-cover-frame .placeholder-topic { display: block; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-cart { margin-top: auto; width: 100%; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.card-cart-wrap { margin-top: auto; width: 100%; padding-top: .45rem; }
+
+/* ── shelves and chips ──────────────────────────────────── */
+.idea-book-slider { scroll-snap-type: x proximity; }
+.idea-slider-item { scroll-snap-align: start; }
+.shelf-fits .shelf-arrow { display: none !important; }
+.subject-chip { display: inline-flex; gap: .45rem; align-items: center; padding: .45rem .9rem; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #0f172a; font-weight: 600; font-size: .9rem; text-decoration: none; }
+.subject-chip:hover, .subject-chip:focus-visible { border-color: #0d6efd; color: #0d6efd; }
+.subject-chip small { color: #64748b; }
+#all-subjects { scroll-margin-top: 90px; }
+@media (min-width: 768px) {
+    .site-bookstore-page .pill-scroll-track { padding-left: 36px !important; padding-right: 36px !important; }
+    .site-bookstore-page .letter-row { flex-wrap: wrap; overflow: visible !important; }
+}
+@media (max-width: 767.98px) {
+    .site-bookstore-page .letter-row { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+    body:has(.site-bookstore-page) .floating-whatsapp-btn { display: none !important; }
+    /* the hotline is also in the menu drawer; without it the top bar is one row */
+    .site-topbar .topbar-hotline-pill { display: none !important; }
+}
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .site-topbar .topbar-hours, .site-topbar .topbar-career { display: none !important; }
+}
+
+/* ── subjects menu ──────────────────────────────────────── */
+.site-navbar .site-nav__item.has-mega { position: static !important; }
+.site-navbar .dropdown.site-nav__item > .dropdown-menu.tm-panel {
+    left: 50% !important; right: auto !important; top: 100% !important; transform: translateX(-50%) !important;
+    width: min(1140px, calc(100vw - 24px)); min-width: 0; max-height: calc(100vh - 215px); scrollbar-width: thin;
+}
+.tm-panel .tm-link { font-size: 14.5px; padding: .3rem .6rem; line-height: 1.35; }
+.tm-panel .tm-count { font-size: 12.5px; }
+.tm-more { display: inline-block; margin-top: .6rem; padding: .3rem .6rem; font-weight: 700; text-decoration: none; }
+
+/* ── language menu, search ──────────────────────────────── */
+.language-menu .dropdown-item.active, .language-menu .dropdown-item.active * { background-color: #1d4ed8; color: #fff !important; }
+.language-menu .dropdown-item.active span { background: transparent; }
+/* one clear button: ours */
+#headerSearchInput::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+/* the results box is a Bootstrap .dropdown-menu, which stays hidden unless shown here */
+#headerSearchResults:not(.d-none) { display: block; }
+
+/* ── dark mode (the class is on <html>, not <body>) ─────── */
+[data-bs-theme="dark"] .tm-panel { background: #1e293b !important; border-color: #334155; }
+[data-bs-theme="dark"] .tm-panel .tm-title, [data-bs-theme="dark"] .tm-panel .tm-link, [data-bs-theme="dark"] .tm-panel .tm-link span:first-child { color: #e2e8f0 !important; }
+[data-bs-theme="dark"] .tm-panel .tm-link:hover { background: #334155; }
+[data-bs-theme="dark"] .tm-panel .tm-count { background: #0f172a; color: #cbd5e1; }
+[data-bs-theme="dark"] .tm-head, [data-bs-theme="dark"] .tm-side, [data-bs-theme="dark"] .tm-group .tm-title { border-color: #334155; }
+[data-bs-theme="dark"] .site-head .site-logo-img { background: #fff; border-radius: 10px; padding: 3px 8px; }
+[data-bs-theme="dark"] .md-menu .site-m-link:not(.bg-primary) { background: #111827 !important; border-color: #334155; }
+[data-bs-theme="dark"] .md-menu .site-m-link:not(.bg-primary), [data-bs-theme="dark"] .md-menu .site-m-link:not(.bg-primary) span { color: #f1f5f9 !important; }
+[data-bs-theme="dark"] .deal-mega { color: #7c4a03 !important; }
+[data-bs-theme="dark"] .deal-mega span { color: #7c4a03 !important; }
+[data-bs-theme="dark"] .subject-chip { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+[data-bs-theme="dark"] .amz-bookshelf-item .card-author, [data-bs-theme="dark"] .amz-bookshelf-item .card-author a, [data-bs-theme="dark"] .amz-bookshelf-item .card-was { color: #cbd5e1 !important; }
+
+/* placeholder cover: the topic sits below the discount badge and stays readable */
+.book-cover-frame .placeholder-topic { margin-top: 24px; color: #fff !important; background: rgba(255,255,255,.16) !important; }
+/* the menu is centred by position, not by transform (the open animation overrides transform) */
+.site-navbar .dropdown.site-nav__item > .dropdown-menu.tm-panel { left: calc((100% - min(1140px, 100% - 24px)) / 2) !important; width: min(1140px, calc(100% - 24px)); transform: none !important; }
+
+/* Tailwind also has a ".collapse" class (visibility: collapse); it was hiding opened Bootstrap panels */
+.collapse.show, .collapsing { visibility: visible !important; }
+[data-bs-theme="dark"] .tm-mgrid .badge { background: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
+/* phones: the cart count sits on the corner of the round button instead of pushing the icon out */
+@media (max-width: 575.98px) {
+    a.btn[title="কার্ট"] { position: relative; }
+    a.btn[title="কার্ট"] .badge { position: absolute; top: -5px; right: -5px; }
+}

@@ -10,6 +10,9 @@
     $logoPath = parse_url((string) SiteSetting::logoUrl(), PHP_URL_PATH);
     $logoUrl = $logoPath && is_file(public_path(ltrim(rawurldecode($logoPath), '/'))) ? url($logoPath) : null;
     $year = Bn::digits($data['year']);
+    $signed = $letter?->consented_at ? $letter->signature : null;
+    $qr = $letter?->consented_at && $letter->verify_token
+        ? \App\Services\BarcodeService::generateQrCodeDataUri(route('appointment.verify', $letter->verify_token), 160) : null;
 @endphp
 <!doctype html>
 <html lang="bn">
@@ -23,9 +26,18 @@
 </head>
 <body data-mode="document">
     <nav class="toolbar" aria-label="প্রিন্ট নিয়ন্ত্রণ">
-        <a href="{{ route('admin.registrations.appointment', $user) }}">তথ্য সম্পাদনা</a>
+        @if ($own)
+            <a href="{{ route('my-account') }}">আমার অ্যাকাউন্ট</a>
+        @else
+            <a href="{{ route('admin.registrations.appointment', $user) }}">তথ্য সম্পাদনা</a>
+        @endif
         <button type="button" id="print-copy">নিয়োগপত্র প্রিন্ট</button>
     </nav>
+
+    @if ($letter?->consented_at)
+        <p class="consent consent--done">প্রার্থী অনলাইনে সম্মতি জানিয়েছেন: {{ Bn::date($letter->consented_at, true) }}।
+            @if ($own && $user->reg_status !== 'approved') অ্যাডমিন নিয়োগ অনুমোদন দিলে সেলার ড্যাশবোর্ড চালু হবে। @endif</p>
+    @endif
 
     <main class="letter">
         <header class="letter-head">
@@ -73,7 +85,11 @@
 
         <section class="letter-accept">
             <p>আমি উপরোক্ত সকল শর্তাবলি এবং সংযুক্ত দায়িত্ব ও শর্তাবলি পড়ে ও বুঝে সম্মত হয়ে স্বাক্ষর করলাম।</p>
-            <div class="form-signs"><div><span></span>প্রার্থীর স্বাক্ষর</div><div><span></span>তারিখ</div></div>
+            <div class="form-signs">
+                <div>@if ($signed)<img class="signature" src="{{ $signed }}" alt="প্রার্থীর স্বাক্ষর">@endif<span></span>প্রার্থীর স্বাক্ষর</div>
+                <div>@if ($signed){{ Bn::date($letter->consented_at, true) }}@endif<span></span>তারিখ</div>
+                @if ($qr)<figure class="verify-qr"><img src="{{ $qr }}" alt="সম্মতি যাচাইয়ের কিউআর কোড"><figcaption>স্ক্যান করে যাচাই</figcaption></figure>@endif
+            </div>
             <p class="letter-enclosure">সংযুক্তি: জাতীয় পরিচয়পত্রের ফটোকপি ও ১ কপি পাসপোর্ট সাইজের ছবি।</p>
         </section>
 
@@ -87,8 +103,24 @@
                     @endforeach
                 </ul>
             @endforeach
-            <div class="form-signs"><div><span></span>প্রার্থীর স্বাক্ষর</div><div><span></span>কর্তৃপক্ষের স্বাক্ষর</div></div>
+            <div class="form-signs"><div>@if ($signed)<img class="signature" src="{{ $signed }}" alt="প্রার্থীর স্বাক্ষর">@endif<span></span>প্রার্থীর স্বাক্ষর</div><div><span></span>কর্তৃপক্ষের স্বাক্ষর</div></div>
         </section>
     </main>
+
+    @if ($own && !$letter->consented_at)
+        <form class="consent" method="POST" action="{{ route('appointment.accept') }}">
+            @csrf
+            <input type="hidden" name="version" value="{{ $letter->version() }}">
+            @if ($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
+            <p class="sign-label">নিচের ঘরে আঙুল বা মাউস দিয়ে আপনার স্বাক্ষর দিন:</p>
+            <canvas id="sign-pad" width="600" height="200" aria-label="স্বাক্ষরের ঘর"></canvas>
+            <input type="hidden" name="signature" id="sign-value">
+            <p><button type="button" id="sign-clear">মুছে আবার দিন</button></p>
+            <p role="alert" id="sign-missing" hidden>আগে ঘরের ভেতরে স্বাক্ষর দিন।</p>
+            <label><input type="checkbox" name="agree" value="1" required> আমি নিয়োগপত্র, দায়িত্ব ও সকল শর্ত পড়ে ও বুঝে সম্মতি জানাচ্ছি।</label>
+            <button type="submit">সম্মতি জানাই</button>
+        </form>
+        <script src="{{ url('js/appointment-sign.js') }}?v={{ @filemtime(public_path('js/appointment-sign.js')) ?: 1 }}" defer></script>
+    @endif
 </body>
 </html>

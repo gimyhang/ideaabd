@@ -2,7 +2,14 @@
 @php
     $sellerRow = $user->role === 'seller' || $user->reg_type === 'seller';
     $state = in_array($user->reg_status, ['pending', 'approved'], true) ? $user->reg_status : 'rejected';
-    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'Pending'], 'approved' => ['success', 'white', 'circle-check', 'Approved'], 'rejected' => ['danger', 'white', 'circle-xmark', 'Rejected']][$state];
+    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'Pending'], 'approved' => ['success', 'white', 'circle-check', 'Approved'], 'rejected' => ['danger', 'white', 'circle-xmark', 'Rejected'], 'preliminary' => ['info', 'dark', 'file-signature', 'প্রাথমিক অনুমোদিত']];
+    // a representative between pending and approved: the letter is open for reading and signing
+    $employee = \App\Support\Appointment::appliesTo($user);
+    if ($employee && $state === 'pending' && $user->appointmentLetter?->released_at) {
+        $state = 'preliminary';
+    }
+    $look = $look[$state];
+    $choices = ['pending' => 'Pending'] + ($employee ? ['preliminary' => 'প্রাথমিক অনুমোদন'] : []) + ['approved' => 'Approved', 'rejected' => 'Rejected'];
 @endphp
 <div class="d-inline-flex flex-column align-items-center justify-content-center" data-status="{{ $state }}">
     @if ($sellerRow)
@@ -11,7 +18,7 @@
                 aria-label="{{ $user->name }} — অনুমোদনের অবস্থা"
                 @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'Rejected' }}" @endif
                 onchange="changeSellerStatus({{ $user->id }}, @js($user->name), this)">
-            @foreach (['pending' => 'Pending', 'approved' => 'Approved', 'rejected' => 'Rejected'] as $value => $label)
+            @foreach ($choices as $value => $label)
                 <option value="{{ $value }}" class="bg-white text-dark" @selected($state === $value)>{{ $label }}</option>
             @endforeach
         </select>
@@ -32,4 +39,7 @@
             {{ $user->is_active ? 'Active' : 'Inactive' }}
         </label>
     </div>
+    @if ($sellerRow && $user->appointmentLetter?->consented_at)
+        <span class="badge bg-success-subtle text-success border border-success-subtle mt-1">স্বাক্ষর করেছেন</span>
+    @endif
 </div>

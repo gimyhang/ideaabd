@@ -33,6 +33,7 @@
 @endpush
 
 @section('content')
+    @include('partials.appointment-notice')
 <div class="am-wrap">
     <div class="am-card">
         <div class="am-hero {{ $state === 'ok' ? 'is-ok' : 'is-wait' }}">

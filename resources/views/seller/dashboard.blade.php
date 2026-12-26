@@ -47,6 +47,10 @@
         <div class="alert alert-danger alert-dismissible fade show" role="alert">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ"></button></div>
     @endif
 
+    @if($isAdmin && $profile && !$profile->isAdmin() && \App\Support\Appointment::appliesTo($profile))
+        @include('seller.partials.appoint', ['seller' => $profile])
+    @endif
+
     {{-- The seller's own profile: how complete it is and what is still missing --}}
     @php
         $completion = !$isAdmin && $profile ? \App\Support\ProfileCompletion::of($profile) : null;

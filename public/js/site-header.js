@@ -778,6 +778,9 @@ if (typeof window.switchSiteLanguage !== 'function') window.switchSiteLanguage =
 
     window.addIdeaRecentSearch = addRecentSearch;
 
+    // the long hint is cut off in a narrow box
+    if (searchInput && window.innerWidth < 1200) searchInput.setAttribute('placeholder', 'বই বা লেখক খুঁজুন...');
+
     if (searchInput && searchResults) {
         // Initialize Voice Search
         initVoiceSearch();

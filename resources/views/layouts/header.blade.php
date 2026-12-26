@@ -94,11 +94,11 @@
                         <i class="fa-brands fa-whatsapp"></i>
                     </span>
                     <span class="hotline-text-wrap d-inline-flex align-items-center gap-1.5">
-                        <strong class="hotline-label fw-bold">HOTLINE:</strong>
+                        <strong class="hotline-label fw-bold">হটলাইন:</strong>
                         <span class="hotline-number font-monospace fw-bold">+88 01726976982</span>
                     </span>
                 </a>
-                <span class="badge rounded-pill text-light fw-medium ms-1 d-none d-md-inline-flex align-items-center gap-2" style="background: rgba(255, 255, 255, 0.08); font-size: 11.5px; border: 1px solid rgba(255, 255, 255, 0.14); padding: 5px 12px; box-shadow: none !important;">
+                <span class="topbar-hours badge rounded-pill text-light fw-medium ms-1 d-none d-md-inline-flex align-items-center gap-2" style="background: rgba(255, 255, 255, 0.08); font-size: 11.5px; border: 1px solid rgba(255, 255, 255, 0.14); padding: 5px 12px; box-shadow: none !important;">
                     <i class="fa-solid fa-clock text-warning" style="font-size: 11px;"></i>
                     <span>9:00 AM — 11:00 PM</span>
                 </span>
@@ -116,8 +116,8 @@
                         <i class="fa-solid fa-truck-fast text-info" style="font-size: 13px;"></i>
                         <span>ট্র্যাকিং</span>
                     </a>
-                    <span class="text-white-50 opacity-30 d-none d-md-inline">|</span>
-                    <a href="{{ url('/hub') }}" class="text-white text-decoration-none d-none d-md-inline-flex align-items-center gap-2 px-2.5 py-1 rounded-pill hover-bg-light transition-all fw-semibold text-light opacity-90" style="font-size: 13px; box-shadow: none !important;">
+                    <span class="topbar-career text-white-50 opacity-30 d-none d-md-inline">|</span>
+                    <a href="{{ url('/hub') }}" class="topbar-career text-white text-decoration-none d-none d-md-inline-flex align-items-center gap-2 px-2.5 py-1 rounded-pill hover-bg-light transition-all fw-semibold text-light opacity-90" style="font-size: 13px; box-shadow: none !important;">
                         <i class="fa-solid fa-briefcase text-warning" style="font-size: 13px;"></i>
                         <span>ক্যারিয়ার</span>
                     </a>
@@ -142,29 +142,29 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end language-menu rounded-4 py-2 mt-1 shadow-2xl border-0" aria-labelledby="topLangDropdownBtn" style="min-width: 210px; max-height: 380px; overflow-y: auto; z-index: 1100;">
                         <li class="dropdown-header text-uppercase fw-bold text-muted px-3 py-1" style="font-size: 10.5px; letter-spacing: 0.5px;">
-                            <i class="fa-solid fa-language me-2 text-primary"></i> Primary Language
+                            <i class="fa-solid fa-language me-2 text-primary"></i> ভাষা
                         </li>
                         <li>
                             <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3 lang-item-btn active" href="javascript:void(0)" onclick="switchSiteLanguage('en', 'English')">
-                                <span><span class="me-2">🇬🇧</span><strong>English</strong></span>
+                                <span><strong>English</strong></span>
                                 <i class="fa-solid fa-check text-success lang-check-icon" data-lang="en"></i>
                             </a>
                         </li>
                         <li>
                             <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3 lang-item-btn" href="javascript:void(0)" onclick="switchSiteLanguage('bn', 'বাংলা')">
-                                <span><span class="me-2">🇧🇩</span><strong>বাংলা</strong> (Bangla)</span>
+                                <span><strong>বাংলা</strong> (Bangla)</span>
                                 <i class="fa-solid fa-check text-success lang-check-icon d-none" data-lang="bn"></i>
                             </a>
                         </li>
                         <li>
                             <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3 lang-item-btn" href="javascript:void(0)" onclick="switchSiteLanguage('ar', 'العربية')">
-                                <span><span class="me-2">🇸🇦</span><strong>العربية</strong> (Arabic)</span>
+                                <span><strong>العربية</strong> (Arabic)</span>
                                 <i class="fa-solid fa-check text-success lang-check-icon d-none" data-lang="ar"></i>
                             </a>
                         </li>
                         <li>
                             <a class="dropdown-item d-flex align-items-center justify-content-between py-2 px-3 lang-item-btn" href="javascript:void(0)" onclick="switchSiteLanguage('hi', 'हिन्दी')">
-                                <span><span class="me-2">🇮🇳</span><strong>हिन्दी</strong> (Hindi)</span>
+                                <span><strong>हिन्दी</strong> (Hindi)</span>
                                 <i class="fa-solid fa-check text-success lang-check-icon d-none" data-lang="hi"></i>
                             </a>
                         </li>
@@ -180,7 +180,7 @@
                         title="Toggle Dark / Light Mode" 
                         style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25); font-size: 12px; font-weight: 600; box-shadow: none !important;">
                     <i class="fa-solid fa-moon text-warning" id="siteThemeIcon" style="font-size: 12px;"></i>
-                    <span class="d-none d-sm-inline text-white fw-bold" id="siteThemeLabel">Dark</span>
+                    <span class="d-none d-sm-inline text-white fw-bold" id="siteThemeLabel">ডার্ক</span>
                 </button>
             </div>
         </div>
@@ -201,7 +201,7 @@
                         $siteTagline = \App\Support\SiteSetting::tagline();
                     @endphp
                     @if ($logoUrl)
-                        <img src="{{ $logoUrl }}" 
+                        <img class="site-logo-img" src="{{ $logoUrl }}" 
                              alt="{{ $siteName }}" 
                              class="site-brand__img img-fluid"
                              style="max-height: 52px; width: auto; object-fit: contain;"
@@ -225,14 +225,13 @@
                         {{-- Search Department / Scope Dropdown --}}
                         <div class="search-scope-wrapper position-relative d-none d-md-flex align-items-center bg-light border-end">
                             <select name="type" id="headerSearchType" class="form-select search-filter-select border-0 bg-transparent text-dark fw-bold py-2.5 ps-3 pe-4" style="max-width: 135px; font-size: 13.5px; cursor: pointer; height: 100%;">
-                                <option value="all" selected>সকল কিছু</option>
-                                <option value="books">বইসমূহ</option>
-                                <option value="authors">লেখক</option>
-                                <option value="publishers">প্রকাশক</option>
-                                <option value="ebooks">ই-বুক</option>
-                                <option value="categories">ক্যাটাগরি</option>
+                                <option value="all">সকল কিছু</option>
+                                <option value="books" @selected(request('type') === 'books')>বইসমূহ</option>
+                                <option value="authors" @selected(request('type') === 'authors')>লেখক</option>
+                                <option value="publishers" @selected(request('type') === 'publishers')>প্রকাশক</option>
+                                <option value="ebooks" @selected(request('type') === 'ebooks')>ই-বুক</option>
+                                <option value="categories" @selected(request('type') === 'categories')>ক্যাটাগরি</option>
                             </select>
-                            <i class="fa-solid fa-chevron-down text-muted position-absolute end-0 me-2 pointer-events-none" style="font-size: 10px;"></i>
                         </div>
                         
                         {{-- Search Input --}}
@@ -426,7 +425,7 @@
                         <span class="auth-icon-wrap d-inline-flex align-items-center justify-content-center">
                             <i class="fa-solid fa-arrow-right-to-bracket text-primary auth-icon"></i>
                         </span>
-                        <span class="fw-bold auth-text" style="font-size: 13px; letter-spacing: 0.2px;">Login</span>
+                        <span class="fw-bold auth-text" style="font-size: 13px; letter-spacing: 0.2px;">লগইন</span>
                     </a>
 
                     {{-- 2. Ultra-Modern Sign Up Button (With dynamic animated icon) --}}
@@ -434,7 +433,7 @@
                         <span class="auth-icon-wrap d-inline-flex align-items-center justify-content-center">
                             <i class="fa-solid fa-user-plus text-white auth-icon"></i>
                         </span>
-                        <span class="auth-text d-none d-sm-inline">Sign Up</span>
+                        <span class="auth-text d-none d-sm-inline">সাইন আপ</span>
                     </a>
                 @endauth
 
@@ -469,7 +468,7 @@
                        href="{{ route('book.index') }}" 
                        id="navAllCatsMegaDropdown" 
                        role="button" 
-                       data-bs-toggle="dropdown" 
+                       data-bs-toggle="dropdown" data-bs-display="static"
                        aria-expanded="false">
                         <span>বিষয়</span>
                         <i class="fa-solid fa-chevron-down nav-arrow"></i>
@@ -480,14 +479,14 @@
                         <section class="tm-subjects">
                             <header class="tm-head">
                                 <span class="tm-title">বিষয়</span>
-                                <a href="{{ route('book.index') }}" class="tm-all">সব ({{ $headerCategories->count() }}) →</a>
+                                <a href="{{ route('book.index') }}#all-subjects" class="tm-all">সব বিষয় →</a>
                             </header>
 
                             @if ($headerCategories->isNotEmpty())
                                 <div class="tm-grid">
-                                    @foreach ($headerCategories as $cat)
+                                    @foreach ($headerCategories->unique(fn ($c) => trim($c->name))->sortByDesc('books_count')->take(24) as $cat)
                                         <a href="{{ route('book.index', ['category' => $cat->slug]) }}" class="tm-link">
-                                            <span class="text-truncate">{{ $cat->name }}</span>
+                                            <span>{{ $cat->name }}</span>
                                             @if (($cat->books_count ?? 0) > 0)<span class="tm-count">@bn($cat->books_count)</span>@endif
                                         </a>
                                     @endforeach
@@ -1119,22 +1118,22 @@
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <div class="fw-bold text-dark d-flex align-items-center gap-1.5" style="font-size: 0.95rem;">
                         <i class="fa-solid fa-circle-user text-primary fs-5"></i>
-                        <span>Welcome, Guest!</span>
+                        <span>স্বাগতম!</span>
                     </div>
-                    <span class="badge bg-primary text-white rounded-pill px-2.5 py-1" style="font-size: 10px;">Idea Prokashon</span>
+                    <span class="badge bg-primary text-white rounded-pill px-2.5 py-1" style="font-size: 10px;">আইডিয়া প্রকাশন</span>
                 </div>
                 <p class="small text-muted mb-2.5" style="font-size: 11.5px; line-height: 1.4;">বই কেনা, অর্ডার ট্র্যাকিং ও প্রকাশনা সেবায় যুক্ত হতে একাউন্টে প্রবেশ অথবা নতুন রেজিস্ট্রেশন করুন।</p>
                 <div class="row g-2">
                     <div class="col-6">
                         <a href="{{ route('login') }}" class="btn-hdr-auth btn btn-outline-primary bg-white rounded-pill btn-sm fw-bold w-100 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-xs py-2">
                             <i class="fa-solid fa-arrow-right-to-bracket text-primary auth-icon"></i>
-                            <span>Login</span>
+                            <span>লগইন</span>
                         </a>
                     </div>
                     <div class="col-6">
                         <a href="{{ Route::has('register.choose') ? route('register.choose') : route('register') }}" class="btn-hdr-auth btn btn-primary rounded-pill btn-sm fw-bold w-100 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-xs py-2">
                             <i class="fa-solid fa-user-plus text-white auth-icon"></i>
-                            <span>Sign Up</span>
+                            <span>সাইন আপ</span>
                         </a>
                     </div>
                 </div>
@@ -1144,7 +1143,7 @@
         {{-- 2. PRIMARY EXPLORE MENU LIST (Centered & Clean) --}}
         <div class="mb-3">
             <div class="text-uppercase fw-bold text-muted px-1 mb-1.5" style="font-size: 10.5px; letter-spacing: 0.6px;">
-                Menu
+                মেনু
             </div>
             <div class="md-menu">
                 @foreach ($nav as $mItem)
@@ -1189,7 +1188,7 @@
                         </button>
                     </div>
                     <div id="collapseMobileCats" class="accordion-collapse collapse" aria-labelledby="headingMobileCats" data-bs-parent="#mobileCatAccordion">
-                        <div class="accordion-body p-2 bg-light" style="max-height: 60vh; overflow-y: auto;">
+                        <div class="accordion-body p-2 bg-light">
                             @if ($headerCategories->isNotEmpty())
                                 <div class="tm-chips">
                                     <a href="{{ route('book.index', ['format' => 'paperback']) }}">পেপারব্যাক</a>
@@ -1201,8 +1200,8 @@
                                 <div class="tm-mgrid">
                                     @foreach ($headerCategories as $mCat)
                                         <a href="{{ route('book.index', ['category' => $mCat->slug]) }}" class="d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-dark bg-white hover-bg-light transition-all shadow-2xs" style="font-size: 12.5px;">
-                                            <span class="d-flex align-items-center gap-2 text-truncate">
-                                                <span class="text-truncate fw-medium">{{ $mCat->name }}</span>
+                                            <span class="d-flex align-items-center gap-2">
+                                                <span class="fw-medium">{{ $mCat->name }}</span>
                                             </span>
                                             @if(isset($mCat->books_count) && $mCat->books_count > 0)
                                                 <span class="badge bg-light text-muted border font-monospace" style="font-size: 9.5px;">@bn($mCat->books_count)</span>
@@ -1227,22 +1226,22 @@
             <div class="row g-2">
                 <div class="col-6">
                     <a href="{{ route('book.index', ['filter' => 'boimela-2026']) }}" class="btn btn-outline-danger btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold shadow-2xs hover-shadow" style="font-size: 12px; background: #fff5f5;">
-                        <span>Fair 2026</span>
+                        <span>বইমেলা ২০২৬</span>
                     </a>
                 </div>
                 <div class="col-6">
-                    <a href="{{ route('book.index', ['filter' => 'mega-discount']) }}" class="btn btn-outline-warning btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold text-dark shadow-2xs hover-shadow" style="font-size: 12px; background: #fffdf0;">
-                        <span>Mega Sale</span>
+                    <a href="{{ route('book.index', ['filter' => 'mega-discount']) }}" class="deal-mega btn btn-outline-warning btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold text-dark shadow-2xs hover-shadow" style="font-size: 12px; background: #fffdf0;">
+                        <span>মেগা সেল</span>
                     </a>
                 </div>
                 <div class="col-6">
                     <a href="{{ route('book.index', ['category' => 'pshcimbnger-bi']) }}" class="btn btn-outline-primary btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold shadow-2xs hover-shadow" style="font-size: 12px; background: #f0f9ff;">
-                        <span>Bengal</span>
+                        <span>পশ্চিমবঙ্গের বই</span>
                     </a>
                 </div>
                 <div class="col-6">
                     <a href="{{ route('book.index', ['filter' => 'free-shipping']) }}" class="btn btn-outline-success btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold shadow-2xs hover-shadow" style="font-size: 12px; background: #f0fdf4;">
-                        <span>Free Ship</span>
+                        <span>ফ্রি ডেলিভারি</span>
                     </a>
                 </div>
             </div>
@@ -1252,7 +1251,7 @@
         <div class="mb-3">
             <a href="{{ route('blog.write') }}" class="btn btn-warning rounded-4 fw-bold text-dark w-100 py-2.5 px-3 d-flex align-items-center justify-content-between shadow-sm hover-shadow" style="font-size: 13.5px; background: linear-gradient(135deg, #fef08a 0%, #facc15 100%);">
                 <span class="d-flex align-items-center gap-2">
-                    <span>Publish</span>
+                    <span>বই প্রকাশ করুন</span>
                 </span>
                 <i class="fa-solid fa-arrow-right small text-dark opacity-75"></i>
             </a>
@@ -1261,7 +1260,7 @@
         {{-- 6. HOTLINE & WHATSAPP SUPPORT CARD --}}
         <div class="card border-0 rounded-4 p-3 mb-3 bg-light border shadow-2xs">
             <div class="d-flex align-items-center justify-content-between mb-2">
-                <span class="fw-bold text-dark small"><i class="fa-solid fa-headset text-success me-1"></i> Support</span>
+                <span class="fw-bold text-dark small"><i class="fa-solid fa-headset text-success me-1"></i> সহায়তা</span>
                 <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-0.5" style="font-size: 9px;">9 AM - 11 PM</span>
             </div>
             <div class="d-flex gap-2">
@@ -1271,7 +1270,7 @@
                 </a>
                 <a href="tel:+8801726976982" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1 fw-bold d-inline-flex align-items-center justify-content-center gap-1.5 shadow-xs">
                     <i class="fa-solid fa-phone small"></i>
-                    <span>Call</span>
+                    <span>কল করুন</span>
                 </a>
             </div>
         </div>
@@ -1279,30 +1278,30 @@
         {{-- 7. MOBILE LANGUAGE SELECTOR --}}
         <div class="mb-3 p-3 rounded-4 bg-light border notranslate shadow-2xs">
             <div class="d-flex align-items-center justify-content-between mb-2">
-                <span class="fw-bold text-dark small"><i class="fas fa-globe text-primary me-1.5"></i>Language</span>
+                <span class="fw-bold text-dark small"><i class="fas fa-globe text-primary me-1.5"></i>ভাষা</span>
                 <span class="badge bg-primary px-2.5 py-1 current-lang-display">বাংলা</span>
             </div>
             <div class="d-flex flex-wrap gap-1.5">
-                <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('bn', 'বাংলা')">🇧🇩 বাংলা</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('en', 'English')">🇬🇧 English</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('ar', 'العربية')">🇸🇦 العربية</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('hi', 'हिन्दी')">🇮🇳 हिन्दी</button>
+                <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('bn', 'বাংলা')">বাংলা</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('en', 'English')">English</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('ar', 'العربية')">العربية</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2.5 rounded-pill flex-grow-1" onclick="switchSiteLanguage('hi', 'हिन्दी')">हिन्दी</button>
             </div>
         </div>
 
         {{-- 8. MOBILE THEME SELECTOR --}}
         <div class="mb-3 p-3 rounded-4 bg-light border shadow-2xs">
             <div class="d-flex align-items-center justify-content-between mb-2">
-                <span class="fw-bold text-dark small"><i class="fas fa-circle-half-stroke text-warning me-1.5"></i>Theme</span>
+                <span class="fw-bold text-dark small"><i class="fas fa-circle-half-stroke text-warning me-1.5"></i>থিম</span>
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary py-1.5 px-2.5 rounded-pill flex-grow-1 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5" onclick="applySiteTheme('light', true)">
                     <i class="fas fa-sun text-warning"></i>
-                    <span>Light</span>
+                    <span>লাইট</span>
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-dark py-1.5 px-2.5 rounded-pill flex-grow-1 fw-semibold d-inline-flex align-items-center justify-content-center gap-1.5" onclick="applySiteTheme('dark', true)">
                     <i class="fas fa-moon text-primary"></i>
-                    <span>Dark</span>
+                    <span>ডার্ক</span>
                 </button>
             </div>
         </div>
@@ -1312,7 +1311,7 @@
             <div class="mt-2">
                 <button type="button" onclick="window.siteLogout(event)" class="btn btn-outline-danger rounded-pill w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2" id="mobileDrawerLogoutBtn">
                     <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    <span>Logout</span>
+                    <span>লগআউট</span>
                 </button>
             </div>
             <form id="globalSiteLogoutForm" method="POST" action="{{ route('logout') }}" class="d-none">

@@ -11,4 +11,6 @@
 @if (auth()->user()->isAdmin() && ($user->role === 'seller' || $user->reg_type === 'seller') && \App\Support\SellerProfile::type(is_array($user->reg_data) ? $user->reg_data : []) !== 'business')
     <a href="{{ route('admin.registrations.appointment', $user) }}"
        class="btn btn-sm btn-outline-success rounded-pill text-nowrap"><i class="fa-solid fa-file-signature" aria-hidden="true"></i> নিয়োগপত্র</a>
+    <a href="{{ route('subadmin.dashboard', ['seller_id' => $user->id]) }}"
+       class="btn btn-sm btn-success rounded-pill text-nowrap"><i class="fa-solid fa-user-check" aria-hidden="true"></i> ড্যাশবোর্ড ও নিয়োগ</a>
 @endif

@@ -149,3 +149,24 @@ table { width: 100%; border-collapse: collapse; }
     .letter-points li, .letter-annex li { margin-bottom: 1mm; }
     .letter-seal { margin-top: 11mm; }
 }
+
+/* ── the candidate's consent under the letter ── */
+.consent { max-width: 210mm; margin: 0 auto 1rem; padding: 1rem 1.2rem; background: #fff; border: 2px solid #124f70; border-radius: .8rem; }
+.consent label { display: block; margin-bottom: .8rem; font-weight: 700; }
+.consent input[type=checkbox] { width: 1.15rem; height: 1.15rem; vertical-align: -0.2rem; margin-right: .4rem; }
+.consent--done { border-color: #1d7a46; color: #14532d; font-weight: 700; }
+@media print { form.consent { display: none; } .consent--done { border-width: 1px; padding: 2mm 3mm; margin-bottom: 3mm; font-size: 12px; } }
+
+/* ── signature and QR ── */
+#sign-pad { display: block; width: 100%; max-width: 600px; aspect-ratio: 3 / 1; border: 2px dashed #124f70; border-radius: .6rem; background: #fff; touch-action: none; cursor: crosshair; }
+.sign-label { margin: 0 0 .4rem; font-weight: 700; }
+.signature { display: block; height: 14mm; max-width: 100%; margin: 0 auto; object-fit: contain; }
+.letter-accept .form-signs, .letter-annex .form-signs { align-items: flex-end; }
+.form-signs .verify-qr { flex: none; margin: 0; text-align: center; font-size: 10px; }
+.verify-qr img { display: block; width: 24mm; height: 24mm; }
+.verify h1 { font-size: 1.25rem; margin-bottom: .6rem; }
+.verify input[type=tel] { display: block; width: 100%; max-width: 320px; margin: .3rem 0 .8rem; padding: .6rem .8rem; font: inherit; border: 1px solid #89a; border-radius: .5rem; }
+.verify-ok { font-weight: 800; color: #14532d; }
+.verify dt { font-size: .85rem; color: #555; }
+.verify dd { margin: 0 0 .6rem; font-weight: 700; }
+.signature--big { height: auto; width: 100%; max-width: 360px; margin: 0; border: 1px solid #bbb; }

@@ -7,6 +7,7 @@
 @endpush
 
 @section('content')
+    @include('partials.appointment-notice')
 @php
     $activeTab = request('tab');
     $isAuthor = $user->role === 'author' || $user->reg_type === 'author' || !empty($author);

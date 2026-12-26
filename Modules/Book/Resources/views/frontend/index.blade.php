@@ -31,6 +31,7 @@
         </div>
 
         <!-- ══ 2. TOP FILTER & DEPARTMENT QUICK PILL BAR (DYNAMIC SLIDER) ═════════ -->
+        @if(empty($rawSearch))
         <div class="card p-2 p-md-2.5 border-0 shadow-2xs rounded-4 bg-white mb-4 position-relative overflow-hidden">
             <div class="position-relative d-flex align-items-center">
                 
@@ -61,7 +62,7 @@
 
                     {{-- Dynamic Category Quick Pills --}}
                     @if(isset($categories) && $categories->isNotEmpty())
-                        @foreach($categories as $topCat)
+                        @foreach($categories->unique(fn ($c) => trim($c->name)) as $topCat)
                             <a href="{{ route('book.index', ['category' => $topCat->slug]) }}" 
                                class="btn btn-sm {{ request('category') === $topCat->slug ? 'btn-primary text-white' : 'btn-light border text-secondary' }} rounded-pill px-3 py-1.5 fw-medium d-inline-flex align-items-center shadow-2xs flex-shrink-0">
                                 <span>{{ $topCat->name }}</span>
@@ -83,7 +84,7 @@
             $alphabetLetters = ['সব', 'অ', 'আ', 'ই', 'উ', 'এ', 'ও', 'ক', 'খ', 'গ', 'ঘ', 'চ', 'ছ', 'জ', 'ট', 'ড', 'ত', 'থ', 'দ', 'ধ', 'ন', 'প', 'ফ', 'ব', 'ভ', 'ম', 'য', 'র', 'ল', 'শ', 'স', 'হ', 'A-Z'];
         @endphp
         <div class="card p-2.5 px-3 border-0 shadow-2xs rounded-4 bg-white mb-4">
-            <div class="d-flex align-items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+            <div class="letter-row d-flex align-items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
                 <span class="small fw-bold text-dark text-nowrap d-inline-flex align-items-center me-2" style="font-size: 0.8rem;">
                     <span>বর্ণানুক্রমিক:</span>
                 </span>
@@ -101,8 +102,22 @@
             </div>
         </div>
 
+        @endif
+
         @unless(isset($isSearchMode) && $isSearchMode)
-            <h1 class="visually-hidden">বাংলা বই অনলাইনে কিনুন — আইডিয়া প্রকাশন বুকশপ</h1>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h1 class="h4 fw-bold mb-0">বাংলা বই অনলাইনে কিনুন</h1>
+                <form action="{{ route('book.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2 m-0">
+                    <label for="shelf-sort" class="small fw-semibold text-muted text-nowrap">সাজিয়ে দেখুন:</label>
+                    <select id="shelf-sort" name="sort" class="form-select form-select-sm rounded-pill w-auto">
+                        <option value="latest">নতুন বই</option>
+                        <option value="bestselling">সর্বাধিক বিক্রিত</option>
+                        <option value="price_low">মূল্য: কম থেকে বেশি</option>
+                        <option value="price_high">মূল্য: বেশি থেকে কম</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 text-nowrap">দেখুন ও ফিল্টার করুন</button>
+                </form>
+            </div>
         @endunless
 
         @if(isset($isSearchMode) && $isSearchMode)
@@ -115,6 +130,18 @@
                         @if(request('letter') && request('letter') !== 'all')
                             <input type="hidden" name="letter" value="{{ request('letter') }}">
                         @endif
+                        {{-- a filter or sort change must keep what was searched for --}}
+                        @if(!empty($rawSearch))
+                            <input type="hidden" name="q" value="{{ $rawSearch }}">
+                            @if($searchScope !== 'all')
+                                <input type="hidden" name="type" value="{{ $searchScope }}">
+                            @endif
+                        @endif
+                        @foreach(['publisher', 'filter', 'stock_status', 'rating', 'min_price', 'max_price'] as $keep)
+                            @if(is_string(request($keep)) && request($keep) !== '')
+                                <input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">
+                            @endif
+                        @endforeach
                         
                         <div class="card p-3 border-0 shadow-sm rounded-4 bg-white">
                             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
@@ -123,6 +150,7 @@
                             </div>
 
                             <!-- Search -->
+                            @if(empty($rawSearch))
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold text-muted mb-1">বই অনুসন্ধান</label>
                                 <div class="input-group input-group-sm">
@@ -130,6 +158,7 @@
                                     <button type="submit" class="btn btn-primary rounded-end-pill px-3"><i class="fas fa-search"></i></button>
                                 </div>
                             </div>
+                            @endif
 
                             <!-- In Stock Checkbox -->
                             <div class="form-check form-switch mb-3 p-2 bg-light rounded-3">
@@ -291,13 +320,38 @@
                                 @php $currentSort = request('sort', ''); @endphp
                                 <select name="sort" id="sort" form="filter-form" onchange="document.getElementById('filter-form').submit()" 
                                         class="form-select form-select-sm rounded-pill border shadow-sm px-3">
-                                    <option value="latest" {{ $currentSort == 'latest' || $currentSort == '' ? 'selected' : '' }}>নতুন বই</option>
+                                    @if(!empty($rawSearch))
+                                        <option value="relevance" {{ in_array($currentSort, ['', 'relevance'], true) ? 'selected' : '' }}>সবচেয়ে মিল</option>
+                                    @endif
+                                    <option value="latest" {{ $currentSort == 'latest' || ($currentSort == '' && empty($rawSearch)) ? 'selected' : '' }}>নতুন বই</option>
                                     <option value="bestselling" {{ $currentSort == 'bestselling' ? 'selected' : '' }}>সর্বাধিক বিক্রিত</option>
                                     <option value="price_low" {{ $currentSort == 'price_low' ? 'selected' : '' }}>মূল্য: কম থেকে বেশি</option>
                                     <option value="price_high" {{ $currentSort == 'price_high' ? 'selected' : '' }}>মূল্য: বেশি থেকে কম</option>
                                 </select>
                             </div>
                         </div>
+
+                        @if(!empty($rawSearch) && $searchScope !== 'all')
+                            @php $scopeName = ['books' => 'বই', 'authors' => 'লেখক', 'publishers' => 'প্রকাশক', 'ebooks' => 'ই-বুক', 'categories' => 'ক্যাটাগরি'][$searchScope]; @endphp
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+                                <span class="badge bg-light text-dark border rounded-pill px-3 py-2">শুধু {{ $scopeName }} থেকে খোঁজা হয়েছে</span>
+                                <a href="{{ route('search', ['q' => $rawSearch]) }}" class="fw-semibold text-decoration-none">সব জায়গায় খুঁজুন</a>
+                            </div>
+                        @endif
+
+                        @if($matchedPublishers->isNotEmpty())
+                            <div class="p-2.5 rounded-3 bg-light border mb-3">
+                                <div class="small fw-bold text-muted mb-2">সংশ্লিষ্ট প্রকাশক:</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach($matchedPublishers as $mPub)
+                                        <a href="{{ route('publishers.show', $mPub->slug ?: $mPub->id) }}" class="btn btn-sm btn-white border rounded-pill px-3 py-1 fw-semibold text-dark d-inline-flex align-items-center gap-2">
+                                            <span>{{ $mPub->name }}</span>
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill small">@bn($mPub->books_count)টি বই</span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
 
                         {{-- Cross-Entity Matches: Site Pages / Categories / Authors / Ideapatra Blog --}}
                         @if((isset($matchedPages) && count($matchedPages) > 0) || (isset($matchedCategories) && $matchedCategories->isNotEmpty()) || (isset($matchedAuthors) && $matchedAuthors->isNotEmpty()) || (isset($matchedBlogPosts) && $matchedBlogPosts->isNotEmpty()))
@@ -309,9 +363,9 @@
                                         <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
                                             <div class="fw-bold text-dark small d-flex align-items-center gap-1.5">
                                                 <i class="fa-solid fa-file-lines text-primary"></i> 
-                                                <span>সংশ্লিষ্ট পেজ ও নির্দেশিকা ({{ count($matchedPages) }}টি)</span>
+                                                <span>সংশ্লিষ্ট পেজ ও নির্দেশিকা (@bn(count($matchedPages))টি)</span>
                                             </div>
-                                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2 py-0.5" style="font-size: 10px;">সাইট নেভিগেশন</span>
+                                            <span class="badge bg-light text-dark border rounded-pill px-2 py-0.5" style="font-size: 11px;">সাইট নেভিগেশন</span>
                                         </div>
                                         <div class="row g-2">
                                             @foreach(array_slice($matchedPages, 0, 4) as $mPage)
@@ -336,6 +390,16 @@
                                                 </div>
                                             @endforeach
                                         </div>
+                                        @if(count($matchedPages) > 4)
+                                            <details class="mt-2">
+                                                <summary class="small fw-semibold text-primary" style="cursor: pointer;">বাকি @bn(count($matchedPages) - 4)টি পেজ দেখুন</summary>
+                                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                                    @foreach(array_slice($matchedPages, 4) as $morePage)
+                                                        <a href="{{ $morePage['url'] }}" class="btn btn-sm btn-white border rounded-pill text-dark">{{ $morePage['title'] }}</a>
+                                                    @endforeach
+                                                </div>
+                                            </details>
+                                        @endif
                                     </div>
                                 @endif
                                 
@@ -386,7 +450,7 @@
                                     <div class="p-3 rounded-4 bg-primary-subtle bg-opacity-25 border border-primary-subtle">
                                         <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom border-primary-subtle">
                                             <div class="fw-bold text-primary small d-flex align-items-center gap-1.5">
-                                                <i class="fa-solid fa-newspaper"></i> সংশ্লিষ্ট প্রকাশিত লেখা ও প্রবন্ধ ({{ $totalWritings }}টি)
+                                                <i class="fa-solid fa-newspaper"></i> সংশ্লিষ্ট প্রকাশিত লেখা ও প্রবন্ধ (@bn($totalWritings)টি)
                                             </div>
                                             @if(Route::has('blog.index'))
                                                 <a href="{{ route('blog.index', ['q' => request('q') ?: request('search')]) }}" class="small fw-semibold text-decoration-none text-primary">সকল লেখা দেখুন →</a>
@@ -503,7 +567,7 @@
 
                 {{-- Shelf 1: FLASH SALES (ফ্ল্যাশ সেলস স্লাইডিং রো) --}}
                 @if(isset($flashSales) && $flashSales->isNotEmpty())
-                <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
+                <div class="shelf card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
                             <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
@@ -511,10 +575,10 @@
                             </h4>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('flashSaleSlider', -1)" title="পূর্ববর্তী">
+                            <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('flashSaleSlider', -1)" title="পূর্ববর্তী">
                                 <i class="fa-solid fa-chevron-left text-secondary" style="font-size: 11px;"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('flashSaleSlider', 1)" title="পরবর্তী">
+                            <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('flashSaleSlider', 1)" title="পরবর্তী">
                                 <i class="fa-solid fa-chevron-right text-secondary" style="font-size: 11px;"></i>
                             </button>
                             <a href="{{ route('book.index', ['discount_min' => '20']) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold ms-1" style="font-size: 0.80rem;">
@@ -537,7 +601,7 @@
 
                 {{-- Shelf 2: BEST SELLERS (সর্বাধিক বিক্রিত বই স্লাইডিং রো) --}}
                 @if(isset($recentlySold) && $recentlySold->isNotEmpty())
-                <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
+                <div class="shelf card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
                             <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
@@ -545,10 +609,10 @@
                             </h4>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('bestsellerSlider', -1)" title="পূর্ববর্তী">
+                            <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('bestsellerSlider', -1)" title="পূর্ববর্তী">
                                 <i class="fa-solid fa-chevron-left text-secondary" style="font-size: 11px;"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('bestsellerSlider', 1)" title="পরবর্তী">
+                            <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('bestsellerSlider', 1)" title="পরবর্তী">
                                 <i class="fa-solid fa-chevron-right text-secondary" style="font-size: 11px;"></i>
                             </button>
                             <a href="{{ route('book.index', ['sort' => 'bestselling']) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold ms-1" style="font-size: 0.80rem;">
@@ -571,7 +635,7 @@
 
                 {{-- Shelf 3: NEW RELEASES (নতুন বই স্লাইডিং রো) --}}
                 @if(isset($newArrivals) && $newArrivals->isNotEmpty())
-                <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
+                <div class="shelf card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                     <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                         <div class="d-flex align-items-center gap-2">
                             <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
@@ -579,10 +643,10 @@
                             </h4>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('newArrivalsSlider', -1)" title="পূর্ববর্তী">
+                            <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('newArrivalsSlider', -1)" title="পূর্ববর্তী">
                                 <i class="fa-solid fa-chevron-left text-secondary" style="font-size: 11px;"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('newArrivalsSlider', 1)" title="পরবর্তী">
+                            <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('newArrivalsSlider', 1)" title="পরবর্তী">
                                 <i class="fa-solid fa-chevron-right text-secondary" style="font-size: 11px;"></i>
                             </button>
                             <a href="{{ route('book.index', ['sort' => 'latest']) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold ms-1" style="font-size: 0.80rem;">
@@ -605,10 +669,20 @@
 
                 {{-- Shelves 4+: DYNAMIC CATEGORY SHELVES (ক্যাটাগরি অনুযায়ী স্লাইডিং রো) --}}
                 @if(isset($dynamicCategories) && $dynamicCategories->isNotEmpty())
-                    @foreach($dynamicCategories as $cat)
+                    @php
+                        $subjects = $dynamicCategories->groupBy(fn ($c) => trim($c->name))->map(function ($same) {
+                            $first = $same->sortByDesc('books_count')->first();
+                            $first->same_ids = $same->pluck('id')->all();
+                            $first->shelf_count = (int) $same->sum('books_count');
+                            return $first;
+                        })->sortByDesc('shelf_count')->values();
+                        [$shelves, $fewBooks] = $subjects->partition(fn ($c) => $c->shelf_count >= 4);
+                        $shelves = $shelves->take(12);
+                    @endphp
+                    @foreach($shelves as $cat)
                         @php
-                            $subCatIds = \Modules\Book\Models\Category::where('parent_id', $cat->id)->pluck('id')->all();
-                            $allCatIds = array_merge([$cat->id], $subCatIds);
+                            $subCatIds = \Modules\Book\Models\Category::whereIn('parent_id', $cat->same_ids)->pluck('id')->all();
+                            $allCatIds = array_merge($cat->same_ids, $subCatIds);
                             $catBooks = \Modules\Book\Models\Book::with(['authors', 'category'])
                                 ->withAvg('reviews', 'rating')
                                 ->withCount('reviews')
@@ -620,23 +694,21 @@
                             $catSliderId = 'catSlider_' . $cat->id;
                         @endphp
                         @if($catBooks->isNotEmpty())
-                        <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
+                        <div class="shelf card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
                             <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                                 <div class="d-flex align-items-center gap-2">
                                     <div>
                                         <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
                                             <span>{{ $cat->name }}</span>
-                                            @if(isset($cat->books_count))
-                                                <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5 small fw-normal d-none d-sm-inline">@bn($cat->books_count)টি বই</span>
-                                            @endif
+                                            <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5 small fw-normal d-none d-sm-inline">@bn($cat->shelf_count)টি বই</span>
                                         </h4>
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
-                                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('{{ $catSliderId }}', -1)" title="পূর্ববর্তী">
+                                    <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('{{ $catSliderId }}', -1)" title="পূর্ববর্তী">
                                         <i class="fa-solid fa-chevron-left text-secondary" style="font-size: 11px;"></i>
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('{{ $catSliderId }}', 1)" title="পরবর্তী">
+                                    <button type="button" class="shelf-arrow btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('{{ $catSliderId }}', 1)" title="পরবর্তী">
                                         <i class="fa-solid fa-chevron-right text-secondary" style="font-size: 11px;"></i>
                                     </button>
                                     <a href="{{ route('book.index', ['category' => $cat->slug]) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold ms-1" style="font-size: 0.80rem;">
@@ -657,6 +729,15 @@
                         </div>
                         @endif
                     @endforeach
+
+                    <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white" id="all-subjects">
+                        <h2 class="h5 fw-bold mb-3">সব বিষয়</h2>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach($subjects as $subject)
+                                <a class="subject-chip" href="{{ route('book.index', ['category' => $subject->slug]) }}">{{ $subject->name }} <small>@bn($subject->shelf_count)</small></a>
+                            @endforeach
+                        </div>
+                    </div>
                 @endif
 
             </div>
@@ -727,23 +808,16 @@ document.addEventListener('DOMContentLoaded', function() {
         }, { passive: false });
     }
 
-    // 2. Continuous Gentle Auto-Move & Interactive Mouse Drag for All Book Sliders
-    const autoScrollSliders = document.querySelectorAll('.idea-book-slider');
-    autoScrollSliders.forEach((slider, idx) => {
-        let isHovered = false;
-        let isTouching = false;
+    // 2. Mouse drag for the book shelves (they move only when the reader moves them)
+    document.querySelectorAll('.idea-book-slider').forEach((slider) => {
         let isDown = false;
         let startX;
         let scrollLeft;
 
-        slider.addEventListener('mouseenter', () => isHovered = true);
         slider.addEventListener('mouseleave', () => {
-            isHovered = false;
             isDown = false;
             slider.classList.remove('active');
         });
-        slider.addEventListener('touchstart', () => isTouching = true, { passive: true });
-        slider.addEventListener('touchend', () => isTouching = false, { passive: true });
 
         slider.addEventListener('mousedown', (e) => {
             isDown = true;
@@ -765,21 +839,10 @@ document.addEventListener('DOMContentLoaded', function() {
             slider.scrollLeft = scrollLeft - walk;
         });
 
-        setInterval(() => {
-            if (isHovered || isTouching || isDown || slider.classList.contains('active')) return;
-            
-            const maxScroll = slider.scrollWidth - slider.clientWidth;
-            if (maxScroll <= 15) return;
-
-            const singleItem = slider.querySelector('.idea-slider-item');
-            const scrollStep = singleItem ? (singleItem.offsetWidth + 14) : Math.max(180, slider.clientWidth * 0.45);
-            
-            if (slider.scrollLeft >= maxScroll - 10) {
-                slider.scrollTo({ left: 0, behavior: 'smooth' });
-            } else {
-                slider.scrollBy({ left: scrollStep, behavior: 'smooth' });
-            }
-        }, 4000 + (idx * 300));
+        const shelf = slider.closest('.shelf');
+        const fit = () => shelf && shelf.classList.toggle('shelf-fits', slider.scrollWidth - slider.clientWidth <= 15);
+        fit();
+        window.addEventListener('resize', fit);
     });
 });
 </script>
