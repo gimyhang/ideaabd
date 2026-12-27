@@ -1,0 +1,136 @@
+@extends('layouts.admin')
+
+@php
+    use App\Models\SellerEntry;
+    use App\Support\Bn;
+@endphp
+
+@section('title', 'সেলার আয়-ব্যয়')
+@section('heading', 'সেলার আয়-ব্যয়')
+@section('breadcrumb')
+    <li class="breadcrumb-item active" aria-current="page">সেলার আয়-ব্যয়</li>
+@endsection
+
+@section('content')
+@if(!$ready)
+    <div class="alert alert-warning" data-keep data-no-brief>এই পাতার জন্য ডাটাবেস আপডেট দরকার। অ্যাডমিন ড্যাশবোর্ডের "ডাটাবেস আপডেট" চালান।</div>
+@else
+    @php
+
+        $money = fn ($v) => ($v < 0 ? '−' : '') . '৳' . Bn::num(abs($v), fmod(round(abs($v), 2), 1) ? 2 : 0);
+        $monthName = fn (string $m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
+        $now = now()->format('Y-m');
+        $fair = (now()->month >= 2 ? now()->year : now()->year - 1) . '-02';
+        $columns = ['sales' => 'বিক্রি', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
+            'advance' => 'অগ্রিম', 'deduction' => 'কর্তন', 'paid' => 'পরিশোধ', 'payable' => 'সেলার পাবেন', 'cash' => 'হাতে নগদ', 'profit' => 'নিট লাভ'];
+        $uncosted = $totals['uncosted'] ?? 0;
+    @endphp
+    <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
+    <style>
+        #admGlobalSearchForm { display: none !important; }
+        .sl-scroll { overflow: auto; max-height: 70vh; }
+        .sl-sheet { font-size: 13px; white-space: nowrap; }
+        .sl-sheet thead th { position: sticky; top: 0; background: var(--bs-body-bg, #fff); z-index: 2; }
+        .sl-sheet td:first-child, .sl-sheet th:first-child { position: sticky; left: 0; background: var(--bs-body-bg, #fff); z-index: 1; }
+        .sl-sheet thead th:first-child { z-index: 3; }
+        .sl-bad { color: #dc2626; font-weight: 800; }
+    </style>
+
+    <div data-no-brief>
+        @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
+
+        <form method="GET" action="{{ route('admin.seller-ledger.index') }}" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+            <div><label class="form-label small fw-semibold mb-1" for="from">মাস থেকে</label><input type="month" class="form-control" id="from" name="from" value="{{ $from }}" max="{{ $now }}"></div>
+            <div><label class="form-label small fw-semibold mb-1" for="to">মাস পর্যন্ত</label><input type="month" class="form-control" id="to" name="to" value="{{ $to }}" max="{{ $now }}"></div>
+            <button class="s3d-btn s3d-btn--blue" type="submit">দেখুন</button>
+            <a class="btn btn-outline-secondary btn-sm rounded-pill" href="{{ route('admin.seller-ledger.index') }}">এ মাস</a>
+            <a class="btn btn-outline-secondary btn-sm rounded-pill" href="{{ route('admin.seller-ledger.index', ['from' => $fair, 'to' => $fair]) }}">বইমেলা (ফেব্রুয়ারি)</a>
+            <a class="btn btn-outline-success btn-sm rounded-pill" data-no-loading href="{{ route('admin.seller-ledger.index', ['from' => $from, 'to' => $to, 'export' => 'csv']) }}">CSV নামান</a>
+            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill d-print-none" onclick="window.print()">প্রিন্ট</button>
+        </form>
+
+        <div class="s3d-stats mb-3">
+            <div class="s3d-stat"><small>মোট বিক্রি</small><b>{{ $money($totals['sales']) }}</b></div>
+            <div class="s3d-stat s3d-stat--green"><small>মোট আদায়</small><b>{{ $money($totals['collected']) }}</b></div>
+            <div class="s3d-stat s3d-stat--amber"><small>মোট খরচ</small><b>{{ $money($totals['expense']) }}</b></div>
+            <div class="s3d-stat s3d-stat--violet"><small>সেলারদের বাকি পাওনা</small><b>{{ $money($totals['payable']) }}</b></div>
+            <div class="s3d-stat"><small>সেলারদের হাতে নগদ</small><b>{{ $money($totals['cash']) }}</b></div>
+            <div class="s3d-stat s3d-stat--green"><small>{{ $totals['profit'] < 0 ? 'নিট ক্ষতি' : 'নিট লাভ' }}</small><b>{{ $money(abs($totals['profit'])) }}</b></div>
+        </div>
+        @if($uncosted > 0)<p class="small sl-bad">{{ Bn::num($uncosted) }} কপি বিক্রীত বইয়ের ক্রয়মূল্য দেওয়া নেই, তাই লাভ বেশি দেখাচ্ছে।</p>@endif
+
+        <section class="s3d-card" style="--c:#e11d48">
+            <h3>অপেক্ষমাণ কাজ</h3>
+            @php
+                $toPay = collect($rows)->where('payable', '>', 0);
+                $held = collect($rows)->where('held', '>', 0);
+            @endphp
+            @if($pending->isEmpty() && $unverified->isEmpty() && $toPay->isEmpty() && $held->isEmpty())
+                <p class="mb-0 small text-muted">কোনো কাজ বাকি নেই।</p>
+            @endif
+            @foreach($pending as $e)
+                <div class="d-flex flex-wrap gap-2 align-items-center border-bottom py-1">
+                    <span class="badge bg-warning text-dark">{{ SellerEntry::KINDS[$e->kind] }}</span>
+                    <span><b>{{ $e->user?->name ?? '#' . $e->user_id }}</b> · {{ $money($e->amount) }} · {{ Bn::date($e->entry_date) }}</span>
+                    <a class="btn btn-sm btn-warning rounded-pill ms-auto" href="{{ route('admin.seller-ledger.show', [$e->user_id, 'month' => $e->month]) }}">দেখে অনুমোদন দিন</a>
+                </div>
+            @endforeach
+            @foreach($rows as $row)
+                @php $id = $row['seller']->id; @endphp
+                @if(($unverified[$id] ?? 0) || $row['held'] > 0 || $row['payable'] > 0)
+                    <div class="d-flex flex-wrap gap-2 align-items-center border-bottom py-1 small">
+                        <b>{{ $row['seller']->name }}</b>
+                        @if($unverified[$id] ?? 0)<a href="{{ route('admin.registrations.pay', $id) }}">{{ Bn::num($unverified[$id]) }}টি বিল যাচাই বাকি</a>@endif
+                        @if($row['payable'] > 0)<span>পরিশোধ বাকি {{ $money($row['payable']) }}</span>@endif
+                        @if($row['held'] > 0)<span class="sl-bad">গতকাল পর্যন্ত {{ $money($row['held']) }} নগদ জমা হয়নি</span>@endif
+                    </div>
+                @endif
+            @endforeach
+        </section>
+
+        <section class="s3d-card" style="--c:#0ea5e9">
+            <h3>সব সেলার — {{ $from === $to ? $monthName($from) : $monthName($from) . ' থেকে ' . $monthName($to) }}</h3>
+            @if(!$rows)
+                <p class="mb-0 small text-muted">এখনো কোনো সেলার নেই।</p>
+            @else
+                <div class="sl-scroll">
+                    <table class="table table-sm align-middle table-hover sl-sheet mb-0" data-no-wrap data-rsp="off">
+                        <thead><tr><th>সেলার</th>@foreach($columns as $label)<th class="text-end">{{ $label }}</th>@endforeach</tr></thead>
+                        <tbody>
+                            @foreach($rows as $row)
+                                <tr>
+                                    <td><a class="fw-bold" href="{{ route('admin.seller-ledger.show', [$row['seller'], 'month' => $to]) }}">{{ $row['seller']->name }}</a></td>
+                                    @foreach($columns as $key => $label)
+                                        <td class="text-end {{ in_array($key, ['payable', 'cash', 'profit']) && $row[$key] < 0 ? 'sl-bad' : '' }}">{{ $money($row[$key]) }}</td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot><tr class="fw-bold"><td>মোট</td>@foreach($columns as $key => $label)<td class="text-end">{{ $money($totals[$key]) }}</td>@endforeach</tr></tfoot>
+                    </table>
+                </div>
+            @endif
+        </section>
+
+        <section class="s3d-card d-print-none" style="--c:#475569">
+            <h3>মাস বন্ধ করা</h3>
+            <p class="small">বন্ধ করলে ওই মাসের অঙ্ক স্থির হয়ে যায় এবং নতুন খরচ, জমা, অগ্রিম, কর্তন, বই বা হাজিরা তোলা যায় না। বাকি পাওনা পরিশোধ করা যায়।</p>
+            <form method="POST" action="{{ route('admin.seller-ledger.close') }}" class="d-flex flex-wrap gap-2 align-items-end mb-3" onsubmit="return confirm('মাসটির হিসাব বন্ধ করবেন?')">
+                @csrf
+                <div><label class="form-label small fw-semibold mb-1" for="close_month">মাস</label>
+                    <input type="month" class="form-control" id="close_month" name="month" value="{{ now()->subMonthNoOverflow()->format('Y-m') }}" max="{{ now()->subMonthNoOverflow()->format('Y-m') }}" required></div>
+                <button class="s3d-btn s3d-btn--slate" type="submit">হিসাব বন্ধ করুন</button>
+            </form>
+            @foreach($closes as $close)
+                <form method="POST" action="{{ route('admin.seller-ledger.reopen') }}" class="d-flex flex-wrap gap-2 align-items-center border-bottom py-1">
+                    @csrf
+                    <input type="hidden" name="month" value="{{ $close->month }}">
+                    <b>{{ $monthName($close->month) }}</b><span class="badge bg-dark">বন্ধ</span>
+                    <input type="text" name="reason" class="form-control form-control-sm ms-auto w-auto" placeholder="আবার খোলার কারণ" aria-label="আবার খোলার কারণ" maxlength="255" required>
+                    <button class="btn btn-sm btn-outline-danger">আবার খুলুন</button>
+                </form>
+            @endforeach
+        </section>
+    </div>
+@endif
+@endsection

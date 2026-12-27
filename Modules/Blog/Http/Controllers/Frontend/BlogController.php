@@ -140,7 +140,8 @@ class BlogController extends Controller
         $related = BlogPost::published()
             ->where('category_id', $post->category_id)
             ->where('id', '!=', $post->id)
-            ->limit(4)
+            ->latest('published_at')
+            ->limit(3)   // one full row
             ->get();
 
         return view('blog::show', compact('post', 'related'));

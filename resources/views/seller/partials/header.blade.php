@@ -15,6 +15,7 @@
         ['subadmin.bills.index',  ['payment_status' => 'unpaid'], 'fa-hand-holding-dollar', 'Dues', 'rose',   $unpaidView],
         ['subadmin.accounts',     [],                             'fa-wallet',              'Accounts', 'amber',  request()->routeIs('subadmin.accounts')],
         ...($me && !$me->isAdmin() ? [['subadmin.pay', [], 'fa-money-check-dollar', 'Salary', 'green', request()->routeIs('subadmin.pay')]] : []),
+        ...($me && !$me->isAdmin() && $me->role === 'seller' ? [['subadmin.ledger', [], 'fa-scale-balanced', 'আয়-ব্যয়', 'indigo', request()->routeIs('subadmin.ledger')]] : []),
         ['my-account',            ['tab' => 'kyc'],               'fa-id-card',             'Profile', 'teal',   false],
     ];
 @endphp

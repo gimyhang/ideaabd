@@ -779,6 +779,19 @@ class RegistrationApprovalController extends Controller
             ->with('success', "{$user->name} এর রেজিস্ট্রেশন অনুমোদন করা হয়েছে এবং অ্যাকাউন্টটি সক্রিয় করা হয়েছে।");
     }
 
+    /** Directory entries of this person. A missing phone or email must not match every entry that has none. */
+    private function directoryRows(string $table, User $user): \Illuminate\Database\Query\Builder
+    {
+        $keys = array_filter(['email' => $user->email, 'phone' => $user->phone]);
+
+        return DB::table($table)->where(function ($q) use ($keys) {
+            $keys ?: $q->whereRaw('1 = 0');
+            foreach ($keys as $column => $value) {
+                $q->orWhere($column, $value);
+            }
+        });
+    }
+
     // Reject Registration
     public function reject(Request $request, User $user)
     {
@@ -793,14 +806,14 @@ class RegistrationApprovalController extends Controller
         // Deactivate linked directory entries
         if ($user->role === 'author' || $user->reg_type === 'author') {
             try {
-                DB::table('authors')->where('email', $user->email)->orWhere('phone', $user->phone)->update(['is_active' => false]);
+                $this->directoryRows('authors', $user)->update(['is_active' => false]);
             } catch (\Throwable $e) {
                 Log::warning("Could not deactivate author on reject: " . $e->getMessage());
             }
         }
         if ($user->role === 'publisher' || $user->reg_type === 'publisher') {
             try {
-                DB::table('publishers')->where('email', $user->email)->orWhere('phone', $user->phone)->update(['is_active' => false, 'is_verified' => false]);
+                $this->directoryRows('publishers', $user)->update(['is_active' => false, 'is_verified' => false]);
             } catch (\Throwable $e) {
                 Log::warning("Could not deactivate publisher on reject: " . $e->getMessage());
             }
@@ -827,12 +840,12 @@ class RegistrationApprovalController extends Controller
 
         if ($user->role === 'author' || $user->reg_type === 'author') {
             try {
-                DB::table('authors')->where('email', $user->email)->orWhere('phone', $user->phone)->update(['is_active' => $user->is_active]);
+                $this->directoryRows('authors', $user)->update(['is_active' => $user->is_active]);
             } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
         if ($user->role === 'publisher' || $user->reg_type === 'publisher') {
             try {
-                DB::table('publishers')->where('email', $user->email)->orWhere('phone', $user->phone)->update(['is_active' => $user->is_active]);
+                $this->directoryRows('publishers', $user)->update(['is_active' => $user->is_active]);
             } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
@@ -981,25 +994,120 @@ class RegistrationApprovalController extends Controller
         return back()->with('success', "{$user->name} — বেতন/কমিশন সংরক্ষণ করা হয়েছে।");
     }
 
-    // Cancel / Delete registration entirely
-    public function cancel(Request $request, User $user)
+    /** Applicants waiting for approval sign in as customers; an ordinary customer account is not deleted from here. */
+    private function isDeletableApplicant(User $user): bool
     {
-        // applicants waiting for approval sign in as customers; an ordinary customer account is not deleted from here
         $unapprovedApplicant = $user->role === 'customer' && $user->reg_status !== User::STATUS_APPROVED
             && in_array($user->reg_type, ['seller', 'publisher', 'author'], true);
-        abort_unless($unapprovedApplicant || in_array($user->role, ['seller', 'publisher', 'author', 'buyer']), 404);
-        $name = $user->name;
+
+        return $unapprovedApplicant || in_array($user->role, ['seller', 'publisher', 'author', 'buyer'], true);
+    }
+
+    /**
+     * Removes the account. When bills, orders, writings and so on hang on it, erasing the row would erase those too (or leave
+     * them without a name), so the account is closed and hidden instead: no login, in no list, but the records stay.
+     */
+    private function deleteAccount(User $user): void
+    {
+        if ($this->keptRecords($user)) {
+            $user->forceFill(['is_active' => false, 'session_invalidated_at' => now(), 'remember_token' => null])->save();
+            $user->delete();
+
+            return;
+        }
 
         // If author, clean up entry in authors directory
         if ($user->role === 'author') {
             try {
-                DB::table('authors')->where('email', $user->email)->orWhere('phone', $user->phone)->delete();
+                $this->directoryRows('authors', $user)->delete();
             } catch (\Throwable $e) {
                 Log::warning("Could not clean up author directory on delete: " . $e->getMessage());
             }
         }
 
         $user->forceDelete();
+    }
+
+    /** What would be lost, or lose its owner, with this account; null when there is nothing. */
+    private function keptRecords(User $user): ?string
+    {
+        $tables = [
+            'bills' => ['seller_id', 'বিল'], 'seller_payouts' => ['user_id', 'বেতন-কমিশনের হিসাব'], 'seller_entries' => ['user_id', 'আয়-ব্যয়ের হিসাব'],
+            'seller_stock_entries' => ['user_id', 'বইয়ের হিসাব'], 'seller_attendances' => ['user_id', 'হাজিরা'],
+            'orders' => ['user_id', 'অর্ডার'], 'bulk_orders' => ['user_id', 'অর্ডার'], 'blog_posts' => ['author_id', 'ব্লগ লেখা'],
+            'author_payout_requests' => ['user_id', 'রয়্যালটির হিসাব'], 'author_royalties' => ['user_id', 'রয়্যালটির হিসাব'],
+            'author_honorariums' => ['author_user_id', 'সম্মানীর হিসাব'], 'ebooks' => ['author_user_id', 'ই-বুক'],
+            'user_ebook_library' => ['user_id', 'কেনা ই-বুক'], 'user_subscriptions' => ['user_id', 'সদস্যতা'], 'affiliates' => ['user_id', 'অ্যাফিলিয়েট হিসাব'],
+        ];
+        foreach ($tables as $table => [$column, $label]) {
+            if (\App\Support\SchemaCache::has($table) && DB::table($table)->where($column, $user->id)->exists()) {
+                return $label;
+            }
+        }
+        if (\App\Support\SchemaCache::has('appointment_letters') && DB::table('appointment_letters')->where('user_id', $user->id)->whereNotNull('consented_at')->exists()) {
+            return 'নিয়োগপত্র';
+        }
+        if ((float) $user->affiliate_balance > 0) {
+            return 'পাওনা টাকা';
+        }
+        $profiles = $this->directoryRows('authors', $user)->pluck('id')->merge(DB::table('authors')->where('user_id', $user->id)->pluck('id'));
+        foreach (['book_author' => 'বই', 'ebook_author' => 'ই-বুক'] as $table => $label) {
+            if (\App\Support\SchemaCache::has($table) && DB::table($table)->whereIn('author_id', $profiles)->exists()) {
+                return $label;
+            }
+        }
+
+        return null;
+    }
+
+    /** Deletes several accounts of any status. Administrator only; staff accounts and one's own are never touched. */
+    public function bulkDelete(Request $request)
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $ids = $request->validate(['ids' => 'required|array|max:100', 'ids.*' => 'integer|distinct'])['ids'];
+
+        $deleted = $kept = [];
+        $archived = 0;
+        foreach ($ids as $id) {
+            DB::transaction(function () use ($id, &$deleted, &$kept, &$archived) {
+                // read again under a lock: the role may have changed since the page was opened
+                $user = User::lockForUpdate()->find($id);
+                if (!$user) {
+                    return;
+                }
+                if ($user->isSubAdmin() || $user->is(auth()->user())) {
+                    $kept[] = "{$user->name} (অ্যাডমিন বা কর্মকর্তা)";
+                    return;
+                }
+                $this->deleteAccount($user);
+                $archived += $user->trashed() ? 1 : 0;
+                $deleted[$user->id] = $user->name;
+            });
+        }
+
+        if ($deleted) {
+            app(\App\Services\AdminAccessService::class)->log('users_bulk_deleted',
+                'একসাথে অ্যাকাউন্ট মুছেছেন: ' . collect($deleted)->map(fn ($name, $id) => "{$name} (#{$id})")->implode(', '));
+        }
+
+        $bn = fn (int $n) => \App\Support\Bn::digits($n);
+        $message = $deleted ? $bn(count($deleted)) . 'টি অ্যাকাউন্ট মুছে ফেলা হয়েছে।' : 'কোনো অ্যাকাউন্ট মোছা হয়নি।';
+        if ($archived) {
+            $message .= ' এর মধ্যে ' . $bn($archived) . 'টির বিল, অর্ডার, বই বা লেখা আছে, সেগুলো রাখা হয়েছে।';
+        }
+        if ($kept) {
+            $message .= ' মোছা হয়নি ' . $bn(count($kept)) . 'টি: ' . implode(', ', array_slice($kept, 0, 5)) . (count($kept) > 5 ? ' ও আরও ' . $bn(count($kept) - 5) . 'টি' : '') . '।';
+        }
+
+        return response()->json(['success' => (bool) $deleted, 'message' => $message, 'deleted' => array_keys($deleted), 'kept' => count($kept)], $deleted ? 200 : 422);
+    }
+
+    // Cancel / Delete registration entirely
+    public function cancel(Request $request, User $user)
+    {
+        abort_unless($this->isDeletableApplicant($user), 404);
+        $name = $user->name;
+        $this->deleteAccount($user);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

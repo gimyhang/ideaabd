@@ -64,6 +64,8 @@
 .reg-col-status { width: 175px; } .reg-col-date { width: 130px; } .reg-col-act { width: 290px; }
 .reg-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .reg-btn { min-height: 40px; display: inline-flex; align-items: center; gap: .35rem; border-radius: 10px; white-space: nowrap; }
+.reg-pick { width: fit-content; }
+.reg-bulk { position: sticky; top: var(--reg-head, 0px); z-index: 6; }   /* the buttons stay in reach while ticking a long list */
 .reg-reason { max-width: 170px; white-space: normal; line-height: 1.35; }
 .reg-contact a { color: #475569; text-decoration: none; overflow-wrap: anywhere; }
 .reg-contact a:hover { color: #0284c7; text-decoration: underline; }
@@ -90,7 +92,7 @@ body.dark-mode .reg-box .form-label { color: #cbd5e1 !important; }
 body.dark-mode .modal-content { background: #1e293b; color: #f8fafc; }
 body.dark-mode .modal-header, body.dark-mode .modal-footer { background: #0f172a !important; border-color: #334155 !important; }
 body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-select { background: #0f172a; color: #f8fafc; border-color: #334155; }
-@media print { .reg-filters, .reg-actions, .reg-col-check, .reg-bulk { display: none !important; } .reg-page { padding-bottom: 0; } .reg-table thead th { position: static; } }
+@media print { .reg-filters, .reg-actions, .reg-col-check, .reg-pick, .reg-bulk { display: none !important; } .reg-page { padding-bottom: 0; } .reg-table thead th { position: static; } }
 </style>
 
 <div class="reg-page d-flex flex-column gap-3">
@@ -179,12 +181,20 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
         </form>
     </div>
 
-    {{-- 3. several applications at once --}}
+    {{-- 3. several applications at once (the table heading, with its own tick box, is hidden on small screens) --}}
+    @if ($registrations->isNotEmpty())
+        <label class="reg-box reg-pick d-flex align-items-center gap-2 fw-semibold" style="min-height: 44px; cursor: pointer;">
+            <input type="checkbox" class="form-check-input m-0" id="regPickAll"> এই পাতার সব (@bn($registrations->count())টি) বাছুন
+        </label>
+    @endif
     <div class="reg-box reg-bulk d-none d-flex flex-wrap align-items-center gap-2" id="regBulk">
         <strong id="regBulkCount"></strong>
-        <button type="button" class="btn btn-sm btn-success reg-btn" onclick="bulkApprove()">একসাথে অনুমোদন</button>
-        <button type="button" class="btn btn-sm btn-outline-danger reg-btn" onclick="bulkReject()">একসাথে বাতিল</button>
-        <span class="small text-muted">সেলারদের অনুমোদন সারির ড্রপডাউন থেকে একজন করে দিতে হয়।</span>
+        <button type="button" class="btn btn-sm btn-success reg-btn" id="regBulkApprove" onclick="bulkApprove()">একসাথে অনুমোদন</button>
+        <button type="button" class="btn btn-sm btn-outline-danger reg-btn" id="regBulkReject" onclick="bulkReject()">একসাথে বাতিল</button>
+        @if(auth()->user()->isAdmin())
+            <button type="button" class="btn btn-sm btn-danger reg-btn" id="regBulkDelete" data-url="{{ route('admin.registrations.bulk-delete') }}" onclick="bulkDelete()">মুছে ফেলুন</button>
+        @endif
+        <span class="small text-muted" id="regBulkSellerNote">সেলারদের অনুমোদন সারির ড্রপডাউন থেকে একজন করে দিতে হয়।</span>
     </div>
 
     {{-- 4. the list --}}
@@ -217,7 +227,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                         @endphp
                         <tr id="regRow-{{ $user->id }}" class="{{ $user->reg_status === 'pending' ? 'is-pending' : '' }}">
                             <td class="reg-col-check">
-                                <input type="checkbox" class="form-check-input reg-check" value="{{ $user->id }}" aria-label="{{ $user->name }} বাছুন"
+                                <input type="checkbox" class="form-check-input reg-check" value="{{ $user->id }}" aria-label="{{ $user->name }} বাছুন" data-name="{{ $user->name }}"
                                        data-seller="{{ $user->role === 'seller' || $user->reg_type === 'seller' ? 1 : 0 }}">
                             </td>
                             <td>
@@ -442,6 +452,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/admin-delete-accounts.js') }}?v={{ @filemtime(public_path('js/admin-delete-accounts.js')) }}"></script>
 <script>
 const csrfToken = '{{ csrf_token() }}';
 const bn = n => Number(n || 0).toLocaleString('bn-BD');
@@ -732,20 +743,28 @@ window.openRegAssignRoleModal = function(userId, userName, currentRole, customRo
 
 // ── several rows at once ──
 const checked = () => [...document.querySelectorAll('.reg-check:checked')];
+const statusOf = box => document.querySelector(`#statusBadgeCell-${box.value} [data-status]`)?.dataset.status;
+const pickAll = ['regCheckAll', 'regPickAll'].map(id => document.getElementById(id)).filter(Boolean);
 function paintBulk() {
     const count = checked().length;
+    const rejected = checked().filter(box => statusOf(box) === 'rejected').length;
+    const boxes = document.querySelectorAll('.reg-check').length;
+    pickAll.forEach(all => { all.checked = count > 0 && count === boxes; all.indeterminate = count > 0 && count < boxes; });
+    document.getElementById('regBulkReject').classList.toggle('d-none', rejected === count);
+    const del = document.getElementById('regBulkDelete');
+    if (del) del.textContent = `${bn(count)}টি মুছে ফেলুন`;
     document.getElementById('regBulk').classList.toggle('d-none', !count);
     document.getElementById('regBulkCount').textContent = `${bn(count)}টি বাছা হয়েছে`;
 }
-document.getElementById('regCheckAll')?.addEventListener('change', e => {
+pickAll.forEach(all => all.addEventListener('change', e => {
     document.querySelectorAll('.reg-check').forEach(box => box.checked = e.target.checked);
     paintBulk();
-});
+}));
 document.querySelectorAll('.reg-check').forEach(box => box.addEventListener('change', paintBulk));
 
 window.bulkApprove = async function() {
     const ids = checked().filter(box => box.dataset.seller === '0'
-        && document.querySelector(`#statusBadgeCell-${box.value} [data-status]`)?.dataset.status !== 'approved').map(box => box.value);
+        && statusOf(box) !== 'approved').map(box => box.value);
     if (!ids.length) { showToast('বাছাই করা সারিতে অনুমোদন দেওয়ার মতো আবেদন নেই।', false); return; }
     if (!await askConfirm('একসাথে অনুমোদন', `${bn(ids.length)}টি আবেদন অনুমোদন দেবেন?`, 'অনুমোদন দিন')) return;
 
@@ -761,6 +780,10 @@ window.bulkReject = function() {
     if (!ids.length) return;
     bulkIds = ids;
     showRejectModal(ids[0], `${bn(ids.length)}টি বাছাই করা আবেদন`);
+};
+
+window.bulkDelete = function() {
+    window.deleteAccounts(checked().map(box => ({ id: Number(box.value), name: box.dataset.name, status: statusOf(box) })), document.getElementById('regBulkDelete'));
 };
 
 // the column headings stay below the top bar while the list scrolls

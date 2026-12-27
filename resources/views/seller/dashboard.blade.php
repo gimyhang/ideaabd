@@ -78,6 +78,9 @@
     {{-- Salary / commission: the seller reads it, only the admin sets it --}}
     @if($profile && !$profile->isAdmin() && ($profile->role === 'seller' || $profile->reg_type === 'seller'))
         @include('seller.partials.pay-card')
+        @if($profile && ($profile->role === 'seller' || $profile->reg_type === 'seller') && \App\Support\SellerLedger::ready())
+            <p><a class="s3d-btn s3d-btn--blue" href="{{ $profile->id === auth()->id() ? route('subadmin.ledger') : route('admin.seller-ledger.show', $profile) }}">আয়-ব্যয়, খরচ ও নগদ জমা</a></p>
+        @endif
     @endif
 
     {{-- Feature keys: everything a seller does, one click away --}}

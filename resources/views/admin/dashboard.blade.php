@@ -12,9 +12,6 @@
         <a href="{{ route('admin.reports.print', request()->all()) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
             প্রতিবেদন প্রিন্ট করুন
         </a>
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5" data-theme-toggle title="Theme Switcher">
-            <i class="fa-solid fa-moon"></i>
-        </button>
     </div>
 @endsection
 
@@ -60,7 +57,7 @@
             </div>
             
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1 text-muted hover-dark shadow-2xs" onclick="reloadPendingData()" title="Refresh">
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1 text-muted hover-dark shadow-2xs" onclick="reloadPendingData()" title="রিফ্রেশ">
                     <i class="fa-solid fa-rotate" id="pendingDataRefreshIcon"></i>
                 </button>
 
@@ -83,8 +80,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">Registrations</div>
-                                    <span class="text-danger fw-bold font-monospace small" id="pendingCardCount-users">{{ $regCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">নিবন্ধন</div>
+                                    <span class="text-danger fw-bold font-monospace small" id="pendingCardCount-users">{{ $regCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -100,8 +97,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">Orders</div>
-                                    <span class="text-warning-emphasis fw-bold font-monospace small" id="pendingCardCount-orders">{{ $orderCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">অর্ডার</div>
+                                    <span class="text-warning-emphasis fw-bold font-monospace small" id="pendingCardCount-orders">{{ $orderCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -117,8 +114,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">Blogs</div>
-                                    <span class="text-success fw-bold font-monospace small" id="pendingCardCount-blogs">{{ $blogCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">ব্লগ</div>
+                                    <span class="text-success fw-bold font-monospace small" id="pendingCardCount-blogs">{{ $blogCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -134,8 +131,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">Books</div>
-                                    <span class="text-primary fw-bold font-monospace small" id="pendingCardCount-books">{{ $bookCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">বই</div>
+                                    <span class="text-primary fw-bold font-monospace small" id="pendingCardCount-books">{{ $bookCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -151,8 +148,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">E-Books</div>
-                                    <span class="text-secondary fw-bold font-monospace small" id="pendingCardCount-ebooks">{{ $ebookCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">ই-বুক</div>
+                                    <span class="text-secondary fw-bold font-monospace small" id="pendingCardCount-ebooks">{{ $ebookCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -168,8 +165,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">Book Requests</div>
-                                    <span class="text-info-emphasis fw-bold font-monospace small" id="pendingCardCount-requests">{{ $bookReqCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">বইয়ের অনুরোধ</div>
+                                    <span class="text-info-emphasis fw-bold font-monospace small" id="pendingCardCount-requests">{{ $bookReqCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -185,8 +182,8 @@
                         <div class="d-flex align-items-center justify-content-between mb-2.5">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
-                                    <div class="fw-bold text-dark small">Submissions</div>
-                                    <span class="text-dark fw-bold font-monospace small" id="pendingCardCount-submissions">{{ $submissionCount + $authorUpdateCount }} Pending</span>
+                                    <div class="fw-bold text-dark small">পাণ্ডুলিপি</div>
+                                    <span class="text-dark fw-bold font-monospace small" id="pendingCardCount-submissions">{{ $submissionCount + $authorUpdateCount }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -219,60 +216,54 @@
                 $isPhoneVerEnabled = \App\Support\SiteSetting::isPhoneVerificationEnabled();
                 $isEmailVerEnabled = \App\Support\SiteSetting::isEmailVerificationEnabled();
             @endphp
-            <div class="d-flex align-items-center gap-2 py-1.5 px-3 bg-light border rounded-pill shadow-2xs transition-all" id="phoneVerPill" title="Toggle Mobile OTP requirement for all user registrations">
+            <div class="d-flex align-items-center gap-2 py-1.5 px-3 bg-light border rounded-pill shadow-2xs transition-all" id="phoneVerPill" title="নিবন্ধনের সময় মোবাইল OTP লাগবে কি না — সব নতুন আবেদনকারীর জন্য">
                 <i class="fa-solid fa-mobile-screen {{ $isPhoneVerEnabled ? 'text-success' : 'text-danger' }}" id="phoneVerIcon"></i>
-                <span class="small fw-semibold text-dark user-select-none" style="font-size: 12px;">Mobile OTP:</span>
+                <span class="small fw-semibold text-dark user-select-none" style="font-size: 12px;">মোবাইল OTP</span>
                 <div class="form-check form-switch m-0 d-flex align-items-center">
                     <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="phoneVerToggle" 
                            @checked($isPhoneVerEnabled) onchange="toggleVerificationSetting('phone', this.checked, this)">
                 </div>
                 <span class="badge {{ $isPhoneVerEnabled ? 'bg-success' : 'bg-danger' }} rounded-pill font-monospace" style="font-size: 10.5px; letter-spacing: 0.3px;" id="phoneVerBadge">
-                    {{ $isPhoneVerEnabled ? 'Active' : 'Bypassed' }}
+                    {{ $isPhoneVerEnabled ? 'চালু' : 'বন্ধ' }}
                 </span>
             </div>
 
             {{-- Email Verification Switch --}}
-            <div class="d-flex align-items-center gap-2 py-1.5 px-3 bg-light border rounded-pill shadow-2xs transition-all" id="emailVerPill" title="Toggle Email Verification requirement for all user registrations">
+            <div class="d-flex align-items-center gap-2 py-1.5 px-3 bg-light border rounded-pill shadow-2xs transition-all" id="emailVerPill" title="নিবন্ধনের সময় ইমেইল যাচাই লাগবে কি না — সব নতুন আবেদনকারীর জন্য">
                 <i class="fa-solid fa-envelope {{ $isEmailVerEnabled ? 'text-success' : 'text-danger' }}" id="emailVerIcon"></i>
-                <span class="small fw-semibold text-dark user-select-none" style="font-size: 12px;">Email Verification:</span>
+                <span class="small fw-semibold text-dark user-select-none" style="font-size: 12px;">ইমেইল যাচাই</span>
                 <div class="form-check form-switch m-0 d-flex align-items-center">
                     <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="emailVerToggle" 
                            @checked($isEmailVerEnabled) onchange="toggleVerificationSetting('email', this.checked, this)">
                 </div>
                 <span class="badge {{ $isEmailVerEnabled ? 'bg-success' : 'bg-danger' }} rounded-pill font-monospace" style="font-size: 10.5px; letter-spacing: 0.3px;" id="emailVerBadge">
-                    {{ $isEmailVerEnabled ? 'Active' : 'Bypassed' }}
+                    {{ $isEmailVerEnabled ? 'চালু' : 'বন্ধ' }}
                 </span>
             </div>
 
             <a href="{{ route('admin.sms.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold shadow-xs">
-                Bulk SMS
+                SMS পাঠান
                 <span class="badge bg-primary text-white rounded-pill ms-1 font-monospace" id="admDashboardSmsBalanceBadge" style="{{ isset($smsInfo['balance']) && $smsInfo['balance'] !== null ? '' : 'display:none;' }}">{{ isset($smsInfo['balance']) && $smsInfo['balance'] !== null ? number_format((float)$smsInfo['balance']) : '' }}</span>
             </a>
             <a href="{{ route('admin.pos.index') }}" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-semibold">
-                POS
+                কাউন্টার (POS)
             </a>
             <a href="{{ route('admin.content.create', 'books') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                New Book
-            </a>
-            <a href="{{ route('admin.accounting.index') }}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-semibold">
-                Accounting
+                নতুন বই
             </a>
             @if($canReceipts = (auth()->user()?->hasPermission('accounting.ledger_manage') ?? false))
                 <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold adm-mr-btn is-pay" @if($receiptsReady = \App\Models\MoneyReceipt::ready()) data-mr-open="honorarium" @else onclick="location.href='{{ route('admin.receipts.index') }}'" @endif title="লেখককে সম্মানী প্রদান — রসিদসহ">
-                    Honorarium
+                    সম্মানী প্রদান
                 </button>
                 <button type="button" class="btn btn-sm rounded-pill px-3 fw-semibold adm-mr-btn is-get" @if($receiptsReady) data-mr-open="bill" @else onclick="location.href='{{ route('admin.receipts.index') }}'" @endif title="বিলের অর্থ গ্রহণ — মানি রিসিট">
-                    Receipt
+                    মানি রসিদ
                 </button>
             @endif
             @if(auth()->user()?->isAdmin())
-            <a href="{{ route('admin.backup.index') }}" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold">
-                Backup
+            <a href="{{ route('admin.cache.manage') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                ক্যাশ ব্যবস্থাপনা
             </a>
             @endif
-            <a href="{{ route('admin.cache.manage') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
-                Clear Cache
-            </a>
         </div>
     </div>
 
@@ -320,10 +311,10 @@
 
             <!-- Submit & Reset -->
             <div class="col-12 col-xl-2 d-flex flex-wrap gap-1">
-                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold" title="Apply Filter">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold" title="ফিল্টার করুন">
                     ফিল্টার
                 </button>
-                <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary" title="Reset">
+                <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary" title="ফিল্টার মুছুন">
                     রিসেট
                 </a>
             </div>
@@ -333,11 +324,11 @@
         <!-- Active Filter Indicator -->
         <div class="d-flex align-items-center justify-content-between mt-2.5 pt-2.5 border-top small text-muted">
             <div>
-                Period: <strong>{{ $stats['filter_label'] ?? 'All Time' }}</strong>
+                সময়: <strong>{{ $stats['filter_label'] ?? 'সব সময়' }}</strong>
             </div>
             <div>
-                Visitors: <strong @if (!empty($stats['visitor']['filtered_uniques_approx'])) title="৩১ দিনের বেশি সময়: প্রতিদিনের আলাদা ভিজিটর যোগ করা (একই ভিজিটর একাধিক দিনে একাধিকবার গোনা)" @endif>{{ !empty($stats['visitor']['filtered_uniques_approx']) ? '≈' : '' }}{{ number_format($stats['visitor']['filtered_uniques'] ?? 0) }}</strong> |
-                Revenue: <strong>৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</strong>
+                দর্শক: <strong @if (!empty($stats['visitor']['filtered_uniques_approx'])) title="৩১ দিনের বেশি সময়: প্রতিদিনের আলাদা ভিজিটর যোগ করা (একই ভিজিটর একাধিক দিনে একাধিকবার গোনা)" @endif>{{ !empty($stats['visitor']['filtered_uniques_approx']) ? '≈' : '' }}{{ number_format($stats['visitor']['filtered_uniques'] ?? 0) }}</strong> |
+                মোট বিক্রয়: <strong>৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</strong>
             </div>
         </div>
         @php
@@ -370,7 +361,7 @@
                     @if ($dbUpdate['can'] && !empty($dbUpdate['pending']))
                         <form method="POST" action="{{ route('admin.system.database-update') }}" class="ms-auto" onsubmit="this.querySelector('button').disabled = true;">
                             @csrf
-                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Update</button>
+                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">ডাটাবেস আপডেট</button>
                         </form>
                     @endif
                 @endif
@@ -383,17 +374,18 @@
     {{-- ========================================================================= --}}
     <div class="row g-3">
         
-        <!-- 1. Today's Revenue & Worldwide Multi-Currency -->
+        @php $periodName = $stats['filter_label'] ?? 'সব সময়'; @endphp
+        <!-- 1. Today: web orders + counter (always today, whatever period is chosen) -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: var(--ok);">
-                <p class="kpi__label">আজকের বিক্রয়</p>
+                <p class="kpi__label">আজকের মোট বিক্রয়</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['today_revenue'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot d-flex align-items-center justify-content-between">
-                    <span class="badge bg-light text-primary border font-monospace small">≈ ${{ number_format($stats['today_revenue_usd'] ?? 0, 2) }} USD</span>
+                    <span>অনলাইন ৳{{ number_format($stats['today_online'] ?? 0) }} · কাউন্টার ৳{{ number_format($stats['pos']['today_sales'] ?? 0) }}</span>
                     @if (($stats['revenue_growth'] ?? 0) > 0)
-                        <span class="text-success fw-bold"><i class="fa-solid fa-arrow-trend-up me-1"></i>+{{ $stats['revenue_growth'] }}%</span>
+                        <span class="text-success fw-bold" title="গতকালের তুলনায়"><i class="fa-solid fa-arrow-trend-up me-1"></i>+{{ $stats['revenue_growth'] }}%</span>
                     @elseif (($stats['revenue_growth'] ?? 0) < 0)
-                        <span class="text-danger fw-bold"><i class="fa-solid fa-arrow-trend-down me-1"></i>{{ $stats['revenue_growth'] }}%</span>
+                        <span class="text-danger fw-bold" title="গতকালের তুলনায়"><i class="fa-solid fa-arrow-trend-down me-1"></i>{{ $stats['revenue_growth'] }}%</span>
                     @endif
                 </p>
             </div>
@@ -402,11 +394,11 @@
         <!-- 2. Selected Period Orders -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: var(--brand);">
-                <p class="kpi__label">নির্বাচিত সময়ের অর্ডার</p>
+                <p class="kpi__label">অনলাইন অর্ডার · {{ $periodName }}</p>
                 <h3 class="kpi__value text-dark">{{ $stats['filtered_orders'] ?? 0 }}</h3>
                 <p class="kpi__foot">
-                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">Pending: {{ $stats['pending_orders'] ?? 0 }}</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1">Delivered: {{ $stats['delivered_orders'] ?? 0 }}</span>
+                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">অপেক্ষমাণ: {{ $stats['pending_orders'] ?? 0 }}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1">ডেলিভারি: {{ $stats['delivered_orders'] ?? 0 }}</span>
                 </p>
             </div>
         </div>
@@ -414,10 +406,10 @@
         <!-- 3. Boi Mela Stall POS & Subscriptions Pulse -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: #ff6b35;">
-                <p class="kpi__label">আজকের কাউন্টার বিক্রয়</p>
+                <p class="kpi__label">আজকের কাউন্টার ও বিল</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['pos']['today_sales'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot">
-                    Bills: <strong>{{ $stats['pos']['today_count'] ?? 0 }}</strong> | <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">Open POS</a>
+                    <strong>{{ $stats['pos']['today_count'] ?? 0 }}</strong>টি বিক্রি · <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">কাউন্টার খুলুন</a>
                 </p>
             </div>
         </div>
@@ -425,11 +417,10 @@
         <!-- 4. Total Billed / Paid Collection (Global Multi-Currency) -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: #7048e8;">
-                <p class="kpi__label">নির্বাচিত সময়ের আয়</p>
+                <p class="kpi__label">মোট বিক্রয় · {{ $periodName }}</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</h3>
-                <p class="kpi__foot">
-                    <span class="badge bg-light text-dark border font-monospace">≈ ${{ number_format($stats['revenue_usd'] ?? 0, 2) }} USD</span>
-                    <span class="badge bg-light text-dark border font-monospace ms-1">≈ €{{ number_format($stats['revenue_eur'] ?? 0, 2) }} EUR</span>
+                <p class="kpi__foot" title="≈ ${{ number_format($stats['revenue_usd'] ?? 0, 2) }} USD · €{{ number_format($stats['revenue_eur'] ?? 0, 2) }} EUR">
+                    অনলাইন ৳{{ number_format($stats['online_revenue'] ?? 0) }} · কাউন্টার ৳{{ number_format($stats['counter_revenue'] ?? 0) }}
                 </p>
             </div>
         </div>
@@ -449,20 +440,20 @@
                             <span class="position-absolute w-100 h-100 rounded-circle bg-success opacity-75 animate-ping" style="animation: pulse 1.5s cubic-bezier(0,0,.2,1) infinite;"></span>
                             <span class="position-relative w-100 h-100 rounded-circle bg-success"></span>
                         </span>
-                        <h6 class="mb-0 fw-bold text-dark">Live Sales Feed</h6>
+                        <h6 class="mb-0 fw-bold text-dark">সাম্প্রতিক বিক্রি</h6>
                     </div>
-                    <span class="badge bg-light text-muted border small">Realtime</span>
+                    <span class="badge bg-light text-muted border small">সব মাধ্যম</span>
                 </div>
                 <div class="adm-card__body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0 small">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="ps-3.5">Channel</th>
-                                    <th>Customer</th>
-                                    <th>Amount</th>
-                                    <th>Status</th>
-                                    <th class="text-end pe-3.5">Time</th>
+                                    <th class="ps-3.5">মাধ্যম</th>
+                                    <th>গ্রাহক</th>
+                                    <th>পরিমাণ</th>
+                                    <th>অবস্থা</th>
+                                    <th class="text-end pe-3.5">সময়</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -482,7 +473,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center py-3 text-muted">No transactions today yet.</td>
+                                        <td colspan="5" class="text-center py-3 text-muted">এখনো কোনো বিক্রি নেই।</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -496,7 +487,7 @@
         <div class="col-12 col-xl-5">
             <div class="adm-card h-100 bg-white">
                 <div class="adm-card__head">
-                    <h6 class="mb-0 fw-bold text-dark">Sales Target & Channels</h6>
+                    <h6 class="mb-0 fw-bold text-dark">বিক্রির লক্ষ্য ও উৎস</h6>
                 </div>
                 <div class="adm-card__body p-3.5">
                     @php
@@ -506,25 +497,37 @@
                     
                     {{-- Target Progress --}}
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
-                        <span class="small fw-semibold text-muted">Target Progress:</span>
-                        <span class="fw-bold text-primary font-monospace">{{ $target['achievement_percent'] }}% Achieved</span>
+                        <span class="small fw-semibold text-muted">আজকের লক্ষ্য</span>
+                        <span class="fw-bold text-primary font-monospace">{{ $target['achievement_percent'] }}% পূরণ</span>
                     </div>
                     <div class="progress mb-3" style="height: 10px; border-radius: 6px;">
                         <div class="progress-bar bg-gradient bg-primary" role="progressbar" style="width: {{ $target['achievement_percent'] }}%;" aria-valuenow="{{ $target['achievement_percent'] }}" aria-valuemin="0" aria-valuemax="100"></div>
                     </div>
                     <div class="d-flex justify-content-between text-muted small mb-3">
-                        <span>Achieved: <strong>৳{{ number_format($stats['today_revenue'] ?? 0, 2) }}</strong></span>
-                        <span>Target: <strong>৳{{ number_format($target['daily_target'] ?? 50000, 2) }}</strong></span>
+                        <span>আজকের বিক্রয়: <strong>৳{{ number_format($stats['today_revenue'] ?? 0, 2) }}</strong></span>
+                        <span>লক্ষ্য: <strong>৳{{ number_format($target['daily_target'] ?? 50000) }}</strong></span>
                     </div>
+
+                    @if (auth()->user()?->hasPermission('settings.manage'))
+                        <details class="small">
+                            <summary class="text-primary fw-semibold">লক্ষ্য বদলান</summary>
+                            <form method="POST" action="{{ route('admin.settings.sales-target') }}" class="input-group input-group-sm mt-2">
+                                @csrf
+                                <label class="input-group-text" for="dailySalesTarget">দৈনিক লক্ষ্য ৳</label>
+                                <input type="number" class="form-control" id="dailySalesTarget" name="daily_sales_target" min="1" max="100000000" step="1" required value="{{ (int) ($target['daily_target'] ?? 50000) }}">
+                                <button class="btn btn-primary" type="submit">সংরক্ষণ</button>
+                            </form>
+                        </details>
+                    @endif
 
                     <hr class="my-2.5">
 
                     {{-- Channel Split Progress Bars --}}
-                    <div class="small fw-bold text-dark mb-2">Revenue Share:</div>
+                    <div class="small fw-bold text-dark mb-2">বিক্রির উৎস · {{ $periodName }}</div>
                     <div class="d-flex flex-column gap-2 small">
                         <div>
                             <div class="d-flex justify-content-between mb-0.5">
-                                <span>E-Commerce Store</span>
+                                <span>অনলাইন অর্ডার</span>
                                 <span class="fw-bold font-monospace">{{ $channels['ecom']['share'] ?? 0 }}%</span>
                             </div>
                             <div class="progress" style="height: 5px;">
@@ -533,7 +536,7 @@
                         </div>
                         <div>
                             <div class="d-flex justify-content-between mb-0.5">
-                                <span>POS & Showroom</span>
+                                <span>কাউন্টার ও বিল</span>
                                 <span class="fw-bold font-monospace">{{ $channels['pos']['share'] ?? 0 }}%</span>
                             </div>
                             <div class="progress" style="height: 5px;">
@@ -542,7 +545,7 @@
                         </div>
                         <div>
                             <div class="d-flex justify-content-between mb-0.5">
-                                <span>E-Book Subscriptions</span>
+                                <span>ই-বুক সদস্যতা</span>
                                 <span class="fw-bold font-monospace">{{ $channels['ebook']['share'] ?? 0 }}%</span>
                             </div>
                             <div class="progress" style="height: 5px;">
@@ -565,14 +568,14 @@
         <div class="col-12 col-xl-8">
             <div class="adm-card h-100">
                 <div class="adm-card__head flex-wrap gap-2">
-                    <h6 class="mb-0 fw-bold">Sales Trend</h6>
+                    <h6 class="mb-0 fw-bold">বিক্রির ধারা</h6>
                     <div class="btn-group btn-group-sm">
                         <a href="{{ request()->fullUrlWithQuery(['sales_period' => 'daily']) }}" 
-                           class="btn {{ ($salesPeriod === 'daily') ? 'btn-primary' : 'btn-outline-secondary' }}">Daily</a>
+                           class="btn {{ ($salesPeriod === 'daily') ? 'btn-primary' : 'btn-outline-secondary' }}">দৈনিক</a>
                         <a href="{{ request()->fullUrlWithQuery(['sales_period' => 'monthly']) }}" 
-                           class="btn {{ ($salesPeriod === 'monthly') ? 'btn-primary' : 'btn-outline-secondary' }}">Monthly</a>
+                           class="btn {{ ($salesPeriod === 'monthly') ? 'btn-primary' : 'btn-outline-secondary' }}">মাসিক</a>
                         <a href="{{ request()->fullUrlWithQuery(['sales_period' => 'yearly']) }}" 
-                           class="btn {{ ($salesPeriod === 'yearly') ? 'btn-primary' : 'btn-outline-secondary' }}">Yearly</a>
+                           class="btn {{ ($salesPeriod === 'yearly') ? 'btn-primary' : 'btn-outline-secondary' }}">বার্ষিক</a>
                     </div>
                 </div>
                 <div class="adm-card__body">
@@ -587,8 +590,8 @@
         <div class="col-12 col-xl-4">
             <div class="adm-card h-100">
                 <div class="adm-card__head">
-                    <h6 class="mb-0 fw-bold">Payment Methods</h6>
-                    <a href="{{ route('admin.payments.index') }}" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small">Gateways</a>
+                    <h6 class="mb-0 fw-bold">অনলাইন পেমেন্টের মাধ্যম</h6>
+                    <a href="{{ route('admin.payments.index') }}" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small">গেটওয়ে</a>
                 </div>
                 <div class="adm-card__body d-flex flex-column align-items-center justify-content-center">
                     @if (array_sum(array_map('floatval', $stats['payment_split'] ?? [])) > 0)
@@ -616,15 +619,15 @@
         <div class="col-12 col-xl-8">
             <div class="adm-card h-100">
                 <div class="adm-card__head flex-wrap gap-2">
-                    <h6 class="mb-0 fw-bold">Visitor Traffic</h6>
+                    <h6 class="mb-0 fw-bold">দর্শক</h6>
                     <div class="d-flex align-items-center gap-2">
                         <div class="btn-group btn-group-sm">
                             <a href="{{ request()->fullUrlWithQuery(['traffic_period' => 'daily']) }}" 
-                               class="btn {{ ($trafficPeriod === 'daily') ? 'btn-info text-white' : 'btn-outline-secondary' }}">Daily</a>
+                               class="btn {{ ($trafficPeriod === 'daily') ? 'btn-info text-white' : 'btn-outline-secondary' }}">দৈনিক</a>
                             <a href="{{ request()->fullUrlWithQuery(['traffic_period' => 'monthly']) }}" 
-                               class="btn {{ ($trafficPeriod === 'monthly') ? 'btn-info text-white' : 'btn-outline-secondary' }}">Monthly</a>
+                               class="btn {{ ($trafficPeriod === 'monthly') ? 'btn-info text-white' : 'btn-outline-secondary' }}">মাসিক</a>
                             <a href="{{ request()->fullUrlWithQuery(['traffic_period' => 'yearly']) }}" 
-                               class="btn {{ ($trafficPeriod === 'yearly') ? 'btn-info text-white' : 'btn-outline-secondary' }}">Yearly</a>
+                               class="btn {{ ($trafficPeriod === 'yearly') ? 'btn-info text-white' : 'btn-outline-secondary' }}">বার্ষিক</a>
                         </div>
                     </div>
                 </div>
@@ -642,12 +645,12 @@
                 <div class="adm-card__head py-3 px-3.5 border-bottom bg-white d-flex align-items-center justify-content-between">
                     <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                         
-                        <span>Global Traffic</span>
+                        <span>দেশভিত্তিক দর্শক</span>
                     </h6>
                     <div class="d-flex align-items-center gap-1.5">
                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small fw-bold d-inline-flex align-items-center gap-1">
                             <span class="spinner-grow spinner-grow-sm text-success" style="width: 7px; height: 7px;" role="status"></span>
-                            <span title="Visitors who opened a public page in the last 5 minutes">Live: <strong id="liveTrafficCounter" data-url="{{ route('admin.dashboard.live-visitors') }}">{{ $stats['global_traffic']['live_online'] ?? '—' }}</strong></span>
+                            <span title="শেষ ৫ মিনিটে যাঁরা সাইটের পাতা খুলেছেন">এখন: <strong id="liveTrafficCounter" data-url="{{ route('admin.dashboard.live-visitors') }}">{{ $stats['global_traffic']['live_online'] ?? '—' }}</strong></span>
                         </span>
                         @if(auth()->user()?->isAdmin())
                             <a href="{{ route('admin.visitor-reports') }}" class="btn btn-sm btn-light border rounded-pill" title="দর্শনার্থীর পূর্ণ প্রতিবেদন" aria-label="দর্শনার্থীর পূর্ণ প্রতিবেদন">
@@ -691,8 +694,8 @@
                     </svg>
                     
                     <div class="d-flex justify-content-between align-items-center text-white-50 px-1 font-monospace" style="font-size: 10px;">
-                        <span>Live Geo Stream</span>
-                        <span>Worldwide</span>
+                        <span>দর্শকের অবস্থান</span>
+                        <span>বিশ্বব্যাপী</span>
                     </div>
                 </div>
 
@@ -700,9 +703,9 @@
                 @php $devSplit = $stats['global_traffic']['device_split'] ?? ['mobile' => 0, 'desktop' => 0, 'tablet' => 0]; @endphp
                 <div class="px-3 pb-2 pt-1">
                     <div class="d-flex justify-content-between text-muted small mb-1" style="font-size: 11px;">
-                        <span><i class="fa-solid fa-mobile-screen text-primary me-1"></i>Mobile: <strong>{{ $devSplit['mobile'] }}%</strong></span>
-                        <span>Desktop: <strong>{{ $devSplit['desktop'] }}%</strong></span>
-                        <span>Tablet: <strong>{{ $devSplit['tablet'] }}%</strong></span>
+                        <span><i class="fa-solid fa-mobile-screen text-primary me-1"></i>মোবাইল: <strong>{{ $devSplit['mobile'] }}%</strong></span>
+                        <span>কম্পিউটার: <strong>{{ $devSplit['desktop'] }}%</strong></span>
+                        <span>ট্যাবলেট: <strong>{{ $devSplit['tablet'] }}%</strong></span>
                     </div>
                     <div class="progress rounded-pill" style="height: 5px;">
                         <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $devSplit['mobile'] }}%"></div>
@@ -715,7 +718,7 @@
                 <div class="adm-card__body p-0 flex-grow-1 overflow-auto" style="max-height: 185px;">
                     <div class="list-group list-group-flush">
                         @if(empty($stats['country_traffic']))
-                            <div class="list-group-item text-center text-muted small py-4 border-light">No visits recorded yet.</div>
+                            <div class="list-group-item text-center text-muted small py-4 border-light">এখনো কোনো দর্শকের তথ্য নেই।</div>
                         @endif
                         @foreach($stats['country_traffic'] ?? [] as $ct)
                             <div class="list-group-item d-flex align-items-center justify-content-between py-2 px-3.5 border-light">
@@ -744,16 +747,16 @@
 
                 <div class="adm-card__foot text-center py-2.5 bg-light border-top d-flex justify-content-around small">
                     <a href="{{ route('admin.currencies.index') }}" class="text-decoration-none fw-semibold text-secondary">
-                        Multi-Currency
+                        মুদ্রা
                     </a>
                     <span class="text-muted">|</span>
                     <a href="{{ route('admin.translations.index') }}" class="text-decoration-none fw-semibold text-secondary">
-                        Translations
+                        অনুবাদ
                     </a>
                     @if(Route::has('admin.analytics'))
                         <span class="text-muted">|</span>
                         <a href="{{ route('admin.analytics') }}" class="text-decoration-none fw-bold text-primary">
-                            Full Hub
+                            পূর্ণ বিশ্লেষণ
                         </a>
                     @endif
                 </div>
@@ -771,7 +774,7 @@
         <div class="col-12 col-xl-8">
             <div class="adm-card h-100">
                 <div class="adm-card__head flex-wrap gap-2">
-                    <h6 class="mb-0 fw-bold">Recent Orders</h6>
+                    <h6 class="mb-0 fw-bold">সাম্প্রতিক অনলাইন অর্ডার</h6>
                     <a href="{{ route('admin.ecommerce-orders') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                         সব দেখুন
                     </a>
@@ -781,11 +784,11 @@
                         <table class="table adm-table align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th class="ps-3.5">Order #</th>
-                                    <th>Customer</th>
-                                    <th>Payment</th>
-                                    <th>Amount</th>
-                                    <th>Status</th>
+                                    <th class="ps-3.5">অর্ডার</th>
+                                    <th>গ্রাহক</th>
+                                    <th>পেমেন্ট</th>
+                                    <th>পরিমাণ</th>
+                                    <th>অবস্থা</th>
                                     <th class="text-end pe-3.5">পরের ধাপ</th>
                                 </tr>
                             </thead>
@@ -819,7 +822,7 @@
                                     <tr>
                                         <td colspan="6">
                                             <div class="empty-state py-4">
-                                                <p class="mb-0 fw-semibold">No recent orders</p>
+                                                <p class="mb-0 fw-semibold">এখনো কোনো অনলাইন অর্ডার নেই। কাউন্টার ও বিলের বিক্রি উপরের তালিকায় আছে।</p>
                                             </div>
                                         </td>
                                     </tr>
@@ -836,7 +839,7 @@
             <div class="adm-card h-100 border-start border-4 border-warning">
                 <div class="adm-card__head">
                     <h6 class="mb-0 fw-bold text-warning-emphasis">
-                        Low Stock Alert
+                        কম মজুদ
                     </h6>
                 </div>
                 <div class="adm-card__body p-0">
@@ -845,15 +848,15 @@
                             <div class="list-group-item d-flex align-items-center justify-content-between p-3">
                                 <div class="text-truncate me-2" style="max-width: 200px;">
                                     <div class="fw-semibold small text-dark text-truncate">{{ $b->title }}</div>
-                                    <small class="text-muted">{{ $b->author_name ?? 'Author' }}</small>
+                                    <small class="text-muted">{{ $b->author_name ?? 'লেখক' }}</small>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="badge {{ $b->stock_quantity <= 0 ? 'bg-danger' : 'bg-warning text-dark' }} rounded-pill px-2.5 py-1">
-                                        {{ $b->stock_quantity <= 0 ? 'Out of Stock' : $b->stock_quantity . ' left' }}
+                                        {{ $b->stock_quantity <= 0 ? 'মজুদ শেষ' : $b->stock_quantity . ' কপি আছে' }}
                                     </span>
                                     <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2.5"
                                             onclick="openQuickStockModal({{ $b->id }}, '{{ addslashes($b->title) }}', {{ $b->stock_quantity }})"
-                                            title="Stock Refill">
+                                            title="মজুদ বাড়ান">
                                         <i class="fa-solid fa-plus"></i>
                                     </button>
                                 </div>
@@ -861,14 +864,14 @@
                         @empty
                             <div class="p-4 text-center text-muted small">
                                 
-                                All inventory stock levels are healthy!
+                                সব বইয়ের মজুদ ঠিক আছে।
                             </div>
                         @endforelse
                     </div>
                 </div>
                 <div class="adm-card__foot text-center py-2.5">
-                    <a href="{{ route('admin.books') }}" class="small text-decoration-none fw-semibold">
-                        সব বই দেখুন
+                    <a href="{{ route('admin.books', ['stock' => 'attention']) }}" class="small text-decoration-none fw-semibold">
+                        কম মজুদের সব বই
                     </a>
                 </div>
             </div>
@@ -887,9 +890,9 @@
                 <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9 !important;">
                     <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                         
-                        <span>Top Selling Books</span>
+                        <span>সেরা বিক্রির বই</span>
                     </h6>
-                    <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0 !important;">Top Sellers</span>
+                    <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0 !important;">শীর্ষ ৫</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
@@ -905,7 +908,7 @@
                                 </div>
                                 <div class="text-end ps-3">
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="border-color: #bbf7d0 !important;">
-                                        {{ $tb->sales_count ?? 0 }} copies
+                                        {{ $tb->sales_count ?? 0 }} কপি
                                     </span>
                                     <div class="small fw-bold text-dark font-monospace mt-1">৳{{ number_format($tb->discount_price ?? $tb->price, 2) }}</div>
                                 </div>
@@ -913,7 +916,7 @@
                         @empty
                             <div class="p-5 text-center text-muted small">
                                 
-                                No sales records found
+                                এখনো কোনো বইয়ের বিক্রি নেই।
                             </div>
                         @endforelse
                     </div>
@@ -927,9 +930,9 @@
                 <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9 !important;">
                     <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                         
-                        <span>Book Requests</span>
+                        <span>বইয়ের অনুরোধ</span>
                     </h6>
-                    <a href="{{ route('admin.book-requests.index') }}" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-3 small fw-semibold" style="border: 1px solid #93c5fd;">View All</a>
+                    <a href="{{ route('admin.book-requests.index') }}" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-3 small fw-semibold" style="border: 1px solid #93c5fd;">সব দেখুন</a>
                 </div>
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
@@ -940,18 +943,18 @@
                                     <div class="fw-semibold text-dark fs-6">{{ $req->book_title }}</div>
                                     <small class="text-muted d-flex align-items-center gap-1.5" style="font-size: 12px;">
                                         
-                                        {{ $req->customer_name ?? ($req->name ?? 'Customer') }} ({{ $req->customer_phone ?? ($req->phone ?? '—') }})
+                                        {{ $req->customer_name ?? ($req->name ?? 'গ্রাহক') }} ({{ $req->customer_phone ?? ($req->phone ?? '—') }})
                                     </small>
                                 </div>
                                 <a href="{{ route('admin.content.create', 'books') }}?title={{ urlencode($req->book_title) }}" 
                                    class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold" title="Add to Catalog" style="border: 1px solid #86efac;">
-                                    Add
+                                    যোগ করুন
                                 </a>
                             </div>
                         @empty
                             <div class="p-5 text-center text-muted small">
                                 
-                                No pending book requests
+                                কোনো বইয়ের অনুরোধ নেই।
                             </div>
                         @endforelse
                     </div>
@@ -976,195 +979,36 @@
         ];
         $empDepts = $empStats['departments'] ?? [];
         $allEmps = $empStats['all_employees'] ?? collect();
+        [$dm, $ce, $ti, $os, $pa] = array_map(fn ($k) => $empDepts[$k] ?? ['count' => 0], ['digital_marketing', 'content_editorial', 'technical_it', 'operations_support', 'press_artisans']);
         $chartData = $empStats['chart_data'] ?? ['labels' => [], 'counts' => [], 'payrolls' => [], 'colors' => []];
     @endphp
     <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4" style="border: 1px solid #e2e8f0 !important;">
         {{-- Executive Header --}}
         <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3" style="border-bottom: 1px solid #f1f5f9 !important;">
             <div>
-                <div class="d-flex align-items-center gap-2 mb-1.5 flex-wrap">
-                    <span class="badge bg-gradient text-white rounded-pill px-3 py-1 small fw-bold shadow-2xs" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 0.375rem 1rem !important;">
-                        Team & HR Hub
-                    </span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small fw-semibold" style="padding: 0.375rem 0.625rem !important;">
-                        Active
-                    </span>
-                </div>
                 <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                     
-                    <span>Staff & Departments</span>
+                    <span>কর্মী ও বিভাগ</span>
                 </h5>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <button type="button" class="btn btn-primary rounded-pill px-3.5 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#dashboardQuickAddEmployeeModal">
-                    Add Staff
+                    কর্মী যোগ করুন
                 </button>
                 <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold" style="border: 1px solid #cbd5e1;">
-                    Directory ({{ $empStats['total_employees'] }})
+                    কর্মী তালিকা ({{ $empStats['total_employees'] }})
                 </a>
                 <a href="{{ route('admin.accounting.salary.index') }}" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold" style="border: 1px solid #86efac;">
-                    Payroll
+                    বেতন
                 </a>
             </div>
         </div>
 
         <div class="card-body p-3 p-md-4">
             
-            {{-- 1. Five Responsive Departmental Cards --}}
-            <div class="row g-3 g-xl-4 mb-4">
-                
-                {{-- 1. Digital Marketing --}}
-                @php $dm = $empDepts['digital_marketing'] ?? ['count' => 0, 'active' => 0, 'payroll' => 0, 'share_percent' => 0]; @endphp
-                <div class="col-12 col-sm-6 col-xl">
-                    <div class="p-3 p-xl-4 rounded-4 border h-100 d-flex flex-column justify-content-between position-relative overflow-hidden transition-all shadow-2xs hover-shadow" 
-                         style="background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%); border: 1px solid #bfdbfe !important; border-top: 2px solid #2563eb !important;">
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background-color: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe;">
-                                    Digital Marketing
-                                </span>
-                                <span class="badge bg-white text-primary border rounded-pill small font-monospace px-2 py-0.5" style="border-color: #dbeafe !important;">{{ $dm['share_percent'] }}%</span>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1 dashboard-department-title">Marketing</h6>
-                            
-                            <div class="d-flex align-items-baseline gap-2">
-                                <h4 class="fw-bold text-primary font-monospace mb-0">{{ $dm['count'] }}</h4>
-                                <span class="small text-muted">Staff (Active: <strong class="text-success">{{ $dm['active'] }}</strong>)</span>
-                            </div>
-                            <div class="small text-muted font-monospace">
-                                Payroll: <strong class="text-dark">৳{{ number_format($dm['payroll'], 2) }}</strong>
-                            </div>
-                        </div>
-                        <div class="pt-2.5 mt-auto border-top" style="border-top: 1px solid rgba(37, 99, 235, 0.12) !important;">
-                            <button type="button" onclick="filterDashboardStaffTable('digital_marketing')" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1.5 fw-semibold w-100" style="font-size: 11px; border: 1px solid #93c5fd;">
-                                Filter 
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- 2. Content & Editorial --}}
-                @php $ce = $empDepts['content_editorial'] ?? ['count' => 0, 'active' => 0, 'payroll' => 0, 'share_percent' => 0]; @endphp
-                <div class="col-12 col-sm-6 col-xl">
-                    <div class="p-3 p-xl-4 rounded-4 border h-100 d-flex flex-column justify-content-between position-relative overflow-hidden transition-all shadow-2xs hover-shadow" 
-                         style="background: linear-gradient(135deg, #fefce8 0%, #ffffff 100%); border: 1px solid #fef08a !important; border-top: 2px solid #ca8a04 !important;">
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background-color: #fef08a; color: #854d0e; border: 1px solid #fef08a;">
-                                    Editorial
-                                </span>
-                                <span class="badge bg-white text-dark border rounded-pill small font-monospace px-2 py-0.5" style="border-color: #fef08a !important;">{{ $ce['share_percent'] }}%</span>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1 dashboard-department-title">Content & Editorial</h6>
-                            
-                            <div class="d-flex align-items-baseline gap-2">
-                                <h4 class="fw-bold font-monospace mb-0" style="color: #ca8a04;">{{ $ce['count'] }}</h4>
-                                <span class="small text-muted">Staff (Active: <strong class="text-success">{{ $ce['active'] }}</strong>)</span>
-                            </div>
-                            <div class="small text-muted font-monospace">
-                                Payroll: <strong class="text-dark">৳{{ number_format($ce['payroll'], 2) }}</strong>
-                            </div>
-                        </div>
-                        <div class="pt-2.5 mt-auto border-top" style="border-top: 1px solid rgba(202, 138, 4, 0.15) !important;">
-                            <button type="button" onclick="filterDashboardStaffTable('content_editorial')" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2 py-1.5 fw-semibold w-100" style="font-size: 11px; border: 1px solid #fde047;">
-                                Filter 
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- 3. Technical & IT --}}
-                @php $ti = $empDepts['technical_it'] ?? ['count' => 0, 'active' => 0, 'payroll' => 0, 'share_percent' => 0]; @endphp
-                <div class="col-12 col-sm-6 col-xl">
-                    <div class="p-3 p-xl-4 rounded-4 border h-100 d-flex flex-column justify-content-between position-relative overflow-hidden transition-all shadow-2xs hover-shadow" 
-                         style="background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%); border: 1px solid #bbf7d0 !important; border-top: 2px solid #16a34a !important;">
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0;">
-                                    Tech & IT
-                                </span>
-                                <span class="badge bg-white text-success border rounded-pill small font-monospace px-2 py-0.5" style="border-color: #bbf7d0 !important;">{{ $ti['share_percent'] }}%</span>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1 dashboard-department-title">Technical & IT</h6>
-                            
-                            <div class="d-flex align-items-baseline gap-2">
-                                <h4 class="fw-bold text-success font-monospace mb-0">{{ $ti['count'] }}</h4>
-                                <span class="small text-muted">Staff (Active: <strong class="text-success">{{ $ti['active'] }}</strong>)</span>
-                            </div>
-                            <div class="small text-muted font-monospace">
-                                Payroll: <strong class="text-dark">৳{{ number_format($ti['payroll'], 2) }}</strong>
-                            </div>
-                        </div>
-                        <div class="pt-2.5 mt-auto border-top" style="border-top: 1px solid rgba(22, 163, 74, 0.15) !important;">
-                            <button type="button" onclick="filterDashboardStaffTable('technical_it')" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1.5 fw-semibold w-100" style="font-size: 11px; border: 1px solid #86efac;">
-                                Filter 
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- 4. Operations & Support --}}
-                @php $os = $empDepts['operations_support'] ?? ['count' => 0, 'active' => 0, 'payroll' => 0, 'share_percent' => 0]; @endphp
-                <div class="col-12 col-sm-6 col-xl">
-                    <div class="p-3 p-xl-4 rounded-4 border h-100 d-flex flex-column justify-content-between position-relative overflow-hidden transition-all shadow-2xs hover-shadow" 
-                         style="background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%); border: 1px solid #fed7aa !important; border-top: 2px solid #ea580c !important;">
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background-color: #ffedd5; color: #c2410c; border: 1px solid #fed7aa;">
-                                    Operations
-                                </span>
-                                <span class="badge bg-white text-danger border rounded-pill small font-monospace px-2 py-0.5" style="border-color: #fed7aa !important;">{{ $os['share_percent'] }}%</span>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1 dashboard-department-title">Operations & Support</h6>
-                            
-                            <div class="d-flex align-items-baseline gap-2">
-                                <h4 class="fw-bold font-monospace mb-0" style="color: #ea580c;">{{ $os['count'] }}</h4>
-                                <span class="small text-muted">Staff (Active: <strong class="text-success">{{ $os['active'] }}</strong>)</span>
-                            </div>
-                            <div class="small text-muted font-monospace">
-                                Payroll: <strong class="text-dark">৳{{ number_format($os['payroll'], 2) }}</strong>
-                            </div>
-                        </div>
-                        <div class="pt-2.5 mt-auto border-top" style="border-top: 1px solid rgba(234, 88, 12, 0.15) !important;">
-                            <button type="button" onclick="filterDashboardStaffTable('operations_support')" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2 py-1.5 fw-semibold w-100" style="font-size: 11px; border: 1px solid #fdba74;">
-                                Filter 
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- 5. Press & Production Artisans --}}
-                @php $pa = $empDepts['press_artisans'] ?? ['count' => 0, 'active' => 0, 'payroll' => 0, 'share_percent' => 0]; @endphp
-                <div class="col-12 col-sm-6 col-xl">
-                    <div class="p-3 p-xl-4 rounded-4 border h-100 d-flex flex-column justify-content-between position-relative overflow-hidden transition-all shadow-2xs hover-shadow" 
-                         style="background: linear-gradient(135deg, #faf5ff 0%, #ffffff 100%); border: 1px solid #e9d5ff !important; border-top: 2px solid #9333ea !important;">
-                        <div class="d-flex flex-column gap-2 mb-3">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <span class="badge rounded-pill px-2.5 py-1 small fw-bold" style="background-color: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff;">
-                                    Press & Artisans
-                                </span>
-                                <span class="badge bg-white text-dark border rounded-pill small font-monospace px-2 py-0.5" style="border-color: #e9d5ff !important;">{{ $pa['share_percent'] }}%</span>
-                            </div>
-                            <h6 class="fw-bold text-dark mb-1 dashboard-department-title">Press & Production</h6>
-                            
-                            <div class="d-flex align-items-baseline gap-2">
-                                <h4 class="fw-bold font-monospace mb-0" style="color: #9333ea;">{{ $pa['count'] }}</h4>
-                                <span class="small text-muted">Staff (Active: <strong class="text-success">{{ $pa['active'] }}</strong>)</span>
-                            </div>
-                            <div class="small text-muted font-monospace">
-                                Payroll: <strong class="text-dark">৳{{ number_format($pa['payroll'], 2) }}</strong>
-                            </div>
-                        </div>
-                        <div class="pt-2.5 mt-auto border-top" style="border-top: 1px solid rgba(147, 51, 234, 0.15) !important;">
-                            <button type="button" onclick="filterDashboardStaffTable('press_artisans')" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1.5 fw-semibold w-100" style="font-size: 11px; border: 1px solid #d8b4fe;">
-                                Filter 
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
+            @if (empty($empStats['total_employees']))
+                <p class="text-center text-muted mb-0 py-3">এখনো কোনো কর্মী যোগ করা হয়নি। উপরের “কর্মী যোগ করুন” বোতাম থেকে শুরু করুন।</p>
+            @else
             {{-- 2. Visual Analytics Row (Interactive Chart + Department Matrix) --}}
             <div class="row g-3 g-xl-4 mb-4">
                 {{-- Left: Department Intelligence Doughnut Chart --}}
@@ -1173,11 +1017,11 @@
                         <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
                             <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                                 
-                                <span>Department & Payroll</span>
+                                <span>বিভাগ ও বেতন</span>
                             </h6>
                             <div class="btn-group btn-group-sm rounded-pill p-0.5 bg-light border" role="group" style="border: 1px solid #e2e8f0 !important;">
-                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-2.5 py-0.5 fw-semibold" id="btnDeptHeadcount" onclick="switchDeptChartMetric('headcount')">Headcount</button>
-                                <button type="button" class="btn btn-sm btn-light rounded-pill px-2.5 py-0.5 fw-semibold" id="btnDeptPayroll" onclick="switchDeptChartMetric('payroll')">Payroll (৳)</button>
+                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-2.5 py-0.5 fw-semibold" id="btnDeptHeadcount" onclick="switchDeptChartMetric('headcount')">কর্মীসংখ্যা</button>
+                                <button type="button" class="btn btn-sm btn-light rounded-pill px-2.5 py-0.5 fw-semibold" id="btnDeptPayroll" onclick="switchDeptChartMetric('payroll')">বেতন (৳)</button>
                             </div>
                         </div>
 
@@ -1187,15 +1031,15 @@
 
                         <div class="mt-3 pt-3 border-top d-flex justify-content-around text-center small" style="border-top: 1px solid #f1f5f9 !important;">
                             <div class="px-2">
-                                <span class="text-muted d-block mb-1" style="font-size: 11px;">Total Staff</span>
+                                <span class="text-muted d-block mb-1" style="font-size: 11px;">মোট কর্মী</span>
                                 <strong class="text-dark font-monospace fs-6">{{ $empStats['total_employees'] }}</strong>
                             </div>
                             <div class="border-start ps-3 pe-2" style="border-left: 1px solid #f1f5f9 !important;">
-                                <span class="text-muted d-block mb-1" style="font-size: 11px;">Active Staff</span>
+                                <span class="text-muted d-block mb-1" style="font-size: 11px;">সক্রিয় কর্মী</span>
                                 <strong class="text-success font-monospace fs-6">{{ $empStats['active_employees'] }}</strong>
                             </div>
                             <div class="border-start ps-3 px-2" style="border-left: 1px solid #f1f5f9 !important;">
-                                <span class="text-muted d-block mb-1" style="font-size: 11px;">Monthly Payroll</span>
+                                <span class="text-muted d-block mb-1" style="font-size: 11px;">মাসিক বেতন</span>
                                 <strong class="text-primary font-monospace fs-6">৳{{ number_format($empStats['total_monthly_payroll'], 0) }}</strong>
                             </div>
                         </div>
@@ -1209,19 +1053,19 @@
                             <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
                                 <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                                     
-                                    <span>Budget & Departments</span>
+                                    <span>বিভাগের বাজেট</span>
                                 </h6>
-                                <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0 !important;">5 Categories</span>
+                                <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0 !important;">৫টি বিভাগ</span>
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0 small">
                                     <thead>
                                         <tr class="text-muted" style="border-bottom: 1px solid #e2e8f0 !important;">
-                                            <th class="ps-3 py-2.5 fw-semibold">Department</th>
-                                            <th class="text-center py-2.5 fw-semibold">Headcount</th>
-                                            <th class="text-end py-2.5 fw-semibold">Payroll</th>
-                                            <th class="py-2.5 px-3 fw-semibold">Skills</th>
-                                            <th class="text-end pe-3 py-2.5 fw-semibold">Action</th>
+                                            <th class="ps-3 py-2.5 fw-semibold">বিভাগ</th>
+                                            <th class="text-center py-2.5 fw-semibold">কর্মীসংখ্যা</th>
+                                            <th class="text-end py-2.5 fw-semibold">বেতন</th>
+                                            <th class="py-2.5 px-3 fw-semibold">দক্ষতা</th>
+                                            <th class="text-end pe-3 py-2.5 fw-semibold">কাজ</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1262,7 +1106,7 @@
                     {{-- Live Filter Tabs --}}
                     <div class="d-flex flex-wrap gap-2" id="dashboardStaffFilterTabs">
                         <button type="button" onclick="filterDashboardStaffTable('all')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-bold btn-dark text-white staff-filter-btn" data-filter="all">
-                            All ({{ $empStats['total_employees'] }})
+                            সব ({{ $empStats['total_employees'] }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('digital_marketing')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="digital_marketing" style="border: 1px solid #cbd5e1 !important;">
                             Digital Marketing ({{ $dm['count'] }})
@@ -1294,13 +1138,13 @@
                     <table class="table table-hover align-middle mb-0" id="dashboardStaffTable">
                         <thead class="table-light text-secondary" style="border-bottom: 1px solid #e2e8f0 !important;">
                             <tr>
-                                <th class="py-3.5 ps-4" style="min-width: 240px;">Staff Name</th>
-                                <th class="py-3.5 px-3" style="min-width: 180px;">Department</th>
-                                <th class="py-3.5 px-3" style="min-width: 190px;">Designation</th>
-                                <th class="py-3.5 px-3" style="min-width: 140px;">Rate / Salary</th>
-                                <th class="py-3.5 px-3" style="min-width: 160px;">Contact</th>
-                                <th class="py-3.5 px-3 text-center" style="width: 120px;">Status</th>
-                                <th class="py-3.5 pe-4 text-end" style="width: 180px;">Action</th>
+                                <th class="py-3.5 ps-4" style="min-width: 240px;">নাম</th>
+                                <th class="py-3.5 px-3" style="min-width: 180px;">বিভাগ</th>
+                                <th class="py-3.5 px-3" style="min-width: 190px;">পদবি</th>
+                                <th class="py-3.5 px-3" style="min-width: 140px;">হার / বেতন</th>
+                                <th class="py-3.5 px-3" style="min-width: 160px;">যোগাযোগ</th>
+                                <th class="py-3.5 px-3 text-center" style="width: 120px;">অবস্থা</th>
+                                <th class="py-3.5 pe-4 text-end" style="width: 180px;">কাজ</th>
                             </tr>
                         </thead>
                         <tbody id="dashboardStaffTableBody">
@@ -1356,17 +1200,17 @@
                                             <button class="btn btn-sm rounded-pill px-3 py-1.5 border dropdown-toggle fw-semibold status-toggle-btn-{{ $emp->id }} shadow-2xs" 
                                                     type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 11.5px;">
                                                 @if($emp->status === 'active')
-                                                    <span class="text-success">Active</span>
+                                                    <span class="text-success">সক্রিয়</span>
                                                 @elseif($emp->status === 'on_leave')
-                                                    <span class="text-warning">On Leave</span>
+                                                    <span class="text-warning">ছুটিতে</span>
                                                 @else
-                                                    <span class="text-secondary">Inactive</span>
+                                                    <span class="text-secondary">নিষ্ক্রিয়</span>
                                                 @endif
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 py-2 rounded-3" style="font-size: 12.5px; min-width: 140px;">
-                                                <li><a class="dropdown-item py-1.5 px-3 text-success fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'active')">Active</a></li>
-                                                <li><a class="dropdown-item py-1.5 px-3 text-warning fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'on_leave')">On Leave</a></li>
-                                                <li><a class="dropdown-item py-1.5 px-3 text-danger fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'inactive')">Inactive</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 text-success fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'active')">সক্রিয়</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 text-warning fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'on_leave')">ছুটিতে</a></li>
+                                                <li><a class="dropdown-item py-1.5 px-3 text-danger fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'inactive')">নিষ্ক্রিয়</a></li>
                                             </ul>
                                         </div>
                                     </td>
@@ -1376,7 +1220,7 @@
                                                 <i class="fa-solid fa-eye"></i>
                                             </button>
                                             <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" style="font-size: 11.5px;" title="Ledger">
-                                                Ledger
+                                                খতিয়ান
                                             </a>
                                             <a href="{{ route('admin.accounting.salary.index', ['employee_id' => $emp->id]) }}" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-success shadow-2xs" style="font-size: 11.5px;" title="Salary History">
                                                 <i class="fa-solid fa-money-check-dollar"></i>
@@ -1388,7 +1232,7 @@
                                 <tr id="noStaffFoundRow">
                                     <td colspan="7" class="text-center py-5 text-muted">
                                         
-                                        No staff records found.
+                                        এই বাছাইয়ে কোনো কর্মী নেই।
                                     </td>
                                 </tr>
                             @endforelse
@@ -1396,6 +1240,7 @@
                     </table>
                 </div>
             </div>
+            @endif
 
         </div>
     </div>
@@ -1408,21 +1253,21 @@
             <div class="modal-content rounded-4 border-0 shadow-lg">
                 <div class="modal-header bg-dark text-white border-0 py-3">
                     <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                        Staff Profile & Work Status
+                        কর্মীর তথ্য ও কাজ
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4" id="quickStaffDetailsModalBody">
                     <div class="text-center py-4">
                         <i class="fa-solid fa-spinner fa-spin fs-3 text-primary"></i>
-                        <p class="small text-muted mt-2">Loading profile details...</p>
+                        <p class="small text-muted mt-2">তথ্য আনা হচ্ছে…</p>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top p-3 d-flex justify-content-between">
                     <a href="#" id="quickStaffLedgerLink" class="btn btn-sm btn-primary rounded-pill px-3.5 fw-semibold">
-                        Full Work Ledger
+                        পূর্ণ খতিয়ান
                     </a>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                 </div>
             </div>
         </div>
@@ -1437,7 +1282,7 @@
                 @csrf
                 <div class="modal-header bg-dark text-white border-0 py-3">
                     <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                        Add New Employee
+                        নতুন কর্মী
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
@@ -1445,10 +1290,10 @@
                     {{-- 1-Click Role Presets --}}
                     <div class="mb-3 p-3 bg-light rounded-3 border">
                         <label class="small fw-bold text-dark mb-1.5 d-block">
-                            Quick Role Presets:
+                            তৈরি ভূমিকা
                         </label>
                         <select class="form-select form-select-sm rounded-pill border-primary fw-semibold" id="dashRolePresetSelect" onchange="applyDashEmployeePreset(this.value)">
-                            <option value="">-- Select Preset Role & Salary Scale --</option>
+                            <option value="">ভূমিকা বেছে নিন</option>
                             <optgroup label="Digital Marketing">
                                 <option value='{"name":"","desig":"Digital Marketing Specialist & Media Buyer","dept":"Digital Marketing (ডিজিটাল মার্কেটিং)","type":"monthly","skill":"Digital Marketing Specialist & Media Buyer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>Digital Marketing Specialist (Monthly: ৳25,000)</option>
                                 <option value='{"name":"","desig":"SEO & Social Media Campaign Manager","dept":"Digital Marketing (ডিজিটাল মার্কেটিং)","type":"monthly","skill":"SEO & Social Media Campaign Manager","rate_type":"monthly","unit":"Month","rate":20000.00,"schedule":"monthly"}'>SEO & Social Media Manager (Monthly: ৳20,000)</option>
@@ -1474,15 +1319,15 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Staff Name *</label>
+                            <label class="form-label small fw-bold text-dark">নাম *</label>
                             <input type="text" name="name" id="dash_emp_name" class="form-control rounded-3" required placeholder="Full Name">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Designation *</label>
+                            <label class="form-label small fw-bold text-dark">পদবি *</label>
                             <input type="text" name="designation" id="dash_emp_designation" class="form-control rounded-3" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Department *</label>
+                            <label class="form-label small fw-bold text-dark">বিভাগ *</label>
                             <select name="department" id="dash_emp_department" class="form-select rounded-3" required>
                                 <option value="Digital Marketing (ডিজিটাল মার্কেটিং)">Digital Marketing</option>
                                 <option value="Content & Editorial (কনটেন্ট ও সম্পাদকীয়)">Content & Editorial</option>
@@ -1496,76 +1341,76 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Skill Category</label>
+                            <label class="form-label small fw-bold text-dark">দক্ষতার ধরন</label>
                             <input type="text" name="skill_category" id="dash_emp_skill" class="form-control rounded-3">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Employment Nature *</label>
+                            <label class="form-label small fw-bold text-dark">নিয়োগের ধরন *</label>
                             <select name="employment_type" id="dash_emp_type" class="form-select rounded-3 fw-semibold border-primary shadow-2xs" required>
-                                <option value="monthly">Monthly Fixed Salary</option>
-                                <option value="contract_piece">Piece-Rate / Unit-Based</option>
-                                <option value="daily">Daily Wage</option>
-                                <option value="weekly">Weekly Wage</option>
-                                <option value="contract_project">Project Basis</option>
+                                <option value="monthly">মাসিক নির্ধারিত বেতন</option>
+                                <option value="contract_piece">কাজের পরিমাণ অনুযায়ী</option>
+                                <option value="daily">দৈনিক মজুরি</option>
+                                <option value="weekly">সাপ্তাহিক মজুরি</option>
+                                <option value="contract_project">প্রকল্পভিত্তিক</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Rate Type *</label>
+                            <label class="form-label small fw-bold text-dark">হারের ধরন *</label>
                             <select name="salary_rate_type" id="dash_emp_rate_type" class="form-select rounded-3 fw-semibold" required>
-                                <option value="monthly">Monthly Fixed Salary</option>
-                                <option value="per_page">Per Page Rate</option>
-                                <option value="per_forma">Per Forma Rate</option>
-                                <option value="per_book">Per Book Binding Rate</option>
-                                <option value="daily">Daily Wage Rate</option>
-                                <option value="project_fixed">Project Fixed Rate</option>
+                                <option value="monthly">মাসিক নির্ধারিত বেতন</option>
+                                <option value="per_page">প্রতি পৃষ্ঠা</option>
+                                <option value="per_forma">প্রতি ফর্মা</option>
+                                <option value="per_book">প্রতি বই বাঁধাই</option>
+                                <option value="daily">দৈনিক হার</option>
+                                <option value="project_fixed">প্রকল্পে নির্ধারিত</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Salary / Rate (৳) *</label>
+                            <label class="form-label small fw-bold text-dark">বেতন / হার (৳) *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light fw-bold">৳</span>
                                 <input type="number" step="0.01" name="basic_salary" id="dash_emp_basic_salary" class="form-control font-monospace fw-bold" required placeholder="25000">
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-semibold text-muted">Unit</label>
+                            <label class="form-label small fw-semibold text-muted">একক</label>
                             <input type="text" name="rate_unit_name" id="dash_emp_unit" class="form-control rounded-3" value="Month">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-semibold text-muted">Schedule</label>
+                            <label class="form-label small fw-semibold text-muted">পরিশোধের সময়</label>
                             <select name="payment_schedule" id="dash_emp_schedule" class="form-select rounded-3">
-                                <option value="monthly">Monthly</option>
-                                <option value="weekly">Weekly</option>
-                                <option value="daily">Daily</option>
-                                <option value="per_job">Per Job</option>
+                                <option value="monthly">মাসিক</option>
+                                <option value="weekly">সাপ্তাহিক</option>
+                                <option value="daily">দৈনিক</option>
+                                <option value="per_job">প্রতি কাজ</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-muted">Phone Number</label>
+                            <label class="form-label small fw-semibold text-muted">ফোন নম্বর</label>
                             <input type="text" name="phone" id="dash_emp_phone" class="form-control rounded-3" placeholder="01XXXXXXXXX">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-muted">Email</label>
+                            <label class="form-label small fw-semibold text-muted">ইমেইল</label>
                             <input type="email" name="email" id="dash_emp_email" class="form-control rounded-3" placeholder="staff@example.com">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-muted">Joining Date</label>
+                            <label class="form-label small fw-semibold text-muted">যোগদানের তারিখ</label>
                             <input type="date" name="joining_date" value="{{ date('Y-m-d') }}" class="form-control rounded-3">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold text-muted">Status</label>
+                            <label class="form-label small fw-semibold text-muted">অবস্থা</label>
                             <select name="status" class="form-select rounded-3">
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                                <option value="on_leave">On Leave</option>
+                                <option value="active">সক্রিয়</option>
+                                <option value="inactive">নিষ্ক্রিয়</option>
+                                <option value="on_leave">ছুটিতে</option>
                             </select>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top p-3">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm">
-                        Save
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1584,18 +1429,18 @@
             <div>
                 <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                     
-                    <span>Sellers Accounting</span>
+                    <span>সেলারদের হিসাব</span>
                 </h5>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <a href="{{ route('subadmin.dashboard') }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                    Seller Central
+                    সেলার ড্যাশবোর্ড
                 </a>
                 <a href="{{ route('subadmin.bills.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
-                    All Bills ({{ $sSummary['total_bills'] ?? 0 }})
+                    সব বিল ({{ $sSummary['total_bills'] ?? 0 }})
                 </a>
                 <a href="{{ route('subadmin.accounts') }}" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold">
-                    Statements
+                    হিসাব বিবরণী
                 </a>
             </div>
         </div>
@@ -1605,30 +1450,30 @@
             <div class="row g-2.5 mb-4">
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-light rounded-3 border h-100 border-start border-4 border-primary">
-                        <small class="text-muted d-block fw-semibold" style="font-size: 0.8rem;">Total Sales</small>
+                        <small class="text-muted d-block fw-semibold" style="font-size: 0.8rem;">মোট বিক্রি</small>
                         <div class="fs-5 fw-bold text-primary font-monospace mt-1">৳{{ number_format($sSummary['total_sales'] ?? 0, 2) }}</div>
-                        <small class="text-muted" style="font-size: 0.75rem;">Bills: {{ $sSummary['total_bills'] ?? 0 }}</small>
+                        <small class="text-muted" style="font-size: 0.75rem;">বিল: {{ $sSummary['total_bills'] ?? 0 }}</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-success-subtle bg-opacity-40 rounded-3 border border-success-subtle h-100 border-start border-4 border-success">
-                        <small class="text-success-emphasis d-block fw-semibold" style="font-size: 0.8rem;">Total Paid</small>
+                        <small class="text-success-emphasis d-block fw-semibold" style="font-size: 0.8rem;">মোট আদায়</small>
                         <div class="fs-5 fw-bold text-success font-monospace mt-1">৳{{ number_format($sSummary['total_paid'] ?? 0, 2) }}</div>
-                        <small class="text-success-emphasis" style="font-size: 0.75rem;">Collected</small>
+                        <small class="text-success-emphasis" style="font-size: 0.75rem;">হাতে এসেছে</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-danger-subtle bg-opacity-40 rounded-3 border border-danger-subtle h-100 border-start border-4 border-danger">
-                        <small class="text-danger-emphasis d-block fw-semibold" style="font-size: 0.8rem;">Total Due</small>
+                        <small class="text-danger-emphasis d-block fw-semibold" style="font-size: 0.8rem;">মোট বাকি</small>
                         <div class="fs-5 fw-bold text-danger font-monospace mt-1">৳{{ number_format($sSummary['total_due'] ?? 0, 2) }}</div>
-                        <small class="text-danger-emphasis" style="font-size: 0.75rem;">Outstanding</small>
+                        <small class="text-danger-emphasis" style="font-size: 0.75rem;">এখনো পাওনা</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-warning-subtle bg-opacity-40 rounded-3 border border-warning-subtle h-100 border-start border-4 border-warning">
-                        <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 0.8rem;">This Month Sales</small>
+                        <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 0.8rem;">এই মাসের বিক্রি</small>
                         <div class="fs-5 fw-bold text-warning-emphasis font-monospace mt-1">৳{{ number_format($sSummary['this_month_sales'] ?? 0, 2) }}</div>
-                        <small class="text-muted" style="font-size: 0.75rem;">Today: ৳{{ number_format($sSummary['today_sales'] ?? 0, 0) }}</small>
+                        <small class="text-muted" style="font-size: 0.75rem;">আজ: ৳{{ number_format($sSummary['today_sales'] ?? 0, 0) }}</small>
                     </div>
                 </div>
             </div>
@@ -1638,20 +1483,20 @@
                 <table class="table table-hover align-middle mb-0 small">
                     <thead class="table-light text-secondary">
                         <tr>
-                            <th class="ps-3.5">Seller / Shop</th>
-                            <th>Phone</th>
-                            <th>Bills</th>
-                            <th>Sales</th>
-                            <th>Paid</th>
-                            <th>Due</th>
-                            <th class="text-end pe-3.5">Action</th>
+                            <th class="ps-3.5">সেলার / দোকান</th>
+                            <th>ফোন</th>
+                            <th>বিল</th>
+                            <th>বিক্রি</th>
+                            <th>আদায়</th>
+                            <th>বাকি</th>
+                            <th class="text-end pe-3.5">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($sBreakdown as $sb)
                             @php
                                 $sUser = $sb->seller;
-                                $sName = $sUser ? ($sUser->reg_data['shop_name'] ?? $sUser->name) : 'Unknown Seller';
+                                $sName = $sUser ? ($sUser->reg_data['shop_name'] ?? $sUser->name) : 'অজানা সেলার';
                             @endphp
                             <tr>
                                 <td class="ps-3.5">
@@ -1661,7 +1506,7 @@
                                                 {{ $sName }}
                                             </a>
                                             @if($sUser && $sUser->name !== $sName)
-                                                <small class="text-muted d-block" style="font-size: 11px;">Owner: {{ $sUser->name }}</small>
+                                                <small class="text-muted d-block" style="font-size: 11px;">মালিক: {{ $sUser->name }}</small>
                                             @endif
                                         </div>
                                     </div>
@@ -1676,21 +1521,21 @@
                                     <span class="fw-bold text-dark font-monospace">৳{{ number_format($sb->total_sales, 2) }}</span>
                                 </td>
                                 <td>
-                                    <span class="fw-bold text-success font-monospace">৳{{ number_format($sb->paid_amount, 2) }}</span>
+                                    <span class="fw-bold text-success font-monospace">৳{{ number_format($sb->collected_total, 2) }}</span>
                                 </td>
                                 <td>
-                                    @if($sb->due_amount > 0)
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2.5 py-1">৳{{ number_format($sb->due_amount, 2) }}</span>
+                                    @if($sb->due_total > 0)
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2.5 py-1">৳{{ number_format($sb->due_total, 2) }}</span>
                                     @else
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">Paid</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">আদায়</span>
                                     @endif
                                 </td>
                                 <td class="text-end pe-3.5">
                                     <div class="btn-group btn-group-sm">
-                                        <a href="{{ route('subadmin.dashboard', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-primary" title="View Dashboard">
-                                            Dashboard
+                                        <a href="{{ route('subadmin.dashboard', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-primary" title="এই সেলারের ড্যাশবোর্ড">
+                                            সেলার ড্যাশবোর্ড
                                         </a>
-                                        <a href="{{ route('subadmin.bills.index', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-secondary" title="View Bills">
+                                        <a href="{{ route('subadmin.bills.index', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-secondary" title="এই সেলারের বিল">
                                             <i class="fa-solid fa-file-invoice"></i>
                                         </a>
                                     </div>
@@ -1700,7 +1545,7 @@
                             <tr>
                                 <td colspan="7" class="text-center py-4 text-muted">
                                     
-                                    No seller billing records found.
+                                    কোনো সেলারের বিল নেই।
                                 </td>
                             </tr>
                         @endforelse
@@ -1718,7 +1563,7 @@
         <div class="col-12 col-md-6">
             <div class="adm-card h-100 bg-white">
                 <div class="adm-card__head d-flex align-items-center justify-content-between">
-                    <h6 class="mb-0 fw-bold text-dark">System Health</h6>
+                    <h6 class="mb-0 fw-bold text-dark">সার্ভারের অবস্থা</h6>
                     @php
                         $hLevel = $stats['system_health']['status_level'] ?? 'unknown';
                         $hTone = ['ok' => 'success', 'warning' => 'warning', 'danger' => 'danger'][$hLevel] ?? 'secondary';
@@ -1731,7 +1576,7 @@
                 <div class="adm-card__body p-3.5">
                     @php $health = $stats['system_health'] ?? []; @endphp
                     <div class="d-flex justify-content-between align-items-center mb-1.5 small">
-                        <span class="text-muted">Disk Usage:</span>
+                        <span class="text-muted">ডিস্ক ব্যবহার</span>
                         <span class="fw-bold text-dark font-monospace">@if (($health['disk_total_gb'] ?? 0) > 0){{ $health['disk_used_gb'] }} GB / {{ $health['disk_total_gb'] }} GB ({{ $health['disk_used_percent'] }}%)@else — @endif</span>
                     </div>
                     <div class="progress mb-3" style="height: 7px;">
@@ -1740,19 +1585,19 @@
 
                     <div class="row g-2 small border-top pt-2.5">
                         <div class="col-6">
-                            <span class="text-muted d-block">PHP Version:</span>
+                            <span class="text-muted d-block">PHP সংস্করণ</span>
                             <span class="fw-semibold text-dark font-monospace">{{ $health['php_version'] ?? PHP_VERSION }}</span>
                         </div>
                         <div class="col-6">
-                            <span class="text-muted d-block">Database Engine:</span>
+                            <span class="text-muted d-block">ডাটাবেস</span>
                             <span class="fw-semibold text-dark font-monospace">{{ $health['db_version'] ?? 'MySQL 8.0' }}</span>
                         </div>
                         <div class="col-6">
-                            <span class="text-muted d-block">Cache Driver:</span>
+                            <span class="text-muted d-block">ক্যাশ</span>
                             <span class="badge bg-light text-primary border font-monospace">{{ $health['cache_driver'] ?? 'file' }}</span>
                         </div>
                         <div class="col-6">
-                            <span class="text-muted d-block">Queue System:</span>
+                            <span class="text-muted d-block">কিউ</span>
                             <span class="badge bg-light text-success border font-monospace">{{ $health['queue_connection'] ?? 'sync' }}</span>
                         </div>
                     </div>
@@ -1764,33 +1609,33 @@
         <div class="col-12 col-md-6">
             <div class="adm-card h-100 bg-white">
                 <div class="adm-card__head d-flex align-items-center justify-content-between">
-                    <h6 class="mb-0 fw-bold text-dark">Author Royalties</h6>
-                    <a href="{{ route('admin.authors') }}" class="btn btn-sm btn-outline-warning rounded-pill py-0 px-2.5 small">Authors List</a>
+                    <h6 class="mb-0 fw-bold text-dark">লেখকের রয়্যালটি</h6>
+                    <a href="{{ route('admin.authors') }}" class="btn btn-sm btn-outline-warning rounded-pill py-0 px-2.5 small">লেখক তালিকা</a>
                 </div>
                 <div class="adm-card__body p-3.5">
                     @php $royalty = $stats['royalties_pipeline'] ?? []; @endphp
                     <div class="row g-2 text-center mb-3">
                         <div class="col-4">
                             <div class="p-2 bg-light rounded-3 border">
-                                <small class="text-muted d-block" style="font-size: 0.72rem;">Total Pool</small>
+                                <small class="text-muted d-block" style="font-size: 0.72rem;">মোট</small>
                                 <div class="fw-bold text-dark font-monospace small">৳{{ number_format($royalty['accrued_pool'] ?? 0, 2) }}</div>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2 bg-warning-subtle rounded-3 border border-warning-subtle">
-                                <small class="text-warning-emphasis d-block" style="font-size: 0.72rem;">Pending Payouts</small>
+                                <small class="text-warning-emphasis d-block" style="font-size: 0.72rem;">পরিশোধ বাকি</small>
                                 <div class="fw-bold text-warning font-monospace small">৳{{ number_format($royalty['pending_payouts'] ?? 0, 2) }}</div>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2 bg-success-subtle rounded-3 border border-success-subtle">
-                                <small class="text-success-emphasis d-block" style="font-size: 0.72rem;">Paid This Month</small>
+                                <small class="text-success-emphasis d-block" style="font-size: 0.72rem;">এ মাসে পরিশোধ</small>
                                 <div class="fw-bold text-success font-monospace small">৳{{ number_format($royalty['paid_this_month'] ?? 0, 2) }}</div>
                             </div>
                         </div>
                     </div>
                     <div class="p-2.5 bg-light rounded-3 border d-flex align-items-center justify-content-between small">
-                        <span class="text-muted">Total Authors:</span>
+                        <span class="text-muted">মোট লেখক</span>
                         <span class="fw-bold text-dark">{{ $stats['total_authors'] ?? 0 }}</span>
                     </div>
                 </div>
@@ -1808,7 +1653,7 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-2.5">
                 <h6 class="modal-title fw-bold text-white mb-0" id="quickStockModalLabel">
-                    Refill Inventory Stock
+                    মজুদ হালনাগাদ
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1817,22 +1662,22 @@
                 <div class="modal-body p-4">
                     <div id="quickStockAlert"></div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-muted">Book Title</label>
+                        <label class="form-label small fw-semibold text-muted">বইয়ের নাম</label>
                         <h6 class="fw-bold text-dark" id="quickStockBookTitle">—</h6>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Current Stock Quantity <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold">এখনকার মজুদ <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <input type="number" id="quickStockQty" name="quantity" min="0" max="100000" class="form-control form-control-lg fw-bold" required>
-                            <span class="input-group-text bg-light">Units</span>
+                            <span class="input-group-text bg-light">কপি</span>
                         </div>
-                        <div class="form-text" style="font-size: 11px;">Update the total physical copies in warehouse.</div>
+                        <div class="form-text" style="font-size: 11px;">গুদামে মোট কত কপি আছে লিখুন।</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="quickStockBtn" class="btn btn-sm btn-primary">
-                        Save Stock
+                        মজুদ সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1851,12 +1696,12 @@
             <div class="modal-header text-white border-0 py-3 px-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
                 <div class="d-flex align-items-center gap-2.5">
                     <h5 class="modal-title fw-bold text-white mb-0" id="pendingActionCenterModalLabel">
-                        Pending Action Center
+                        অপেক্ষমাণ কাজ
                     </h5>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1 fw-semibold" onclick="reloadPendingData()" title="Refresh">
-                        Refresh
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1 fw-semibold" onclick="reloadPendingData()" title="রিফ্রেশ">
+                        রিফ্রেশ
                     </button>
                     <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -1874,7 +1719,7 @@
                             <button class="nav-link rounded-pill py-2 px-3 fw-bold small text-nowrap active d-flex align-items-center justify-content-center gap-1.5" 
                                     id="tab-users-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-users" type="button" role="tab">
                                 
-                                <span>Users</span>
+                                <span>নিবন্ধন</span>
                                 <span class="badge bg-danger text-white rounded-pill ms-1" id="tabBadge-users">{{ $regCount }}</span>
                             </button>
                         </li>
@@ -1884,7 +1729,7 @@
                             <button class="nav-link rounded-pill py-2 px-3 fw-bold small text-nowrap d-flex align-items-center justify-content-center gap-1.5" 
                                     id="tab-orders-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-orders" type="button" role="tab">
                                 
-                                <span>Orders</span>
+                                <span>অর্ডার</span>
                                 <span class="badge bg-warning-subtle text-dark border rounded-pill ms-1" id="tabBadge-orders">{{ $orderCount }}</span>
                             </button>
                         </li>
@@ -1894,7 +1739,7 @@
                             <button class="nav-link rounded-pill py-2 px-3 fw-bold small text-nowrap d-flex align-items-center justify-content-center gap-1.5" 
                                     id="tab-blogs-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-blogs" type="button" role="tab">
                                 
-                                <span>Blogs</span>
+                                <span>ব্লগ</span>
                                 <span class="badge bg-success-subtle text-success border rounded-pill ms-1" id="tabBadge-blogs">{{ $blogCount }}</span>
                             </button>
                         </li>
@@ -1904,7 +1749,7 @@
                             <button class="nav-link rounded-pill py-2 px-3 fw-bold small text-nowrap d-flex align-items-center justify-content-center gap-1.5" 
                                     id="tab-books-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-books" type="button" role="tab">
                                 
-                                <span>Books</span>
+                                <span>বই</span>
                                 <span class="badge bg-primary-subtle text-primary border rounded-pill ms-1" id="tabBadge-books">{{ $bookCount + $ebookCount }}</span>
                             </button>
                         </li>
@@ -1914,7 +1759,7 @@
                             <button class="nav-link rounded-pill py-2 px-3 fw-bold small text-nowrap d-flex align-items-center justify-content-center gap-1.5" 
                                     id="tab-requests-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-requests" type="button" role="tab">
                                 
-                                <span>Requests</span>
+                                <span>অনুরোধ</span>
                                 <span class="badge bg-info-subtle text-info border rounded-pill ms-1" id="tabBadge-requests">{{ $bookReqCount }}</span>
                             </button>
                         </li>
@@ -1924,7 +1769,7 @@
                             <button class="nav-link rounded-pill py-2 px-3 fw-bold small text-nowrap d-flex align-items-center justify-content-center gap-1.5" 
                                     id="tab-submissions-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-submissions" type="button" role="tab">
                                 
-                                <span>Submissions</span>
+                                <span>পাণ্ডুলিপি</span>
                                 <span class="badge bg-dark text-white rounded-pill ms-1" id="tabBadge-submissions">{{ $submissionCount + $authorUpdateCount }}</span>
                             </button>
                         </li>
@@ -1938,9 +1783,9 @@
                     {{-- ══ PANE 1: USERS & AUTHORS REGISTRATIONS ═══════════════════ --}}
                     <div class="tab-pane fade show active" id="pane-pending-users" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Users & Authors</h6>
+                            <h6 class="fw-bold text-dark mb-0">নতুন নিবন্ধন</h6>
                             <a href="{{ route('admin.registrations.index', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
-                                সব দেখুন
+                                পূর্ণ পাতায় খুলুন
                             </a>
                         </div>
 
@@ -1950,17 +1795,18 @@
                                 @php
                                     $regData = is_array($pUser->reg_data) ? $pUser->reg_data : [];
                                     $penName = $regData['pen_name'] ?? ($regData['name_bn'] ?? null);
-                                    $roleBadgeClass = match($pUser->role) {
+                                    $applied = $pUser->reg_type ?: $pUser->role;   // waiting applicants sign in as customers
+                                    $roleBadgeClass = match($applied) {
                                         'author'    => 'bg-primary-subtle text-primary border-primary-subtle',
                                         'publisher' => 'bg-info-subtle text-info border-info-subtle',
                                         'seller'    => 'bg-warning-subtle text-dark border-warning-subtle',
                                         default     => 'bg-secondary-subtle text-secondary',
                                     };
-                                    $roleNameBn = match($pUser->role) {
-                                        'author'    => 'Author',
-                                        'publisher' => 'Publisher',
-                                        'seller'    => 'Seller',
-                                        default     => ucfirst($pUser->role),
+                                    $roleNameBn = match($applied) {
+                                        'author'    => 'লেখক',
+                                        'publisher' => 'প্রকাশক',
+                                        'seller'    => 'সেলার',
+                                        default     => 'গ্রাহক',
                                     };
                                 @endphp
                                 <div class="card p-3 border rounded-3 bg-white shadow-2xs pending-row-item" id="pendingRow-user-{{ $pUser->id }}">
@@ -1980,13 +1826,13 @@
                                                     <h6 class="fw-bold text-dark mb-0">{{ $pUser->name }}</h6>
                                                     <span class="badge border rounded-pill px-2 py-0.5 small {{ $roleBadgeClass }}">{{ $roleNameBn }}</span>
                                                     @if($penName)
-                                                        <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5 small">Pen Name: {{ $penName }}</span>
+                                                        <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5 small">কলম নাম: {{ $penName }}</span>
                                                     @endif
                                                 </div>
                                                 <div class="d-flex align-items-center gap-3 mt-1 small text-muted flex-wrap" style="font-size: 12px;">
                                                     <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pUser->phone ?: '—' }}</span>
                                                     <span><i class="fa-solid fa-envelope text-secondary me-1"></i>{{ $pUser->email }}</span>
-                                                    <span>{{ $pUser->created_at ? $pUser->created_at->diffForHumans() : '' }}</span>
+                                                    <span>{{ $pUser->created_at ? $pUser->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -1994,19 +1840,25 @@
                                         {{-- Action Buttons --}}
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
-                                                    onclick="viewPendingUserDetails({{ $pUser->id }})" title="Preview KYC Profile">
-                                                <span>Preview</span>
+                                                    onclick="viewPendingUserDetails({{ $pUser->id }})" title="আবেদনের তথ্য দেখুন">
+                                                <span>দেখুন</span>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('user', {{ $pUser->id }}, 'approve', '', this)" title="Approve">
-                                                <span>Approve</span>
+                                            @if (\App\Support\Appointment::appliesTo($pUser))
+                                                @if (auth()->user()?->isAdmin())
+                                                    <a class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs" href="{{ route('admin.registrations.appointment', $pUser) }}" title="সম্মতি, বেতন ও কমিশন দেখে নিয়োগ দিন">নিয়োগ পাতা</a>
+                                                @endif
+                                            @else
+                                            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift"
+                                                    onclick="executeDashboardQuickAction('user', {{ $pUser->id }}, 'approve', '', this)" title="অনুমোদন">
+                                                <span>অনুমোদন</span>
                                             </button>
+                                            @endif
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
-                                                    onclick="promptRejectReason('user', {{ $pUser->id }}, '{{ addslashes($pUser->name) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('user', {{ $pUser->id }}, '{{ addslashes($pUser->name) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('user', {{ $pUser->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('user', {{ $pUser->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2016,7 +1868,7 @@
                             @empty
                                 <div class="p-4 text-center text-muted bg-white rounded-3 border">
                                     
-                                    No pending user registrations.
+                                    কোনো নিবন্ধন অপেক্ষমাণ নেই।
                                 </div>
                             @endforelse
                         </div>
@@ -2025,9 +1877,9 @@
                     {{-- ══ PANE 2: ORDERS ═══════════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="pane-pending-orders" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">Pending Orders <span class="dord-live" title="নতুন অর্ডার এলে তালিকা নিজেই হালনাগাদ হয়">লাইভ</span></h6>
+                            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">অপেক্ষমাণ অর্ডার <span class="dord-live" title="নতুন অর্ডার এলে তালিকা নিজেই হালনাগাদ হয়">লাইভ</span></h6>
                             <a href="{{ route('admin.ecommerce-orders', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
-                                সব দেখুন
+                                পূর্ণ পাতায় খুলুন
                             </a>
                         </div>
 
@@ -2039,9 +1891,9 @@
                     {{-- ══ PANE 3: BLOG POSTS ═══════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="pane-pending-blogs" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Blogs</h6>
+                            <h6 class="fw-bold text-dark mb-0">ব্লগ</h6>
                             <a href="{{ route('admin.blog', ['status' => 'pending']) }}" class="btn btn-sm btn-link text-decoration-none fw-semibold small">
-                                সব দেখুন
+                                পূর্ণ পাতায় খুলুন
                             </a>
                         </div>
 
@@ -2059,25 +1911,25 @@
                                                 @endif
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
-                                                <span>{{ $pBlog->owner_name ?: ($pBlog->author?->name ?: ($pBlog->submitter?->name ?: 'Author')) }}</span>
-                                                <span>{{ $pBlog->created_at ? $pBlog->created_at->diffForHumans() : '' }}</span>
+                                                <span>{{ $pBlog->owner_name ?: ($pBlog->author?->name ?: ($pBlog->submitter?->name ?: 'লেখক')) }}</span>
+                                                <span>{{ $pBlog->created_at ? $pBlog->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <a href="{{ route('blog.show', $pBlog->slug ?: $pBlog->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview Blog Post">
-                                                <span>Preview</span>
+                                                <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
                                                     onclick="executeDashboardQuickAction('blog', {{ $pBlog->id }}, 'approve', '', this)" title="Approve & Publish">
-                                                <span>Approve</span>
+                                                <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('blog', {{ $pBlog->id }}, '{{ addslashes($pBlog->title) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('blog', {{ $pBlog->id }}, '{{ addslashes($pBlog->title) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('blog', {{ $pBlog->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('blog', {{ $pBlog->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2087,7 +1939,7 @@
                             @empty
                                 <div class="p-4 text-center text-muted bg-white rounded-3 border">
                                     
-                                    No pending blog posts.
+                                    কোনো ব্লগ অপেক্ষমাণ নেই।
                                 </div>
                             @endforelse
                         </div>
@@ -2096,7 +1948,7 @@
                     {{-- ══ PANE 4: BOOKS & E-BOOKS ══════════════════════════════════ --}}
                     <div class="tab-pane fade" id="pane-pending-books" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Books</h6>
+                            <h6 class="fw-bold text-dark mb-0">বই</h6>
                         </div>
 
                         <div class="d-flex flex-column gap-2.5" id="pendingBooksListContainer">
@@ -2110,31 +1962,31 @@
                                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                                         <div>
                                             <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                <span class="badge bg-primary text-white rounded-pill px-2 py-0.5 small">Paperback</span>
+                                                <span class="badge bg-primary text-white rounded-pill px-2 py-0.5 small">ছাপা বই</span>
                                                 <h6 class="fw-bold text-dark mb-0">{{ $pBook->title }}</h6>
                                                 <span class="badge bg-light text-primary border font-monospace">৳{{ number_format((float)$pBook->price, 2) }}</span>
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                                                 <span>{{ $pBook->author_name ?: '—' }}</span>
                                                 <span>{{ $pBook->publisher?->name ?: 'Idea Prokashon' }}</span>
-                                                <span>{{ $pBook->created_at ? $pBook->created_at->diffForHumans() : '' }}</span>
+                                                <span>{{ $pBook->created_at ? $pBook->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <a href="{{ route('book.show', $pBook->slug ?: $pBook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview Book">
-                                                <span>Preview</span>
+                                                <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
                                                     onclick="executeDashboardQuickAction('book', {{ $pBook->id }}, 'approve', '', this)" title="Approve & Publish">
-                                                <span>Approve</span>
+                                                <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('book', {{ $pBook->id }}, '{{ addslashes($pBook->title) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('book', {{ $pBook->id }}, '{{ addslashes($pBook->title) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('book', {{ $pBook->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('book', {{ $pBook->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2148,30 +2000,30 @@
                                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                                         <div>
                                             <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 small">E-Book</span>
+                                                <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 small">ই-বুক</span>
                                                 <h6 class="fw-bold text-dark mb-0">{{ $pEbook->title }}</h6>
                                                 <span class="badge bg-light text-primary border font-monospace">৳{{ number_format((float)$pEbook->price, 2) }}</span>
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                                                 <span>{{ $pEbook->author_name ?: '—' }}</span>
-                                                <span>{{ $pEbook->created_at ? $pEbook->created_at->diffForHumans() : '' }}</span>
+                                                <span>{{ $pEbook->created_at ? $pEbook->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <a href="{{ route('ebook.show', $pEbook->slug ?: $pEbook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview E-Book">
-                                                <span>Preview</span>
+                                                <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('ebook', {{ $pEbook->id }}, 'approve', '', this)" title="Approve">
-                                                <span>Approve</span>
+                                                    onclick="executeDashboardQuickAction('ebook', {{ $pEbook->id }}, 'approve', '', this)" title="অনুমোদন">
+                                                <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('ebook', {{ $pEbook->id }}, '{{ addslashes($pEbook->title) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('ebook', {{ $pEbook->id }}, '{{ addslashes($pEbook->title) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('ebook', {{ $pEbook->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('ebook', {{ $pEbook->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2192,7 +2044,7 @@
                     {{-- ══ PANE 5: BOOK REQUESTS ════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="pane-pending-requests" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Book Requests</h6>
+                            <h6 class="fw-bold text-dark mb-0">বইয়ের অনুরোধ</h6>
                         </div>
 
                         <div class="d-flex flex-column gap-2.5" id="pendingRequestsListContainer">
@@ -2203,28 +2055,28 @@
                                         <div>
                                             <h6 class="fw-bold text-dark mb-1">{{ $pReq->book_title }}</h6>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
-                                                <span>{{ $pReq->author_name ?: 'Author Unknown' }}</span>
-                                                <span>{{ $pReq->name ?: 'Customer' }}</span>
+                                                <span>{{ $pReq->author_name ?: 'লেখক জানা নেই' }}</span>
+                                                <span>{{ $pReq->name ?: 'গ্রাহক' }}</span>
                                                 <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pReq->phone ?: '—' }}</span>
-                                                <span>{{ $pReq->created_at ? $pReq->created_at->diffForHumans() : '' }}</span>
+                                                <span>{{ $pReq->created_at ? $pReq->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
                                                     onclick="previewBookRequestModal({{ $pReq->id }}, '{{ addslashes($pReq->book_title) }}', '{{ addslashes($pReq->author_name ?? '') }}', '{{ addslashes($pReq->name ?? '') }}', '{{ addslashes($pReq->phone ?? '') }}', '{{ addslashes(str_replace(["\r", "\n"], ' ', $pReq->notes ?? '')) }}', '{{ $pReq->created_at ? $pReq->created_at->format('M d, Y h:i A') : '' }}')" title="Preview Request Details">
-                                                <span>Preview</span>
+                                                <span>দেখুন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
                                                     onclick="executeDashboardQuickAction('book_request', {{ $pReq->id }}, 'approve', '', this)" title="Start Sourcing">
-                                                <span>Sourcing</span>
+                                                <span>সংগ্রহ শুরু</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('book_request', {{ $pReq->id }}, '{{ addslashes($pReq->book_title) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('book_request', {{ $pReq->id }}, '{{ addslashes($pReq->book_title) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('book_request', {{ $pReq->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('book_request', {{ $pReq->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2233,7 +2085,7 @@
                             @empty
                                 <div class="p-4 text-center text-muted bg-white rounded-3 border">
                                     
-                                    No pending book requests.
+                                    কোনো বইয়ের অনুরোধ নেই।
                                 </div>
                             @endforelse
                         </div>
@@ -2242,7 +2094,7 @@
                     {{-- ══ PANE 6: SUBMISSIONS & AUTHOR UPDATES ═══════════════════════ --}}
                     <div class="tab-pane fade" id="pane-pending-submissions" role="tabpanel">
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Author Updates</h6>
+                            <h6 class="fw-bold text-dark mb-0">পাণ্ডুলিপি ও লেখকের তথ্য</h6>
                         </div>
 
                         <div class="d-flex flex-column gap-2.5" id="pendingSubmissionsListContainer">
@@ -2256,18 +2108,18 @@
                                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                                         <div>
                                             <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                <span class="badge bg-dark text-white rounded-pill px-2 py-0.5 small">Manuscript</span>
+                                                <span class="badge bg-dark text-white rounded-pill px-2 py-0.5 small">পাণ্ডুলিপি</span>
                                                 <h6 class="fw-bold text-dark mb-0">{{ $pSub->title }}</h6>
                                                 @if($pSub->category)
                                                     <span class="badge bg-light text-primary border rounded-pill small">{{ $pSub->category->name }}</span>
                                                 @endif
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
-                                                <span>{{ $pSub->author?->name ?: 'Author' }}</span>
+                                                <span>{{ $pSub->author?->name ?: 'লেখক' }}</span>
                                                 @if($pSub->author?->phone)
                                                     <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pSub->author->phone }}</span>
                                                 @endif
-                                                <span>{{ $pSub->created_at ? $pSub->created_at->diffForHumans() : '' }}</span>
+                                                <span>{{ $pSub->created_at ? $pSub->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
                                             @if($pSub->excerpt)
                                                 <div class="small text-secondary mt-1" style="font-size: 11.5px;">{{ Str::limit($pSub->excerpt, 150) }}</div>
@@ -2277,18 +2129,18 @@
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
                                                     onclick="previewSubmissionModal({{ $pSub->id }}, '{{ addslashes($pSub->title) }}', '{{ addslashes($pSub->author?->name ?? 'Author') }}', '{{ addslashes($pSub->author?->phone ?? '') }}', '{{ addslashes($pSub->category?->name ?? '') }}', '{{ addslashes(str_replace(["\r", "\n"], ' ', $pSub->excerpt ?? '')) }}', '{{ $pSub->file_path ? asset('storage/' . $pSub->file_path) : '' }}', '{{ $pSub->created_at ? $pSub->created_at->format('M d, Y h:i A') : '' }}')" title="Preview Manuscript">
-                                                <span>Preview</span>
+                                                <span>দেখুন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('submission', {{ $pSub->id }}, 'approve', '', this)" title="Approve">
-                                                <span>Approve</span>
+                                                    onclick="executeDashboardQuickAction('submission', {{ $pSub->id }}, 'approve', '', this)" title="অনুমোদন">
+                                                <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('submission', {{ $pSub->id }}, '{{ addslashes($pSub->title) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('submission', {{ $pSub->id }}, '{{ addslashes($pSub->title) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('submission', {{ $pSub->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('submission', {{ $pSub->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2307,7 +2159,7 @@
                                         <div class="d-flex align-items-center gap-3">
                                             <div>
                                                 <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                    <span class="badge bg-info text-dark rounded-pill px-2 py-0.5 small">Profile Update</span>
+                                                    <span class="badge bg-info text-dark rounded-pill px-2 py-0.5 small">তথ্য হালনাগাদ</span>
                                                     <h6 class="fw-bold text-dark mb-0">{{ $pAuthorUser->name }} ({{ $pName }})</h6>
                                                 </div>
                                                 <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
@@ -2323,18 +2175,18 @@
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
                                                     onclick="viewPendingUserDetails({{ $pAuthorUser->id }})" title="Preview Profile Changes">
-                                                <span>Preview</span>
+                                                <span>দেখুন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
                                                     onclick="executeDashboardQuickAction('author_update', {{ $pAuthorUser->id }}, 'approve', '', this)" title="Approve Profile Update">
-                                                <span>Approve</span>
+                                                <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
-                                                    onclick="promptRejectReason('author_update', {{ $pAuthorUser->id }}, '{{ addslashes($pAuthorUser->name) }}')" title="Reject">
-                                                <span>Reject</span>
+                                                    onclick="promptRejectReason('author_update', {{ $pAuthorUser->id }}, '{{ addslashes($pAuthorUser->name) }}')" title="বাতিল">
+                                                <span>বাতিল</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" 
-                                                    onclick="executeDashboardQuickAction('author_update', {{ $pAuthorUser->id }}, 'delete', '', this)" title="Delete">
+                                                    onclick="executeDashboardQuickAction('author_update', {{ $pAuthorUser->id }}, 'delete', '', this)" title="মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -2346,7 +2198,7 @@
                             @if($pSubmissions->isEmpty() && $pAuthorUpdates->isEmpty())
                                 <div class="p-4 text-center text-muted bg-white rounded-3 border">
                                     
-                                    No pending submissions or author updates.
+                                    কোনো পাণ্ডুলিপি বা তথ্য হালনাগাদ অপেক্ষমাণ নেই।
                                 </div>
                             @endif
                         </div>
@@ -2357,8 +2209,8 @@
 
             {{-- Footer --}}
             <div class="modal-footer bg-white border-top py-2.5 px-4 d-flex align-items-center justify-content-between">
-                <small class="text-muted">Actions sync live to database and notifications</small>
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <small class="text-muted">প্রতিটি কাজ সঙ্গে সঙ্গে সংরক্ষিত হয়</small>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
 
         </div>
@@ -2373,18 +2225,18 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-dark text-white py-3 px-4 border-0">
                 <h6 class="modal-title fw-bold text-white mb-0">
-                    User KYC & Profile Details
+                    আবেদনকারীর তথ্য
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4" id="pendingUserDetailModalBody">
                 <div class="text-center py-4">
                     <div class="spinner-border text-primary" role="status"></div>
-                    <div class="mt-2 text-muted small">Loading KYC profile...</div>
+                    <div class="mt-2 text-muted small">তথ্য আনা হচ্ছে…</div>
                 </div>
             </div>
             <div class="modal-footer bg-light py-2.5 px-4" id="pendingUserDetailModalFooter">
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>
@@ -2398,13 +2250,13 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-dark text-white py-3 px-4 border-0">
                 <h6 class="modal-title fw-bold text-white mb-0" id="pendingItemPreviewModalTitle">
-                    Item Preview
+                    বিস্তারিত
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4" id="pendingItemPreviewModalBody"></div>
             <div class="modal-footer bg-light py-2.5 px-4" id="pendingItemPreviewModalFooter">
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>
@@ -2418,7 +2270,7 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-danger text-white py-3 px-4">
                 <h6 class="modal-title fw-bold mb-0">
-                    Reject Reason
+                    বাতিলের কারণ
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -2427,30 +2279,30 @@
                 <input type="hidden" id="rejectItemId">
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <span class="text-muted small">Item to reject:</span>
+                        <span class="text-muted small">যা বাতিল হবে:</span>
                         <div class="fw-bold text-dark fs-6 mt-0.5" id="rejectItemName">—</div>
                     </div>
                     
                     {{-- Quick preset chips --}}
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold text-muted mb-1">Preset Reason:</label>
+                        <label class="form-label small fw-semibold text-muted mb-1">তৈরি কারণ</label>
                         <div class="d-flex flex-wrap gap-1">
-                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('Incomplete or invalid information')">Incomplete Info</button>
-                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('Invalid or unreachable phone number')">Invalid Phone</button>
-                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('Item currently out of stock')">Out of Stock</button>
-                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('Does not meet publication guidelines')">Policy Violation</button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('তথ্য অসম্পূর্ণ বা ভুল')">অসম্পূর্ণ তথ্য</button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('ফোন নম্বর ভুল বা যোগাযোগ করা যায়নি')">ভুল ফোন নম্বর</button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('এই মুহূর্তে মজুদ নেই')">মজুদ নেই</button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-0.5 small" onclick="setRejectPresetReason('প্রকাশনার নীতিমালার সঙ্গে মেলে না')">নীতিমালার সঙ্গে মেলে না</button>
                         </div>
                     </div>
 
                     <div class="mb-1">
-                        <label class="form-label small fw-semibold text-dark">Reason / Remarks <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold text-dark">কারণ / মন্তব্য <span class="text-danger">*</span></label>
                         <textarea class="form-control rounded-3" id="rejectReasonText" rows="3" placeholder="Enter reason for rejection..." required></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3.5" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3.5" data-bs-dismiss="modal">বন্ধ করুন</button>
                     <button type="submit" id="rejectSubmitBtn" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold shadow-xs">
-                        Confirm Reject
+                        বাতিল নিশ্চিত করুন
                     </button>
                 </div>
             </form>
@@ -2489,7 +2341,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: @json($salesChart['labels']),
                 datasets: [
                     {
-                        label: 'Sales Revenue (৳)',
+                        label: 'বিক্রি (৳)',
                         data: @json($salesChart['revenue']),
                         borderColor: '#0066cc',
                         backgroundColor: 'rgba(0, 102, 204, 0.08)',
@@ -2498,7 +2350,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         yAxisID: 'y',
                     },
                     {
-                        label: 'Orders Count',
+                        label: 'অর্ডার ও বিল',
                         data: @json($salesChart['orders']),
                         borderColor: '#ff6b35',
                         backgroundColor: 'transparent',
@@ -2578,13 +2430,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: @json($visitorChart['labels']),
                 datasets: [
                     {
-                        label: 'Total Pageviews',
+                        label: 'মোট পাতা দেখা',
                         data: @json($visitorChart['views']),
                         backgroundColor: 'rgba(0, 153, 255, 0.65)',
                         borderRadius: 6,
                     },
                     {
-                        label: 'Unique Visitors',
+                        label: 'আলাদা দর্শক',
                         data: @json($visitorChart['uniques']),
                         backgroundColor: 'rgba(42, 157, 143, 0.85)',
                         borderRadius: 6,
@@ -2776,11 +2628,11 @@ function quickToggleStaffStatus(employeeId, newStatus) {
             if (cell) {
                 let statusLabel = '';
                 if (newStatus === 'active') {
-                    statusLabel = '<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Active</span>';
+                    statusLabel = '<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>সক্রিয়</span>';
                 } else if (newStatus === 'on_leave') {
-                    statusLabel = '<span class="text-warning"><i class="fa-solid fa-clock me-1"></i>On Leave</span>';
+                    statusLabel = '<span class="text-warning"><i class="fa-solid fa-clock me-1"></i>ছুটিতে</span>';
                 } else {
-                    statusLabel = '<span class="text-secondary"><i class="fa-solid fa-circle-xmark me-1"></i>Inactive</span>';
+                    statusLabel = '<span class="text-secondary"><i class="fa-solid fa-circle-xmark me-1"></i>নিষ্ক্রিয়</span>';
                 }
                 const btn = cell.querySelector(`.status-toggle-btn-${employeeId}`);
                 if (btn) btn.innerHTML = statusLabel;
@@ -2806,7 +2658,7 @@ function openQuickStaffDetails(employeeId) {
     bodyEl.innerHTML = `
         <div class="text-center py-4">
             <i class="fa-solid fa-spinner fa-spin fs-3 text-primary"></i>
-            <p class="small text-muted mt-2">Loading profile details...</p>
+            <p class="small text-muted mt-2">তথ্য আনা হচ্ছে…</p>
         </div>
     `;
     
@@ -2843,25 +2695,25 @@ function openQuickStaffDetails(employeeId) {
                 <div class="row g-2 mb-3 small">
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">Department</span>
+                            <span class="text-muted d-block" style="font-size: 11px;">বিভাগ</span>
                             <strong class="text-dark">${emp.department}</strong>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">Employment Nature</span>
+                            <span class="text-muted d-block" style="font-size: 11px;">নিয়োগের ধরন</span>
                             <strong class="text-dark">${(emp.employment_type || 'monthly').toUpperCase()}</strong>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">Salary / Rate Scale</span>
+                            <span class="text-muted d-block" style="font-size: 11px;">বেতন / হার</span>
                             <strong class="text-primary font-monospace">${data.formatted_rate}</strong>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">Payment Schedule</span>
+                            <span class="text-muted d-block" style="font-size: 11px;">পরিশোধের সময়</span>
                             <strong class="text-dark">${(emp.payment_schedule || 'monthly').toUpperCase()}</strong>
                         </div>
                     </div>
@@ -2870,15 +2722,15 @@ function openQuickStaffDetails(employeeId) {
                 <div class="p-3 rounded-3 border mb-3" style="background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);">
                     <div class="row g-2 text-center small font-monospace">
                         <div class="col-4">
-                            <span class="text-muted d-block" style="font-size: 10.5px;">Total Earned</span>
+                            <span class="text-muted d-block" style="font-size: 10.5px;">মোট প্রাপ্য</span>
                             <strong class="text-dark">৳${earned}</strong>
                         </div>
                         <div class="col-4 border-start">
-                            <span class="text-muted d-block" style="font-size: 10.5px;">Total Paid</span>
+                            <span class="text-muted d-block" style="font-size: 10.5px;">মোট আদায়</span>
                             <strong class="text-success">৳${paid}</strong>
                         </div>
                         <div class="col-4 border-start">
-                            <span class="text-muted d-block" style="font-size: 10.5px;">Balance Due</span>
+                            <span class="text-muted d-block" style="font-size: 10.5px;">বাকি</span>
                             <strong class="text-danger">৳${due}</strong>
                         </div>
                     </div>
@@ -2886,15 +2738,15 @@ function openQuickStaffDetails(employeeId) {
 
                 <div class="small">
                     <div class="d-flex justify-content-between py-1 border-bottom">
-                        <span class="text-muted"><i class="fa-solid fa-phone me-1.5 text-success"></i>Phone:</span>
+                        <span class="text-muted"><i class="fa-solid fa-phone me-1.5 text-success"></i>ফোন</span>
                         <span class="fw-semibold font-monospace text-dark">${emp.phone || '—'}</span>
                     </div>
                     <div class="d-flex justify-content-between py-1 border-bottom">
-                        <span class="text-muted"><i class="fa-solid fa-envelope me-1.5 text-primary"></i>Email:</span>
+                        <span class="text-muted"><i class="fa-solid fa-envelope me-1.5 text-primary"></i>ইমেইল</span>
                         <span class="fw-semibold text-dark">${emp.email || '—'}</span>
                     </div>
                     <div class="d-flex justify-content-between py-1">
-                        <span class="text-muted"><i class="fa-solid fa-calendar-check me-1.5 text-info"></i>Joining Date:</span>
+                        <span class="text-muted"><i class="fa-solid fa-calendar-check me-1.5 text-info"></i>যোগদান</span>
                         <span class="fw-semibold text-dark">${emp.joining_date ? new Date(emp.joining_date).toLocaleDateString('en-GB') : '—'}</span>
                     </div>
                 </div>
@@ -2902,7 +2754,7 @@ function openQuickStaffDetails(employeeId) {
         }
     })
     .catch(err => {
-        bodyEl.innerHTML = `<div class="alert alert-danger mb-0">Failed to load staff details.</div>`;
+        bodyEl.innerHTML = `<div class="alert alert-danger mb-0">কর্মীর তথ্য আনা যায়নি।</div>`;
     });
 }
 
@@ -2925,7 +2777,7 @@ function handleQuickStockSubmit(e) {
     const qty = document.getElementById('quickStockQty').value;
 
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Saving...';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> সংরক্ষণ হচ্ছে…';
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
@@ -2941,14 +2793,14 @@ function handleQuickStockSubmit(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            showDashboardToast(data.message || 'Stock updated successfully!', 'success');
+            showDashboardToast(data.message || 'মজুদ হালনাগাদ হয়েছে।', 'success');
             setTimeout(() => location.reload(), 600);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'Error occurred'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'সমস্যা হয়েছে'}</div>`;
         }
     })
     .catch(err => {
-        alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">A server error occurred.</div>`;
+        alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">সার্ভারে সমস্যা হয়েছে।</div>`;
     })
     .finally(() => {
         btn.disabled = false;
@@ -2980,6 +2832,7 @@ function openPendingCenterTab(tabName) {
 function showDashboardToast(message, type = 'success') {
     if (typeof window.SwalToast === 'function') {
         window.SwalToast(type === 'danger' ? 'error' : (type === 'warning' ? 'warning' : 'success'), message);
+        return;
     }
     
     const container = document.getElementById('dashboardActionToastContainer');
@@ -2994,7 +2847,7 @@ function showDashboardToast(message, type = 'success') {
             <div class="d-flex align-items-center">
                 <div class="toast-body d-flex align-items-center gap-2 py-2.5 px-3">
                     <i class="fa-solid ${icon} fs-5"></i>
-                    <div class="fw-semibold small">${message}</div>
+                    <div class="fw-semibold small">${dashEsc(message)}</div>
                 </div>
                 <button type="button" class="btn-close ${type === 'warning' ? '' : 'btn-close-white'} me-3 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
             </div>
@@ -3009,7 +2862,22 @@ function showDashboardToast(message, type = 'success') {
     }
 }
 
-function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = null) {
+// Text sent in by customers and authors is shown as text, never as HTML.
+function dashEsc(value) {
+    const el = document.createElement('div');
+    el.textContent = value ?? '';
+    return el.innerHTML.replace(/"/g, '&quot;');
+}
+
+async function dashConfirm(title, text, okLabel, danger = false) {
+    if (typeof window.SwalConfirm === 'function') {
+        const answer = await window.SwalConfirm({ title: title, text: text, icon: danger ? 'warning' : 'question', isDanger: danger, confirmButtonText: okLabel, cancelButtonText: 'না' });
+        return !!(answer && answer.isConfirmed);
+    }
+    return window.confirm(title + '\n' + text);
+}
+
+async function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = null) {
     // Orders have their own handler (public/js/admin-dashboard-orders.js): it sends the status the row shows,
     // so a stale or repeated click is refused instead of moving the order one step too far.
     if (type === 'order' && window.DashOrders) {
@@ -3019,7 +2887,15 @@ function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = n
         reason = '';
     }
 
-    if (action === 'delete' && !confirm('Are you sure you want to permanently delete this item?')) {
+    const itemName = (document.querySelector(`#pendingRow-${type}-${id} h6`)?.textContent || '').trim() || 'এই আবেদন';
+    if (action === 'delete' && !await dashConfirm('মুছে ফেলবেন?', type === 'user'
+            ? `“${itemName}” — আবেদন ও অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে, ফেরানো যাবে না।`
+            : `“${itemName}” তালিকা থেকে মুছে যাবে।`, 'হ্যাঁ, মুছুন', true)) {
+        return;
+    }
+    if (action === 'approve' && !await dashConfirm(type === 'book_request' ? 'সংগ্রহ শুরু করবেন?' : 'অনুমোদন দেবেন?', type === 'user'
+            ? `“${itemName}” এর অ্যাকাউন্ট চালু হবে এবং তাঁকে SMS ও ইমেইলে জানানো হবে।`
+            : `“${itemName}”`, 'হ্যাঁ, দিন')) {
         return;
     }
 
@@ -3049,7 +2925,7 @@ function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = n
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            showDashboardToast(data.message || 'Action completed successfully.', 'success');
+            showDashboardToast(data.message || 'কাজটি সম্পন্ন হয়েছে।', 'success');
             
             // Animate and remove matching rows in both modal & alert widget
             const rowEls = document.querySelectorAll(`.pending-row-${type}-${id}, #pendingRow-${type}-${id}`);
@@ -3065,7 +2941,7 @@ function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = n
                         parentContainer.innerHTML = `
                             <div class="p-4 text-center text-muted bg-white rounded-3 border">
                                 <i class="fa-solid fa-circle-check text-success fs-3 mb-2 d-block"></i>
-                                No pending items in this category.
+                                এই তালিকায় আর কিছু নেই।
                             </div>
                         `;
                     }
@@ -3076,13 +2952,15 @@ function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = n
             if (data.newAlerts) {
                 updateDashboardAlertCounts(data.newAlerts);
             }
+        } else if (data.redirect) {
+            dashConfirm('নিয়োগ পাতা থেকে অনুমোদন দিন', data.message, 'নিয়োগ পাতায় যান').then(ok => { if (ok) location.href = data.redirect; });
         } else {
-            showDashboardToast(data.message || 'Failed to complete action.', 'danger');
+            showDashboardToast(data.message || 'কাজটি সম্পন্ন হয়নি।', 'danger');
         }
     })
     .catch(err => {
         console.error(err);
-        showDashboardToast('Server communication error.', 'danger');
+        showDashboardToast('সার্ভারে পৌঁছানো যায়নি।', 'danger');
     })
     .finally(() => {
         if (buttonEl) {
@@ -3135,7 +3013,7 @@ function updateDashboardAlertCounts(alerts) {
         }
         const cardBadge = document.getElementById(`pendingCardCount-${t}`);
         if (cardBadge) {
-            cardBadge.textContent = `${cnt} Pending`;
+            cardBadge.textContent = `${cnt}টি অপেক্ষমাণ`;
         }
         const summaryCard = document.getElementById(`pendingSummaryCard-${t}`);
         if (summaryCard) {
@@ -3173,7 +3051,7 @@ function promptRejectReason(type, id, title) {
 
     if (typeEl) typeEl.value = type;
     if (idEl) idEl.value = id;
-    if (nameEl) nameEl.textContent = title || 'this request';
+    if (nameEl) nameEl.textContent = title || 'এই আবেদন';
     if (reasonEl) reasonEl.value = '';
 
     const modalEl = document.getElementById('pendingRejectReasonModal');
@@ -3222,7 +3100,7 @@ function viewPendingUserDetails(userId) {
     bodyEl.innerHTML = `
         <div class="text-center py-4">
             <div class="spinner-border text-primary" role="status"></div>
-            <div class="mt-2 text-muted small">Loading KYC profile...</div>
+            <div class="mt-2 text-muted small">তথ্য আনা হচ্ছে…</div>
         </div>
     `;
 
@@ -3233,7 +3111,7 @@ function viewPendingUserDetails(userId) {
     .then(data => {
         if (modalEl.dataset.applicant !== String(userId)) return;
         if (!data.success || !data.user) {
-            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">User profile could not be loaded.</div>`;
+            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">তথ্য আনা যায়নি।</div>`;
             return;
         }
 
@@ -3244,14 +3122,14 @@ function viewPendingUserDetails(userId) {
             footerEl.innerHTML = `
                 <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
                     <a href="{{ url('admin/registrations') }}/${u.id}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                        <i class="fa-solid fa-up-right-from-square me-1"></i> Full Profile
+                        <i class="fa-solid fa-up-right-from-square me-1"></i> পূর্ণ তথ্য
                     </a>
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" data-reject-registration>
-                            <i class="fa-solid fa-ban me-1"></i> Reject
+                            <i class="fa-solid fa-ban me-1"></i> বাতিল
                         </button>
                         <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingUserDetailModal'))?.hide(); executeDashboardQuickAction('user', ${u.id}, 'approve', '', this)">
-                            Approve
+                            অনুমোদন
                         </button>
                     </div>
                 </div>
@@ -3265,53 +3143,55 @@ function viewPendingUserDetails(userId) {
     })
     .catch(err => {
         if (modalEl.dataset.applicant !== String(userId)) return;
-        bodyEl.innerHTML = `<div class="alert alert-danger mb-0">Error loading profile data.</div>`;
+        bodyEl.innerHTML = `<div class="alert alert-danger mb-0">তথ্য আনা যায়নি।</div>`;
     });
 }
 
 function previewBookRequestModal(id, title, author, customer, phone, notes, date) {
+    window.dashPreviewTitle = title;
+    [title, author, customer, phone, notes, date] = [title, author, customer, phone, notes, date].map(dashEsc);
     const modalEl = document.getElementById('pendingItemPreviewModal');
     const titleEl = document.getElementById('pendingItemPreviewModalTitle');
     const bodyEl = document.getElementById('pendingItemPreviewModalBody');
     const footerEl = document.getElementById('pendingItemPreviewModalFooter');
     if (!modalEl || !bodyEl) return;
 
-    titleEl.innerHTML = `<i class="fa-solid fa-book-bookmark text-info me-2"></i>Book Request Preview`;
+    titleEl.innerHTML = `<i class="fa-solid fa-book-bookmark text-info me-2"></i>বইয়ের অনুরোধ`;
     bodyEl.innerHTML = `
         <div class="p-3 bg-light rounded-3 mb-3 border">
-            <div class="small text-muted mb-1">Requested Book Title</div>
+            <div class="small text-muted mb-1">যে বই চেয়েছেন</div>
             <h5 class="fw-bold text-dark mb-1">${title}</h5>
-            <div class="small text-muted">Author / Writer: <strong>${author || 'Not specified'}</strong></div>
+            <div class="small text-muted">লেখক: <strong>${author || 'উল্লেখ নেই'}</strong></div>
         </div>
         <div class="row g-3">
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-user me-1 text-secondary"></i>Customer Name</div>
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-user me-1 text-secondary"></i>গ্রাহকের নাম</div>
                     <div class="fw-semibold text-dark">${customer || '—'}</div>
                 </div>
             </div>
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-phone me-1 text-secondary"></i>Phone Number</div>
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-phone me-1 text-secondary"></i>ফোন নম্বর</div>
                     <div class="fw-semibold text-dark">${phone || '—'}</div>
                 </div>
             </div>
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1 text-secondary"></i>Request Date</div>
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1 text-secondary"></i>অনুরোধের তারিখ</div>
                     <div class="fw-semibold text-dark">${date || '—'}</div>
                 </div>
             </div>
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-info-circle me-1 text-secondary"></i>Status</div>
-                    <span class="badge bg-warning text-dark">Pending Sourcing</span>
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-info-circle me-1 text-secondary"></i>অবস্থা</div>
+                    <span class="badge bg-warning text-dark">অপেক্ষমাণ</span>
                 </div>
             </div>
             ${notes ? `
             <div class="col-12">
                 <div class="p-3 bg-light rounded-3">
-                    <div class="small text-muted mb-1"><i class="fa-solid fa-note-sticky me-1 text-secondary"></i>Customer Notes</div>
+                    <div class="small text-muted mb-1"><i class="fa-solid fa-note-sticky me-1 text-secondary"></i>গ্রাহকের মন্তব্য</div>
                     <div class="small text-dark lh-base">${notes}</div>
                 </div>
             </div>` : ''}
@@ -3320,13 +3200,13 @@ function previewBookRequestModal(id, title, author, customer, phone, notes, date
 
     footerEl.innerHTML = `
         <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); promptRejectReason('book_request', ${id}, '${title.replace(/'/g, "\\'")}')">
-                    <i class="fa-solid fa-ban me-1"></i> Reject
+                <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); promptRejectReason('book_request', ${id}, window.dashPreviewTitle)">
+                    <i class="fa-solid fa-ban me-1"></i> বাতিল
                 </button>
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); executeDashboardQuickAction('book_request', ${id}, 'approve', '', this)">
-                    Start Sourcing
+                    সংগ্রহ শুরু
                 </button>
             </div>
         </div>
@@ -3336,52 +3216,54 @@ function previewBookRequestModal(id, title, author, customer, phone, notes, date
 }
 
 function previewSubmissionModal(id, title, author, phone, category, excerpt, fileUrl, date) {
+    window.dashPreviewTitle = title;
+    [title, author, phone, category, excerpt, fileUrl, date] = [title, author, phone, category, excerpt, fileUrl, date].map(dashEsc);
     const modalEl = document.getElementById('pendingItemPreviewModal');
     const titleEl = document.getElementById('pendingItemPreviewModalTitle');
     const bodyEl = document.getElementById('pendingItemPreviewModalBody');
     const footerEl = document.getElementById('pendingItemPreviewModalFooter');
     if (!modalEl || !bodyEl) return;
 
-    titleEl.innerHTML = `<i class="fa-solid fa-file-signature text-primary me-2"></i>Manuscript Submission Preview`;
+    titleEl.innerHTML = `<i class="fa-solid fa-file-signature text-primary me-2"></i>জমা দেওয়া পাণ্ডুলিপি`;
     bodyEl.innerHTML = `
         <div class="p-3 bg-light rounded-3 mb-3 border">
             <div class="d-flex align-items-center justify-content-between mb-1">
-                <span class="badge bg-dark text-white rounded-pill px-2.5 py-1">Manuscript</span>
+                <span class="badge bg-dark text-white rounded-pill px-2.5 py-1">পাণ্ডুলিপি</span>
                 ${category ? `<span class="badge bg-light text-primary border rounded-pill">${category}</span>` : ''}
             </div>
             <h5 class="fw-bold text-dark mb-1">${title}</h5>
-            <div class="small text-muted">Author: <strong>${author || '—'}</strong> ${phone ? `(${phone})` : ''}</div>
+            <div class="small text-muted">লেখক: <strong>${author || '—'}</strong> ${phone ? `(${phone})` : ''}</div>
         </div>
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1 text-secondary"></i>Submission Date</div>
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1 text-secondary"></i>জমার তারিখ</div>
                     <div class="fw-semibold text-dark">${date || '—'}</div>
                 </div>
             </div>
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-file-arrow-down me-1 text-secondary"></i>Manuscript File</div>
-                    ${fileUrl ? `<a href="${fileUrl}" target="_blank" class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 small fw-semibold"><i class="fa-solid fa-download me-1"></i> Download File</a>` : '<span class="text-muted small">No file attached</span>'}
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-file-arrow-down me-1 text-secondary"></i>ফাইল</div>
+                    ${fileUrl ? `<a href="${fileUrl}" target="_blank" class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 small fw-semibold"><i class="fa-solid fa-download me-1"></i> ডাউনলোড</a>` : '<span class="text-muted small">ফাইল নেই</span>'}
                 </div>
             </div>
         </div>
         ${excerpt ? `
         <div class="p-3 bg-light rounded-3 border">
-            <div class="small fw-bold text-dark mb-1.5"><i class="fa-solid fa-align-left me-1 text-secondary"></i>Synopsis / Excerpt</div>
+            <div class="small fw-bold text-dark mb-1.5"><i class="fa-solid fa-align-left me-1 text-secondary"></i>সারসংক্ষেপ</div>
             <div class="small text-secondary lh-base" style="white-space: pre-line;">${excerpt}</div>
         </div>` : ''}
     `;
 
     footerEl.innerHTML = `
         <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
             <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); promptRejectReason('submission', ${id}, '${title.replace(/'/g, "\\'")}')">
-                    <i class="fa-solid fa-ban me-1"></i> Reject
+                <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); promptRejectReason('submission', ${id}, window.dashPreviewTitle)">
+                    <i class="fa-solid fa-ban me-1"></i> বাতিল
                 </button>
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); executeDashboardQuickAction('submission', ${id}, 'approve', '', this)">
-                    Approve
+                    অনুমোদন
                 </button>
             </div>
         </div>
@@ -3401,7 +3283,7 @@ function reloadPendingData() {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                showDashboardToast('Pending data refreshed successfully!', 'info');
+                showDashboardToast('তালিকা হালনাগাদ হয়েছে।', 'info');
                 if (data.alerts) {
                     updateDashboardAlertCounts(data.alerts);
                 }
@@ -3409,12 +3291,12 @@ function reloadPendingData() {
                     window.DashOrders.fill(data.orders_html);
                 }
             } else {
-                showDashboardToast('Failed to refresh data.', 'danger');
+                showDashboardToast('তালিকা আনা যায়নি।', 'danger');
             }
         })
         .catch(err => {
             console.error('Failed to reload pending data', err);
-            showDashboardToast('Error contacting server.', 'danger');
+            showDashboardToast('সার্ভারে পৌঁছানো যায়নি।', 'danger');
         })
         .finally(() => {
             refreshBtns.forEach(btn => {
@@ -3424,7 +3306,12 @@ function reloadPendingData() {
         });
 }
 
-function toggleVerificationSetting(type, isChecked, toggleEl) {
+async function toggleVerificationSetting(type, isChecked, toggleEl) {
+    if (!isChecked && !await dashConfirm(type === 'phone' ? 'মোবাইল OTP যাচাই বন্ধ করবেন?' : 'ইমেইল যাচাই বন্ধ করবেন?',
+            'সারা সাইটে যাচাই ছাড়াই নতুন অ্যাকাউন্ট খোলা যাবে। ভুয়া অ্যাকাউন্টের ঝুঁকি বাড়ে।', 'হ্যাঁ, বন্ধ করুন', true)) {
+        if (toggleEl) toggleEl.checked = true;
+        return;
+    }
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
     const badge = document.getElementById(`${type}VerBadge`);
     const icon = document.getElementById(`${type}VerIcon`);
@@ -3440,7 +3327,8 @@ function toggleVerificationSetting(type, isChecked, toggleEl) {
         },
         body: JSON.stringify({
             type: type,
-            status: isChecked
+            status: isChecked,
+            confirmed: true
         })
     })
     .then(res => res.json())
@@ -3449,19 +3337,19 @@ function toggleVerificationSetting(type, isChecked, toggleEl) {
             showDashboardToast(data.message, isChecked ? 'success' : 'warning');
             if (badge) {
                 badge.className = `badge ${isChecked ? 'bg-success' : 'bg-danger'} rounded-pill font-monospace`;
-                badge.textContent = isChecked ? 'Active' : 'Bypassed';
+                badge.textContent = isChecked ? 'চালু' : 'বন্ধ';
             }
             if (icon) {
                 icon.className = `fa-solid ${type === 'phone' ? 'fa-mobile-screen' : 'fa-envelope'} ${isChecked ? 'text-success' : 'text-danger'}`;
             }
         } else {
-            showDashboardToast(data.message || 'Failed to update verification setting.', 'danger');
+            showDashboardToast(data.message || 'সেটিং বদলানো যায়নি।', 'danger');
             if (toggleEl) toggleEl.checked = !isChecked;
         }
     })
     .catch(err => {
         console.error(err);
-        showDashboardToast('Server error updating setting.', 'danger');
+        showDashboardToast('সেটিং বদলানো যায়নি।', 'danger');
         if (toggleEl) toggleEl.checked = !isChecked;
     })
     .finally(() => {

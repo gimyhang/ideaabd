@@ -69,6 +69,31 @@ TXT;
         return array_filter($kept) + ['clauses' => self::CLAUSES, 'duties' => self::DUTIES, 'terms' => self::TERMS];
     }
 
+    /** @return list<string> what a letter still lacks before anyone can be asked to sign it */
+    public static function missing(array $data): array
+    {
+        return array_values(array_filter([
+            (float) ($data['salary'] ?? 0) <= 0 && (float) ($data['commission_percent'] ?? 0) <= 0 ? 'সম্মানী অথবা কমিশনের হার' : null,
+            blank($data['signatory'] ?? null) ? 'স্বাক্ষরকারী কর্তৃপক্ষের নাম' : null,
+            blank($data['signatory_title'] ?? null) ? 'স্বাক্ষরকারীর পদবি' : null,
+        ]));
+    }
+
+    /** The permanent address, with the thana and district added only if it does not already end parts with them. */
+    public static function address(?string $address, ?string ...$parts): string
+    {
+        $address = trim((string) $address, " \t\n\r,");
+        foreach ($parts as $part) {
+            $part = trim((string) $part);
+            if ($part === '' || preg_match('/(^|[,،।])\s*' . preg_quote($part, '/') . '(\s*-\s*[\d০-৯]+)?\s*(?=$|[,،।])/u', $address)) {
+                continue;
+            }
+            $address = $address === '' ? $part : "{$address}, {$part}";
+        }
+
+        return $address;
+    }
+
     private static function fresh(User $user): array
     {
         $reg = is_array($user->reg_data) ? $user->reg_data : [];
@@ -77,8 +102,7 @@ TXT;
         $year = now()->month >= 3 ? now()->year + 1 : now()->year;
         $start = Carbon::create($year, 2, 1);
         $parents = array_filter([$reg['father_name'] ?? null, $reg['mother_name'] ?? null]);
-        $address = collect([$reg['permanent_address'] ?? ($reg['address'] ?? $user->address), $reg['thana'] ?? null, $reg['district'] ?? null])
-            ->filter()->unique()->implode(', ');
+        $address = self::address($reg['permanent_address'] ?? ($reg['address'] ?? $user->address), $reg['thana'] ?? null, $reg['district'] ?? null);
 
         return [
             'year'               => (string) $year,
@@ -88,7 +112,7 @@ TXT;
             'guardian'           => implode(' / ', $parents),
             'address'            => $address,
             'phone'              => (string) $user->phone,
-            'salutation'         => match ($reg['gender'] ?? null) { 'পুরুষ' => 'জনাব', 'নারী' => 'জনাবা', default => 'জনাব/জনাবা' },
+            'salutation'         => match ($reg['gender'] ?? null) { 'পুরুষ' => 'জনাব', 'নারী' => 'জনাবা', default => '' },
             'start_date'         => $start->toDateString(),
             'end_date'           => $start->copy()->endOfMonth()->toDateString(),
             'salary'             => $plan?->hasSalary() ? (string) round($plan->monthly_salary) : '',

@@ -57,6 +57,8 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible, summary:focus-v
     opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s, transform .2s;
 }
 #admToTop.show { opacity: 1; transform: none; pointer-events: auto; }
+/* order alerts stay above that button, never on it */
+#orderAlertToasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
 
 #admOffline {
     position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 4000;
@@ -75,7 +77,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible, summary:focus-v
 @media (max-width: 767.98px) {
     /* 16px inputs stop iOS zoom-on-focus; 44px targets per WCAG / Apple HIG */
     .form-control, .form-select, .form-control-sm, .form-select-sm { font-size: 16px; min-height: 44px; }
-    .btn, .btn-sm { min-height: 42px; }
+    .btn, .btn-sm { min-height: 42px; align-content: center; }   /* links styled as buttons: label in the middle */
     .adm-iconbtn { min-width: 44px; min-height: 44px; }
     .adm-nav__link { min-height: 44px; }
     .dropdown-item { padding-top: .65rem; padding-bottom: .65rem; }
@@ -100,6 +102,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible, summary:focus-v
 
     .swal2-popup { width: 92vw !important; }
     #admToTop { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+    #orderAlertToasts { bottom: calc(134px + env(safe-area-inset-bottom)); }
 }
 
 /* ── Touch devices: no hover-only affordances ── */

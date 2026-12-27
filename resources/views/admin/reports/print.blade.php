@@ -92,7 +92,7 @@
             <div class="stat-card">
                 <small class="text-muted d-block fw-semibold">Total Sales Revenue</small>
                 <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($stats['filtered_revenue'], 2) }}</h4>
-                <small class="text-success fw-semibold">Paid: ৳{{ number_format($stats['paid_revenue'], 2) }}</small>
+                <small class="text-success fw-semibold">Online paid: ৳{{ number_format($stats['paid_revenue'], 2) }}</small>
             </div>
         </div>
         <div class="col-3">
@@ -158,8 +158,15 @@
                         <td class="text-end fw-bold font-monospace">৳{{ number_format($stats['payment_split']['cod'], 2) }}</td>
                         <td class="text-end font-monospace">{{ $codPct }}%</td>
                     </tr>
+                    @if (($stats['counter_revenue'] ?? 0) > 0)
+                    <tr>
+                        <td><strong>Counter &amp; Invoices</strong></td>
+                        <td class="text-end fw-bold font-monospace">৳{{ number_format($stats['counter_revenue'], 2) }}</td>
+                        <td class="text-end font-monospace">{{ round(($stats['counter_revenue'] / $totRev) * 100, 1) }}%</td>
+                    </tr>
+                    @endif
                     <tr class="table-light fw-bold">
-                        <td>Total Collections</td>
+                        <td>Total Sales</td>
                         <td class="text-end text-primary font-monospace">৳{{ number_format($stats['filtered_revenue'], 2) }}</td>
                         <td class="text-end font-monospace">100%</td>
                     </tr>

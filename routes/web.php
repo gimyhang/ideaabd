@@ -373,6 +373,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/system/database-update', [AdminController::class, 'databaseUpdate'])->middleware('throttle:3,1,system.database-update-24079d')->name('system.database-update');
     Route::get('/dashboard/pending-data', [AdminController::class, 'dashboardPendingData'])->name('dashboard.pending-data');
     Route::get('/dashboard/live-visitors', [AdminController::class, 'dashboardLiveVisitors'])->middleware('throttle:30,1,dashboard.live-visitors-ab71cc')->name('dashboard.live-visitors');
+    Route::post('/settings/sales-target', [AdminController::class, 'updateSalesTarget'])->middleware('throttle:20,1,settings-sales-target')->name('settings.sales-target');
     Route::post('/settings/toggle-verification', [AdminController::class, 'toggleVerificationSetting'])->middleware('throttle:60,1')->name('settings.toggle-verification');
 
     // E-Book Sales Report, Royalty Management & Payouts (KDP Engine)
@@ -645,6 +646,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         });
 
     // Sub-admin & seller accounts, managed from under the site admin dashboard
+    // Income and expense of the sales representatives
+    Route::prefix('seller-ledger')->name('seller-ledger.')->controller(\App\Http\Controllers\SellerLedgerController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/close', 'close')->middleware('throttle:10,1,ledger-close')->name('close');
+        Route::post('/reopen', 'reopen')->middleware('throttle:10,1,ledger-reopen')->name('reopen');
+        Route::get('/{user}', 'show')->name('show');
+        Route::post('/{user}/entry', 'entry')->middleware('throttle:60,1,ledger-entry')->name('entry');
+        Route::post('/{user}/entry/{entry}', 'review')->middleware('throttle:60,1,ledger-review')->name('review');
+        Route::get('/{user}/entry/{entry}/receipt', 'receipt')->middleware('throttle:60,1,ledger-admin-receipt')->name('receipt');
+        Route::post('/{user}/stock', 'stock')->middleware('throttle:120,1,ledger-stock')->name('stock');
+        Route::post('/{user}/stock/{stockEntry}/void', 'voidStock')->middleware('throttle:60,1,ledger-stock-void')->name('stock-void');
+        Route::post('/{user}/attendance', 'attendance')->middleware('throttle:120,1,ledger-attendance')->name('attendance');
+    });
     Route::prefix('sub-admins')->name('sub-admins.')->controller(SubAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
@@ -716,6 +730,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/sellers', 'sellers')->name('sellers');
         Route::get('/customers', 'customers')->name('customers');
         Route::get('/approvals', 'approvals')->name('approvals');
+        Route::post('/bulk-delete', 'bulkDelete')->middleware('throttle:30,1,registration-bulk-delete')->name('bulk-delete');   // before POST /{user}
         Route::get('/{user}/details', 'details')->name('details');
         Route::get('/{user}/print', 'printApplication')->middleware('throttle:30,1,registration-print')->name('print');
         Route::get('/{user}/document/preview', 'previewDocument')->middleware('throttle:30,1,registration-preview')->name('document-preview');
@@ -728,6 +743,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::controller(\App\Http\Controllers\Admin\AppointmentLetterController::class)->group(function () {
             Route::get('/{user}/appointment', 'edit')->name('appointment');
             Route::post('/{user}/appointment', 'save')->middleware('throttle:30,1,appointment-save')->name('appointment.save');
+            Route::post('/{user}/appointment/preview', 'preview')->middleware('throttle:60,1,appointment-preview')->name('appointment.preview');
             Route::post('/{user}/appoint', 'appoint')->middleware('throttle:30,1,appoint')->name('appoint');
             Route::get('/{user}/appointment/print', 'print')->middleware('throttle:30,1,appointment-print')->name('appointment-print');
         });
@@ -1057,6 +1073,9 @@ Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'portal.approved
     Route::get('/accounts', [BillingController::class, 'sellerAccounts'])->name('accounts');
     Route::get('/pay', [\App\Http\Controllers\SellerPayController::class, 'mine'])->name('pay');
     Route::get('/pay/receipt/{payout}', [\App\Http\Controllers\SellerPayController::class, 'myReceipt'])->name('pay.receipt');
+    Route::get('/ledger', [\App\Http\Controllers\SellerLedgerController::class, 'mine'])->name('ledger');
+    Route::post('/ledger', [\App\Http\Controllers\SellerLedgerController::class, 'submit'])->middleware('throttle:30,1,ledger-submit')->name('ledger.submit');
+    Route::get('/ledger/receipt/{entry}', [\App\Http\Controllers\SellerLedgerController::class, 'myReceipt'])->middleware('throttle:60,1,ledger-receipt')->name('ledger.receipt');
     Route::get('/api/books/search', [BillingController::class, 'searchBooks'])->name('books.search');
 });
 

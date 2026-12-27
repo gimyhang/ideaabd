@@ -287,6 +287,14 @@
             </span>
         </div>
 
+        @if(auth()->user()->isAdmin() && $users->isNotEmpty())
+            <div class="d-flex flex-wrap align-items-center gap-3 px-3 py-2 border-bottom bg-light" id="usersBulk" style="min-height: 58px;">
+                <label class="d-flex align-items-center gap-2 fw-semibold mb-0" style="min-height: 40px; cursor: pointer;">
+                    <input type="checkbox" class="form-check-input m-0" id="usersPickAll"> এই পাতার সব বাছুন
+                </label>
+                <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 d-none" id="usersBulkDelete" data-url="{{ route('admin.registrations.bulk-delete') }}"></button>
+            </div>
+        @endif
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table modern-table align-middle mb-0" id="usersDirectoryTable">
@@ -334,6 +342,9 @@
                                 
                                 {{-- 1. Index --}}
                                 <td class="text-center text-muted small fw-semibold">
+                                    @if(auth()->user()->isAdmin() && !$user->isSubAdmin())
+                                        <input type="checkbox" class="form-check-input user-check d-block mx-auto mb-1" value="{{ $user->id }}" data-name="{{ $user->name }}" data-status="{{ $user->reg_status }}" aria-label="{{ $user->name }} বাছুন">
+                                    @endif
                                     {{ $users->firstItem() + $index }}
                                 </td>
 
@@ -858,4 +869,5 @@
 @push('scripts')
 <script>window.__USERS_CFG__={loginUrl:@json(route("login"))};</script>
 <script src="{{ asset('js/extracted/admin-users.js') }}"></script>
+<script src="{{ asset('js/admin-delete-accounts.js') }}?v={{ @filemtime(public_path('js/admin-delete-accounts.js')) }}"></script>
 @endpush

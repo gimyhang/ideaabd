@@ -25,7 +25,7 @@ class AppointmentLetterTest extends TestCase
     {
         return $extra + ['year' => '২০২৭', 'publisher' => 'পরীক্ষা প্রকাশনী', 'letter_date' => '2026-12-26', 'name' => 'প্রার্থী এক',
             'salutation' => 'জনাব', 'start_date' => '2027-02-01', 'end_date' => '2027-02-28', 'salary' => '১২,০০০', 'timing' => 'end',
-            'commission_percent' => '২', 'target' => '৫০,০০০ টাকার বিক্রি', 'arrive_minutes' => '৩০', 'then' => 'print'];
+            'commission_percent' => '২', 'signatory' => 'ব্যবস্থাপক', 'signatory_title' => 'পরিচালক', 'target' => '৫০,০০০ টাকার বিক্রি', 'arrive_minutes' => '৩০', 'then' => 'print'];
     }
 
     public function test_letter_is_prefilled_saved_and_printed_with_the_figures(): void
@@ -118,6 +118,58 @@ class AppointmentLetterTest extends TestCase
         $plan = $candidate->payPlan;
         $this->assertSame(['both', 12000.0, 2.0, 50000.0], [$plan->pay_type, $plan->monthly_salary, $plan->commission_percent, $plan->monthly_target]);
         $this->actingAs($candidate)->get(route('subadmin.dashboard'))->assertOk()->assertDontSee($appoint);
+    }
+
+    public function test_saving_an_unchanged_letter_keeps_the_signature(): void
+    {
+        $admin = $this->user('admin');
+        $seller = $this->user('seller');
+        $form = $this->form(['clauses' => "ক: এক\r\nখ: দুই"]);
+        $this->actingAs($admin)->post(route('admin.registrations.appointment.save', $seller), $form)->assertSessionHasNoErrors();
+        $letter = AppointmentLetter::where('user_id', $seller->id)->first();
+        $letter->update(['consented_at' => now(), 'signature' => 'x']);
+        $version = $letter->version();
+
+        $this->post(route('admin.registrations.appointment.save', $seller), ['clauses' => "ক: এক\nখ: দুই", 'then' => 'stay'] + $form);
+        $this->assertNotNull($letter->fresh()->consented_at);
+        $this->assertSame($version, $letter->fresh()->version());
+
+        $this->post(route('admin.registrations.appointment.save', $seller), ['salary' => '13000'] + $form);
+        $this->assertNull($letter->fresh()->consented_at);
+    }
+
+    public function test_an_incomplete_letter_cannot_be_signed(): void
+    {
+        $admin = $this->user('admin');
+        $candidate = $this->user('customer', ['reg_type' => 'seller', 'reg_status' => 'pending', 'approved_at' => null]);
+        $this->actingAs($admin)->post(route('admin.registrations.appointment.save', $candidate),
+            $this->form(['salary' => '', 'commission_percent' => '', 'signatory' => '']))->assertSessionHasNoErrors();
+        $this->get(route('admin.registrations.appointment', $candidate))->assertSee('স্বাক্ষরকারী কর্তৃপক্ষের নাম');
+        $this->postJson(route('admin.registrations.status', $candidate), ['status' => 'preliminary'])->assertOk();
+        $letter = AppointmentLetter::where('user_id', $candidate->id)->first();
+
+        $this->actingAs($candidate)->get(route('appointment.mine'))->assertOk()->assertDontSee('সম্মতি জানাই')->assertSee('এখনও সম্পূর্ণ হয়নি');
+        $image = imagecreatetruecolor(600, 200);
+        ob_start();
+        imagepng($image);
+        $this->post(route('appointment.accept'), ['agree' => 1, 'version' => $letter->version(),
+            'signature' => 'data:image/png;base64,' . base64_encode(ob_get_clean())])->assertSessionHasErrors('agree');
+        $this->assertNull($letter->fresh()->consented_at);
+    }
+
+    public function test_preview_saves_nothing_and_address_is_not_repeated(): void
+    {
+        $admin = $this->user('admin');
+        $seller = $this->user('seller');
+
+        $this->actingAs($admin)->post(route('admin.registrations.appointment.preview', $seller), $this->form(['name' => 'খসড়া নাম']))
+            ->assertOk()->assertSee('খসড়া নাম')->assertSee('পূর্বরূপ');
+        $this->assertSame(0, AppointmentLetter::count());
+        $this->actingAs($seller)->post(route('admin.registrations.appointment.preview', $seller), $this->form())->assertForbidden();
+
+        $this->assertSame('উত্তরা, ঢাকা', \App\Support\Appointment::address('উত্তরা, ঢাকা', null, 'ঢাকা'));
+        $this->assertSame('ঢাকা রোড, কুমিল্লা, ঢাকা', \App\Support\Appointment::address('ঢাকা রোড, কুমিল্লা', null, 'ঢাকা'));
+        $this->assertSame('বাড়ি ৫, উত্তরা, ঢাকা', \App\Support\Appointment::address('বাড়ি ৫', 'উত্তরা', 'ঢাকা'));
     }
 
     public function test_only_the_administrator_and_only_for_representatives(): void

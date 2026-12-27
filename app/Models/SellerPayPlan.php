@@ -60,6 +60,11 @@ class SellerPayPlan extends Model
      */
     public function monthSummary(?string $month = null): array
     {
+        // a closed month keeps the figures it was closed with, whatever is edited afterwards
+        $kept = \App\Support\SellerLedger::closed($month ?? now()->format('Y-m'))?->snapshot[$this->user_id]['pay'] ?? null;
+        if ($kept) {
+            return ['met' => (bool) $kept['met'], 'progress' => (int) $kept['progress']] + array_map('floatval', $kept);
+        }
         $start = $month ? \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month) : now()->startOfMonth();
         [$column, $checked] = $this->commission_base === 'sales' ? ['total', 'verified_total'] : ['paid_amount', 'verified_paid'];
 
@@ -112,7 +117,9 @@ class SellerPayPlan extends Model
             $plan = $plans->first(fn ($p) => $p->effective_month <= $month);
             $summary = $plan->monthSummary($month);
             $given = (float) ($paid[$month] ?? 0);
-            $rows[$month] = $summary + ['plan' => $plan, 'paid' => $given, 'due' => round($summary['total'] - $given, 2)];
+            $adjust = \App\Support\SellerLedger::adjustments($userId, $month);
+            $net = $adjust['reimburse'] - $adjust['advance'] - $adjust['deduction'];
+            $rows[$month] = $summary + $adjust + ['plan' => $plan, 'paid' => $given, 'net' => $net, 'due' => round($summary['total'] + $net - $given, 2)];
         }
 
         return $rows;

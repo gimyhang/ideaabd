@@ -4,7 +4,7 @@
 @endphp
 
 @if ($featureCount)
-<section class="feature-directory d-print-none" aria-labelledby="feature-directory-title" data-feature-directory>
+<section class="feature-directory is-collapsed d-print-none" aria-labelledby="feature-directory-title" data-feature-directory>
     <header class="feature-directory__header">
         <div class="feature-directory__title">
             <i class="fa-solid fa-grip feature-directory__mark" aria-hidden="true"></i>
@@ -17,6 +17,9 @@
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
             <input type="search" aria-label="ফিচার খুঁজুন" placeholder="ফিচার খুঁজুন" autocomplete="off">
         </label>
+        <button type="button" class="feature-directory__toggle" aria-expanded="false" aria-controls="featureDirectoryBody">
+            <span>সব শর্টকাট দেখুন</span> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+        </button>
     </header>
     <nav class="feature-filters" aria-label="ফিচারের বিভাগ" hidden>
         @foreach ($featureGroups as $group => $items)
@@ -25,7 +28,7 @@
             </button>
         @endforeach
     </nav>
-    <div class="feature-directory__body">
+    <div class="feature-directory__body" id="featureDirectoryBody">
         @foreach ($featureGroups as $group => $items)
             @php $groupLabel = \App\Support\AdminNavigation::label($group ?: 'General'); @endphp
             <section class="feature-section" data-feature-group="{{ $group ?: 'General' }}" id="feature-group-{{ $group ?: 'General' }}">

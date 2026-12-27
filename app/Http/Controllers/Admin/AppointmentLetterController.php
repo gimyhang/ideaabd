@@ -25,7 +25,46 @@ class AppointmentLetterController extends Controller
     public function save(Request $request, User $user)
     {
         $this->authorizeFor($user);
+        $data = $this->letterData($request);
 
+        $letter = AppointmentLetter::firstOrNew(['user_id' => $user->id]);
+        $changed = !$letter->exists || self::normalized($letter->data) !== self::normalized($data);
+        $wiped = false;
+        // consent belongs to the text that was read: only a really changed letter has to be accepted again.
+        // An unchanged one keeps its stored data, so the version the candidate signed stays the same.
+        if ($changed) {
+            $wiped = (bool) $letter->consented_at;
+            $letter->consented_at = $letter->consent_ip = $letter->signature = null;
+            $letter->data = $data;
+        }
+        $letter->fill(['updated_by' => auth()->id()])->save();
+        if ($request->boolean('make_default')) {
+            AppointmentLetter::updateOrCreate(['user_id' => null], [
+                'data' => array_intersect_key($data, Appointment::WORDING), 'updated_by' => auth()->id(),
+            ]);
+        }
+        SecurityAuditService::log('APPOINTMENT_LETTER_SAVED', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+
+        return $request->input('then') === 'print'
+            ? redirect()->route('admin.registrations.appointment-print', $user)
+            : redirect()->route('admin.registrations.appointment', $user)->with('success', $wiped
+                ? 'সংরক্ষণ হয়েছে। পত্র বদলেছে, তাই প্রার্থীকে আবার স্বাক্ষর করতে হবে।'
+                : 'নিয়োগপত্র সংরক্ষণ করা হয়েছে।');
+    }
+
+    /** What the letter would look like with what is in the form now. Nothing is saved. */
+    public function preview(Request $request, User $user)
+    {
+        $this->authorizeFor($user);
+
+        return $this->strict('admin.registrations.appointment-print', [
+            'user' => $user, 'data' => $this->letterData($request), 'own' => false, 'letter' => null, 'preview' => true,
+        ], "'none'");
+    }
+
+    /** The checked form, with emptied wording back at the default. */
+    private function letterData(Request $request): array
+    {
         $bangla = array_combine(preg_split('//u', '০১২৩৪৫৬৭৮৯', -1, PREG_SPLIT_NO_EMPTY), range(0, 9));
         foreach (['year', 'salary', 'commission_percent', 'arrive_minutes'] as $key) {
             if (is_string($value = $request->input($key))) {
@@ -41,7 +80,7 @@ class AppointmentLetterController extends Controller
             'guardian'           => ['nullable', 'string', 'max:250'],
             'address'            => ['nullable', 'string', 'max:500'],
             'phone'              => ['nullable', 'string', 'max:25'],
-            'salutation'         => ['required', 'in:জনাব,জনাবা,জনাব/জনাবা'],
+            'salutation'         => ['required', 'in:জনাব,জনাবা'],
             'start_date'         => ['required', 'date'],
             'end_date'           => ['required', 'date', 'after_or_equal:start_date'],
             'salary'             => ['nullable', 'numeric', 'min:0', 'max:99999999'],
@@ -62,6 +101,7 @@ class AppointmentLetterController extends Controller
         ], [
             'year' => 'সাল', 'publisher' => 'প্রকাশনীর নাম', 'letter_date' => 'পত্রের তারিখ', 'name' => 'প্রার্থীর নাম',
             'start_date' => 'শুরুর তারিখ', 'end_date' => 'শেষের তারিখ', 'salary' => 'সম্মানী', 'commission_percent' => 'কমিশনের হার',
+            'salutation' => 'সম্বোধন', 'timing' => 'সম্মানী দেওয়ার সময়',
         ]);
 
         // emptied wording goes back to the default
@@ -69,24 +109,19 @@ class AppointmentLetterController extends Controller
         foreach (array_keys(Appointment::WORDING) as $key) {
             $data[$key] = filled($data[$key] ?? null) ? $data[$key] : $default[$key];
         }
-        $data = array_map(fn ($value) => $value ?? '', $data);
+        // a field the request did not carry is an empty one
+        $data += array_fill_keys(['guardian', 'address', 'phone', 'salary', 'commission_percent', 'target', 'allowance',
+            'arrive_minutes', 'signatory', 'signatory_title'], '');
 
-        $letter = AppointmentLetter::firstOrNew(['user_id' => $user->id]);
-        // consent belongs to the text that was read: a changed letter has to be accepted again
-        if ($letter->exists && $letter->data != $data) {
-            $letter->consented_at = $letter->consent_ip = $letter->signature = null;
-        }
-        $letter->fill(['data' => $data, 'updated_by' => auth()->id()])->save();
-        if ($request->boolean('make_default')) {
-            AppointmentLetter::updateOrCreate(['user_id' => null], [
-                'data' => array_intersect_key($data, Appointment::WORDING), 'updated_by' => auth()->id(),
-            ]);
-        }
-        SecurityAuditService::log('APPOINTMENT_LETTER_SAVED', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+        return array_map(fn ($value) => str_replace("\r\n", "\n", (string) ($value ?? '')), $data);
+    }
 
-        return $request->input('then') === 'print'
-            ? redirect()->route('admin.registrations.appointment-print', $user)
-            : redirect()->route('admin.registrations.appointment', $user)->with('success', 'নিয়োগপত্র সংরক্ষণ করা হয়েছে।');
+    private static function normalized(array $data): array
+    {
+        $data = array_map(fn ($value) => trim(str_replace("\r\n", "\n", (string) $value)), $data);
+        ksort($data);
+
+        return $data;
     }
 
     public function print(User $user)
@@ -116,6 +151,9 @@ class AppointmentLetterController extends Controller
         }
         if (!hash_equals($letter->version(), (string) $request->input('version'))) {
             return redirect()->route('appointment.mine')->withErrors(['agree' => 'পত্রটি এর মধ্যে বদলেছে। আবার পড়ে সম্মতি দিন।']);
+        }
+        if (!$letter->consented_at && Appointment::missing(Appointment::dataFor($user))) {
+            return redirect()->route('appointment.mine')->withErrors(['agree' => 'পত্রটি এখনও অসম্পূর্ণ। পূরণ হলে স্বাক্ষর করতে পারবেন।']);
         }
         if (!$letter->consented_at) {
             $letter->update(['consented_at' => now(), 'consent_ip' => $request->ip(), 'signature' => $signature,

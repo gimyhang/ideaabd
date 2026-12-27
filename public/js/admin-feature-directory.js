@@ -8,7 +8,25 @@
     const sections = [...directory.querySelectorAll('.feature-section')];
     const empty = directory.querySelector('[data-feature-empty]');
     const normalize = value => value.normalize('NFC').toLowerCase().trim();
-    let selected = buttons.find(button => button.dataset.featureGroup === 'Catalog') || buttons[0];
+    let selected = buttons[0];
+    const toggle = directory.querySelector('.feature-directory__toggle');
+    const KEY = 'ideaabd.features.open';
+
+    // Typing in the search opens the list for as long as there is something typed.
+    let open = false;
+    try { open = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    function show() {
+        const visible = open || search.value.trim() !== '';
+        directory.classList.toggle('is-collapsed', !visible);
+        toggle.setAttribute('aria-expanded', String(visible));
+        toggle.querySelector('span').textContent = visible ? 'গুটিয়ে রাখুন' : 'সব শর্টকাট দেখুন';
+    }
+    toggle.addEventListener('click', () => {
+        open = directory.classList.contains('is-collapsed');
+        if (!open) { search.value = ''; update(); }
+        try { localStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+        show();
+    });
 
     function update() {
         const query = normalize(search.value);
@@ -33,11 +51,14 @@
         const button = event.target.closest('button');
         if (!button) return;
         selected = button;
+        open = true;   // picking a tab after a search keeps the list open
         search.value = '';
         update();
+        show();
     });
-    search.addEventListener('input', update);
+    search.addEventListener('input', () => { update(); show(); });
     search.closest('label').hidden = false;
     filters.hidden = false;
     update();
+    show();
 })();

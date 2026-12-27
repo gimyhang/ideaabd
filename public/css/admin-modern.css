@@ -186,6 +186,21 @@ a[data-no-access] {
         background: linear-gradient(150deg, #958aff, #6057c9);
         box-shadow: inset 0 1px 0 #ffffff80, 0 3px 0 #423a92;
     }
+    .feature-directory.is-collapsed .feature-filters,
+    .feature-directory.is-collapsed .feature-directory__body { display: none; }
+    .feature-directory.is-collapsed .feature-directory__header { padding-block: .8rem; border-radius: 1.1rem; }
+    .feature-directory__toggle {
+        min-height: 2.5rem;
+        padding: .4rem 1rem;
+        border: 1px solid #ffffff55;
+        border-radius: .65rem;
+        color: #fff;
+        background: #ffffff1f;
+        font: inherit;
+        font-weight: 600;
+    }
+    .feature-directory__toggle i { transition: transform .15s; }
+    .feature-directory:not(.is-collapsed) .feature-directory__toggle i { transform: rotate(180deg); }
     .feature-search {
         display: flex;
         align-items: center;

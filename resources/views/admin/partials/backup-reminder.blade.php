@@ -33,7 +33,7 @@
         <button type="button" class="bkr-x" data-bkr="later" aria-label="পরে"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <style>
-        .bkr { position: fixed; right: 18px; bottom: 84px; z-index: 1080; display: flex; gap: 14px; max-width: 420px; padding: 16px 18px 16px 16px;
+        .bkr { position: relative; display: flex; gap: 14px; margin: 0 0 20px; padding: 14px 18px 14px 16px;
             border-radius: 18px; background: linear-gradient(160deg, #ffffff, #eef2ff); color: #0f172a; border: 1px solid rgba(79, 70, 229, .18);
             box-shadow: 0 5px 0 #c7d2fe, 0 22px 44px -18px rgba(30, 27, 75, .55); animation: bkrIn .35s cubic-bezier(.2, .8, .2, 1) both; }
         .bkr[hidden] { display: none; }
@@ -54,7 +54,6 @@
         .bkr-x:hover { background: rgba(15, 23, 42, .06); }
         body.dark-mode .bkr { background: linear-gradient(160deg, #111a2c, #1e1b4b); color: #e2e8f0; border-color: rgba(129, 140, 248, .25); box-shadow: 0 5px 0 #0b1222, 0 22px 44px -18px rgba(0, 0, 0, .8); }
         body.dark-mode .bkr-body p, body.dark-mode .bkr-body small, body.dark-mode .bkr-x { color: #a5b4cf; }
-        @media (max-width: 575.98px) { .bkr { left: 10px; right: 10px; bottom: 72px; max-width: none; } }
         @media (prefers-reduced-motion: reduce) { .bkr { animation: none; } .bkr-btn { transition: none; } }
         @media print { .bkr { display: none !important; } }
     </style>
@@ -66,6 +65,9 @@
             var until = 0;
             try { until = parseInt(localStorage.getItem(KEY) || '0', 10) || 0; } catch (e) {}
             if (Date.now() < until) return;
+            // in the page, above its content: it must never cover a button
+            var page = document.querySelector('.adm-content');
+            if (page) page.prepend(box);
             box.hidden = false;
             box.addEventListener('click', function (e) {
                 var b = e.target.closest('[data-bkr]');

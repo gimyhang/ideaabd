@@ -44,7 +44,8 @@ class AdminController extends Controller
         $systemNotice = null;
         try {
             $noticeVal = \App\Support\SiteSetting::get('system_notice');
-            if (is_array($noticeVal) && ! empty($noticeVal['active'])) {
+            // the "Welcome" text the site was installed with says nothing; only a notice someone wrote is shown
+            if (is_array($noticeVal) && ! empty($noticeVal['active']) && ! in_array(trim((string) ($noticeVal['text'] ?? '')), ['Welcome', 'স্বাগতম নতুন মাল্টিফাংশনাল অ্যাডমিন ড্যাশবোর্ডে!'], true)) {
                 $systemNotice = $noticeVal;
             }
         } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
@@ -56,6 +57,9 @@ class AdminController extends Controller
             report($e);
             $stats = ['visitor' => [], 'pending_alerts' => []];
         }
+
+        // read live, so a new target shows at once although the figures above are cached
+        $stats['target_progress'] = $this->dashboard->getSalesTargetProgress((float) ($stats['today_revenue'] ?? 0));
 
         // Summarise finished days of the visitor log after the page has been sent, so the admin never waits for it.
         try {
@@ -137,6 +141,17 @@ class AdminController extends Controller
         ]);
     }
 
+    /** The daily sales target shown on the dashboard. */
+    public function updateSalesTarget(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $target = (int) $request->validate(['daily_sales_target' => 'required|integer|min:1|max:100000000'])['daily_sales_target'];
+        \App\Models\AdminDashboardSetting::updateOrCreate(['key' => 'daily_sales_target'], ['value' => $target, 'updated_by' => auth()->id()]);
+        \App\Support\SiteSetting::clearCache();
+        $this->accessService->log('sales_target', "দৈনিক বিক্রির লক্ষ্য ৳{$target} করা হয়েছে");
+
+        return back()->with('success', 'দৈনিক বিক্রির লক্ষ্য হালনাগাদ হয়েছে।');
+    }
+
     /** Apply pending database updates on the site's own database, after the response (big tables take a while). */
     public function databaseUpdate(Request $request): \Illuminate\Http\RedirectResponse
     {
@@ -187,67 +202,41 @@ class AdminController extends Controller
             switch ($type) {
                 case 'user':
                     $user = User::findOrFail($id);
+                    // Only people still waiting are decided here: a stale or forged click must not touch a working account.
+                    if ($user->reg_status !== User::STATUS_PENDING || $user->isAdmin()) {
+                        return response()->json(['success' => false, 'message' => "{$user->name} এখন আর অপেক্ষমাণ নেই। পাতাটি রিফ্রেশ করুন।"], 409);
+                    }
+                    // Same code as the registrations page, so one button never means two different things.
+                    $registrations = app(\App\Http\Controllers\Admin\RegistrationApprovalController::class);
                     if ($action === 'approve') {
-                        $user->update([
-                            'reg_status'        => User::STATUS_APPROVED,
-                            'is_active'         => true,
-                            'approved_by'       => auth()->id(),
-                            'approved_at'       => now(),
-                            'rejection_reason'  => null,
-                            'email_verified_at' => $user->email_verified_at ?: now(),
-                        ]);
-
-                        // If author, sync to authors table
-                        if ($user->role === 'author' || $user->reg_type === 'author') {
-                            try {
-                                $regData = is_array($user->reg_data) ? $user->reg_data : [];
-                                $authorName = !empty($regData['pen_name']) ? trim($regData['pen_name']) : (!empty($regData['name_bn']) ? trim($regData['name_bn']) : $user->name);
-                                $nameBn = !empty($regData['name_bn']) ? trim($regData['name_bn']) : $authorName;
-                                $nameEn = $user->name;
-                                $authorAvatar = $user->avatar ?: ($regData['avatar'] ?? null);
-
-                                \Modules\Author\Models\Author::updateOrCreate(
-                                    ['user_id' => $user->id],
-                                    [
-                                        'name'         => $authorName,
-                                        'name_en'      => $nameEn,
-                                        'name_bn'      => $nameBn,
-                                        'email'        => $user->email,
-                                        'phone'        => $user->phone,
-                                        'bio'          => $regData['bio'] ?? null,
-                                        'avatar'       => $authorAvatar,
-                                        'website'      => $regData['website'] ?? null,
-                                        'is_active'    => true,
-                                        'is_verified'  => true,
-                                    ]
-                                );
-                            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
+                        // A sales representative starts only through the appointment page: signed consent, then salary and commission.
+                        if (\App\Support\Appointment::appliesTo($user)) {
+                            return response()->json([
+                                'success'  => false,
+                                'message'  => "{$user->name} সেলার প্রার্থী। নিয়োগপত্রে সম্মতি এবং বেতন/কমিশন ঠিক করে নিয়োগ পাতা থেকে অনুমোদন দিন।",
+                                'redirect' => auth()->user()->isAdmin() ? route('admin.registrations.appointment', $user) : null,
+                            ], 422);
                         }
+                        $registrations->approve($request, $user);
+                        $role = ['author' => 'লেখক', 'publisher' => 'প্রকাশক', 'seller' => 'সেলার'][$user->role] ?? 'গ্রাহক';
 
-                        // Send SMS if phone exists
                         if (!empty($user->phone)) {
                             try {
-                                \App\Services\SmsService::send($user->phone, "Congratulations {$user->name}! Your {$user->role} account at Idea Prokashon has been approved.");
+                                \App\Services\SmsService::send($user->phone, "অভিনন্দন {$user->name}! আইডিয়া প্রকাশনে আপনার {$role} অ্যাকাউন্ট অনুমোদিত হয়েছে।");
                             } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                         }
-
-                        $message = "{$user->name} ({$user->role}) এর রেজিস্ট্রেশন সফলভাবে অনুমোদন করা হয়েছে।";
+                        $this->accessService->log('user_approved', "ড্যাশবোর্ড থেকে '{$user->name}' ({$role}) এর আবেদন অনুমোদন করা হয়েছে");
+                        $message = "{$user->name} ({$role}) এর নিবন্ধন অনুমোদন করা হয়েছে।";
                     } elseif ($action === 'reject') {
-                        $user->update([
-                            'reg_status'       => User::STATUS_REJECTED,
-                            'is_active'        => false,
-                            'rejection_reason' => $reason ?: 'অসম্পূর্ণ বা ত্রুটিপূর্ণ তথ্য',
-                        ]);
-                        $message = "{$user->name} এর রেজিস্ট্রেশন আবেদন বাতিল করা হয়েছে।";
+                        $request->merge(['reason' => $reason ?: 'অসম্পূর্ণ বা ত্রুটিপূর্ণ তথ্য']);
+                        $registrations->reject($request, $user);
+                        $this->accessService->log('user_rejected', "ড্যাশবোর্ড থেকে '{$user->name}' এর আবেদন বাতিল করা হয়েছে");
+                        $message = "{$user->name} এর নিবন্ধন আবেদন বাতিল করা হয়েছে।";
                     } elseif ($action === 'delete' || $action === 'cancel') {
                         $userName = $user->name;
-                        if ($user->role === 'author') {
-                            try {
-                                DB::table('authors')->where('user_id', $user->id)->orWhere('email', $user->email)->delete();
-                            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
-                        }
-                        $user->forceDelete();
-                        $message = "{$userName} এর আবেদন ও অ্যাকাউন্ট মুছে ফেলা হয়েছে।";
+                        $registrations->cancel($request, $user);
+                        $this->accessService->log('user_deleted', "ড্যাশবোর্ড থেকে '{$userName}' এর আবেদন ও অ্যাকাউন্ট মুছে ফেলা হয়েছে");
+                        $message = "{$userName} এর আবেদন ও অ্যাকাউন্ট মুছে ফেলা হয়েছে।";
                     }
                     break;
 
@@ -445,6 +434,11 @@ class AdminController extends Controller
         $status = filter_var($validated['status'], FILTER_VALIDATE_BOOLEAN);
         $valStr = $status ? '1' : '0';
 
+        // Turning a check off affects every new sign-up on the site, so the page must say the admin really meant it.
+        if (! $status && ! $request->boolean('confirmed')) {
+            return response()->json(['success' => false, 'message' => 'যাচাই বন্ধ করার আগে নিশ্চিত করতে হবে।'], 422);
+        }
+
         try {
             if ($type === 'phone' || $type === 'both') {
                 \Illuminate\Support\Facades\DB::table('admin_dashboard_settings')->updateOrInsert(
@@ -463,16 +457,17 @@ class AdminController extends Controller
             \App\Support\SiteSetting::clearCache();
             \Illuminate\Support\Facades\Cache::forget('site_global_settings_cache');
 
-            $statusText = $status ? 'Active (সক্রিয়)' : 'Bypassed (সাময়িক বন্ধ/বাইপাস)';
+            $statusText = $status ? 'চালু' : 'বন্ধ';
             $typeLabel = match ($type) {
-                'phone' => 'Mobile OTP Verification',
-                'email' => 'Email Verification',
-                default => 'Email & Mobile Verification',
+                'phone' => 'মোবাইল OTP যাচাই',
+                'email' => 'ইমেইল যাচাই',
+                default => 'ইমেইল ও মোবাইল যাচাই',
             };
+            $this->accessService->log('verification_toggle', "{$typeLabel} {$statusText} করা হয়েছে");
 
             return response()->json([
                 'success'       => true,
-                'message'       => "{$typeLabel} is now {$statusText}.",
+                'message'       => "{$typeLabel} {$statusText} করা হয়েছে।",
                 'type'          => $type,
                 'status'        => $status,
                 'phone_enabled' => \App\Support\SiteSetting::isPhoneVerificationEnabled(),
@@ -673,6 +668,10 @@ class AdminController extends Controller
     public function approveUserRegistration($id): \Illuminate\Http\JsonResponse
     {
         $user = User::findOrFail($id);
+        // a sales representative is approved from the appointment page only (consent, salary and commission first)
+        if ($user->reg_status !== User::STATUS_APPROVED && \App\Support\Appointment::appliesTo($user)) {
+            return response()->json(['success' => false, 'message' => "{$user->name} সেলার প্রার্থী। নিবন্ধন পাতা থেকে নিয়োগপত্রের মাধ্যমে অনুমোদন দিন।"], 422);
+        }
         $user->reg_status = User::STATUS_APPROVED;
         $user->is_active = true;
         $user->approved_by = auth()->id();

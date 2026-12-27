@@ -29,7 +29,7 @@ class UserSubscription extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();   // the name stays on the record after the account is deleted
     }
 
     public function plan(): BelongsTo

@@ -28,11 +28,15 @@
     <nav class="toolbar" aria-label="প্রিন্ট নিয়ন্ত্রণ">
         @if ($own)
             <a href="{{ route('my-account') }}">আমার অ্যাকাউন্ট</a>
-        @else
+        @elseif (empty($preview))
             <a href="{{ route('admin.registrations.appointment', $user) }}">তথ্য সম্পাদনা</a>
         @endif
-        <button type="button" id="print-copy">নিয়োগপত্র প্রিন্ট</button>
+        @if (empty($preview))<button type="button" id="print-copy">নিয়োগপত্র প্রিন্ট</button>@endif
     </nav>
+
+    @if (!empty($preview))
+        <p class="consent" role="status">পূর্বরূপ — এখনও সংরক্ষণ হয়নি। দেখা শেষে এই ট্যাব বন্ধ করে ফর্মে ফিরে যান।</p>
+    @endif
 
     @if ($letter?->consented_at)
         <p class="consent consent--done">প্রার্থী অনলাইনে সম্মতি জানিয়েছেন: {{ Bn::date($letter->consented_at, true) }}।
@@ -64,7 +68,7 @@
 
         <p class="letter-subject">বিষয়: অমর একুশে বইমেলা {{ $year }}-এর জন্য অস্থায়ী বিক্রয় প্রতিনিধি হিসেবে নিয়োগপত্র।</p>
 
-        <p>{{ $data['salutation'] }},</p>
+        <p>{{ $data['salutation'] ?: 'প্রিয় প্রার্থী' }},</p>
         <p>আপনাকে আনন্দের সাথে জানানো যাচ্ছে যে, {{ $data['publisher'] }}-এর স্টলে আগামী অমর একুশে বইমেলা {{ $year }} উপলক্ষে আপনাকে বিক্রয় প্রতিনিধি হিসেবে অস্থায়ী ভিত্তিতে নিয়োগ প্রদান করা হলো। আপনার নিয়োগ নিম্নলিখিত শর্তাবলি সাপেক্ষে কার্যকর হবে:</p>
 
         <ol class="letter-points">
@@ -107,7 +111,9 @@
         </section>
     </main>
 
-    @if ($own && !$letter->consented_at)
+    @if ($own && !$letter->consented_at && Appointment::missing($data))
+        <p class="consent" role="status">নিয়োগপত্রটি এখনও সম্পূর্ণ হয়নি। অ্যাডমিন পূরণ করলে এখানেই স্বাক্ষর করতে পারবেন।</p>
+    @elseif ($own && !$letter->consented_at)
         <form class="consent" method="POST" action="{{ route('appointment.accept') }}">
             @csrf
             <input type="hidden" name="version" value="{{ $letter->version() }}">

@@ -18,6 +18,7 @@
             data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">আরও</button>
     <div class="dropdown-menu dropdown-menu-end shadow">
         @include('admin.registrations.print-actions', ['itemClass' => $item])
+        @if ($sellerRow && auth()->user()->isAdmin())<a href="{{ route('admin.seller-ledger.show', $user) }}" class="{{ $item }}"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> আয়-ব্যয়</a>@endif
         <div class="dropdown-divider"></div>
         <a href="{{ route('admin.registrations.edit', $user) }}" class="{{ $item }}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> তথ্য সম্পাদনা</a>
         <button type="button" class="{{ $item }}"

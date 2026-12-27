@@ -19,8 +19,8 @@ final class AdminNavigation
         'Wastage' => 'অপচয়', 'Alerts' => 'সতর্কতা', 'Movements' => 'চলাচল',
         'Accounting' => 'হিসাব', 'Transactions' => 'লেনদেন', 'Invoices' => 'ইনভয়েস', 'Quotations' => 'কোটেশন', 'Calculator' => 'ক্যালকুলেটর',
         'Customer ledger' => 'গ্রাহক খতিয়ান', 'Finance reports' => 'আয়-ব্যয় প্রতিবেদন', 'Seller bills' => 'বিক্রেতার বিল', 'Receipts' => 'মানি রসিদ', 'Tax' => 'কর', 'Payroll' => 'বেতন', 'Employees' => 'কর্মী',
-        'Content' => 'কনটেন্ট', 'Blog' => 'ব্লগ', 'Honorariums' => 'সম্মানী', 'Webzines' => 'ওয়েবজিন',
-        'Sales' => 'বিক্রয়', 'POS' => 'কাউন্টার', 'Book fair' => 'বইমেলা / স্টল', 'Consignment' => 'কনসাইনমেন্ট', 'Find by cover' => 'প্রচ্ছদে খুঁজুন', 'Stock alerts' => 'স্টক সতর্কতা', 'Price tiers' => 'দামের স্তর', 'Orders' => 'অনলাইন অর্ডার', 'Bills' => 'বিল', 'Affiliates' => 'অ্যাফিলিয়েট', 'Online payments' => 'অনলাইন পেমেন্ট',
+        'Content' => 'কনটেন্ট', 'Blog' => 'ব্লগ', 'Honorariums' => 'পাঠকের সম্মানী', 'Webzines' => 'ওয়েবজিন',
+        'Sales' => 'বিক্রয়', 'POS' => 'কাউন্টার (POS)', 'Book fair' => 'বইমেলা / স্টল', 'Consignment' => 'কনসাইনমেন্ট', 'Find by cover' => 'প্রচ্ছদে খুঁজুন', 'Stock alerts' => 'স্টক সতর্কতা', 'Price tiers' => 'দামের স্তর', 'Orders' => 'অনলাইন অর্ডার', 'Bills' => 'বিল', 'Affiliates' => 'অ্যাফিলিয়েট', 'Online payments' => 'অনলাইন পেমেন্ট',
         'Gateways' => 'পেমেন্ট গেটওয়ে', 'SMS' => 'এসএমএস', 'Requests' => 'বইয়ের অনুরোধ',
         'Users' => 'ব্যবহারকারী', 'Sellers' => 'বিক্রেতা', 'Customers' => 'গ্রাহক', 'Approvals' => 'অনুমোদন',
         'Security' => 'নিরাপত্তা', 'Staff' => 'কর্মকর্তা', 'Campaigns' => 'ক্যাম্পেইন', 'Libraries' => 'গ্রন্থাগার', 'Tickets' => 'টিকিট', 'Registrations' => 'নিবন্ধন', 'Inquiries' => 'যোগাযোগ বার্তা',
@@ -94,6 +94,8 @@ final class AdminNavigation
         $menu = [
             null => [
                 ['route' => 'admin.dashboard', 'icon' => 'gauge-high', 'label' => 'Dashboard'],
+                // the administrator looks at any seller's page from here; staff and sellers have their own "Seller" group
+                ['route' => 'subadmin.dashboard', 'icon' => 'store', 'label' => 'সেলার ড্যাশবোর্ড', 'adminOnly' => true],
             ],
             'Catalog' => [
                 ['route' => 'admin.books',          'icon' => 'book',          'label' => 'Books'],
@@ -170,6 +172,7 @@ final class AdminNavigation
                 ['route' => 'admin.users',                   'icon' => 'users',           'label' => 'Users'],
                 ['route' => 'admin.registrations.index',   'icon' => 'user-check',      'label' => 'Registrations', 'active' => ['admin.registrations.*'],
                  'badge' => $badges['pending'] ?? null, 'badgeClass' => 'bg-danger text-white'],
+                ['route' => 'admin.seller-ledger.index',   'icon' => 'scale-balanced',  'label' => 'সেলার আয়-ব্যয়', 'active' => ['admin.seller-ledger.*']],
                 ['route' => 'admin.users.security.index',    'icon' => 'shield-halved',   'label' => 'Security',
                  'badge' => $badges['password_requests'] ?? null, 'badgeClass' => 'bg-danger text-white'],
                 ['route' => 'admin.sub-admins.index',        'icon' => 'user-shield',     'label' => 'Staff'],
@@ -194,7 +197,7 @@ final class AdminNavigation
                 ['route' => 'admin.audit-logs.index',    'icon' => 'clipboard-list',   'label' => 'Audit'],
             ],
             'Seller' => [
-                ['route' => 'subadmin.dashboard',    'icon' => 'chart-simple',         'label' => 'Dashboard'],
+                ['route' => 'subadmin.dashboard',    'icon' => 'chart-simple',         'label' => 'সেলার ড্যাশবোর্ড'],
                 ['route' => 'subadmin.bills.create', 'icon' => 'plus-circle',        'label' => 'New'],
                 ['route' => 'subadmin.bills.index',  'icon' => 'file-signature', 'label' => 'Seller bills'],
                 ['route' => 'subadmin.accounts',     'icon' => 'wallet',             'label' => 'Accounts'],
@@ -217,7 +220,10 @@ final class AdminNavigation
                     return false;
                 }
                 if ($user->isAdmin()) {
-                    return ! str_starts_with($route, 'subadmin.');
+                    return ! str_starts_with($route, 'subadmin.') || ! empty($item['adminOnly']);
+                }
+                if (! empty($item['adminOnly'])) {
+                    return false;
                 }
 
                 return ! in_array($route, self::ADMIN_ONLY, true)

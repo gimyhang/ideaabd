@@ -74,7 +74,7 @@
             box.id = 'orderAlertToasts';
             box.setAttribute('role', 'status');
             box.setAttribute('aria-live', 'polite');
-            box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2000;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 32px));';
+            box.style.cssText = 'position:fixed;right:16px;z-index:2000;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 32px));';
             document.body.appendChild(box);
         }
         return box;

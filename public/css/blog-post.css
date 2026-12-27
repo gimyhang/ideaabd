@@ -1,0 +1,93 @@
+/* Blog article page: reading size and rhythm, spacing of the controls, and the compact boxes under the article.
+   Loaded after the page's own styles. */
+
+/* half-step spacing used in this page's markup (Bootstrap has no such classes, so icons stuck to their text) */
+.post-page .gap-1\.5 { gap: .4rem; }
+.post-page .gap-2\.5 { gap: .7rem; }
+.post-page .p-3\.5 { padding: 1.15rem; }
+.post-page .me-1\.5 { margin-right: .4rem; }
+.post-page .ms-1\.5 { margin-left: .4rem; }
+.post-page .mb-1\.5 { margin-bottom: .4rem; }
+.post-page .mb-2\.5 { margin-bottom: .7rem; }
+.post-page .mt-2\.5 { margin-top: .7rem; }
+.post-page .px-2\.5 { padding-left: .7rem; padding-right: .7rem; }
+.post-page .px-3\.5 { padding-left: 1.15rem; padding-right: 1.15rem; }
+.post-page .py-1\.5 { padding-top: .4rem; padding-bottom: .4rem; }
+
+/* ── reading text ── */
+.post-page .article-content { font-size: clamp(1.1rem, 1.02rem + .35vw, 1.22rem); line-height: 1.9; color: #1e293b; overflow-wrap: anywhere; }
+.post-page .article-content p { margin-bottom: 1.35em; line-height: inherit; }
+.post-page .article-content h2, .post-page .article-content h3 { margin: 2.2em 0 .7em; font-size: 1.4rem; line-height: 1.5; scroll-margin-top: 130px; }
+.post-page .article-content > div + p { margin-top: 1.2em; }
+.post-page .article-content p + div { margin-top: 1.6em; }
+
+.post-lead { margin-bottom: 1.5rem; padding-left: 1rem; border-left: 3px solid #0284c7; color: #334155; font-size: 1.08rem; line-height: 1.75; }
+
+.post-toc { margin-bottom: 1.75rem; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.post-toc summary { padding: .8rem 1rem; font-weight: 700; cursor: pointer; }
+.post-toc ol { margin: 0; padding: 0 1rem .7rem; list-style: none; }
+.post-toc a { display: block; padding: .55rem 0; border-top: 1px solid #e2e8f0; color: #0369a1; text-decoration: none; line-height: 1.5; }
+.post-toc a:hover { text-decoration: underline; }
+
+/* ── top of the page ── */
+.post-page .breadcrumb { flex-wrap: nowrap; }
+.post-page .breadcrumb-item { display: flex; align-items: center; white-space: nowrap; }
+.post-page .breadcrumb-item a { display: inline-block; padding: .35rem 0; }
+.post-page .breadcrumb-item.active { display: block; align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.post-page .lit-tool-btn { width: 40px; height: 40px; font-size: .95rem; }
+.post-page .lit-tool-btn.dropdown-toggle::after { display: none; }
+.post-page .tts-player-pill { min-height: 40px; white-space: nowrap; }
+.post-meta span { white-space: nowrap; }
+.post-cover img { display: block; width: 100%; height: auto; }
+.post-cover figcaption { padding: .6rem 1rem; border-top: 1px solid #e2e8f0; color: #475569; font-size: .9rem; line-height: 1.5; }
+
+/* ── reader support ── */
+.post-support { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .75rem 1.25rem; padding: 1.15rem; border: 1px solid #e2e8f0; border-radius: 16px; background: #f8fafc; }
+.post-support h2 { margin: 0 0 .2rem; font-size: 1.1rem; font-weight: 700; }
+.post-support p { margin: 0; color: #475569; font-size: .95rem; line-height: 1.6; }
+.post-support__btn { min-height: 44px; white-space: nowrap; }
+.post-support__pay { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding-top: .75rem; border-top: 1px solid #e2e8f0; font-size: .95rem; }
+.post-support__pay strong { font-size: 1.1rem; letter-spacing: .02em; }
+.post-support__pay small { flex-basis: 100%; color: #64748b; font-size: .88rem; line-height: 1.5; }
+
+/* ── publisher strip ── */
+.post-page .print-footer-identity { padding: 1.15rem; }
+
+/* ── rating ── */
+.post-stars { display: inline-flex; }
+.post-stars button { width: 40px; height: 40px; padding: 0; border: 0; background: none; color: #d97706; font-size: 1.3rem; }
+.post-stars button:focus-visible { outline: 3px solid #93c5fd; border-radius: 8px; }
+
+/* ── finger-sized controls ── */
+.post-page .btn-sm:not(.lit-tool-btn), .post-page #articleLikeBtn { min-height: 40px; align-content: center; }
+.post-page .sidebar-recent-date { font-size: .82rem; }
+.post-page .sidebar-recent-title { font-size: .95rem; }
+.post-page .post-cats a { display: inline-flex; align-items: center; min-height: 40px; font-size: .9rem; }
+.post-side { position: sticky; top: 120px; }
+
+/* ── the reading themes keep the boxes above readable ── */
+.lit-book-sheet.dark-mode :is(.post-lead, .post-toc, .post-support, .post-cover figcaption) { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+.lit-book-sheet.dark-mode .post-toc a { color: #7dd3fc; border-color: #334155; }
+.lit-book-sheet.dark-mode .article-content h2 { color: #f8fafc; }
+.lit-book-sheet.sepia-mode :is(.post-toc, .post-support) { background: #f6eed9; border-color: #ebdcb9; }
+
+@media (max-width: 767.98px) {
+    .post-page { padding-left: 10px; padding-right: 10px; }
+    .post-page .lit-book-sheet { padding: 1.1rem 1rem !important; border-radius: 14px; }
+    .post-page .breadcrumb-item.active { display: none; }
+    .post-page .lit-reading-bar { display: flex; width: 100%; flex-wrap: nowrap !important; justify-content: space-between; gap: 4px !important; padding: 5px 8px; }
+    .post-page .lit-reading-bar .vr, .post-page .post-print-btn { display: none !important; }
+    .post-meta { gap: .25rem .4rem !important; }
+    .post-page .post-author { justify-content: flex-start; text-align: left; }
+    .post-support { grid-template-columns: 1fr; }
+    .post-support__btn { width: 100%; white-space: normal; }
+}
+@media (max-width: 991.98px) { .post-side { position: static; } }
+@media print { .post-toc, .post-support { display: none !important; } }
+
+/* ── adverts: nothing is drawn until a real advert has arrived ── */
+.google-ad-container { border: 0; background: none; box-shadow: none; padding: 0; margin: 0; }
+.google-ad-container .google-ad-label { display: none; }
+.google-ad-container:has(ins[data-ad-status="filled"]) { margin: 1.25rem 0; }
+.google-ad-container:has(ins[data-ad-status="filled"]) .google-ad-label { display: block; margin-bottom: .35rem; color: #64748b; font-size: .8rem; }
+.google-ad-container ins[data-ad-status="unfilled"] { display: none !important; }

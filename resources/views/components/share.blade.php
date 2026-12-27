@@ -3,7 +3,7 @@
       <x-share type="post" :id="$post->id" :url="..." :title="..." text="..." :image="..." subtitle="..." />
     type: post | ebook | webzine | author | product | page (id = page key, see App\Support\Share::PAGES)
     The sheet (one per page) is filled from the clicked button; every share is counted (ShareController).
-    Behaviour: public/js/share.js, look: public/css/share.css. Text only, no icon fonts.
+    Behaviour: public/js/share.js, look: public/css/share.css.
 --}}
 @props([
     'type',
@@ -43,10 +43,10 @@
             <span class="sh-bar__count" data-share-count @if($shareCount < 1) hidden @endif>{{ \App\Support\Bn::num($shareCount) }} বার শেয়ার হয়েছে</span>
         </div>
         <div class="sh-bar__actions">
-            <button type="button" class="sh-pill sh-pill--wa" data-share-channel="whatsapp">WhatsApp</button>
-            <button type="button" class="sh-pill sh-pill--fb" data-share-channel="facebook">Facebook</button>
-            <button type="button" class="sh-pill" data-share-channel="copy">লিংক কপি</button>
-            <button type="button" class="sh-pill sh-pill--more" data-share-open aria-haspopup="dialog">আরও</button>
+            <button type="button" class="sh-pill sh-pill--wa" data-share-channel="whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> হোয়াটসঅ্যাপ</button>
+            <button type="button" class="sh-pill sh-pill--fb" data-share-channel="facebook"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i> ফেসবুক</button>
+            <button type="button" class="sh-pill" data-share-channel="copy"><i class="fa-solid fa-link" aria-hidden="true"></i> লিংক কপি</button>
+            <button type="button" class="sh-pill sh-pill--more" data-share-open aria-haspopup="dialog"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> আরও</button>
         </div>
     </div>
 @else

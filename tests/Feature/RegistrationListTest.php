@@ -63,4 +63,41 @@ class RegistrationListTest extends TestCase
         $this->get(route('admin.registrations.index'))->assertOk()
             ->assertSee("statusSelect-{$seller->id}", false)->assertDontSee("btnApprove-{$seller->id}", false);
     }
+
+    public function test_bulk_delete_removes_any_applicant_but_keeps_staff_and_records(): void
+    {
+        $admin = $this->user('admin', ['reg_status' => 'approved', 'is_active' => true]);
+        $live = ['reg_status' => 'approved', 'is_active' => true];
+        $gone = [$this->user('author', ['reg_status' => 'rejected']), $this->user('author'), $this->user('customer', $live), $this->user('seller', $live)];
+        $writer = $this->user('author', $live);
+        \Modules\Blog\Models\BlogPost::create(['title' => 'Kept', 'slug' => 'kept', 'author_id' => $writer->id, 'content' => '<p>x</p>', 'status' => 'published', 'mod_status' => 'approved', 'published_at' => now()]);
+        $boss = $this->user('admin', $live);
+        $staff = $this->user('sub_admin', $live);
+        $url = route('admin.registrations.bulk-delete');
+        $ids = collect([...$gone, $writer, $boss, $staff, $admin])->pluck('id')->all();
+
+        $this->postJson($url, ['ids' => $ids])->assertUnauthorized();
+        foreach ([$gone[3], $staff] as $notAdmin) {
+            $this->actingAs($notAdmin)->postJson($url, ['ids' => $ids])->assertForbidden();
+        }
+        $this->assertSame(8, User::whereIn('id', $ids)->count());
+
+        $this->actingAs($admin)->get(route('admin.registrations.index'))->assertOk()->assertSee('id="regBulkDelete"', false);
+        $users = $this->get(route('admin.users'))->assertOk()->assertSee('id="usersBulkDelete"', false)->getContent();
+        $this->assertSame(5, substr_count($users, 'user-check d-block'), 'staff rows have no tick box');
+
+        $data = $this->postJson($url, ['ids' => $ids])->assertOk()->assertJson(['kept' => 3])->json();
+        $this->assertCount(5, $data['deleted']);
+        $this->assertSame(3, User::whereIn('id', $ids)->count());
+        $this->assertSame(0, User::withTrashed()->whereIn('id', collect($gone)->pluck('id'))->count());
+
+        // closed, not erased: the writing stays and still carries the name, the login does not work
+        $this->assertFalse((bool) User::withTrashed()->find($writer->id)->is_active);
+        $this->assertFalse(auth()->validate(['email' => $writer->email, 'password' => 'Zx9#Tq!mW4$vLr7']));
+        $this->get(route('blog.show', 'kept'))->assertOk()->assertSee($writer->name);
+        $this->assertDatabaseHas('admin_activity_logs', ['action_type' => 'users_bulk_deleted']);
+
+        $this->postJson($url, ['ids' => [$admin->id]])->assertStatus(422);
+        $this->postJson($url, ['ids' => range(1, 101)])->assertStatus(422);
+    }
 }

@@ -187,7 +187,7 @@ class BlogPost extends Model
 
     public function author()
     {
-        return $this->belongsTo(User::class, 'author_id');
+        return $this->belongsTo(User::class, 'author_id')->withTrashed();   // the name stays on the record after the account is deleted
     }
 
     public function submitter()
@@ -279,6 +279,28 @@ class BlogPost extends Model
     public function setContentAttribute($value): void
     {
         $this->attributes['content'] = \App\Support\HtmlSanitizer::clean(is_string($value) ? $value : (string) $value);
+    }
+
+    /** Excerpts were often cut from the article's HTML: show plain text, without leftover codes such as &nbsp;. */
+    public function getExcerptAttribute($value): ?string
+    {
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+        $text = strip_tags(html_entity_decode(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $text) ?? $text);
+    }
+
+    /** The excerpt as an introduction, or null when it only repeats how the article begins. */
+    public function leadText(): ?string
+    {
+        $plain = fn (?string $s) => preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', html_entity_decode(strip_tags((string) $s), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '';
+        $excerpt = (string) $this->excerpt;
+        // the last word may have been cut in half when the excerpt was made
+        $start = $plain(preg_replace('/\s*\S*(?:\.{3}|…)?$/u', '', $excerpt));
+
+        return $excerpt === '' || ($start !== '' && str_starts_with($plain($this->content), $start)) || ($start === '' && str_starts_with($plain($this->content), $plain($excerpt))) ? null : $excerpt;
     }
 
     public function getAuthorNameAttribute(): string

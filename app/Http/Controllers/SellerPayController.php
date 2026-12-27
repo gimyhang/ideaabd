@@ -77,7 +77,9 @@ class SellerPayController extends Controller
                 throw ValidationException::withMessages(['month' => 'ওই মাসের কোনো বেতন/কমিশন ঠিক করা নেই।']);
             }
             $earned = $plan->monthSummary($data['month'])['total'];
-            $due = round($earned - (float) SellerPayout::live()->where('user_id', $user->id)->where('month', $data['month'])->sum('amount'), 2);
+            $adjust = \App\Support\SellerLedger::adjustments($user->id, $data['month']);
+            $due = round($earned + $adjust['reimburse'] - $adjust['advance'] - $adjust['deduction']
+                - (float) SellerPayout::live()->where('user_id', $user->id)->where('month', $data['month'])->sum('amount'), 2);
             if (round((float) $data['amount'], 2) > $due) {
                 throw ValidationException::withMessages(['amount' => 'ওই মাসে বাকি আছে ৳' . number_format(max(0, $due), 2) . '; এর বেশি দেওয়া যাবে না।']);
             }

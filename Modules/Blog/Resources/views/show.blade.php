@@ -3,6 +3,9 @@
 @php
     $authorRecord = $post->resolveAuthorRecord();
     $authorName = $post->author_name ?: ($authorRecord?->name ?: 'সম্পাদকীয় বিভাগ');
+    // the record can be found by a similar name, so the tick needs the same name as well as the admin's "verified" mark
+    $authorVerified = $authorRecord && $authorRecord->is_verified && $authorRecord->is_active
+        && in_array(trim($authorName), array_map('trim', array_filter([$authorRecord->name, $authorRecord->name_bn, $authorRecord->name_en])), true);
     $ogAuthor = $authorName ?: 'আইডিয়া প্রকাশন';
 
     $authorAvatarUrl = $authorRecord?->avatar_url ?: ($post->author?->avatar ? (str_starts_with($post->author->avatar, 'http') ? $post->author->avatar : asset('storage/' . ltrim($post->author->avatar, '/'))) : null);
@@ -165,18 +168,6 @@
         background: linear-gradient(to right, transparent, #cbd5e1, transparent);
         flex-grow: 1;
         max-width: 120px;
-    }
-
-    /* Drop-cap for First Paragraph */
-    .article-content > p:first-of-type::first-letter {
-        font-size: 3.2rem;
-        float: left;
-        line-height: 0.85;
-        margin-right: 0.65rem;
-        margin-top: 0.12rem;
-        color: #0284c7;
-        font-weight: bold;
-        font-family: 'Kalpurush', 'Nikosh', Georgia, 'SolaimanLipi', serif;
     }
 
     /* Whitelist all cards, modals, payment numbers, headings, comments, sidebars, buttons to be freely selectable and copyable */
@@ -687,8 +678,9 @@
         }
     }
 </style>
+<link rel="stylesheet" href="{{ asset('css/blog-post.css') }}?v={{ @filemtime(public_path('css/blog-post.css')) }}">
 
-<div class="container py-4 mb-5">
+<div class="container post-page py-4 mb-5">
     <!-- Breadcrumb & Top Interactive Actions Toolbar -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4 no-print">
         <nav aria-label="breadcrumb">
@@ -702,7 +694,7 @@
                         </a>
                     </li>
                 @endif
-                <li class="breadcrumb-item active text-truncate" aria-current="page" style="max-width: 240px;">{{ $post->title }}</li>
+                <li class="breadcrumb-item active" aria-current="page" style="max-width: 420px;">{{ $post->title }}</li>
             </ol>
         </nav>
 
@@ -722,10 +714,10 @@
             <div class="vr my-1 d-none d-sm-block text-secondary opacity-25"></div>
 
             {{-- Font Sizing --}}
-            <button type="button" class="lit-tool-btn" onclick="adjustFontSize(-1)" title="ফন্ট ছোট করুন">
+            <button type="button" class="lit-tool-btn" aria-label="ফন্ট ছোট করুন" onclick="adjustFontSize(-1)" title="ফন্ট ছোট করুন">
                 <span style="font-size: 0.75rem;">A-</span>
             </button>
-            <button type="button" class="lit-tool-btn fw-bold" onclick="adjustFontSize(1)" title="ফন্ট বড় করুন">
+            <button type="button" class="lit-tool-btn fw-bold" aria-label="ফন্ট বড় করুন" onclick="adjustFontSize(1)" title="ফন্ট বড় করুন">
                 <span style="font-size: 0.85rem;">A+</span>
             </button>
 
@@ -761,7 +753,7 @@
             </button>
 
             {{-- Print / PDF --}}
-            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1 text-dark fw-semibold d-inline-flex align-items-center gap-1 shadow-2xs" style="height: 30px; font-size: 0.8rem;" onclick="window.print()" title="প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন">
+            <button type="button" class="post-print-btn btn btn-sm btn-light border rounded-pill px-2.5 py-1 text-dark fw-semibold d-inline-flex align-items-center gap-1" onclick="window.print()" title="প্রিন্ট করুন বা PDF হিসেবে সংরক্ষণ করুন">
                 <i class="fa-solid fa-print text-primary"></i><span class="d-none d-sm-inline">প্রিন্ট</span>
             </button>
 
@@ -803,7 +795,7 @@
                             </a>
                         @endif
 
-                        <div class="small text-muted d-flex align-items-center gap-2.5">
+                        <div class="post-meta small text-muted d-flex flex-wrap align-items-center gap-2.5">
                             <span class="d-inline-flex align-items-center gap-1"><i class="fa-solid fa-feather-pointed text-primary"></i>আইডিয়া সাহিত্যপত্র</span>
                             <span>•</span>
                             <span class="d-inline-flex align-items-center gap-1"><i class="fa-regular fa-clock text-warning"></i>@bn($readMins) মিনিট পাঠ</span>
@@ -830,7 +822,7 @@
                     {{-- Author Details Linked to Author Profile / Directory & Exact Publish Date/Time --}}
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 text-muted small py-3 my-3 border-top border-bottom" style="background: rgba(0,0,0,0.015); border-color: #e2e8f0 !important;">
                         <div class="d-flex align-items-center gap-3">
-                            <a href="{{ $authorUrl }}" class="d-flex align-items-center gap-3 text-decoration-none text-dark hover-primary" title="লেখকের প্রোফাইল ও সকল বই দেখুন">
+                            <a href="{{ $authorUrl }}" class="post-author d-flex align-items-center gap-3 text-decoration-none text-dark hover-primary" title="লেখকের প্রোফাইল ও সকল বই দেখুন">
                                 <div class="position-relative flex-shrink-0 me-1" style="width: 44px; height: 44px;">
                                     @if($authorAvatarUrl)
                                         <img src="{{ $authorAvatarUrl }}" alt="{{ $authorName }}" class="rounded-circle object-fit-cover shadow-sm w-100 h-100 border" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
@@ -846,9 +838,9 @@
                                 <div class="ps-0.5">
                                     <span class="fw-bold text-dark d-block" style="font-size: 0.98rem;">
                                         {{ $authorName }}
-                                        <i class="fa-solid fa-circle-check text-primary ms-1" style="font-size: 0.8rem;" title="ভেরিফাইড লেখক"></i>
+                                        @if($authorVerified)<i class="fa-solid fa-circle-check text-primary ms-1" style="font-size: 0.8rem;" title="ভেরিফাইড লেখক" role="img" aria-label="ভেরিফাইড লেখক"></i>@endif
                                     </span>
-                                    <span class="text-muted" style="font-size: 0.74rem;">আইডিয়া সাহিত্যপত্র লেখক ও গবেষক</span>
+                                    <span class="text-muted" style="font-size: 0.85rem;">লেখকের প্রোফাইল ও সব লেখা</span>
                                 </div>
                             </a>
                         </div>
@@ -856,7 +848,7 @@
                         <div class="d-flex flex-wrap align-items-center gap-3">
                             <span title="প্রকাশের সুনির্দিষ্ট তারিখ ও সময়" class="d-inline-flex align-items-center gap-1.5">
                                 <i class="fa-regular fa-calendar-check text-primary"></i>
-                                <span>{{ $post->published_at ? $post->published_at->format('d M, Y • h:i A') : ($post->created_at ? $post->created_at->format('d M, Y • h:i A') : 'আজ') }}</span>
+                                <span>{{ \App\Support\Bn::date($post->published_at ?: $post->created_at) }}</span>
                             </span>
                             @if($post->view_count)
                                 <span class="d-inline-flex align-items-center gap-1.5"><i class="fa-regular fa-eye text-primary"></i>@bn($post->view_count) পঠিত</span>
@@ -880,30 +872,18 @@
                     }
                 @endphp
                 @if($fImageUrl)
-                    <div class="lit-photocard-container rounded-4 overflow-hidden mb-4 shadow-sm border" style="background: #f8fafc;">
-                        <div class="w-100 position-relative overflow-hidden" style="aspect-ratio: 16/9; max-height: 420px;">
-                            <img src="{{ $fImageUrl }}" alt="{{ $post->title }}" class="w-100 h-100 object-fit-cover" loading="lazy">
-                        </div>
-                        <div class="px-3 py-2 bg-white border-top d-flex align-items-center justify-content-between text-muted small" style="font-size: 0.78rem;">
-                            <span class="d-inline-flex align-items-center gap-1.5 text-truncate" style="max-width: 70%;">
-                                <i class="fa-solid fa-camera-retro text-primary"></i>
-                                <span class="text-truncate">কভার চিত্র: {{ $post->title }}</span>
-                            </span>
-                            <span class="badge bg-light text-muted border rounded-pill">আইডিয়া সাহিত্য সাময়িকী</span>
-                        </div>
-                    </div>
+                    <figure class="post-cover rounded-4 overflow-hidden mb-4 border">
+                        <a href="{{ $fImageUrl }}" target="_blank" rel="noopener" title="বড় করে দেখুন"><img src="{{ $fImageUrl }}" alt="{{ $post->title }}"></a>
+                        <figcaption>{{ $post->title }} — {{ $authorName }}</figcaption>
+                    </figure>
                 @endif
 
                 <!-- Excerpt Highlight (Editorial Note) -->
-                @if($post->excerpt)
-                    <div class="p-3.5 mb-4 rounded-3 border-start border-4 border-primary bg-light fst-italic text-secondary" style="font-size: 1.08rem; line-height: 1.8;">
-                        <i class="fa-solid fa-quote-left text-primary opacity-50 me-1.5"></i>
-                        {{ $post->excerpt }}
-                    </div>
+                @if($postLead = $post->leadText())
+                    <p class="post-lead">{{ $postLead }}</p>
                 @endif
 
                 <!-- Main Book / Article Body -->
-                <div class="article-content mb-5" id="articleBody">
                     @php
                         $rawBody = (string) $post->content;
                         if (str_contains($rawBody, '&lt;') || str_contains($rawBody, '&gt;') || str_contains($rawBody, '&quot;') || str_contains($rawBody, '&#')) {
@@ -919,7 +899,20 @@
                         if (!str_contains($cleanContent, '<p>') && !str_contains($cleanContent, '<br>') && !str_contains($cleanContent, '<div>') && !str_contains($cleanContent, '<blockquote')) {
                             $cleanContent = nl2br($cleanContent);
                         }
+                        // still only sanitised HTML: this step changes the layout, not what is allowed
+                        ['html' => $cleanContent, 'toc' => $postToc] = \App\Support\ArticleBody::prepare($cleanContent);
                     @endphp
+                @if($postToc)
+                    <details class="post-toc no-print">
+                        <summary>এই লেখায় আছে</summary>
+                        <ol>
+                            @foreach($postToc as $part)
+                                <li><a href="#{{ $part['id'] }}">{{ $part['label'] }}</a></li>
+                            @endforeach
+                        </ol>
+                    </details>
+                @endif
+                <div class="article-content mb-4" id="articleBody">
                     {!! $cleanContent !!}
                 </div>
 
@@ -928,10 +921,7 @@
                     <i class="fa-solid fa-feather-pointed"></i> ❦ <i class="fa-solid fa-book-open"></i>
                 </div>
 
-                <!-- Verified Compact Google Ad Slot (In-Article / End of Post) -->
-                <div class="my-4 no-print">
-                    @include('partials.google-ad', ['type' => 'in-article'])
-                </div>
+                <div class="no-print">@include('partials.google-ad', ['type' => 'in-article'])</div>
 
                 <!-- Tags (No Print) -->
                 @if($post->tags && $post->tags->isNotEmpty())
@@ -974,57 +964,32 @@
                     </div>
                 @endif
 
-                {{-- Prominent Appreciation Card with Button --}}
-                <div class="card border-0 shadow-sm rounded-4 p-4 p-md-4 mb-4 no-print text-center position-relative overflow-hidden" 
-                     style="background: linear-gradient(135deg, #fffdf8 0%, #fff7ed 50%, #fef2f2 100%); border: 1.5px solid #fed7aa !important;">
-                    <div class="position-absolute top-0 start-0 w-100" style="height: 4px; background: linear-gradient(90deg, #f59e0b, #ef4444, #8b5cf6);"></div>
-
-                    <div class="d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger rounded-circle p-3 mb-2 shadow-xs" style="width: 56px; height: 56px;">
-                        <i class="fa-solid fa-heart fs-4 text-danger animate-pulse"></i>
+                {{-- Reader support --}}
+                @php $supportAuthorPct = (float) $post->getRoyaltyPercentage(); @endphp
+                <section class="post-support mb-4 no-print allow-copy" aria-labelledby="postSupportTitle">
+                    <div>
+                        <h2 id="postSupportTitle">লেখাটি ভালো লেগেছে?</h2>
+                        <p>
+                            চাইলে লেখককে সম্মানি পাঠাতে পারেন।
+                            @if($postHonorariumCount > 0)
+                                এ পর্যন্ত @bn($postHonorariumCount) জন পাঠক ৳@bn(number_format($postHonorariumSum, 0)) পাঠিয়েছেন।
+                            @endif
+                        </p>
                     </div>
-
-                    <h4 class="fw-bold text-dark mb-1" style="font-family: 'Kalpurush', 'Nikosh', 'Hind Siliguri', serif;">
-                        লেখকের জন্য পাঠক সম্মানি
-                    </h4>
-                    <p class="text-secondary small mb-3" style="max-width: 600px; margin: 0 auto;">
-                        লেখাটি পড়ে ভালো লাগলে আপনার সামান্য অনুপ্রেরণা ও সম্মানি লেখকের সৃষ্টিশীল পথচলাকে আরও সমৃদ্ধ করবে।
-                    </p>
-
-                    @if($postHonorariumCount > 0)
-                        <div class="mb-3">
-                            <span class="badge bg-white text-dark border px-3 py-1.5 rounded-pill shadow-xs" style="font-size: 0.84rem;">
-                                <i class="fa-solid fa-gift text-warning me-1"></i> ইতিমধ্যে @bn($postHonorariumCount) জন পাঠক মোট ৳@bn(number_format($postHonorariumSum, 0)) সম্মানি পাঠিয়েছেন
-                            </span>
-                        </div>
-                    @endif
-
-                    <div class="d-flex justify-content-center">
-                        <button type="button" 
-                                class="btn btn-danger rounded-pill px-4 py-2.5 fw-bold shadow-sm d-inline-flex align-items-center gap-2 hover-lift"
-                                data-bs-toggle="modal" 
-                                data-bs-target="#authorHonorariumModal"
-                                style="font-size: 1.02rem; background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); border: none;">
-                            <i class="fa-solid fa-hand-holding-heart fs-5"></i>
-                            <span>লেখাটি পড়ে ভালো লাগলে লেখককে সম্মানি প্রদান করুন</span>
-                        </button>
+                    <button type="button" class="post-support__btn btn btn-danger rounded-pill px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#authorHonorariumModal">সম্মানি পাঠান</button>
+                    <div class="post-support__pay">
+                        <span>বিকাশ (Send Money)</span>
+                        <strong class="font-monospace pay-number-selectable">{{ $bkashNumber }}</strong>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold" onclick="copyAnyNumber('{{ $bkashNumber }}', this)" title="বিকাশ নম্বর কপি করুন">কপি</button>
+                        <small>
+                            @if($post->isRoyaltyFree())
+                                পুরো সম্মানি ওয়েবসাইট ও মুক্ত সাহিত্য চর্চায় ব্যয় হয়।
+                            @else
+                                @bn($supportAuthorPct)% লেখক পান, @bn(max(0, 100 - $supportAuthorPct))% সাইটের রক্ষণাবেক্ষণে যায়।
+                            @endif
+                        </small>
                     </div>
-                    
-                    <div class="small text-muted mt-2.5 allow-copy" style="font-size: 13px; user-select: text !important;">
-                        <i class="fa-solid fa-shield-halved text-success me-1"></i>বিকাশ নম্বর: <strong class="text-danger font-monospace fs-6 px-2 py-0.5 rounded bg-white border border-danger-subtle" style="user-select: all !important; -webkit-user-select: all !important;">{{ $bkashNumber }}</strong> 
-                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-0.5 ms-1 fw-semibold" onclick="copyAnyNumber('{{ $bkashNumber }}', this)" title="বিকাশ নম্বর কপি করুন">
-                            <i class="fa-regular fa-copy me-1"></i><span>কপি</span>
-                        </button>
-                        @if($post->isRoyaltyFree())
-                            <span class="ms-1.5">• প্রাপ্ত সম্মানি সম্পূর্ণভাবে ওয়েবসাইট ও মুক্ত সাহিত্য চর্চার উন্নয়ন ও রক্ষণাবেক্ষণে ব্যয় হবে</span>
-                        @else
-                            @php
-                                $postAuthorPct = (float) $post->getRoyaltyPercentage();
-                                $postMaintPct = max(0, 100 - $postAuthorPct);
-                            @endphp
-                            <span class="ms-1.5">• সম্মানির @bn($postAuthorPct)% লেখক পাবেন, @bn($postMaintPct)% সাইট মেইনটেনেন্স</span>
-                        @endif
-                    </div>
-                </div>
+                </section>
 
                 {{-- Dedicated Honorarium Modal Dialog --}}
                 <div class="modal fade no-print allow-copy" id="authorHonorariumModal" tabindex="-1" aria-labelledby="authorHonorariumModalLabel" aria-hidden="true" style="user-select: text !important;">
@@ -1187,21 +1152,21 @@
                         </div>
                         <div class="flex-grow-1">
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-0.5">
-                                <span class="fw-bold text-dark lit-title" style="font-size: 11pt;">{{ $siteName }}</span>
-                                <span class="badge bg-light text-muted border px-2 py-0.5 rounded-pill" style="font-size: 7.5pt;">{{ $siteTagline }}</span>
+                                <span class="fw-bold text-dark lit-title" style="font-size: 1.05rem;">{{ $siteName }}</span>
+                                <span class="badge bg-light text-muted border px-2 py-0.5 rounded-pill" style="font-size: .82rem;">{{ $siteTagline }}</span>
                             </div>
-                            <div class="text-secondary" style="font-size: 8pt; line-height: 1.5;">
+                            <div class="text-secondary" style="font-size: .9rem; line-height: 1.7;">
                                 <span>ঠিকানা: {{ $siteAddress }}</span> • 
                                 <span>হেল্পলাইন: {{ $sitePhone }}</span> • 
                                 <span>ইমেইল: {{ $siteEmail }}</span>
                             </div>
-                            <div class="text-muted mt-0.5" style="font-size: 8pt;">
-                                <span>লেখার লিংক: <a href="{{ url()->current() }}" class="text-primary text-decoration-none">{{ url()->current() }}</a></span> • 
+                            <div class="text-muted" style="font-size: .9rem; line-height: 1.7;">
+                                <span>লেখার লিংক: @php $postShort = \App\Support\ShortLink::url('post', $post->id) ?: url()->current(); @endphp<a href="{{ $postShort }}" class="text-primary text-decoration-none">{{ preg_replace('#^https?://(www\.)?#', '', $postShort) }}</a></span> • 
                                 <span>সর্বস্বত্ব সংরক্ষিত © {{ date('Y') }} {{ $siteName }}</span>
                             </div>
                         </div>
                         <div class="flex-shrink-0 no-print d-none d-sm-block">
-                            <a href="{{ route('book.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold text-nowrap" style="font-size: 8.5pt;">
+                            <a href="{{ route('book.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 fw-semibold text-nowrap">
                                 <i class="fa-solid fa-book-open me-1"></i> বইসমূহ
                             </a>
                         </div>
@@ -1217,7 +1182,7 @@
                         <h5 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                             
                             <span>পাঠক মন্তব্য ও পর্যালোচনা</span>
-                            <span class="badge bg-primary bg-opacity-10 text-primary border rounded-pill" id="blogCommentCountBadge">@bn($blogComments->count())টি</span>
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis border rounded-pill" id="blogCommentCountBadge">@bn($blogComments->count())টি</span>
                         </h5>
                     </div>
 
@@ -1241,7 +1206,7 @@
                         <form id="blogCommentSubmitForm" onsubmit="submitBlogCommentAjax(event)">
                             @csrf
                             <input type="hidden" name="blog_post_id" value="{{ $post->id }}">
-                            <input type="hidden" name="rating" id="blogSelectedStarInput" value="5">
+                            <input type="hidden" name="rating" id="blogSelectedStarInput" value="">
 
                             {{-- Honeypot Anti-Bot Field --}}
                             <div style="display:none !important;" aria-hidden="true">
@@ -1249,15 +1214,13 @@
                             </div>
 
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                <label class="small fw-semibold text-muted mb-0">রেটিং:</label>
-                                <div class="d-flex gap-1 text-warning fs-5 cursor-pointer" id="blogStarRatingGroup">
-                                    <i class="fa-solid fa-star b-star" data-val="1" onclick="setBlogStar(1)"></i>
-                                    <i class="fa-solid fa-star b-star" data-val="2" onclick="setBlogStar(2)"></i>
-                                    <i class="fa-solid fa-star b-star" data-val="3" onclick="setBlogStar(3)"></i>
-                                    <i class="fa-solid fa-star b-star" data-val="4" onclick="setBlogStar(4)"></i>
-                                    <i class="fa-solid fa-star b-star" data-val="5" onclick="setBlogStar(5)"></i>
+                                <span class="fw-semibold" id="blogStarTitle">আপনার রেটিং</span>
+                                <div class="post-stars" id="blogStarRatingGroup" role="group" aria-labelledby="blogStarTitle">
+                                    @foreach([1, 2, 3, 4, 5] as $star)
+                                        <button type="button" data-val="{{ $star }}" onclick="setBlogStar({{ $star }})" aria-label="@bn($star) তারা"><i class="fa-regular fa-star" aria-hidden="true"></i></button>
+                                    @endforeach
                                 </div>
-                                <span class="badge bg-light text-dark border small fw-bold" id="blogStarLabel">৫ স্টার (চমৎকার)</span>
+                                <span class="text-secondary" id="blogStarLabel" aria-live="polite">তারা বেছে নিন</span>
                             </div>
 
                             @guest
@@ -1299,7 +1262,7 @@
                                             </div>
                                             <div>
                                                 <span class="fw-bold text-dark d-block small">{{ $rev->user ? $rev->user->name : ($rev->reviewer_name ?? 'সম্মানিত পাঠক') }}</span>
-                                                <span class="text-muted" style="font-size: 0.7rem;">{{ $rev->created_at ? $rev->created_at->diffForHumans() : 'সম্প্রতি' }}</span>
+                                                <span class="text-muted" style="font-size: 0.7rem;">{{ $rev->created_at ? $rev->created_at->locale('bn')->diffForHumans() : 'সম্প্রতি' }}</span>
                                             </div>
                                         </div>
 
@@ -1339,14 +1302,14 @@
                                 <div class="rounded-2 overflow-hidden mb-2" style="aspect-ratio: 16/9; background: #e2e8f0;">
                                     @php $rImg = $rel->featured_image; @endphp
                                     @if($rImg)
-                                        <img src="{{ str_starts_with($rImg, 'http') ? $rImg : (str_starts_with($rImg, 'storage/') ? asset($rImg) : asset('storage/' . $rImg)) }}" class="w-100 h-100 object-fit-cover">
+                                        <img src="{{ str_starts_with($rImg, 'http') ? $rImg : (str_starts_with($rImg, 'storage/') ? asset($rImg) : asset('storage/' . $rImg)) }}" class="w-100 h-100 object-fit-cover" alt="" loading="lazy">
                                     @else
                                         <div class="w-100 h-100 d-flex align-items-center justify-content-center text-muted"><i class="fa-solid fa-book-open"></i></div>
                                     @endif
                                 </div>
-                                <h6 class="fw-bold text-dark line-clamp-2 mb-1" style="font-size: 0.9rem; line-height: 1.3;">{{ $rel->title }}</h6>
-                                <span class="text-muted small" style="font-size: 0.75rem;">
-                                    {{ $rel->published_at ? $rel->published_at->format('d M, Y') : ($rel->created_at ? $rel->created_at->format('d M, Y') : '') }}
+                                <h6 class="fw-bold text-dark line-clamp-2 mb-1" style="font-size: 1rem; line-height: 1.45;">{{ $rel->title }}</h6>
+                                <span class="text-muted small">
+                                    {{ \App\Support\Bn::date($rel->published_at ?: $rel->created_at) }}
                                 </span>
                             </a>
                         </div>
@@ -1383,35 +1346,8 @@
 
         <!-- Sidebar Column (Visible on Desktop / Tablet, Hidden on Print) -->
         <div class="col-lg-4 no-print">
-            <div class="d-flex flex-column gap-4 position-sticky" style="top: 2rem;">
+            <div class="post-side d-flex flex-column gap-4">
                 
-                {{-- Author Profile Widget --}}
-                <div class="card p-4 border-0 shadow-sm rounded-4 bg-white text-center">
-                    <div class="mx-auto mb-3 position-relative" style="width: 72px; height: 72px;">
-                        @if($authorAvatarUrl)
-                            <img src="{{ $authorAvatarUrl }}" alt="{{ $authorName }}" class="rounded-circle object-fit-cover shadow-sm w-100 h-100 border border-2 border-primary-subtle" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
-                            <div class="rounded-circle text-white d-none align-items-center justify-content-center fw-bold shadow-sm w-100 h-100" style="font-size: 1.6rem; background: {{ $authorBgColor }};">
-                                {{ $authorInitials }}
-                            </div>
-                        @else
-                            <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold shadow-sm w-100 h-100" style="font-size: 1.6rem; background: {{ $authorBgColor }};">
-                                {{ $authorInitials }}
-                            </div>
-                        @endif
-                    </div>
-                    <h6 class="fw-bold text-dark mb-1">
-                        {{ $authorName }}
-                        
-                    </h6>
-                    <p class="text-muted small mb-3">আইডিয়া সাহিত্যপত্র লেখক ও গবেষক</p>
-                    <div class="d-flex justify-content-center gap-2">
-                        <a href="{{ $authorUrl }}" class="btn btn-outline-primary btn-sm rounded-pill px-3.5 fw-bold shadow-xs">
-                            <i class="fa-solid fa-user-pen me-1.5"></i> লেখকের বই ও প্রোফাইল
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Verified Google Video Shorts & Responsive Ad Units --}}
                 @include('partials.google-ad', ['type' => 'video-shorts'])
                 @include('partials.google-ad', ['type' => 'sidebar'])
 
@@ -1444,7 +1380,7 @@
                                         <h6 class="sidebar-recent-title" title="{{ $sPost->title }}">{{ $sPost->title }}</h6>
                                         <span class="sidebar-recent-date">
                                             <i class="fa-regular fa-calendar text-primary"></i>
-                                            <span>{{ $sPost->published_at ? $sPost->published_at->format('d M, Y') : ($sPost->created_at ? $sPost->created_at->format('d M, Y') : '') }}</span>
+                                            <span>{{ \App\Support\Bn::date($sPost->published_at ?: $sPost->created_at) }}</span>
                                         </span>
                                     </div>
                                 </a>
@@ -1463,7 +1399,7 @@
                             
                             <span>আইডিয়াপত্র ক্যাটাগরি</span>
                         </h6>
-                        <div class="d-flex flex-wrap gap-1.5">
+                        <div class="post-cats d-flex flex-wrap gap-1.5">
                             @foreach($sidebarCats as $scat)
                                 <a href="{{ route('blog.category', $scat->slug) }}" class="badge bg-light text-dark border px-3 py-1.5 rounded-pill text-decoration-none small hover-primary">
                                     {{ $scat->name }} <span class="text-muted">(@bn($scat->posts_count ?? 0))</span>
@@ -1733,27 +1669,23 @@
     });
 
     // 12. Dynamic AJAX Blog Comment Submission
-    let currentBlogStar = 5;
     const blogStarDescriptions = {
-        1: '১ স্টার (উন্নতি প্রয়োজন)',
-        2: '২ স্টার (চলনসই)',
-        3: '৩ স্টার (ভালো)',
-        4: '৪ স্টার (খুব ভালো)',
-        5: '৫ স্টার (চমৎকার)'
+        0: 'তারা বেছে নিন',
+        1: '১ তারা (উন্নতি প্রয়োজন)',
+        2: '২ তারা (চলনসই)',
+        3: '৩ তারা (ভালো)',
+        4: '৪ তারা (খুব ভালো)',
+        5: '৫ তারা (চমৎকার)'
     };
 
+    // 0 = nothing chosen: the reader gives the rating, the page does not suggest one
     function setBlogStar(val) {
-        currentBlogStar = val;
-        document.getElementById('blogSelectedStarInput').value = val;
-        document.getElementById('blogStarLabel').textContent = blogStarDescriptions[val] || `${val} স্টার`;
-        const stars = document.querySelectorAll('#blogStarRatingGroup .b-star');
-        stars.forEach(star => {
-            const sVal = parseInt(star.getAttribute('data-val'));
-            if (sVal <= val) {
-                star.className = 'fa-solid fa-star b-star text-warning';
-            } else {
-                star.className = 'fa-regular fa-star b-star text-warning opacity-50';
-            }
+        document.getElementById('blogSelectedStarInput').value = val || '';
+        document.getElementById('blogStarLabel').textContent = blogStarDescriptions[val];
+        document.querySelectorAll('#blogStarRatingGroup button').forEach(btn => {
+            const on = Number(btn.dataset.val) <= val;
+            btn.firstElementChild.className = on ? 'fa-solid fa-star' : 'fa-regular fa-star';
+            btn.setAttribute('aria-pressed', String(Number(btn.dataset.val) === val));
         });
     }
 
@@ -1763,6 +1695,13 @@
         const submitBtn = document.getElementById('blogCommentSubmitBtn');
         const alertBox = document.getElementById('blogCommentAjaxAlertBox');
         const formData = new FormData(form);
+
+        if (!document.getElementById('blogSelectedStarInput').value) {
+            alertBox.className = 'alert alert-warning rounded-3 small mb-3';
+            alertBox.textContent = 'আগে একটি রেটিং বেছে নিন।';
+            document.querySelector('#blogStarRatingGroup button').focus();
+            return;
+        }
 
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1.5"></span> পোস্ট হচ্ছে...';
@@ -1784,7 +1723,7 @@
                 alertBox.className = 'alert alert-success rounded-3 small p-2.5 mb-3 d-flex align-items-center gap-2';
                 alertBox.innerHTML = `<i class="fa-solid fa-circle-check text-success fs-5"></i> <div>${data.message}</div>`;
                 form.reset();
-                setBlogStar(5);
+                setBlogStar(0);
 
                 const listContainer = document.getElementById('blogCommentsListContainer');
                 const noNotice = document.getElementById('noBlogCommentsNotice');

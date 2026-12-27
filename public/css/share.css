@@ -30,7 +30,7 @@
 .sh-bar__count { font-size: .8rem; color: var(--sh-muted); }
 .sh-bar__actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .sh-pill {
-    min-height: 36px; padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--sh-line-2);
+    min-height: 40px; padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--sh-line-2);
     background: var(--sh-bg); color: var(--sh-fg); font-weight: 600; font-size: .85rem; cursor: pointer;
     transition: background-color .15s, border-color .15s, color .15s, transform .15s;
 }

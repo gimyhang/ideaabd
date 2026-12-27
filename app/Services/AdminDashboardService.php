@@ -378,6 +378,15 @@ class AdminDashboardService
             $todayRevenue = (float) ($pulseAgg->today_revenue ?? 0.0);
             $yesterdayRevenue = (float) ($pulseAgg->yesterday_revenue ?? 0.0);
             
+            // Counter (POS) sales and seller invoices are money earned too: every total below counts them with the web orders.
+            $onlineToday = $todayRevenue;
+            $counterToday = $this->counterTotals($today, now()->endOfDay());
+            $counterPeriod = $this->counterTotals($startDate, $endDate);
+            $todayRevenue += $counterToday['sales'];
+            $yesterdayRevenue += $this->counterTotals($yesterdayStart, $yesterdayEnd)['sales'];
+            $onlineRevenue = $filteredRevenue;
+            $filteredRevenue += $counterPeriod['sales'];
+
             $revenueGrowth = $yesterdayRevenue > 0 
                 ? round((($todayRevenue - $yesterdayRevenue) / $yesterdayRevenue) * 100, 1) 
                 : ($todayRevenue > 0 ? 100 : 0);
@@ -422,6 +431,7 @@ class AdminDashboardService
             $topBooks = collect();
             if (\App\Support\SchemaCache::has('books')) {
                 $topBooks = $this->safe(fn () => Book::whereNull('deleted_at')
+                    ->where('sales_count', '>', 0)
                     ->orderByDesc('sales_count')
                     ->limit(5)
                     ->get(), collect());
@@ -439,22 +449,10 @@ class AdminDashboardService
             $revenueEur = $currencyService->convertFromBdt($filteredRevenue, 'EUR');
             $todayRevenueUsd = $currencyService->convertFromBdt($todayRevenue, 'USD');
 
-            // 9. Boi Mela Stall POS Stats (combine pos_sales and bills for today)
-            $posTodaySales = 0.0;
-            $posTodayCount = 0;
-            if (\App\Support\SchemaCache::has('pos_sales')) {
-                $posRow = $this->safe(fn () => DB::table('pos_sales')->where('created_at', '>=', $today)->selectRaw('COUNT(*) as cnt, COALESCE(SUM(total), 0) as rev')->first(), null);
-                $posTodaySales += (float) ($posRow->rev ?? 0.0);
-                $posTodayCount += (int) ($posRow->cnt ?? 0);
-            }
-            if ($posTodayCount === 0 && \App\Support\SchemaCache::has('bills')) {
-                $billRow = $this->safe(fn () => DB::table('bills')->where('created_at', '>=', $today)->selectRaw('COUNT(*) as cnt, COALESCE(SUM(total), 0) as rev')->first(), null);
-                $posTodaySales += (float) ($billRow->rev ?? 0.0);
-                $posTodayCount += (int) ($billRow->cnt ?? 0);
-            }
+            // 9. Counter sales of today (stall POS + invoices)
             $posStats = [
-                'today_sales' => $posTodaySales,
-                'today_count' => $posTodayCount,
+                'today_sales' => $counterToday['sales'],
+                'today_count' => $counterToday['count'],
             ];
 
             // 10. Subscriptions (Kindle Unlimited Model)
@@ -488,6 +486,9 @@ class AdminDashboardService
                 'end_date'            => $endDate?->format('Y-m-d'),
                 'filtered_orders'     => $filteredOrdersCount,
                 'filtered_revenue'    => $filteredRevenue,
+                'online_revenue'      => $onlineRevenue,
+                'counter_revenue'     => $counterPeriod['sales'],
+                'today_online'        => $onlineToday,
                 'revenue_usd'         => $revenueUsd,
                 'revenue_eur'         => $revenueEur,
                 'paid_revenue'        => $paidRevenue,
@@ -511,7 +512,7 @@ class AdminDashboardService
                 'live_feed'           => $this->getLiveTransactionsFeed(),
 
                 // 14. Multi-Channel Revenue Split (E-Commerce vs POS vs E-Books vs B2B)
-                'channel_split'       => $this->getMultiChannelRevenueSplit($filteredRevenue, $subStats['total_revenue']),
+                'channel_split'       => $this->getMultiChannelRevenueSplit($onlineRevenue, null, $startDate, $endDate),
 
                 // 15. Server Infrastructure & System Health Metrics
                 'system_health'       => $this->getSystemHealthMetrics(),
@@ -560,35 +561,55 @@ class AdminDashboardService
                 $feed[] = [
                     'id'          => $order->id,
                     'type'        => 'web_order',
-                    'channel'     => 'Online',
+                    'channel'     => 'অনলাইন',
                     'channel_icon'=> 'fa-cart-shopping',
                     'badge_bg'    => 'bg-primary-subtle text-primary',
-                    'customer'    => $order->user?->name ?? ($order->customer_name ?? 'Customer'),
+                    'customer'    => $order->customer_name ?: ($order->user?->name ?? 'গ্রাহক'),
                     'amount'      => (float) ($order->total_amount ?? 0),
                     'status'      => $order->status ?? 'pending',
-                    'status_label'=> ['pending' => 'Pending', 'processing' => 'Processing', 'shipped' => 'Shipped', 'delivered' => 'Delivered'][$order->status ?? ''] ?? ucfirst($order->status ?? 'Active'),
+                    'status_label'=> $order->statusWord(),
                     'created_at'  => $order->created_at,
-                    'time_ago'    => $order->created_at ? $order->created_at->diffForHumans() : 'Now',
+                    'time_ago'    => $order->created_at ? $order->created_at->locale('bn')->diffForHumans() : '',
                 ];
             }
         }
 
         // 2. Recent POS Bills
         if (\App\Support\SchemaCache::has('bills')) {
-            $bills = $this->safe(fn () => Bill::latest()->limit(4)->get(), collect());
+            $bills = $this->safe(fn () => Bill::sales()->latest()->limit(5)->get(), collect());
             foreach ($bills as $bill) {
                 $feed[] = [
                     'id'          => $bill->id,
                     'type'        => 'pos_bill',
-                    'channel'     => 'POS',
+                    'channel'     => 'বিল',
                     'channel_icon'=> 'fa-cash-register',
                     'badge_bg'    => 'bg-success-subtle text-success',
-                    'customer'    => $bill->customer_name ?: 'Walk-in',
-                    'amount'      => (float) ($bill->net_amount ?: $bill->total_amount),
+                    'customer'    => $bill->customer_name ?: 'সরাসরি ক্রেতা',
+                    'amount'      => (float) $bill->total,
                     'status'      => $bill->payment_status ?: 'paid',
-                    'status_label'=> $bill->payment_status === 'paid' ? 'Paid' : 'Due',
+                    'status_label'=> ['paid' => 'পরিশোধিত', 'partial' => 'আংশিক পরিশোধ'][$bill->payment_status] ?? 'বাকি',
                     'created_at'  => $bill->created_at,
-                    'time_ago'    => $bill->created_at ? $bill->created_at->diffForHumans() : 'Now',
+                    'time_ago'    => $bill->created_at ? $bill->created_at->locale('bn')->diffForHumans() : '',
+                ];
+            }
+        }
+
+        // 3. Stall counter sales
+        if (\App\Support\SchemaCache::has('pos_sales')) {
+            $sales = $this->safe(fn () => \App\Models\PosSale::where('status', '!=', 'voided')->latest()->limit(5)->get(), collect());
+            foreach ($sales as $sale) {
+                $feed[] = [
+                    'id'          => $sale->id,
+                    'type'        => 'pos_sale',
+                    'channel'     => 'কাউন্টার',
+                    'channel_icon'=> 'fa-cash-register',
+                    'badge_bg'    => 'bg-warning-subtle text-warning-emphasis',
+                    'customer'    => $sale->customer_name ?: 'সরাসরি ক্রেতা',
+                    'amount'      => (float) $sale->total,
+                    'status'      => 'paid',
+                    'status_label'=> 'বিক্রি সম্পন্ন',
+                    'created_at'  => $sale->created_at,
+                    'time_ago'    => $sale->created_at ? $sale->created_at->locale('bn')->diffForHumans() : '',
                 ];
             }
         }
@@ -603,14 +624,67 @@ class AdminDashboardService
         return array_slice($feed, 0, 6);
     }
 
+    /** What of a bill has been collected: a paid bill counts in full (old paid bills carry no paid_amount), any other by what was paid. */
+    private const BILL_COLLECTED = "CASE WHEN payment_status = 'paid' OR COALESCE(paid_amount, 0) > total THEN total ELSE COALESCE(paid_amount, 0) END";
+
     /**
-     * Get Multi-Channel Revenue Distribution Split.
+     * Sales made face to face: stall POS sales plus invoices (challans, quotations and voided sales are not income).
+     *
+     * @return array{sales: float, count: int}
      */
-    public function getMultiChannelRevenueSplit(float $totalEcomRevenue, ?float $precomputedSubRevenue = null): array
+    private function counterTotals(?Carbon $from = null, ?Carbon $to = null): array
     {
-        $posRevenue = \App\Support\SchemaCache::has('bills') ? (float) $this->safe(fn () => Bill::where('payment_status', 'paid')->sum('total_amount'), 0.0) : 0.0;
-        $subRevenue = $precomputedSubRevenue ?? (\App\Support\SchemaCache::has('user_subscriptions') ? (float) $this->safe(fn () => DB::table('user_subscriptions')->where('status', 'active')->sum('amount_paid'), 0.0) : 0.0);
-        $b2bRevenue = \App\Support\SchemaCache::has('idea_accounting_ledgers') ? (float) $this->safe(fn () => DB::table('idea_accounting_ledgers')->where('entry_type', 'credit')->where('account_head', 'like', '%B2B%')->sum('amount'), 0.0) : 0.0;
+        $sales = 0.0;
+        $count = 0;
+        foreach ($this->counterQueries($from, $to) as $query) {
+            $row = $this->safe(fn () => $query->selectRaw('COUNT(*) AS cnt, COALESCE(SUM(total), 0) AS rev')->first(), null);
+            $sales += (float) ($row->rev ?? 0);
+            $count += (int) ($row->cnt ?? 0);
+        }
+
+        return ['sales' => $sales, 'count' => $count];
+    }
+
+    /** @return array<int, \Illuminate\Database\Query\Builder> */
+    private function counterQueries(?Carbon $from, ?Carbon $to): array
+    {
+        $queries = [];
+        if (\App\Support\SchemaCache::has('pos_sales')) {
+            $queries[] = \App\Models\PosSale::where('status', '!=', 'voided');
+        }
+        if (\App\Support\SchemaCache::has('bills')) {
+            $queries[] = Bill::sales();
+        }
+
+        return array_map(fn ($q) => ($from && $to ? $q->whereBetween('created_at', [$from, $to]) : $q)->toBase(), $queries);
+    }
+
+    /** Web orders and counter sales added up per day, month or year (the first $length characters of the date). */
+    private function salesBuckets(Carbon $from, Carbon $to, int $length): \Illuminate\Support\Collection
+    {
+        $sum = [];
+        $online = Order::whereBetween('created_at', [$from, $to])->toBase();
+        foreach (array_merge([[$online, 'total_amount']], array_map(fn ($q) => [$q, 'total'], $this->counterQueries($from, $to))) as [$query, $column]) {
+            $rows = $this->safe(fn () => $query->selectRaw("SUBSTR(created_at, 1, {$length}) AS slot, SUM({$column}) AS total_rev, COUNT(*) AS total_cnt")->groupBy('slot')->get(), collect());
+            foreach ($rows as $row) {
+                $sum[$row->slot] ??= (object) ['total_rev' => 0.0, 'total_cnt' => 0];
+                $sum[$row->slot]->total_rev += (float) $row->total_rev;
+                $sum[$row->slot]->total_cnt += (int) $row->total_cnt;
+            }
+        }
+
+        return collect($sum);
+    }
+
+    /**
+     * Get Multi-Channel Revenue Distribution Split (all channels over the same period).
+     */
+    public function getMultiChannelRevenueSplit(float $totalEcomRevenue, ?float $precomputedSubRevenue = null, ?Carbon $from = null, ?Carbon $to = null): array
+    {
+        $within = fn ($q) => $from && $to ? $q->whereBetween('created_at', [$from, $to]) : $q;
+        $posRevenue = $this->counterTotals($from, $to)['sales'];
+        $subRevenue = $precomputedSubRevenue ?? (\App\Support\SchemaCache::has('user_subscriptions') ? (float) $this->safe(fn () => $within(DB::table('user_subscriptions')->where('status', 'active'))->sum('amount_paid'), 0.0) : 0.0);
+        $b2bRevenue = \App\Support\SchemaCache::has('idea_accounting_ledgers') ? (float) $this->safe(fn () => $within(DB::table('idea_accounting_ledgers')->where('entry_type', 'credit')->where('account_head', 'like', '%B2B%'))->sum('amount'), 0.0) : 0.0;
 
         $grandTotal = $totalEcomRevenue + $posRevenue + $subRevenue + $b2bRevenue;
         if ($grandTotal <= 0) {
@@ -716,7 +790,9 @@ class AdminDashboardService
      */
     public function getSalesTargetProgress(float $todayRevenue): array
     {
-        $dailyTarget = 50000.0; // Default daily benchmark 50k BDT
+        // set on the dashboard itself; 50,000 until someone does
+        $dailyTarget = (float) \App\Support\SiteSetting::get('daily_sales_target', 0);
+        $dailyTarget = $dailyTarget > 0 ? $dailyTarget : 50000.0;
         $achievementPercent = min(100, round(($todayRevenue / $dailyTarget) * 100, 1));
         $remaining = max(0, $dailyTarget - $todayRevenue);
 
@@ -747,12 +823,7 @@ class AdminDashboardService
                 $days = (int) $start->diffInDays($end) + 1;
                 if ($days > 31) $days = 31; // cap daily granularity
 
-                // Single aggregated query instead of 28 separate queries
-                $aggregates = $this->safe(fn () => Order::whereBetween('created_at', [$start, $end])
-                    ->selectRaw("SUBSTR(created_at, 1, 10) as dt, SUM(total_amount) as total_rev, COUNT(*) as total_cnt")
-                    ->groupBy('dt')
-                    ->get()
-                    ->keyBy('dt'), collect());
+                $aggregates = $this->salesBuckets($start, $end, 10);
 
                 for ($i = 0; $i < $days; $i++) {
                     $day = $start->copy()->addDays($i);
@@ -770,11 +841,7 @@ class AdminDashboardService
                 $yrStart = Carbon::createFromDate($startYear, 1, 1)->startOfDay();
                 $yrEnd = Carbon::createFromDate($endYear, 12, 31)->endOfDay();
 
-                $aggregates = $this->safe(fn () => Order::whereBetween('created_at', [$yrStart, $yrEnd])
-                    ->selectRaw("SUBSTR(created_at, 1, 4) as yr, SUM(total_amount) as total_rev, COUNT(*) as total_cnt")
-                    ->groupBy('yr')
-                    ->get()
-                    ->keyBy('yr'), collect());
+                $aggregates = $this->salesBuckets($yrStart, $yrEnd, 4);
 
                 for ($yr = $startYear; $yr <= $endYear; $yr++) {
                     $row = $aggregates->get((string) $yr);
@@ -787,11 +854,7 @@ class AdminDashboardService
                 $start = now()->startOfMonth()->subMonths(11);
                 $end = now()->endOfMonth();
 
-                $aggregates = $this->safe(fn () => Order::whereBetween('created_at', [$start, $end])
-                    ->selectRaw("SUBSTR(created_at, 1, 7) as ym, SUM(total_amount) as total_rev, COUNT(*) as total_cnt")
-                    ->groupBy('ym')
-                    ->get()
-                    ->keyBy('ym'), collect());
+                $aggregates = $this->salesBuckets($start, $end, 7);
 
                 for ($i = 0; $i < 12; $i++) {
                     $month = $start->copy()->addMonths($i);
@@ -904,11 +967,12 @@ class AdminDashboardService
             $monthStart = now()->startOfMonth();
             $monthEnd = now()->endOfMonth();
 
-            $billStats = Bill::selectRaw("
+            $collected = self::BILL_COLLECTED;
+            $billStats = Bill::sales()->selectRaw("
                 COUNT(*) as total_bills,
                 COALESCE(SUM(total), 0) as total_sales,
-                COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as total_paid,
-                COALESCE(SUM(CASE WHEN payment_status != 'paid' THEN total ELSE 0 END), 0) as total_due,
+                COALESCE(SUM({$collected}), 0) as total_paid,
+                COALESCE(SUM(total - ({$collected})), 0) as total_due,
                 COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) as today_sales,
                 COALESCE(SUM(CASE WHEN created_at BETWEEN ? AND ? THEN total ELSE 0 END), 0) as this_month_sales
             ", [$todayStart, $monthStart, $monthEnd])->first();
@@ -920,12 +984,12 @@ class AdminDashboardService
             $todaySales = (float) ($billStats->today_sales ?? 0.0);
             $thisMonthSales = (float) ($billStats->this_month_sales ?? 0.0);
 
-            $sellersBreakdown = Bill::select(
+            $sellersBreakdown = Bill::sales()->select(
                     'seller_id',
                     DB::raw('COUNT(*) as total_bills'),
                     DB::raw('SUM(total) as total_sales'),
-                    DB::raw('SUM(CASE WHEN payment_status = "paid" THEN total ELSE 0 END) as paid_amount'),
-                    DB::raw('SUM(CASE WHEN payment_status != "paid" THEN total ELSE 0 END) as due_amount'),
+                    DB::raw("SUM({$collected}) as collected_total"),
+                    DB::raw("SUM(total - ({$collected})) as due_total"),
                     DB::raw('MAX(created_at) as last_sale_at')
                 )
                 ->groupBy('seller_id')
@@ -970,12 +1034,12 @@ class AdminDashboardService
         }
 
         return match ($period) {
-            'today' => [now()->startOfDay(), now()->endOfDay(), 'Today'],
-            'yesterday' => [now()->subDay()->startOfDay(), now()->subDay()->endOfDay(), 'Yesterday'],
-            'week'  => [now()->subDays(7)->startOfDay(), now()->endOfDay(), 'Week'],
-            'month' => [now()->startOfMonth(), now()->endOfMonth(), 'Month'],
-            'year'  => [now()->startOfYear(), now()->endOfYear(), 'Year'],
-            default => [null, null, 'Lifetime'],
+            'today' => [now()->startOfDay(), now()->endOfDay(), 'আজ'],
+            'yesterday' => [now()->subDay()->startOfDay(), now()->subDay()->endOfDay(), 'গতকাল'],
+            'week'  => [now()->subDays(7)->startOfDay(), now()->endOfDay(), 'শেষ ৭ দিন'],
+            'month' => [now()->startOfMonth(), now()->endOfMonth(), 'এই মাস'],
+            'year'  => [now()->startOfYear(), now()->endOfYear(), 'এই বছর'],
+            default => [null, null, 'সব সময়'],
         };
     }
 

@@ -21,8 +21,10 @@ abstract class TestCase extends BaseTestCase
 
         // Dashboard snapshots, cached guest pages and the static sitemap files live on disk, outside the cache store: give each test empty
         // folders of its own, so nothing from the real site or an earlier test leaks in and no test writes into the real ones.
+        // Test runs going on at the same time each set their own TEST_TOKEN, so one does not delete another's folder.
+        $run = getenv('TEST_TOKEN') ? '-' . preg_replace('/\W/', '', getenv('TEST_TOKEN')) : '';
         foreach (['admin_dashboard.snapshot_dir' => 'dashboard-snapshots', 'page_cache.root' => 'page-cache', 'sitemap.static_dir' => 'sitemaps'] as $key => $folder) {
-            $dir = storage_path('framework/testing/' . $folder);
+            $dir = storage_path('framework/testing/' . $folder . $run);
             \Illuminate\Support\Facades\File::deleteDirectory($dir);
             config([$key => $dir]);
         }

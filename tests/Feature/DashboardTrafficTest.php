@@ -39,7 +39,7 @@ class DashboardTrafficTest extends TestCase
 
         $html = $this->actingAs($this->admin())->get('/admin/dashboard')->assertOk()->getContent();
 
-        $this->assertStringContainsString('No visits recorded yet.', $html);
+        $this->assertStringContainsString('এখনো কোনো দর্শকের তথ্য নেই।', $html);
         $this->assertMatchesRegularExpression('/id="liveTrafficCounter"[^>]*>0</', $html, 'live count is a real zero');
         foreach (['1,420', '1420', 'Saudi Arabia', 'United Arab Emirates'] as $invented) {
             $this->assertStringNotContainsString($invented, $html, "no made-up country figures ($invented)");
@@ -62,9 +62,9 @@ class DashboardTrafficTest extends TestCase
         $this->assertMatchesRegularExpression('/id="liveTrafficCounter"[^>]*>3</', $html, '3 different visitors in the last 5 minutes');
         $this->assertStringContainsString('United States', $html);
         $this->assertStringContainsString('Bangladesh', $html);
-        $this->assertStringContainsString('Mobile: <strong>', $html);
+        $this->assertStringContainsString('মোবাইল: <strong>', $html);
         $this->assertStringContainsString('<title>Bangladesh: 4 visits', $html, 'map beacon shows the real count');
-        $this->assertStringNotContainsString('No visits recorded yet.', $html);
+        $this->assertStringNotContainsString('এখনো কোনো দর্শকের তথ্য নেই।', $html);
     }
 
     public function test_the_live_endpoint_returns_the_real_number_to_admins_only(): void

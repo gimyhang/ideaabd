@@ -18,7 +18,7 @@
     @else
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr class="small"><th>মাস</th><th class="text-end">যাচাই করা ভিত্তি</th><th class="text-end">টার্গেট</th><th class="text-end">বেতন</th><th class="text-end">কমিশন</th><th class="text-end">বোনাস</th><th class="text-end">মোট</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
+                <thead><tr class="small"><th>মাস</th><th class="text-end">যাচাই করা ভিত্তি</th><th class="text-end">টার্গেট</th><th class="text-end">বেতন</th><th class="text-end">কমিশন</th><th class="text-end">বোনাস</th><th class="text-end">মোট</th><th class="text-end">সমন্বয়</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
                 <tbody>
                     @foreach($history as $m => $h)
                         <tr @class(['table-active' => $m === $month])>
@@ -29,6 +29,7 @@
                             <td class="text-end">৳{{ Bn::num($h['commission']) }}</td>
                             <td class="text-end">৳{{ Bn::num($h['bonus']) }}</td>
                             <td class="text-end fw-bold">৳{{ Bn::num($h['total']) }}</td>
+                            <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−৳' . Bn::num(-$h['net']) : ($h['net'] > 0 ? '+৳' . Bn::num($h['net']) : '—') }}</td>
                             <td class="text-end text-success">৳{{ Bn::num($h['paid']) }}</td>
                             <td class="text-end fw-bold {{ $h['due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $h['due'] < 0 ? 'অতিরিক্ত ৳' . Bn::num(-$h['due']) : '৳' . Bn::num($h['due']) }}</td>
                         </tr>

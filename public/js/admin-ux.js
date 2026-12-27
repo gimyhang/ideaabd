@@ -123,7 +123,7 @@
 
     /* 7 ── Auto-dismiss success/info alerts */
     setTimeout(function () {
-        doc.querySelectorAll('.adm-content > .alert-success, .adm-content > .alert-info').forEach(function (a) {
+        doc.querySelectorAll('.adm-content > .alert-success:not(form):not([data-keep]), .adm-content > .alert-info:not(form):not([data-keep])').forEach(function (a) {
             if (window.bootstrap && bootstrap.Alert) { try { bootstrap.Alert.getOrCreateInstance(a).close(); } catch (e) { a.remove(); } }
             else a.remove();
         });
