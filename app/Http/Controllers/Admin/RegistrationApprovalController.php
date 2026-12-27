@@ -54,55 +54,11 @@ class RegistrationApprovalController extends Controller
         $allowedRoles = self::APPLICANT_ROLES;
         $query = User::whereIn('role', $allowedRoles)->with('appointmentLetter');
 
-        // Status filter
-        if ($request->filled('status')) {
-            $query->where('reg_status', $request->status);
-        }
-
-        // Type / Role filter
-        if ($request->filled('type')) {
-            $type = $request->type;
-            if ($type === 'author') {
-                $query->where(function ($q) {
-                    $q->where('role', 'author')
-                      ->orWhere('reg_type', 'author');
-                });
-            } elseif ($type === 'buyer' || $type === 'customer') {
-                $query->where(function ($q) {
-                    $q->whereIn('role', ['buyer', 'customer'])
-                      ->orWhereIn('reg_type', ['buyer', 'customer']);
-                });
-            } elseif ($type === 'publisher') {
-                $query->where(function ($q) {
-                    $q->where('role', 'publisher')
-                      ->orWhere('reg_type', 'publisher');
-                });
-            } elseif ($type === 'seller') {
-                $query->where(function ($q) {
-                    $q->where('role', 'seller')
-                      ->orWhere('reg_type', 'seller');
-                });
-            }
-        }
-
-        // Search filter
-        if ($request->filled('search')) {
-            $term = trim($request->search);
-            $query->where(function ($q) use ($term) {
-                $q->where('name', 'like', '%' . $term . '%')
-                  ->orWhere('email', 'like', '%' . $term . '%')
-                  ->orWhere('phone', 'like', '%' . $term . '%')
-                  ->orWhere('reg_data', 'like', '%' . $term . '%');
-            });
-        }
-
-        // Date range filter
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
+        $status = (string) $request->input('status');
+        $type = (string) $request->input('type');
+        $this->filterStatus($query, $status);
+        $this->filterType($query, $type);
+        $this->filterSearch($query, $request);
 
         // Sorting
         $sort = $request->input('sort', 'pending_first');
@@ -115,24 +71,112 @@ class RegistrationApprovalController extends Controller
             default         => $query->orderByRaw("CASE reg_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")->latest('created_at'),
         };
 
+        if ($request->input('export') === 'csv') {
+            return $this->exportCsv($query);
+        }
+
         $perPage = in_array((int) $request->input('per_page'), [10, 20, 25, 50, 100], true) ? (int) $request->input('per_page') : 20;
         $registrations = $query->paginate($perPage)->withQueryString();
 
-        $baseRoleScope = User::whereIn('role', $allowedRoles);
+        // the boxes count what the search, dates and the other filter leave, so they agree with the list
+        $scope = function (bool $withStatus, bool $withType) use ($request, $status, $type, $allowedRoles) {
+            $q = User::whereIn('role', $allowedRoles);
+            if ($withStatus) {
+                $this->filterStatus($q, $status);
+            }
+            if ($withType) {
+                $this->filterType($q, $type);
+            }
+            $this->filterSearch($q, $request);
+
+            return $q;
+        };
         $counts = [
-            'all'        => (clone $baseRoleScope)->count(),
-            'pending'    => (clone $baseRoleScope)->where('reg_status', 'pending')->count(),
-            'approved'   => (clone $baseRoleScope)->where('reg_status', 'approved')->count(),
-            'rejected'   => (clone $baseRoleScope)->where('reg_status', 'rejected')->count(),
-            'customers'  => User::where(fn($q) => $q->whereIn('role', ['buyer', 'customer'])->orWhereIn('reg_type', ['buyer', 'customer']))->count(),
-            'authors'    => User::where(fn($q) => $q->where('role', 'author')->orWhere('reg_type', 'author'))->count(),
-            'publishers' => User::where(fn($q) => $q->where('role', 'publisher')->orWhere('reg_type', 'publisher'))->count(),
-            'sellers'    => User::where(fn($q) => $q->where('role', 'seller')->orWhere('reg_type', 'seller'))->count(),
+            'all'      => $scope(false, true)->count(),
+            'pending'  => $scope(false, true)->where('reg_status', 'pending')->count(),
+            'approved' => $scope(false, true)->where('reg_status', 'approved')->count(),
+            'rejected' => $scope(false, true)->where('reg_status', 'rejected')->count(),
         ];
+        foreach (['customers' => 'buyer', 'authors' => 'author', 'publishers' => 'publisher', 'sellers' => 'seller'] as $key => $role) {
+            $q = $scope(true, false);
+            $this->filterType($q, $role);
+            $counts[$key] = $q->count();
+        }
 
         $assignableRoles = app(\App\Services\AdminAccessService::class)->getAllAssignableRoles();
 
         return view('admin.registrations.index', compact('registrations', 'counts', 'sort', 'perPage', 'assignableRoles'));
+    }
+
+    private function filterStatus($query, string $status): void
+    {
+        if ($status === '') {
+            return;
+        }
+        // "preliminary" is a pending account whose appointment letter has been opened to the candidate
+        if ($status === 'preliminary') {
+            $query->where('reg_status', 'pending')->whereHas('appointmentLetter', fn ($q) => $q->whereNotNull('released_at'));
+            return;
+        }
+        $query->where('reg_status', $status);
+    }
+
+    private function filterType($query, string $type): void
+    {
+        $roles = match ($type) {
+            'author', 'publisher', 'seller' => [$type],
+            'buyer', 'customer' => ['buyer', 'customer'],
+            default => [],
+        };
+        if ($roles) {
+            $query->where(fn ($q) => $q->whereIn('role', $roles)->orWhereIn('reg_type', $roles));
+        }
+    }
+
+    private function filterSearch($query, Request $request): void
+    {
+        if ($request->filled('search')) {
+            $term = trim($request->search);
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'like', '%' . $term . '%')
+                    ->orWhere('email', 'like', '%' . $term . '%')
+                    ->orWhere('phone', 'like', '%' . $term . '%')
+                    ->orWhere('reg_data', 'like', '%' . $term . '%');
+            });
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+    }
+
+    /** Every row the filters match, not only the page on screen. */
+    private function exportCsv($query)
+    {
+        SecurityAuditService::log('REGISTRATIONS_EXPORTED', ['staff_id' => auth()->id(), 'rows' => (clone $query)->count()]);
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            $put = fn (array $row) => fputcsv($out, array_map(
+                // a cell that starts like a formula must stay text in a spreadsheet
+                fn ($v) => preg_match('/^\s*[=+@-]|^[\t\r\n]/', (string) $v) ? "'" . $v : (string) $v,
+                $row
+            ), ',', '"', '');
+            $put(['আইডি', 'নাম', 'ভূমিকা', 'ইমেইল', 'ফোন', 'অবস্থা', 'অ্যাকাউন্ট', 'তারিখ']);
+            foreach ($query->lazy(200) as $u) {
+                $state = $u->reg_status === 'pending' && $u->appointmentLetter?->released_at ? 'preliminary' : $u->reg_status;
+                $put([
+                    $u->id, $u->name, $u->reg_type ?: $u->role, $u->email, $u->phone,
+                    ['pending' => 'অপেক্ষমাণ', 'preliminary' => 'প্রাথমিক অনুমোদিত', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'][$state] ?? $state,
+                    $u->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়',
+                    $u->created_at?->format('Y-m-d H:i'),
+                ]);
+            }
+            fclose($out);
+        }, 'registrations_' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store, private']);
     }
 
     // Show individual registration detail page
@@ -580,6 +624,7 @@ class RegistrationApprovalController extends Controller
             'is_active'   => (bool) $user->is_active,
             'role_label'  => $user->role === 'customer' ? 'Customer' : ucfirst($user->role),
             'status_html' => view('admin.registrations.status-control', compact('user'))->render(),
+            'actions_html' => view('admin.registrations.row-actions', compact('user'))->render(),
         ];
     }
 

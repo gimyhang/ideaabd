@@ -54,7 +54,7 @@
         .bkr-x:hover { background: rgba(15, 23, 42, .06); }
         body.dark-mode .bkr { background: linear-gradient(160deg, #111a2c, #1e1b4b); color: #e2e8f0; border-color: rgba(129, 140, 248, .25); box-shadow: 0 5px 0 #0b1222, 0 22px 44px -18px rgba(0, 0, 0, .8); }
         body.dark-mode .bkr-body p, body.dark-mode .bkr-body small, body.dark-mode .bkr-x { color: #a5b4cf; }
-        @media (max-width: 575.98px) { .bkr { left: 10px; right: 10px; bottom: 10px; max-width: none; } }
+        @media (max-width: 575.98px) { .bkr { left: 10px; right: 10px; bottom: 72px; max-width: none; } }
         @media (prefers-reduced-motion: reduce) { .bkr { animation: none; } .bkr-btn { transition: none; } }
         @media print { .bkr { display: none !important; } }
     </style>

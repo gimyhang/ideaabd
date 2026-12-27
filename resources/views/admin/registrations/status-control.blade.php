@@ -2,21 +2,21 @@
 @php
     $sellerRow = $user->role === 'seller' || $user->reg_type === 'seller';
     $state = in_array($user->reg_status, ['pending', 'approved'], true) ? $user->reg_status : 'rejected';
-    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'Pending'], 'approved' => ['success', 'white', 'circle-check', 'Approved'], 'rejected' => ['danger', 'white', 'circle-xmark', 'Rejected'], 'preliminary' => ['info', 'dark', 'file-signature', 'প্রাথমিক অনুমোদিত']];
+    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'অপেক্ষমাণ'], 'approved' => ['success', 'white', 'circle-check', 'অনুমোদিত'], 'rejected' => ['danger', 'white', 'circle-xmark', 'বাতিল'], 'preliminary' => ['info', 'dark', 'file-signature', 'প্রাথমিক অনুমোদিত']];
     // a representative between pending and approved: the letter is open for reading and signing
     $employee = \App\Support\Appointment::appliesTo($user);
     if ($employee && $state === 'pending' && $user->appointmentLetter?->released_at) {
         $state = 'preliminary';
     }
     $look = $look[$state];
-    $choices = ['pending' => 'Pending'] + ($employee ? ['preliminary' => 'প্রাথমিক অনুমোদন'] : []) + ['approved' => 'Approved', 'rejected' => 'Rejected'];
+    $choices = ['pending' => 'অপেক্ষমাণ'] + ($employee ? ['preliminary' => 'প্রাথমিক অনুমোদন'] : []) + ['approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'];
 @endphp
 <div class="d-inline-flex flex-column align-items-center justify-content-center" data-status="{{ $state }}">
     @if ($sellerRow)
         <select class="form-select form-select-sm w-auto rounded-pill fw-semibold mb-1 bg-{{ $look[0] }} text-{{ $look[1] }} border-{{ $look[0] }}"
-                style="font-size: 0.74rem;" id="statusSelect-{{ $user->id }}" data-status="{{ $state }}"
+                style="font-size: 0.85rem;" id="statusSelect-{{ $user->id }}" data-status="{{ $state }}"
                 aria-label="{{ $user->name }} — অনুমোদনের অবস্থা"
-                @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'Rejected' }}" @endif
+                @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'বাতিল' }}" @endif
                 onchange="changeSellerStatus({{ $user->id }}, @js($user->name), this)">
             @foreach ($choices as $value => $label)
                 <option value="{{ $value }}" class="bg-white text-dark" @selected($state === $value)>{{ $label }}</option>
@@ -24,7 +24,7 @@
         </select>
     @else
         <span class="badge bg-{{ $look[0] }} text-{{ $look[1] }} px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;"
-              @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'Rejected' }}" @endif>
+              @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'বাতিল' }}" @endif>
             <i class="fa-solid fa-{{ $look[2] }} me-1"></i> {{ $look[3] }}
         </span>
     @endif
@@ -34,11 +34,14 @@
                id="activeSwitch-{{ $user->id }}"
                @checked($user->is_active)
                onchange="toggleUserActiveStatus({{ $user->id }}, this)"
-               title="{{ $user->is_active ? 'Active Account' : 'Inactive Account' }}">
+               title="{{ $user->is_active ? 'অ্যাকাউন্ট চালু আছে' : 'অ্যাকাউন্ট বন্ধ আছে' }}">
         <label class="form-check-label text-muted fw-semibold" for="activeSwitch-{{ $user->id }}" id="activeLabel-{{ $user->id }}">
-            {{ $user->is_active ? 'Active' : 'Inactive' }}
+            {{ $user->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়' }}
         </label>
     </div>
+    @if ($state === 'rejected' && filled($user->rejection_reason))
+        <span class="reg-reason text-danger small mt-1">কারণ: {{ \Illuminate\Support\Str::limit($user->rejection_reason, 90) }}</span>
+    @endif
     @if ($sellerRow && $user->appointmentLetter?->consented_at)
         <span class="badge bg-success-subtle text-success border border-success-subtle mt-1">স্বাক্ষর করেছেন</span>
     @endif

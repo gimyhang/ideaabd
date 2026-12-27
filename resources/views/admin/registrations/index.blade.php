@@ -1,16 +1,21 @@
 @php
-    $pageTitle = 'Registrations';
+    $pageTitle = 'নিবন্ধন আবেদন';
     if (request('type') === 'author') {
-        $pageTitle = 'Authors';
+        $pageTitle = 'লেখক আবেদন';
     } elseif (request('type') === 'publisher') {
-        $pageTitle = 'Publishers';
+        $pageTitle = 'প্রকাশক আবেদন';
     } elseif (request('type') === 'seller') {
-        $pageTitle = 'Sellers';
+        $pageTitle = 'সেলার আবেদন';
     } elseif (request('type') === 'buyer' || request('type') === 'customer') {
-        $pageTitle = 'Customers';
+        $pageTitle = 'ক্রেতা';
     } elseif (request('status') === 'pending') {
-        $pageTitle = 'Approvals';
+        $pageTitle = 'অনুমোদনের অপেক্ষায়';
     }
+    $sort = request('sort', 'pending_first');
+    $sortLink = fn (string $first, string $second) => request()->fullUrlWithQuery(['sort' => $sort === $first ? $second : $first, 'page' => null]);
+    $filtered = request()->anyFilled(['search', 'status', 'type', 'sort', 'per_page', 'date_from', 'date_to']);
+    $typeNow = request('type') === 'customer' ? 'buyer' : (string) request('type');
+    $roleLabels = ['seller' => 'সেলার', 'publisher' => 'প্রকাশক', 'author' => 'লেখক', 'buyer' => 'ক্রেতা', 'customer' => 'ক্রেতা'];
 @endphp
 @extends('layouts.admin')
 
@@ -18,585 +23,272 @@
 @section('heading', $pageTitle)
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">Users</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">ব্যবহারকারী</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ $pageTitle }}</li>
 @endsection
 
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="exportRegistrationsToCSV()" title="Export">
-            <i class="fa-solid fa-file-csv text-success"></i> <span>Export</span>
+        <a href="{{ request()->fullUrlWithQuery(['export' => 'csv', 'page' => null]) }}" class="btn btn-outline-success btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-file-csv"></i> {{ $filtered ? 'বাছাই করা সব' : 'সব' }} CSV ডাউনলোড
+        </a>
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="window.print()">
+            <i class="fa-solid fa-print"></i> এই পাতা প্রিন্ট
         </button>
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5" onclick="window.print()" title="Print">
-            <i class="fa-solid fa-print"></i> <span>তালিকা প্রিন্ট</span>
-        </button>
-        <a href="{{ route('admin.users') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5">
-            <i class="fa-solid fa-users"></i> <span>Users</span>
+        <a href="{{ route('admin.users') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-users"></i> ব্যবহারকারী
         </a>
     </div>
 @endsection
 
 @section('content')
 <style>
-/* ── Premium Modern Registration Management Styling ── */
-:root {
-    --reg-primary: #0284c7;
-    --reg-success: #10b981;
-    --reg-warning: #f59e0b;
-    --reg-danger: #ef4444;
-    --reg-card-bg: #ffffff;
-    --reg-border: rgba(226, 232, 240, 0.9);
+/* the book search in the top bar has nothing to do with this list */
+#admGlobalSearchForm { display: none !important; }
+.reg-page { padding-bottom: 190px; } /* room to scroll the last rows above the floating reminders */
+.reg-kpi { display: block; padding: .7rem 1rem; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; border-left: 5px solid var(--k); text-decoration: none; color: #0f172a; }
+.reg-kpi small { display: block; color: #64748b; font-weight: 700; }
+.reg-kpi b { font-size: 1.45rem; line-height: 1.25; }
+.reg-kpi.is-on { background: color-mix(in srgb, var(--k) 14%, #fff); border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
+.reg-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: 0 .95rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 700; font-size: .85rem; text-decoration: none; }
+.reg-chip:hover { border-color: #0284c7; color: #0284c7; }
+.reg-chip.is-on { background: #0369a1; border-color: #0369a1; color: #fff; }
+.reg-box { padding: .9rem 1rem; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; }
+.reg-list { overflow: visible !important; }
+.reg-table { width: 100%; }
+.reg-table th, .reg-table td { padding: .75rem .7rem !important; vertical-align: middle; font-size: .86rem; }
+.reg-table thead th { position: sticky; top: var(--reg-head, 0px); z-index: 5; font-size: .8rem; }
+.reg-table thead th { background-color: #eef4fc !important; }
+.reg-table thead a { color: inherit; text-decoration: none; }
+.reg-table tbody tr.is-pending > td { background-color: #fff7e0 !important; }
+.reg-col-status { width: 175px; } .reg-col-date { width: 130px; } .reg-col-act { width: 290px; }
+.reg-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+.reg-btn { min-height: 40px; display: inline-flex; align-items: center; gap: .35rem; border-radius: 10px; white-space: nowrap; }
+.reg-reason { max-width: 170px; white-space: normal; line-height: 1.35; }
+.reg-contact a { color: #475569; text-decoration: none; overflow-wrap: anywhere; }
+.reg-contact a:hover { color: #0284c7; text-decoration: underline; }
+@media (max-width: 1199.98px) {
+    /* every row becomes a card, so nothing is pushed off the screen */
+    .reg-table, .reg-table tbody, .reg-table tr, .reg-table td { display: block; width: 100% !important; min-width: 0 !important; }
+    .reg-table thead { display: none; }
+    .reg-table tbody tr { position: relative; border-bottom: 8px solid #eef2f7; padding: .35rem 0; }
+    .reg-table td { border: 0; padding: .35rem .8rem !important; text-align: left !important; }
+    .reg-table td.reg-col-check { position: absolute; right: 0; top: .5rem; width: auto !important; z-index: 1; }
+    .reg-table td.reg-col-status > div { align-items: flex-start !important; }
+    .reg-actions { justify-content: flex-start; }
+    .reg-table td.reg-col-check + td { padding-right: 2.8rem !important; }
 }
-
-.reg-kpi-card {
-    padding: 1.15rem 1.25rem;
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid var(--reg-border);
-    transition: all 0.22s ease-in-out;
-}
-.reg-kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-}
-
-.reg-filter-card {
-    padding: 1.15rem 1.25rem;
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid var(--reg-border);
-}
-
-.reg-table th {
-    padding: 0.9rem 1rem !important;
-    font-size: 0.78rem !important;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    vertical-align: middle;
-}
-
-.reg-table td {
-    padding: 0.95rem 1rem !important;
-    vertical-align: middle;
-    font-size: 0.84rem;
-}
-
-.action-btn-circle {
-    width: 32px;
-    height: 32px;
-    border-radius: 50% !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    transition: all 0.18s ease;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    background: #ffffff;
-    cursor: pointer;
-    padding: 0;
-}
-
-.action-btn-circle:hover {
-    transform: scale(1.12);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
-}
-
-.cursor-pointer {
-    cursor: pointer;
-}
-
-.ring-2 { outline: 2px solid; outline-offset: -2px; }
-.ring-primary { outline-color: #0284c7; }
-.ring-success { outline-color: #10b981; }
-.ring-warning { outline-color: #f59e0b; }
-.ring-danger  { outline-color: #ef4444; }
-
-@keyframes rowApprovedPulse {
-    0% { background-color: rgba(34, 197, 94, 0.25); }
-    50% { background-color: rgba(34, 197, 94, 0.45); }
-    100% { background-color: transparent; }
-}
-.row-approved-flash {
-    animation: rowApprovedPulse 2s ease-in-out;
-}
-
-/* Dark Mode Harmonization */
-body.dark-mode .reg-kpi-card,
-body.dark-mode .reg-filter-card,
-body.dark-mode .card {
-    background: #1e293b !important;
-    border-color: #334155 !important;
-}
-
-body.dark-mode .action-btn-circle {
-    background: #0f172a;
-    border-color: #334155;
-}
-
-body.dark-mode .modal-content {
-    background: #1e293b;
-    color: #f8fafc;
-}
-
-body.dark-mode .modal-header,
-body.dark-mode .modal-footer {
-    background: #0f172a !important;
-    border-color: #334155 !important;
-}
-
-body.dark-mode .modal-body .form-control,
-body.dark-mode .modal-body .form-select,
-body.dark-mode .modal-body textarea {
-    background: #0f172a;
-    color: #f8fafc;
-    border-color: #334155;
-}
+@media (max-width: 575.98px) { .reg-btn { min-height: 44px; } }
+[data-bs-theme="dark"] .reg-kpi, [data-bs-theme="dark"] .reg-box, [data-bs-theme="dark"] .reg-chip:not(.is-on), body.dark-mode .reg-kpi, body.dark-mode .reg-box, body.dark-mode .reg-chip:not(.is-on) { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+body.dark-mode .reg-kpi { border-left-color: var(--k); }
+body.dark-mode .reg-kpi.is-on { border-color: var(--k); }
+body.dark-mode .reg-table thead th { background-color: #0f172a !important; }
+body.dark-mode .reg-table tbody tr.is-pending > td { background-color: #33290f !important; }
+body.dark-mode .reg-table tbody tr { border-color: #0f172a; }
+body.dark-mode .reg-contact a { color: #cbd5e1; }
+body.dark-mode .reg-box .form-label { color: #cbd5e1 !important; }
+body.dark-mode .modal-content { background: #1e293b; color: #f8fafc; }
+body.dark-mode .modal-header, body.dark-mode .modal-footer { background: #0f172a !important; border-color: #334155 !important; }
+body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-select { background: #0f172a; color: #f8fafc; border-color: #334155; }
+@media print { .reg-filters, .reg-actions, .reg-col-check, .reg-bulk { display: none !important; } .reg-page { padding-bottom: 0; } .reg-table thead th { position: static; } }
 </style>
 
-<div class="d-flex flex-column gap-3 mb-4">
+<div class="reg-page d-flex flex-column gap-3">
 
-    {{-- Flash Notifications --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-sm rounded-4 border-0 bg-success-subtle text-success-emphasis p-3" role="alert">
-            <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
-            <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+        <div class="alert alert-success alert-dismissible fade show mb-0 rounded-4" role="alert">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-0 shadow-sm rounded-4 border-0 bg-danger-subtle text-danger-emphasis p-3" role="alert">
-            <i class="fa-solid fa-triangle-exclamation fs-5 me-2 text-danger"></i>
-            <div>{{ session('error') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+        <div class="alert alert-danger alert-dismissible fade show mb-0 rounded-4" role="alert">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
 
-    {{-- ========================================================================= --}}
-    {{-- 1. KPI STAT METRICS CARDS                                                 --}}
-    {{-- ========================================================================= --}}
-    <div class="row g-3">
-        {{-- Total --}}
-        <div class="col-6 col-md-3 col-xl">
-            <a href="{{ route('admin.registrations.index') }}" class="text-decoration-none">
-                <div class="reg-kpi-card h-100 shadow-sm border-start border-4 border-primary {{ !request()->hasAny(['status', 'type']) ? 'ring-2 ring-primary' : '' }}">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <span class="text-muted small fw-semibold d-block mb-1">Total</span>
-                            <h4 class="fw-bold mb-0 text-dark" id="statAllCount">{{ number_format($counts['all'] ?? 0) }}</h4>
-                        </div>
-                        <div class="rounded-circle bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                            <i class="fa-solid fa-users-viewfinder fs-5"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        {{-- Pending --}}
-        <div class="col-6 col-md-3 col-xl">
-            <a href="{{ route('admin.registrations.index', array_merge(request()->except(['status', 'page']), ['status' => 'pending'])) }}" class="text-decoration-none">
-                <div class="reg-kpi-card h-100 shadow-sm border-start border-4 border-warning {{ request('status') === 'pending' ? 'ring-2 ring-warning' : '' }}">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <span class="text-muted small fw-semibold d-block mb-1">
-                                Pending
-                                @if(($counts['pending'] ?? 0) > 0)
-                                    <span class="badge bg-danger rounded-pill px-2 py-0.5 ms-1" style="font-size: 10px;">{{ $counts['pending'] }}</span>
-                                @endif
-                            </span>
-                            <h4 class="fw-bold mb-0 text-warning-emphasis" id="statPendingCount">{{ number_format($counts['pending'] ?? 0) }}</h4>
-                        </div>
-                        <div class="rounded-circle bg-warning-subtle text-warning-emphasis p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                            <i class="fa-solid fa-hourglass-half fs-5"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        {{-- Approved --}}
-        <div class="col-6 col-md-3 col-xl">
-            <a href="{{ route('admin.registrations.index', array_merge(request()->except(['status', 'page']), ['status' => 'approved'])) }}" class="text-decoration-none">
-                <div class="reg-kpi-card h-100 shadow-sm border-start border-4 border-success {{ request('status') === 'approved' ? 'ring-2 ring-success' : '' }}">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <span class="text-muted small fw-semibold d-block mb-1">Approved</span>
-                            <h4 class="fw-bold mb-0 text-success" id="statApprovedCount">{{ number_format($counts['approved'] ?? 0) }}</h4>
-                        </div>
-                        <div class="rounded-circle bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                            <i class="fa-solid fa-circle-check fs-5"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        {{-- Rejected --}}
-        <div class="col-6 col-md-3 col-xl">
-            <a href="{{ route('admin.registrations.index', array_merge(request()->except(['status', 'page']), ['status' => 'rejected'])) }}" class="text-decoration-none">
-                <div class="reg-kpi-card h-100 shadow-sm border-start border-4 border-danger {{ request('status') === 'rejected' ? 'ring-2 ring-danger' : '' }}">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <span class="text-muted small fw-semibold d-block mb-1">Rejected</span>
-                            <h4 class="fw-bold mb-0 text-danger" id="statRejectedCount">{{ number_format($counts['rejected'] ?? 0) }}</h4>
-                        </div>
-                        <div class="rounded-circle bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                            <i class="fa-solid fa-circle-xmark fs-5"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        {{-- Role Breakdown Box --}}
-        <div class="col-12 col-md-12 col-xl-4">
-            <div class="reg-kpi-card h-100 shadow-sm d-flex flex-column justify-content-center">
-                <div class="small fw-bold text-muted mb-2"><i class="fa-solid fa-layer-group me-1 text-primary"></i>Roles:</div>
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ route('admin.registrations.index', array_merge(request()->except(['type', 'page']), ['type' => 'author'])) }}" 
-                       class="badge rounded-pill text-decoration-none px-3 py-2 {{ request('type') === 'author' ? 'bg-success text-white' : 'bg-success-subtle text-success border border-success-subtle' }}">
-                        <i class="fa-solid fa-pen-fancy me-1"></i>Authors: {{ number_format($counts['authors'] ?? 0) }}
-                    </a>
-                    <a href="{{ route('admin.registrations.index', array_merge(request()->except(['type', 'page']), ['type' => 'buyer'])) }}" 
-                       class="badge rounded-pill text-decoration-none px-3 py-2 {{ (request('type') === 'buyer' || request('type') === 'customer') ? 'bg-dark text-white' : 'bg-secondary-subtle text-secondary border border-secondary-subtle' }}">
-                        <i class="fa-solid fa-users me-1"></i>Customers: {{ number_format($counts['customers'] ?? 0) }}
-                    </a>
-                    <a href="{{ route('admin.registrations.index', array_merge(request()->except(['type', 'page']), ['type' => 'publisher'])) }}" 
-                       class="badge rounded-pill text-decoration-none px-3 py-2 {{ request('type') === 'publisher' ? 'bg-info text-white' : 'bg-info-subtle text-info border border-info-subtle' }}">
-                        <i class="fa-solid fa-building me-1"></i>Publishers: {{ number_format($counts['publishers'] ?? 0) }}
-                    </a>
-                    <a href="{{ route('admin.registrations.index', array_merge(request()->except(['type', 'page']), ['type' => 'seller'])) }}" 
-                       class="badge rounded-pill text-decoration-none px-3 py-2 {{ request('type') === 'seller' ? 'bg-primary text-white' : 'bg-primary-subtle text-primary border border-primary-subtle' }}">
-                        <i class="fa-solid fa-store me-1"></i>Sellers: {{ number_format($counts['sellers'] ?? 0) }}
-                    </a>
-                </div>
+    {{-- 1. counts by status, then by role --}}
+    <div class="row g-2">
+        @foreach ([['', 'মোট', 'all', '#0284c7', 'statAllCount'], ['pending', 'অপেক্ষমাণ', 'pending', '#f59e0b', 'statPendingCount'], ['approved', 'অনুমোদিত', 'approved', '#16a34a', 'statApprovedCount'], ['rejected', 'বাতিল', 'rejected', '#dc2626', 'statRejectedCount']] as [$value, $label, $key, $colour, $statId])
+            <div class="col-6 col-md-3">
+                <a class="reg-kpi {{ (string) request('status') === $value ? 'is-on' : '' }}" style="--k: {{ $colour }};"
+                   href="{{ request()->fullUrlWithQuery(['status' => $value ?: null, 'page' => null]) }}">
+                    <small>{{ $label }}</small>
+                    <b id="{{ $statId }}" data-count="{{ $counts[$key] }}">@bn($counts[$key])</b>
+                </a>
             </div>
-        </div>
+        @endforeach
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center" aria-label="ভূমিকা অনুযায়ী">
+        <a class="reg-chip {{ $typeNow === '' ? 'is-on' : '' }}" href="{{ request()->fullUrlWithQuery(['type' => null, 'page' => null]) }}">সব ভূমিকা</a>
+        @foreach (['author' => ['লেখক', 'authors'], 'buyer' => ['ক্রেতা', 'customers'], 'publisher' => ['প্রকাশক', 'publishers'], 'seller' => ['সেলার', 'sellers']] as $value => [$label, $key])
+            <a class="reg-chip {{ $typeNow === $value ? 'is-on' : '' }}" href="{{ request()->fullUrlWithQuery(['type' => $value, 'page' => null]) }}">{{ $label }} (@bn($counts[$key]))</a>
+        @endforeach
     </div>
 
-    {{-- ========================================================================= --}}
-    {{-- 2. ADVANCED FILTERS & SEARCH TOOLBAR                                      --}}
-    {{-- ========================================================================= --}}
-    <div class="reg-filter-card shadow-sm">
-        <form action="{{ route('admin.registrations.index') }}" method="GET" class="row g-2 align-items-center">
-            {{-- Search Box --}}
-            <div class="col-12 col-lg-4">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light border-end-0 text-muted ps-3">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input type="search" name="search" class="form-control border-start-0 bg-light" 
-                           placeholder="Search by name, email, phone, shop or publisher..." value="{{ request('search') }}">
-                    @if(request('search'))
-                        <a href="{{ route('admin.registrations.index', request()->except('search')) }}" class="btn btn-outline-secondary border-start-0 bg-light" title="Clear Search">
-                            <i class="fa-solid fa-xmark"></i>
-                        </a>
-                    @endif
-                </div>
+    {{-- 2. search and filters --}}
+    <div class="reg-box reg-filters">
+        <form action="{{ route('admin.registrations.index') }}" method="GET" class="row g-2 align-items-end">
+            <div class="col-12 col-xl-4">
+                <label class="form-label small fw-semibold mb-1" for="regSearch">খুঁজুন</label>
+                <input type="search" id="regSearch" name="search" class="form-control" placeholder="নাম, ইমেইল, ফোন, দোকান" value="{{ request('search') }}">
             </div>
-
-            {{-- Status Filter --}}
-            <div class="col-6 col-md-3 col-lg-2">
-                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="" @selected(request('status') === null || request('status') === '')>Status</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Pending</option>
-                    <option value="approved" @selected(request('status') === 'approved')>Approved</option>
-                    <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold mb-1" for="regStatus">অবস্থা</label>
+                <select id="regStatus" name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">সব অবস্থা</option>
+                    @foreach (['pending' => 'অপেক্ষমাণ', 'preliminary' => 'প্রাথমিক অনুমোদিত', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'] as $value => $label)
+                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
-
-            {{-- Type Filter --}}
-            <div class="col-6 col-md-3 col-lg-2">
-                <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="" @selected(request('type') === null || request('type') === '')>Role</option>
-                    <option value="author" @selected(request('type') === 'author')>Author</option>
-                    <option value="buyer" @selected(request('type') === 'buyer' || request('type') === 'customer')>Customer</option>
-                    <option value="publisher" @selected(request('type') === 'publisher')>Publisher</option>
-                    <option value="seller" @selected(request('type') === 'seller')>Seller</option>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold mb-1" for="regType">ভূমিকা</label>
+                <select id="regType" name="type" class="form-select" onchange="this.form.submit()">
+                    <option value="">সব ভূমিকা</option>
+                    @foreach (['author' => 'লেখক', 'buyer' => 'ক্রেতা', 'publisher' => 'প্রকাশক', 'seller' => 'সেলার'] as $value => $label)
+                        <option value="{{ $value }}" @selected($typeNow === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
-
-            {{-- Sort Order --}}
-            <div class="col-6 col-md-3 col-lg-2">
-                <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="pending_first" @selected(request('sort') === 'pending_first' || !request('sort'))>Pending</option>
-                    <option value="latest" @selected(request('sort') === 'latest')>Newest</option>
-                    <option value="oldest" @selected(request('sort') === 'oldest')>Oldest</option>
-                    <option value="name_asc" @selected(request('sort') === 'name_asc')>Alphabetical</option>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold mb-1" for="regSort">সাজান</label>
+                <select id="regSort" name="sort" class="form-select" onchange="this.form.submit()">
+                    @foreach (['pending_first' => 'অপেক্ষমাণ আগে', 'latest' => 'নতুন আগে', 'oldest' => 'পুরনো আগে', 'name_asc' => 'নাম (অ → হ)', 'name_desc' => 'নাম (হ → অ)'] as $value => $label)
+                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
-
-            {{-- Per Page & Reset --}}
-            <div class="col-6 col-md-3 col-lg-2 d-flex align-items-center justify-content-end gap-2">
-                <select name="per_page" class="form-select form-select-sm w-auto" onchange="this.form.submit()" title="Items per page">
-                    <option value="10" @selected(request('per_page') == 10)>10</option>
-                    <option value="20" @selected(request('per_page') == 20 || !request('per_page'))>20</option>
-                    <option value="50" @selected(request('per_page') == 50)>50</option>
-                    <option value="100" @selected(request('per_page') == 100)>100</option>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold mb-1" for="regPer">প্রতি পাতায়</label>
+                <select id="regPer" name="per_page" class="form-select" onchange="this.form.submit()">
+                    @foreach ([10, 20, 50, 100] as $size)
+                        <option value="{{ $size }}" @selected((int) request('per_page', 20) === $size)>@bn($size)টি</option>
+                    @endforeach
                 </select>
-
-                <button type="submit" class="btn btn-sm btn-primary px-3 rounded-pill" title="Apply Filter">
-                    <i class="fa-solid fa-filter"></i>
-                </button>
-
-                @if(request()->hasAny(['search', 'status', 'type', 'sort', 'per_page', 'date_from', 'date_to']))
-                    <a href="{{ route('admin.registrations.index') }}" class="btn btn-sm btn-light border text-danger rounded-pill" title="Reset Filters">
-                        <i class="fa-solid fa-rotate-left"></i>
-                    </a>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold mb-1" for="regFrom">তারিখ থেকে</label>
+                <input type="date" id="regFrom" name="date_from" class="form-control" value="{{ request('date_from') }}">
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label small fw-semibold mb-1" for="regTo">তারিখ পর্যন্ত</label>
+                <input type="date" id="regTo" name="date_to" class="form-control" value="{{ request('date_to') }}">
+            </div>
+            <div class="col-12 col-md-6 col-xl-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-magnifying-glass"></i> খুঁজুন</button>
+                @if($filtered)
+                    <a href="{{ route('admin.registrations.index') }}" class="btn btn-outline-danger">রিসেট</a>
                 @endif
             </div>
         </form>
     </div>
 
-    {{-- ========================================================================= --}}
-    {{-- 3. REGISTRATIONS DATA TABLE                                               --}}
-    {{-- ========================================================================= --}}
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    {{-- 3. several applications at once --}}
+    <div class="reg-box reg-bulk d-none d-flex flex-wrap align-items-center gap-2" id="regBulk">
+        <strong id="regBulkCount"></strong>
+        <button type="button" class="btn btn-sm btn-success reg-btn" onclick="bulkApprove()">একসাথে অনুমোদন</button>
+        <button type="button" class="btn btn-sm btn-outline-danger reg-btn" onclick="bulkReject()">একসাথে বাতিল</button>
+        <span class="small text-muted">সেলারদের অনুমোদন সারির ড্রপডাউন থেকে একজন করে দিতে হয়।</span>
+    </div>
+
+    {{-- 4. the list --}}
+    <div class="card border-0 shadow-sm rounded-4 reg-list">
         @if ($registrations->isEmpty())
-            <div class="p-5 text-center my-3">
-                <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center p-4 mb-3" style="width: 76px; height: 76px;">
-                    <i class="fa-solid fa-inbox fs-2 text-muted opacity-50"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">No registration requests found</h5>
-                <p class="text-muted small mb-3">Try adjusting your search terms or filters to see results.</p>
-                <a href="{{ route('admin.registrations.index') }}" class="btn btn-sm btn-light border rounded-pill px-4">Reset Filters</a>
+            <div class="p-5 text-center">
+                <h5 class="fw-bold mb-1">কোনো আবেদন পাওয়া যায়নি</h5>
+                <p class="text-muted small mb-3">অন্য শব্দ বা ফিল্টার দিয়ে দেখুন।</p>
+                <a href="{{ route('admin.registrations.index') }}" class="btn btn-sm btn-light border rounded-pill px-4">সব আবেদন দেখুন</a>
             </div>
         @else
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 reg-table" id="registrationsTable">
-                    <thead class="table-light text-muted small text-uppercase">
-                        <tr>
-                            <th class="ps-3 text-center" style="width: 44px;">#</th>
-                            <th style="min-width: 240px;">User</th>
-                            <th class="text-center" style="min-width: 110px;">Role</th>
-                            <th style="min-width: 260px;">Details</th>
-                            <th class="text-center" style="min-width: 140px;">Status</th>
-                            <th class="text-center" style="min-width: 120px;">Date</th>
-                            <th class="text-end pe-3" style="min-width: 180px;">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @php $canViewDocument = auth()->user()->hasPermission('users.manage'); @endphp
-                        @foreach ($registrations as $n => $user)
-                            @php
-                                $regData = is_array($user->reg_data) ? $user->reg_data : [];
-                                $bioText = $regData['bio'] ?? null;
-                                $cleanBio = !empty($bioText) ? trim(strip_tags($bioText)) : null;
-                                $roleIcons = ['seller' => 'store', 'publisher' => 'building', 'author' => 'pen-fancy', 'buyer' => 'user-tag', 'customer' => 'user-tag'];
-                                $roleColors = ['seller' => 'primary', 'publisher' => 'info', 'author' => 'success', 'buyer' => 'dark', 'customer' => 'dark'];
-                                $roleLabels = ['seller' => 'Seller', 'publisher' => 'Publisher', 'author' => 'Author', 'buyer' => 'Customer', 'customer' => 'Customer'];
-                                $currColor = $roleColors[$user->role] ?? 'secondary';
-                            @endphp
-                            <tr id="regRow-{{ $user->id }}" class="{{ $user->reg_status === 'pending' ? 'table-warning-subtle' : '' }}">
-                                <td class="ps-3 text-center text-muted font-monospace" style="font-size: 12px;">{{ $registrations->firstItem() + $n }}</td>
-                                
-                                {{-- 1. Applicant & Contact --}}
-                                <td>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="rounded-circle overflow-hidden shadow-sm flex-shrink-0 position-relative border" 
-                                             style="width: 42px; height: 42px; background: linear-gradient(135deg, #e0f2fe, #bae6fd); cursor: pointer;"
-                                             onclick="openRegDetailsModal({{ $user->id }})">
-                                            @if(!empty($user->avatar))
-                                                <img src="{{ str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/')) }}" 
-                                                     class="w-100 h-100 object-fit-cover" alt="{{ $user->name }}">
-                                            @else
-                                                <div class="w-100 h-100 d-flex align-items-center justify-content-center text-primary fw-bold fs-6">
-                                                    {{ mb_substr($user->name, 0, 1) }}
-                                                </div>
-                                            @endif
+            <table class="table table-hover align-middle mb-0 reg-table" id="registrationsTable" data-no-wrap data-rsp="off">
+                <thead>
+                    <tr>
+                        <th style="width: 44px;"><input type="checkbox" class="form-check-input" id="regCheckAll" aria-label="সব বাছুন"></th>
+                        <th><a href="{{ $sortLink('name_asc', 'name_desc') }}">আবেদনকারী <i class="fa-solid fa-sort opacity-50"></i></a></th>
+                        <th class="text-center reg-col-status">অবস্থা</th>
+                        <th class="reg-col-date"><a href="{{ $sortLink('latest', 'oldest') }}">তারিখ <i class="fa-solid fa-sort opacity-50"></i></a></th>
+                        <th class="text-end reg-col-act">কাজ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @php $canViewDocument = auth()->user()->hasPermission('users.manage'); @endphp
+                    @foreach ($registrations as $n => $user)
+                        @php
+                            $regData = is_array($user->reg_data) ? $user->reg_data : [];
+                            $cleanBio = !empty($regData['bio']) ? trim(strip_tags($regData['bio'])) : null;
+                            $roleColor = ['seller' => 'primary', 'publisher' => 'info', 'author' => 'success', 'buyer' => 'dark', 'customer' => 'dark'][$user->role] ?? 'secondary';
+                            $place = !empty($regData['district']) ? $regData['district'] . (!empty($regData['thana']) ? ', ' . $regData['thana'] : '') : ($regData['address'] ?? null);
+                        @endphp
+                        <tr id="regRow-{{ $user->id }}" class="{{ $user->reg_status === 'pending' ? 'is-pending' : '' }}">
+                            <td class="reg-col-check">
+                                <input type="checkbox" class="form-check-input reg-check" value="{{ $user->id }}" aria-label="{{ $user->name }} বাছুন"
+                                       data-seller="{{ $user->role === 'seller' || $user->reg_type === 'seller' ? 1 : 0 }}">
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-start gap-3">
+                                    <button type="button" class="rounded-circle overflow-hidden flex-shrink-0 border p-0 bg-info-subtle fw-bold text-primary" style="width: 42px; height: 42px;"
+                                            onclick="openRegDetailsModal({{ $user->id }})" aria-label="{{ $user->name }}">
+                                        @if(!empty($user->avatar))
+                                            <img src="{{ str_starts_with($user->avatar, 'http') ? $user->avatar : asset('storage/' . ltrim($user->avatar, '/')) }}" class="w-100 h-100 object-fit-cover" alt="">
+                                        @else
+                                            {{ mb_substr($user->name, 0, 1) }}
+                                        @endif
+                                    </button>
+                                    <div style="min-width: 0;">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <a href="#0" role="button" class="fw-bold text-dark text-decoration-none" onclick="event.preventDefault(); openRegDetailsModal({{ $user->id }})">{{ $user->name }}</a>
+                                            <span class="badge bg-{{ $roleColor }}-subtle text-{{ $roleColor }} border border-{{ $roleColor }}-subtle rounded-pill" id="roleBadge-{{ $user->id }}">{{ $roleLabels[$user->role] ?? $user->role }}</span>
+                                            <span class="text-muted small">#@bn($registrations->firstItem() + $n)</span>
                                         </div>
-
-                                        <div class="min-w-0">
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 0.90rem;">
-                                                <a href="#0" role="button" onclick="event.preventDefault(); openRegDetailsModal({{ $user->id }})" class="text-decoration-none text-dark hover-primary" title="{{ $user->name }}">
-                                                    {{ $user->name }}
-                                                </a>
-                                            </div>
-                                            <div class="text-muted small text-truncate" style="font-size: 0.76rem;" title="{{ $user->email }}">
-                                                <i class="fa-solid fa-envelope me-1 opacity-75"></i>{{ $user->email }}
-                                            </div>
-                                            <div class="text-muted small text-truncate font-monospace" style="font-size: 0.76rem;" title="{{ $user->phone }}">
-                                                <i class="fa-solid fa-phone me-1 opacity-75"></i>{{ $user->phone }}
-                                            </div>
+                                        <div class="reg-contact small d-flex flex-wrap column-gap-3">
+                                            @if($user->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $user->phone) }}"><i class="fa-solid fa-phone me-1"></i>{{ $user->phone }}</a>@endif
+                                            @if($user->email)<a href="mailto:{{ $user->email }}"><i class="fa-solid fa-envelope me-1"></i>{{ $user->email }}</a>@endif
                                         </div>
-                                    </div>
-                                </td>
-
-                                {{-- 2. Role Badge --}}
-                                <td class="text-center">
-                                    <span id="roleBadge-{{ $user->id }}" class="badge bg-{{ $currColor }}-subtle text-{{ $currColor }} border border-{{ $currColor }}-subtle rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.74rem;">
-                                        <i class="fa-solid fa-{{ $roleIcons[$user->role] ?? 'user' }} me-1"></i>
-                                        {{ $roleLabels[$user->role] ?? ucfirst($user->role) }}
-                                    </span>
-                                </td>
-
-                                {{-- 3. Profile Details & Bio --}}
-                                <td>
-                                    <div class="d-flex flex-column gap-1" style="font-size: 0.82rem;">
-                                        <div class="d-flex align-items-center flex-wrap gap-1.5">
-                                            @if(!empty($regData['pen_name']))
-                                                <span class="text-muted">Pen Name:</span> <strong class="text-primary">{{ $regData['pen_name'] }}</strong>
-                                            @elseif(!empty($regData['shop_name']))
-                                                <span class="text-muted">Bookshop:</span> <strong class="text-dark">{{ $regData['shop_name'] }}</strong>
-                                            @elseif(!empty($regData['publisher_name']))
-                                                <span class="text-muted">Publisher:</span> <strong class="text-dark">{{ $regData['publisher_name'] }}</strong>
-                                            @elseif(in_array($user->role, ['buyer', 'customer']))
-                                                <span class="text-muted"><i class="fa-solid fa-location-dot me-1 text-secondary"></i></span>
-                                                <span class="text-dark text-truncate" style="max-width: 220px;" title="{{ $regData['address'] ?? ($regData['district'] ?? 'General Customer') }}">
-                                                    {{ !empty($regData['district']) ? ($regData['district'] . (!empty($regData['thana']) ? ', ' . $regData['thana'] : '')) : ($regData['address'] ?? 'General Customer') }}
-                                                </span>
-                                            @else
-                                                <span class="text-muted fst-italic">General Info</span>
-                                            @endif
-
-                                            @if(!empty($regData['genre']))
-                                                <span class="badge bg-light text-secondary border px-2 py-0.5 rounded-pill text-truncate" style="max-width: 120px;" title="Genre: {{ $regData['genre'] }}">
-                                                    <i class="fa-solid fa-tag text-muted me-1"></i>{{ Str::limit($regData['genre'], 14) }}
-                                                </span>
-                                            @endif
+                                        <div class="small text-muted d-flex flex-wrap column-gap-3">
+                                            @if(!empty($regData['pen_name']))<span>ছদ্মনাম: <strong>{{ $regData['pen_name'] }}</strong></span>@endif
+                                            @if(!empty($regData['shop_name']))<span>দোকান: <strong>{{ $regData['shop_name'] }}</strong></span>@endif
+                                            @if(!empty($regData['publisher_name']))<span>প্রকাশনী: <strong>{{ $regData['publisher_name'] }}</strong></span>@endif
+                                            @if(!empty($regData['genre']))<span>বিষয়: {{ Str::limit($regData['genre'], 30) }}</span>@endif
+                                            @if($place)<span><i class="fa-solid fa-location-dot me-1"></i>{{ Str::limit($place, 40) }}</span>@endif
                                         </div>
-
-                                        @if(!empty($cleanBio))
-                                            <div class="text-muted d-flex align-items-center flex-wrap gap-1" style="font-size: 0.78rem;">
-                                                <i class="fa-solid fa-quote-left text-muted opacity-40 me-1"></i>
-                                                <span class="bio-short-{{ $user->id }} text-truncate" style="max-width: 200px;" title="{{ $cleanBio }}">
-                                                    {{ Str::limit($cleanBio, 38) }}
-                                                </span>
-                                                <span class="bio-full-{{ $user->id }} d-none" style="white-space: normal; line-height: 1.35;">
-                                                    {{ $cleanBio }}
-                                                </span>
-                                                @if(mb_strlen($cleanBio) > 38)
-                                                    <button type="button" class="btn btn-link btn-xs p-0 text-primary fw-bold text-decoration-none ms-1" 
-                                                            onclick="toggleBioSeeMore({{ $user->id }}, this)">
-                                                        See More
-                                                    </button>
+                                        @if($cleanBio)
+                                            <div class="small text-muted">
+                                                <span class="bio-short-{{ $user->id }}">{{ Str::limit($cleanBio, 60) }}</span>
+                                                <span class="bio-full-{{ $user->id }} d-none">{{ $cleanBio }}</span>
+                                                @if(mb_strlen($cleanBio) > 60)
+                                                    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" onclick="toggleBioSeeMore({{ $user->id }}, this)">আরও পড়ুন</button>
                                                 @endif
                                             </div>
                                         @endif
-
                                         @if(($regData['profile_update_status'] ?? '') === 'updated')
-                                            <div id="authorUpdateBadge-{{ $user->id }}">
-                                                <span class="badge bg-warning text-dark px-2 py-0.5 rounded-pill shadow-xs" style="font-size: 9px;" title="Profile updated on {{ $regData['profile_updated_at'] ?? '' }}">
-                                                    <i class="fa-solid fa-bell me-1"></i> Profile Updated
-                                                </span>
-                                            </div>
+                                            <div id="authorUpdateBadge-{{ $user->id }}"><span class="badge bg-warning text-dark rounded-pill">প্রোফাইল হালনাগাদ হয়েছে</span></div>
                                         @endif
                                     </div>
-                                </td>
+                                </div>
+                            </td>
+                            <td class="text-center reg-col-status" id="statusBadgeCell-{{ $user->id }}">
+                                @include('admin.registrations.status-control')
+                            </td>
+                            <td class="text-muted small reg-col-date">
+                                @if($user->created_at)
+                                    <div>{{ \App\Support\Bn::digits($user->created_at->locale('bn')->translatedFormat('j F, Y')) }}</div>
+                                    <div>{{ \App\Support\Bn::digits($user->created_at->locale('bn')->diffForHumans()) }}</div>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td class="text-end reg-col-act">
+                                <div class="reg-actions" id="regActions-{{ $user->id }}">
+                                    @include('admin.registrations.row-actions')
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
 
-                                {{-- 4. Status & Account Active --}}
-                                <td class="text-center" id="statusBadgeCell-{{ $user->id }}">
-                                    @include('admin.registrations.status-control')
-                                </td>
-
-                                {{-- 5. Creation Date --}}
-                                <td class="text-center text-muted" style="font-size: 0.78rem;">
-                                    <div>{{ $user->created_at ? $user->created_at->format('d M, Y') : '—' }}</div>
-                                    <div class="text-muted" style="font-size: 0.70rem;">{{ $user->created_at ? $user->created_at->locale('en')->diffForHumans() : '' }}</div>
-                                </td>
-
-                                {{-- 6. Action Icons Toolbar --}}
-                                <td class="text-end pe-3">
-                                    <div class="d-inline-flex gap-1.5 align-items-center justify-content-end" id="regActions-{{ $user->id }}">
-                                        @include('admin.registrations.print-actions')
-                                        {{-- View Button --}}
-                                        <button type="button" 
-                                                class="action-btn-circle text-info" 
-                                                onclick="openRegDetailsModal({{ $user->id }})" 
-                                                title="View Full 360° Profile">
-                                            <i class="fa-solid fa-eye"></i>
-                                        </button>
-
-                                        {{-- Dynamic Role Appointment & Promotion Button --}}
-                                        <button type="button" 
-                                                class="action-btn-circle text-primary" 
-                                                onclick="openRegAssignRoleModal({{ $user->id }}, @js($user->name), '{{ $user->role }}', '{{ $user->custom_role_id ?? '' }}', '{{ $user->reg_status }}', {{ $user->is_active ? 'true' : 'false' }})"
-                                                title="Assign Role & Designation">
-                                            <i class="fa-solid fa-crown"></i>
-                                        </button>
-
-                                        {{-- Sync Author to Directory Button --}}
-                                        @if($user->role === 'author' || $user->reg_type === 'author')
-                                            <button type="button" 
-                                                    id="btnSyncAuthor-{{ $user->id }}"
-                                                    class="action-btn-circle text-warning" 
-                                                    onclick="ajaxSyncAuthor({{ $user->id }}, this)" 
-                                                    title="Sync Author to Directory">
-                                                <i class="fa-solid fa-arrows-rotate"></i>
-                                            </button>
-                                        @endif
-
-                                        {{-- Approve Button --}}
-                                        @if($user->reg_status === 'approved')
-                                            <button type="button" 
-                                                    id="btnApprove-{{ $user->id }}"
-                                                    class="action-btn-circle text-success" 
-                                                    onclick="ajaxApproveUser({{ $user->id }}, @js($user->name), this)"
-                                                    title="Approved (Click to re-verify)">
-                                                <i class="fa-solid fa-check-double"></i>
-                                            </button>
-                                        @else
-                                            <button type="button" 
-                                                    id="btnApprove-{{ $user->id }}"
-                                                    class="action-btn-circle bg-success text-white shadow-sm" 
-                                                    onclick="ajaxApproveUser({{ $user->id }}, @js($user->name), this)"
-                                                    title="Approve & Activate Account">
-                                                <i class="fa-solid fa-check"></i>
-                                            </button>
-                                        @endif
-
-                                        {{-- Reject Button --}}
-                                        @if($user->reg_status === 'rejected')
-                                            <button type="button" 
-                                                    id="btnReject-{{ $user->id }}"
-                                                    class="action-btn-circle bg-danger text-white shadow-sm" 
-                                                    onclick="openRejectModal({{ $user->id }}, @js($user->name))"
-                                                    title="Rejected (Click to edit reason)">
-                                                <i class="fa-solid fa-ban"></i>
-                                            </button>
-                                        @else
-                                            <button type="button" 
-                                                    id="btnReject-{{ $user->id }}"
-                                                    class="action-btn-circle text-danger" 
-                                                    onclick="openRejectModal({{ $user->id }}, @js($user->name))"
-                                                    title="Decline Application">
-                                                <i class="fa-solid fa-xmark"></i>
-                                            </button>
-                                        @endif
-
-                                        {{-- Edit Button --}}
-                                        <a href="{{ route('admin.registrations.edit', $user) }}" 
-                                           class="action-btn-circle text-secondary" 
-                                           title="Edit Profile & Information">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </a>
-
-                                        {{-- Delete Button --}}
-                                        <button type="button" 
-                                                class="action-btn-circle text-danger" 
-                                                onclick="ajaxDeleteUser({{ $user->id }}, @js($user->name))"
-                                                title="Delete Application & Account">
-                                            <i class="fa-solid fa-trash-can"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-top">
+                <span class="text-muted small">মোট @bn($registrations->total())টির মধ্যে @bn($registrations->firstItem())–@bn($registrations->lastItem()) দেখানো হচ্ছে</span>
+                @if ($registrations->hasPages())
+                    <div>{{ $registrations->links() }}</div>
+                @endif
             </div>
-
-            {{-- Pagination --}}
-            @if ($registrations->hasPages())
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 bg-white border-top">
-                    <span class="text-muted small">
-                        Showing {{ $registrations->firstItem() }} to {{ $registrations->lastItem() }} of {{ number_format($counts['all'] ?? $registrations->total()) }} applications
-                    </span>
-                    <div>
-                        {{ $registrations->links() }}
-                    </div>
-                </div>
-            @endif
         @endif
     </div>
 </div>
@@ -614,7 +306,7 @@ body.dark-mode .modal-body textarea {
                     <div class="rounded-circle overflow-hidden bg-white border border-2 border-white flex-shrink-0" 
                          style="width: 52px; height: 52px;" id="modalAvatarBox"></div>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0 text-white" id="modalUserName">Loading...</h5>
+                        <h5 class="modal-title fw-bold mb-0 text-white" id="modalUserName">আনা হচ্ছে...</h5>
                         <div class="small opacity-75" id="modalUserRoleBadge"></div>
                     </div>
                 </div>
@@ -623,12 +315,12 @@ body.dark-mode .modal-body textarea {
             <div class="modal-body p-4" id="modalDetailsBody">
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary" role="status"></div>
-                    <div class="small text-muted mt-2">Loading application details...</div>
+                    <div class="small text-muted mt-2">আবেদনের তথ্য আনা হচ্ছে...</div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-0 py-3 px-4 d-flex justify-content-between">
                 <div id="modalFooterActions" class="d-flex flex-wrap gap-2"></div>
-                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>
@@ -641,7 +333,7 @@ body.dark-mode .modal-body textarea {
             <div class="modal-header bg-danger text-white border-0 py-3 px-4">
                 <h6 class="modal-title fw-bold text-white mb-0 d-flex align-items-center gap-2" id="rejectReasonModalLabel">
                     
-                    <span>Reject</span>
+                    <span>আবেদন বাতিল করুন</span>
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -650,17 +342,17 @@ body.dark-mode .modal-body textarea {
                 <input type="hidden" name="user_id" id="rejectUserId">
                 <div class="modal-body p-4">
                     <p class="small text-muted mb-3">
-                        You are about to decline registration for <strong id="rejectTargetUserName" class="text-dark">applicant</strong>. Declined applicants will not be able to log in or publish content on the portal.
+                        <strong id="rejectTargetUserName" class="text-dark"></strong> — এর আবেদন বাতিল করা হচ্ছে। বাতিল হলে তিনি লগইন বা কিছু প্রকাশ করতে পারবেন না।
                     </p>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Reason <span class="text-danger">*</span></label>
-                        <textarea name="reason" id="rejectReasonText" class="form-control rounded-3" rows="3" required placeholder="Reason for rejection..."></textarea>
+                        <label class="form-label small fw-bold text-dark">বাতিলের কারণ <span class="text-danger">*</span></label>
+                        <textarea name="reason" id="rejectReasonText" class="form-control rounded-3" rows="3" required placeholder="কেন বাতিল করা হচ্ছে লিখুন"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-0 py-3 px-4">
-                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">ফিরে যান</button>
                     <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm" id="btnRejectSubmit">
-                        <i class="fa-solid fa-ban me-1"></i> Reject
+                        <i class="fa-solid fa-ban me-1"></i> বাতিল করুন
                     </button>
                 </div>
             </form>
@@ -675,7 +367,7 @@ body.dark-mode .modal-body textarea {
             <div class="modal-header py-3 px-4 bg-dark text-white border-0">
                 <h6 class="modal-title fw-bold text-white d-flex align-items-center gap-2">
                     
-                    <span>Role</span>
+                    <span>ভূমিকা ও পদবি নির্ধারণ</span>
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
@@ -683,13 +375,13 @@ body.dark-mode .modal-body textarea {
                 @csrf
                 <div class="modal-body p-4">
                     <div class="p-3 bg-light rounded-3 mb-3 border">
-                        <small class="text-muted d-block" style="font-size: 11px;">Applicant / User:</small>
+                        <small class="text-muted d-block" style="font-size: 11px;">আবেদনকারী:</small>
                         <h6 class="fw-bold mb-0 text-dark" id="regAssignModalUserName"></h6>
                         <small class="text-primary font-monospace fw-semibold" id="regAssignModalCurrentRole"></small>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Role</label>
+                        <label class="form-label small fw-bold text-dark">ভূমিকা</label>
                         <select name="role" id="regAssignRoleSelect" class="form-select rounded-3 py-2 fw-semibold" required onchange="handleRegRoleSelectChange(this)">
                             @foreach($assignableRoles ?? [] as $r)
                                 @php
@@ -710,36 +402,37 @@ body.dark-mode .modal-body textarea {
                     </div>
 
                     <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Status</label>
+                        <div class="col-6" id="regAssignStatusBox">
+                            <label class="form-label small fw-bold text-dark">অবস্থা</label>
                             <select name="reg_status" id="regAssignRegStatus" class="form-select rounded-3">
-                                <option value="approved">Approved</option>
-                                <option value="pending">Pending</option>
-                                <option value="rejected">Rejected</option>
+                                <option value="approved">অনুমোদিত</option>
+                                <option value="pending">অপেক্ষমাণ</option>
+                                <option value="rejected">বাতিল</option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Access</label>
+                            <label class="form-label small fw-bold text-dark">অ্যাকাউন্ট</label>
                             <select name="is_active" id="regAssignIsActive" class="form-select rounded-3">
-                                <option value="1">Active</option>
-                                <option value="0">Inactive</option>
+                                <option value="1">সক্রিয়</option>
+                                <option value="0">নিষ্ক্রিয়</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Assignment Notes / Reference (Optional)</label>
+                        <label class="form-label small fw-bold text-dark">নোট (ঐচ্ছিক)</label>
                         <textarea name="notes" class="form-control rounded-3" rows="2"></textarea>
                     </div>
 
+                    <div class="alert alert-warning border-0 rounded-3 small py-2 d-none" id="regAssignSellerNote">সেলারের অনুমোদনের অবস্থা তালিকার সারির ড্রপডাউন থেকে বদলান।</div>
                     <div class="alert alert-info border-0 rounded-3 small mb-0 py-2">
-                        <i class="fa-solid fa-circle-info me-1"></i> Super Administrators can directly appoint, promote, or reassign roles for any registered applicant.
+                        <i class="fa-solid fa-circle-info me-1"></i> সুপার অ্যাডমিন যেকোনো আবেদনকারীকে সরাসরি নিয়োগ, পদোন্নতি বা ভূমিকা বদল করতে পারেন।
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">ফিরে যান</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                        Confirm Role Assignment
+                        ভূমিকা সংরক্ষণ করুন
                     </button>
                 </div>
             </form>
@@ -750,35 +443,57 @@ body.dark-mode .modal-body textarea {
 
 @push('scripts')
 <script>
-// ── Global CSRF Token & Utilities ──
 const csrfToken = '{{ csrf_token() }}';
+const bn = n => Number(n || 0).toLocaleString('bn-BD');
+const ROLE_NAMES = { Seller: 'সেলার', Publisher: 'প্রকাশক', Author: 'লেখক', Buyer: 'ক্রেতা', Customer: 'ক্রেতা' };
+const COMM_ERROR = 'সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।';
+
+// applicants type their own names: they must never be read as HTML
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 function showToast(message, isSuccess = true) {
     if (typeof window.SwalToast === 'function') {
-        window.SwalToast(isSuccess ? 'success' : 'error', message);
+        window.SwalToast(isSuccess ? 'success' : 'error', escapeHtml(message));
     } else {
         (window.adminNotice || alert)(message);
     }
 }
 
-// Toggle Bio See More / See Less Inline
+async function askConfirm(title, text, button, danger = false) {
+    if (typeof window.SwalConfirm === 'function') {
+        const result = await window.SwalConfirm({
+            title: title, html: escapeHtml(text), icon: 'warning',
+            confirmButtonText: button, cancelButtonText: 'ফিরে যান',
+            confirmButtonColor: danger ? '#ef4444' : '#16a34a'
+        });
+        return result.isConfirmed;
+    }
+    return confirm(`${title}\n${text}`);
+}
+
+async function send(url, method, body) {
+    const res = await fetch(url, {
+        method: method,
+        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.message || COMM_ERROR);
+    return data;
+}
+
 window.toggleBioSeeMore = function(userId, btn) {
     const shortEl = document.querySelector(`.bio-short-${userId}`);
     const fullEl = document.querySelector(`.bio-full-${userId}`);
     if (!shortEl || !fullEl) return;
-
-    if (fullEl.classList.contains('d-none')) {
-        fullEl.classList.remove('d-none');
-        shortEl.classList.add('d-none');
-        if (btn) btn.textContent = 'See Less';
-    } else {
-        fullEl.classList.add('d-none');
-        shortEl.classList.remove('d-none');
-        if (btn) btn.textContent = 'See More';
-    }
+    const open = fullEl.classList.toggle('d-none') === false;
+    shortEl.classList.toggle('d-none', open);
+    btn.textContent = open ? 'সংক্ষেপে' : 'আরও পড়ুন';
 };
 
-// Redraw a row's status cell after a change and move the counters
+// Redraw a row's status and buttons after a change and move the counters
 window.applyStatus = function(userId, data) {
     const cell = document.getElementById(`statusBadgeCell-${userId}`);
     const row = document.getElementById(`regRow-${userId}`);
@@ -787,17 +502,21 @@ window.applyStatus = function(userId, data) {
     let before = cell.firstElementChild?.dataset.status;
     if (before === 'preliminary') before = 'pending'; // the same account status, the counters do not move
     cell.innerHTML = data.status_html;
-    if (row) row.classList.toggle('table-warning-subtle', data.reg_status === 'pending');
+    row?.classList.toggle('is-pending', data.reg_status === 'pending');
+
+    const actions = document.getElementById(`regActions-${userId}`);
+    if (actions && data.actions_html) actions.innerHTML = data.actions_html;
 
     const role = document.getElementById(`roleBadge-${userId}`);
-    if (role && data.role_label) role.textContent = data.role_label;
+    if (role && data.role_label) role.textContent = ROLE_NAMES[data.role_label] || data.role_label;
 
     if (before === data.reg_status) return;
-    [['pending', 'statPendingCount'], ['approved', 'statApprovedCount']].forEach(([status, id]) => {
+    [['pending', 'statPendingCount'], ['approved', 'statApprovedCount'], ['rejected', 'statRejectedCount']].forEach(([status, id]) => {
         const stat = document.getElementById(id);
         if (!stat) return;
         const step = (data.reg_status === status ? 1 : 0) - (before === status ? 1 : 0);
-        stat.textContent = Math.max(0, (parseInt(stat.textContent.replace(/,/g, '')) || 0) + step).toLocaleString();
+        stat.dataset.count = Math.max(0, Number(stat.dataset.count) + step);
+        stat.textContent = bn(stat.dataset.count);
     });
 };
 
@@ -811,462 +530,248 @@ window.changeSellerStatus = async function(userId, userName, select) {
         openRejectModal(userId, userName); // a reason is required
         return;
     }
-
     const question = next === 'preliminary'
-        ? `${userName} — প্রাথমিক অনুমোদন দেবেন? প্রার্থী নিয়োগ শর্তাবলি দেখে স্বাক্ষর করতে পারবেন।`
+        ? 'প্রাথমিক অনুমোদন দেবেন? প্রার্থী নিয়োগ শর্তাবলি দেখে স্বাক্ষর করতে পারবেন।'
         : next === 'approved'
-        ? `${userName} — অনুমোদন দেবেন? সেলার ড্যাশবোর্ড চালু হবে।`
-        : `${userName} — আবার Pending করবেন? অনুমোদন না দেওয়া পর্যন্ত সেলার ড্যাশবোর্ড বন্ধ থাকবে।`;
-    if (!confirm(question)) return;
+        ? 'অনুমোদন দেবেন? সেলার ড্যাশবোর্ড চালু হবে।'
+        : 'আবার অপেক্ষমাণ করবেন? অনুমোদন না দেওয়া পর্যন্ত সেলার ড্যাশবোর্ড বন্ধ থাকবে।';
+    if (!await askConfirm(userName, question, 'হ্যাঁ')) return;
 
     select.disabled = true;
     try {
-        const res = await fetch(`/admin/registrations/${userId}/status`, {
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: next })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.message || '');
+        const data = await send(`/admin/registrations/${userId}/status`, 'POST', { status: next });
         applyStatus(userId, data);
         showToast(data.message, true);
     } catch (err) {
         select.disabled = false;
-        showToast(err.message || 'স্ট্যাটাস বদলানো যায়নি। আবার চেষ্টা করুন।', false);
+        showToast(err.message, false);
     }
 };
 
-// 1-Click AJAX Approve User
-window.ajaxApproveUser = function(userId, userName = '', triggerBtn = null) {
-    const btn = triggerBtn || document.getElementById(`btnApprove-${userId}`);
-    let origHtml = '';
-    if (btn) {
-        origHtml = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+window.ajaxApproveUser = async function(userId, userName = '', btn = null) {
+    if (!await askConfirm(userName, 'অনুমোদন দিলে অ্যাকাউন্টটি সক্রিয় হবে এবং ইমেইল যাবে।', 'অনুমোদন দিন')) return;
+    if (btn) btn.disabled = true;
+    try {
+        const data = await send(`/admin/registrations/${userId}/approve`, 'PATCH');
+        applyStatus(userId, data);
+        showToast(data.message, true);
+        const modalEl = document.getElementById('regDetailsModal');
+        if (modalEl?.classList.contains('show')) bootstrap.Modal.getInstance(modalEl)?.hide();
+    } catch (err) {
+        if (btn) btn.disabled = false;
+        showToast(err.message, false);
     }
-
-    fetch(`/admin/registrations/${userId}/approve`, {
-        method: 'PATCH',
-        headers: {
-            'X-CSRF-TOKEN': csrfToken,
-            'Accept': 'application/json'
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = origHtml;
-        }
-
-        if (data.success) {
-            showToast(data.message || 'Application approved successfully!', true);
-
-            // 1. Update status badge, switch and counters
-            applyStatus(userId, data);
-
-            // 2. Row Flash Animation
-            const row = document.getElementById(`regRow-${userId}`);
-            if (row) {
-                row.classList.remove('table-warning-subtle');
-                row.classList.remove('row-approved-flash');
-                void row.offsetWidth; // Force Reflow
-                row.classList.add('row-approved-flash');
-            }
-
-            // 3. Update Approve & Reject buttons styling
-            const approveBtn = document.getElementById(`btnApprove-${userId}`);
-            if (approveBtn) {
-                approveBtn.className = 'action-btn-circle text-success';
-                approveBtn.innerHTML = '<i class="fa-solid fa-check-double"></i>';
-                approveBtn.title = 'Approved (Click to re-verify)';
-                approveBtn.disabled = false;
-            }
-            const rejectBtn = document.getElementById(`btnReject-${userId}`);
-            if (rejectBtn) {
-                rejectBtn.className = 'action-btn-circle text-danger';
-                rejectBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
-                rejectBtn.title = 'Decline Application';
-                rejectBtn.disabled = false;
-            }
-
-            // 5. Update modal if currently opened
-            const modalEl = document.getElementById('regDetailsModal');
-            if (modalEl && modalEl.classList.contains('show')) {
-                const modalBadges = document.getElementById('modalStatusBadges');
-                if (modalBadges) {
-                    modalBadges.innerHTML = `
-                        <span class="badge bg-success rounded-pill px-2.5 py-1">APPROVED</span>
-                        <span class="badge bg-primary rounded-pill px-2.5 py-1">Active</span>
-                    `;
-                }
-            }
-        } else {
-            showToast(data.message || 'Approval failed!', false);
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = origHtml;
-        }
-        showToast('Server communication error. Please try again.', false);
-    });
 };
 
-// Open Reject Reason Modal
+let bulkIds = [];
+
 window.openRejectModal = function(userId, userName) {
+    bulkIds = [];
+    showRejectModal(userId, userName);
+};
+
+function showRejectModal(userId, userName) {
     document.getElementById('rejectUserId').value = userId;
     document.getElementById('rejectTargetUserName').textContent = userName;
     document.getElementById('rejectReasonText').value = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectReasonModal')).show();
+}
 
-    const modalEl = document.getElementById('rejectReasonModal');
-    if (modalEl && typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-    }
-};
-
-// Submit AJAX Reject
-window.submitAjaxReject = function(event) {
+window.submitAjaxReject = async function(event) {
     event.preventDefault();
-    const userId = document.getElementById('rejectUserId').value;
     const reason = document.getElementById('rejectReasonText').value;
     const submitBtn = document.getElementById('btnRejectSubmit');
+    const label = submitBtn.innerHTML;
+    const ids = bulkIds.length ? bulkIds : [document.getElementById('rejectUserId').value];
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>হচ্ছে...';
 
-    if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing...';
+    let failed = 0;
+    for (const id of ids) {
+        try {
+            const data = await send(`/admin/registrations/${id}/reject`, 'PATCH', { reason: reason });
+            applyStatus(id, data);
+            if (ids.length === 1) showToast(data.message, true);
+        } catch (err) {
+            failed++;
+            if (ids.length === 1) showToast(err.message, false);
+        }
     }
-
-    fetch(`/admin/registrations/${userId}/reject`, {
-        method: 'PATCH',
-        headers: {
-            'X-CSRF-TOKEN': csrfToken,
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ reason: reason })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            showToast(data.message || 'Registration request declined!', true);
-
-            // Hide modal
-            const modalEl = document.getElementById('rejectReasonModal');
-            if (modalEl && typeof bootstrap !== 'undefined') {
-                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-            }
-
-            applyStatus(userId, data);
-        } else {
-            showToast(data.message || 'Could not decline application!', false);
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        showToast('Server communication error. Please try again.', false);
-    })
-    .finally(() => {
-        if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fa-solid fa-ban me-1"></i> Confirm Decline';
-        }
-    });
+    if (ids.length > 1) showToast(failed ? `${bn(ids.length - failed)}টি বাতিল হয়েছে, ${bn(failed)}টি হয়নি।` : `${bn(ids.length)}টি আবেদন বাতিল করা হয়েছে।`, !failed);
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = label;
+    if (failed < ids.length) bootstrap.Modal.getOrCreateInstance(document.getElementById('rejectReasonModal')).hide();
 };
 
-// Toggle User Active Status Switch
-window.toggleUserActiveStatus = function(userId, switchEl) {
+window.toggleUserActiveStatus = async function(userId, switchEl) {
+    const turningOn = switchEl.checked;
+    const ok = await askConfirm(turningOn ? 'অ্যাকাউন্ট চালু করবেন?' : 'অ্যাকাউন্ট বন্ধ করবেন?',
+        turningOn ? 'তিনি আবার লগইন করতে পারবেন।' : 'বন্ধ থাকা অবস্থায় তিনি লগইন করতে পারবেন না।', 'হ্যাঁ', !turningOn);
+    if (!ok) { switchEl.checked = !turningOn; return; }
+
     switchEl.disabled = true;
-
-    fetch(`/admin/registrations/${userId}/toggle-status`, {
-        method: 'PATCH',
-        headers: {
-            'X-CSRF-TOKEN': csrfToken,
-            'Accept': 'application/json'
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            showToast(data.message || 'Account status updated successfully!', true);
-            const labelEl = document.getElementById(`activeLabel-${userId}`);
-            if (labelEl) labelEl.textContent = data.is_active ? 'Active' : 'Inactive';
-        } else {
-            switchEl.checked = !switchEl.checked;
-            showToast(data.message || 'Status update failed!', false);
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        switchEl.checked = !switchEl.checked;
-        showToast('Server communication error. Please try again.', false);
-    })
-    .finally(() => {
+    try {
+        const data = await send(`/admin/registrations/${userId}/toggle-status`, 'PATCH');
+        switchEl.checked = !!data.is_active;
+        switchEl.title = data.is_active ? 'অ্যাকাউন্ট চালু আছে' : 'অ্যাকাউন্ট বন্ধ আছে';
+        const labelEl = document.getElementById(`activeLabel-${userId}`);
+        if (labelEl) labelEl.textContent = data.is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
+        showToast(data.message, true);
+    } catch (err) {
+        switchEl.checked = !turningOn;
+        showToast(err.message, false);
+    } finally {
         switchEl.disabled = false;
-    });
+    }
 };
 
-// AJAX Delete User
 window.ajaxDeleteUser = async function(userId, userName) {
-    const doDelete = () => {
-        fetch(`/admin/registrations/${userId}`, {
-            method: 'DELETE',
-            headers: {
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json'
-            }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                showToast(data.message || 'Application and account deleted permanently!', true);
-                const row = document.getElementById(`regRow-${userId}`);
-                if (row) {
-                    row.style.transition = 'all 0.3s ease';
-                    row.style.opacity = '0';
-                    setTimeout(() => row.remove(), 300);
-                }
-            } else {
-                showToast(data.message || 'Could not delete application.', false);
-            }
-        })
-        .catch(err => {
-            console.error(err);
-            showToast('Server communication error. Please try again.', false);
-        });
-    };
-
-    if (typeof window.SwalConfirm === 'function') {
-        const result = await window.SwalConfirm({
-            title: 'Confirm Account Deletion',
-            html: `Are you sure you want to permanently delete the registration and account for <strong>‘${userName}’</strong>?`,
-            icon: 'warning',
-            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> Yes, Delete',
-            confirmButtonColor: '#ef4444',
-            cancelButtonText: 'Cancel'
-        });
-        if (result.isConfirmed) doDelete();
-    } else {
-        if (confirm(`Are you sure you want to permanently delete the account for ‘${userName}’?`)) {
-            doDelete();
-        }
+    if (!await askConfirm('স্থায়ীভাবে মুছবেন?', `${userName} — এর আবেদন ও অ্যাকাউন্ট মুছে যাবে। এটি ফেরানো যাবে না।`, 'হ্যাঁ, মুছুন', true)) return;
+    try {
+        const data = await send(`/admin/registrations/${userId}`, 'DELETE');
+        showToast(data.message, true);
+        // counts, numbering and the empty state all come from the server
+        setTimeout(() => location.reload(), 900);
+    } catch (err) {
+        showToast(err.message, false);
     }
 };
 
-// Direct Sync Author to Directory
-window.ajaxSyncAuthor = function(userId, btn) {
-    if (!btn) btn = document.getElementById(`btnSyncAuthor-${userId}`);
-    const originalHtml = btn ? btn.innerHTML : '';
-    if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>';
+window.ajaxSyncAuthor = async function(userId, btn) {
+    btn.disabled = true;
+    try {
+        const data = await send(`/admin/registrations/${userId}/sync-author`, 'POST', {});
+        showToast(data.message || 'লেখক তালিকা হালনাগাদ হয়েছে।', true);
+        const badge = document.getElementById(`authorUpdateBadge-${userId}`);
+        if (badge) badge.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">হালনাগাদ সম্পন্ন</span>';
+    } catch (err) {
+        showToast(err.message, false);
+    } finally {
+        btn.disabled = false;
     }
-
-    fetch(`/admin/registrations/${userId}/sync-author`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': csrfToken,
-            'Accept': 'application/json'
-        },
-        body: JSON.stringify({})
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-        }
-
-        if (data.success) {
-            showToast(data.message || 'Author profile synced to directory successfully!', true);
-            const badge = document.getElementById(`authorUpdateBadge-${userId}`);
-            if (badge) {
-                badge.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill shadow-xs" style="font-size: 10px;"><i class="fa-solid fa-check-double me-0.5"></i> Synced</span>';
-            }
-        } else {
-            showToast(data.message || 'Failed to sync author directory.', false);
-        }
-    })
-    .catch(err => {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-        }
-        showToast('Server communication error. Please try again.', false);
-    });
 };
 
-// Open Registration Details Modal
 window.openRegDetailsModal = function(userId) {
     const modalEl = document.getElementById('regDetailsModal');
     if (!modalEl) return;
 
     modalEl.dataset.applicant = String(userId);
-    document.getElementById('modalUserName').textContent = 'Loading...';
-    document.getElementById('modalUserRoleBadge').textContent = `ID: #${userId}`;
+    document.getElementById('modalUserName').textContent = 'আনা হচ্ছে...';
+    document.getElementById('modalUserRoleBadge').textContent = `আইডি: ${userId}`;
     const avatarBox = document.getElementById('modalAvatarBox');
-    if (avatarBox) {
-        avatarBox.innerHTML = '<div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary"><div class="spinner-border spinner-border-sm" role="status"></div></div>';
-    }
-    document.getElementById('modalDetailsBody').innerHTML = `
-        <div class="text-center py-5">
-            <div class="spinner-border text-primary" role="status"></div>
-            <div class="small text-muted mt-2">Loading application details...</div>
-        </div>
-    `;
+    avatarBox.innerHTML = '<div class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary"><div class="spinner-border spinner-border-sm" role="status"></div></div>';
+    document.getElementById('modalDetailsBody').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><div class="small text-muted mt-2">আবেদনের তথ্য আনা হচ্ছে...</div></div>';
     document.getElementById('modalFooterActions').innerHTML = '';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
-    if (typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-    }
-
-    fetch(`/admin/registrations/${userId}/details`, {
-        headers: { 'Accept': 'application/json' }
-    })
+    fetch(`/admin/registrations/${userId}/details`, { headers: { 'Accept': 'application/json' } })
     .then(res => res.json())
     .then(data => {
         if (modalEl.dataset.applicant !== String(userId)) return;
-        if (data.success && data.user) {
-            const u = data.user;
+        if (!data.success || !data.user) throw new Error('Missing application');
+        const u = data.user;
+        const role = u.reg_type || u.role;
+        const seller = role === 'seller' || u.role === 'seller';
 
-            document.getElementById('modalUserName').textContent = u.name;
-            document.getElementById('modalUserRoleBadge').textContent = `Role: ${(u.reg_type || u.role).toUpperCase()} | ID: #${u.id}`;
-
-            if (avatarBox) {
-                avatarBox.textContent = u.name.slice(0, 1);
-                if (data.avatar_url) {
-                    const photo = new Image();
-                    photo.src = data.avatar_url;
-                    photo.alt = '';
-                    photo.className = 'w-100 h-100 object-fit-cover';
-                    avatarBox.replaceChildren(photo);
-                }
-            }
-            document.getElementById('modalDetailsBody').innerHTML = data.summary_html;
-            let authorDirectoryBtn = '';
-            if (data.author_slug) {
-                authorDirectoryBtn = `
-                    <a href="/authors/${encodeURIComponent(data.author_slug)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info btn-sm rounded-pill px-3" title="View Public Profile">
-                        <i class="fa-solid fa-globe me-1"></i> Public Profile
-                    </a>
-                `;
-            }
-
-            document.getElementById('modalFooterActions').innerHTML = `
-                ${data.actions_html}
-                ${authorDirectoryBtn}
-                <a href="/admin/registrations/${u.id}/edit" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                    Edit Profile
-                </a>
-                ${u.reg_status !== 'approved' ? `
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" data-reg-reject>
-                        <i class="fa-solid fa-circle-xmark me-1"></i> Decline Request
-                    </button>
-                    <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" data-reg-approve>
-                        Approve & Activate
-                    </button>
-                ` : `
-                    <span class="badge bg-success-subtle text-success border border-success-subtle py-2 px-3 rounded-pill fw-bold">
-                        <i class="fa-solid fa-circle-check me-1"></i> Approved Account
-                    </span>
-                `}
-            `;
-            const footer = document.getElementById('modalFooterActions');
-            footer.querySelector('[data-reg-reject]')?.addEventListener('click', () => {
-                bootstrap.Modal.getInstance(modalEl)?.hide();
-                openRejectModal(u.id, u.name);
-            });
-            const approve = footer.querySelector('[data-reg-approve]');
-            approve?.addEventListener('click', () => ajaxApproveUser(u.id, u.name, approve));
-        } else {
-            throw new Error('Missing application');
+        document.getElementById('modalUserName').textContent = u.name;
+        document.getElementById('modalUserRoleBadge').textContent = `${ROLE_NAMES[role.charAt(0).toUpperCase() + role.slice(1)] || role} · আইডি: ${u.id}`;
+        avatarBox.textContent = u.name.slice(0, 1);
+        if (data.avatar_url) {
+            const photo = new Image();
+            photo.src = data.avatar_url;
+            photo.alt = '';
+            photo.className = 'w-100 h-100 object-fit-cover';
+            avatarBox.replaceChildren(photo);
         }
+        document.getElementById('modalDetailsBody').innerHTML = data.summary_html;
+
+        const footer = document.getElementById('modalFooterActions');
+        footer.innerHTML = `
+            ${data.actions_html}
+            ${data.author_slug ? `<a href="/authors/${encodeURIComponent(data.author_slug)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info btn-sm rounded-pill px-3">পাবলিক প্রোফাইল</a>` : ''}
+            <a href="/admin/registrations/${u.id}/edit" class="btn btn-outline-primary btn-sm rounded-pill px-3">সম্পাদনা</a>
+            ${u.reg_status !== 'rejected' ? '<button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" data-reg-reject>আবেদন বাতিল</button>' : ''}
+            ${u.reg_status !== 'approved' && !seller ? '<button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" data-reg-approve>অনুমোদন দিন</button>' : ''}
+            ${u.reg_status === 'approved' ? '<span class="badge bg-success-subtle text-success border border-success-subtle py-2 px-3 rounded-pill">অনুমোদিত অ্যাকাউন্ট</span>' : ''}
+        `;
+        footer.querySelector('[data-reg-reject]')?.addEventListener('click', () => {
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+            openRejectModal(u.id, u.name);
+        });
+        const approve = footer.querySelector('[data-reg-approve]');
+        approve?.addEventListener('click', () => ajaxApproveUser(u.id, u.name, approve));
     })
-    .catch(err => {
+    .catch(() => {
         if (modalEl.dataset.applicant !== String(userId)) return;
-        document.getElementById('modalDetailsBody').innerHTML = '<div class="alert alert-danger mb-0">Failed to load application details.</div>';
+        document.getElementById('modalDetailsBody').innerHTML = '<div class="alert alert-danger mb-0">আবেদনের তথ্য আনা যায়নি।</div>';
     });
 };
 
-// Role Assignment Modal Handler
 window.handleRegRoleSelectChange = function(selectEl) {
     const opt = selectEl.options[selectEl.selectedIndex];
-    const customId = opt ? opt.getAttribute('data-custom-id') : '';
-    const customInput = document.getElementById('regAssignCustomRoleId');
-    if (customInput) customInput.value = customId || '';
+    document.getElementById('regAssignCustomRoleId').value = (opt && opt.getAttribute('data-custom-id')) || '';
 };
 
-window.openRegAssignRoleModal = function(userId, userName, currentRole, customRoleId, regStatus, isActive) {
-    const form = document.getElementById('regAssignRoleForm');
-    if (form) {
-        form.action = `/admin/users/${userId}/assign-role`;
-    }
-
-    const nameEl = document.getElementById('regAssignModalUserName');
-    if (nameEl) nameEl.textContent = userName + ` (ID: #${userId})`;
-
-    const curRoleEl = document.getElementById('regAssignModalCurrentRole');
-    if (curRoleEl) curRoleEl.textContent = 'Applied / Current Role: ' + currentRole;
+window.openRegAssignRoleModal = function(userId, userName, currentRole, customRoleId, regStatus, isActive, seller = false) {
+    document.getElementById('regAssignRoleForm').action = `/admin/users/${userId}/assign-role`;
+    document.getElementById('regAssignModalUserName').textContent = `${userName} (আইডি: ${userId})`;
+    const key = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
+    document.getElementById('regAssignModalCurrentRole').textContent = 'বর্তমান ভূমিকা: ' + (ROLE_NAMES[key] || currentRole);
 
     const roleSelect = document.getElementById('regAssignRoleSelect');
-    if (roleSelect) {
-        roleSelect.value = currentRole;
-        handleRegRoleSelectChange(roleSelect);
-    }
+    roleSelect.value = currentRole;
+    handleRegRoleSelectChange(roleSelect);
+    document.getElementById('regAssignRegStatus').value = regStatus || 'approved';
+    document.getElementById('regAssignIsActive').value = isActive ? '1' : '0';
+    // a seller's approval is changed from the row only; the current value still travels with the form
+    document.getElementById('regAssignStatusBox').classList.toggle('d-none', seller);
+    document.getElementById('regAssignSellerNote').classList.toggle('d-none', !seller);
 
-    const regStatusSelect = document.getElementById('regAssignRegStatus');
-    if (regStatusSelect) {
-        regStatusSelect.value = regStatus || 'approved';
-    }
-
-    const isActiveSelect = document.getElementById('regAssignIsActive');
-    if (isActiveSelect) {
-        isActiveSelect.value = isActive ? '1' : '0';
-    }
-
-    const modalEl = document.getElementById('regAssignRoleModal');
-    if (modalEl && typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-    }
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('regAssignRoleModal')).show();
 };
 
-// Export to CSV
-window.exportRegistrationsToCSV = function() {
-    let csv = [];
-    csv.push(['ID', 'Name', 'Role', 'Email', 'Phone', 'Status', 'Is Active', 'Created At']);
+// ── several rows at once ──
+const checked = () => [...document.querySelectorAll('.reg-check:checked')];
+function paintBulk() {
+    const count = checked().length;
+    document.getElementById('regBulk').classList.toggle('d-none', !count);
+    document.getElementById('regBulkCount').textContent = `${bn(count)}টি বাছা হয়েছে`;
+}
+document.getElementById('regCheckAll')?.addEventListener('change', e => {
+    document.querySelectorAll('.reg-check').forEach(box => box.checked = e.target.checked);
+    paintBulk();
+});
+document.querySelectorAll('.reg-check').forEach(box => box.addEventListener('change', paintBulk));
 
-    @foreach($registrations as $u)
-        csv.push([
-            @js($u->id),
-            @js($u->name),
-            @js($u->role),
-            @js($u->email),
-            @js($u->phone),
-            @js($u->reg_status),
-            '{{ $u->is_active ? "Yes" : "No" }}',
-            '{{ $u->created_at ? $u->created_at->format("Y-m-d H:i:s") : "" }}'
-        ]);
-    @endforeach
+window.bulkApprove = async function() {
+    const ids = checked().filter(box => box.dataset.seller === '0'
+        && document.querySelector(`#statusBadgeCell-${box.value} [data-status]`)?.dataset.status !== 'approved').map(box => box.value);
+    if (!ids.length) { showToast('বাছাই করা সারিতে অনুমোদন দেওয়ার মতো আবেদন নেই।', false); return; }
+    if (!await askConfirm('একসাথে অনুমোদন', `${bn(ids.length)}টি আবেদন অনুমোদন দেবেন?`, 'অনুমোদন দিন')) return;
 
-    const quoteCell = value => {
-        let text = String(value ?? '');
-        if (/^\s*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
-        return '"' + text.replace(/"/g, '""') + '"';
+    let failed = 0;
+    for (const id of ids) {
+        try { applyStatus(id, await send(`/admin/registrations/${id}/approve`, 'PATCH')); } catch (err) { failed++; }
+    }
+    showToast(failed ? `${bn(ids.length - failed)}টি অনুমোদিত, ${bn(failed)}টি হয়নি।` : `${bn(ids.length)}টি আবেদন অনুমোদন করা হয়েছে।`, !failed);
+};
+
+window.bulkReject = function() {
+    const ids = checked().map(box => box.value);
+    if (!ids.length) return;
+    bulkIds = ids;
+    showRejectModal(ids[0], `${bn(ids.length)}টি বাছাই করা আবেদন`);
+};
+
+// the column headings stay below the top bar while the list scrolls
+(function () {
+    const bar = document.querySelector('.adm-top');
+    const place = () => {
+        const fixed = bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position);
+        document.documentElement.style.setProperty('--reg-head', (fixed ? bar.offsetHeight : 0) + 'px');
     };
-    const csvContent = '\uFEFF' + csv.map(row => row.map(quoteCell).join(',')).join('\r\n');
-    const encodedUri = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8' }));
-    let link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "registrations_ideaabd.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(encodedUri), 1000);
-    showToast('CSV file downloaded successfully!', true);
-};
+    place();
+    window.addEventListener('resize', place);
+})();
 </script>
 @endpush
