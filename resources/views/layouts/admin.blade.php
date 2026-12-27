@@ -2,8 +2,8 @@
     $siteTheme = \App\Support\SiteSetting::themeSettings();
     $userPrefs = auth()->user()->reg_data['preferences'] ?? [];
     $adminThemeMode = $userPrefs['theme'] ?? $siteTheme['default_mode'] ?? 'light';
-    $adminPrimary = $userPrefs['primary_color'] ?? $siteTheme['primary_color'] ?? '#0066cc';
-    $adminSecondary = $userPrefs['secondary_color'] ?? $siteTheme['secondary_color'] ?? '#0099ff';
+    $adminPrimary = \App\Support\SystemSettingsInput::color($userPrefs['primary_color'] ?? null, $siteTheme['primary_color']);
+    $adminSecondary = \App\Support\SystemSettingsInput::color($userPrefs['secondary_color'] ?? null, $siteTheme['secondary_color']);
     $adminSidebar = $userPrefs['sidebar_theme'] ?? $siteTheme['sidebar_theme'] ?? 'theme-deep-navy';
     $adminFont = $userPrefs['font_family'] ?? $siteTheme['font_family'] ?? 'Kalpurush';
 @endphp

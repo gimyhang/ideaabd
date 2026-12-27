@@ -11,6 +11,28 @@
     $cleanPhone = preg_replace('/[^0-9]/', '', $helplinePhone);
     $cleanWhatsapp = preg_replace('/[^0-9]/', '', $whatsappNum);
 
+    // A link the settings page made by itself (…/?q=address) follows the current address; a link the admin picked is used as it is.
+    $mapUrl = (string) ($contact['map_url'] ?? '');
+    if (! preg_match('~^https?://~i', $mapUrl) || str_starts_with($mapUrl, 'https://maps.google.com/?q=')) {
+        $mapUrl = 'https://maps.google.com/?q=' . urlencode($officeAddress);
+    }
+    // "সকাল ১০:৩০ টা – রাত ৮:০০ টা" → [630, 1200]
+    $openHours = null;
+    $hoursText = strtr((string) ($contact['working_hours'] ?? ''), array_combine(mb_str_split('০১২৩৪৫৬৭৮৯'), range(0, 9)));
+    if (preg_match_all('/(সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা|রাত)\s*(\d{1,2})(?:[:.](\d{2}))?/u', $hoursText, $times, PREG_SET_ORDER) === 2) {
+        $openHours = array_map(function ($t) {
+            $h = (int) $t[2] % 12;
+            $pm = $t[1] !== 'সকাল' && ! ($t[1] === 'দুপুর' && $h === 11) && ! ($t[1] === 'রাত' && $h < 5);
+
+            return ($h + ($pm ? 12 : 0)) * 60 + (int) ($t[3] ?? 0);
+        }, $times);
+        if ($openHours[1] <= $openHours[0]) {       // closes after midnight
+            $openHours[1] = 1440;
+        }
+    }
+    $deptEditorial = $contact['dept_editorial'] ?: $helplineEmail;
+    $deptWholesale = $contact['dept_wholesale'] ?: $helplinePhone;
+    $deptAccounts = $contact['dept_accounts'] ?: $helplineEmail;
     $pageTitle = ($contact['hero_title'] ?? 'যোগাযোগ ও সহায়তা কেন্দ্র') . ' — ' . $siteName;
     $pageDesc = $contact['hero_subtitle'] ?? 'আইডিয়া প্রকাশন কাস্টমার কেয়ার, বই অর্ডার, লেখক প্রকাশনা সেবা, পান্ডুলিপি জমা, পাইকারি বুকশপ ডিস্ট্রিবিউশন ও হেল্পলাইন। সরাসরি কথা বলুন বা বার্তা পাঠান।';
     $ogBanner = \App\Support\SiteSetting::resolveImageUrl(\App\Support\SiteSetting::get('site_og_image')) ?: asset('images/og-banner.jpg');
@@ -89,21 +111,19 @@
 
             <div class="row align-items-center g-3 g-lg-4">
                 <div class="col-lg-8">
+                    @if(filled($contact['hero_badge'] ?? null))
                     <div class="hero-pill-badge mb-2.5 d-inline-flex align-items-center gap-2">
                         <span class="pulse-dot">
                             <span class="pulse-ring"></span>
                             <span class="pulse-core"></span>
                         </span>
-                        <span>২৪/৭ কাস্টমার সাপোর্ট ও পাঠক সেবা</span>
+                        <span>{{ $contact['hero_badge'] }}</span>
                     </div>
+                    @endif
 
-                    <h1 class="hero-title fw-black mb-2.5">
-                        যোগাযোগ ও সহায়তা কেন্দ্র
-                    </h1>
+                    <h1 class="hero-title fw-black mb-2.5">{{ $contact['hero_title'] }}</h1>
 
-                    <p class="hero-subtitle mb-0">
-                        বই অর্ডার, প্রকাশনা সেবা, লেখক পান্ডুলিপি জমা, পাইকারি বুকশপ ডিস্ট্রিবিউশন বা যেকোনো তথ্যের জন্য আমাদের সাথে সরাসরি কথা বলুন বা বার্তা পাঠান।
-                    </p>
+                    <p class="hero-subtitle mb-0">{{ $contact['hero_subtitle'] ?? '' }}</p>
                 </div>
 
                 <div class="col-lg-4 text-start text-lg-end">
@@ -400,7 +420,7 @@
                                 </div>
                                 <p class="text-slate-500 small mb-2">নতুন বই প্রকাশনা ও পান্ডুলিপি মূল্যায়নের জন্য যোগাযোগ করুন।</p>
                                 <div class="d-flex align-items-center justify-content-between">
-                                    <a href="mailto:{{ $helplineEmail }}" class="dept-contact-link">{{ $helplineEmail }}</a>
+                                    <a href="mailto:{{ $deptEditorial }}" class="dept-contact-link">{{ $deptEditorial }}</a>
                                     <span class="text-slate-400 small"><i class="fa-solid fa-clock me-1"></i>২৪ ঘণ্টার মধ্যে রেসপন্স</span>
                                 </div>
                             </div>
@@ -416,7 +436,7 @@
                                 </div>
                                 <p class="text-slate-500 small mb-2">লাইব্রেরি ও বুকশপের পাইকারি বই সরবরাহ ও কমিশন সংক্রান্ত।</p>
                                 <div class="d-flex align-items-center justify-content-between">
-                                    <a href="tel:{{ $cleanPhone }}" class="dept-contact-link font-monospace">{{ $helplinePhone }}</a>
+                                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', strtr($deptWholesale, array_combine(mb_str_split('০১২৩৪৫৬৭৮৯'), range(0, 9)))) }}" class="dept-contact-link font-monospace">{{ $deptWholesale }}</a>
                                     <span class="text-slate-400 small"><i class="fa-solid fa-truck-fast me-1"></i>সারাদেশে ডেলিভারি</span>
                                 </div>
                             </div>
@@ -432,7 +452,7 @@
                                 </div>
                                 <p class="text-slate-500 small mb-2">লেখক সম্মানী, ব্যাংক সেটেলমেন্ট ও ইনভয়েস স্টেটমেন্ট।</p>
                                 <div class="d-flex align-items-center justify-content-between">
-                                    <a href="mailto:{{ $helplineEmail }}" class="dept-contact-link">{{ $helplineEmail }}</a>
+                                    <a href="mailto:{{ $deptAccounts }}" class="dept-contact-link">{{ $deptAccounts }}</a>
                                     <span class="text-slate-400 small"><i class="fa-solid fa-shield-check me-1"></i>নিরাপদ লেনদেন</span>
                                 </div>
                             </div>
@@ -500,8 +520,12 @@
                                     <strong class="text-slate-800 small">কার্যকাল ও সময়সূচী:</strong>
                                     <span id="liveOfficeStatusBadge" class="badge bg-emerald-100 text-emerald-800 rounded-pill px-2.5 py-0.5 small fw-bold">খোলা রয়েছে</span>
                                 </div>
-                                <span class="text-slate-600 small d-block">শনিবার – বৃহস্পতিবার: সকাল ৯:০০ টা – রাত ১১:০০ টা</span>
-                                <span class="text-slate-400 small">(শুক্রবার অনলাইন ও হোয়াটসঅ্যাপ সাপোর্ট সার্বক্ষণিক সচল থাকে)</span>
+                                @if(filled($contact['working_hours'] ?? null))
+                                    <span class="text-slate-600 small d-block">{{ $contact['working_hours'] }}</span>
+                                @endif
+                                @if(filled($contact['friday_note'] ?? null))
+                                    <span class="text-slate-400 small">({{ $contact['friday_note'] }})</span>
+                                @endif
                             </div>
                         </div>
 
@@ -517,7 +541,7 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <a href="https://maps.google.com/?q={{ urlencode($officeAddress) }}" target="_blank" rel="noopener" class="btn btn-action-primary">
+                        <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="btn btn-action-primary">
                             <i class="fa-solid fa-diamond-turn-right me-1.5"></i>গুগল ম্যাপে দিকনির্দেশনা
                         </a>
                         <button type="button" class="btn btn-action-outline" onclick="copyContactText('{{ $officeAddress }}', 'অফিসের ঠিকানা')">
@@ -538,7 +562,7 @@
                                 <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-pill px-2.5 py-0.5 small">অফিস হাব</span>
                             </div>
                             <p class="text-slate-500 small mb-3 text-start">গুগল ম্যাপে সরাসরি লোকেশন দেখে সহজেই আমাদের কার্যালয়ে পৌঁছান।</p>
-                            <a href="https://maps.google.com/?q={{ urlencode($officeAddress) }}" target="_blank" rel="noopener" class="btn btn-emerald-solid w-100 fw-bold rounded-pill">
+                            <a href="{{ $mapUrl }}" target="_blank" rel="noopener" class="btn btn-emerald-solid w-100 fw-bold rounded-pill">
                                 <i class="fa-solid fa-arrow-up-right-from-square me-1.5"></i>গুগল ম্যাপ চালু করুন
                             </a>
                         </div>
@@ -1363,7 +1387,14 @@ function updateOfficeStatus() {
     const hour = bdTime.getHours();
 
     const isFriday = (day === 5);
-    const isOpenHours = (hour >= 9 && hour < 23);
+    // Opening hours as typed in Settings → Contact (minutes since midnight); no readable hours → no open/closed badge
+    const hours = @json($openHours);
+    if (!hours) {
+        if (badge) badge.hidden = true;
+        return;
+    }
+    const minutes = hour * 60 + bdTime.getMinutes();
+    const isOpenHours = minutes >= hours[0] && minutes < hours[1];
 
     if (isFriday) {
         if (badge) {

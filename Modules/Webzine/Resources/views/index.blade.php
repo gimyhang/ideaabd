@@ -46,15 +46,19 @@
             <i class="fa-solid fa-newspaper" style="font-size: 14rem;"></i>
         </div>
         <div class="position-relative z-1" style="max-width: 680px;">
+            @if(filled($customizer['hero_badge'] ?? null))
             <span class="badge bg-warning text-dark fw-bold px-3 py-1 mb-2 rounded-pill shadow-sm">
                 <i class="fa-solid fa-feather-pointed me-1"></i>{{ $customizer['hero_badge'] ?? 'ম্যাগাজিন ও সাময়িকী কালেকশন' }}
             </span>
+            @endif
             <h1 class="fw-bold display-6 mb-2" style="font-family: 'Noto Serif Bengali', serif;">
                 {{ $customizer['hero_title'] ?? 'ওয়েবজিন ও ডিজিটাল পত্রিকা' }}
             </h1>
+            @if(filled($customizer['hero_subtitle'] ?? null))
             <p class="fs-6 text-white-50 mb-4" style="line-height: 1.7;">
                 {{ $customizer['hero_subtitle'] ?? 'ম্যাগাজিন অনুসারে সকল সংখ্যা আলাদা আলাদা বিভাগে সাজানো। আপনার পছন্দের সাময়িকীর সকল প্রকাশনা অনলাইনে পড়ুন।' }}
             </p>
+            @endif
             
             <!-- Search Box -->
             <form action="{{ route('webzine.index') }}" method="GET" class="d-flex flex-column flex-sm-row gap-2">
@@ -87,7 +91,7 @@
                 </div>
             </div>
             @if(!empty($customizer['cta_button_text']))
-                <a href="{{ url($customizer['cta_button_url'] ?? '/contact') }}" class="btn btn-emerald-solid btn-sm rounded-pill px-3.5 py-1.5 fw-bold text-white shadow-xs" style="background: #006a4e; text-decoration: none;">
+                <a href="{{ url(($customizer['cta_button_url'] ?? null) ?: '/contact') }}" class="btn btn-emerald-solid btn-sm rounded-pill px-3.5 py-1.5 fw-bold text-white shadow-xs" style="background: #006a4e; text-decoration: none;">
                     <i class="fa-solid fa-paper-plane me-1"></i>{{ $customizer['cta_button_text'] }}
                 </a>
             @endif

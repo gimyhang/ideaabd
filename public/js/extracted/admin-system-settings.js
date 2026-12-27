@@ -30,81 +30,115 @@ let cropper = null;
         }
     }
 
-    function initCropper(input, targetType, aspectRatio) {
-        if (input.files && input.files[0]) {
-            currentTargetType = targetType;
-            currentAspectRatio = aspectRatio;
+    // One entry per picture on the page: hidden field for the cropped picture, preview, output size
+    const CROP_TARGETS = {
+        logo:            { field: 'site_logo_cropped',       preview: 'logoPreviewImg',            alt: 'লোগো',            canvas: { maxHeight: 300, maxWidth: 1200 }, fit: 'contain' },
+        site_login_logo: { field: 'site_login_logo_cropped', preview: 'site_login_logoPreviewImg', alt: 'লগইন পাতার লোগো', canvas: { maxHeight: 600, maxWidth: 600 },  fit: 'contain' },
+        favicon:         { field: 'site_favicon_cropped',    preview: 'faviconPreviewImg',         alt: 'ফেভিকন',          canvas: { width: 128, height: 128 },        fit: 'contain' },
+        banner_1:        { field: 'banner_1_cropped',        preview: 'banner1PreviewImg',         alt: 'ব্যানার ১',        canvas: { width: 1200, height: 400 },       fit: 'cover' },
+        banner_2:        { field: 'banner_2_cropped',        preview: 'banner2PreviewImg',         alt: 'ব্যানার ২',        canvas: { width: 1200, height: 400 },       fit: 'cover' },
+        blog_og:         { field: 'blog_og_banner_cropped',  preview: 'blog_ogPreviewImg',         alt: 'শেয়ারের ছবি',     canvas: { width: 1200, height: 630 },       fit: 'cover' },
+    };
+    let cropInput = null, cropApplied = false;
 
-            const file = input.files[0];
-            const reader = new FileReader();
-
-            reader.onload = function(e) {
-                const imageEl = document.getElementById('cropperImageElement');
-                imageEl.src = e.target.result;
-
-                const cropModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('imageCropperModal'));
-                cropModal.show();
-
-                document.getElementById('imageCropperModal').addEventListener('shown.bs.modal', function onModalShown() {
-                    if (cropper) {
-                        cropper.destroy();
-                    }
-                    cropper = new Cropper(imageEl, {
-                        aspectRatio: isNaN(aspectRatio) ? NaN : aspectRatio,
-                        viewMode: 2,
-                        autoCropArea: 1,
-                        responsive: true,
-                        restore: false,
-                        guides: true,
-                        center: true,
-                        highlight: false,
-                        cropBoxMovable: true,
-                        cropBoxResizable: true,
-                        toggleDragModeOnDblclick: false,
-                    });
-                    document.getElementById('imageCropperModal').removeEventListener('shown.bs.modal', onModalShown);
-                });
-            }
-            reader.readAsDataURL(file);
+    function showPicture(target, src) {
+        const old = document.getElementById(target.preview);
+        if (!old) return;
+        const img = document.createElement('img');
+        img.id = target.preview;
+        img.src = src;
+        img.alt = target.alt;
+        if (target.preview === 'logoPreviewImg') {
+            img.style.cssText = 'max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;';
+        } else {
+            img.className = 'w-100 h-100 object-fit-' + target.fit;
         }
+        old.replaceWith(img);
+        if (target.preview === 'logoPreviewImg') updateLogoDimensions();
     }
 
-    function applyCroppedImage() {
-        if (!cropper) return;
+    // Tells admin-settings.js that something changed without a keystroke
+    function touchField(el) {
+        if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+        else if (window.stTouch) window.stTouch();
+    }
 
-        let canvasOpts = {};
-        if (currentTargetType === 'banner_1' || currentTargetType === 'banner_2') {
-            canvasOpts = { width: 1200, height: 400, imageSmoothingQuality: 'high' };
-        } else if (currentTargetType === 'logo') {
-            canvasOpts = { height: 120, imageSmoothingQuality: 'high' };
-        } else if (currentTargetType === 'favicon') {
-            canvasOpts = { width: 128, height: 128, imageSmoothingQuality: 'high' };
-        }
+    function initCropper(input, targetType, aspectRatio) {
+        const file = input.files && input.files[0];
+        const target = CROP_TARGETS[targetType];
+        if (!file || !target) return;
+        document.getElementById(target.field).value = '';       // a crop of the picture chosen before no longer counts
 
-        const croppedCanvas = cropper.getCroppedCanvas(canvasOpts);
-        const base64Data = croppedCanvas.toDataURL('image/png');
-
-        if (currentTargetType === 'logo') {
-            document.getElementById('site_logo_cropped').value = base64Data;
-            const preview = document.getElementById('logoPreviewImg');
-            preview.outerHTML = `<img src="${base64Data}" alt="Site Logo" id="logoPreviewImg" style="max-height: 52px; max-width: 220px; width: auto; height: auto; object-fit: contain;">`;
-        } else if (currentTargetType === 'favicon') {
-            document.getElementById('site_favicon_cropped').value = base64Data;
-            const preview = document.getElementById('faviconPreviewImg');
-            preview.outerHTML = `<img src="${base64Data}" alt="Favicon" class="w-100 h-100 object-fit-contain" id="faviconPreviewImg">`;
-        } else if (currentTargetType === 'banner_1') {
-            document.getElementById('banner_1_cropped').value = base64Data;
-            const preview = document.getElementById('banner1PreviewImg');
-            preview.outerHTML = `<img src="${base64Data}" alt="Banner 1" class="w-100 h-100 object-fit-cover" id="banner1PreviewImg">`;
-        } else if (currentTargetType === 'banner_2') {
-            document.getElementById('banner_2_cropped').value = base64Data;
-            const preview = document.getElementById('banner2PreviewImg');
-            preview.outerHTML = `<img src="${base64Data}" alt="Banner 2" class="w-100 h-100 object-fit-cover" id="banner2PreviewImg">`;
+        // SVG and ICO are kept as they are: cropping would turn them into a plain picture
+        if (/\.(svg|ico)$/i.test(file.name) || /svg|icon/i.test(file.type)) {
+            showPicture(target, URL.createObjectURL(file));
+            touchField(input);
+            return;
         }
 
         const modalEl = document.getElementById('imageCropperModal');
-        const modal = bootstrap.Modal.getInstance(modalEl);
+        const imageEl = document.getElementById('cropperImageElement');
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            currentTargetType = targetType;
+            currentAspectRatio = aspectRatio;
+            cropInput = input;
+            cropApplied = false;
+            imageEl.src = e.target.result;
+            document.querySelectorAll('.crop-ratio-btn').forEach(b => b.classList.remove('active', 'btn-primary'));
+
+            modalEl.addEventListener('shown.bs.modal', function () {
+                if (cropper) cropper.destroy();
+                cropper = new Cropper(imageEl, {
+                    aspectRatio: aspectRatio || NaN,
+                    viewMode: 2,
+                    autoCropArea: 1,
+                    responsive: true,
+                    restore: false,
+                    guides: true,
+                    center: true,
+                    highlight: false,
+                    cropBoxMovable: true,
+                    cropBoxResizable: true,
+                    toggleDragModeOnDblclick: false,
+                });
+            }, { once: true });
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                if (cropper) { cropper.destroy(); cropper = null; }
+                if (!cropApplied) { input.value = ''; touchField(input); }      // cancelled: nothing was chosen
+            }, { once: true });
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function applyCroppedImage() {
+        const target = CROP_TARGETS[currentTargetType];
+        if (!cropper || !target) return;
+        const canvas = cropper.getCroppedCanvas(Object.assign({ imageSmoothingEnabled: true, imageSmoothingQuality: 'high' }, target.canvas));
+        if (!canvas) return;
+        const data = canvas.toDataURL('image/png');
+
+        document.getElementById(target.field).value = data;
+        showPicture(target, data);
+        cropApplied = true;
+        cropInput.value = '';                                   // only the cropped picture is sent, not the big original too
+        const note = cropInput.closest('.input-group') ? null : cropInput.nextElementSibling;
+        if (note && note.classList.contains('form-text')) note.textContent = 'ছবি প্রস্তুত। সেভ চাপলে বসবে।';
+        touchField(cropInput);
+        const modal = bootstrap.Modal.getInstance(document.getElementById('imageCropperModal'));
         if (modal) modal.hide();
+    }
+
+    // Colour picker and code box always show the same colour
+    function syncColor(which, value) {
+        const picker = document.getElementById(which + 'ColorPicker'), input = document.getElementById(which + 'ColorInput');
+        let hex = String(value).trim();
+        if (/^#[0-9a-f]{3}$/i.test(hex)) hex = '#' + hex.slice(1).split('').map(c => c + c).join('');
+        if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+        if (document.activeElement !== input) input.value = hex;
+        picker.value = hex;
+        document.documentElement.style.setProperty(which === 'primary' ? '--brand' : '--brand-2', hex);
     }
 
     function applyPresetTheme(primary, secondary) {
@@ -114,10 +148,11 @@ let cropper = null;
         document.getElementById('secondaryColorInput').value = secondary;
         document.documentElement.style.setProperty('--brand', primary);
         document.documentElement.style.setProperty('--brand-2', secondary);
+        touchField(document.getElementById('primaryColorInput'));
     }
 
     function updateLiveNoticePreview() {
-        const text = document.getElementById('noticeTextInput').value || 'The announcement message will appear here in real-time.';
+        const text = document.getElementById('noticeTextInput').value || 'নোটিশের লেখা এখানে দেখা যাবে।';
         const type = document.getElementById('noticeTypeSelect').value;
         const isActive = document.getElementById('noticeActiveSwitch').checked;
         const box = document.getElementById('noticePreviewBox');
@@ -126,7 +161,7 @@ let cropper = null;
 
         box.className = `alert alert-${type} rounded-3 shadow-xs d-flex align-items-center gap-2 mb-0 ${!isActive ? 'opacity-50' : ''}`;
         textEl.textContent = text;
-        statusEl.textContent = isActive ? 'Live' : 'Notice is currently disabled';
+        statusEl.textContent = isActive ? 'সাইটে দেখাচ্ছে' : 'নোটিশ এখন বন্ধ';
     }
 
     function updateInvoicePreview() {
@@ -174,7 +209,7 @@ let cropper = null;
         tbody.innerHTML = '';
 
         if (!window.headerMenuItemsData || window.headerMenuItemsData.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted small"><i class="fa-solid fa-folder-open fs-3 d-block mb-1"></i>Empty</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-muted small"><i class="fa-solid fa-folder-open fs-3 d-block mb-1"></i>কোনো মেনু নেই</td></tr>`;
             renderLiveMenuSimulator();
             syncMenuJson();
             return;
@@ -189,15 +224,15 @@ let cropper = null;
                 <td>
                     <input type="text" class="form-control form-control-sm rounded-3 fw-semibold" 
                            value="${escapeHtml(item.label || '')}" 
-                           placeholder="Label" 
-                           oninput="updateMenuItem(${idx}, 'label', this.value)">
+                           placeholder="নাম" 
+                           aria-label="মেনুর নাম" oninput="updateMenuItem(${idx}, 'label', this.value)">
                 </td>
                 <td>
                     <div class="input-group input-group-sm">
                         <input type="text" class="form-control rounded-start-3 font-monospace small" 
                                value="${escapeHtml(item.route || item.url || '')}" 
  
-                               oninput="updateMenuItem(${idx}, 'route_or_url', this.value)">
+                               aria-label="লিংক" oninput="updateMenuItem(${idx}, 'route_or_url', this.value)">
                     </div>
                 </td>
                 <td>
@@ -205,36 +240,36 @@ let cropper = null;
                         <span class="input-group-text bg-light text-primary px-2"><i class="fa-solid fa-${escapeHtml(item.icon || 'link')}"></i></span>
                         <input type="text" class="form-control rounded-end-3 small" 
                                value="${escapeHtml(item.icon || 'link')}" 
-                               placeholder="icon name" 
-                               oninput="updateMenuItem(${idx}, 'icon', this.value)">
+                               placeholder="আইকনের নাম" 
+                               aria-label="আইকন" oninput="updateMenuItem(${idx}, 'icon', this.value)">
                     </div>
                 </td>
                 <td>
                     <input type="text" class="form-control form-control-sm rounded-3 small text-center" 
                            value="${escapeHtml(item.badge || '')}" 
-                           placeholder="Badge" 
-                           oninput="updateMenuItem(${idx}, 'badge', this.value)">
+                           placeholder="ব্যাজ" 
+                           aria-label="ব্যাজ" oninput="updateMenuItem(${idx}, 'badge', this.value)">
                 </td>
                 <td>
-                    <select class="form-select form-select-sm rounded-3 small" onchange="updateMenuItem(${idx}, 'target', this.value)">
-                        <option value="_self" ${item.target === '_self' ? 'selected' : ''}>_self</option>
-                        <option value="_blank" ${item.target === '_blank' ? 'selected' : ''}>_blank</option>
+                    <select class="form-select form-select-sm rounded-3 small" aria-label="কোথায় খুলবে" onchange="updateMenuItem(${idx}, 'target', this.value)">
+                        <option value="_self" ${item.target === '_self' ? 'selected' : ''}>একই ট্যাবে</option>
+                        <option value="_blank" ${item.target === '_blank' ? 'selected' : ''}>নতুন ট্যাবে</option>
                     </select>
                 </td>
                 <td class="text-center">
                     <div class="form-check form-switch d-inline-block">
-                        <input class="form-check-input" type="checkbox" ${item.is_active ? 'checked' : ''} onchange="toggleMenuItemActive(${idx})">
+                        <input class="form-check-input" type="checkbox" ${item.is_active ? 'checked' : ''} aria-label="মেনুতে দেখান" onchange="toggleMenuItemActive(${idx})">
                     </div>
                 </td>
                 <td class="text-end pe-3">
                     <div class="btn-group btn-group-sm shadow-2xs">
-                        <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveMenuItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Up">
+                        <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveMenuItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="ওপরে" aria-label="ওপরে">
                             <i class="fa-solid fa-arrow-up"></i>
                         </button>
-                        <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveMenuItem(${idx}, 1)" ${idx === window.headerMenuItemsData.length - 1 ? 'disabled' : ''} title="Down">
+                        <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveMenuItem(${idx}, 1)" ${idx === window.headerMenuItemsData.length - 1 ? 'disabled' : ''} title="নিচে" aria-label="নিচে">
                             <i class="fa-solid fa-arrow-down"></i>
                         </button>
-                        <button type="button" class="btn btn-outline-danger btn-xs" onclick="deleteMenuItem(${idx})" title="Delete">
+                        <button type="button" class="btn btn-outline-danger btn-xs" onclick="deleteMenuItem(${idx})" title="মুছুন" aria-label="মুছুন">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </div>
@@ -254,10 +289,10 @@ let cropper = null;
         navEl.innerHTML = '';
 
         const activeItems = (window.headerMenuItemsData || []).filter(item => item.is_active);
-        if (badgeEl) badgeEl.textContent = `${activeItems.length} active`;
+        if (badgeEl) badgeEl.textContent = activeItems.length.toLocaleString('bn-BD') + 'টি চালু';
 
         if (activeItems.length === 0) {
-            navEl.innerHTML = `<li class="text-muted small py-1">None</li>`;
+            navEl.innerHTML = `<li class="text-muted small py-1">কোনো মেনু চালু নেই</li>`;
             return;
         }
 
@@ -265,7 +300,7 @@ let cropper = null;
             const li = document.createElement('li');
             li.className = 'nav-item';
             li.innerHTML = `
-                <span class="nav-link py-1.5 px-2.5 text-dark fw-semibold small d-inline-flex align-items-center gap-1 border rounded-pill bg-light mx-0.5" style="font-size: 12px;">
+                <span class="nav-link text-nowrap py-1.5 px-2.5 text-dark fw-semibold small d-inline-flex align-items-center gap-1 border rounded-pill bg-light mx-0.5" style="font-size: 12px;">
                     <i class="fa-solid fa-${escapeHtml(item.icon || 'link')} text-primary" style="font-size: 11px;"></i>
                     <span>${escapeHtml(item.label)}</span>
                     ${item.badge ? `<span class="badge bg-danger text-white rounded-pill px-1 py-0.2" style="font-size: 8px;">${escapeHtml(item.badge)}</span>` : ''}
@@ -309,12 +344,12 @@ let cropper = null;
 
     function deleteMenuItem(index) {
         SwalConfirm({
-            title: 'Delete item',
-            text: `Delete  "${window.headerMenuItemsData[index]?.label || 'this'}"  item?`,
+            title: 'মেনুটি মুছবেন?',
+            text: `"${window.headerMenuItemsData[index]?.label || 'এটি'}" মুছে যাবে।`,
             icon: 'warning',
-            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> Yes, delete',
+            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> হ্যাঁ, মুছুন',
             confirmButtonColor: '#ef4444',
-            cancelButtonText: 'Cancel'
+            cancelButtonText: 'বাতিল'
         }).then(function(result) {
             if (result.isConfirmed) {
                 window.headerMenuItemsData.splice(index, 1);
@@ -386,6 +421,7 @@ let cropper = null;
         if (chkText) chkText.checked = true;
 
         updateLogoDimensions();
+        touchField(slH);
     }
 
     function addMenuItemPreset(label, route, url, icon, badge) {
@@ -406,7 +442,7 @@ let cropper = null;
     function addCustomMenuItem() {
         window.headerMenuItemsData.push({
             id: String(Date.now()),
-            label: 'Link',
+            label: 'নতুন লিংক',
             route: '',
             url: '/custom-url',
             icon: 'link',
@@ -420,12 +456,12 @@ let cropper = null;
 
     function resetMenuToDefaults() {
         SwalConfirm({
-            title: 'Restore',
-            text: 'Restore the default header menu?',
+            title: 'শুরুর অবস্থায় ফিরবেন?',
+            text: 'হেডারের মেনু শুরুর তালিকায় ফিরবে।',
             icon: 'question',
-            confirmButtonText: '<i class="fa-solid fa-rotate me-1"></i> Yes, restore',
+            confirmButtonText: '<i class="fa-solid fa-rotate me-1"></i> হ্যাঁ, ফেরান',
             confirmButtonColor: '#0284c7',
-            cancelButtonText: 'Cancel'
+            cancelButtonText: 'বাতিল'
         }).then(function(result) {
             if (result.isConfirmed) {
                 window.headerMenuItemsData = JSON.parse(JSON.stringify(defaultMenuItems));
@@ -438,6 +474,7 @@ let cropper = null;
         const input = document.getElementById('header_menu_items');
         if (input) {
             input.value = JSON.stringify(window.headerMenuItemsData);
+            if (window.stTouch) window.stTouch();
         }
     }
 
@@ -547,28 +584,28 @@ let cropper = null;
     }
 
     const iconPresets = [
-        { icon: 'fa-solid fa-pen-nib', label: 'Pen / nib (Ideapatra)' },
-        { icon: 'fa-solid fa-book-open-reader', label: 'Books and readers (Bookshop)' },
-        { icon: 'fa-solid fa-mobile-screen-button', label: 'Smartphone (E-book)' },
-        { icon: 'fa-solid fa-newspaper', label: 'Magazine and periodicals' },
-        { icon: 'fa-solid fa-user-pen', label: 'Author directory' },
-        { icon: 'fa-solid fa-building-columns', label: 'Publisher directory' },
-        { icon: 'fa-solid fa-feather-pointed', label: 'Quill and literature' },
-        { icon: 'fa-solid fa-wand-magic-sparkles', label: 'Knowledge and magic' },
-        { icon: 'fa-solid fa-crown', label: 'Royal bestseller' },
-        { icon: 'fa-solid fa-rocket', label: 'Future and innovation' },
-        { icon: 'fa-solid fa-graduation-cap', label: 'Education and academy' },
-        { icon: 'fa-solid fa-fire', label: 'Mega book fair' },
+        { icon: 'fa-solid fa-pen-nib', label: 'কলম' },
+        { icon: 'fa-solid fa-book-open-reader', label: 'বই ও পাঠক' },
+        { icon: 'fa-solid fa-mobile-screen-button', label: 'মোবাইল' },
+        { icon: 'fa-solid fa-newspaper', label: 'ম্যাগাজিন' },
+        { icon: 'fa-solid fa-user-pen', label: 'লেখক' },
+        { icon: 'fa-solid fa-building-columns', label: 'প্রকাশক' },
+        { icon: 'fa-solid fa-feather-pointed', label: 'পালক' },
+        { icon: 'fa-solid fa-wand-magic-sparkles', label: 'জাদুকাঠি' },
+        { icon: 'fa-solid fa-crown', label: 'মুকুট' },
+        { icon: 'fa-solid fa-rocket', label: 'রকেট' },
+        { icon: 'fa-solid fa-graduation-cap', label: 'শিক্ষা' },
+        { icon: 'fa-solid fa-fire', label: 'আগুন' },
     ];
 
     const gradientPresets = [
-        { val: 'linear-gradient(135deg, #003366 0%, #0066cc 100%)', name: 'Royal blue' },
-        { val: 'linear-gradient(135deg, #4a044e 0%, #86198f 100%)', name: 'Magenta purple' },
-        { val: 'linear-gradient(135deg, #064e3b 0%, #059669 100%)', name: 'Deep emerald' },
-        { val: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)', name: 'Midnight sapphire' },
-        { val: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%)', name: 'Indigo violet' },
-        { val: 'linear-gradient(135deg, #881337 0%, #e11d48 100%)', name: 'Sunset crimson' },
-        { val: 'linear-gradient(135deg, #18181b 0%, #27272a 100%)', name: 'Dark onyx' },
+        { val: 'linear-gradient(135deg, #003366 0%, #0066cc 100%)', name: 'নীল' },
+        { val: 'linear-gradient(135deg, #4a044e 0%, #86198f 100%)', name: 'ম্যাজেন্টা' },
+        { val: 'linear-gradient(135deg, #064e3b 0%, #059669 100%)', name: 'সবুজ' },
+        { val: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)', name: 'রাতের নীল' },
+        { val: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%)', name: 'বেগুনি' },
+        { val: 'linear-gradient(135deg, #881337 0%, #e11d48 100%)', name: 'লাল' },
+        { val: 'linear-gradient(135deg, #18181b 0%, #27272a 100%)', name: 'কালো' },
     ];
 
     function renderHeroSlides() {
@@ -595,20 +632,20 @@ let cropper = null;
             card.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-dark text-white rounded-pill px-2.5 py-1">Slide #${idx + 1}</span>
-                        <strong class="text-dark fs-6">${escapeHtml(slide.title || 'Untitled')}</strong>
+                        <span class="badge bg-dark text-white rounded-pill px-2.5 py-1">স্লাইড ${(idx + 1).toLocaleString('bn-BD')}</span>
+                        <strong class="text-dark fs-6">${escapeHtml(slide.title || 'শিরোনাম নেই')}</strong>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-outline-info btn-xs rounded-pill px-2.5" onclick="renderLiveSlideSimulator(${idx})" title="Preview">
-                            <i class="fa-solid fa-eye me-1"></i>Preview
+                        <button type="button" class="btn btn-outline-info btn-xs rounded-pill px-2.5" onclick="renderLiveSlideSimulator(${idx})" title="প্রিভিউ">
+                            <i class="fa-solid fa-eye me-1"></i>প্রিভিউ
                         </button>
                         <div class="form-check form-switch mb-0">
-                            <input class="form-check-input" type="checkbox" ${slide.is_active ? 'checked' : ''} onchange="toggleHeroSlideActive(${idx})" title="Active">
+                            <input class="form-check-input" type="checkbox" ${slide.is_active ? 'checked' : ''} aria-label="স্লাইড চালু" onchange="toggleHeroSlideActive(${idx})" title="চালু">
                         </div>
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveHeroSlide(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Up"><i class="fa-solid fa-arrow-up"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveHeroSlide(${idx}, 1)" ${idx === window.heroSlidesData.length - 1 ? 'disabled' : ''} title="Down"><i class="fa-solid fa-arrow-down"></i></button>
-                            <button type="button" class="btn btn-outline-danger btn-xs" onclick="deleteHeroSlide(${idx})" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveHeroSlide(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="ওপরে" aria-label="ওপরে"><i class="fa-solid fa-arrow-up"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs" onclick="moveHeroSlide(${idx}, 1)" ${idx === window.heroSlidesData.length - 1 ? 'disabled' : ''} title="নিচে" aria-label="নিচে"><i class="fa-solid fa-arrow-down"></i></button>
+                            <button type="button" class="btn btn-outline-danger btn-xs" onclick="deleteHeroSlide(${idx})" title="মুছুন" aria-label="মুছুন"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
                 </div>
@@ -616,42 +653,42 @@ let cropper = null;
                 <div class="row g-3">
                     <div class="col-md-7">
                         <div class="mb-2.5">
-                            <label class="form-label small fw-bold text-dark mb-1">Title:</label>
-                            <input type="text" class="form-control rounded-3" value="${escapeHtml(slide.title || '')}" oninput="updateHeroSlideField(${idx}, 'title', this.value)">
+                            <label for="hs_${idx}_title" class="form-label small fw-bold text-dark mb-1">শিরোনাম</label>
+                            <input id="hs_${idx}_title" type="text" class="form-control rounded-3" value="${escapeHtml(slide.title || '')}" oninput="updateHeroSlideField(${idx}, 'title', this.value)">
                         </div>
                         <div class="mb-2.5">
-                            <label class="form-label small fw-bold text-dark mb-1">Subtitle:</label>
-                            <textarea class="form-control rounded-3" rows="2" oninput="updateHeroSlideField(${idx}, 'subtitle', this.value)">${escapeHtml(slide.subtitle || '')}</textarea>
+                            <label for="hs_${idx}_subtitle" class="form-label small fw-bold text-dark mb-1">উপশিরোনাম</label>
+                            <textarea id="hs_${idx}_subtitle" class="form-control rounded-3" rows="2" oninput="updateHeroSlideField(${idx}, 'subtitle', this.value)">${escapeHtml(slide.subtitle || '')}</textarea>
                         </div>
                         <div class="row g-2 mb-2.5">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-dark mb-1">Badge:</label>
-                                <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.badge || '')}" oninput="updateHeroSlideField(${idx}, 'badge', this.value)">
+                                <label for="hs_${idx}_badge" class="form-label small fw-bold text-dark mb-1">ব্যাজ</label>
+                                <input id="hs_${idx}_badge" type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.badge || '')}" oninput="updateHeroSlideField(${idx}, 'badge', this.value)">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-dark mb-1">Color:</label>
-                                <select class="form-select form-select-sm rounded-3" onchange="updateHeroSlideField(${idx}, 'badge_color', this.value)">
-                                    <option value="bg-warning text-dark" ${slide.badge_color === 'bg-warning text-dark' ? 'selected' : ''}>Golden yellow (Warning)</option>
-                                    <option value="bg-info text-dark" ${slide.badge_color === 'bg-info text-dark' ? 'selected' : ''}>Sky blue (Info)</option>
-                                    <option value="bg-success text-white" ${slide.badge_color === 'bg-success text-white' ? 'selected' : ''}>Green (Success)</option>
-                                    <option value="bg-danger text-white" ${slide.badge_color === 'bg-danger text-white' ? 'selected' : ''}>Red (Danger)</option>
-                                    <option value="bg-primary text-white" ${slide.badge_color === 'bg-primary text-white' ? 'selected' : ''}>Blue (Primary)</option>
-                                    <option value="bg-light text-dark" ${slide.badge_color === 'bg-light text-dark' ? 'selected' : ''}>White (Light)</option>
+                                <label for="hs_${idx}_badge_color" class="form-label small fw-bold text-dark mb-1">ব্যাজের রং</label>
+                                <select id="hs_${idx}_badge_color" class="form-select form-select-sm rounded-3" onchange="updateHeroSlideField(${idx}, 'badge_color', this.value)">
+                                    <option value="bg-warning text-dark" ${slide.badge_color === 'bg-warning text-dark' ? 'selected' : ''}>সোনালি</option>
+                                    <option value="bg-info text-dark" ${slide.badge_color === 'bg-info text-dark' ? 'selected' : ''}>আকাশি</option>
+                                    <option value="bg-success text-white" ${slide.badge_color === 'bg-success text-white' ? 'selected' : ''}>সবুজ</option>
+                                    <option value="bg-danger text-white" ${slide.badge_color === 'bg-danger text-white' ? 'selected' : ''}>লাল</option>
+                                    <option value="bg-primary text-white" ${slide.badge_color === 'bg-primary text-white' ? 'selected' : ''}>নীল</option>
+                                    <option value="bg-light text-dark" ${slide.badge_color === 'bg-light text-dark' ? 'selected' : ''}>সাদা</option>
                                 </select>
                             </div>
                         </div>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold text-dark mb-1">Button:</label>
-                                <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.btn_text || '')}" oninput="updateHeroSlideField(${idx}, 'btn_text', this.value)">
+                                <label for="hs_${idx}_btn_text" class="form-label small fw-bold text-dark mb-1">বাটনের লেখা</label>
+                                <input id="hs_${idx}_btn_text" type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.btn_text || '')}" oninput="updateHeroSlideField(${idx}, 'btn_text', this.value)">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold text-dark mb-1">URL:</label>
-                                <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.btn_url || '')}" oninput="updateHeroSlideField(${idx}, 'btn_url', this.value)">
+                                <label for="hs_${idx}_btn_url" class="form-label small fw-bold text-dark mb-1">বাটনের লিংক</label>
+                                <input id="hs_${idx}_btn_url" type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.btn_url || '')}" oninput="updateHeroSlideField(${idx}, 'btn_url', this.value)">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold text-dark mb-1">Icon:</label>
-                                <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.btn_icon || 'fa-solid fa-arrow-right')}" oninput="updateHeroSlideField(${idx}, 'btn_icon', this.value)">
+                                <label for="hs_${idx}_btn_icon" class="form-label small fw-bold text-dark mb-1">বাটনের আইকন</label>
+                                <input id="hs_${idx}_btn_icon" type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.btn_icon || 'fa-solid fa-arrow-right')}" oninput="updateHeroSlideField(${idx}, 'btn_icon', this.value)">
                             </div>
                         </div>
                     </div>
@@ -659,27 +696,27 @@ let cropper = null;
                     <div class="col-md-5">
                         <!-- Modern Exclusive Icon Selector -->
                         <div class="p-3 bg-light rounded-4 border mb-3">
-                            <label class="form-label small fw-bold text-dark mb-1 d-flex align-items-center justify-content-between">
-                                <span><i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i>Icon:</span>
-                                <span class="badge bg-white text-primary border"><i class="${slide.icon || 'fa-solid fa-book'} me-1"></i>Preview</span>
-                            </label>
+                            <div class="form-label small fw-bold text-dark mb-1 d-flex align-items-center justify-content-between">
+                                <span><i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i>আইকন</span>
+                                <span class="badge bg-white text-primary border"><i class="${slide.icon || 'fa-solid fa-book'} me-1"></i>প্রিভিউ</span>
+                            </div>
                             <div class="d-flex flex-wrap gap-1 mb-2">
                                 ${iconPresetBtns}
                             </div>
-                            <input type="text" class="form-control form-control-sm rounded-3 mb-2" placeholder="Icon class" value="${escapeHtml(slide.icon || '')}" oninput="updateHeroSlideField(${idx}, 'icon', this.value)">
-                            <div class="small text-muted mb-1">Custom:</div>
-                            <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.image_url || '')}" oninput="updateHeroSlideField(${idx}, 'image_url', this.value)">
+                            <input type="text" class="form-control form-control-sm rounded-3 mb-2" placeholder="আইকনের ক্লাস" value="${escapeHtml(slide.icon || '')}" aria-label="স্লাইডের আইকন" oninput="updateHeroSlideField(${idx}, 'icon', this.value)">
+                            <div class="small text-muted mb-1">নিজের ছবির লিংক (থাকলে)</div>
+                            <input type="text" class="form-control form-control-sm rounded-3" value="${escapeHtml(slide.image_url || '')}" aria-label="নিজের ছবির লিংক" oninput="updateHeroSlideField(${idx}, 'image_url', this.value)">
                         </div>
 
                         <!-- Gradient Style Selector -->
                         <div class="p-3 bg-light rounded-4 border">
-                            <label class="form-label small fw-bold text-dark mb-1 d-flex align-items-center justify-content-between">
-                                <span><i class="fa-solid fa-palette text-info me-1"></i>Gradient:</span>
-                            </label>
+                            <div class="form-label small fw-bold text-dark mb-1 d-flex align-items-center justify-content-between">
+                                <span><i class="fa-solid fa-palette text-info me-1"></i>পটভূমির রং</span>
+                            </div>
                             <div class="d-flex flex-wrap gap-1 mb-2">
                                 ${gradientPresetBtns}
                             </div>
-                            <input type="text" class="form-control form-control-sm rounded-3 font-monospace" style="font-size: 11px;" value="${escapeHtml(slide.bg_gradient || '')}" oninput="updateHeroSlideField(${idx}, 'bg_gradient', this.value)">
+                            <input type="text" class="form-control form-control-sm rounded-3 font-monospace" style="font-size: 11px;" value="${escapeHtml(slide.bg_gradient || '')}" aria-label="পটভূমির রং" oninput="updateHeroSlideField(${idx}, 'bg_gradient', this.value)">
                         </div>
                     </div>
                 </div>
@@ -706,17 +743,17 @@ let cropper = null;
 
         if (simBox) simBox.style.background = slide.bg_gradient || 'linear-gradient(135deg, #003366 0%, #0066cc 100%)';
         if (badgeEl) {
-            badgeEl.textContent = slide.badge || 'Offer';
+            badgeEl.textContent = slide.badge || 'অফার';
             badgeEl.className = `badge ${slide.badge_color || 'bg-warning text-dark'} fw-bold px-3 py-1 mb-2 rounded-pill shadow-sm small`;
         }
         if (titleEl) titleEl.textContent = slide.title || '';
         if (subtitleEl) subtitleEl.textContent = slide.subtitle || '';
-        if (btnTextEl) btnTextEl.textContent = slide.btn_text || 'View';
+        if (btnTextEl) btnTextEl.textContent = slide.btn_text || 'দেখুন';
         if (btnIconEl) btnIconEl.className = slide.btn_icon || 'fa-solid fa-arrow-right';
         if (iconEl) iconEl.className = `${slide.icon || 'fa-solid fa-book-open-reader'} text-white`;
 
         const activeCount = window.heroSlidesData.filter(s => s.is_active).length;
-        if (countBadge) countBadge.textContent = `${activeCount} active`;
+        if (countBadge) countBadge.textContent = activeCount.toLocaleString('bn-BD') + 'টি চালু';
     }
 
     function updateHeroSlideField(index, field, value) {
@@ -743,16 +780,16 @@ let cropper = null;
 
     function deleteHeroSlide(index) {
         if (window.heroSlidesData.length <= 1) {
-            Swal.fire({ title: 'Warning', text: 'At least one slide is required!', icon: 'warning' });
+            Swal.fire({ title: 'মোছা যাবে না', text: 'অন্তত একটি স্লাইড থাকতে হবে।', icon: 'warning' });
             return;
         }
         SwalConfirm({
-            title: 'Delete slide',
-            text: `Delete  "${window.heroSlidesData[index]?.title || 'this'}"  slide?`,
+            title: 'স্লাইডটি মুছবেন?',
+            text: `"${window.heroSlidesData[index]?.title || 'এটি'}" মুছে যাবে।`,
             icon: 'warning',
-            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> Yes, delete',
+            confirmButtonText: '<i class="fa-solid fa-trash-can me-1"></i> হ্যাঁ, মুছুন',
             confirmButtonColor: '#ef4444',
-            cancelButtonText: 'Cancel'
+            cancelButtonText: 'বাতিল'
         }).then(function(result) {
             if (result.isConfirmed) {
                 window.heroSlidesData.splice(index, 1);
@@ -873,12 +910,12 @@ let cropper = null;
 
     function resetHeroSlidesToDefaults() {
         SwalConfirm({
-            title: 'Restore',
-            text: 'Restore the default 6 hero slides?',
+            title: 'শুরুর অবস্থায় ফিরবেন?',
+            text: 'এখনকার স্লাইডের জায়গায় শুরুর ৬টি স্লাইড বসবে।',
             icon: 'question',
-            confirmButtonText: '<i class="fa-solid fa-rotate me-1"></i> Yes, restore',
+            confirmButtonText: '<i class="fa-solid fa-rotate me-1"></i> হ্যাঁ, ফেরান',
             confirmButtonColor: '#0284c7',
-            cancelButtonText: 'Cancel'
+            cancelButtonText: 'বাতিল'
         }).then(function(result) {
             if (result.isConfirmed) {
                 window.heroSlidesData = JSON.parse(JSON.stringify(defaultHeroSlides));
@@ -891,6 +928,7 @@ let cropper = null;
         const input = document.getElementById('home_hero_slides');
         if (input) {
             input.value = JSON.stringify(window.heroSlidesData);
+            if (window.stTouch) window.stTouch();
         }
     }
 
@@ -932,9 +970,9 @@ let cropper = null;
         const row = document.createElement('div');
         row.className = 'd-flex align-items-center gap-2 board-row animate__animated animate__fadeIn';
         row.innerHTML = `
-            <input type="text" name="board_role[]" class="form-control form-control-sm rounded-3" placeholder="Role" style="flex: 1;">
-            <input type="text" name="board_name[]" class="form-control form-control-sm rounded-3" placeholder="Name…" style="flex: 1.2;">
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-2" onclick="this.closest('.board-row').remove()"><i class="fa-solid fa-trash"></i></button>
+            <input type="text" name="board_role[]" maxlength="80" aria-label="সদস্যের পদ" class="form-control form-control-sm rounded-3" placeholder="পদ" style="flex: 1;">
+            <input type="text" name="board_name[]" maxlength="120" aria-label="সদস্যের নাম" class="form-control form-control-sm rounded-3" placeholder="নাম" style="flex: 1.2;">
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-2" aria-label="সদস্য বাদ দিন" onclick="this.closest('.board-row').remove()"><i class="fa-solid fa-trash"></i></button>
         `;
         container.appendChild(row);
     }
@@ -976,7 +1014,7 @@ let cropper = null;
         const previewLine = document.getElementById('designerPreviewLine');
         if (statusBadge) {
             statusBadge.className = isShown ? 'badge bg-success-subtle text-success' : 'badge bg-secondary-subtle text-muted';
-            statusBadge.textContent = isShown ? 'Visible' : 'Hidden';
+            statusBadge.textContent = isShown ? 'দেখাচ্ছে' : 'লুকানো';
         }
         if (previewLine) {
             previewLine.style.opacity = isShown ? '1' : '0.4';

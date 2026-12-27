@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\SystemSettingsInput;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\AdminDashboardSetting;
@@ -362,11 +363,7 @@ class AdminAccessController extends Controller
             'threshold_offer_discount'=> 100,
             'threshold_offer_title'   => '৳১০০০+ অর্ডারে ফ্রি ডেলিভারি ও বিশেষ উপহার!',
         ], is_array($rawEcom) ? $rawEcom : []);
-        $themeSetting = $settings['theme_settings'] ?? [
-            'primary_color' => '#0066cc',
-            'secondary_color' => '#0099ff',
-            'default_mode' => 'light',
-        ];
+        $themeSetting = \App\Support\SiteSetting::cleanTheme((array) ($settings['theme_settings'] ?? []));
         $invoiceSetting = $settings['invoice_settings'] ?? [
             'sender_name'    => 'আইডিয়া প্রকাশন',
             'sender_address' => 'সেন্ট্রাল রোড, রংপুর ৫৪০০, বাংলাদেশ',
@@ -455,61 +452,52 @@ class AdminAccessController extends Controller
      */
     public function updateSystemSettings(Request $request)
     {
-        $request->validate([
-            'site_name'       => 'nullable|string|max:100',
-            'site_tagline'    => 'nullable|string|max:200',
-            'show_designer_credit' => 'nullable|boolean',
-            'designer_author_id'   => 'nullable|integer',
-            'designer_name'        => 'nullable|string|max:100',
-            'designer_slug'        => 'nullable|string|max:150',
-            'designer_url'         => 'nullable|string|max:255',
-            'notice_text'     => 'nullable|string|max:500',
-            'notice_active'   => 'nullable|boolean',
-            'notice_type'     => 'required|in:info,warning,success,danger',
-            'site_logo'       => 'nullable|image|mimes:jpeg,png,jpg,svg,webp|max:3072',
-            'site_favicon'    => 'nullable|image|mimes:jpeg,png,jpg,svg,webp,ico|max:1024',
-            'banner_1'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
-            'banner_2'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
-            'blog_og_banner'  => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
-            'delivery_dhaka'  => 'nullable|numeric|min:0',
-            'delivery_sub'    => 'nullable|numeric|min:0',
-            'delivery_outside'=> 'nullable|numeric|min:0',
-            'gift_wrap_fee'   => 'nullable|numeric|min:0',
-            'free_delivery_threshold' => 'nullable|numeric|min:0',
-            'helpline_phone'  => 'nullable|string|max:30',
-            'helpline_email'  => 'nullable|email|max:100',
-            'whatsapp_number' => 'nullable|string|max:30',
-            'primary_color'   => 'nullable|string|max:20',
-            'secondary_color' => 'nullable|string|max:20',
-            'maintenance_mode'=> 'nullable|boolean',
-            'maintenance_reason' => 'nullable|string|max:300',
-            'ideapatra_section_badge' => 'nullable|string|max:150',
-            'ideapatra_section_title' => 'nullable|string|max:250',
-            'ideapatra_section_subtitle' => 'nullable|string|max:500',
-            'terms_badge'     => 'nullable|string|max:200',
-            'terms_title'     => 'nullable|string|max:250',
-            'terms_subtitle'  => 'nullable|string|max:1000',
-            'terms_version'   => 'nullable|string|max:100',
-            'terms_return_days' => 'nullable|integer|min:1|max:90',
-            'terms_refund_timeline' => 'nullable|string|max:100',
-            'terms_return_conditions' => 'nullable|string|max:5000',
-            'terms_return_excluded' => 'nullable|string|max:5000',
-            'terms_shipping_note' => 'nullable|string|max:3000',
-            'terms_ebook_drm_note' => 'nullable|string|max:3000',
-            'terms_author_royalty_note' => 'nullable|string|max:3000',
-            'terms_custom_notice' => 'nullable|string|max:5000',
-        ]);
+        \Illuminate\Support\Facades\Validator::make($request->all(), SystemSettingsInput::rules(), SystemSettingsInput::messages(), SystemSettingsInput::attributes())
+            ->after(fn ($v) => SystemSettingsInput::after($v))
+            ->validate();
 
+        // One save at a time, and all of it or none of it.
+        try {
+            [$saved, $response] = \Illuminate\Support\Facades\Cache::lock('system-settings-save', 60)
+                ->block(10, fn () => \Illuminate\Support\Facades\DB::transaction(fn () => $this->saveSystemSettings($request)));
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            $message = 'এই মুহূর্তে আরেকজন সেটিংস সেভ করছেন। একটু পরে আবার চেষ্টা করুন।';
+
+            return $request->expectsJson() ? response()->json(['success' => false, 'message' => $message], 423) : back()->withInput()->with('error', $message);
+        }
+
+        if ($saved) {
+            $this->settingsChanged();
+        }
+
+        return $response;
+    }
+
+    /**
+     * Visitors see the new settings at once. Only what is built from the settings is dropped: wiping the whole cache
+     * would also throw away login codes, blocked addresses and the counters of everyone using the site.
+     */
+    private function settingsChanged(): void
+    {
+        \App\Support\SiteSetting::clearCache();
+        foreach (['home_page_shared_data_v3', 'master_sitemap_xml_v2'] as $key) {
+            \Illuminate\Support\Facades\Cache::forget($key);
+        }
+    }
+
+    /** @return array{0: bool, 1: mixed} whether anything was saved, and the response */
+    private function saveSystemSettings(Request $request): array
+    {
         // Optimistic lock: this page saves every setting at once, so refuse to silently
         // overwrite what another admin changed after this page was opened.
         if (Schema::hasTable('admin_dashboard_settings') && ! $request->boolean('force') && $request->filled('_version')
             && (string) $request->input('_version') !== $this->settingsVersion()) {
             $who = $this->latestSettingsEditor();
-            $msg = 'Settings were changed' . ($who ? " by {$who}" : '') . ' after you opened this page.';
+            $msg = 'আপনি পাতাটি খোলার পর ' . ($who ? "{$who} " : 'আরেকজন ') . 'সেটিংস বদলেছেন।';
 
-            return $request->expectsJson()
+            return [false, $request->expectsJson()
                 ? response()->json(['success' => false, 'conflict' => true, 'message' => $msg, 'version' => $this->settingsVersion()], 409)
-                : back()->with('error', $msg . ' Reload the page and try again.');
+                : back()->withInput()->with('error', $msg . ' পাতাটি রিলোড করে আবার চেষ্টা করুন।')];
         }
 
         $before = Schema::hasTable('admin_dashboard_settings') ? $this->settingsSnapshot() : [];
@@ -523,7 +511,7 @@ class AdminAccessController extends Controller
                     ['value' => $request->string('site_name')->trim()->value(), 'updated_by' => auth()->id()]
                 );
             }
-            if ($request->filled('site_tagline')) {
+            if ($request->has('site_tagline')) {
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'site_tagline'],
                     ['value' => $request->string('site_tagline')->trim()->value(), 'updated_by' => auth()->id()]
@@ -625,7 +613,7 @@ class AdminAccessController extends Controller
                     'statement_p12'     => $request->input('about_statement_p12'),
                 ];
                 $existingAbout = \App\Support\SiteSetting::aboutCustomizer();
-                $finalAbout = array_merge($existingAbout, array_filter($aboutData, fn($v) => !is_null($v)));
+                $finalAbout = array_merge($existingAbout, $this->sentTexts($request, $aboutData, 'about_'));
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'about_page_settings'],
                     ['value' => $finalAbout, 'updated_by' => auth()->id()]
@@ -650,7 +638,9 @@ class AdminAccessController extends Controller
                     'dept_accounts'     => $request->input('contact_dept_accounts'),
                 ];
                 $existingContact = \App\Support\SiteSetting::contactCustomizer();
-                $finalContact = array_merge($existingContact, array_filter($contactData, fn($v) => !is_null($v)));
+                $finalContact = array_merge($existingContact, $this->sentTexts($request, $contactData, 'contact_', [
+                    'helpline_phone' => 'contact_phone', 'whatsapp_number' => 'contact_whatsapp', 'helpline_email' => 'contact_email', 'contact_address' => 'contact_address',
+                ]));
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'contact_page_settings'],
                     ['value' => $finalContact, 'updated_by' => auth()->id()]
@@ -696,7 +686,7 @@ class AdminAccessController extends Controller
                     'cta_button_url'    => $request->input('webzine_cta_button_url'),
                 ];
                 $existingWebzine = \App\Support\SiteSetting::webzineCustomizer();
-                $finalWebzine = array_merge($existingWebzine, array_filter($webzineData, fn($v) => !is_null($v)));
+                $finalWebzine = array_merge($existingWebzine, $this->sentTexts($request, $webzineData, 'webzine_'));
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'webzine_customizer_settings'],
                     ['value' => $finalWebzine, 'updated_by' => auth()->id()]
@@ -780,7 +770,9 @@ class AdminAccessController extends Controller
 
             // 4. Handle Banner 1
             $savedBanner1 = $this->saveImageOrBase64($request->file('banner_1'), $request->input('banner_1_cropped'), 'images/banners');
-            if ($savedBanner1) {
+            if ($request->boolean('remove_banner_1')) {
+                AdminDashboardSetting::where('key', 'home_banner_1')->delete();
+            } elseif ($savedBanner1) {
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'home_banner_1'],
                     ['value' => $savedBanner1, 'updated_by' => auth()->id()]
@@ -789,7 +781,9 @@ class AdminAccessController extends Controller
 
             // 5. Handle Banner 2
             $savedBanner2 = $this->saveImageOrBase64($request->file('banner_2'), $request->input('banner_2_cropped'), 'images/banners');
-            if ($savedBanner2) {
+            if ($request->boolean('remove_banner_2')) {
+                AdminDashboardSetting::where('key', 'home_banner_2')->delete();
+            } elseif ($savedBanner2) {
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'home_banner_2'],
                     ['value' => $savedBanner2, 'updated_by' => auth()->id()]
@@ -845,34 +839,36 @@ class AdminAccessController extends Controller
             );
 
             // 7. E-commerce, Coupon & Threshold Offer Settings
+            // A field that is not in the request keeps its stored value; one sent empty was refused by the rules above.
+            $shop = array_merge(\App\Support\CartPricing::DEFAULTS, (array) ($before['ecommerce_settings'] ?? []));
             AdminDashboardSetting::updateOrCreate(
                 ['key' => 'ecommerce_settings'],
                 [
                     'value' => array_merge((array) ($before['ecommerce_settings'] ?? []), [
-                        'delivery_dhaka'          => $request->float('delivery_dhaka', 50),
-                        'delivery_sub'            => $request->float('delivery_sub', 100),
-                        'delivery_outside'        => $request->float('delivery_outside', 120),
-                        'gift_wrap_fee'           => $request->float('gift_wrap_fee', 20),
-                        'free_delivery_threshold' => $request->float('free_delivery_threshold', 1500),
-                        'helpline_phone'          => $request->input('helpline_phone', '01726976982'),
-                        'helpline_email'          => $request->input('helpline_email', 'ideapbd@gmail.com'),
-                        'whatsapp_number'         => $request->input('whatsapp_number', '01726976982'),
-                        'bkash_number'            => $request->input('bkash_number', '01558712810'),
-                        'nagad_number'            => $request->input('nagad_number', '01558712810'),
+                        'delivery_dhaka'          => $request->filled('delivery_dhaka') ? $request->float('delivery_dhaka') : (float) $shop['delivery_dhaka'],
+                        'delivery_sub'            => $request->filled('delivery_sub') ? $request->float('delivery_sub') : (float) $shop['delivery_sub'],
+                        'delivery_outside'        => $request->filled('delivery_outside') ? $request->float('delivery_outside') : (float) $shop['delivery_outside'],
+                        'gift_wrap_fee'           => $request->filled('gift_wrap_fee') ? $request->float('gift_wrap_fee') : (float) $shop['gift_wrap_fee'],
+                        'free_delivery_threshold' => $request->filled('free_delivery_threshold') ? $request->float('free_delivery_threshold') : (float) $shop['free_delivery_threshold'],
+                        'helpline_phone'          => $request->input('helpline_phone', $shop['helpline_phone'] ?? '01726976982'),
+                        'helpline_email'          => $request->input('helpline_email', $shop['helpline_email'] ?? 'ideapbd@gmail.com'),
+                        'whatsapp_number'         => $request->input('whatsapp_number', $shop['whatsapp_number'] ?? '01726976982'),
+                        'bkash_number'            => $request->input('bkash_number', $shop['bkash_number'] ?? '01558712810'),
+                        'nagad_number'            => $request->input('nagad_number', $shop['nagad_number'] ?? '01558712810'),
                         'rocket_number'           => $request->input('rocket_number', $before['ecommerce_settings']['rocket_number'] ?? '01558712810'),
                         'payment_instruction'     => $request->input('payment_instruction', 'বিকাশ বা নগদ থেকে উল্লেখিত নম্বরে সেন্ড মানি করে TrxID ও পেমেন্ট নম্বর দিন।'),
                         // Coupon Settings
                         'coupon_enabled'          => $request->boolean('coupon_enabled'),
-                        'coupon_code'             => strtoupper(trim($request->input('coupon_code', 'IDEA2026'))),
-                        'coupon_type'             => $request->input('coupon_type', 'percent'),
-                        'coupon_discount'         => $request->float('coupon_discount', 10),
-                        'coupon_min_order'        => $request->float('coupon_min_order', 500),
+                        'coupon_code'             => strtoupper(trim((string) $request->input('coupon_code', $shop['coupon_code']))),
+                        'coupon_type'             => $request->input('coupon_type') ?: $shop['coupon_type'],
+                        'coupon_discount'         => $request->filled('coupon_discount') ? $request->float('coupon_discount') : (float) $shop['coupon_discount'],
+                        'coupon_min_order'        => $request->filled('coupon_min_order') ? $request->float('coupon_min_order') : (float) $shop['coupon_min_order'],
                         'coupon_description'      => $request->input('coupon_description', 'বিশেষ কুপন ছাড়'),
                         // Threshold Offer Settings
                         'threshold_offer_enabled' => $request->boolean('threshold_offer_enabled'),
-                        'threshold_offer_amount'  => $request->float('threshold_offer_amount', 1000),
-                        'threshold_offer_type'    => $request->input('threshold_offer_type', 'free_delivery'),
-                        'threshold_offer_discount'=> $request->float('threshold_offer_discount', 100),
+                        'threshold_offer_amount'  => $request->filled('threshold_offer_amount') ? $request->float('threshold_offer_amount') : (float) $shop['threshold_offer_amount'],
+                        'threshold_offer_type'    => $request->input('threshold_offer_type') ?: $shop['threshold_offer_type'],
+                        'threshold_offer_discount'=> $request->filled('threshold_offer_discount') ? $request->float('threshold_offer_discount') : (float) $shop['threshold_offer_discount'],
                         'threshold_offer_title'   => $request->input('threshold_offer_title', '৳১০০০+ অর্ডারে ফ্রি ডেলিভারি ও বিশেষ উপহার!'),
                     ]),
                     'updated_by' => auth()->id(),
@@ -880,17 +876,21 @@ class AdminAccessController extends Controller
             );
 
             // 8. Theme Settings
+            $theme = \App\Support\SiteSetting::cleanTheme((array) ($before['theme_settings'] ?? []));
             AdminDashboardSetting::updateOrCreate(
                 ['key' => 'theme_settings'],
                 [
                     'value' => array_merge((array) ($before['theme_settings'] ?? []), [
-                        'primary_color'   => $request->input('primary_color', '#0066cc'),
-                        'secondary_color' => $request->input('secondary_color', '#0099ff'),
-                        'default_mode'    => $request->input('default_mode', 'light'),
+                        'primary_color'   => SystemSettingsInput::color($request->input('primary_color'), $theme['primary_color']),
+                        'secondary_color' => SystemSettingsInput::color($request->input('secondary_color'), $theme['secondary_color']),
+                        'default_mode'    => $request->input('default_mode') ?: $theme['default_mode'],
+                        'sidebar_theme'   => $request->input('sidebar_theme') ?: $theme['sidebar_theme'],
+                        'font_family'     => $request->input('font_family') ?: $theme['font_family'],
                     ]),
                     'updated_by' => auth()->id(),
                 ]
             );
+            $this->followSavedTheme($request, $theme);
 
             // 9. Invoice & Sender Settings
             // Saved as a MERGE: the accounting screen keeps the logo, bank details, QR codes, receipt styling and document titles
@@ -924,11 +924,11 @@ class AdminAccessController extends Controller
             // 9.1 Editorial & Publisher Settings
             AdminDashboardSetting::updateOrCreate(
                 ['key' => 'editorial_publisher'],
-                ['value' => $request->input('editorial_publisher', 'আইডিয়া প্রকাশন'), 'updated_by' => auth()->id()]
+                ['value' => $request->input('editorial_publisher', $before['editorial_publisher'] ?? 'আইডিয়া প্রকাশন'), 'updated_by' => auth()->id()]
             );
             AdminDashboardSetting::updateOrCreate(
                 ['key' => 'editorial_editor'],
-                ['value' => $request->input('editorial_editor', 'সাকিল মাসুদ'), 'updated_by' => auth()->id()]
+                ['value' => $request->input('editorial_editor', $before['editorial_editor'] ?? 'সাকিল মাসুদ'), 'updated_by' => auth()->id()]
             );
 
             // Additional dynamic board members (role, name)
@@ -944,6 +944,13 @@ class AdminAccessController extends Controller
                     }
                 }
             }
+            if ($request->has('board_sent') || $request->has('board_role')) {      // "board_sent": the form had the list, even if every row was removed
+                AdminDashboardSetting::updateOrCreate(
+                    ['key' => 'editorial_board'],
+                    ['value' => $boardMembers, 'updated_by' => auth()->id()]
+                );
+            }
+
             // 9.2 Header Navigation Menu Items
             if ($request->has('header_menu_items')) {
                 $rawNav = $request->input('header_menu_items');
@@ -979,10 +986,16 @@ class AdminAccessController extends Controller
 
             // 10. Payment Gateways
             if ($request->has('gateways')) {
+                $gateways = (array) $request->input('gateways', []);
+                foreach ($gateways as $key => $gateway) {
+                    if (is_array($gateway) && array_key_exists('enabled', $gateway)) {
+                        $gateways[$key]['enabled'] = filter_var($gateway['enabled'], FILTER_VALIDATE_BOOLEAN);
+                    }
+                }
                 AdminDashboardSetting::updateOrCreate(
                     ['key' => 'payment_gateways'],
                     [
-                        'value' => array_replace_recursive((array) ($before['payment_gateways'] ?? []), (array) $request->input('gateways', [])),
+                        'value' => array_replace_recursive((array) ($before['payment_gateways'] ?? []), $gateways),
                         'updated_by' => auth()->id(),
                     ]
                 );
@@ -1002,22 +1015,83 @@ class AdminAccessController extends Controller
 
             $this->recordSettingsHistory($before, 'Saved');
 
-            \App\Support\SiteSetting::clearCache();
-            try {
-                \Illuminate\Support\Facades\Artisan::call('cache:clear');
-                \Illuminate\Support\Facades\Artisan::call('view:clear');
-            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
-
             $this->accessService->log('update_settings', 'সিস্টেম সেটিংস ও ব্র্যান্ডিং সফলভাবে আপডেট করা হয়েছে');
         }
 
-        $message = 'Settings saved.';
+        $message = 'সেটিংস সেভ হয়েছে।';
 
         if ($request->expectsJson()) {
-            return response()->json(['success' => true, 'message' => $message, 'version' => $this->settingsVersion(), 'reload' => $request->hasFile('site_logo') || $request->hasFile('site_favicon') || $request->hasFile('banner_1') || $request->hasFile('banner_2') || $request->hasFile('blog_og_banner') || $request->filled('site_logo_cropped') || $request->filled('site_favicon_cropped') || $request->filled('banner_1_cropped') || $request->filled('banner_2_cropped')]);
+            // The page is loaded again when something it shows as a picture has changed
+            $after = Schema::hasTable('admin_dashboard_settings') ? $this->settingsSnapshot() : [];
+            $picturesChanged = collect(self::IMAGE_KEYS)->contains(fn ($key) => ($before[$key] ?? null) !== ($after[$key] ?? null));
+
+            return [true, response()->json([
+                'success' => true, 'message' => $message, 'version' => $this->settingsVersion(), 'reload' => $picturesChanged,
+                'theme' => ($before['theme_settings'] ?? null) !== ($after['theme_settings'] ?? null) ? $after['theme_settings'] : null,
+            ])];
         }
 
-        return back()->with('success', $message);
+        return [true, back()->with('success', $message)];
+    }
+
+    /** Settings that hold the path of an uploaded picture. */
+    private const IMAGE_KEYS = ['site_logo', 'site_login_logo', 'site_favicon', 'home_banner_1', 'home_banner_2', 'blog_og_banner'];
+
+    /**
+     * The texts that were in the form, with an emptied one as '' (so it really is cleared on the site).
+     * Input names are the prefix plus the key, unless $names says otherwise.
+     */
+    private function sentTexts(Request $request, array $texts, string $prefix, array $names = []): array
+    {
+        $sent = array_filter($texts, fn ($key) => $request->has($names[$key] ?? $prefix . $key), ARRAY_FILTER_USE_KEY);
+
+        return array_map(fn ($v) => is_string($v) ? trim($v) : '', $sent);
+    }
+
+    /** The admin's own theme choice hides the site theme from them; what they just changed here is applied to it too. */
+    private function followSavedTheme(Request $request, array $old): void
+    {
+        $user = $request->user();
+        $reg = (array) ($user?->reg_data ?? []);
+        $changed = false;
+        foreach (['primary_color' => 'primary_color', 'secondary_color' => 'secondary_color', 'default_mode' => 'theme', 'sidebar_theme' => 'sidebar_theme', 'font_family' => 'font_family'] as $field => $pref) {
+            if ($request->filled($field) && $request->input($field) !== $old[$field] && isset($reg['preferences'][$pref])) {
+                $reg['preferences'][$pref] = $request->input($field);
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            $user->reg_data = $reg;
+            $user->save();
+        }
+    }
+
+    /**
+     * Delete replaced pictures once no history entry can bring them back. A file still named by any setting, by the
+     * history, or by a promotion that uses the same folder stays.
+     */
+    private function deleteUnusedPictures(array $droppedEntries): void
+    {
+        $paths = collect($droppedEntries)
+            ->flatMap(fn ($e) => array_intersect_key((array) ($e['old'] ?? []), array_flip(self::IMAGE_KEYS)))
+            ->filter(fn ($p) => is_string($p) && preg_match('~^storage/images/(brand|banners)/[^/\\\\]+$~', $p))
+            ->unique();
+
+        foreach ($paths as $path) {
+            $name = basename($path);
+            $used = AdminDashboardSetting::query()->where('value', 'like', '%' . addcslashes($name, '%_\\') . '%')->exists();
+            foreach (['hot_deals', 'kids_zones', 'promotions', 'book_bundles'] as $table) {
+                $used = $used || (Schema::hasColumn($table, 'banner_image')
+                    && \Illuminate\Support\Facades\DB::table($table)->where('banner_image', 'like', '%' . addcslashes($name, '%_\\') . '%')->exists());
+            }
+            if ($used) {
+                continue;
+            }
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete(substr($path, 8));
+                @unlink(public_path($path));       // the copy, where public/storage is a folder and not a link
+            });
+        }
     }
 
     /**
@@ -1033,6 +1107,18 @@ class AdminAccessController extends Controller
         }
 
         if ($file && $file->isValid()) {
+            $kind = SystemSettingsInput::pictureKind($file);
+            if ($kind === 'svg' || $kind === 'ico') {       // kept as they are: GD reads neither
+                $data = (string) file_get_contents($file->getRealPath());
+                $data = $kind === 'svg' ? \App\Support\SafeSvg::clean($data) : $data;
+                if (! $data) {
+                    return null;
+                }
+                $path = "{$folder}/{$kind}_" . substr(hash('sha256', $data), 0, 16) . ".{$kind}";
+                \App\Services\ImageOptimizerService::writeToDiskAndPublic('public', $path, $data);
+
+                return 'storage/' . $path;
+            }
             $path = \App\Services\ImageOptimizerService::convertAndStore($file, $folder, 'public', 85, 1920, 1080);
             return 'storage/' . $path;
         }
@@ -1047,21 +1133,21 @@ class AdminAccessController extends Controller
     private function settingsArea(string $key): string
     {
         return match (true) {
-            str_starts_with($key, 'site_') || str_starts_with($key, 'home_banner') || str_starts_with($key, 'blog_og') || str_contains($key, 'designer') => 'Brand',
-            $key === 'home_hero_slides' => 'Hero',
-            $key === 'header_menu_items' => 'Menu',
-            $key === 'theme_settings' => 'Theme',
-            $key === 'system_notice' => 'Notice',
-            $key === 'ecommerce_settings' => 'Shop',
-            $key === 'invoice_settings' => 'Invoice',
-            $key === 'payment_gateways' => 'Payment',
-            str_starts_with($key, 'editorial') || str_starts_with($key, 'ideapatra') => 'Editorial',
-            $key === 'about_page_settings' => 'About',
-            str_starts_with($key, 'contact') || $key === 'whatsapp_number' => 'Contact',
-            $key === 'webzine_customizer_settings' => 'Webzine',
-            str_starts_with($key, 'terms') => 'Terms',
-            $key === 'maintenance_mode' => 'System',
-            default => 'Other',
+            str_starts_with($key, 'site_') || str_starts_with($key, 'home_banner') || str_starts_with($key, 'blog_og') || str_contains($key, 'designer') => 'ব্র্যান্ড',
+            $key === 'home_hero_slides' => 'স্লাইডার',
+            $key === 'header_menu_items' => 'মেনু',
+            $key === 'theme_settings' => 'থিম',
+            $key === 'system_notice' => 'নোটিশ',
+            $key === 'ecommerce_settings' => 'ডেলিভারি ও অফার',
+            $key === 'invoice_settings' => 'ইনভয়েস',
+            $key === 'payment_gateways' => 'পেমেন্ট',
+            str_starts_with($key, 'editorial') || str_starts_with($key, 'ideapatra') => 'সম্পাদনা',
+            $key === 'about_page_settings' => 'আমাদের সম্পর্কে',
+            str_starts_with($key, 'contact') || $key === 'whatsapp_number' => 'যোগাযোগ',
+            $key === 'webzine_customizer_settings' => 'ওয়েবজিন',
+            str_starts_with($key, 'terms') => 'শর্তাবলি',
+            $key === 'maintenance_mode' => 'সিস্টেম',
+            default => 'অন্যান্য',
         };
     }
 
@@ -1075,10 +1161,12 @@ class AdminAccessController extends Controller
             ->all();
     }
 
-    /** Changes whenever any real setting changes — used for the optimistic lock. */
+    /** A fingerprint of every real setting — used to notice that someone else changed one, even within the same second. */
     private function settingsVersion(): string
     {
-        return (string) AdminDashboardSetting::where('key', '!=', self::SETTINGS_HISTORY_KEY)->max('updated_at');
+        return md5((string) json_encode(
+            \Illuminate\Support\Facades\DB::table('admin_dashboard_settings')->where('key', '!=', self::SETTINGS_HISTORY_KEY)->orderBy('key')->pluck('value', 'key')->all()
+        ));
     }
 
     private function latestSettingsEditor(): ?string
@@ -1174,8 +1262,9 @@ class AdminAccessController extends Controller
         ];
 
         $row = AdminDashboardSetting::where('key', self::SETTINGS_HISTORY_KEY)->first();
-        $list = array_slice(array_merge([$entry], (array) ($row?->value ?? [])), 0, 15);
-        AdminDashboardSetting::updateOrCreate(['key' => self::SETTINGS_HISTORY_KEY], ['value' => $list, 'updated_by' => auth()->id()]);
+        $all = array_merge([$entry], (array) ($row?->value ?? []));
+        AdminDashboardSetting::updateOrCreate(['key' => self::SETTINGS_HISTORY_KEY], ['value' => array_slice($all, 0, 15), 'updated_by' => auth()->id()]);
+        $this->deleteUnusedPictures(array_slice($all, 15));
     }
 
     /** Recent changes with who/when/where, newest first. */
@@ -1190,7 +1279,7 @@ class AdminAccessController extends Controller
                 'id'          => $e['id'],
                 'label'       => $e['label'] ?? 'Saved',
                 'by'          => $e['by'] ?? '—',
-                'ago'         => $at->locale('en')->diffForHumans(),
+                'ago'         => $at->locale('bn')->diffForHumans(),
                 'when'        => $at->format('d M Y, h:i A'),
                 'areas'       => $e['areas'] ?? [],
                 'count'       => count($e['keys'] ?? []),
@@ -1210,10 +1299,10 @@ class AdminAccessController extends Controller
         $entry = collect((array) ($row?->value ?? []))->firstWhere('id', $id);
 
         if (! $entry) {
-            return response()->json(['success' => false, 'message' => 'That change is no longer in the history.'], 404);
+            return response()->json(['success' => false, 'message' => 'এই পরিবর্তনটি আর হিস্ট্রিতে নেই।'], 404);
         }
         if (! is_array($entry['old'] ?? null)) {
-            return response()->json(['success' => false, 'message' => 'This change was too large to be restored.'], 422);
+            return response()->json(['success' => false, 'message' => 'পরিবর্তনটি অনেক বড় বলে ফেরানো যাবে না।'], 422);
         }
 
         $before = $this->settingsSnapshot();
@@ -1229,10 +1318,10 @@ class AdminAccessController extends Controller
         }
 
         $this->recordSettingsHistory($before, 'Restored ' . $id);
-        \App\Support\SiteSetting::clearCache();
+        $this->settingsChanged();
         $this->accessService->log('restore_settings', "Settings restored from history entry {$id}");
 
-        return response()->json(['success' => true, 'message' => 'Previous settings restored.', 'version' => $this->settingsVersion(), 'reload' => true]);
+        return response()->json(['success' => true, 'message' => 'আগের সেটিংস ফিরিয়ে আনা হয়েছে।', 'version' => $this->settingsVersion(), 'reload' => true]);
     }
 
     /**
@@ -1252,11 +1341,17 @@ class AdminAccessController extends Controller
 
         try {
             \App\Support\SiteSetting::clearCache();
+            $routesWereCached = app()->routesAreCached();
             foreach ($commands as $cmd) {
                 \Illuminate\Support\Facades\Artisan::call($cmd);
             }
+            // A site that ran on cached routes gets them back, freshly built; otherwise it stays slower from here on.
+            // (Config is not cached on purpose: see AdminCacheController::optimize.)
+            if ($routesWereCached && in_array('route:clear', $commands, true)) {
+                rescue(fn () => \Illuminate\Support\Facades\Artisan::call('route:cache'));
+            }
             $this->accessService->log('clear_cache', 'Cache cleared: ' . (isset($map[$type]) ? $type : 'all'));
-            $message = ($type === 'all' || ! isset($map[$type]) ? 'All caches' : ucfirst($type) . ' cache') . ' cleared.';
+            $message = (['views' => 'পাতার ক্যাশ', 'config' => 'কনফিগ ক্যাশ', 'routes' => 'রুট ক্যাশ', 'app' => 'ডেটা ক্যাশ'][$type] ?? 'সব ক্যাশ') . ' পরিষ্কার হয়েছে।';
 
             return $request->expectsJson()
                 ? response()->json(['success' => true, 'message' => $message])
@@ -1265,8 +1360,8 @@ class AdminAccessController extends Controller
             report($e);
 
             return $request->expectsJson()
-                ? response()->json(['success' => false, 'message' => 'Could not clear the cache: ' . $e->getMessage()], 500)
-                : back()->with('error', 'Could not clear the cache: ' . $e->getMessage());
+                ? response()->json(['success' => false, 'message' => 'ক্যাশ পরিষ্কার করা যায়নি: ' . $e->getMessage()], 500)
+                : back()->with('error', 'ক্যাশ পরিষ্কার করা যায়নি: ' . $e->getMessage());
         }
     }
 
@@ -1281,21 +1376,21 @@ class AdminAccessController extends Controller
             $checks[] = compact('key', 'label', 'state', 'detail');
         };
 
-        $add('debug', 'Debug', ! config('app.debug') ? 'ok' : ($isProd ? 'bad' : 'warn'),
-            ! config('app.debug') ? 'Off' : ($isProd ? 'On in production — turn off APP_DEBUG' : 'On (fine locally, off on the live site)'));
-        $add('env', 'Environment', 'ok', strtoupper(app()->environment()));
+        $add('debug', 'ডিবাগ', ! config('app.debug') ? 'ok' : ($isProd ? 'bad' : 'warn'),
+            ! config('app.debug') ? 'বন্ধ' : ($isProd ? 'লাইভ সাইটে চালু আছে, APP_DEBUG বন্ধ করুন' : 'চালু (নিজের কম্পিউটারে ঠিক আছে, লাইভ সাইটে বন্ধ রাখুন)'));
+        $add('env', 'পরিবেশ', 'ok', strtoupper(app()->environment()));
         $secure = (bool) config('session.secure') || request()->isSecure();
-        $add('https', 'HTTPS', $secure ? 'ok' : ($isProd ? 'bad' : 'warn'), $secure ? 'Secure connection and cookies' : 'Set SESSION_SECURE_COOKIE=true and serve over HTTPS');
-        $add('key', 'Key', config('app.key') ? 'ok' : 'bad', config('app.key') ? 'Set' : 'Missing — run php artisan key:generate');
+        $add('https', 'HTTPS', $secure ? 'ok' : ($isProd ? 'bad' : 'warn'), $secure ? 'সংযোগ ও কুকি নিরাপদ' : 'HTTPS চালু করুন এবং SESSION_SECURE_COOKIE=true দিন');
+        $add('key', 'অ্যাপ কি', config('app.key') ? 'ok' : 'bad', config('app.key') ? 'ঠিক আছে' : 'নেই, php artisan key:generate চালান');
 
         // Database round-trip
         try {
             $t = microtime(true);
             \Illuminate\Support\Facades\DB::select('select 1');
             $ms = round((microtime(true) - $t) * 1000, 1);
-            $add('db', 'Database', $ms < 150 ? 'ok' : 'warn', strtoupper(config('database.default')) . " · {$ms} ms");
+            $add('db', 'ডেটাবেজ', $ms < 150 ? 'ok' : 'warn', strtoupper(config('database.default')) . " · {$ms} ms");
         } catch (\Throwable $e) {
-            $add('db', 'Database', 'bad', 'Connection failed');
+            $add('db', 'ডেটাবেজ', 'bad', 'সংযোগ হচ্ছে না');
         }
 
         // Cache read/write
@@ -1304,34 +1399,34 @@ class AdminAccessController extends Controller
             \Illuminate\Support\Facades\Cache::put($k, 1, 10);
             $okCache = \Illuminate\Support\Facades\Cache::get($k) === 1;
             \Illuminate\Support\Facades\Cache::forget($k);
-            $add('cache', 'Cache', $okCache ? 'ok' : 'bad', config('cache.default') . ($okCache ? ' · read/write ok' : ' · not working'));
+            $add('cache', 'ক্যাশ', $okCache ? 'ok' : 'bad', config('cache.default') . ($okCache ? ' · কাজ করছে' : ' · কাজ করছে না'));
         } catch (\Throwable $e) {
-            $add('cache', 'Cache', 'bad', 'Failed');
+            $add('cache', 'ক্যাশ', 'bad', 'কাজ করছে না');
         }
 
         $link = is_link(public_path('storage')) || is_dir(public_path('storage'));
-        $add('storage', 'Storage', $link ? 'ok' : 'bad', $link ? 'public/storage connected' : 'Missing — run php artisan storage:link');
+        $add('storage', 'ছবির ফোল্ডার', $link ? 'ok' : 'bad', $link ? 'public/storage যুক্ত আছে' : 'যুক্ত নেই, php artisan storage:link চালান');
 
         $unwritable = array_filter([storage_path(), storage_path('logs'), storage_path('framework/cache'), base_path('bootstrap/cache')], fn ($p) => ! is_writable($p));
-        $add('writable', 'Writable', $unwritable ? 'bad' : 'ok', $unwritable ? 'Not writable: ' . implode(', ', array_map('basename', $unwritable)) : 'storage and bootstrap/cache');
+        $add('writable', 'ফাইল লেখার অনুমতি', $unwritable ? 'bad' : 'ok', $unwritable ? 'লেখা যাচ্ছে না: ' . implode(', ', array_map('basename', $unwritable)) : 'storage ও bootstrap/cache ঠিক আছে');
 
         $free = @disk_free_space(base_path());
         $total = @disk_total_space(base_path());
         if ($free && $total) {
             $pct = round($free / $total * 100);
-            $add('disk', 'Disk', $pct >= 15 ? 'ok' : ($pct >= 5 ? 'warn' : 'bad'), $pct . '% free (' . round($free / 1073741824, 1) . ' GB)');
+            $add('disk', 'ডিস্ক', $pct >= 15 ? 'ok' : ($pct >= 5 ? 'warn' : 'bad'), $pct . '% খালি (' . round($free / 1073741824, 1) . ' GB)');
         }
 
         $mailer = config('mail.default');
-        $add('mail', 'Mail', in_array($mailer, ['log', 'array'], true) ? 'warn' : 'ok', in_array($mailer, ['log', 'array'], true) ? "Driver '{$mailer}' — emails are not delivered" : strtoupper($mailer));
+        $add('mail', 'ইমেইল', in_array($mailer, ['log', 'array'], true) ? 'warn' : 'ok', in_array($mailer, ['log', 'array'], true) ? "'{$mailer}' ড্রাইভার, ইমেইল কারও কাছে যাচ্ছে না" : strtoupper($mailer));
         $queue = config('queue.default');
-        $add('queue', 'Queue', $queue === 'sync' ? 'warn' : 'ok', $queue === 'sync' ? 'Sync — jobs run during the request' : $queue);
+        $add('queue', 'কাজের সারি', $queue === 'sync' ? 'warn' : 'ok', $queue === 'sync' ? 'sync: কাজগুলো পাতা লোডের সময়ই চলে' : $queue);
 
-        $add('php', 'PHP', version_compare(PHP_VERSION, '8.2.0', '>=') ? 'ok' : 'warn', PHP_VERSION . ' · memory ' . ini_get('memory_limit'));
+        $add('php', 'PHP', version_compare(PHP_VERSION, '8.2.0', '>=') ? 'ok' : 'warn', PHP_VERSION . ' · মেমরি ' . ini_get('memory_limit'));
 
         $maint = \App\Support\SiteSetting::get('maintenance_mode');
         $on = is_array($maint) && ! empty($maint['enabled']);
-        $add('maintenance', 'Maintenance', $on ? 'warn' : 'ok', $on ? 'ON — visitors see the maintenance page' : 'Off');
+        $add('maintenance', 'মেইনটেন্যান্স', $on ? 'warn' : 'ok', $on ? 'চালু: দর্শকরা মেইনটেন্যান্স পাতা দেখছেন' : 'বন্ধ');
 
         $weights = ['ok' => 1, 'warn' => .5, 'bad' => 0];
         $score = (int) round(array_sum(array_map(fn ($c) => $weights[$c['state']], $checks)) / max(1, count($checks)) * 100);
@@ -1343,8 +1438,8 @@ class AdminAccessController extends Controller
                 'Laravel' => app()->version(),
                 'PHP'     => PHP_VERSION,
                 'OS'      => PHP_OS,
-                'Time'    => now()->format('d M Y, h:i A'),
-                'Zone'    => config('app.timezone'),
+                'সময়'    => now()->format('d M Y, h:i A'),
+                'টাইমজোন'    => config('app.timezone'),
             ],
         ]);
     }
@@ -1376,7 +1471,7 @@ class AdminAccessController extends Controller
         $settings = is_array($data) ? ($data['settings'] ?? null) : null;
 
         if (! is_array($settings) || $settings === []) {
-            return response()->json(['success' => false, 'message' => 'This is not a valid settings backup.'], 422);
+            return response()->json(['success' => false, 'message' => 'এটি সেটিংসের ব্যাকআপ ফাইল নয়।'], 422);
         }
 
         $count = 0;
@@ -1391,10 +1486,10 @@ class AdminAccessController extends Controller
             $count++;
         }
 
-        \App\Support\SiteSetting::clearCache();
+        $this->settingsChanged();
         $this->accessService->log('import_settings', "Settings imported ({$count} keys)");
 
-        return response()->json(['success' => true, 'message' => "{$count} settings restored.", 'count' => $count]);
+        return response()->json(['success' => true, 'message' => "{$count}টি সেটিং ফিরিয়ে আনা হয়েছে।", 'count' => $count]);
     }
 
     /**
@@ -1403,12 +1498,12 @@ class AdminAccessController extends Controller
     public function updateTheme(Request $request): \Illuminate\Http\JsonResponse
     {
         $validated = $request->validate([
-            'primary_color'   => ['nullable', 'string', 'max:50'],
-            'secondary_color' => ['nullable', 'string', 'max:50'],
-            'accent_color'    => ['nullable', 'string', 'max:50'],
+            'primary_color'   => ['nullable', 'string', 'regex:' . SystemSettingsInput::HEX],
+            'secondary_color' => ['nullable', 'string', 'regex:' . SystemSettingsInput::HEX],
+            'accent_color'    => ['nullable', 'string', 'regex:' . SystemSettingsInput::HEX],
             'default_mode'    => ['nullable', 'string', 'in:light,dark,auto'],
-            'sidebar_theme'   => ['nullable', 'string', 'max:50'],
-            'font_family'     => ['nullable', 'string', 'max:100'],
+            'sidebar_theme'   => ['nullable', \Illuminate\Validation\Rule::in(SystemSettingsInput::SIDEBARS)],
+            'font_family'     => ['nullable', \Illuminate\Validation\Rule::in(SystemSettingsInput::FONTS)],
             'border_radius'   => ['nullable', 'string', 'max:50'],
             'card_style'      => ['nullable', 'string', 'max:50'],
             'save_global'     => ['nullable', 'boolean'],

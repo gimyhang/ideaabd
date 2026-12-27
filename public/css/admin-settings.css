@@ -88,6 +88,7 @@ body.dark-mode {
 #systemSettingsForm input[type="file"].form-control { padding: 7px 10px; }
 #systemSettingsForm input[type="range"] { accent-color: var(--st-brand); }
 body.dark-mode #systemSettingsForm .bg-white { background: var(--st-card) !important; }
+body.dark-mode #systemSettingsForm .form-text { color: var(--st-muted) !important; }
 body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important; }
 
 /* ── image boxes ───────────────────────────────────────── */
@@ -96,7 +97,7 @@ body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important;
 .banner-preview-box { width: 100%; aspect-ratio: 3 / 1; }
 .logo-preview-box { width: 100%; max-width: 320px; height: 76px; }
 .favicon-preview-box { width: 60px; height: 60px; aspect-ratio: 1 / 1; }
-.og-preview-box { width: 100%; max-width: 460px; aspect-ratio: 16 / 9; }
+.og-preview-box { width: 100%; max-width: 460px; aspect-ratio: 1200 / 630; }
 .cropper-view-box, .cropper-face { border-radius: 6px; }
 
 /* ── header actions: search ────────────────────────────── */
@@ -172,4 +173,129 @@ body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important;
     .st-search, .st-search input { width: 100%; }
     .st-save { bottom: 12px; gap: 8px; padding: 8px 10px; }
     .st-save b { font-size: 12px; }
+}
+
+/* ══ 3D look ═══════════════════════════════════════════════
+   Light comes from above: raised things have a bright top line and a solid lower edge (--edge) that a press closes;
+   places to type in are sunk. #ids and !important are needed over the panel-wide button rules (admin-3d-pro.css). */
+:root { --st-edge: #cfd8e6; --st-top-light: rgba(255, 255, 255, .95); --st-well: inset 0 2px 4px rgba(15, 23, 42, .1), inset 0 -1px 0 #fff; --st-raise: #fff; }
+body.dark-mode { --st-edge: #070c16; --st-top-light: rgba(255, 255, 255, .09); --st-well: inset 0 2px 5px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .05); --st-raise: #1c2942; }
+
+/* panels */
+.st-side, .st-main { border-bottom-width: 1px; box-shadow: inset 0 1px 0 var(--st-top-light), 0 5px 0 var(--st-edge), 0 22px 36px -20px rgba(15, 23, 42, .4); }
+#systemSettingsForm .tab-pane .bg-light.rounded-4,
+#systemSettingsForm .tab-pane .bg-light.rounded-3,
+#systemSettingsForm .tab-pane .border.rounded-4,
+#systemSettingsForm .tab-pane .card {
+    background: linear-gradient(180deg, var(--st-raise), var(--st-soft)) !important;
+    box-shadow: inset 0 1px 0 var(--st-top-light), 0 4px 0 var(--st-edge), 0 14px 22px -14px rgba(15, 23, 42, .35) !important;
+}
+/* a box inside a box is lower, so the levels stay readable */
+#systemSettingsForm .tab-pane :is(.card, .bg-light.rounded-4, .border.rounded-4) :is(.card, .bg-light.rounded-4, .bg-light.rounded-3, .border.rounded-4) {
+    box-shadow: inset 0 1px 0 var(--st-top-light), 0 2px 0 var(--st-edge) !important;
+}
+.st-check, .st-hist { background: linear-gradient(180deg, var(--st-raise), var(--st-soft)); box-shadow: inset 0 1px 0 var(--st-top-light), 0 3px 0 var(--st-edge); }
+.st-dot { box-shadow: inset 0 2px 2px rgba(255, 255, 255, .45), inset 0 -2px 3px rgba(0, 0, 0, .25), 0 2px 3px rgba(15, 23, 42, .3); }
+
+/* section menu: every section is a key with its own coloured tile */
+#settingsTab { gap: 7px; padding-bottom: 4px; }
+#settingsTab .nav-link {
+    --k1: #60a5fa; --k2: #2563eb; --ke: #1e40af;
+    min-height: 44px; padding: 6px 10px 6px 7px; border-radius: 12px; border: 1px solid var(--st-line);
+    background: linear-gradient(180deg, var(--st-raise), var(--st-soft));
+    box-shadow: inset 0 1px 0 var(--st-top-light), 0 3px 0 var(--st-edge), 0 8px 12px -9px rgba(15, 23, 42, .4);
+    transition: transform .13s ease, box-shadow .13s ease, filter .13s ease;
+}
+#settingsTab .nav-link i {
+    width: 31px; height: 31px; border-radius: 9px; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, .3);
+    background: linear-gradient(160deg, var(--k1), var(--k2));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(0, 0, 0, .18), 0 2px 0 var(--ke);
+}
+#settingsTab .nav-link:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 var(--st-top-light), 0 5px 0 var(--st-edge), 0 14px 16px -10px rgba(15, 23, 42, .45); }
+#settingsTab .nav-link.active {
+    color: #fff; border-color: transparent; text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+    background: linear-gradient(180deg, var(--k2), var(--ke));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 3px 0 color-mix(in srgb, var(--ke) 72%, #000), 0 12px 18px -9px var(--k2);
+}
+#settingsTab .nav-link.active i { background: linear-gradient(160deg, var(--k1), var(--k2)); }
+#settingsTab .nav-link:active { transform: translateY(3px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .28); }
+#tab-hero-btn { --k1: #c084fc !important; --k2: #7e22ce !important; --ke: #581c87 !important; }
+#tab-menu-btn { --k1: #38bdf8 !important; --k2: #0369a1 !important; --ke: #0c4a6e !important; }
+#tab-theme-btn { --k1: #f472b6 !important; --k2: #be185d !important; --ke: #831843 !important; }
+#tab-notice-btn { --k1: #fbbf24 !important; --k2: #b45309 !important; --ke: #78350f !important; }
+#tab-ecom-btn { --k1: #4ade80 !important; --k2: #15803d !important; --ke: #14532d !important; }
+#tab-invoice-btn { --k1: #2dd4bf !important; --k2: #0f766e !important; --ke: #134e4a !important; }
+#tab-payment-btn { --k1: #fb7185 !important; --k2: #be123c !important; --ke: #881337 !important; }
+#tab-editorial-btn { --k1: #a78bfa !important; --k2: #6d28d9 !important; --ke: #4c1d95 !important; }
+#tab-about-btn { --k1: #22d3ee !important; --k2: #0e7490 !important; --ke: #164e63 !important; }
+#tab-contact-btn { --k1: #34d399 !important; --k2: #047857 !important; --ke: #064e3b !important; }
+#tab-webzine-btn { --k1: #fb923c !important; --k2: #c2410c !important; --ke: #7c2d12 !important; }
+#tab-terms-btn { --k1: #818cf8 !important; --k2: #4338ca !important; --ke: #312e81 !important; }
+#tab-system-btn { --k1: #94a3b8 !important; --k2: #475569 !important; --ke: #1e293b !important; }
+
+/* buttons: --b1/--b2 = face, --be = lower edge */
+:is(#stSaveTop, [data-cache-quick], .st-search ~ .btn), #systemSettingsForm .btn:not(.btn-link):not(.btn-close) {
+    --b1: var(--st-raise); --b2: #e8edf5; --be: #b6c2d4; --bc: #1e293b;
+    min-height: 38px; align-content: center; border: 1px solid rgba(15, 23, 42, .1) !important;
+    background: linear-gradient(180deg, var(--b1), var(--b2)) !important; color: var(--bc) !important; font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 4px 0 var(--be), 0 11px 16px -8px rgba(15, 23, 42, .45) !important;
+    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease !important;
+}
+:is(#stSaveTop, [data-cache-quick], .st-search ~ .btn), #systemSettingsForm .btn:not(.btn-link):not(.btn-close) { margin-bottom: 4px; }
+:is(#systemSettingsForm .btn:not(.btn-link):not(.btn-close), #stSaveTop, [data-cache-quick], .st-search ~ .btn):hover { filter: brightness(1.05); transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 0 var(--be), 0 17px 20px -9px rgba(15, 23, 42, .5) !important; }
+:is(#systemSettingsForm .btn:not(.btn-link):not(.btn-close), #stSaveTop, [data-cache-quick], .st-search ~ .btn):is(:active, .active) { transform: translateY(3px) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .3), 0 1px 0 var(--be) !important; }
+:is(#systemSettingsForm .btn, #stSaveTop, [data-cache-quick], .st-search ~ .btn):focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+:is(#systemSettingsForm .btn, #stSaveTop):disabled { filter: grayscale(.5); opacity: .65; }
+#systemSettingsForm .btn:is(.btn-primary, .btn-outline-primary):not(.btn-link):not(.btn-close), #stSaveTop.btn.btn { --b1: #4f8ff7; --b2: #1d4ed8; --be: #1e3a8a; --bc: #fff; }
+#systemSettingsForm .btn:is(.btn-danger, .btn-outline-danger):not(.btn-link):not(.btn-close), :is(#stSaveTop, [data-cache-quick])[data-cache-quick].btn { --b1: #ef5b6c; --b2: #be123c; --be: #7f1230; --bc: #fff; }
+#systemSettingsForm .btn:is(.btn-success, .btn-outline-success):not(.btn-link):not(.btn-close) { --b1: #22a565; --b2: #0f7a43; --be: #0a4f2c; --bc: #fff; }
+#systemSettingsForm .btn:is(.btn-warning, .btn-outline-warning):not(.btn-link):not(.btn-close) { --b1: #fcd34d; --b2: #f59e0b; --be: #a65f06; --bc: #3b2503; }
+#systemSettingsForm .btn:is(.btn-info, .btn-outline-info):not(.btn-link):not(.btn-close) { --b1: #1a9cc0; --b2: #0e7490; --be: #0b4a5c; --bc: #fff; }
+#systemSettingsForm .btn:is(.btn-dark, .btn-outline-dark):not(.btn-link):not(.btn-close) { --b1: #475569; --b2: #1e293b; --be: #0b1220; --bc: #fff; }
+#systemSettingsForm .btn:is(.btn-primary, .btn-outline-primary, .btn-danger, .btn-outline-danger, .btn-success, .btn-outline-success, .btn-info, .btn-outline-info, .btn-dark, .btn-outline-dark) > i,
+#stSaveTop i, [data-cache-quick] i { color: inherit !important; }
+body.dark-mode :is(#systemSettingsForm .btn:is(.btn-light, .btn-white, .btn-outline-light, .btn-outline-secondary, .btn-secondary):not(.btn-link):not(.btn-close)), body.dark-mode :is(#stSaveTop, .st-search ~ a.btn):not([data-cache-quick], button) { --b1: #33435f; --b2: #202d45; --be: #0a101c; --bc: #e6ecf5; border-color: rgba(255, 255, 255, .1) !important; }
+#systemSettingsForm .btn .text-muted { color: inherit !important; opacity: .75; }
+#systemSettingsForm .btn-xs { font-size: 13.5px; }
+#stImportBtn { white-space: nowrap; }
+#systemSettingsForm .btn-group > .btn:not(.btn-link):not(.btn-close) { margin-bottom: 0; }
+#systemSettingsForm td .form-select { min-width: 92px; }
+#systemSettingsForm .d-flex:has(> .d-flex > .btn-group) { flex-wrap: wrap; gap: 10px; }   /* slide title above its buttons when there is no room */
+/* joined to a field: same height, no edge sticking out below */
+#systemSettingsForm .input-group > .btn:not(.btn-link):not(.btn-close) { margin-bottom: 0; transform: none !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 var(--be) !important; }
+
+/* fields are sunk into the page */
+#systemSettingsForm :is(.form-control, .form-select):not([type="color"]), .st-search input { box-shadow: var(--st-well); }
+#systemSettingsForm :is(.form-control, .form-select):focus, .st-search input:focus { box-shadow: var(--st-well), 0 0 0 3px var(--st-brand-soft); }
+
+/* switches, tick boxes, sliders */
+#systemSettingsForm .form-switch .form-check-input { width: 2.9em; height: 1.55em; border-color: transparent; background-color: #c3cddc; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .35), 0 1px 0 var(--st-top-light); }
+#systemSettingsForm .form-switch .form-check-input:checked { background-color: var(--st-ok); }
+body.dark-mode #systemSettingsForm .form-switch .form-check-input:not(:checked) { background-color: #3a4965; }
+#systemSettingsForm .form-switch .form-check-label { padding-left: .45rem; }
+#systemSettingsForm .form-check:not(.form-switch) .form-check-input { width: 1.25em; height: 1.25em; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .2), 0 2px 0 var(--st-edge); }
+#systemSettingsForm .form-range::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: #d5deeb; box-shadow: inset 0 2px 3px rgba(15, 23, 42, .28); }
+#systemSettingsForm .form-range::-moz-range-track { height: 10px; border-radius: 99px; background: #d5deeb; box-shadow: inset 0 2px 3px rgba(15, 23, 42, .28); }
+body.dark-mode #systemSettingsForm .form-range::-webkit-slider-runnable-track { background: #2b3a55; }
+body.dark-mode #systemSettingsForm .form-range::-moz-range-track { background: #2b3a55; }
+#systemSettingsForm .form-range::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -6px; border: 0; background: radial-gradient(circle at 35% 28%, #bfdbfe, #3b82f6 45%, #1d4ed8); box-shadow: 0 2px 0 #1e3a8a, 0 5px 8px -2px rgba(15, 23, 42, .5); }
+#systemSettingsForm .form-range::-moz-range-thumb { width: 22px; height: 22px; border: 0; background: radial-gradient(circle at 35% 28%, #bfdbfe, #3b82f6 45%, #1d4ed8); box-shadow: 0 2px 0 #1e3a8a, 0 5px 8px -2px rgba(15, 23, 42, .5); }
+
+/* cards that are chosen by a click */
+#systemSettingsForm label.card.cursor-pointer { transition: transform .13s ease, box-shadow .13s ease !important; }
+#systemSettingsForm label.card.cursor-pointer:hover { transform: translateY(-2px); }
+#systemSettingsForm label.card.cursor-pointer:is(.border-primary, :has(input:checked)) { border: 2px solid var(--st-brand) !important; box-shadow: inset 0 2px 5px rgba(37, 99, 235, .22), 0 1px 0 var(--st-brand) !important; transform: translateY(2px); }
+
+/* save bar */
+.st-save { background: linear-gradient(180deg, #25334d, #0f172a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 5px 0 #020617, 0 22px 34px -10px rgba(0, 0, 0, .6); }
+.st-save .st-btn { height: 38px; background: linear-gradient(180deg, #52617a, #334155); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 0 #0b1220 !important; }
+.st-save .st-btn.primary { background: linear-gradient(180deg, #4f8ff7, #1d4ed8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 3px 0 #1e3a8a !important; }
+
+@media (max-width: 991.98px) {
+    #settingsTab { gap: 8px; padding: 3px 3px 8px; }
+    #settingsTab .nav-link { padding: 6px 13px 6px 7px; border-radius: 12px; }
+    #systemSettingsForm .btn:not(.btn-link):not(.btn-close), #stSaveTop, [data-cache-quick], .st-search ~ .btn { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #settingsTab .nav-link, #systemSettingsForm .btn, #systemSettingsForm label.card, #stSaveTop, [data-cache-quick] { transition: none !important; }
 }

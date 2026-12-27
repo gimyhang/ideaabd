@@ -100,7 +100,9 @@ class SiteSetting
 
     public static function tagline(): string
     {
-        return (string) (self::get('site_tagline') ?: config('brand.tagline', 'বই ও মুক্তচিন্তার ডিজিটাল প্রকাশনা'));
+        $saved = self::get('site_tagline');       // null: never set; '': cleared on purpose
+
+        return trim((string) ($saved ?? 'বই ও মুক্তচিন্তার ডিজিটাল প্রকাশনা'));
     }
 
     public static function siteTagline(): string
@@ -172,11 +174,18 @@ class SiteSetting
         return self::resolveImageUrl($banner);
     }
 
+    /** The slides visitors see. */
     public static function heroSlides(): array
+    {
+        return array_values(array_filter(self::allHeroSlides(), fn ($s) => $s['is_active'] ?? true));
+    }
+
+    /** Every slide, switched-off ones included (for the editor, which saves the whole list back). */
+    public static function allHeroSlides(): array
     {
         $slides = self::get('home_hero_slides');
         if (is_array($slides) && !empty($slides)) {
-            return array_values(array_filter($slides, fn($s) => $s['is_active'] ?? true));
+            return array_values($slides);
         }
 
         return [
@@ -816,11 +825,14 @@ class SiteSetting
     public static function themeSettings(): array
     {
         $theme = self::get('theme_settings', []);
-        if (!is_array($theme)) {
-            $theme = [];
-        }
 
-        return array_merge([
+        return self::cleanTheme(is_array($theme) ? $theme : []);
+    }
+
+    /** Defaults filled in, and anything that is not a colour / known choice replaced: these values are printed inside <style>. */
+    public static function cleanTheme(array $theme): array
+    {
+        $theme = array_merge([
             'primary_color'   => '#0066cc',
             'secondary_color' => '#0099ff',
             'accent_color'    => '#ff6b35',
@@ -830,7 +842,16 @@ class SiteSetting
             'border_radius'   => 'rounded-modern',
             'card_style'      => 'elevated',
             'custom_css'      => '',
-        ], $theme);
+        ], array_filter($theme, fn ($v) => $v !== null));
+
+        foreach (['primary_color' => '#0066cc', 'secondary_color' => '#0099ff', 'accent_color' => '#ff6b35'] as $key => $default) {
+            $theme[$key] = SystemSettingsInput::color($theme[$key], $default);
+        }
+        foreach (['sidebar_theme' => [SystemSettingsInput::SIDEBARS, 'theme-deep-navy'], 'font_family' => [SystemSettingsInput::FONTS, 'Kalpurush'], 'default_mode' => [['light', 'dark', 'auto'], 'light']] as $key => [$known, $default]) {
+            $theme[$key] = in_array($theme[$key], $known, true) ? $theme[$key] : $default;
+        }
+
+        return $theme;
     }
 
     public static function primaryColor(): string
