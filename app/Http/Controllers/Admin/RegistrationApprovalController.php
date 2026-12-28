@@ -970,15 +970,31 @@ class RegistrationApprovalController extends Controller
             'target_bonus'       => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'note'               => ['nullable', 'string', 'max:500'],
             'effective_month'    => ['nullable', 'date_format:Y-m', 'before_or_equal:' . now()->format('Y-m')],
+            'start_date'         => ['nullable', 'date', 'after:2000-01-01'],
+            'tiers'              => ['nullable', 'array', 'max:10'],
+            'tiers.*.from'       => ['nullable', 'required_with:tiers.*.percent', 'numeric', 'min:1', 'max:999999999'],
+            'tiers.*.percent'    => ['nullable', 'required_with:tiers.*.from', 'numeric', 'min:0', 'max:100'],
+            'category_rates'     => ['nullable', 'array', 'max:50'],
+            'category_rates.*.id'      => ['nullable', 'required_with:category_rates.*.percent', 'integer', 'exists:categories,id'],
+            'category_rates.*.percent' => ['nullable', 'required_with:category_rates.*.id', 'numeric', 'min:0', 'max:100'],
+            'book_rates'         => ['nullable', 'array', 'max:50'],
+            'book_rates.*.book'    => ['nullable', 'required_with:book_rates.*.percent', 'string', 'max:300'],
+            'book_rates.*.percent' => ['nullable', 'required_with:book_rates.*.book', 'numeric', 'min:0', 'max:100'],
         ], [
             'monthly_salary.required_unless'     => 'মাসিক বেতনের পরিমাণ দিন।',
             'commission_percent.required_unless' => 'কমিশনের হার (%) দিন।',
+            'required_with' => 'বিশেষ হারের দুটি ঘরই পূরণ করুন, অথবা দুটিই খালি রাখুন।',
         ]);
+        $rates = $this->commissionRates($data);
+        $month = $data['effective_month'] ?? now()->format('Y-m');
+        if (\App\Support\SellerLedger::closed($month)) {
+            return back()->withInput()->with('error', 'ওই মাসের হিসাব বন্ধ করা হয়েছে।');
+        }
 
         $salaried = $data['pay_type'] !== 'commission';
         $commissioned = $data['pay_type'] !== 'salary';
 
-        $user->payPlan()->updateOrCreate(['effective_month' => $data['effective_month'] ?? now()->format('Y-m')], [
+        $user->payPlan()->updateOrCreate(['effective_month' => $month], [
             'pay_type'           => $data['pay_type'],
             'monthly_salary'     => $salaried ? (float) $data['monthly_salary'] : 0,
             'commission_percent' => $commissioned ? (float) $data['commission_percent'] : 0,
@@ -988,10 +1004,39 @@ class RegistrationApprovalController extends Controller
             'target_bonus'       => $commissioned ? (float) ($data['target_bonus'] ?? 0) : 0,
             'note'               => $data['note'] ?? null,
             'updated_by'         => auth()->id(),
-        ]);
+        ] + (\App\Support\SellerMoney::ready() ? ['rates' => $commissioned && $rates ? $rates : null, 'start_date' => $data['start_date'] ?? null] : []));
+        \App\Models\SellerNotice::tell($user->id, 'আপনার বেতন/কমিশনের নিয়ম হালনাগাদ হয়েছে।', '/seller/pay');
         SecurityAuditService::log('SELLER_PAY_PLAN_SAVED', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
 
         return back()->with('success', "{$user->name} — বেতন/কমিশন সংরক্ষণ করা হয়েছে।");
+    }
+
+    /** The special rates of the pay plan form. @return array{tiers?: array, categories?: array, books?: array} */
+    private function commissionRates(array $data): array
+    {
+        $out = [];
+        foreach ($data['tiers'] ?? [] as $row) {
+            if (isset($row['from'], $row['percent'])) {
+                $out['tiers'][] = [(float) $row['from'], (float) $row['percent']];
+            }
+        }
+        foreach ($data['category_rates'] ?? [] as $row) {
+            if (isset($row['id'], $row['percent'])) {
+                $out['categories'][(int) $row['id']] = (float) $row['percent'];
+            }
+        }
+        foreach ($data['book_rates'] ?? [] as $i => $row) {
+            if (isset($row['book'], $row['percent'])) {
+                // the box offers "id — title"
+                $id = preg_match('/^(\d+)\s*—/u', trim($row['book']), $m) ? (int) $m[1] : 0;
+                if (!$id || !\Modules\Book\Models\Book::withoutGlobalScopes()->whereKey($id)->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["book_rates.{$i}.book" => 'তালিকা থেকে বইটি বেছে নিন।']);
+                }
+                $out['books'][$id] = (float) $row['percent'];
+            }
+        }
+
+        return $out;
     }
 
     /** Applicants waiting for approval sign in as customers; an ordinary customer account is not deleted from here. */

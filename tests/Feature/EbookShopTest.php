@@ -301,4 +301,19 @@ class EbookShopTest extends TestCase
         $send()->assertUnprocessable();
         $this->assertSame(['Rafi', false], [Review::sole()->reviewer_name, (bool) Review::sole()->is_approved]);
     }
+
+    public function test_the_reader_offers_the_next_books_and_the_ways_through_the_book(): void
+    {
+        $open = $this->ebook('Open Book', ['price' => 0]);
+        $this->ebook('Next Book');
+        $this->ebook('Hidden Book', ['is_active' => false]);
+        $page = $this->actingAs($this->user())->get(route('ebook.read', $open->slug))->assertOk();
+        $page->assertSee('Next Book')->assertDontSee('Hidden Book');
+        foreach (['btn-back-jump', 'jumpForm', 'hit-bar', 'zen-out', 'endModal', 'page-tip', 'hl-tools', 'noteForm'] as $id) {
+            $page->assertSee('id="' . $id . '"', false);
+        }
+        foreach (['ebook-nav.js', 'ebook-highlights.js', 'ebook-listen.js'] as $js) {
+            $page->assertSee($js, false);
+        }
+    }
 }

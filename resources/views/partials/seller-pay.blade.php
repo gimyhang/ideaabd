@@ -1,4 +1,5 @@
-{{-- Month history, the chosen month's bills, and payments. $seller, $history, $month, $bills, $payouts, $admin: bool --}}
+{{-- Month history, what stands behind the chosen month's commission, payments and requests.
+     $seller, $history, $month, $lines, $bills, $payouts, $requests, $closed, $admin: bool --}}
 @php
     use App\Models\SellerPayPlan;
     use App\Models\SellerPayout;
@@ -7,9 +8,12 @@
     $monthName = fn (string $m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
     $pageUrl = fn (string $m) => $admin ? route('admin.registrations.pay', [$seller, 'month' => $m]) : route('subadmin.pay', ['month' => $m]);
     $row = $history[$month] ?? null;
+    $perBill = collect($lines)->filter(fn ($l) => $l['bill'])->groupBy(fn ($l) => $l['bill']->id)
+        ->map(fn ($set) => ['earned' => $set->where('confirmed', true)->sum('commission'), 'waiting' => $set->where('confirmed', false)->sum('commission')]);
 @endphp
 <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 
+@include('seller.partials.flash')
 
 <section class="s3d-card" style="--c:#8b5cf6">
     <h3>মাসভিত্তিক হিসাব</h3>
@@ -18,18 +22,18 @@
     @else
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr class="small"><th>মাস</th><th class="text-end">যাচাই করা ভিত্তি</th><th class="text-end">টার্গেট</th><th class="text-end">বেতন</th><th class="text-end">কমিশন</th><th class="text-end">বোনাস</th><th class="text-end">মোট</th><th class="text-end">সমন্বয়</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
+                <thead><tr class="small"><th>মাস</th><th class="text-end">নিশ্চিত ভিত্তি</th><th class="text-end">টার্গেট</th><th class="text-end">বেতন</th><th class="text-end">কমিশন</th><th class="text-end">বোনাস</th><th class="text-end">মোট</th><th class="text-end">সমন্বয়</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
                 <tbody>
                     @foreach($history as $m => $h)
                         <tr @class(['table-active' => $m === $month])>
-                            <td><a href="{{ $pageUrl($m) }}" class="fw-bold">{{ $monthName($m) }}</a></td>
-                            <td class="text-end">৳{{ Bn::num($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">যাচাই বাকি ৳{{ Bn::num($h['pending']) }}</div>@endif</td>
+                            <td><a href="{{ $pageUrl($m) }}" class="fw-bold">{{ $monthName($m) }}</a>@if($h['closed'])<div class="small text-muted">বন্ধ</div>@endif</td>
+                            <td class="text-end">৳{{ Bn::num($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">অপেক্ষমাণ ৳{{ Bn::num($h['pending']) }}</div>@endif</td>
                             <td class="text-end">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">৳{{ Bn::num($h['target']) }}</div>@else—@endif</td>
                             <td class="text-end">৳{{ Bn::num($h['salary']) }}</td>
                             <td class="text-end">৳{{ Bn::num($h['commission']) }}</td>
                             <td class="text-end">৳{{ Bn::num($h['bonus']) }}</td>
                             <td class="text-end fw-bold">৳{{ Bn::num($h['total']) }}</td>
-                            <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−৳' . Bn::num(-$h['net']) : ($h['net'] > 0 ? '+৳' . Bn::num($h['net']) : '—') }}</td>
+                            <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−৳' . Bn::num(-$h['net']) : ($h['net'] > 0 ? '+৳' . Bn::num($h['net']) : '—') }}@if($h['carry'] < 0)<div class="small text-muted">আগের মাসের −৳{{ Bn::num(-$h['carry']) }}</div>@endif</td>
                             <td class="text-end text-success">৳{{ Bn::num($h['paid']) }}</td>
                             <td class="text-end fw-bold {{ $h['due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $h['due'] < 0 ? 'অতিরিক্ত ৳' . Bn::num(-$h['due']) : '৳' . Bn::num($h['due']) }}</td>
                         </tr>
@@ -37,6 +41,7 @@
                 </tbody>
             </table>
         </div>
+        @include('seller.partials.month-chart')
     @endif
 </section>
 
@@ -47,7 +52,8 @@
             @csrf
             <input type="hidden" name="month" value="{{ $month }}">
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_amount">টাকা (৳)</label>
-                <input type="number" step="0.01" min="1" max="{{ $row['due'] }}" name="amount" id="po_amount" class="form-control" value="{{ old('amount', $row['due']) }}" required></div>
+                <input type="number" step="0.01" min="1" max="{{ $row['due'] }}" name="amount" id="po_amount" class="form-control" value="{{ old('amount', $row['due']) }}" required>
+                @if($row['due_now'] < $row['due'])<div class="form-text">আজ পর্যন্ত পাওনা ৳{{ Bn::num(max(0, $row['due_now'])) }}</div>@endif</div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_method">মাধ্যম</label>
                 <select name="method" id="po_method" class="form-select">@foreach(SellerPayout::METHODS as $k => $label)<option value="{{ $k }}" @selected(old('method') === $k)>{{ $label }}</option>@endforeach</select></div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_date">তারিখ</label>
@@ -62,7 +68,8 @@
 @endif
 
 <section class="s3d-card" style="--c:#0ea5e9">
-    <h3>{{ $monthName($month) }} — ইনভয়েস ও যাচাই</h3>
+    <h3>{{ $monthName($month) }} — বিল ও যাচাই</h3>
+    @if($admin)<p class="small text-muted">নগদ টাকা জমা অনুমোদন করলেই নিজে নিজে যাচাই হয়। বিকাশ, নগদ (Nagad), কার্ড ও ব্যাংকের টাকা পেয়েছেন মিলিয়ে নিয়ে এখানে টিক দিন।</p>@endif
     @if($bills->isEmpty())
         <p class="mb-0 small text-muted">এ মাসে কোনো ইনভয়েস নেই।</p>
     @else
@@ -70,22 +77,28 @@
             @csrf
             <div class="table-responsive">
                 <table class="table table-sm align-middle">
-                    <thead><tr class="small">@if($admin)<th><input type="checkbox" class="form-check-input" aria-label="সব বাছুন" onclick="this.closest('table').querySelectorAll('tbody input').forEach(c => c.checked = this.checked)"></th>@endif<th>বিল</th><th>গ্রাহক</th><th class="text-end">মোট</th><th class="text-end">আদায়</th><th>যাচাই</th></tr></thead>
+                    <thead><tr class="small">@if($admin)<th><input type="checkbox" class="form-check-input" aria-label="সব বাছুন" onclick="this.closest('table').querySelectorAll('tbody input').forEach(c => c.checked = this.checked)"></th>@endif<th>বিল</th><th>গ্রাহক</th><th class="text-end">মোট</th><th class="text-end">আদায়</th><th class="text-end">কমিশন</th><th>যাচাই</th></tr></thead>
                     <tbody>
                         @foreach($bills as $bill)
                             @php
-                                $changed = $bill->verified_at && (abs($bill->total - $bill->verified_total) > 0.001 || abs($bill->paid_amount - $bill->verified_paid) > 0.001);
+                                $confirmed = (float) $bill->confirmed_sum;
+                                $open = round((float) $bill->paid_amount - $confirmed, 2);
                             @endphp
                             <tr>
                                 @if($admin)<td><input type="checkbox" class="form-check-input" name="bill_ids[]" value="{{ $bill->id }}" aria-label="{{ $bill->bill_no }}"></td>@endif
-                                <td><a href="{{ route('subadmin.bills.show', $bill) }}" class="fw-semibold">{{ $bill->bill_no }}</a><div class="small text-muted">{{ $bill->created_at->format('d M Y') }}</div></td>
+                                <td><a href="{{ route('subadmin.bills.show', $bill) }}" class="fw-semibold">{{ $bill->bill_no }}</a><div class="small text-muted">{{ $bill->bill_date?->format('d M Y') }}</div></td>
                                 <td>{{ $bill->customer_name }}</td>
                                 <td class="text-end">৳{{ Bn::num($bill->total) }}</td>
                                 <td class="text-end">৳{{ Bn::num($bill->paid_amount) }}</td>
+                                <td class="text-end">
+                                    @php $own = $perBill->get($bill->id); @endphp
+                                    ৳{{ Bn::num($own['earned'] ?? 0, 2) }}
+                                    @if(($own['waiting'] ?? 0) > 0)<div class="small text-warning-emphasis">+৳{{ Bn::num($own['waiting'], 2) }} অপেক্ষমাণ</div>@endif
+                                </td>
                                 <td>
-                                    @if(!$bill->verified_at)<span class="badge bg-secondary">বাকি</span>
-                                    @elseif($changed)<span class="badge bg-warning text-dark">যাচাইয়ের পর বদলেছে</span>
-                                    @else<span class="badge bg-success">যাচাই করা</span>@endif
+                                    @if($open > 0)<span class="badge bg-warning text-dark">৳{{ Bn::num($open) }} যাচাই বাকি</span>
+                                    @elseif($bill->verified_at || $confirmed > 0)<span class="badge bg-success">যাচাই করা</span>
+                                    @else<span class="badge bg-secondary">টাকা আসেনি</span>@endif
                                 </td>
                             </tr>
                         @endforeach
@@ -99,6 +112,46 @@
         </form>
     @endif
 </section>
+
+@php $orderLines = collect($lines)->filter(fn ($l) => $l['order']); @endphp
+@if($orderLines->isNotEmpty())
+    <section class="s3d-card" style="--c:#0891b2">
+        <h3>{{ $monthName($month) }} — অনলাইন অর্ডার</h3>
+        @foreach($orderLines as $l)
+            <div class="sb-line"><span><b>{{ $l['order']->order_number }}</b> · {{ $l['date']->format('d M Y') }}</span><span class="text-end">৳{{ Bn::num($l['amount'], 2) }}<small class="d-block text-success">কমিশন ৳{{ Bn::num($l['commission'], 2) }}</small></span></div>
+        @endforeach
+    </section>
+@endif
+
+@if(!$admin && $row)
+    <section class="s3d-card" style="--c:#7c3aed">
+        <h3>অফিসে জানান</h3>
+        <div class="row g-3">
+            <form method="POST" action="{{ route('subadmin.requests.store') }}" class="col-md-6">
+                @csrf <input type="hidden" name="type" value="payout"><input type="hidden" name="month" value="{{ $month }}">
+                <label class="form-label small fw-semibold" for="rq_amount">{{ $monthName($month) }}-এর টাকা চাই (৳)</label>
+                <div class="d-flex flex-wrap gap-2"><input type="number" step="0.01" min="1" max="{{ max(0, $row['due_now']) }}" name="amount" id="rq_amount" class="form-control" style="max-width: 180px" value="{{ $row['due_now'] >= 1 ? $row['due_now'] : '' }}" @disabled($row['due_now'] < 1) required>
+                    <button class="s3d-btn s3d-btn--green" @disabled($row['due_now'] < 1)>আবেদন করুন</button></div>
+                @if($row['due_now'] < 1)<p class="small text-muted mb-0 mt-1">এই মাসে এখন কোনো পাওনা নেই।</p>@endif
+            </form>
+            <form method="POST" action="{{ route('subadmin.requests.store') }}" class="col-md-6">
+                @csrf <input type="hidden" name="type" value="objection"><input type="hidden" name="month" value="{{ $month }}">
+                <label class="form-label small fw-semibold" for="rq_message">হিসাবে ভুল মনে হলে লিখুন</label>
+                <div class="d-flex flex-wrap gap-2"><input type="text" name="message" id="rq_message" class="form-control flex-grow-1" style="width: auto; min-width: 180px" maxlength="1000" value="{{ old('message') }}" required>
+                    <button class="s3d-btn s3d-btn--amber">পাঠান</button></div>
+            </form>
+        </div>
+    </section>
+@endif
+
+@if($requests->isNotEmpty())
+    <section class="s3d-card" style="--c:#7c3aed">
+        <h3>আবেদন ও আপত্তি</h3>
+        @foreach($requests as $ask)
+            @include('seller.partials.request-row', ['ask' => $ask, 'admin' => $admin])
+        @endforeach
+    </section>
+@endif
 
 <section class="s3d-card" style="--c:#d97706">
     <h3>পরিশোধের রেকর্ড ও রসিদ</h3>

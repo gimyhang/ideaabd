@@ -307,6 +307,7 @@ class EbookController extends Controller
             'backUrl'      => $owns && !Shop::isStaff($user, $ebook) ? route('my-account', ['tab' => 'digitalServices']) : route('ebook.show', $ebook->slug ?: $ebook->id),
             'libraryEntry' => $entry,
             'bookmarks'    => EbookBookmarks::of($entry),
+            'nextBooks'    => $this->cards()->where('id', '!=', $ebook->id)->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [(int) $ebook->category_id])->latest('id')->limit(3)->get(),
             'openMark'     => $sample ? '' : mb_substr((string) request()->query('bm', ''), 0, 40),
             'highlights'   => $entry?->highlights_data ?? [],
             'startAt'      => $entry?->last_cfi ?: null,
@@ -400,6 +401,8 @@ class EbookController extends Controller
             'highlights.*.cfi' => 'required_with:highlights|string|max:500',
             'highlights.*.text'=> 'nullable|string|max:2000',
             'highlights.*.note'=> 'nullable|string|max:2000',
+            'highlights.*.page'=> 'nullable|integer|min:1|max:100000',
+            'highlights.*.at'  => 'nullable|integer|min:0',
             'highlights.*.color'=> ['nullable', 'regex:/^#[0-9a-fA-F]{3,8}$/'],
         ] + EbookBookmarks::rules());
         $entry = EbookLicense::entryFor($user, $ebook);

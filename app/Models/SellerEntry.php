@@ -37,6 +37,12 @@ class SellerEntry extends Model
         return $query->where('status', 'approved');
     }
 
+    /** Sales cash that left the seller's hands: given to the office, or spent for the office. */
+    public function scopeOutOfSalesCash($query)
+    {
+        return $query->where(fn ($q) => $q->where('kind', 'handover')->orWhere(fn ($e) => $e->where('kind', 'expense')->where('source', 'sales')));
+    }
+
     public function getCategoryLabelAttribute(): string
     {
         return self::CATEGORIES[$this->kind][$this->category] ?? '';

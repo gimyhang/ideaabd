@@ -46,6 +46,7 @@ class Order extends Model
         'points_used',
         'affiliate_id',
         'commission_amount',
+        'seller_id',
     ];
 
     protected $casts = [
@@ -66,6 +67,11 @@ class Order extends Model
     protected static function booted()
     {
         static::creating(function ($order) {
+            try {
+                \App\Support\SellerMoney::attachSeller($order);
+            } catch (\Throwable $e) {
+                report($e);   // a seller's commission must never stop a customer's order
+            }
             if (empty($order->order_number)) {
                 $order->order_number = static::generateOrderNumber();
             }
@@ -99,6 +105,14 @@ class Order extends Model
         static::saved(function (Order $order) {
             if ($order->payment_status === 'paid' || ((float) $order->total_amount <= 0 && $order->status === 'confirmed')) {
                 \App\Services\RoyaltyService::processOrderRoyalties($order);
+            }
+        });
+
+        static::saved(function (Order $order) {
+            try {
+                \App\Support\SellerMoney::syncOrder($order);
+            } catch (\Throwable $e) {
+                report($e);
             }
         });
     }
@@ -166,6 +180,12 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** The sales representative whose customer this is. */
+    public function seller()
+    {
+        return $this->belongsTo(User::class, 'seller_id')->withTrashed();
     }
 
     public function affiliate()

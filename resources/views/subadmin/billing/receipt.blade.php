@@ -66,7 +66,7 @@
         <tbody>
             @foreach($bill->items ?? [] as $item)
                 @php
-                    $qty = (int)($item['qty'] ?? 1);
+                    $qty = (int)($item['qty'] ?? $item['quantity'] ?? 1);
                     $price = (float)($item['price'] ?? 0);
                     $disc = (float)($item['discount_pct'] ?? 0);
                     $lineTotal = (float)($item['line_total'] ?? ($qty * $price * (1 - $disc / 100)));
@@ -98,13 +98,20 @@
             <td align="right">-৳{{ number_format($bill->discount, 2) }}</td>
         </tr>
         @endif
+        @if($bill->tax > 0)
+        <tr>
+            <td>VAT:</td>
+            <td align="right">৳{{ number_format($bill->tax, 2) }}</td>
+        </tr>
+        @endif
         <tr class="fw-bold" style="font-size: 13px;">
             <td style="padding-top: 4px;">Total:</td>
             <td align="right" style="padding-top: 4px;">৳{{ number_format($bill->total, 2) }}</td>
         </tr>
+        @if($bill->isSale())
         <tr>
             <td>Paid:</td>
-            <td align="right">৳{{ number_format($bill->paid_amount ?? $bill->total, 2) }}</td>
+            <td align="right">৳{{ number_format($bill->paid_amount, 2) }}</td>
         </tr>
         @if($bill->due_amount > 0)
         <tr style="color: #c00; font-weight: bold;">
@@ -128,6 +135,7 @@
                 @endif
             </td>
         </tr>
+        @endif
     </table>
 
     <div class="border-top my-1"></div>

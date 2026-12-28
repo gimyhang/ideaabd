@@ -19,6 +19,12 @@ class Bn
         return strtr((string) ($value ?? ''), self::DIGITS);
     }
 
+    /** Bengali digits to ordinary ones: a phone number typed in Bangla. */
+    public static function latin(string|int|float|null $value): string
+    {
+        return strtr((string) ($value ?? ''), array_flip(self::DIGITS));
+    }
+
     /** Thousand-separated Bengali number, e.g. 12500 → ১২,৫০০ */
     public static function num(int|float|string|null $value, int $decimals = 0): string
     {

@@ -864,6 +864,16 @@
                             <input type="text" name="transaction_id" id="editTrxId" class="form-control form-control-sm font-monospace" value="{{ $order->transaction_id }}" placeholder="bKash / Nagad TrxID">
                         </div>
 
+                        @if(auth()->user()?->isAdmin() && \App\Support\SellerMoney::ready())
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small text-muted" for="editSeller">সেলার <span class="fw-normal">(ডেলিভারি ও পরিশোধের পর কমিশন পাবেন)</span></label>
+                                <select name="seller_id" id="editSeller" class="form-select form-select-sm">
+                                    <option value="">কেউ না</option>
+                                    @foreach(\App\Models\User::where('role', 'seller')->orderBy('name')->pluck('name', 'id') as $id => $name)<option value="{{ $id }}" @selected((int) $order->seller_id === $id)>{{ $name }}</option>@endforeach
+                                </select>
+                            </div>
+                        @endif
+
                         <div class="mb-0">
                             <label class="form-label fw-semibold small text-muted">নোট</label>
                             <textarea name="admin_notes" id="editAdminNotes" rows="2" class="form-control form-control-sm" placeholder="ভেতরের নোট…">{{ $order->admin_notes }}</textarea>
@@ -1010,6 +1020,8 @@
                 transaction_id: document.getElementById('editTrxId').value,
                 admin_notes: document.getElementById('editAdminNotes').value,
             };
+            const editSeller = document.getElementById('editSeller');
+            if (editSeller) payload.seller_id = editSeller.value || null;
 
             fetch('{{ route("admin.ecommerce-orders.update", $order) }}', {
                 method: 'POST',

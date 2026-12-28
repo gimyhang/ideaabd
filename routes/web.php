@@ -283,6 +283,10 @@ Route::post('/register/verify-otp', [RegistrationController::class, 'verifyOtp']
 Route::post('/register/quick-customer', [RegistrationController::class, 'quickCustomerRegister'])->middleware('throttle:15,1')->name('register.quick-customer');
 Route::get('/pending-approval', [RegistrationController::class, 'pendingApproval'])->name('pending.approval');
 
+// A sales representative's own shop link
+Route::get('/s/{code}', [\App\Http\Controllers\Seller\SellerDeskController::class, 'shopLink'])
+    ->where('code', '\d+-[a-f0-9]{8}')->middleware('throttle:30,1,seller-link')->name('seller.link');
+
 // The QR on a signed appointment letter
 Route::match(['get', 'post'], '/appointment-verify/{token}', [\App\Http\Controllers\Admin\AppointmentLetterController::class, 'verify'])
     ->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1,appointment-verify')->name('appointment.verify');
@@ -665,6 +669,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/', 'index')->name('index');
         Route::post('/close', 'close')->middleware('throttle:10,1,ledger-close')->name('close');
         Route::post('/reopen', 'reopen')->middleware('throttle:10,1,ledger-reopen')->name('reopen');
+        Route::post('/discount-limit', [\App\Http\Controllers\Seller\SellerDeskController::class, 'saveDiscountLimit'])->name('discount-limit');
+        Route::post('/requests/{sellerRequest}', [\App\Http\Controllers\Seller\SellerDeskController::class, 'answer'])->whereNumber('sellerRequest')->name('requests.answer');
         Route::get('/{user}', 'show')->name('show');
         Route::post('/{user}/entry', 'entry')->middleware('throttle:60,1,ledger-entry')->name('entry');
         Route::post('/{user}/entry/{entry}', 'review')->middleware('throttle:60,1,ledger-review')->name('review');
@@ -1084,10 +1090,15 @@ Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'portal.approved
     Route::get('/bills/{bill}', [BillingController::class, 'show'])->name('bills.show');
     Route::get('/bills/{bill}/receipt', [BillingController::class, 'receipt'])->name('bills.receipt');
     Route::post('/bills/{bill}/quick-pay', [BillingController::class, 'quickPay'])->name('bills.quick-pay');
+    Route::post('/bills/{bill}/return', [BillingController::class, 'returnBooks'])->middleware('throttle:30,1,bill-return')->name('bills.return');
+    Route::post('/bills/{bill}/payments/{collection}/undo', [BillingController::class, 'undoPayment'])->middleware('throttle:30,1,bill-undo')->name('bills.undo-payment');
     Route::get('/bills/{bill}/edit', [BillingController::class, 'edit'])->name('bills.edit');
     Route::put('/bills/{bill}', [BillingController::class, 'update'])->name('bills.update');
     Route::delete('/bills/{bill}', [BillingController::class, 'destroy'])->name('bills.destroy');
     Route::get('/accounts', [BillingController::class, 'sellerAccounts'])->name('accounts');
+    Route::get('/customers', [BillingController::class, 'customers'])->name('customers');
+    Route::post('/requests', [\App\Http\Controllers\Seller\SellerDeskController::class, 'ask'])->middleware('throttle:10,1,seller-request')->name('requests.store');
+    Route::post('/notices/read', [\App\Http\Controllers\Seller\SellerDeskController::class, 'readNotices'])->name('notices.read');
     Route::get('/pay', [\App\Http\Controllers\SellerPayController::class, 'mine'])->name('pay');
     Route::get('/pay/receipt/{payout}', [\App\Http\Controllers\SellerPayController::class, 'myReceipt'])->name('pay.receipt');
     Route::get('/ledger', [\App\Http\Controllers\SellerLedgerController::class, 'mine'])->name('ledger');

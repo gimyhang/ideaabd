@@ -928,6 +928,9 @@ class AdminController extends Controller
         }
         // Each form sends only the fields it edits (the invoice's quick edit sends five), so every rule is "sometimes".
         $statusBefore = $order->status;
+        if (!$request->user()->isAdmin() || !\App\Support\SellerMoney::ready()) {
+            unset($validated['seller_id']);   // whose commission it is, only the administrator decides
+        }
         $order->update($validated);
         if (($validated['payment_status'] ?? null) === 'paid') {
             \App\Services\RoyaltyService::processOrderRoyalties($order);

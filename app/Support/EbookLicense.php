@@ -109,7 +109,7 @@ final class EbookLicense
     public static function shell(): string
     {
         $sum = '';
-        foreach (['ebook-sw.js', 'css/idea-epub-reader.css', 'css/ebook-shelf.css', 'js/ebook-vault.js', 'js/ebook-print.js', 'js/ebook-shelf.js', 'js/idea-epub-reader-engine.js', 'js/ebook-bookmarks.js', 'vendor/reader/epub.min.js', 'vendor/reader/pdf.min.js'] as $f) {
+        foreach (['ebook-sw.js', 'css/idea-epub-reader.css', 'css/ebook-shelf.css', 'js/ebook-vault.js', 'js/ebook-print.js', 'js/ebook-shelf.js', 'js/idea-epub-reader-engine.js', 'js/ebook-bookmarks.js', 'js/ebook-highlights.js', 'js/ebook-nav.js', 'vendor/reader/epub.min.js', 'vendor/reader/pdf.min.js'] as $f) {
             $sum .= @filemtime(public_path($f)) . '|';
         }
         foreach (['offline', 'partials/reader-ui', 'partials/reader-head', 'partials/reader-scripts'] as $v) {

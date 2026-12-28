@@ -35,7 +35,13 @@ class Bill extends Model
         'payment_status',
         'notes',
         'terms_conditions',
+        'special_discount_type',
+        'special_discount_value',
+        'created_by',
     ];
+
+    /** How the money being recorded by the next save came in: method, paid_on, note. Not a column. */
+    public array $payment = [];
 
     protected $casts = [
         'seller_id'   => 'integer',   // ownership checks compare it strictly with auth()->id()
@@ -47,12 +53,76 @@ class Bill extends Model
         'total'       => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'due_amount'  => 'decimal:2',
+        'stock_taken' => 'array',
+        'verified_at' => 'datetime',
     ];
 
     /** Invoices only: a challan is a delivery note and a quotation is an offer, neither is money earned. */
     public function scopeSales($query)
     {
         return $query->where(fn ($q) => $q->where('type', 'invoice')->orWhereNull('type'));
+    }
+
+    public function isSale(): bool
+    {
+        return in_array($this->type, [null, '', 'invoice'], true);
+    }
+
+    /** Bills dated from one day to another, both included. */
+    public function scopeDated($query, string $from, string $to)
+    {
+        // the day after with "<": SQLite keeps a time on the date, MySQL does not
+        return $query->where('bill_date', '>=', $from)->where('bill_date', '<', \Illuminate\Support\Carbon::parse($to)->addDay()->toDateString());
+    }
+
+    public function scopeInMonth($query, string $month)
+    {
+        return $query->dated($month . '-01', \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month)->endOfMonth()->toDateString());
+    }
+
+    /** The part of the total that is not VAT: commission is not paid on VAT. */
+    public function netShare(): float
+    {
+        $total = (float) $this->total;
+
+        return $total > 0 ? max(0.0, ($total - (float) $this->tax) / $total) : 1.0;
+    }
+
+    public function collections(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SellerCollection::class)->where('kind', 'payment');
+    }
+
+    public function returns(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(BillReturn::class);
+    }
+
+    public function logs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(BillLog::class);
+    }
+
+    /**
+     * Why this person may not change or delete the bill, or null when they may. The administrator is held back only by a
+     * closed month; a seller also by money the office has confirmed.
+     */
+    public function lockedFor(User $user, bool $delete = false): ?string
+    {
+        if (\App\Support\SellerLedger::closed((string) $this->bill_date?->format('Y-m')) || ($this->commission_month && \App\Support\SellerLedger::closed($this->commission_month))) {
+            return 'The accounts of this month are closed.';
+        }
+        if ($user->isAdmin() || !$this->isSale()) {
+            return null;
+        }
+        if ($this->verified_at || (\App\Support\SellerMoney::ready() && $this->collections()->whereNotNull('confirmed_at')->exists())) {
+            return 'The office has verified this bill. Only the admin can change it.';
+        }
+        if ($delete && (float) $this->paid_amount > 0) {
+            return 'Money was received on this bill. Undo the payment first, or ask the admin.';
+        }
+
+        return null;
     }
 
     public function seller(): BelongsTo
@@ -102,5 +172,9 @@ class Bill extends Model
                 $bill->bill_date = now();
             }
         });
+
+        // money lines, stock and commission follow the bill, whoever changes it
+        static::saved(fn (self $bill) => \App\Support\SellerMoney::syncBill($bill, $bill->getOriginal('id') === null ? null : (float) $bill->getOriginal('total')));
+        static::deleted(fn (self $bill) => \App\Support\SellerMoney::syncBill($bill, (float) $bill->total));
     }
 }

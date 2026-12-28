@@ -3,8 +3,14 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SubAdmin\BillingController;
 use App\Models\Bill;
+use App\Models\SellerCollection;
+use App\Models\SellerNotice;
+use App\Models\SellerPayPlan;
 use App\Models\User;
+use App\Support\SellerLedger;
+use App\Support\SellerMoney;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Book\Models\Book;
@@ -23,7 +29,8 @@ class SellerDashboardController extends Controller
         $user    = $request->user();
         $isAdmin = $user->isAdmin();
 
-        $request->validate(['seller_id' => 'nullable|integer']);
+        $request->validate(['seller_id' => 'nullable|integer', 'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d']);
+        abort_unless(SellerLedger::ready(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
 
         $sellersList = $isAdmin
             ? User::whereIn('role', self::SELLER_ROLES)->orderBy('name')->pluck('name', 'id')->all()
@@ -51,12 +58,11 @@ class SellerDashboardController extends Controller
         $bills = (clone $allBills)->sales();   // money figures: invoices only, not challans or quotations
 
         // One query for every number on the cards.
-        $todayStart     = now()->startOfDay()->toDateTimeString();
-        $yesterdayStart = now()->subDay()->startOfDay()->toDateTimeString();
-        $yesterdayCut   = now()->subDay()->toDateTimeString();                 // yesterday up to this time of day
-        $monthStart     = now()->startOfMonth()->toDateTimeString();
-        $lastMonthStart = now()->subMonthNoOverflow()->startOfMonth()->toDateTimeString();
-        $lastMonthCut   = now()->subMonthNoOverflow()->toDateTimeString();      // last month up to the same day
+        $today          = now()->toDateString();
+        $yesterday      = now()->subDay()->toDateString();
+        $monthStart     = now()->startOfMonth()->toDateString();
+        $lastMonthStart = now()->subMonthNoOverflow()->startOfMonth()->toDateString();
+        $lastMonthCut   = now()->subMonthNoOverflow()->addDay()->toDateString();   // last month up to the same day
         $stats = (clone $bills)->toBase()->selectRaw(
             "COUNT(*) AS bills,
              COALESCE(SUM(total), 0) AS sales,
@@ -64,20 +70,39 @@ class SellerDashboardController extends Controller
              COALESCE(SUM(due_amount), 0) AS due,
              COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END), 0) AS paid_bills,
              COALESCE(SUM(CASE WHEN payment_status IS NULL OR payment_status <> 'paid' THEN 1 ELSE 0 END), 0) AS open_bills,
-             COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today_bills,
-             COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) AS today_sales,
-             COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) AS month_sales,
-             COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN total ELSE 0 END), 0) AS yesterday_sales,
-             COALESCE(SUM(CASE WHEN created_at >= ? AND created_at <= ? THEN total ELSE 0 END), 0) AS last_month_sales,
-             COALESCE(SUM(CASE WHEN created_at >= ? THEN paid_amount ELSE 0 END), 0) AS today_paid",
-            [$todayStart, $todayStart, $monthStart, $yesterdayStart, $yesterdayCut, $lastMonthStart, $lastMonthCut, $todayStart]
+             COALESCE(SUM(CASE WHEN bill_date >= ? THEN 1 ELSE 0 END), 0) AS today_bills,
+             COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS today_sales,
+             COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS month_sales,
+             COALESCE(SUM(CASE WHEN bill_date >= ? AND bill_date < ? AND created_at <= ? THEN total ELSE 0 END), 0) AS yesterday_sales,
+             COALESCE(SUM(CASE WHEN bill_date >= ? AND bill_date < ? THEN total ELSE 0 END), 0) AS last_month_sales",
+            [$today, $today, $monthStart, $yesterday, $today, now()->subDay()->toDateTimeString(), $lastMonthStart, $lastMonthCut]
         )->first();
+        $money = SellerCollection::payments()->when($scope, fn ($q) => $q->where('seller_id', $scope));
+        $stats->today_paid = (float) (clone $money)->between($today, $today)->sum('amount');   // received today, whatever day the bill is from
+
+        // The tiles below the chart can look at a chosen stretch of days instead of everything
+        $from = $request->input('from');
+        $to = $request->input('to') ?: ($from ? $today : null);
+        if ($to && !$from) {
+            $from = '2000-01-01';
+        }
+        if ($from && $from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+        $period = $stats;
+        if ($from) {
+            $bills->dated($from, $to);
+            $period = (clone $bills)->toBase()->selectRaw("COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(due_amount), 0) AS due,
+                COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END), 0) AS paid_bills,
+                COALESCE(SUM(CASE WHEN payment_status IS NULL OR payment_status <> 'paid' THEN 1 ELSE 0 END), 0) AS open_bills")->first();
+            $period->paid = (float) (clone $money)->between($from, $to)->sum('amount');
+        }
 
         // Copies sold: read the items column a few hundred bills at a time. The total is cached for a minute per seller
         // because it scans every bill (it was the slowest part of this page).
         // The same pass also adds up copies and money per book, for "your best sellers".
         $tally = \Illuminate\Support\Facades\Cache::remember(
-            'seller_dash_tally_' . ($scope ?: 'all') . '_' . ($stats->bills ?? 0) . '_' . (int) $stats->sales,
+            'seller_dash_tally_' . ($scope ?: 'all') . '_' . $from . '_' . $to . '_' . $period->bills . '_' . (int) $period->sales,
             60,
             function () use ($bills) {
                 $sum = 0;
@@ -113,36 +138,38 @@ class SellerDashboardController extends Controller
         $topBooks = $topBooks->map(fn ($b) => $b + ['stock' => $b['id'] !== null && $stock->has($b['id']) ? (int) $stock[$b['id']] : null]);
 
         // Sales per day for the last 30 days (one query).
-        $from = now()->subDays(29)->startOfDay();
-        $perDay = (clone $bills)->toBase()->where('created_at', '>=', $from)
-            ->selectRaw('DATE(created_at) AS d, COALESCE(SUM(total), 0) AS sales, COUNT(*) AS bills')
+        $first = now()->subDays(29)->startOfDay();
+        $perDay = (clone $allBills)->sales()->toBase()->where('bill_date', '>=', $first->toDateString())
+            ->selectRaw('DATE(bill_date) AS d, COALESCE(SUM(total), 0) AS sales, COUNT(*) AS bills')
             ->groupBy('d')->get()->keyBy(fn ($r) => (string) $r->d);
         $days = [];
         for ($i = 0; $i < 30; $i++) {
-            $d = $from->copy()->addDays($i);
+            $d = $first->copy()->addDays($i);
             $row = $perDay->get($d->toDateString());
             $days[] = ['date' => $d, 'sales' => (float) ($row->sales ?? 0), 'bills' => (int) ($row->bills ?? 0)];
         }
 
         // Who owes the most (one query).
-        $owed = (clone $bills)->toBase()->where('due_amount', '>', 0)
-            ->selectRaw("MAX(COALESCE(NULLIF(customer_name, ''), 'নগদ গ্রাহক')) AS name, MAX(customer_phone) AS phone, SUM(due_amount) AS due, COUNT(*) AS bills, MIN(created_at) AS since")
-            ->groupByRaw("CASE WHEN COALESCE(customer_name, '') = '' THEN COALESCE(customer_phone, '') ELSE customer_name END")->orderByDesc('due')->limit(5)->get();
+        $owed = (clone $allBills)->sales()->toBase()->where('due_amount', '>', 0)
+            ->selectRaw("MAX(COALESCE(NULLIF(customer_name, ''), 'নগদ গ্রাহক')) AS name, MAX(customer_phone) AS phone, SUM(due_amount) AS due, COUNT(*) AS bills, MIN(bill_date) AS since")
+            ->groupByRaw(BillingController::CUSTOMER_KEY)->orderByDesc('due')->limit(5)->get();
 
         // Admin, all sellers: how each seller is doing (one query).
         $leaders = collect();
         if ($isAdmin && !$sellerId) {
             $leaders = Bill::sales()->toBase()->whereNotNull('seller_id')
-                ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(due_amount), 0) AS due, COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) AS month', [$monthStart])
+                ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(due_amount), 0) AS due, COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS month', [$monthStart])
                 ->groupBy('seller_id')->orderByDesc('sales')->limit(8)->get()
                 ->each(fn ($r) => $r->name = $sellersList[$r->seller_id] ?? ('#' . $r->seller_id));
         }
 
-        $recentBills = (clone $allBills)->with('seller:id,name')->latest('id')->take(10)->get();
-
+        $recentBills = (clone $allBills)->with('seller:id,name')->orderByDesc('bill_date')->orderByDesc('id')->take(10)->get();
 
         // Whose shop the banner describes: the seller (or the admin's own account), or nobody for the all-sellers view.
         $owner = $profile ?? ($isAdmin ? null : $user);
+
+        $isSeller = $owner && !$owner->isAdmin() && ($owner->role === User::ROLE_SELLER || $owner->reg_type === 'seller');
+        $history = $isSeller ? SellerPayPlan::history($owner->id) : [];
 
         return view('seller.dashboard', [
             'user'         => $user,
@@ -160,8 +187,16 @@ class SellerDashboardController extends Controller
             'days'         => $days,
             'owed'         => $owed,
             'leaders'      => $leaders,
-            'payPlan'      => $plan = $owner?->payPlan,
-            'pay'          => $plan?->monthSummary(),
+            'period'       => $period,
+            'from'         => $from,
+            'to'           => $to,
+            'cashInHand'   => SellerLedger::cashInHand($scope),
+            'isSeller'     => $isSeller,
+            'payPlan'      => $history ? reset($history)['plan'] : null,
+            'pay'          => $history ? reset($history) : null,
+            'history'      => $history,
+            'notices'      => $isAdmin ? collect() : SellerNotice::where('user_id', $user->id)->whereNull('read_at')->latest('id')->limit(5)->get(),
+            'shopLink'     => $isSeller && SellerMoney::maySell($owner) ? route('seller.link', SellerMoney::code($owner)) : null,
         ]);
     }
 }

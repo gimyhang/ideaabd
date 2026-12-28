@@ -35,6 +35,7 @@
     <div class="sl-grid">
         <div class="s3d-stat"><small>বিক্রি</small><b>{{ $money($figures['sales']) }}</b></div>
         <div class="s3d-stat s3d-stat--green"><small>আদায়</small><b>{{ $money($figures['collected']) }}</b></div>
+        @if($figures['online'] > 0)<div class="s3d-stat"><small>অনলাইন অর্ডার</small><b>{{ $money($figures['online']) }}</b></div>@endif
         <div class="s3d-stat s3d-stat--amber"><small>অনুমোদিত খরচ</small><b>{{ $money($figures['expense']) }}</b></div>
         <div class="s3d-stat s3d-stat--violet"><small>বেতন, কমিশন ও বোনাস</small><b>{{ $money($figures['earned']) }}</b></div>
         <div class="s3d-stat s3d-stat--green"><small>{{ $figures['payable'] < 0 ? 'অতিরিক্ত নেওয়া হয়েছে' : ($admin ? 'সেলার পাবেন' : 'আমার পাওনা') }}</small><b>{{ $money(abs($figures['payable'])) }}</b></div>
@@ -48,6 +49,7 @@
                 @foreach([['বেতন', 'salary', ''], ['কমিশন', 'commission', ''], ['টার্গেট বোনাস', 'bonus', ''], ['নিজের পকেটের খরচ ফেরত', 'reimburse', '+'], ['অগ্রিম', 'advance', '−'], ['কর্তন', 'deduction', '−'], ['পরিশোধ হয়েছে', 'paid', '−']] as [$label, $key, $sign])
                     <tr><th class="fw-normal">{{ $label }}</th><td class="text-end">{{ $sign }} {{ $money($figures[$key]) }}</td></tr>
                 @endforeach
+                @if($figures['carry'] < 0)<tr><th class="fw-normal">আগের মাসে বেশি দেওয়া</th><td class="text-end">− {{ $money(abs($figures['carry'])) }}</td></tr>@endif
                 <tr class="fw-bold"><th>বাকি পাওনা</th><td class="text-end {{ $figures['payable'] < 0 ? 'sl-bad' : '' }}">{{ $money($figures['payable']) }}</td></tr>
             </tbody>
         </table>
@@ -57,7 +59,7 @@
     @if($admin)
         <section class="s3d-card" style="--c:#475569">
             <h3>লাভ-ক্ষতি (শুধু অ্যাডমিন)</h3>
-            <p class="mb-1 small">বিক্রি {{ $money($figures['sales']) }} − বইয়ের ক্রয়মূল্য {{ $money($figures['cost']) }} − খরচ {{ $money($figures['expense']) }} − বেতন-কমিশন (কর্তন বাদে) {{ $money($figures['earned'] - $figures['deduction']) }}</p>
+            <p class="mb-1 small">বিক্রি {{ $money($figures['sales'] + $figures['online']) }} − বইয়ের ক্রয়মূল্য {{ $money($figures['cost']) }} − খরচ {{ $money($figures['expense']) }} − বেতন-কমিশন (কর্তন বাদে) {{ $money($figures['earned'] - $figures['deduction']) }}</p>
             <p class="mb-0 fs-5 fw-bold {{ $figures['profit'] < 0 ? 'sl-bad' : 'text-success' }}">{{ $figures['profit'] < 0 ? 'নিট ক্ষতি' : 'নিট লাভ' }}: {{ $money(abs($figures['profit'])) }}</p>
             @if($figures['uncosted'] > 0)<p class="mb-0 mt-1 small sl-bad">{{ Bn::num($figures['uncosted']) }} কপি বইয়ের ক্রয়মূল্য দেওয়া নেই, তাই লাভ বেশি দেখাচ্ছে।</p>@endif
         </section>

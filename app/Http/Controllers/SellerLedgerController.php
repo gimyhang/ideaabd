@@ -5,12 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\Bill;
 use App\Models\SellerAttendance;
 use App\Models\SellerEntry;
+use App\Models\SellerCollection;
 use App\Models\SellerMonthClose;
+use App\Models\SellerNotice;
+use App\Models\SellerRequest;
 use App\Models\SellerStockEntry;
 use App\Models\User;
 use App\Services\SecurityAuditService;
 use App\Support\PrivateDocs;
+use App\Support\Bn;
 use App\Support\SellerLedger;
+use App\Support\SellerMoney;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -47,8 +52,7 @@ class SellerLedgerController extends Controller
         $totals = array_fill_keys(array_merge(SellerLedger::SUMS, ['cash']), 0.0);
         foreach (SellerLedger::sellers() as $seller) {
             $row = array_fill_keys(SellerLedger::SUMS, 0.0);
-            foreach ($months as $month) {
-                $figures = SellerLedger::month($seller->id, $month);
+            foreach (SellerLedger::months($seller->id, $months) as $figures) {
                 foreach (SellerLedger::SUMS as $key) {
                     $row[$key] += $figures[$key];
                 }
@@ -71,16 +75,18 @@ class SellerLedgerController extends Controller
             'from'       => $from,
             'to'         => $to,
             'pending'    => SellerEntry::with('user:id,name')->where('status', 'pending')->orderBy('entry_date')->limit(100)->get(),
-            'unverified' => Bill::sales()->toBase()->whereNull('verified_at')->whereNull('deleted_at')
-                ->whereIn('seller_id', collect($rows)->pluck('seller.id')->all() ?: [0])
-                ->selectRaw('seller_id, COUNT(*) AS bills')->groupBy('seller_id')->pluck('bills', 'seller_id'),
+            // bKash, Nagad, card and bank money to tick; cash is confirmed by itself when it is handed over
+            'unverified' => SellerCollection::payments()->toBase()->whereNull('confirmed_at')->whereNotNull('method')->where('method', '<>', 'cash')
+                ->selectRaw('seller_id, COUNT(DISTINCT bill_id) AS bills')->groupBy('seller_id')->pluck('bills', 'seller_id'),
+            'requests'   => SellerRequest::with('user:id,name')->where('status', 'open')->oldest('id')->limit(100)->get(),
+            'maxDiscount' => SellerMoney::maxDiscount(),
             'closes'     => SellerMonthClose::orderByDesc('month')->limit(24)->get(),
         ]);
     }
 
     private function csv(array $rows, string $from, string $to)
     {
-        $columns = ['sales' => 'বিক্রি', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
+        $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন অর্ডার', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
             'advance' => 'অগ্রিম', 'deduction' => 'কর্তন', 'paid' => 'পরিশোধ', 'payable' => 'সেলার পাবেন', 'cash' => 'হাতে নগদ',
             'cost' => 'বইয়ের ক্রয়মূল্য', 'profit' => 'নিট লাভ'];
         SecurityAuditService::log('SELLER_LEDGER_EXPORT', ['staff_id' => auth()->id(), 'from' => $from, 'to' => $to]);
@@ -113,6 +119,7 @@ class SellerLedgerController extends Controller
         }
         $snapshot = [];
         foreach (SellerLedger::sellers() as $seller) {
+            SellerMoney::settle($seller->id);
             $plan = \App\Models\SellerPayPlan::forMonth($seller->id, $month);
             $snapshot[$seller->id] = ['figures' => SellerLedger::month($seller->id, $month), 'pay' => $plan?->monthSummary($month)];
         }
@@ -150,8 +157,9 @@ class SellerLedgerController extends Controller
         $data = $this->validateEntry($request, array_keys(SellerEntry::KINDS));
         // the administrator's own lines need no second approval
         $entry = $this->record($request, $user, $data, 'approved');
+        SellerNotice::tell($user->id, SellerEntry::KINDS[$entry->kind] . ' ৳' . Bn::num($entry->amount, 2) . ' আপনার হিসাবে যোগ হয়েছে।', '/seller/ledger?month=' . $entry->month);
 
-        return back()->with('success', SellerEntry::KINDS[$entry->kind] . ' হিসাবে যোগ হলো।');
+        return back()->with('success', SellerEntry::KINDS[$entry->kind] . ' হিসাবে যোগ হলো।' . $this->confirmed(SellerMoney::settle($user->id)));
     }
 
     public function review(Request $request, User $user, SellerEntry $entry)
@@ -173,7 +181,17 @@ class SellerLedgerController extends Controller
         }
         SecurityAuditService::log('SELLER_ENTRY_' . strtoupper($now), ['staff_id' => auth()->id(), 'seller_id' => $user->id, 'entry_id' => $entry->id]);
 
-        return back()->with('success', ['approved' => 'অনুমোদন দেওয়া হলো।', 'rejected' => 'বাতিল করা হলো।', 'void' => 'হিসাব থেকে সরানো হলো।'][$now]);
+        // cash handed over confirms the sales it came from, and a voided handover takes that back
+        $money = $this->confirmed(SellerMoney::settle($user->id));
+        SellerNotice::tell($user->id, SellerEntry::KINDS[$entry->kind] . ' ৳' . Bn::num($entry->amount, 2) . ': ' . SellerEntry::STATUSES[$now]
+            . (($data['reason'] ?? '') !== '' ? ' — ' . $data['reason'] : '') . '।' . $money, '/seller/ledger?month=' . $entry->month);
+
+        return back()->with('success', ['approved' => 'অনুমোদন দেওয়া হলো।', 'rejected' => 'বাতিল করা হলো।', 'void' => 'হিসাব থেকে সরানো হলো।'][$now] . $money);
+    }
+
+    private function confirmed(float $amount): string
+    {
+        return $amount > 0 ? ' ৳' . Bn::num($amount, 2) . ' বিক্রির টাকা নিশ্চিত হয়ে কমিশনের হিসাবে গেল।' : '';
     }
 
     public function stock(Request $request, User $user)

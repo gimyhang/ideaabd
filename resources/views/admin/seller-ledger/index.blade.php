@@ -21,7 +21,7 @@
         $monthName = fn (string $m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
         $now = now()->format('Y-m');
         $fair = (now()->month >= 2 ? now()->year : now()->year - 1) . '-02';
-        $columns = ['sales' => 'বিক্রি', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
+        $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
             'advance' => 'অগ্রিম', 'deduction' => 'কর্তন', 'paid' => 'পরিশোধ', 'payable' => 'সেলার পাবেন', 'cash' => 'হাতে নগদ', 'profit' => 'নিট লাভ'];
         $uncosted = $totals['uncosted'] ?? 0;
     @endphp
@@ -65,7 +65,10 @@
                 $toPay = collect($rows)->where('payable', '>', 0);
                 $held = collect($rows)->where('held', '>', 0);
             @endphp
-            @if($pending->isEmpty() && $unverified->isEmpty() && $toPay->isEmpty() && $held->isEmpty())
+            @foreach($requests as $ask)
+                @include('seller.partials.request-row', ['ask' => $ask, 'admin' => true])
+            @endforeach
+            @if($requests->isEmpty() && $pending->isEmpty() && $unverified->isEmpty() && $toPay->isEmpty() && $held->isEmpty())
                 <p class="mb-0 small text-muted">কোনো কাজ বাকি নেই।</p>
             @endif
             @foreach($pending as $e)
@@ -80,7 +83,7 @@
                 @if(($unverified[$id] ?? 0) || $row['held'] > 0 || $row['payable'] > 0)
                     <div class="d-flex flex-wrap gap-2 align-items-center border-bottom py-1 small">
                         <b>{{ $row['seller']->name }}</b>
-                        @if($unverified[$id] ?? 0)<a href="{{ route('admin.registrations.pay', $id) }}">{{ Bn::num($unverified[$id]) }}টি বিল যাচাই বাকি</a>@endif
+                        @if($unverified[$id] ?? 0)<a href="{{ route('admin.registrations.pay', $id) }}">{{ Bn::num($unverified[$id]) }}টি বিলের টাকা মিলিয়ে দেখা বাকি</a>@endif
                         @if($row['payable'] > 0)<span>পরিশোধ বাকি {{ $money($row['payable']) }}</span>@endif
                         @if($row['held'] > 0)<span class="sl-bad">গতকাল পর্যন্ত {{ $money($row['held']) }} নগদ জমা হয়নি</span>@endif
                     </div>
@@ -110,6 +113,16 @@
                     </table>
                 </div>
             @endif
+        </section>
+
+        <section class="s3d-card d-print-none" style="--c:#0891b2">
+            <h3>সেলারদের সর্বোচ্চ ছাড়</h3>
+            <p class="small">সেলার বইয়ের গায়ের দামের ওপর এর বেশি ছাড় দিয়ে বিল করতে পারবেন না। সাইটের নিজের অফার দাম সবসময় চলবে। আপনার করা বিলে এই সীমা নেই।</p>
+            <form method="POST" action="{{ route('admin.seller-ledger.discount-limit') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                @csrf
+                <input type="number" step="0.5" min="0" max="100" name="seller_max_discount" class="form-control" style="width: 110px" value="{{ $maxDiscount }}" aria-label="সর্বোচ্চ ছাড় (%)" required> <b>%</b>
+                <button class="s3d-btn s3d-btn--blue">সংরক্ষণ করুন</button>
+            </form>
         </section>
 
         <section class="s3d-card d-print-none" style="--c:#475569">

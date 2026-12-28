@@ -11,5 +11,7 @@
 <script src="{{ $av('js/ebook-vault.js') }}"></script>
 <script src="{{ $av('js/ebook-print.js') }}"></script>
 <script src="{{ $av('js/idea-epub-reader-engine.js') }}"></script>
+<script src="{{ $av('js/ebook-nav.js') }}"></script>
+<script src="{{ $av('js/ebook-highlights.js') }}"></script>
 <script src="{{ $av('js/ebook-bookmarks.js') }}"></script>
 <script src="{{ $av('js/ebook-shelf.js') }}"></script>

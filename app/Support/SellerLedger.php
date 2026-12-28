@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\Bill;
+use App\Models\Order;
 use App\Models\SellerAttendance;
+use App\Models\SellerCollection;
 use App\Models\SellerEntry;
 use App\Models\SellerMonthClose;
 use App\Models\SellerPayout;
@@ -11,20 +13,21 @@ use App\Models\SellerPayPlan;
 use App\Models\SellerStockEntry;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Schema;
 use Modules\Book\Models\Book;
 
 /** Income and expense of the sales representatives. */
 class SellerLedger
 {
     /** Figures that add up over months, in the order of the report. */
-    public const SUMS = ['sales', 'collected', 'due', 'cost', 'uncosted', 'expense', 'handover', 'salary', 'commission', 'bonus', 'earned',
+    public const SUMS = ['sales', 'online', 'collected', 'due', 'cost', 'uncosted', 'expense', 'handover', 'salary', 'commission', 'bonus', 'earned',
         'advance', 'deduction', 'reimburse', 'paid', 'payable', 'profit'];
+
+    public const NO_ADJUSTMENTS = ['advance' => 0.0, 'deduction' => 0.0, 'reimburse' => 0.0];
 
     /** False until the database update has run, so the older seller pages keep working in between. */
     public static function ready(): bool
     {
-        return Schema::hasTable('seller_entries') && Schema::hasTable('seller_month_closes');
+        return SchemaCache::has('seller_entries') && SchemaCache::has('seller_month_closes') && SellerMoney::ready();
     }
 
     public static function closed(string $month): ?SellerMonthClose
@@ -32,44 +35,63 @@ class SellerLedger
         return self::ready() ? SellerMonthClose::where('month', $month)->first() : null;
     }
 
-    /** What changes a month's payable besides salary and commission. @return array{advance: float, deduction: float, reimburse: float} */
-    public static function adjustments(int $userId, string $month): array
+    /** What changes a month's payable besides salary and commission. @return array<string, array{advance: float, deduction: float, reimburse: float}> by Y-m */
+    public static function adjustmentsByMonth(int $userId): array
     {
-        $out = ['advance' => 0.0, 'deduction' => 0.0, 'reimburse' => 0.0];
+        $out = [];
         if (!self::ready()) {
             return $out;
         }
-        $rows = SellerEntry::approved()->where('user_id', $userId)->where('month', $month)->get(['kind', 'source', 'amount']);
+        $rows = SellerEntry::approved()->where('user_id', $userId)
+            ->where(fn ($q) => $q->whereIn('kind', ['advance', 'deduction'])->orWhere(fn ($e) => $e->where('kind', 'expense')->where('source', 'own')))
+            ->toBase()->selectRaw('month, kind, SUM(amount) AS total')->groupBy('month', 'kind')->get();
         foreach ($rows as $row) {
-            if ($row->kind === 'advance' || $row->kind === 'deduction') {
-                $out[$row->kind] += $row->amount;
-            } elseif ($row->kind === 'expense' && $row->source === 'own') {
-                $out['reimburse'] += $row->amount;
-            }
+            $out[$row->month] ??= self::NO_ADJUSTMENTS;
+            $out[$row->month][$row->kind === 'expense' ? 'reimburse' : $row->kind] = round((float) $row->total, 2);
         }
 
-        return array_map(fn ($v) => round($v, 2), $out);
+        return $out;
     }
 
-    /** One representative, one month. A closed month comes from its snapshot; only payments can still move. */
+    /** One representative, one month. */
     public static function month(int $userId, string $month): array
     {
-        $kept = self::closed($month)?->snapshot[$userId]['figures'] ?? null;
-        // JSON gives whole numbers back as integers
-        $f = $kept ? array_map('floatval', $kept) : self::compute($userId, $month);
-        $f['paid'] = (float) SellerPayout::live()->where('user_id', $userId)->where('month', $month)->sum('amount');
-        $f['payable'] = round($f['earned'] + $f['reimburse'] - $f['advance'] - $f['deduction'] - $f['paid'], 2);
-        // an advance is money paid early, not a cost of its own
-        $f['profit'] = round($f['sales'] - $f['cost'] - $f['expense'] - ($f['earned'] - $f['deduction']), 2);
-
-        return $f;
+        return self::months($userId, [$month])[$month];
     }
 
-    private static function compute(int $userId, string $month): array
+    /** One representative, several months. A closed month comes from its snapshot; only payments can still move. */
+    public static function months(int $userId, array $months): array
+    {
+        $history = SellerPayPlan::history($userId);
+        $closes = SellerMonthClose::whereIn('month', $months)->get()->keyBy('month');
+        $paid = SellerPayout::live()->where('user_id', $userId)->whereIn('month', $months)->selectRaw('month, SUM(amount) AS paid')->groupBy('month')->pluck('paid', 'month');
+        $adjust = self::adjustmentsByMonth($userId);
+
+        $out = [];
+        foreach ($months as $month) {
+            $kept = $closes->get($month)?->snapshot[$userId]['figures'] ?? null;
+            // older than the history goes: worked out on its own
+            $pay = $history[$month] ?? ($kept ? null : SellerPayPlan::forMonth($userId, $month)?->monthSummary($month));
+            // JSON gives whole numbers back as integers
+            $f = $kept ? array_map('floatval', $kept) + ['online' => 0.0] : self::compute($userId, $month, $pay) + ($adjust[$month] ?? self::NO_ADJUSTMENTS);
+            $f['paid'] = (float) ($paid[$month] ?? 0);
+            $f['carry'] = (float) ($pay['carry'] ?? 0);
+            $f['payable'] = $history[$month]['due'] ?? round($f['earned'] + $f['reimburse'] - $f['advance'] - $f['deduction'] - $f['paid'], 2);
+            // an advance is money paid early, not a cost of its own
+            $f['profit'] = round($f['sales'] + $f['online'] - $f['cost'] - $f['expense'] - ($f['earned'] - $f['deduction']), 2);
+            $out[$month] = $f;
+        }
+
+        return $out;
+    }
+
+    private static function compute(int $userId, string $month, ?array $pay): array
     {
         $start = Carbon::createFromFormat('!Y-m', $month);
-        $bills = Bill::sales()->where('seller_id', $userId)->whereBetween('created_at', [$start, $start->copy()->endOfMonth()]);
-        $sums = (clone $bills)->toBase()->selectRaw('COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(paid_amount), 0) AS collected, COALESCE(SUM(due_amount), 0) AS due')->first();
+        $days = [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
+        $bills = Bill::sales()->where('seller_id', $userId)->inMonth($month);
+        $sums = (clone $bills)->toBase()->selectRaw('COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(due_amount), 0) AS due')->first();
+        $money = SellerCollection::where('seller_id', $userId)->between(...$days)->toBase()->selectRaw('kind, SUM(amount) AS total')->groupBy('kind')->pluck('total', 'kind');
 
         $sold = [];
         (clone $bills)->select(['id', 'items'])->chunkById(500, function ($chunk) use (&$sold) {
@@ -80,6 +102,15 @@ class SellerLedger
                 }
             }
         });
+        // copies sold online count with the month's orders
+        $orderIds = SellerCollection::where('seller_id', $userId)->where('kind', 'order')->where('amount', '>', 0)->between(...$days)->pluck('order_id');
+        foreach (Order::whereIn('id', $orderIds->all() ?: [0])->get() as $order) {
+            foreach ($order->lineItems() as $item) {
+                if ($item['type'] !== 'ebook') {
+                    $sold[(int) $item['id']] = ($sold[(int) $item['id']] ?? 0) + $item['qty'];
+                }
+            }
+        }
         $costs = Book::withoutGlobalScopes()->whereIn('id', array_keys($sold) ?: [0])->pluck('cost_price', 'id');
         $cost = 0.0;
         $uncosted = 0;
@@ -92,11 +123,12 @@ class SellerLedger
         }
 
         $entries = SellerEntry::approved()->where('user_id', $userId)->where('month', $month)->whereIn('kind', ['expense', 'handover'])->get(['kind', 'amount']);
-        $pay = SellerPayPlan::forMonth($userId, $month)?->monthSummary($month);
 
         return [
-            'sales'      => (float) $sums->sales,
-            'collected'  => (float) $sums->collected,
+            // a return on a bill of a closed month is taken off here (sale_drop is below zero)
+            'sales'      => round((float) $sums->sales + (float) ($money['sale_drop'] ?? 0), 2),
+            'online'     => round((float) ($money['order'] ?? 0), 2),
+            'collected'  => round((float) ($money['payment'] ?? 0), 2),
             'due'        => (float) $sums->due,
             'cost'       => round($cost, 2),
             'uncosted'   => $uncosted,
@@ -106,20 +138,18 @@ class SellerLedger
             'commission' => (float) ($pay['commission'] ?? 0),
             'bonus'      => (float) ($pay['bonus'] ?? 0),
             'earned'     => (float) ($pay['total'] ?? 0),
-        ] + self::adjustments($userId, $month);
+        ];
     }
 
     /**
-     * Sales cash the representative should still be holding at the end of a day: cash collected on their invoices,
+     * Sales cash the representative should still be holding at the end of a day: cash collected on their invoices (of everyone, without an id),
      * less what the office has received and what they spent from it. bKash, Nagad and card payments are not cash in hand.
      */
-    public static function cashInHand(int $userId, ?Carbon $until = null): float
+    public static function cashInHand(?int $userId, ?Carbon $until = null): float
     {
         $until = ($until ?? now())->copy()->endOfDay();
-        $cash = (float) Bill::sales()->where('seller_id', $userId)->where('created_at', '<=', $until)
-            ->where(fn ($q) => $q->where('payment_method', 'cash')->orWhereNull('payment_method'))->sum('paid_amount');
-        $out = (float) SellerEntry::approved()->where('user_id', $userId)->whereDate('entry_date', '<=', $until->toDateString())
-            ->where(fn ($q) => $q->where('kind', 'handover')->orWhere(fn ($e) => $e->where('kind', 'expense')->where('source', 'sales')))->sum('amount');
+        $cash = (float) SellerCollection::payments()->cash()->when($userId, fn ($q) => $q->where('seller_id', $userId))->where('paid_on', '<=', $until)->sum('amount');
+        $out = (float) SellerEntry::approved()->when($userId, fn ($q) => $q->where('user_id', $userId))->where('entry_date', '<=', $until)->outOfSalesCash()->sum('amount');
 
         return round($cash - $out, 2);
     }
@@ -136,12 +166,12 @@ class SellerLedger
             return [];
         }
         $from = collect($rows)->min(fn ($r) => $r['since']);
-        Bill::sales()->where('seller_id', $userId)->where('created_at', '>=', $from)->select(['id', 'items', 'created_at'])
+        Bill::sales()->where('seller_id', $userId)->where('bill_date', '>=', $from->toDateString())->select(['id', 'items', 'bill_date'])
             ->chunkById(500, function ($chunk) use (&$rows) {
                 foreach ($chunk as $bill) {
                     foreach ((array) $bill->items as $item) {
                         $id = (int) ($item['book_id'] ?? 0);
-                        if (isset($rows[$id]) && $bill->created_at->gte($rows[$id]['since'])) {
+                        if (isset($rows[$id]) && $bill->bill_date->gte($rows[$id]['since'])) {
                             $rows[$id]['sold'] += max(0, (int) ($item['quantity'] ?? $item['qty'] ?? 1));
                         }
                     }

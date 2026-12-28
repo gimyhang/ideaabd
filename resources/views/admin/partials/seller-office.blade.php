@@ -44,7 +44,7 @@
     @endif
     @if($canSet)
         <p><a class="s3d-btn s3d-btn--green" href="{{ route('admin.registrations.pay', $seller) }}">বিল যাচাই · পরিশোধ · ইতিহাস</a></p>
-        @if($errors->hasAny(['pay_type', 'monthly_salary', 'commission_percent', 'monthly_target', 'target_bonus']))
+        @if($errors->hasAny(['pay_type', 'monthly_salary', 'commission_percent', 'monthly_target', 'target_bonus', 'start_date', 'tiers.*', 'category_rates.*', 'book_rates.*']))
             <div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>
         @endif
         <form method="POST" action="{{ route('admin.registrations.pay-plan', $seller) }}" class="row g-3">
@@ -91,6 +91,12 @@
                 <label class="form-label small fw-semibold" for="effective_month">কোন মাস থেকে কার্যকর</label>
                 <input type="month" name="effective_month" id="effective_month" class="form-control" max="{{ now()->format('Y-m') }}" value="{{ old('effective_month', now()->format('Y-m')) }}">
             </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="start_date">কাজে যোগদানের তারিখ</label>
+                <input type="date" name="start_date" id="start_date" class="form-control" value="{{ old('start_date', $plan ? $plan->start_date?->toDateString() : $seller->approved_at?->toDateString()) }}">
+                <div class="form-text">মাসের মাঝে যোগ দিলে প্রথম মাসের বেতন সেই দিন থেকে হিসাব হবে।</div>
+            </div>
+            @include('admin.partials.seller-rates')
             <div class="col-12"><button type="submit" class="s3d-btn">বেতন / কমিশন সংরক্ষণ করুন</button></div>
         </form>
     @else

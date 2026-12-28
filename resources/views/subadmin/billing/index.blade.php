@@ -7,127 +7,27 @@
 
     @include('seller.partials.header')
 
-    {{-- Flash Notifications --}}
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-4 rounded-4 shadow-xs" role="alert">
-            <i class="fas fa-circle-check fs-5 me-2.5 text-success"></i>
-            <div class="fw-medium">{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-4 rounded-4 shadow-xs" role="alert">
-            <i class="fas fa-triangle-exclamation fs-5 me-2.5 text-danger"></i>
-            <div class="fw-medium">{{ session('error') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    @include('seller.partials.flash')
 
-    {{-- 1. Metrics & Financial Summary Cards --}}
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white d-flex align-items-center gap-3 h-100">
-                <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                    <i class="fas fa-file-invoice"></i>
-                </div>
-                <div>
-                    <div class="small text-muted fw-semibold">Total Bills</div>
-                    <div class="fs-4 fw-bold text-dark">{{ $stats['total'] }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white d-flex align-items-center gap-3 h-100">
-                <div class="rounded-3 bg-info-subtle text-info d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                    <i class="fas fa-truck"></i>
-                </div>
-                <div>
-                    <div class="small text-muted fw-semibold">Challans</div>
-                    <div class="fs-4 fw-bold text-info">{{ $stats['challans'] ?? 0 }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white d-flex align-items-center gap-3 h-100">
-                <div class="rounded-3 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                    <i class="fas fa-check-circle"></i>
-                </div>
-                <div>
-                    <div class="small text-muted fw-semibold">Paid Bills</div>
-                    <div class="fs-4 fw-bold text-success">{{ $stats['paid'] }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white d-flex align-items-center gap-3 h-100">
-                <div class="rounded-3 bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                    <i class="fas fa-clock"></i>
-                </div>
-                <div>
-                    <div class="small text-muted fw-semibold">Unpaid Bills</div>
-                    <div class="fs-4 fw-bold text-danger">{{ $stats['unpaid'] }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white d-flex align-items-center gap-3 h-100">
-                <div class="rounded-3 bg-success text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                    <i class="fas fa-taka-sign"></i>
-                </div>
-                <div>
-                    <div class="small text-muted fw-semibold">Revenue</div>
-                    <div class="fs-5 fw-bold text-success">৳{{ number_format($stats['revenue'], 0) }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white d-flex align-items-center gap-3 h-100">
-                <div class="rounded-3 bg-warning-subtle text-warning-emphasis d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.2rem;">
-                    <i class="fas fa-hand-holding-dollar"></i>
-                </div>
-                <div>
-                    <div class="small text-muted fw-semibold">Total Due</div>
-                    <div class="fs-5 fw-bold text-danger">৳{{ number_format($stats['due'] ?? 0, 0) }}</div>
-                </div>
-            </div>
-        </div>
+    <div class="s3d-stats mb-3">
+        <div class="s3d-stat"><small>Total Bills</small><b>{{ number_format($stats['total']) }}</b></div>
+        <div class="s3d-stat s3d-stat--green"><small>Paid Bills</small><b>{{ number_format($stats['paid']) }}</b></div>
+        <div class="s3d-stat s3d-stat--amber"><small>Bills with due</small><b>{{ number_format($stats['owing']) }}</b></div>
+        <div class="s3d-stat s3d-stat--violet"><small>Challans</small><b>{{ number_format($stats['challans']) }}</b></div>
+        <div class="s3d-stat s3d-stat--green"><small>Collected</small><b>৳{{ number_format($stats['revenue']) }}</b></div>
+        <div class="s3d-stat s3d-stat--rose"><small>Total Due</small><b>৳{{ number_format($stats['due']) }}</b></div>
     </div>
 
-    {{-- 2. Fast Date & Type Filter Pills --}}
+    {{-- the date keys change the date only; every other filter stays --}}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="small text-muted fw-bold me-1"><i class="fas fa-calendar-day me-1"></i>Quick Date:</span>
-            <a href="{{ route('subadmin.bills.index') }}" class="btn btn-sm rounded-pill {{ !request('date_preset') ? 'btn-primary' : 'btn-outline-secondary' }}">
-                All
-            </a>
-            <a href="{{ route('subadmin.bills.index', array_merge(request()->except('date_preset', 'page'), ['date_preset' => 'today'])) }}" 
-               class="btn btn-sm rounded-pill {{ request('date_preset') === 'today' ? 'btn-primary' : 'btn-outline-secondary' }}">
-                Today
-            </a>
-            <a href="{{ route('subadmin.bills.index', array_merge(request()->except('date_preset', 'page'), ['date_preset' => 'yesterday'])) }}" 
-               class="btn btn-sm rounded-pill {{ request('date_preset') === 'yesterday' ? 'btn-primary' : 'btn-outline-secondary' }}">
-                Yesterday
-            </a>
-            <a href="{{ route('subadmin.bills.index', array_merge(request()->except('date_preset', 'page'), ['date_preset' => 'this_week'])) }}" 
-               class="btn btn-sm rounded-pill {{ request('date_preset') === 'this_week' ? 'btn-primary' : 'btn-outline-secondary' }}">
-                This Week
-            </a>
-            <a href="{{ route('subadmin.bills.index', array_merge(request()->except('date_preset', 'page'), ['date_preset' => 'this_month'])) }}" 
-               class="btn btn-sm rounded-pill {{ request('date_preset') === 'this_month' ? 'btn-primary' : 'btn-outline-secondary' }}">
-                This Month
-            </a>
+        <div class="sb-pills" role="group" aria-label="Date">
+            @foreach(['' => 'All', 'today' => 'Today', 'yesterday' => 'Yesterday', 'this_week' => 'This Week', 'this_month' => 'This Month', 'last_month' => 'Last Month'] as $key => $label)
+                <a href="{{ route('subadmin.bills.index', request()->except('date_preset', 'from_date', 'to_date', 'page') + ($key ? ['date_preset' => $key] : [])) }}" @class(['active' => (string) request('date_preset') === $key && ($key || !request('from_date'))])>{{ $label }}</a>
+            @endforeach
         </div>
-
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('subadmin.bills.create', ['type' => 'invoice']) }}" class="btn btn-sm btn-primary rounded-pill px-3 shadow-xs">
-                <i class="fas fa-plus-circle me-1"></i> Create Bill
-            </a>
-            <a href="{{ route('subadmin.bills.create', ['type' => 'challan']) }}" class="btn btn-sm btn-info text-white rounded-pill px-3 shadow-xs">
-                <i class="fas fa-truck me-1"></i> Create Challan
-            </a>
-            <a href="{{ route('subadmin.bills.export', request()->query()) }}" class="btn btn-sm btn-outline-success rounded-pill px-3">
-                <i class="fas fa-file-excel me-1"></i> Export CSV
-            </a>
+            <a href="{{ route('subadmin.bills.create', ['type' => 'challan']) }}" class="s3d-btn s3d-btn--blue s3d-btn--sm">New Challan</a>
+            <a href="{{ route('subadmin.bills.export', request()->query()) }}" class="s3d-btn s3d-btn--slate s3d-btn--sm" data-no-loading>Export CSV</a>
         </div>
     </div>
 
@@ -137,6 +37,8 @@
             @if(request('date_preset'))
                 <input type="hidden" name="date_preset" value="{{ request('date_preset') }}">
             @endif
+            <div class="col-6 col-md-2"><label class="visually-hidden" for="fromDate">From</label><input type="date" id="fromDate" name="from_date" class="form-control form-control-sm" title="From" value="{{ request('from_date') }}"></div>
+            <div class="col-6 col-md-2"><label class="visually-hidden" for="toDate">To</label><input type="date" id="toDate" name="to_date" class="form-control form-control-sm" title="To" value="{{ request('to_date') }}"></div>
 
             <div class="col-12 col-md-3">
                 <div class="input-group input-group-sm">
@@ -170,6 +72,7 @@
             <div class="col-6 col-md-2">
                 <select name="payment_status" class="form-select form-select-sm">
                     <option value="">— All Payment Statuses —</option>
+                    <option value="due" @selected(request('payment_status') === 'due')>Anything due</option>
                     <option value="paid" @selected(request('payment_status') === 'paid')>Paid</option>
                     <option value="unpaid" @selected(request('payment_status') === 'unpaid')>Unpaid</option>
                     <option value="partial" @selected(request('payment_status') === 'partial')>Partial</option>
@@ -182,13 +85,13 @@
                     <option value="cash" @selected(request('payment_method') === 'cash')>Cash</option>
                     <option value="bkash" @selected(request('payment_method') === 'bkash')>bKash</option>
                     <option value="nagad" @selected(request('payment_method') === 'nagad')>Nagad</option>
-                    <option value="card" @selected(request('payment_method') === 'card')>Card / Bank</option>
+                    <option value="card" @selected(request('payment_method') === 'card')>Card</option>
                 </select>
             </div>
 
-            <div class="col-12 col-md-1 text-end">
-                <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100">
-                    <i class="fas fa-filter me-1"></i>Filter
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="s3d-btn s3d-btn--blue s3d-btn--sm w-100">
+                    Filter
                 </button>
             </div>
         </form>
@@ -220,10 +123,10 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 sb-bills" data-no-wrap data-rsp="off">
                     <thead class="table-light text-muted small text-uppercase">
                         <tr>
-                            <th style="width: 40px;" class="text-center">#</th>
+                            <th style="width: 40px;"></th>
                             <th style="width: 160px;">Bill No & Type</th>
                             <th>Customer & Organization</th>
                             @if($isAdmin)
@@ -243,8 +146,8 @@
                                 $isCh = ($bill->type === 'challan');
                             @endphp
                             <tr>
-                                <td class="text-center">
-                                    <input type="checkbox" name="bill_ids[]" value="{{ $bill->id }}" class="form-check-input bill-checkbox mt-0">
+                                <td class="text-center sb-tick">
+                                    <input type="checkbox" aria-label="{{ $bill->bill_no }}" name="bill_ids[]" value="{{ $bill->id }}" class="form-check-input bill-checkbox mt-0">
                                 </td>
                                 <td>
                                     <div class="d-flex flex-column gap-1">
@@ -256,7 +159,7 @@
                                         </span>
                                     </div>
                                 </td>
-                                <td>
+                                <td class="sb-who">
                                     <div class="fw-bold text-dark">{{ $bill->customer_name }}</div>
                                     @if($bill->customer_org)
                                         <div class="small text-dark fw-semibold"><i class="fas fa-building text-muted me-1"></i>{{ $bill->customer_org }}</div>
@@ -266,24 +169,26 @@
                                     @endif
                                 </td>
                                 @if($isAdmin)
-                                    <td>
+                                    <td data-label="Seller">
                                         <span class="badge bg-light text-dark border">{{ $bill->seller->name ?? 'Seller' }}</span>
                                     </td>
                                 @endif
-                                <td class="small text-muted">
+                                <td class="small text-muted" data-label="Date">
                                     {{ ($bill->bill_date ?? $bill->created_at)->format('d M, Y') }}
                                 </td>
-                                <td class="text-end fw-bold text-dark font-monospace">
+                                <td class="text-end fw-bold text-dark" data-label="Total">
                                     ৳{{ number_format($bill->total, 2) }}
                                 </td>
-                                <td class="text-end fw-bold text-success font-monospace">
-                                    ৳{{ number_format($bill->paid_amount ?? $bill->total, 2) }}
+                                <td class="text-end fw-bold text-success" data-label="Paid">
+                                    {{ $bill->isSale() ? '৳' . number_format($bill->paid_amount, 2) : '—' }}
                                 </td>
-                                <td class="text-end fw-bold {{ $bill->due_amount > 0 ? 'text-danger' : 'text-muted' }} font-monospace">
-                                    ৳{{ number_format($bill->due_amount, 2) }}
+                                <td class="text-end fw-bold {{ $bill->due_amount > 0 ? 'text-danger' : 'text-muted' }}" data-label="Due">
+                                    {{ $bill->isSale() ? '৳' . number_format($bill->due_amount, 2) : '—' }}
                                 </td>
-                                <td class="text-center">
-                                    @if($bill->payment_status === 'paid')
+                                <td class="text-center" data-label="Status">
+                                    @if(!$bill->isSale())
+                                        <span class="text-muted">—</span>
+                                    @elseif($bill->payment_status === 'paid')
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill">
                                             <i class="fas fa-check-circle me-1"></i>Paid
                                         </span>
@@ -296,16 +201,20 @@
                                             <i class="fas fa-triangle-exclamation me-1"></i>Unpaid
                                         </span>
                                     @endif
+                                    @if($bill->verified_at || $bill->confirmed_count)<div class="small text-success">Verified</div>@endif
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center sb-act">
                                     <div class="btn-group btn-group-sm">
-                                        <a href="{{ route('subadmin.bills.show', $bill) }}" class="btn btn-outline-primary" title="Print Memo">
+                                        @if($bill->isSale() && $bill->due_amount > 0)
+                                            <button type="button" class="btn btn-success" title="Receive payment" data-pay-bill="{{ route('subadmin.bills.quick-pay', $bill) }}" data-no="{{ $bill->bill_no }}" data-due="{{ round((float) $bill->due_amount, 2) }}" data-method="{{ $bill->payment_method }}" data-since="{{ $bill->bill_date?->toDateString() }}">Pay</button>
+                                        @endif
+                                        <a href="{{ route('subadmin.bills.show', $bill) }}" class="btn btn-outline-primary" title="Open" aria-label="Open">
                                             <i class="fas fa-eye"></i>
                                         </a>
-                                        <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-outline-secondary" title="Receipt">
+                                        <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-outline-secondary" title="Receipt" aria-label="Receipt">
                                             <i class="fas fa-receipt"></i>
                                         </a>
-                                        <a href="{{ route('subadmin.bills.edit', $bill) }}" class="btn btn-outline-warning text-dark" title="Edit">
+                                        <a href="{{ route('subadmin.bills.edit', $bill) }}" class="btn btn-outline-warning text-dark" title="Edit" aria-label="Edit">
                                             <i class="fas fa-pen-to-square"></i>
                                         </a>
                                     </div>
@@ -330,6 +239,7 @@
             @endif
         </div>
     </form>
+    @include('seller.partials.pay-dialog')
 </div>
 
 @push('scripts')

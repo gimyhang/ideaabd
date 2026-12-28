@@ -46,7 +46,7 @@ class SellerDashboardTest extends TestCase
             'subtotal' => $total, 'total' => $total, 'paid_amount' => $paid, 'due_amount' => $total - $paid, 'payment_status' => $status,
         ]);
         if ($when) {
-            DB::table('bills')->where('id', $bill->id)->update(['created_at' => $when]); // created_at is not mass-assignable
+            DB::table('bills')->where('id', $bill->id)->update(['created_at' => $when, 'bill_date' => substr($when, 0, 10)]); // created_at is not mass-assignable
         }
 
         return $bill;
@@ -235,7 +235,7 @@ class SellerDashboardTest extends TestCase
         Carbon::setTestNow('2026-10-15 12:00:00');
         $seller = $this->user('seller', 'রহিম');
         $other  = $this->user('seller', 'করিম');
-        $book = \Modules\Book\Models\Book::forceCreate(['title' => 'কম স্টকের বই', 'slug' => 'low-1', 'price' => 200, 'is_active' => true, 'stock_quantity' => 3]);
+        $book = \Modules\Book\Models\Book::forceCreate(['title' => 'কম স্টকের বই', 'slug' => 'low-1', 'price' => 200, 'is_active' => true, 'stock_quantity' => 6]);
         $this->bill($seller, 600, 0, 'unpaid', ['customer_name' => 'বকেয়া সাহেব', 'customer_phone' => '01811111111',
             'items' => [['book_id' => $book->id, 'title' => $book->title, 'qty' => 3, 'price' => 200, 'line_total' => 600]]]);
         $this->bill($seller, 200, 200, 'paid', ['created_at' => '2026-10-14 10:00:00', 'items' => [['title' => 'অন্য বই', 'qty' => 1, 'price' => 200]]]);
@@ -244,7 +244,7 @@ class SellerDashboardTest extends TestCase
         $html = $this->page($seller);
         $this->assertStringContainsString('আপনার সেরা বই', $html);
         $this->assertStringContainsString('কম স্টকের বই', $html);
-        $this->assertStringContainsString('স্টক ' . Bn::num(3), $html);                 // low stock is flagged
+        $this->assertStringContainsString('স্টক ' . Bn::num(3), $html);                 // 6 less the 3 sold; low stock is flagged
         $this->assertStringNotContainsString('করিমের বই', $html);                      // only own bills
         $this->assertStringContainsString('বকেয়া সাহেব', $html);
         $this->assertStringContainsString('tel:01811111111', $html);

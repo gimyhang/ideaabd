@@ -6,20 +6,22 @@
     $shop        = $shopName ?? ($owner ? (($owner->reg_data['shop_name'] ?? null) ?: ($owner->name . ' - Bookshop')) : 'All sellers');
     $address     = $shopAddress ?? ($owner ? ($owner->reg_data['address'] ?? $owner->address ?? null) : null);
     $license     = $tradeLicense ?? ($owner ? ($owner->reg_data['trade_license'] ?? null) : null);
-    $unpaidView  = request()->routeIs('subadmin.bills.index') && request('payment_status') === 'unpaid';
+    $unpaidView  = request()->routeIs('subadmin.bills.index') && in_array(request('payment_status'), ['due', 'unpaid'], true);
     // [route, params, icon, label, colour, is this the current page]
     $nav = [
         ['subadmin.dashboard',    [],                             'fa-gauge-high',          'Dashboard', 'blue',   request()->routeIs('subadmin.dashboard')],
         ['subadmin.bills.create', [],                             'fa-plus',                'New Bill', 'green',  request()->routeIs('subadmin.bills.create')],
         ['subadmin.bills.index',  [],                             'fa-file-invoice-dollar', 'Bills', 'indigo', request()->routeIs('subadmin.bills.index', 'subadmin.bills.show', 'subadmin.bills.edit') && !$unpaidView],
-        ['subadmin.bills.index',  ['payment_status' => 'unpaid'], 'fa-hand-holding-dollar', 'Dues', 'rose',   $unpaidView],
+        ['subadmin.bills.index',  ['payment_status' => 'due'],    'fa-hand-holding-dollar', 'Dues', 'rose',   $unpaidView],
+        ['subadmin.customers',    [],                             'fa-users',               'Customers', 'cyan',  request()->routeIs('subadmin.customers')],
         ['subadmin.accounts',     [],                             'fa-wallet',              'Accounts', 'amber',  request()->routeIs('subadmin.accounts')],
         ...($me && !$me->isAdmin() ? [['subadmin.pay', [], 'fa-money-check-dollar', 'Salary', 'green', request()->routeIs('subadmin.pay')]] : []),
-        ...($me && !$me->isAdmin() && $me->role === 'seller' ? [['subadmin.ledger', [], 'fa-scale-balanced', 'আয়-ব্যয়', 'indigo', request()->routeIs('subadmin.ledger')]] : []),
+        ...($me && !$me->isAdmin() && $me->role === 'seller' ? [['subadmin.ledger', [], 'fa-scale-balanced', 'Ledger', 'indigo', request()->routeIs('subadmin.ledger')]] : []),
         ['my-account',            ['tab' => 'kyc'],               'fa-id-card',             'Profile', 'teal',   false],
     ];
 @endphp
 <link rel="stylesheet" href="{{ asset('css/seller-panel.css') }}?v={{ @filemtime(public_path('css/seller-panel.css')) ?: 1 }}">
+<link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 
 <header class="sp-head">
     <div class="sp-head-top">
@@ -44,7 +46,6 @@
             @if($me && $me->isAdmin())
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="fas fa-gauge-high me-1"></i>Admin</a>
             @endif
-            <a href="{{ route('subadmin.bills.create') }}" class="btn btn-sm btn-success rounded-pill px-3"><i class="fas fa-plus me-1"></i>New Bill</a>
         </div>
     </div>
 

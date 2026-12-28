@@ -235,7 +235,7 @@
         // ── go there ──
         openBookmark(b) {
             if (window.innerWidth < 992) this.closeAllDrawers();
-            this._bmLast = b.id;
+            this.remember();
             const guess = 'বইয়ের ফাইল বদলেছে। জায়গাটি হুবহু মেলেনি, কাছাকাছি খোলা হলো।', lost = 'বুকমার্কের জায়গাটি বইয়ে পাওয়া গেল না।';
             const near = () => {
                 const page = b.percent != null && !this.sameFile(b) ? Math.min(this.totalLocations, Math.max(1, Math.round(b.percent / 100 * this.totalLocations) + (this.pdfDoc ? 0 : 1))) : b.page;

@@ -64,6 +64,7 @@ class AdminRequestRules
             'gift_recipient_address' => 'sometimes|nullable|string',
             'gift_message'           => 'sometimes|nullable|string',
             'transaction_id'         => 'sometimes|nullable|string|max:100',
+            'seller_id'              => ['sometimes', 'nullable', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where('role', 'seller')],
         ]],
             'ecommerceOrderReprice' => [[
             'prices'   => 'nullable|array',

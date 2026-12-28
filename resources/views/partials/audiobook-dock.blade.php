@@ -180,16 +180,16 @@
     <div class="d-flex align-items-center justify-content-between gap-2 w-100">
         <!-- Playback Navigation Buttons -->
         <div class="d-flex align-items-center gap-1.5 flex-shrink-0">
-            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.prev()" title="পূর্ববর্তী বাক্য, বা বাম তীর চিহ্ন">
+            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.prev()" title="পূর্ববর্তী বাক্য, বা বাম তীর চিহ্ন" aria-label="পূর্ববর্তী বাক্য, বা বাম তীর চিহ্ন">
                 <i class="fa-solid fa-backward-step"></i>
             </button>
-            <button type="button" class="audio-dock-btn primary" id="dockPlayPauseBtn" onclick="IdeaAudiobook.togglePlayPause()" title="প্লে / পজ (Spacebar)">
+            <button type="button" class="audio-dock-btn primary" id="dockPlayPauseBtn" onclick="IdeaAudiobook.togglePlayPause()" title="প্লে / পজ (Spacebar)" aria-label="প্লে / পজ (Spacebar)">
                 <i class="fa-solid fa-pause" id="dockPlayPauseIcon"></i>
             </button>
-            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.next()" title="পরবর্তী বাক্য, বা ডান তীর চিহ্ন">
+            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.next()" title="পরবর্তী বাক্য, বা ডান তীর চিহ্ন" aria-label="পরবর্তী বাক্য, বা ডান তীর চিহ্ন">
                 <i class="fa-solid fa-forward-step"></i>
             </button>
-            <button type="button" class="audio-dock-btn text-danger" onclick="IdeaAudiobook.stop(true)" title="পাঠ বন্ধ করুন (Esc)">
+            <button type="button" class="audio-dock-btn text-danger" onclick="IdeaAudiobook.stop(true)" title="পাঠ বন্ধ করুন (Esc)" aria-label="পাঠ বন্ধ করুন (Esc)">
                 <i class="fa-solid fa-stop"></i>
             </button>
         </div>
@@ -240,13 +240,13 @@
 
             <!-- Voice & Pitch Dropdown -->
             <div class="dropdown d-inline-block audio-dock-expanded-content">
-                <button type="button" class="audio-dock-btn" data-bs-toggle="dropdown" title="কণ্ঠস্বর ও স্বর পরিবর্তন">
+                <button type="button" class="audio-dock-btn" data-bs-toggle="dropdown" title="কণ্ঠস্বর ও স্বর পরিবর্তন" aria-label="কণ্ঠস্বর ও স্বর পরিবর্তন">
                     <i class="fa-solid fa-sliders text-light"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow-lg border-0 small" style="min-width: 220px;" id="ttsVoiceMenuList">
                     <li><h6 class="dropdown-header text-muted small" style="font-size: 11px;">বাংলা ভয়েস ও স্বর</h6></li>
-                    <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('bd')"><span>🇧🇩 বাংলা (বাংলাদেশ)</span> <i class="fa-solid fa-check text-info ms-2" id="vCheckBD"></i></button></li>
-                    <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('in')"><span>🇮🇳 বাংলা (ভারত)</span> <i class="fa-solid fa-check text-info ms-2 d-none" id="vCheckIN"></i></button></li>
+                    <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('bd')"><span>বাংলা (বাংলাদেশ)</span> <i class="fa-solid fa-check text-info ms-2" id="vCheckBD"></i></button></li>
+                    <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('in')"><span>বাংলা (ভারত)</span> <i class="fa-solid fa-check text-info ms-2 d-none" id="vCheckIN"></i></button></li>
                     <li><button class="dropdown-item small d-flex align-items-center justify-content-between" type="button" onclick="IdeaAudiobook.setVoice('default')"><span>ব্রাউজার ডিফল্ট</span> <i class="fa-solid fa-check text-info ms-2 d-none" id="vCheckDef"></i></button></li>
                     <li><hr class="dropdown-divider opacity-25"></li>
                     <li><h6 class="dropdown-header text-muted small" style="font-size: 11px;">কণ্ঠের স্বর (Pitch)</h6></li>
@@ -257,17 +257,17 @@
             </div>
 
             <!-- Mute / Unmute Button -->
-            <button type="button" class="audio-dock-btn audio-dock-expanded-content" id="dockMuteBtn" onclick="IdeaAudiobook.toggleMute()" title="মিউট / আনমিউট (M)">
+            <button type="button" class="audio-dock-btn audio-dock-expanded-content" id="dockMuteBtn" onclick="IdeaAudiobook.toggleMute()" title="মিউট / আনমিউট (M)" aria-label="মিউট / আনমিউট (M)">
                 <i class="fa-solid fa-volume-high text-light" id="dockMuteIcon"></i>
             </button>
 
             <!-- Minimize / Expand Toggle -->
-            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.toggleMinimize()" title="মিনিমাইজ / এক্সপ্যান্ড">
+            <button type="button" class="audio-dock-btn" onclick="IdeaAudiobook.toggleMinimize()" title="মিনিমাইজ / এক্সপ্যান্ড" aria-label="মিনিমাইজ / এক্সপ্যান্ড">
                 <i class="fa-solid fa-compress text-light" id="dockMinIcon"></i>
             </button>
 
             <!-- Close Dock -->
-            <button type="button" class="btn-close btn-close-white ms-0.5" style="font-size: 0.65rem;" onclick="IdeaAudiobook.stop(true)" title="বন্ধ করুন (Esc)"></button>
+            <button type="button" class="btn-close btn-close-white ms-0.5" style="font-size: 0.65rem;" onclick="IdeaAudiobook.stop(true)" title="বন্ধ করুন (Esc)" aria-label="বন্ধ করুন (Esc)"></button>
         </div>
     </div>
 </div>

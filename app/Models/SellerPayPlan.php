@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\SellerCommission;
+use App\Support\SellerLedger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,7 +22,7 @@ class SellerPayPlan extends Model
 
     protected $fillable = [
         'user_id', 'effective_month', 'pay_type', 'monthly_salary', 'commission_percent', 'commission_base',
-        'monthly_target', 'target_rule', 'target_bonus', 'note', 'updated_by',
+        'monthly_target', 'target_rule', 'target_bonus', 'note', 'updated_by', 'rates', 'start_date',
     ];
 
     protected $casts = [
@@ -28,6 +30,8 @@ class SellerPayPlan extends Model
         'commission_percent' => 'float',
         'monthly_target'     => 'float',
         'target_bonus'       => 'float',
+        'rates'              => 'array',   // {books: {id: %}, categories: {id: %}, tiers: [[from, %], …]}
+        'start_date'         => 'date',
     ];
 
     public function user(): BelongsTo
@@ -52,52 +56,52 @@ class SellerPayPlan extends Model
         return $this->pay_type !== 'salary';
     }
 
-    /**
-     * One calendar month (default: this one), from the seller's invoices made in it. Only figures the administrator
-     * has verified count; challans and quotations are not sales. "pending" is what still waits to be verified.
-     *
-     * @return array{base: float, pending: float, target: float, progress: int, met: bool, salary: float, commission: float, bonus: float, total: float}
-     */
-    public function monthSummary(?string $month = null): array
+    /** The percent once a month has brought in this much: the highest tier reached, or the plan's own. */
+    public function percentFor(float $base): float
     {
-        // a closed month keeps the figures it was closed with, whatever is edited afterwards
-        $kept = \App\Support\SellerLedger::closed($month ?? now()->format('Y-m'))?->snapshot[$this->user_id]['pay'] ?? null;
-        if ($kept) {
-            return ['met' => (bool) $kept['met'], 'progress' => (int) $kept['progress']] + array_map('floatval', $kept);
+        $percent = $this->commission_percent;
+        $reached = -1.0;
+        foreach ((array) ($this->rates['tiers'] ?? []) as [$from, $rate]) {
+            if ($base >= $from && $from > $reached) {
+                [$reached, $percent] = [(float) $from, (float) $rate];
+            }
         }
-        $start = $month ? \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month) : now()->startOfMonth();
-        [$column, $checked] = $this->commission_base === 'sales' ? ['total', 'verified_total'] : ['paid_amount', 'verified_paid'];
 
-        $bills = Bill::sales()->where('seller_id', $this->user_id)
-            ->whereBetween('created_at', [$start, $start->copy()->endOfMonth()]);
-        // never more than the bill says now: a bill lowered after verification counts the lower figure
-        $base = (float) (clone $bills)->whereNotNull('verified_at')
-            ->selectRaw("SUM(CASE WHEN {$column} < {$checked} THEN {$column} ELSE {$checked} END) AS v")->value('v');
-        $pending = max(0.0, round((float) (clone $bills)->sum($column) - $base, 2));
-
-        $target = $this->hasCommission() ? $this->monthly_target : 0.0;
-        $met = $target > 0 && $base >= $target;
-        $earns = $this->hasCommission() && !($this->target_rule === 'required' && $target > 0 && !$met);
-
-        $salary = $this->hasSalary() ? $this->monthly_salary : 0.0;
-        $commission = $earns ? round($base * $this->commission_percent / 100, 2) : 0.0;
-        $bonus = $met ? $this->target_bonus : 0.0;
-
-        return [
-            'base'       => $base,
-            'pending'    => $pending,
-            'target'     => $target,
-            'progress'   => $target > 0 ? (int) min(100, floor($base / $target * 100)) : 0,
-            'met'        => $met,
-            'salary'     => $salary,
-            'commission' => $commission,
-            'bonus'      => $bonus,
-            'total'      => round($salary + $commission + $bonus, 2),
-        ];
+        return $percent;
     }
 
     /**
-     * Month by month, newest first: what was earned under the plan of that month, what was paid, what is left.
+     * One calendar month (default: this one). Commission counts money the office has confirmed (App\Support\SellerMoney);
+     * "pending" still waits. Challans and quotations are not sales, and VAT earns nothing.
+     */
+    public function monthSummary(?string $month = null): array
+    {
+        $month ??= now()->format('Y-m');
+
+        return self::kept(SellerLedger::closed($month)?->snapshot[$this->user_id]['pay'] ?? null)
+            ?? (new SellerCommission($this->user_id, [$month => $this]))->month($month)['summary'];
+    }
+
+    /** What stands behind a month's commission, line by line. */
+    public function monthLines(string $month): array
+    {
+        return (new SellerCommission($this->user_id, [$month => $this]))->month($month)['lines'];
+    }
+
+    /** A closed month keeps the figures it was closed with, whatever is edited afterwards. */
+    private static function kept(?array $pay): ?array
+    {
+        if (!$pay) {
+            return null;
+        }
+        $pay = ['met' => (bool) $pay['met'], 'progress' => (int) $pay['progress']] + array_map('floatval', $pay);
+
+        return $pay + ['expected' => 0.0, 'percent' => 0.0, 'accrued' => $pay['salary']];
+    }
+
+    /**
+     * Month by month, newest first: what was earned under the plan of that month, what was paid, what is left. Paid too
+     * much in one month comes off the next ("carry", zero or below).
      *
      * @return array<string, array> keyed by Y-m
      */
@@ -107,21 +111,37 @@ class SellerPayPlan extends Model
         if ($plans->isEmpty()) {
             return [];
         }
-        $paid = SellerPayout::live()->where('user_id', $userId)
-            ->selectRaw('month, SUM(amount) AS paid')->groupBy('month')->pluck('paid', 'month');
-
-        $rows = [];
+        $months = [];
         $first = $plans->last()->effective_month;
         for ($i = 0, $date = now()->startOfMonth(); $i < self::HISTORY_MONTHS && $date->format('Y-m') >= $first; $i++, $date->subMonthNoOverflow()) {
             $month = $date->format('Y-m');
-            $plan = $plans->first(fn ($p) => $p->effective_month <= $month);
-            $summary = $plan->monthSummary($month);
+            $months[$month] = $plans->first(fn ($p) => $p->effective_month <= $month);
+        }
+        $paid = SellerPayout::live()->where('user_id', $userId)
+            ->selectRaw('month, SUM(amount) AS paid')->groupBy('month')->pluck('paid', 'month');
+        $adjust = SellerLedger::adjustmentsByMonth($userId);
+        $kept = SellerLedger::ready() ? SellerMonthClose::whereIn('month', array_keys($months))->get()
+            ->mapWithKeys(fn ($c) => [$c->month => self::kept($c->snapshot[$userId]['pay'] ?? null)])->filter()->all() : [];
+        $live = new SellerCommission($userId, array_diff_key($months, $kept));
+
+        $rows = [];
+        $carry = 0.0;
+        foreach (array_reverse($months) as $month => $plan) {
+            $summary = $kept[$month] ?? $live->month($month)['summary'];
+            $change = $adjust[$month] ?? SellerLedger::NO_ADJUSTMENTS;
             $given = (float) ($paid[$month] ?? 0);
-            $adjust = \App\Support\SellerLedger::adjustments($userId, $month);
-            $net = $adjust['reimburse'] - $adjust['advance'] - $adjust['deduction'];
-            $rows[$month] = $summary + $adjust + ['plan' => $plan, 'paid' => $given, 'net' => $net, 'due' => round($summary['total'] + $net - $given, 2)];
+            $net = $change['reimburse'] - $change['advance'] - $change['deduction'];
+            $due = round($summary['total'] + $net - $given + $carry, 2);
+            $rows[$month] = $summary + $change + ['plan' => $plan, 'paid' => $given, 'net' => $net, 'carry' => $carry, 'due' => $due, 'closed' => isset($kept[$month]),
+                // what is due for the days gone by: the salary of the days still to come is not owed yet
+                'due_now' => round($due - $summary['salary'] + $summary['accrued'], 2)];
+            $carry = 0.0;
+            if ($due < 0 && $month !== now()->format('Y-m')) {
+                $carry = $due;
+                $rows[$month]['due'] = $rows[$month]['due_now'] = 0.0;
+            }
         }
 
-        return $rows;
+        return array_reverse($rows, true);
     }
 }

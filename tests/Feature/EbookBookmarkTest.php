@@ -77,6 +77,15 @@ class EbookBookmarkTest extends TestCase
         $this->send(['action' => 'bookmark', 'bookmarks' => [['id' => 'm7', 'page' => 7, 'note' => 'হ্যাঁ']]])->assertOk();
     }
 
+    public function test_a_mark_keeps_its_page_and_time(): void
+    {
+        $mark = ['cfi' => 'epubcfi(/6/4!/4/2,/1:0,/1:9)', 'text' => 'কিছু কথা', 'note' => 'আবার পড়ব', 'color' => '#bae6fd', 'page' => 12, 'at' => 1798468178166];
+        $this->send(['action' => 'highlights', 'highlights' => [$mark + ['extra' => 'x']]])->assertOk();
+        $this->assertEquals([$mark], $this->row()->highlights_data);
+        $this->send(['action' => 'highlights', 'highlights' => [['page' => 0] + $mark]])->assertStatus(422);
+        $this->assertCount(1, $this->row()->highlights_data);
+    }
+
     public function test_the_dashboard_lists_them_with_links(): void
     {
         $path = storage_path('app/public/ebooks/bm-test.pdf');

@@ -12,7 +12,7 @@
         <div class="reader-head-left">
             <a href="{{ $shell ? '#' : $backUrl }}" class="reader-btn" data-rd-back title="ফিরে যান" aria-label="ফিরে যান"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span class="d-none d-lg-inline">ফিরে যান</span></a>
             <button type="button" class="reader-btn" id="btn-toggle-toc" title="সূচিপত্র (T)" aria-label="সূচিপত্র"><i class="fa-solid fa-list-ul" aria-hidden="true"></i><span class="d-none d-lg-inline">সূচিপত্র</span></button>
-            <button type="button" class="reader-btn d-none d-md-inline-flex" data-epub-only id="btn-toggle-search" title="বইয়ে খুঁজুন (S)" aria-label="বইয়ে খুঁজুন"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="d-none d-xl-inline">খুঁজুন</span></button>
+            <button type="button" class="reader-btn head-search" data-epub-only id="btn-toggle-search" title="বইয়ে খুঁজুন (S)" aria-label="বইয়ে খুঁজুন"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="d-none d-xl-inline">খুঁজুন</span></button>
         </div>
 
         <div class="reader-head-center">
@@ -42,17 +42,17 @@
     @if($isSample)
         <div class="reader-sample">
             <span>আপনি <strong>{{ $ebook->title }}</strong> বইটির নমুনা অংশ পড়ছেন।</span>
-            <a href="{{ route('ebook.show', $ebook->slug ?: $ebook->id) }}" class="reader-btn reader-btn-primary">{{ $ebook->is_free ? 'পুরো বই পড়ুন' : 'পুরো বই কিনুন ৳' . \App\Support\Bn::num(round($price)) }}</a>
+            <a href="{{ route('ebook.show', $ebook->slug ?: $ebook->id) }}" class="reader-btn reader-btn-primary">{{ (float) ($price ?? 0) <= 0 ? 'পুরো বই পড়ুন' : 'পুরো বই কিনুন ৳' . \App\Support\Bn::num(round($price)) }}</a>
         </div>
     @endif
 
     <!-- Main Container -->
     <main class="reader-main">
         <!-- Menu: every tool in one place (the whole toolbar on a phone) -->
-        <div class="reader-drawer reader-drawer-right" id="menu-drawer" aria-label="মেনু">
+        <div class="reader-drawer reader-drawer-right" id="menu-drawer" role="dialog" aria-label="মেনু">
             <div class="drawer-header">
                 <span>মেনু</span>
-                <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-menu" aria-label="বন্ধ করুন"></button>
+                <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-menu"></button>
             </div>
             <div class="drawer-body reader-menu">
                 @if($canKeep)
@@ -61,9 +61,9 @@
                 @if($shell || $canPrint)
                     <button type="button" class="reader-btn" data-rd-print @if($shell) hidden @endif><i class="fa-solid fa-print" aria-hidden="true"></i>প্রিন্ট করুন</button>
                 @endif
-                <button type="button" class="reader-btn" data-press="btn-toggle-search" data-epub-only><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>বইয়ে খুঁজুন</button>
+                <button type="button" class="reader-btn menu-search" data-press="btn-toggle-search" data-epub-only><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>বইয়ে খুঁজুন</button>
                 <button type="button" class="reader-btn" id="btn-toggle-bookmarks"><i class="fa-solid fa-bookmark" aria-hidden="true"></i>আমার বুকমার্ক<span class="bm-count" data-bm-count hidden></span></button>
-                <button type="button" class="reader-btn" id="btn-toggle-highlights" data-epub-only><i class="fa-solid fa-highlighter" aria-hidden="true"></i>দাগানো লেখা ও নোট</button>
+                <button type="button" class="reader-btn" id="btn-toggle-highlights" data-epub-only><i class="fa-solid fa-highlighter" aria-hidden="true"></i>দাগানো লেখা ও নোট<span class="bm-count" data-hl-count hidden></span></button>
                 <button type="button" class="reader-btn" id="btn-toggle-settings"><i class="fa-solid fa-sliders" aria-hidden="true"></i>লেখা ও রঙের সেটিংস</button>
                 @unless($shell)
                     <button type="button" class="reader-btn" id="btn-toggle-audiobook" data-epub-only><i class="fa-solid fa-headphones" aria-hidden="true"></i>বইটি শুনুন</button>
@@ -76,7 +76,7 @@
         </div>
 
         <!-- 1. Table of Contents Drawer -->
-        <div class="reader-drawer" id="toc-drawer">
+        <div class="reader-drawer" id="toc-drawer" role="dialog" aria-label="সূচিপত্র">
             <div class="drawer-header">
                 <span><i class="fa-solid fa-list-ul me-2" aria-hidden="true"></i>বইয়ের সূচিপত্র</span>
                 <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-toc"></button>
@@ -89,19 +89,17 @@
         </div>
 
         <!-- 2. In-Book Search Drawer -->
-        <div class="reader-drawer" id="search-drawer">
+        <div class="reader-drawer" id="search-drawer" role="dialog" aria-label="বইয়ে খুঁজুন">
             <div class="drawer-header">
                 <span><i class="fa-solid fa-magnifying-glass me-2" aria-hidden="true"></i>বইয়ের ভেতরে খুঁজুন</span>
                 <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-search"></button>
             </div>
             <div class="p-3 border-bottom">
-                <div class="input-group input-group-sm">
-                    <input type="text" class="form-control" id="inbook-search-input" placeholder="বাংলা শব্দ বা বাক্য লিখুন..." autocomplete="off">
-                    <button class="btn btn-primary" type="button" id="inbook-search-btn">
-                        <i class="fa-solid fa-search" aria-hidden="true"></i>
-                    </button>
+                <div class="find-box">
+                    <input type="search" class="form-control" id="inbook-search-input" placeholder="শব্দ বা বাক্য লিখুন" aria-label="বইয়ে খুঁজুন" autocomplete="off" enterkeyhint="search">
+                    <button class="reader-btn reader-btn-primary" type="button" id="inbook-search-btn"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>খুঁজুন</button>
                 </div>
-                <div id="search-status" class="small text-muted mt-2" style="font-size: 0.78rem;">যেকোনো বাংলা শব্দ লিখে এন্টার চাপুন</div>
+                <div id="search-status" class="find-say" role="status"></div>
             </div>
             <div class="drawer-body">
                 <ul class="drawer-list" id="search-results-list"></ul>
@@ -109,7 +107,7 @@
         </div>
 
         <!-- 3. Bookmarks Drawer -->
-        <div class="reader-drawer" id="bookmarks-drawer">
+        <div class="reader-drawer" id="bookmarks-drawer" role="dialog" aria-label="বুকমার্ক">
             <div class="drawer-header">
                 <span><i class="fa-solid fa-bookmark me-2" aria-hidden="true"></i>সংরক্ষিত বুকমার্ক</span>
                 <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-bookmarks"></button>
@@ -132,16 +130,23 @@
         </div>
 
         <!-- 4. Highlights & Notes Drawer -->
-        <div class="reader-drawer" id="highlights-drawer">
+        <div class="reader-drawer" id="highlights-drawer" role="dialog" aria-label="দাগানো লেখা ও নোট">
             <div class="drawer-header">
                 <span><i class="fa-solid fa-highlighter me-2" aria-hidden="true"></i>হাইলাইট ও ব্যক্তিগত নোটস</span>
                 <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-highlights"></button>
             </div>
-            <ul class="drawer-body drawer-list" id="highlights-list"></ul>
+            <div class="bm-tools" id="hl-tools" hidden>
+                <input type="search" class="form-control" id="hl-find" placeholder="লেখা বা নোট দিয়ে খুঁজুন" aria-label="দাগানো লেখায় খুঁজুন" autocomplete="off">
+                <select class="form-select" id="hl-sort" aria-label="কোন ক্রমে দেখাবে">
+                    <option value="new">নতুন আগে</option>
+                    <option value="book">বইয়ের ক্রমে</option>
+                </select>
+            </div>
+            <ul class="drawer-body drawer-list" id="highlights-list" aria-live="polite"></ul>
         </div>
 
         <!-- 5. Display & Typography Settings Drawer (World-Class, Complete & Responsive) -->
-        <div class="reader-drawer reader-drawer-right" id="settings-drawer">
+        <div class="reader-drawer reader-drawer-right" id="settings-drawer" role="dialog" aria-label="লেখা ও রঙের সেটিংস">
             <div class="drawer-header">
                 <span><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i>ফন্ট ও রিডিং সেটিংস</span>
                 <button type="button" aria-label="বন্ধ করুন" class="btn-close btn-sm" id="btn-close-settings"></button>
@@ -149,8 +154,8 @@
             <div class="drawer-body p-3">
                 <!-- Theme Selector Cards -->
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted mb-1">রিডিং থিম নির্বাচন করুন:</label>
-                    <div class="theme-grid">
+                    <div class="set-name" id="set-1">রিডিং থিম নির্বাচন করুন:</div>
+                    <div class="theme-grid" role="group" aria-labelledby="set-1">
                         <button type="button" class="theme-card-option active" data-theme="light">
                             <span class="theme-dot" style="background: #ffffff; border-color: #cbd5e1;"></span>
                             <span>সাদা</span>
@@ -178,8 +183,8 @@
 
                 <!-- Font Family Selection -->
                 <div class="mb-3" data-epub-only>
-                    <label class="form-label small fw-bold text-muted mb-1">বাংলা ও ইংরেজি ফন্ট:</label>
-                    <select class="form-select form-select-sm fw-semibold" id="select-font-family">
+                    <label class="set-name" for="select-font-family">বাংলা ও ইংরেজি ফন্ট:</label>
+                    <select class="form-select" id="select-font-family">
                         <option value="Kalpurush" selected>কালপুরুষ</option>
                         <option value="Hind Siliguri">হিন্দ শিলিগুড়ি</option>
                         <option value="Tiro Bangla">তিরো বাংলা</option>
@@ -191,22 +196,22 @@
 
                 <!-- Font Size Scaling in Drawer -->
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-muted mb-1">লেখার আকার:</label>
-                    <div class="d-flex align-items-center justify-content-between p-2 rounded bg-light border">
-                        <button type="button" class="btn btn-sm btn-outline-secondary px-3" id="drawer-font-dec"><i class="fa-solid fa-minus" aria-hidden="true"></i> ছোট</button>
-                        <span class="fw-bold font-monospace text-primary fs-6" id="drawer-font-scale-display">১০০%</span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary px-3" id="drawer-font-inc"><i class="fa-solid fa-plus" aria-hidden="true"></i> বড়</button>
+                    <div class="set-name" id="set-2">লেখার আকার:</div>
+                    <div class="set-size" role="group" aria-labelledby="set-2">
+                        <button type="button" class="reader-btn" id="drawer-font-dec"><i class="fa-solid fa-minus" aria-hidden="true"></i> ছোট</button>
+                        <span class="reader-scale" id="drawer-font-scale-display" aria-live="polite">১০০%</span>
+                        <button type="button" class="reader-btn" id="drawer-font-inc"><i class="fa-solid fa-plus" aria-hidden="true"></i> বড়</button>
                     </div>
                 </div>
 
                 <!-- Page Layout / Spread Controls -->
                 <div class="mb-3" data-epub-only>
-                    <label class="form-label small fw-bold text-muted mb-1">পাতার সাজ:</label>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-primary text-white flex-fill btn-spread-choice" data-spread="none">
+                    <div class="set-name" id="set-3">পাতার সাজ:</div>
+                    <div class="set-pair" role="group" aria-labelledby="set-3">
+                        <button type="button" class="reader-btn flex-fill btn-spread-choice" data-spread="none">
                             <i class="fa-solid fa-book me-1" aria-hidden="true"></i> ১ পাতা মোড
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill btn-spread-choice" data-spread="always">
+                        <button type="button" class="reader-btn flex-fill btn-spread-choice" data-spread="always">
                             <i class="fa-solid fa-book-open me-1" aria-hidden="true"></i> ২ পাতা
                         </button>
                     </div>
@@ -214,12 +219,12 @@
 
                 <!-- Scroll vs Flip Mode -->
                 <div class="mb-3" data-epub-only>
-                    <label class="form-label small fw-bold text-muted mb-1">পাতা ওল্টানো:</label>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-primary text-white flex-fill btn-flow-choice" data-flow="paginated">
+                    <div class="set-name" id="set-4">পাতা ওল্টানো:</div>
+                    <div class="set-pair" role="group" aria-labelledby="set-4">
+                        <button type="button" class="reader-btn flex-fill btn-flow-choice" data-flow="paginated">
                             <i class="fa-solid fa-file-lines me-1" aria-hidden="true"></i> পৃষ্ঠা মোড
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill btn-flow-choice" data-flow="scrolled-doc">
+                        <button type="button" class="reader-btn flex-fill btn-flow-choice" data-flow="scrolled-doc">
                             <i class="fa-solid fa-table-columns me-1" aria-hidden="true"></i> স্ক্রোল মোড
                         </button>
                     </div>
@@ -227,8 +232,8 @@
 
                 <!-- Line Height -->
                 <div class="mb-3" data-epub-only>
-                    <label class="form-label small fw-bold text-muted mb-1">লাইনের ফাঁক:</label>
-                    <select class="form-select form-select-sm" id="select-line-height">
+                    <label class="set-name" for="select-line-height">লাইনের ফাঁক:</label>
+                    <select class="form-select" id="select-line-height">
                         <option value="1.5">কম</option>
                         <option value="1.85" selected>স্বাভাবিক</option>
                         <option value="2.2">বেশি</option>
@@ -237,8 +242,8 @@
 
                 <!-- Margins -->
                 <div class="mb-3" data-epub-only>
-                    <label class="form-label small fw-bold text-muted mb-1">পাশের ফাঁক:</label>
-                    <select class="form-select form-select-sm" id="select-margins">
+                    <label class="set-name" for="select-margins">পাশের ফাঁক:</label>
+                    <select class="form-select" id="select-margins">
                         <option value="narrow">কম</option>
                         <option value="normal" selected>স্বাভাবিক</option>
                         <option value="wide">বেশি</option>
@@ -247,13 +252,13 @@
 
                 <!-- Text Alignment -->
                 <div class="mb-3" data-epub-only>
-                    <label class="form-label small fw-bold text-muted mb-1">লেখার প্রান্ত:</label>
-                    <div class="btn-group btn-group-sm w-100" role="group">
+                    <div class="set-name" id="set-5">লেখার প্রান্ত:</div>
+                    <div class="set-pair" role="group" aria-labelledby="set-5">
                         <input type="radio" class="btn-check" name="text-align-option" id="align-justify" value="justify" checked>
-                        <label class="btn btn-outline-secondary" for="align-justify"><i class="fa-solid fa-align-justify" aria-hidden="true"></i> জাস্টিফাই</label>
+                        <label class="reader-btn flex-fill" for="align-justify"><i class="fa-solid fa-align-justify" aria-hidden="true"></i> জাস্টিফাই</label>
 
                         <input type="radio" class="btn-check" name="text-align-option" id="align-left" value="left">
-                        <label class="btn btn-outline-secondary" for="align-left"><i class="fa-solid fa-align-left" aria-hidden="true"></i> বামে</label>
+                        <label class="reader-btn flex-fill" for="align-left"><i class="fa-solid fa-align-left" aria-hidden="true"></i> বামে</label>
                     </div>
                 </div>
 
@@ -261,16 +266,16 @@
         </div>
 
         <!-- Floating Highlight Toolbar -->
-        <div id="highlight-toolbar">
-            <div class="hl-color-btn" style="background: #fef08a;" data-color="#fef08a" title="হলুদ হাইলাইট"></div>
-            <div class="hl-color-btn" style="background: #a7f3d0;" data-color="#a7f3d0" title="সবুজ হাইলাইট"></div>
-            <div class="hl-color-btn" style="background: #fbcfe8;" data-color="#fbcfe8" title="গোলাপী হাইলাইট"></div>
-            <div class="hl-color-btn" style="background: #bae6fd;" data-color="#bae6fd" title="নীল হাইলাইট"></div>
-            <div class="hl-color-btn" style="background: #e9d5ff;" data-color="#e9d5ff" title="বেগুনি হাইলাইট"></div>
-            <button type="button" class="btn btn-sm btn-link text-primary p-0 ms-1 small" id="hl-note-btn" title="নোট যুক্ত করুন">
+        <div id="highlight-toolbar" role="toolbar" aria-label="বেছে নেওয়া লেখা">
+            <button type="button" class="hl-color-btn" style="background: #fef08a;" data-color="#fef08a" title="হলুদ হাইলাইট" aria-label="হলুদ হাইলাইট"></button>
+            <button type="button" class="hl-color-btn" style="background: #a7f3d0;" data-color="#a7f3d0" title="সবুজ হাইলাইট" aria-label="সবুজ হাইলাইট"></button>
+            <button type="button" class="hl-color-btn" style="background: #fbcfe8;" data-color="#fbcfe8" title="গোলাপী হাইলাইট" aria-label="গোলাপী হাইলাইট"></button>
+            <button type="button" class="hl-color-btn" style="background: #bae6fd;" data-color="#bae6fd" title="নীল হাইলাইট" aria-label="নীল হাইলাইট"></button>
+            <button type="button" class="hl-color-btn" style="background: #e9d5ff;" data-color="#e9d5ff" title="বেগুনি হাইলাইট" aria-label="বেগুনি হাইলাইট"></button>
+            <button type="button" class="hl-tool" id="hl-note-btn" title="নোট দিন" aria-label="নোট দিন">
                 <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
             </button>
-            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-1 small" id="hl-remove-btn" title="মুছুন">
+            <button type="button" class="hl-tool is-bad" id="hl-remove-btn" title="দাগ মুছুন" aria-label="দাগ মুছুন">
                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
             </button>
         </div>
@@ -306,18 +311,28 @@
         </div>
 
         <!-- Side Flip Navigation Arrows -->
-        <button aria-label="আগের পাতা" class="nav-arrow nav-prev" id="nav-prev" title="পূর্ববর্তী পৃষ্ঠা (Left Arrow)">
+        <button type="button" aria-label="আগের পাতা" class="nav-arrow nav-prev" id="nav-prev" title="আগের পাতা (←)">
             <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
         </button>
-        <button aria-label="পরের পাতা" class="nav-arrow nav-next" id="nav-next" title="পরবর্তী পৃষ্ঠা (Right Arrow)">
+        <button type="button" aria-label="পরের পাতা" class="nav-arrow nav-next" id="nav-next" title="পরের পাতা (→)">
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
         </button>
+    <button type="button" class="reader-btn zen-out" id="zen-out" aria-label="বার ফিরিয়ে আনুন" title="বার ফিরিয়ে আনুন"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+        <div class="hit-bar" id="hit-bar" role="group" aria-label="খোঁজার ফল" hidden>
+            <button type="button" class="reader-btn" id="hit-prev" aria-label="আগের ফল"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+            <span id="hit-count" role="status"></span>
+            <button type="button" class="reader-btn" id="hit-next" aria-label="পরের ফল"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+            <button type="button" class="reader-btn" id="hit-close" aria-label="খোঁজা বন্ধ করুন"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
     </main>
 
     <footer class="reader-foot">
-        <div class="reader-track"><input type="range" id="page-scrubber" class="reader-scrubber" min="1" max="100" value="1" aria-label="বইয়ের কোথায় আছেন"><div class="bm-marks" id="bm-marks" aria-hidden="true"></div></div>
+        <button type="button" class="reader-btn foot-turn" data-press="nav-prev" aria-label="আগের পাতা"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="reader-btn foot-back" id="btn-back-jump" hidden><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span></span></button>
+        <div class="reader-track"><input type="range" id="page-scrubber" class="reader-scrubber" min="1" max="100" value="1" aria-label="বইয়ের কোথায় আছেন"><div class="bm-marks" id="bm-marks" aria-hidden="true"></div><div class="page-tip" id="page-tip" aria-hidden="true" hidden></div></div>
         <span class="d-none d-md-inline" id="reading-timer-display" title="এবার পড়েছেন">০ মিনিট</span>
         <div id="progress-info">পৃষ্ঠা <span id="current-page-num">১</span> / <span id="total-pages-num">…</span></div>
+        <button type="button" class="reader-btn foot-turn" data-press="nav-next" aria-label="পরের পাতা"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </footer>
 
     <div class="bm-bar" id="bm-bar" role="status" hidden><span></span><button type="button" class="reader-btn"></button></div>
@@ -351,52 +366,85 @@
         </div>
     </div>
 
-    <!-- Go To Page Modal -->
-    <div class="modal fade reader-modal" id="goToPageModal" tabindex="-1" aria-hidden="true">
+    <!-- Go to page -->
+    <div class="modal fade reader-modal" id="goToPageModal" tabindex="-1" aria-labelledby="jumpTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content">
-                <div class="modal-header py-2">
-                    <h6 class="modal-title fw-bold text-dark d-flex align-items-center gap-2 mb-0" style="font-size: 0.9rem;">
-                        পৃষ্ঠায় জাম্প করুন
-                    </h6>
+            <form class="modal-content" id="jumpForm" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title h6 fw-bold" id="jumpTitle">পৃষ্ঠায় যান</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
-                <div class="modal-body p-3">
-                    <label for="jump-page-input" class="form-label small fw-bold text-dark mb-1">পৃষ্ঠা নম্বর লিখুন:</label>
-                    <div class="input-group input-group-sm mb-1">
-                        <input type="number" id="jump-page-input" class="form-control font-monospace fw-bold" min="1" max="5000" placeholder="1">
-                        <button type="button" class="btn btn-primary fw-bold" id="btn-do-jump">যান</button>
+                <div class="modal-body">
+                    <label for="jump-page-input" class="fw-bold mb-1" id="jumpAll">পৃষ্ঠা নম্বর</label>
+                    <div class="find-box">
+                        <input type="text" inputmode="numeric" id="jump-page-input" class="form-control" autocomplete="off" aria-describedby="jumpSay">
+                        <button type="submit" class="reader-btn reader-btn-primary">যান</button>
                     </div>
+                    <p class="find-say is-bad" id="jumpSay" role="alert"></p>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 
-    <!-- Note Modal -->
-    <div class="modal fade reader-modal" id="noteModal" tabindex="-1" aria-hidden="true">
+    <!-- After the last page -->
+    <div class="modal fade reader-modal" id="endModal" tabindex="-1" aria-labelledby="endTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header py-2">
-                    <h6 class="modal-title fw-bold text-dark d-flex align-items-center gap-2 mb-0" style="font-size: 0.9rem;">
-                        নোট যুক্ত করুন
-                    </h6>
+                <div class="modal-header">
+                    <h2 class="modal-title h6 fw-bold" id="endTitle">{{ $isSample ? 'নমুনা অংশ শেষ' : 'বইটি শেষ হলো' }}</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
-                <div class="modal-body p-3">
-                    <div class="small p-2.5 rounded bg-warning bg-opacity-10 text-dark mb-2 border border-warning border-opacity-25" id="note-selected-quote" style="max-height: 80px; overflow-y: auto;">
-                        "নির্বাচিত উদ্ধৃতি"
-                    </div>
-                    <label for="note-text-input" class="form-label small fw-bold text-dark mb-1">আপনার ব্যক্তিগত নোট বা মন্তব্য:</label>
-                    <textarea id="note-text-input" class="form-control" rows="3" placeholder="এখানে আপনার মন্তব্য লিখুন..."></textarea>
-                </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">বাতিল</button>
-                    <button type="button" class="btn btn-sm btn-primary fw-bold" id="btn-save-note">নোট সংরক্ষণ করুন</button>
+                <div class="modal-body end-acts">
+                    @if($ebook && $isSample)
+                        <a class="reader-btn reader-btn-primary" href="{{ route('ebook.show', $ebook->slug ?: $ebook->id) }}">{{ (float) ($price ?? 0) <= 0 ? 'পুরো বই পড়ুন' : 'পুরো বই কিনুন' }}</a>
+                    @elseif($ebook)
+                        <a class="reader-btn reader-btn-primary" href="{{ route('ebook.show', $ebook->slug ?: $ebook->id) }}#reviews"><i class="fa-solid fa-pen" aria-hidden="true"></i>রিভিউ লিখুন</a>
+                    @endif
+                    <button type="button" class="reader-btn" id="endAgain" data-bs-dismiss="modal"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>শুরু থেকে পড়ুন</button>
+                    @if($shell)
+                        <a class="reader-btn" href="{{ route('ebook.offline', [], false) }}" data-rd-shelf><i class="fa-solid fa-book" aria-hidden="true"></i>অফলাইন তাক</a>
+                    @endif
+                    @if(($nextBooks ?? collect())->isNotEmpty())
+                        <h3 class="end-more">এরপর পড়তে পারেন</h3>
+                        <div class="end-books">
+                            @foreach($nextBooks as $nb)
+                                <a href="{{ route('ebook.show', $nb->slug ?: $nb->id) }}">
+                                    <span class="end-cover">@if($nb->cover_url)<img src="{{ $nb->cover_url }}" alt="" loading="lazy" onerror="this.remove()">@endif<b aria-hidden="true">{{ $nb->title }}</b></span>
+                                    {{ $nb->title }}
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
-
+    <!-- Note and colour of marked text -->
+    <div class="modal fade reader-modal" id="noteModal" tabindex="-1" aria-labelledby="noteTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="noteForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h6 fw-bold" id="noteTitle">নোট ও রং</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
+                </div>
+                <div class="modal-body">
+                    <blockquote class="note-quote" id="note-selected-quote"></blockquote>
+                    <label for="note-text-input" class="fw-bold">নোট</label>
+                    <textarea id="note-text-input" class="form-control mb-3" rows="3" maxlength="2000"></textarea>
+                    <fieldset class="bm-colors">
+                        <legend>রং</legend>
+                        @foreach(['#fef08a' => 'হলুদ', '#a7f3d0' => 'সবুজ', '#fbcfe8' => 'গোলাপি', '#bae6fd' => 'নীল', '#e9d5ff' => 'বেগুনি'] as $ck => $cn)
+                            <label style="--bm: {{ $ck }}"><input type="radio" name="hlColor" value="{{ $ck }}"><span>{{ $cn }}</span></label>
+                        @endforeach
+                    </fieldset>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="reader-btn" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="reader-btn reader-btn-primary">সংরক্ষণ করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <!-- Print -->
     <div class="modal fade reader-modal" id="printModal" tabindex="-1" aria-labelledby="printTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

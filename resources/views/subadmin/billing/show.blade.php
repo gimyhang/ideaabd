@@ -11,7 +11,7 @@
 
     $totalQty = 0;
     foreach($bill->items ?? [] as $it) {
-        $totalQty += (int)($it['qty'] ?? 1);
+        $totalQty += (int)($it['qty'] ?? $it['quantity'] ?? 1);
     }
 @endphp
 
@@ -26,6 +26,7 @@
     </div>
 
     <div style="max-width: 960px;" class="mx-auto">
+        <div class="d-print-none">@include('seller.partials.flash')</div>
 
         {{-- Top Action Toolbar (Hidden on Print) --}}
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 d-print-none">
@@ -44,17 +45,24 @@
                 <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold">
                     <i class="fas fa-receipt me-1"></i> POS Receipt
                 </a>
-                <a href="{{ route('subadmin.bills.edit', $bill) }}" class="btn btn-warning text-dark rounded-pill px-3 fw-semibold">
-                    <i class="fas fa-pen-to-square me-1"></i> Edit
-                </a>
-                <a href="{{ route('subadmin.bills.create') }}" class="btn btn-success rounded-pill px-3 fw-semibold">
-                    <i class="fas fa-plus-circle me-1"></i> New Bill
-                </a>
+                @if($bill->isSale() && $bill->due_amount > 0)
+                    <button type="button" class="btn btn-success rounded-pill px-3 fw-semibold" data-pay-bill="{{ route('subadmin.bills.quick-pay', $bill) }}" data-no="{{ $bill->bill_no }}" data-due="{{ round((float) $bill->due_amount, 2) }}" data-method="{{ $bill->payment_method }}" data-since="{{ $bill->bill_date?->toDateString() }}">Receive payment</button>
+                @endif
+                @if(!$locked && $bill->returns->isEmpty())
+                    <a href="{{ route('subadmin.bills.edit', $bill) }}" class="btn btn-warning text-dark rounded-pill px-3 fw-semibold">
+                        <i class="fas fa-pen-to-square me-1"></i> Edit
+                    </a>
+                @endif
+                @if(!$noDelete)
+                    <form method="POST" action="{{ route('subadmin.bills.destroy', $bill) }}" onsubmit="return confirm('Delete this bill?')">@csrf @method('DELETE')<button class="btn btn-outline-danger rounded-pill px-3 fw-semibold">Delete</button></form>
+                @endif
                 <a href="{{ route('subadmin.bills.index') }}" class="btn btn-light border rounded-pill px-3">
                     <i class="fas fa-list me-1"></i> All Bills
                 </a>
             </div>
         </div>
+
+        @if($locked)<p class="alert alert-secondary py-2 small d-print-none">{{ $locked }}</p>@endif
 
         {{-- ══ Printable Memo Card (Official Idea Publication Format) ══ --}}
         <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden memo-printable-card mb-5">
@@ -135,16 +143,17 @@
                     <div class="col-12 col-sm-6">
                         <div class="p-3 bg-light rounded-3 border h-100 text-sm-end">
                             <div class="small text-muted text-uppercase fw-bold mb-2 pb-1 border-bottom">
-                                <i class="fas fa-shield-check text-success me-1"></i>Issued by:
+                                <i class="fas fa-circle-check text-success me-1"></i>Issued by:
                             </div>
                             <p class="text-dark small mb-1">
                                 Seller: <strong>{{ $bill->seller->name ?? 'আইডিয়া সেলস পয়েন্ট' }}</strong>
                             </p>
                             <p class="text-muted small mb-2">
-                                Payment: <strong>{{ ['cash'=>'Cash','bkash'=>'bKash','nagad'=>'Nagad','card'=>'Card'][$bill->payment_method] ?? $bill->payment_method }}</strong>
+                                @if($bill->isSale())Payment: <strong>{{ $bill->collections->pluck('method_label')->unique()->implode(', ') ?: (\App\Models\SellerCollection::METHODS[$bill->payment_method] ?? $bill->payment_method) }}</strong>@endif
                             </p>
                             <div>
-                                @if($bill->payment_status === 'paid')
+                                @if(!$bill->isSale())
+                                @elseif($bill->payment_status === 'paid')
                                     <span class="badge bg-success text-white px-3 py-1.5 fs-7 rounded-pill">
                                         <i class="fas fa-check-circle me-1"></i>Paid
                                     </span>
@@ -163,6 +172,10 @@
                 </div>
 
                 {{-- ══ Itemized Table ══ --}}
+                @if(!$isChallan)
+                    {{-- the money columns lie off to the side on a phone --}}
+                    <p class="d-sm-none d-print-none fw-bold mb-2">Total ৳{{ number_format($bill->total, 2) }}@if($bill->isSale() && $bill->due_amount > 0) · <span class="text-danger">Due ৳{{ number_format($bill->due_amount, 2) }}</span>@endif</p>
+                @endif
                 <div class="table-responsive mb-4">
                     <table class="table table-bordered align-middle mb-0">
                         <thead class="table-light text-center small fw-bold text-dark">
@@ -183,7 +196,7 @@
                         <tbody>
                             @foreach($bill->items ?? [] as $i => $item)
                             @php
-                                $qty = (int)($item['qty'] ?? 1);
+                                $qty = (int)($item['qty'] ?? $item['quantity'] ?? 1);
                                 $price = (float)($item['price'] ?? 0);
                                 $discPct = (float)($item['discount_pct'] ?? 0);
                                 $lineRaw = $qty * $price;
@@ -194,6 +207,7 @@
                                 <td class="text-center text-muted fw-bold">@bn($i + 1)</td>
                                 <td>
                                     <div class="fw-bold text-dark">{{ $item['title'] ?? 'Item' }}</div>
+                                    @if(!empty($item['returned']))<div class="small text-muted">{{ $item['returned'] }} returned</div>@endif
                                 </td>
                                 <td class="small text-muted">{{ $item['author'] ?? '—' }}</td>
                                 <td class="text-center fw-bold text-dark">@bn($qty)</td>
@@ -227,15 +241,23 @@
                                     <td class="text-end text-danger fw-bold font-monospace">- ৳{{ number_format($bill->discount, 2) }}</td>
                                 </tr>
                                 @endif
+                                @if($bill->tax > 0)
+                                <tr>
+                                    <td colspan="6" class="text-end fw-semibold">VAT</td>
+                                    <td class="text-end fw-bold font-monospace">৳{{ number_format($bill->tax, 2) }}</td>
+                                </tr>
+                                @endif
                                 <tr class="table-active">
                                     <td colspan="6" class="text-end fw-bold fs-6 text-dark">Total</td>
                                     <td class="text-end fw-bold fs-5 text-primary font-monospace">৳{{ number_format($bill->total, 2) }}</td>
                                 </tr>
+                                @if($bill->isSale())
                                 <tr>
                                     <td colspan="6" class="text-end text-success fw-semibold">Paid</td>
-                                    <td class="text-end text-success fw-bold font-monospace">৳{{ number_format($bill->paid_amount ?? $bill->total, 2) }}</td>
+                                    <td class="text-end text-success fw-bold font-monospace">৳{{ number_format($bill->paid_amount, 2) }}</td>
                                 </tr>
-                                @if($bill->due_amount > 0)
+                                @endif
+                                @if($bill->isSale() && $bill->due_amount > 0)
                                 <tr class="bg-danger-subtle bg-opacity-25">
                                     <td colspan="6" class="text-end text-danger fw-bold fs-6">Due</td>
                                     <td class="text-end text-danger fw-bold fs-6 font-monospace">৳{{ number_format($bill->due_amount, 2) }}</td>
@@ -257,7 +279,7 @@
                     <div class="p-3 bg-light rounded-3 border mb-4">
                         <div class="small text-muted fw-semibold">In words:</div>
                         <div class="fw-bold text-dark fs-6 text-capitalize">
-                            @takaInWords($bill->total) মাত্র (@takaInWordsEn($bill->total) Only)
+                            @takaInWords($bill->total) (@takaInWordsEn($bill->total))
                         </div>
                     </div>
                 @endif
@@ -309,7 +331,9 @@
             </div>
         </div>
 
+        @include('subadmin.billing.partials.manage')
     </div>
+    <div class="d-print-none">@include('seller.partials.pay-dialog')</div>
 </div>
 
 <style>

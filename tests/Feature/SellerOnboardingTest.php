@@ -126,7 +126,7 @@ class SellerOnboardingTest extends TestCase
         $seller = $this->user('seller');
         $seller->payPlan()->create(['effective_month' => now()->format('Y-m'), 'pay_type' => 'commission', 'commission_percent' => 10, 'commission_base' => 'sales', 'monthly_target' => 5000, 'target_rule' => 'required']);
         $bill = Bill::create(['seller_id' => $seller->id, 'customer_name' => 'ক', 'items' => [], 'total' => 4000, 'paid_amount' => 0, 'due_amount' => 4000, 'payment_status' => 'unpaid']);
-        $bill->forceFill(['verified_at' => now(), 'verified_total' => 4000, 'verified_paid' => 0])->save();
+        $bill->forceFill(['verified_at' => now(), 'verified_by' => 1, 'verified_total' => 4000, 'verified_paid' => 0])->save();
 
         $summary = $seller->payPlan->monthSummary();
         $this->assertSame([0.0, 80], [$summary['commission'], $summary['progress']]);

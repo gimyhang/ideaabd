@@ -19,7 +19,7 @@
     };
     $dayDelta   = $delta((float) $stats->today_sales, (float) $stats->yesterday_sales);
     $monthDelta = $delta((float) $stats->month_sales, (float) $stats->last_month_sales);
-    $collectPct = $stats->sales > 0 ? min(100, round($stats->paid / $stats->sales * 100)) : 0;
+    $collectPct = $period->sales > 0 ? min(100, max(0, round($period->paid / $period->sales * 100))) : 0;
 
     // 30-day chart geometry (SVG units)
     $W = 600; $H = 150; $top = 14; $slot = $W / 30; $barW = $slot - 6;
@@ -38,73 +38,19 @@
 <div class="container-fluid py-4 px-md-4" style="max-width: 1280px;">
 
     @include('seller.partials.header')
-    <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ"></button></div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ"></button></div>
-    @endif
+    @include('seller.partials.flash')
 
-    @if($isAdmin && $profile && !$profile->isAdmin() && \App\Support\Appointment::appliesTo($profile))
-        @include('seller.partials.appoint', ['seller' => $profile])
-    @endif
-
-    {{-- The seller's own profile: how complete it is and what is still missing --}}
-    @php
-        $completion = !$isAdmin && $profile ? \App\Support\ProfileCompletion::of($profile) : null;
-        $itemBn = ['Photo' => 'ছবি', 'Name' => 'নাম', 'Mobile' => 'মোবাইল যাচাই', 'Email' => 'ইমেইল', 'Address' => 'ঠিকানা ও জেলা',
-                   'Shop' => 'দোকানের নাম', 'License' => 'ট্রেড লাইসেন্স', 'NID' => 'এনআইডি',
-                   'Emergency contact' => 'জরুরি যোগাযোগ', 'Guarantor' => 'জামিনদার', 'Payout' => 'পেমেন্ট অ্যাকাউন্ট'];
-    @endphp
-    @if($completion && $completion['percent'] < 100)
-        <section class="sd-profile">
-            <div class="sd-profile-ring" style="--p: {{ $completion['percent'] }}">
-                <span>{{ Bn::num($completion['percent']) }}%</span>
+    @if($notices->isNotEmpty())
+        <section class="sd-notices" aria-label="নতুন খবর">
+            <div>
+                @foreach($notices as $note)
+                    <p>@if($note->link)<a href="{{ url($note->link) }}">{{ $note->message }}</a>@else{{ $note->message }}@endif <small>{{ $bd($note->created_at) }}</small></p>
+                @endforeach
             </div>
-            <div class="sd-profile-body">
-                <h2>দোকানের প্রোফাইল সম্পূর্ণ করুন</h2>
-                <p>বাকি আছে:
-                    @foreach($completion['missing'] as $label)
-                        <span class="sd-chip">{{ $itemBn[$label] ?? $label }}</span>
-                    @endforeach
-                </p>
-            </div>
-            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="s3d-btn s3d-btn--amber">এখনই পূরণ করুন</a>
+            <form method="POST" action="{{ route('subadmin.notices.read') }}">@csrf<button class="s3d-btn s3d-btn--slate s3d-btn--sm">দেখেছি</button></form>
         </section>
     @endif
-
-    {{-- Salary / commission: the seller reads it, only the admin sets it --}}
-    @if($profile && !$profile->isAdmin() && ($profile->role === 'seller' || $profile->reg_type === 'seller'))
-        @include('seller.partials.pay-card')
-        @if($profile && ($profile->role === 'seller' || $profile->reg_type === 'seller') && \App\Support\SellerLedger::ready())
-            <p><a class="s3d-btn s3d-btn--blue" href="{{ $profile->id === auth()->id() ? route('subadmin.ledger') : route('admin.seller-ledger.show', $profile) }}">আয়-ব্যয়, খরচ ও নগদ জমা</a></p>
-        @endif
-    @endif
-
-    {{-- Feature keys: everything a seller does, one click away --}}
-    @php
-        $billScope = $sellerId ? ['seller_id' => $sellerId] : [];
-        $features = [
-            ['green',  'fa-file-circle-plus',     'নতুন বিল',      'ইনভয়েস, চালান বা কোটেশন', route('subadmin.bills.create')],
-            ['indigo', 'fa-file-invoice-dollar',  'সব বিল',        Bn::num($stats->bills) . 'টি বিল',     route('subadmin.bills.index', $billScope)],
-            ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',   '৳' . Bn::num($stats->due) . ' বাকি',  route('subadmin.bills.index', $billScope + ['payment_status' => 'unpaid'])],
-            ['amber',  'fa-wallet',               'হিসাব-নিকাশ',    'আয়, আদায় ও লেজার',      route('subadmin.accounts', $billScope)],
-            ['cyan',   'fa-file-arrow-down',      'বিল ডাউনলোড',    'এক্সেলে খোলার মতো CSV',  route('subadmin.bills.export', $billScope)],
-            ['violet', 'fa-book-open',            'বইয়ের তালিকা',   'দাম ও স্টক দেখুন',       route('book.index')],
-            ['teal',   'fa-id-card',              'দোকানের প্রোফাইল', $completion ? 'প্রোফাইল ' . Bn::num($completion['percent']) . '% পূর্ণ' : 'তথ্য ও কাগজপত্র', route('my-account', ['tab' => 'kyc'])],
-            ['slate',  'fa-headset',              'সহায়তা',        'প্রশ্ন বা সমস্যা জানান',  route('contact')],
-        ];
-    @endphp
-    <nav class="sd-features" aria-label="দ্রুত কাজ">
-        @foreach($features as [$tone, $icon, $title, $sub, $href])
-            <a href="{{ $href }}" class="sd-feature sd-feature--{{ $tone }}">
-                <span class="sd-feature-icon"><i class="fas {{ $icon }}"></i></span>
-                <span class="sd-feature-text"><b>{{ $title }}</b><small>{{ $sub }}</small></span>
-            </a>
-        @endforeach
-    </nav>
 
     {{-- Admin: look at one seller or at everyone --}}
     @if($isAdmin && count($sellersList))
@@ -118,6 +64,10 @@
             </select>
             <noscript><button class="btn btn-sm btn-primary">দেখুন</button></noscript>
         </form>
+    @endif
+
+    @if($isAdmin && $profile && !$profile->isAdmin() && \App\Support\Appointment::appliesTo($profile))
+        @include('seller.partials.appoint', ['seller' => $profile])
     @endif
 
     {{-- Today + the last 30 days --}}
@@ -136,10 +86,7 @@
                 @endif
             </div>
             <div class="sd-today-foot">আজ আদায় <b>৳@bn($stats->today_paid)</b></div>
-            <div class="sd-actions">
-                <a href="{{ route('subadmin.bills.create') }}" class="btn btn-success rounded-pill px-3"><i class="fas fa-plus me-1"></i>নতুন বিল</a>
-                <a href="{{ route('subadmin.bills.index', array_filter(['seller_id' => $sellerId, 'payment_status' => 'unpaid'])) }}" class="btn btn-light rounded-pill px-3">বকেয়া বিল</a>
-            </div>
+            <div class="sd-today-foot">হাতে নগদ <b>৳@bn($cashInHand)</b></div>
         </section>
 
         <section class="sd-chart-card">
@@ -179,22 +126,40 @@
     </div>
 
     {{-- Numbers --}}
+    @php
+        $ranges = ['সব' => [null, null], 'আজ' => [now(), now()], '৭ দিন' => [now()->subDays(6), now()], 'এ মাস' => [now()->startOfMonth(), now()], 'গত মাস' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]];
+        $keep = $sellerId ? ['seller_id' => $sellerId] : [];
+    @endphp
+    <div class="sd-range" id="numbers">
+        <div class="sb-pills" role="group" aria-label="সময়">
+            @foreach($ranges as $label => [$f, $t])
+                @php [$f, $t] = [$f?->toDateString(), $t?->toDateString()]; @endphp
+                <a href="{{ route('subadmin.dashboard', $keep + array_filter(['from' => $f, 'to' => $t])) }}#numbers" @class(['active' => $from === $f && $to === $t])>{{ $label }}</a>
+            @endforeach
+        </div>
+        <form method="GET" action="{{ route('subadmin.dashboard') }}#numbers">
+            @if($sellerId)<input type="hidden" name="seller_id" value="{{ $sellerId }}">@endif
+            <input type="date" name="from" class="form-control form-control-sm" value="{{ $from }}" max="{{ now()->toDateString() }}" aria-label="কবে থেকে" required>
+            <input type="date" name="to" class="form-control form-control-sm" value="{{ $to }}" aria-label="কবে পর্যন্ত">
+            <button class="s3d-btn s3d-btn--blue s3d-btn--sm">দেখুন</button>
+        </form>
+    </div>
     <div class="sp-grid sd-grid">
         <div class="sp-tile">
             <span class="sp-label">মোট বিক্রি</span>
-            <span class="sp-value">৳@bn($stats->sales)</span>
-            <span class="sp-sub">@bn($stats->bills)টি বিল</span>
+            <span class="sp-value">৳@bn($period->sales)</span>
+            <span class="sp-sub">@bn($period->bills)টি বিল</span>
         </div>
         <div class="sp-tile">
             <span class="sp-label">আদায়</span>
-            <span class="sp-value text-success">৳@bn($stats->paid)</span>
-            <span class="sp-sub">@bn($stats->paid_bills)টি পরিশোধিত বিল</span>
+            <span class="sp-value text-success">৳@bn($period->paid)</span>
+            <span class="sp-sub">@bn($period->paid_bills)টি পরিশোধিত বিল</span>
             <div class="sd-meter" title="বিক্রির {{ Bn::num($collectPct) }}% আদায় হয়েছে"><i style="width: {{ $collectPct }}%"></i></div>
         </div>
         <div class="sp-tile">
             <span class="sp-label">বকেয়া</span>
-            <span class="sp-value {{ $stats->due > 0 ? 'text-danger' : '' }}">৳@bn($stats->due)</span>
-            <span class="sp-sub">@bn($stats->open_bills)টি অপরিশোধিত বিল</span>
+            <span class="sp-value {{ $period->due > 0 ? 'text-danger' : '' }}">৳@bn($period->due)</span>
+            <span class="sp-sub">@bn($period->open_bills)টি অপরিশোধিত বিল</span>
         </div>
         <div class="sp-tile">
             <span class="sp-label">এ মাস</span>
@@ -207,9 +172,76 @@
         <div class="sp-tile">
             <span class="sp-label">বিক্রিত কপি</span>
             <span class="sp-value">@bn($itemsSold)</span>
-            <span class="sp-sub">সব বিল মিলিয়ে</span>
+            <span class="sp-sub">{{ $from ? 'বাছাই করা সময়ে' : 'সব বিল মিলিয়ে' }}</span>
+        </div>
+        <div class="sp-tile">
+            <span class="sp-label">হাতে নগদ</span>
+            <span class="sp-value {{ $cashInHand < 0 ? 'text-danger' : '' }}">৳@bn($cashInHand)</span>
+            <span class="sp-sub">অফিসে জমা দেওয়া বাকি</span>
         </div>
     </div>
+
+    {{-- Salary / commission: the seller reads it, only the admin sets it --}}
+    @if($isSeller)
+        @include('seller.partials.pay-card')
+        @if($shopLink)
+            <section class="s3d-card sd-link" style="--c:#0891b2">
+                <h3>{{ $profile->id === auth()->id() ? 'আপনার অনলাইন লিংক' : 'সেলারের অনলাইন লিংক' }}</h3>
+                <p class="small mb-2">এই লিংকে ঢুকে ৩০ দিনের মধ্যে কেউ অনলাইনে অর্ডার করলে, ডেলিভারি ও পরিশোধের পর সেটি কমিশনের হিসাবে যোগ হয়।</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="text" class="form-control" id="shopLink" value="{{ $shopLink }}" readonly aria-label="অনলাইন লিংক">
+                    <button type="button" class="s3d-btn s3d-btn--blue s3d-btn--sm" id="copyLink">কপি করুন</button>
+                </div>
+            </section>
+        @endif
+    @endif
+
+    {{-- The seller's own profile: how complete it is and what is still missing --}}
+    @php
+        $completion = !$isAdmin && $profile ? \App\Support\ProfileCompletion::of($profile) : null;
+        $itemBn = ['Photo' => 'ছবি', 'Name' => 'নাম', 'Mobile' => 'মোবাইল যাচাই', 'Email' => 'ইমেইল', 'Address' => 'ঠিকানা ও জেলা',
+                   'Shop' => 'দোকানের নাম', 'License' => 'ট্রেড লাইসেন্স', 'NID' => 'এনআইডি',
+                   'Emergency contact' => 'জরুরি যোগাযোগ', 'Guarantor' => 'জামিনদার', 'Payout' => 'পেমেন্ট অ্যাকাউন্ট'];
+    @endphp
+    @if($completion && $completion['percent'] < 100)
+        <section class="sd-profile">
+            <div class="sd-profile-ring" style="--p: {{ $completion['percent'] }}">
+                <span>{{ Bn::num($completion['percent']) }}%</span>
+            </div>
+            <div class="sd-profile-body">
+                <h2>দোকানের প্রোফাইল সম্পূর্ণ করুন</h2>
+                <p>বাকি আছে:
+                    @foreach($completion['missing'] as $label)
+                        <span class="sd-chip">{{ $itemBn[$label] ?? $label }}</span>
+                    @endforeach
+                </p>
+            </div>
+            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="s3d-btn s3d-btn--amber">এখনই পূরণ করুন</a>
+        </section>
+    @endif
+
+    {{-- Feature keys: everything a seller does, one click away --}}
+    @php
+        $billScope = $sellerId ? ['seller_id' => $sellerId] : [];
+        $features = [
+            ['green',  'fa-users',                'ক্রেতার তালিকা',  'কে কত কিনেছেন, কত বাকি', route('subadmin.customers', $billScope)],
+            ['indigo', 'fa-file-invoice-dollar',  'সব বিল',        Bn::num($stats->bills) . 'টি বিল',     route('subadmin.bills.index', $billScope)],
+            ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',   '৳' . Bn::num($stats->due) . ' বাকি',  route('subadmin.bills.index', $billScope + ['payment_status' => 'due'])],
+            ['amber',  'fa-wallet',               'হিসাব-নিকাশ',    'আয়, আদায় ও লেজার',      route('subadmin.accounts', $billScope)],
+            ['cyan',   'fa-file-arrow-down',      'বিল ডাউনলোড',    'এক্সেলে খোলার মতো CSV',  route('subadmin.bills.export', $billScope)],
+            ['violet', 'fa-book-open',            'বইয়ের তালিকা',   'দাম ও স্টক দেখুন',       route('book.index')],
+            ['teal',   'fa-id-card',              'দোকানের প্রোফাইল', $completion ? 'প্রোফাইল ' . Bn::num($completion['percent']) . '% পূর্ণ' : 'তথ্য ও কাগজপত্র', route('my-account', ['tab' => 'kyc'])],
+            ['slate',  'fa-headset',              'সহায়তা',        'প্রশ্ন বা সমস্যা জানান',  route('contact')],
+        ];
+    @endphp
+    <nav class="sd-features" aria-label="দ্রুত কাজ">
+        @foreach($features as [$tone, $icon, $title, $sub, $href])
+            <a href="{{ $href }}" class="sd-feature sd-feature--{{ $tone }}">
+                <span class="sd-feature-icon"><i class="fas {{ $icon }}"></i></span>
+                <span class="sd-feature-text"><b>{{ $title }}</b><small>{{ $sub }}</small></span>
+            </a>
+        @endforeach
+    </nav>
 
     {{-- Admin, all sellers: who sells how much --}}
     @if($leaders->isNotEmpty())
@@ -245,16 +277,16 @@
                     <div class="sd-bills">
                         @foreach($recentBills as $bill)
                             @php
-                                $tone = match ($bill->payment_status) { 'paid' => ['paid', 'পরিশোধিত'], 'partial' => ['part', 'আংশিক'], default => ['due', 'বকেয়া'] };
+                                $tone = !$bill->isSale() ? ['part', $bill->type === 'challan' ? 'চালান' : 'কোটেশন'] : match ($bill->payment_status) { 'paid' => ['paid', 'পরিশোধিত'], 'partial' => ['part', 'আংশিক'], default => ['due', 'বকেয়া'] };
                             @endphp
                             <div class="sd-bill sd-{{ $tone[0] }}">
                                 <a href="{{ route('subadmin.bills.show', $bill->id) }}" class="sd-bill-main">
                                     <span class="sd-bill-who text-truncate">{{ $bill->customer_name ?: 'নগদ গ্রাহক' }}</span>
-                                    <span class="sd-bill-meta"><span class="font-monospace">{{ $bill->bill_no }}</span> · {{ $bd($bill->created_at) }}@if($isAdmin && !$sellerId) · {{ $bill->seller?->name ?? '—' }}@endif</span>
+                                    <span class="sd-bill-meta"><span class="font-monospace">{{ $bill->bill_no }}</span> · {{ $bd($bill->bill_date) }}@if($isAdmin && !$sellerId) · {{ $bill->seller?->name ?? '—' }}@endif</span>
                                 </a>
                                 <div class="sd-bill-amt">
                                     <b>৳@bn($bill->total, 2)</b>
-                                    @if($bill->payment_status !== 'paid' && (float) $bill->due_amount > 0)
+                                    @if($bill->isSale() && (float) $bill->due_amount > 0)
                                         <small class="text-danger">বাকি ৳@bn($bill->due_amount, 2)</small>
                                     @else
                                         <small class="sd-ok">{{ $tone[1] }}</small>
@@ -262,11 +294,8 @@
                                 </div>
                                 <div class="sd-bill-act">
                                     <a href="{{ route('subadmin.bills.receipt', $bill->id) }}" target="_blank" rel="noopener" class="sd-icon" title="রসিদ প্রিন্ট" aria-label="রসিদ প্রিন্ট"><i class="fas fa-print"></i></a>
-                                    @if($bill->payment_status !== 'paid')
-                                        <form action="{{ route('subadmin.bills.quick-pay', $bill->id) }}" method="POST" onsubmit="return confirm('বিলটি পরিশোধিত হিসেবে চিহ্নিত করবেন?')">
-                                            @csrf
-                                            <button type="submit" class="sd-icon sd-icon-ok" title="পরিশোধিত করুন" aria-label="পরিশোধিত করুন"><i class="fas fa-check"></i></button>
-                                        </form>
+                                    @if($bill->isSale() && (float) $bill->due_amount > 0)
+                                        <button type="button" class="sd-icon sd-icon-ok" title="টাকা নিন" aria-label="টাকা নিন" data-pay-bill="{{ route('subadmin.bills.quick-pay', $bill) }}" data-no="{{ $bill->bill_no }}" data-due="{{ round((float) $bill->due_amount, 2) }}" data-method="{{ $bill->payment_method }}" data-since="{{ $bill->bill_date?->toDateString() }}"><i class="fas fa-hand-holding-dollar"></i></button>
                                     @endif
                                 </div>
                             </div>
@@ -289,12 +318,13 @@
                         </div>
                         <div class="text-end flex-shrink-0">
                             <div class="fw-semibold text-danger">৳@bn($o->due)</div>
-                            @if($o->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $o->phone) }}" class="small text-decoration-none"><i class="fas fa-phone"></i> কল</a>@endif
+                            @if($o->phone)@include('seller.partials.remind', ['name' => $o->name, 'phone' => $o->phone, 'due' => (float) $o->due])@endif
                         </div>
                     </div>
                 @empty
                     <div class="sp-empty py-4"><i class="fas fa-circle-check text-success fs-4 d-block mb-2"></i>কারও কাছে বাকি নেই</div>
                 @endforelse
+                @if($owed->isNotEmpty())<a class="small d-block px-3 py-3" href="{{ route('subadmin.customers', ($sellerId ? ['seller_id' => $sellerId] : []) + ['due' => 1]) }}">সব বকেয়া ক্রেতা</a>@endif
             </section>
 
             {{-- Best sellers from this seller's own bills --}}
@@ -323,9 +353,19 @@
             </section>
         </div>
     </div>
+    @include('seller.partials.pay-dialog')
 </div>
 
 <script>
+(function () {
+    var copy = document.getElementById('copyLink');
+    if (copy) copy.addEventListener('click', function () {
+        var field = document.getElementById('shopLink');
+        field.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(field.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
+        copy.textContent = 'কপি হয়েছে';
+    });
+})();
 (function () {
     var box = document.getElementById('sdChart');
     if (!box) return;

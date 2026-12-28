@@ -268,6 +268,7 @@
         },
 
         highlightActiveElement: function(chunkObj) {
+            if (this.onChunk) { this.onChunk(chunkObj); return; }          // the e-book reader colours and follows by itself
             if (this.currentHighlightedEl) {
                 this.currentHighlightedEl.classList.remove('tts-live-highlight');
                 this.currentHighlightedEl = null;
@@ -528,7 +529,8 @@
 
         // Read text that is handed in directly (the book reader passes only what is inside the open book).
         // Clicking again while it plays stops it. `onComplete` runs after the last sentence (not when stopped by the user).
-        startText: function(text, storageKey = null, onComplete = null) {
+        // `text` may also be a ready list of sentences ({text, …}); more: {start: first sentence, onChunk: called with each, null at the end}.
+        startText: function(text, storageKey = null, onComplete = null, more = {}) {
             if (!this.synth && !this.serverTtsUrl()) {
                 this.showToast('আপনার ব্রাউজারে অডিও স্পিচ সাপোর্ট পাওয়া যায়নি।', 'fa-solid fa-triangle-exclamation text-warning');
                 return false;
@@ -539,21 +541,23 @@
             }
 
             this.initVoices();
-            const sentences = this.splitIntoSmartSentences(text || '');
+            const sentences = Array.isArray(text) ? text : this.splitIntoSmartSentences(text || '').map(s => ({ text: s, el: null }));
             if (!sentences.length) {
                 this.showToast('পড়ার মতো পর্যাপ্ত লেখা পাওয়া যায়নি।', 'fa-solid fa-triangle-exclamation text-warning');
                 return false;
             }
 
             this._failures = 0;
-            this.speechChunks = sentences.map(s => ({ text: s, el: null }));
+            this.speechChunks = sentences;
+            this.onChunk = more.onChunk || null;
             this.activeStorageKey = storageKey;
             this.onComplete = onComplete;
-            this.currentChunkIndex = 0;
+            this.currentChunkIndex = Math.min(more.start || 0, sentences.length - 1);
             this.isSpeaking = true;
             this.isPaused = false;
             this.updateUI();
-            this.showToast('বইয়ের পাঠ শুরু হয়েছে...', 'fa-solid fa-volume-high text-primary');
+            if (this.bengaliVoice) this.showToast('বইয়ের পাঠ শুরু হয়েছে...', 'fa-solid fa-volume-high text-primary');
+            else this.showToast(navigator.onLine === false ? 'এই ডিভাইসে বাংলা কণ্ঠ নেই। নেট চালু করলে সাইট থেকে শোনা যাবে।' : 'এই ডিভাইসে বাংলা কণ্ঠ নেই, তাই সাইটের কণ্ঠে শোনানো হচ্ছে।', 'fa-solid fa-circle-info text-info');
 
             try { if (this.synth) this.synth.cancel(); } catch (e) {}
             setTimeout(() => { if (this.isSpeaking) this.playNextChunk(); }, 80);
@@ -716,6 +720,9 @@
         },
 
         stop: function(showNotice = true) {
+            const onChunk = this.onChunk;
+            this.onChunk = null;
+            if (onChunk) onChunk(null);
             this.onComplete = null;
             this.clearWatchdog();
             this.clearSleepTimer();
@@ -894,6 +901,8 @@
                 }
 
                 if (this.isSpeaking) {
+                    if (e.code === 'Space' && ['BUTTON', 'A'].includes(activeTag)) return;      // Space presses the button in focus
+                    if (document.querySelector('.modal.show')) return;
                     if (e.code === 'Space') {
                         e.preventDefault();
                         this.togglePlayPause();
