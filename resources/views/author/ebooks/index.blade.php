@@ -3,6 +3,10 @@
 @section('title', 'আমার ই-বুকসমূহ — লেখক পোর্টাল')
 @section('heading', 'আমার ই-বুক')
 
+@push('styles')
+<link rel="stylesheet" href="{{ \App\Support\AssetBundle::versioned('css/ebook-upload.css') }}">
+@endpush
+
 @section('content')
 <div class="d-flex flex-column gap-4">
 
@@ -12,7 +16,7 @@
             <h5 class="fw-bold mb-1 text-dark">আমার প্রকাশিত ও পেন্ডিং ই-বুকসমূহ</h5>
             <p class="text-muted small mb-0">আপনার তৈরি সকল ই-বুক, সেলস পরিসংখ্যান ও এপ্রুভাল স্ট্যাটাস পর্যবেক্ষণ করুন।</p>
         </div>
-        <a href="{{ route('author.ebooks.create') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-xs">
+        <a href="{{ route('author.ebooks.create') }}" class="up-key up-key--pri">
             <i class="fas fa-plus-circle me-1.5"></i> নতুন ই-বুক আপলোড করুন
         </a>
     </div>
@@ -44,7 +48,7 @@
     </div>
 
     {{-- Ebooks Grid / Table --}}
-    <div class="author-card overflow-hidden">
+    <div class="author-card overflow-hidden bk-list">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light small fw-bold text-secondary">
@@ -62,8 +66,7 @@
                     @forelse($ebooks as $ebook)
                         <tr>
                             <td>
-                                <img src="{{ $ebook->cover_url ?? 'https://placehold.co/100x140?text=Cover' }}" 
-                                     alt="Cover" class="rounded object-fit-cover shadow-xs" style="width: 48px; height: 68px;">
+                                @if($ebook->cover_url)<img src="{{ $ebook->cover_url }}" alt="" class="rounded object-fit-cover shadow-xs" style="width: 48px; height: 68px;">@endif
                             </td>
                             <td>
                                 <h6 class="fw-bold mb-0 text-dark">{{ $ebook->title }}</h6>
@@ -103,7 +106,10 @@
                                 <span class="text-muted small d-block">কপি</span>
                             </td>
                             <td>
-                                @if($ebook->mod_status === 'approved' && $ebook->is_active)
+                                @if($ebook->is_active && $ebook->pending_changes)
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1"><i class="fas fa-circle-check me-1"></i> স্টোরে আছে</span>
+                                    <small class="d-block mt-1 {{ $ebook->mod_status === 'rejected' ? 'text-danger' : 'text-warning-emphasis' }}">{{ $ebook->mod_status === 'rejected' ? 'বদল নেওয়া হয়নি: ' . $ebook->rejection_reason : 'বদল অনুমোদনের অপেক্ষায়' }}</small>
+                                @elseif($ebook->mod_status === 'approved' && $ebook->is_active)
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
                                         <i class="fas fa-circle-check me-1"></i> লাইভ স্টোরে প্রকাশিত
                                     </span>
@@ -122,14 +128,13 @@
                                 @endif
                             </td>
                             <td class="text-end">
-                                <div class="btn-group btn-group-sm">
-                                    <a href="{{ route('ebook.read', $ebook->slug ?: $ebook->id) }}" target="_blank" 
-                                       class="btn btn-outline-primary" title="রিডার ভিউ">
-                                        <i class="fas fa-book-open"></i>
-                                    </a>
-                                    <a href="{{ route('author.ebooks.edit', $ebook->id) }}" class="btn btn-outline-secondary" title="এডিট করুন">
-                                        <i class="fas fa-pen-to-square"></i>
-                                    </a>
+                                <div class="bk-acts">
+                                    <a href="{{ route('ebook.read', $ebook->slug ?: $ebook->id) }}" target="_blank" rel="noopener" class="up-key">পড়ুন</a>
+                                    <a href="{{ route('author.ebooks.edit', $ebook->id) }}" class="up-key">সম্পাদনা</a>
+                                    @if(\App\Support\EbookRevision::deletable($ebook))
+                                        <form action="{{ route('author.ebooks.destroy', $ebook->id) }}" method="POST" onsubmit="return confirm('বইটি মুছে ফেলবেন?')">@csrf @method('DELETE')
+                                            <button type="submit" class="up-key up-key--bad">মুছুন</button></form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

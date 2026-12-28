@@ -178,7 +178,9 @@ class VisitorReportsTest extends TestCase
 
     public function test_filter_combinations_are_not_indexed(): void
     {
-        $this->get('/ebooks?author=a&category=b')->assertOk()->assertSee('noindex, follow', false);
-        $this->get('/ebooks?category=b')->assertOk()->assertDontSee('noindex, follow', false);
+        \Modules\Book\Models\Category::forceCreate(['name' => 'Novel', 'slug' => 'novel', 'is_active' => true]);
+        \Modules\Ebook\Models\Ebook::forceCreate(['title' => 'E', 'slug' => 'e', 'price' => 0, 'is_active' => true, 'category_id' => \Modules\Book\Models\Category::value('id')]);
+        $this->get('/ebooks?author=a&category=novel')->assertOk()->assertSee('noindex, follow', false);
+        $this->get('/ebooks?category=novel')->assertOk()->assertDontSee('noindex, follow', false);
     }
 }

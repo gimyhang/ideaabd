@@ -135,6 +135,8 @@
         if (!dds.length) return;
         var scrim = document.querySelector('[data-sf-scrim]');
 
+        var width = window.innerWidth;
+
         function closeAll(except) {
             dds.forEach(function (d) {
                 if (d === except) return;
@@ -157,13 +159,29 @@
                 if (scrim) scrim.classList.toggle('is-on', open && sheet);
                 document.documentElement.classList.toggle('sf-dd-lock', open && sheet);
                 if (open) {
+                    var box = d.querySelector('.sf-dd__list'); if (box) box.scrollTop = 0;
                     var f = d.querySelector('[data-sf-find]'); if (f && !sheet) f.focus();
                     var act = d.querySelector('.sf-dd__item.is-active');
                     if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
                 }
             });
             menu.addEventListener('click', function (e) { e.stopPropagation(); });
-            var x = d.querySelector('.sf-dd__close'); if (x) x.addEventListener('click', function () { closeAll(); });
+            var x = d.querySelector('.sf-dd__close'); if (x) x.addEventListener('click', function () { closeAll(); btn.focus(); });
+
+            // keyboard: arrows walk the list, Home / End jump, Esc goes back to the button
+            d.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && d.classList.contains('is-open')) { closeAll(); btn.focus(); return; }
+                if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) === -1) return;
+                var typing = e.target.matches && e.target.matches('input');
+                if (typing && e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                if (!d.classList.contains('is-open')) btn.click();
+                var rows = Array.prototype.filter.call(d.querySelectorAll('.sf-dd__item'), function (a) { return a.style.display !== 'none'; });
+                if (!rows.length) return;
+                var i = rows.indexOf(document.activeElement);
+                i = e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : e.key === 'ArrowDown' ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0);
+                rows[i].focus();
+            });
 
             // live find inside long category lists
             var find = d.querySelector('[data-sf-find]');
@@ -179,7 +197,8 @@
         document.addEventListener('click', function () { closeAll(); });
         if (scrim) scrim.addEventListener('click', function () { closeAll(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
-        window.addEventListener('resize', function () { closeAll(); });
+        // a phone keyboard changes only the height: the sheet someone is typing in stays open
+        window.addEventListener('resize', function () { if (window.innerWidth !== width) { width = window.innerWidth; closeAll(); } });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

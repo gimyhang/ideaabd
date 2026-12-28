@@ -293,6 +293,7 @@ class ContentController extends Controller
             ]);
         }
 
+        \App\Support\EbookUpload::done($request);
         try {
             \Illuminate\Support\Facades\Cache::flush();
         } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
@@ -480,6 +481,7 @@ class ContentController extends Controller
             ]);
         }
 
+        \App\Support\EbookUpload::done($request);
         try {
             \Illuminate\Support\Facades\Cache::flush();
         } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
@@ -497,6 +499,11 @@ class ContentController extends Controller
         $record = $this->findRecord($spec, $id);
 
         $this->guardModeratable($record);
+        if ($record instanceof \Modules\Ebook\Models\Ebook) {
+            $why = \App\Support\EbookRevision::approve($record, auth()->id());
+
+            return redirect()->route($spec['listRoute'])->with($why ? 'error' : 'success', $why ?? "“{$record->title}” অনুমোদন ও প্রকাশ করা হয়েছে।");
+        }
         $record->markApproved(auth()->id());
 
         // Approving is also what puts the entry live on the site.
@@ -542,6 +549,11 @@ class ContentController extends Controller
         ], [], ['reason' => 'কারণ']);
 
         $this->guardModeratable($record);
+        if ($record instanceof \Modules\Ebook\Models\Ebook) {
+            \App\Support\EbookRevision::reject($record, $validated['reason'] ?? null, auth()->id());
+
+            return back()->with('success', "“{$record->title}” লেখকের কাছে ফেরত পাঠানো হয়েছে।");
+        }
         $record->markRejected($validated['reason'] ?? null, auth()->id());
 
         $this->setVisibility($record, false);
@@ -588,6 +600,10 @@ class ContentController extends Controller
      */
     private function validated(Request $request, array $spec, ?Model $record): array
     {
+        if ($spec['table'] === 'ebooks') {
+            \App\Support\EbookShop::ensureSchema();
+            \App\Support\EbookUpload::restore($request);          // files that were sent in pieces
+        }
         $rules      = [];
         $attributes = [];
 
@@ -608,7 +624,7 @@ class ContentController extends Controller
                 continue;
             }
 
-            $fieldRules = explode('|', $field['rules']);
+            $fieldRules = is_array($field['rules']) ? $field['rules'] : explode('|', $field['rules']);
 
             if (! empty($field['lookup']) && Schema::hasTable($field['lookup'])) {
                 $fieldRules[] = Rule::exists($field['lookup'], 'id');
@@ -713,7 +729,7 @@ class ContentController extends Controller
             'mod_status'   => 'অনুমোদন অবস্থা',
         ];
 
-        $validated = $request->validate($rules, [], $attributes);
+        $validated = $request->validate($rules, $spec['table'] === 'ebooks' ? \App\Support\EbookUpload::messages() : [], $attributes);
 
         if ($request->filled('summary')) {
             $summaryClean = trim(strip_tags((string) $request->input('summary')));
@@ -998,21 +1014,10 @@ class ContentController extends Controller
 
             if ($request->hasFile('file_path')) {
                 $uploaded = $request->file('file_path');
-                $ext = strtolower($uploaded->getClientOriginalExtension());
-                $attributes['file_type'] = $ext;
-                $sizeBytes = $uploaded->getSize();
-                $attributes['file_size'] = $sizeBytes >= 1048576 
-                    ? round($sizeBytes / 1048576, 1) . ' MB' 
-                    : round($sizeBytes / 1024) . ' KB';
-            }
-            $hasEpub = $request->hasFile('epub_file_path') || !empty($attributes['epub_file_path']) || ($attributes['file_type'] ?? '') === 'epub';
-            $hasPdf = !empty($attributes['file_path']) && ($attributes['file_type'] ?? '') === 'pdf';
-            if ($hasEpub && $hasPdf) {
-                $attributes['format'] = 'both';
-            } elseif ($hasEpub) {
-                $attributes['format'] = 'epub';
-            } else {
-                $attributes['format'] = 'pdf';
+                // type, size and format are read from the files themselves when the book is saved (Ebook::describeFiles)
+                if (empty($attributes['pages'])) {
+                    $attributes['pages'] = (int) (\App\Support\EbookUpload::inspect($uploaded->getRealPath())['meta']['pages'] ?? 0);
+                }
             }
 
             if ($request->has('is_royalty_free')) {
@@ -1234,6 +1239,8 @@ class ContentController extends Controller
             $path = $bookFile
                 ? \App\Services\ImageOptimizerService::convertAndStore($file, $folder, self::UPLOAD_DISK)
                 : \App\Services\ImageOptimizerService::convertAndStore($file, $folder, self::UPLOAD_DISK, 82, 1600, 1600);
+        } elseif ($record instanceof \Modules\Ebook\Models\Ebook) {
+            $path = $file->storeAs($folder, Str::random(40) . '.' . strtolower($file->getClientOriginalExtension()), self::UPLOAD_DISK);
         } else {
             $path = $file->store($folder, self::UPLOAD_DISK);
         }

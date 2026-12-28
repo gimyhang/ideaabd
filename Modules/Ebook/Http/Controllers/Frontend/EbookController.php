@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace Modules\Ebook\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\UserEbookLibrary;
+use App\Support\Bn;
+use App\Support\EbookCatalogue;
+use App\Support\EbookBookmarks;
+use App\Support\EbookLicense;
+use App\Support\EbookShareImage;
 use App\Support\EbookShop as Shop;
 use App\Support\SchemaCache;
 use Illuminate\Contracts\View\View;
@@ -13,13 +19,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Modules\Author\Models\Author;
-use Modules\Book\Models\Category;
+use Illuminate\Support\Facades\DB;
 use Modules\Ebook\Models\Ebook;
-use Modules\Publisher\Models\Publisher;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * E-book shop: catalogue (/ebooks), book page, online reader, free sample, claim, download and reading progress.
@@ -28,6 +34,10 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class EbookController extends Controller
 {
     private const PER_PAGE = 24;
+
+    /** Up to this many books each one gets a wide card; up to SMALL_SHOP one list with no shelves. */
+    private const WIDE_SHOP = 6;
+    private const SMALL_SHOP = 24;
 
     /** Shared eager loads and the review average for every card. */
     private function cards(): Builder
@@ -41,172 +51,151 @@ class EbookController extends Controller
         return $q;
     }
 
-    private static function freeScope(Builder $q): Builder
+    /** The catalogue: a shop front, or a list when anything is searched, filtered or sorted. */
+    public function index(Request $request): View|Response|JsonResponse|RedirectResponse
     {
-        return $q->where(fn ($w) => $w->where('price', '<=', 0)->orWhere('discount_price', '=', 0));
-    }
-
-    public function index(Request $request): View|JsonResponse
-    {
-        $ok = SchemaCache::has('ebooks');
-        $user = auth()->user();
+        $c = EbookCatalogue::fromRequest($request);
+        $json = $request->ajax() || $request->wantsJson();
         $data = [
-            'ebooks' => collect(), 'categories' => collect(), 'sidebarAuthors' => collect(), 'sidebarPublishers' => collect(),
-            'shelves' => [], 'categoryShelves' => collect(), 'continueReading' => collect(), 'spotlightEbook' => null,
-            'userLibraryIds' => [], 'total' => 0, 'isSearchMode' => false, 'activeFilterTitle' => null,
+            'c' => $c, 'f' => $c->f, 'menus' => [], 'chosen' => [], 'total' => 0, 'browsing' => $c->browsing(),
+            'ebooks' => null, 'near' => collect(), 'nearLabel' => '', 'shelves' => [], 'spotlight' => null, 'wide' => collect(),
+            'continueReading' => collect(), 'userLibraryIds' => [], 'seo' => $this->seo($c, [], 0, 1),
         ];
+        if (!SchemaCache::has('ebooks')) {
+            return $json ? response()->json(['results' => []]) : view('ebook::frontend.index', $data);
+        }
 
-        // search box suggestions (JSON)
-        if ($ok && ($request->ajax() || $request->wantsJson()) && $request->anyFilled(['q', 'search'])) {
-            $term = trim((string) ($request->input('q') ?: $request->input('search')));
-            if (mb_strlen($term) < 2) {
-                return response()->json(['results' => []]);
-            }
-            $rows = $this->cards()->where(fn ($q) => $q->where('title', 'like', "%{$term}%")->orWhere('author_name', 'like', "%{$term}%")
-                ->orWhereHas('author', fn ($a) => $a->where('name', 'like', "%{$term}%")))->take(8)->get();
+        // suggestions while typing in the search box
+        if ($json) {
+            $rows = mb_strlen($c->f['search']) < 2 ? collect() : $c->order($c->apply($this->cards()))->take(7)->get();
 
             return response()->json(['results' => $rows->map(fn ($e) => [
                 'title' => $e->title, 'author' => $e->author?->name ?: $e->author_name, 'cover_url' => $e->cover_url,
-                'price' => Shop::price($e), 'is_free' => $e->is_free, 'url' => route('ebook.show', $e->slug ?: $e->id),
+                'price' => Shop::price($e), 'price_text' => $e->is_free ? 'ফ্রি' : '৳' . Bn::num(round(Shop::price($e))),
+                'is_free' => $e->is_free, 'url' => route('ebook.show', $e->slug ?: $e->id),
             ])]);
         }
 
-        if (!$ok) {
-            return view('ebook::frontend.index', $data);
-        }
-
-        $filterKeys = ['search', 'q', 'category', 'author', 'publisher', 'format', 'discount_min', 'sort'];
-        $data['isSearchMode'] = $request->anyFilled($filterKeys) || (int) $request->input('page', 1) > 1;
-        $data['total'] = Cache::remember('ebookshop:total', 300, fn () => Ebook::where('is_active', true)->count());
-
+        $user = $request->user();
         if ($user && SchemaCache::has('user_ebook_library')) {
             $data['userLibraryIds'] = UserEbookLibrary::where('user_id', $user->id)->where('is_active', true)->pluck('ebook_id')->all();
         }
+        $data['chosen'] = $c->chosen();
+        // the menus of the plain shop front are the same for everybody
+        $data['menus'] = $c->browsing() ? $c->menus() : Cache::remember('ebookshop:menus:v3:' . $this->stamp(), 300, fn () => $c->menus());
 
-        // filter menus (counts of active e-books only), cached briefly: the same for every visitor
-        [$data['categories'], $data['sidebarAuthors'], $data['sidebarPublishers']] = Cache::remember('ebookshop:menus', 300, function () {
-            $active = fn ($q) => $q->where('is_active', true);
-            $cats = SchemaCache::has('categories') ? Category::where('is_active', true)->whereNull('parent_id')
-                ->with(['children' => fn ($q) => $q->where('is_active', true)->withCount(['ebooks' => $active])])
-                ->withCount(['ebooks' => $active])->orderBy('sort_order')->orderByDesc('ebooks_count')->get()
-                ->filter(fn ($c) => $c->ebooks_count > 0 || $c->children->sum('ebooks_count') > 0)->values() : collect();
-            $authors = SchemaCache::has('authors') ? Author::where('is_active', true)->whereHas('ebooks', $active)
-                ->withCount(['ebooks' => $active])->orderByDesc('ebooks_count')->orderBy('name')->take(60)->get(['id', 'name', 'slug']) : collect();
-            $pubs = SchemaCache::has('publishers') ? Publisher::where('is_active', true)->whereHas('ebooks', $active)
-                ->withCount(['ebooks' => $active])->orderByDesc('ebooks_count')->orderBy('name')->take(60)->get(['id', 'name', 'slug']) : collect();
-
-            return [$cats, $authors, $pubs];
-        });
-
-        if (!$data['isSearchMode']) {
-            // shelves on the shop front
-            $new = $this->cards()->latest('id')->take(15)->get();
-            $best = $this->cards()->orderByDesc('sales_count')->orderByDesc('read_count')->latest('id')->take(15)->get();
-            $sale = $this->cards()->whereNotNull('discount_price')->where('discount_price', '>', 0)->whereColumn('discount_price', '<', 'price')->latest('id')->take(15)->get();
-            $free = self::freeScope($this->cards())->latest('id')->take(15)->get();
-            $data['shelves'] = [
-                ['Bestsellers', $best, route('ebook.index', ['sort' => 'bestselling']), 'ebBest'],
-                ['New', $new, route('ebook.index', ['sort' => 'latest']), 'ebNew'],
-                ['Sale', $sale, route('ebook.index', ['discount_min' => 1]), 'ebSale'],
-                ['Free', $free, route('ebook.index', ['format' => 'free']), 'ebFree'],
-            ];
-            $data['spotlightEbook'] = $best->first(fn ($e) => $e->cover_url) ?: $new->first();
-
-            // one row per category, one query for all rows
-            $top = $data['categories']->take(12);
-            if ($top->isNotEmpty()) {
-                $owner = [];
-                foreach ($top as $c) {
-                    $owner[$c->id] = $c->id;
-                    foreach ($c->children as $ch) $owner[$ch->id] = $c->id;
-                }
-                $books = $this->cards()->whereIn('category_id', array_keys($owner))->latest('id')->take(400)->get()->groupBy(fn ($e) => $owner[$e->category_id] ?? 0);
-                $data['categoryShelves'] = $top->map(function ($c) use ($books) {
-                    $c->setRelation('shelf', ($books->get($c->id) ?? collect())->take(12)->values());
-                    return $c;
-                })->filter(fn ($c) => $c->shelf->count() >= 2)->values();
-            }
-
-            // continue reading (signed-in readers)
-            if ($user && SchemaCache::has('user_ebook_library')) {
-                $rows = UserEbookLibrary::where('user_id', $user->id)->where('progress_percent', '>', 0)->where('progress_percent', '<', 100)
-                    ->latest('updated_at')->take(10)->get(['ebook_id', 'progress_percent']);
-                if ($rows->isNotEmpty()) {
-                    $books = $this->cards()->whereIn('id', $rows->pluck('ebook_id'))->get()->keyBy('id');
-                    $data['continueReading'] = $rows->map(function ($r) use ($books) {
-                        $b = $books->get($r->ebook_id);
-                        if ($b) $b->setAttribute('reading_progress', (int) $r->progress_percent);
-                        return $b;
-                    })->filter()->values();
-                }
-            }
-
-            return view('ebook::frontend.index', $data);
+        if (!$c->browsing()) {
+            return view('ebook::frontend.index', $this->front($data, $user));
         }
 
-        // ── catalogue with filters ──
-        $q = $this->cards();
-        $title = null;
+        $list = $c->order($c->apply($this->cards()))->paginate(self::PER_PAGE)->appends(array_filter($c->f, fn ($v) => $v !== ''));
+        if ($c->exists() && $list->currentPage() > $list->lastPage()) {
+            return redirect($list->url($list->lastPage()));          // an old link to a page that is no longer there
+        }
+        $data['ebooks'] = $list;
+        $data['total'] = $list->total();
+        $data['seo'] = $this->seo($c, $data['chosen'], $list->total(), $list->currentPage());
+        if ($list->total() === 0) {
+            $data['near'] = $c->f['search'] !== '' ? $c->near($this->cards())->latest('id')->take(6)->get() : collect();
+            $data['nearLabel'] = $data['near']->isNotEmpty() ? 'কাছাকাছি মিল' : 'এগুলো দেখতে পারেন';
+            if ($data['near']->isEmpty()) {
+                $data['near'] = $this->cards()->orderByDesc('read_count')->latest('id')->take(6)->get();
+            }
+        }
 
-        if ($request->filled('category')) {
-            $val = trim((string) $request->input('category'));
-            $cat = Category::where('slug', $val)->orWhere('id', ctype_digit($val) ? (int) $val : 0)->first();
-            if ($cat) {
-                $q->whereIn('category_id', array_merge([$cat->id], $cat->children()->pluck('id')->all()));
-                $title = $cat->name;
+        return response()->view('ebook::frontend.index', $data, $c->exists() ? 200 : 404);
+    }
+
+    /**
+     * The shop front. A small shop shows each book once and large; a bigger one adds shelves, and a book already
+     * seen on a shelf above is not repeated below it.
+     */
+    private function front(array $data, ?User $user): array
+    {
+        $data['total'] = $total = Ebook::where('is_active', true)->count();
+        $new = $this->cards()->latest('id')->take($total <= self::SMALL_SHOP ? self::SMALL_SHOP : 24)->get();
+
+        if ($total <= self::WIDE_SHOP) {
+            $data['wide'] = $new->sortByDesc(fn ($e) => (bool) $e->cover_url)->values();
+        } else {
+            $sold = $this->cards()->where('sales_count', '>', 0)->where('price', '>', 0)->where(fn ($w) => $w->whereNull('discount_price')->orWhere('discount_price', '>', 0))
+                ->orderByDesc('sales_count')->orderByDesc('id')->take(24)->get();
+            $data['spotlight'] = $sold->first(fn ($e) => $e->cover_url) ?: ($new->first(fn ($e) => $e->cover_url) ?: $new->first());
+            $seen = [$data['spotlight']?->id => true];
+            $shelf = function (string $label, Collection $books, string $url, bool $grid = false) use (&$seen, &$data) {
+                $books = $books->reject(fn ($e) => isset($seen[$e->id]))->values();
+                if ($books->count() < ($grid ? 1 : 3)) {
+                    return;
+                }
+                $books = $grid ? $books : $books->take(14);
+                $books->each(function ($e) use (&$seen) { $seen[$e->id] = true; });
+                $data['shelves'][] = ['label' => $label, 'books' => $books, 'url' => $url, 'id' => 'ebShelf' . count($data['shelves']), 'grid' => $grid];
+            };
+            $c = $data['c'];
+            if ($total <= self::SMALL_SHOP) {
+                $shelf('সব ই-বুক', $new, $c->url(['sort' => 'latest']), true);
             } else {
-                $q->whereRaw('1 = 0');
+                $shelf('বেশি বিক্রি', $sold, $c->url(['sort' => 'bestselling']));
+                $shelf('নতুন', $new, $c->url(['sort' => 'latest']));
+                $shelf('ছাড়ে', EbookCatalogue::sale($this->cards())->latest('id')->take(24)->get(), $c->url(['price' => 'sale']));
+                $shelf('ফ্রি', EbookCatalogue::free($this->cards())->latest('id')->take(24)->get(), $c->url(['price' => 'free']));
+                // the biggest subjects, one query each, only as many as fit a page
+                $cats = collect(collect($data['menus'])->firstWhere('key', 'category')['items'] ?? [])->where('val', '!=', '')->where('child', false)->take(8);
+                foreach ($cats as $cat) {
+                    $of = new EbookCatalogue(['category' => $cat['val']] + $c->f);
+                    $shelf($cat['name'], $of->apply($this->cards())->latest('id')->take(24)->get(), $cat['url']);
+                }
             }
         }
-        if ($request->filled('author')) {
-            $val = trim((string) $request->input('author'));
-            $a = Author::where('slug', $val)->orWhere('id', ctype_digit($val) ? (int) $val : 0)->first();
-            $q->where(fn ($w) => $a ? $w->where('author_id', $a->id)->orWhere('author_name', $a->name) : $w->where('author_name', 'like', "%{$val}%"));
-            $title ??= $a?->name;
+
+        if ($user && SchemaCache::has('user_ebook_library')) {
+            $rows = UserEbookLibrary::where('user_id', $user->id)->where('is_active', true)->whereBetween('progress_percent', [1, 99])
+                ->latest('updated_at')->take(10)->pluck('progress_percent', 'ebook_id');
+            $books = $rows->isEmpty() ? collect() : $this->cards()->whereIn('id', $rows->keys())->get()->keyBy('id');
+            $data['continueReading'] = $rows->map(fn ($p, $id) => $books->get($id)?->setAttribute('reading_progress', (int) $p))->filter()->values();
         }
-        if ($request->filled('publisher')) {
-            $val = trim((string) $request->input('publisher'));
-            $p = Publisher::where('slug', $val)->orWhere('id', ctype_digit($val) ? (int) $val : 0)->first();
-            $p ? $q->where('publisher_id', $p->id) : $q->whereRaw('1 = 0');
-            $title ??= $p?->name;
-        }
-        match (strtolower((string) $request->input('format'))) {
-            'epub' => $q->where(fn ($w) => $w->whereNotNull('epub_file_path')->where('epub_file_path', '!=', '')->orWhere('file_type', 'epub')->orWhere('file_path', 'like', '%.epub')),
-            'pdf'  => $q->where(fn ($w) => $w->where('file_type', 'pdf')->orWhere('file_path', 'like', '%.pdf')),
-            'free' => self::freeScope($q),
-            'paid' => $q->where('price', '>', 0)->where(fn ($w) => $w->whereNull('discount_price')->orWhere('discount_price', '>', 0)),
-            default => null,
-        };
-        if ((int) $request->input('discount_min') > 0) {
-            $q->whereNotNull('discount_price')->where('discount_price', '>', 0)->whereColumn('discount_price', '<', 'price');
-            $title ??= 'Sale';
-        }
-        $term = trim((string) ($request->input('search') ?: $request->input('q')));
-        if ($term !== '') {
-            $words = array_slice(array_filter(preg_split('/\s+/u', $term)), 0, 5);
-            // every word must appear in the title, author, publisher, category or ISBN
-            foreach ($words as $w) {
-                $like = "%{$w}%";
-                $q->where(fn ($s) => $s->where('title', 'like', $like)->orWhere('subtitle', 'like', $like)->orWhere('author_name', 'like', $like)
-                    ->orWhere('isbn', 'like', $like)
-                    ->orWhereHas('author', fn ($a) => $a->where('name', 'like', $like))
-                    ->orWhereHas('publisher', fn ($p) => $p->where('name', 'like', $like))
-                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)));
-            }
-        }
-        match ((string) $request->input('sort')) {
-            'price_low'   => $q->orderByRaw('COALESCE(NULLIF(discount_price, 0), price) asc'),
-            'price_high'  => $q->orderByRaw('COALESCE(NULLIF(discount_price, 0), price) desc'),
-            'bestselling' => $q->orderByDesc('sales_count'),
-            'popular'     => $q->orderByDesc('read_count'),
-            'rating'      => SchemaCache::has('reviews') ? $q->orderByDesc('reviews_avg_rating') : $q->latest('id'),
-            default       => $q->latest('id'),
+
+        return $data;
+    }
+
+    /** Changes when a book is added, edited or removed, so the menus never count yesterday's shop. */
+    private function stamp(): string
+    {
+        $s = Ebook::where('is_active', true)->toBase()->selectRaw('COUNT(*) as n, MAX(updated_at) as t')->first();
+
+        return md5($s->n . '|' . $s->t);
+    }
+
+    /** Title, description and address for search engines: one filter is a page of its own, a search or a mix of filters is not. */
+    private function seo(EbookCatalogue $c, array $chosen, int $count, int $page): array
+    {
+        $one = count($chosen) === 1 && !isset($chosen['search']) && $c->f['sort'] === '' && $count > 0;
+        $label = implode(' · ', $chosen);
+        $name = match (true) {
+            !$chosen                                     => $c->f['sort'] !== '' ? 'সব ই-বুক' : 'ই-বুক: বাংলা বইয়ের ডিজিটাল সংগ্রহ',
+            array_keys($chosen) === ['author']           => $label . '-এর ই-বুক',
+            array_keys($chosen) === ['search']           => $label . ' খোঁজার ফল',
+            array_keys($chosen) === ['price'] && $c->f['price'] === 'sale' => 'ছাড়ে ই-বুক',
+            default                                      => $label . ' ই-বুক',
         };
 
-        $data['ebooks'] = $q->paginate(self::PER_PAGE)->withQueryString();
-        $data['activeFilterTitle'] = $title;
+        return [
+            'own'       => $chosen !== [] || $c->f['sort'] !== '',
+            'heading'   => $name,
+            'title'     => $name . ($page > 1 ? ' (পাতা ' . Bn::num($page) . ')' : '') . ' | আইডিয়া প্রকাশন',
+            'desc'      => $chosen ? $name . ': আইডিয়া প্রকাশনের ' . Bn::num($count) . 'টি ই-বুক। ফোন, ট্যাব বা কম্পিউটারে অনলাইনে পড়ুন।' : 'আইডিয়া প্রকাশনের ই-বুক: ফ্রি ও পেইড বাংলা বই ফোন, ট্যাব বা কম্পিউটারে অনলাইনে পড়ুন।',
+            'canonical' => $one ? $c->url($page > 1 ? ['page' => (string) $page] : []) : route('ebook.index'),
+            'noindex'   => $c->browsing() && !$one,
+        ];
+    }
 
-        return view('ebook::frontend.index', $data);
+    /** Picture for a shared link of a book that has no cover: its title and author on a coloured board. */
+    public function shareImage(string $slug): BinaryFileResponse
+    {
+        $path = EbookShareImage::path($this->findOr404($slug));
+        abort_unless($path, 404);
+
+        return response()->file($path, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
     }
 
     public function show(string $slug): View
@@ -230,8 +219,14 @@ class EbookController extends Controller
         $related = $related->reject(fn ($r) => $byAuthor->contains('id', $r->id))->take(10)->values();
 
         $full = Shop::fullFile($ebook);
+        // reviewers who have the book in their library
+        $readers = $reviews->isNotEmpty() && SchemaCache::has('user_ebook_library')
+            ? UserEbookLibrary::where('ebook_id', $ebook->id)->where('is_active', true)->whereIn('user_id', $reviews->pluck('user_id')->filter())->pluck('user_id')->all()
+            : [];
 
         return view('ebook::frontend.show', [
+            'released'    => Shop::released($ebook),
+            'readers'     => $readers,
             'ebook'       => $ebook,
             'reviews'     => $reviews,
             'reviewCount' => $reviews->count(),
@@ -243,11 +238,13 @@ class EbookController extends Controller
             'hasFile'     => (bool) $full,
             'kind'        => Shop::kind($full),
             'hasSample'   => Shop::hasSample($ebook),
-            'canDownload' => $owns && $full && Shop::kind($full) === 'epub',
+            'canKeep'     => EbookLicense::canKeep($user, $ebook),
+            'canPrint'    => EbookLicense::canPrint($user, $ebook),
             'price'       => Shop::price($ebook),
             'related'     => $related,
             'byAuthor'    => $byAuthor,
-            'userReviewed'=> $user ? $reviews->contains('user_id', $user->id) : false,
+            // one review each; a new one waits for the admin, so look past the approved list
+            'userReviewed'=> $user && SchemaCache::has('reviews') && $ebook->reviews()->where('user_id', $user->id)->exists(),
         ]);
     }
 
@@ -256,6 +253,9 @@ class EbookController extends Controller
     {
         $ebook = $this->findOr404($slug);
         $user = auth()->user();
+        if (!Shop::released($ebook) && !Shop::isStaff($user, $ebook) && !Shop::hasSample($ebook)) {
+            return redirect()->route('ebook.show', $ebook->slug ?: $ebook->id)->with('info', 'বইটি এখনো প্রকাশ হয়নি। প্রকাশের দিন থেকে এখানেই পড়া যাবে।');
+        }
         if (!Shop::canReadFull($user, $ebook)) {
             return redirect()->route('ebook.preview', $ebook->slug ?: $ebook->id);
         }
@@ -289,18 +289,25 @@ class EbookController extends Controller
         $user = auth()->user();
         $entry = $sample ? null : Shop::entry($user, $ebook);
         $file = $sample ? Shop::sampleFile($ebook) : Shop::fullFile($ebook);
-        $watermark = $sample
-            ? 'নমুনা অংশ • আইডিয়া প্রকাশন'
-            : ($user ? $user->name . ' • ' . ($user->phone ?: $user->email) : 'আইডিয়া প্রকাশন') . ' • ' . now()->format('d-m-Y');
+        $ticket = EbookLicense::ticket($user, $ebook, $sample);
+        $owns = !$sample && Shop::owns($user, $ebook);
 
         return view('ebook::frontend.read', [
             'ebook'        => $ebook,
             'isSample'     => $sample,
             'readerType'   => Shop::kind($file) ?? 'epub',
-            'streamUrl'    => route('ebook.stream', $sample ? ['id' => $ebook->id, 'sample' => 1] : ['id' => $ebook->id]),
-            'watermarkText'=> $watermark,
+            'streamUrl'    => $ticket['url'],
+            'streamKey'    => $ticket['key'],
+            'fileVersion'  => EbookLicense::version($sample ? $file : Shop::readerCopy($file, 'f' . $ebook->id)),
+            'watermarkText'=> $sample ? 'নমুনা অংশ • আইডিয়া প্রকাশন' : EbookLicense::watermark($user),
+            'canPrint'     => $owns && EbookLicense::canPrint($user, $ebook),
+            'printPages'   => EbookLicense::settings()['print_pages'],
+            'canKeep'      => $owns && EbookLicense::canKeep($user, $ebook),
+            'placeAt'      => (int) ($entry?->read_at ?? 0),
+            'backUrl'      => $owns && !Shop::isStaff($user, $ebook) ? route('my-account', ['tab' => 'digitalServices']) : route('ebook.show', $ebook->slug ?: $ebook->id),
             'libraryEntry' => $entry,
-            'bookmarks'    => $entry?->bookmarks_data ?? [],
+            'bookmarks'    => EbookBookmarks::of($entry),
+            'openMark'     => $sample ? '' : mb_substr((string) request()->query('bm', ''), 0, 40),
             'highlights'   => $entry?->highlights_data ?? [],
             'startAt'      => $entry?->last_cfi ?: null,
             'startPage'    => (int) ($entry?->last_read_page ?: 1),
@@ -309,32 +316,30 @@ class EbookController extends Controller
         ]);
     }
 
-    /** The file for the reader. Full book only with access; the sample otherwise. Never another book's file. */
-    public function stream(int|string $id, Request $request): BinaryFileResponse|JsonResponse
+    /**
+     * The file for the reader page, scrambled with the key of its ticket. Without a ticket (the address typed by hand,
+     * a download manager) there is no file. Access is checked again here: a ticket alone is not enough.
+     */
+    public function stream(int|string $id, Request $request): StreamedResponse|JsonResponse
     {
+        $user = auth()->user();
         $ebook = Ebook::find($id);
-        if (!$ebook || (!$ebook->is_active && !Shop::isStaff(auth()->user(), $ebook))) {
+        if (!$ebook || !Shop::reachable($user, $ebook)) {
             return response()->json(['message' => 'ই-বুক পাওয়া যায়নি।'], 404);
         }
-        $wantFull = $request->query('sample') !== '1' && Shop::canReadFull(auth()->user(), $ebook);
-        $path = $wantFull ? Shop::readerCopy(Shop::fullFile($ebook), 'f' . $ebook->id) : Shop::sampleFile($ebook);
-        if (!$path) {
-            return response()->json(['message' => $wantFull ? 'ই-বুকের ফাইল সার্ভারে পাওয়া যায়নি।' : 'এই ই-বুকের নমুনা অংশ নেই।'], 404);
+        $ticket = EbookLicense::openTicket($request->query('t'), $user, (int) $ebook->id);
+        if (!$ticket || $request->headers->get('Sec-Fetch-Mode') === 'navigate') {
+            return response()->json(['message' => 'পাতাটি অনেকক্ষণ খোলা ছিল। বইটি আবার খুলুন।'], 403);
         }
-        $kind = Shop::kind($path);
+        if (!$ticket['s'] && !Shop::canReadFull($user, $ebook)) {
+            return response()->json(['message' => 'বইটি পড়ার অনুমতি নেই।'], 403);
+        }
+        $path = $ticket['s'] ? Shop::sampleFile($ebook) : Shop::readerCopy(Shop::fullFile($ebook), 'f' . $ebook->id);
+        if (!$path) {
+            return response()->json(['message' => $ticket['s'] ? 'এই ই-বুকের নমুনা অংশ নেই।' : 'ই-বুকের ফাইল সার্ভারে পাওয়া যায়নি।'], 404);
+        }
 
-        $res = response()->file($path, [
-            'Content-Type'           => $kind === 'pdf' ? 'application/pdf' : 'application/epub+zip',
-            'Content-Disposition'    => 'inline; filename="' . ($ebook->slug ?: 'ebook-' . $ebook->id) . ($kind === 'pdf' ? '.pdf' : '.epub') . '"',
-            'Cache-Control'          => 'private, no-store',
-            'X-Robots-Tag'           => 'noindex',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
-        // a bought book is personal: never kept by shared caches
-        $res->setPrivate();
-        $res->headers->addCacheControlDirective('no-store');
-
-        return $res;
+        return EbookLicense::send($path, $ticket['k']);
     }
 
     /** Add a free e-book to the library. */
@@ -352,32 +357,22 @@ class EbookController extends Controller
         return redirect()->route('ebook.show', $ebook->slug ?: $ebook->id)->with('success', 'বইটি আপনার লাইব্রেরিতে যুক্ত হয়েছে।');
     }
 
-    /** EPUB download for owners (PDF is read online only). */
-    public function download(string $slug): BinaryFileResponse|RedirectResponse
+    /** Books are read here or kept offline inside the browser; the file itself is not handed out (old links end here). */
+    public function download(string $slug): RedirectResponse
     {
         $ebook = $this->findOr404($slug);
-        $user = auth()->user();
-        if (!$user) {
-            return redirect()->guest(route('login'))->with('info', 'ডাউনলোড করতে আগে লগইন করুন।');
-        }
-        $back = redirect()->route('ebook.show', $ebook->slug ?: $ebook->id);
-        if (!Shop::owns($user, $ebook)) {
-            return $back->with('error', Shop::isFree($ebook) ? 'আগে "লাইব্রেরিতে যুক্ত করুন" চাপুন, তারপর ডাউনলোড করুন।' : 'ডাউনলোড করতে আগে বইটি কিনুন।');
-        }
-        $path = Shop::fullFile($ebook);
-        if (!$path || Shop::kind($path) !== 'epub') {
-            return $back->with('error', 'এই বইটি শুধু অনলাইনে পড়া যায় (PDF ডাউনলোড বন্ধ)।');
-        }
-        try { $ebook->increment('download_count'); } catch (\Throwable) {}
 
-        return response()->download($path, ($ebook->slug ?: 'ebook-' . $ebook->id) . '.epub', ['Content-Type' => 'application/epub+zip']);
+        return redirect()->route('ebook.show', $ebook->slug ?: $ebook->id)
+            ->with('info', 'ই-বুকের ফাইল ডাউনলোড করা যায় না। নেট ছাড়া পড়তে “অফলাইনে রাখুন” চাপুন।');
     }
 
     /**
      * Reader sync (signed-in readers with access):
      *   action=progress  — position (cfi / page) and percent
-     *   action=bookmark  — add a bookmark;  action=unbookmark (id) — remove one
-     *   action=highlights — replace the highlight list
+     *   action=bookmark  — add or change bookmarks;  action=unbookmark (ids) — remove them (App\Support\EbookBookmarks)
+     *   action=highlights — replace the highlight list; with merge=1 (made offline) add to it, `removed` leaves it
+     *   action=print     — count a print
+     * `at` (ms) is when it was done on the device: an older place never replaces a newer one.
      */
     public function saveProgress(Request $request, int|string $id): JsonResponse
     {
@@ -391,53 +386,87 @@ class EbookController extends Controller
         }
         Shop::ensureSchema();
         $v = $request->validate([
-            'action'           => 'nullable|in:progress,bookmark,unbookmark,highlights',
+            'action'           => 'nullable|in:progress,bookmark,unbookmark,highlights,print',
             'last_read_page'   => 'nullable|integer|min:1|max:100000',
             'progress_percent' => 'nullable|integer|min:0|max:100',
             'cfi'              => 'nullable|string|max:500',
-            'bookmark_title'   => 'nullable|string|max:255',
+            'bookmark_title'   => 'nullable|string|max:255',      // the page as it was before: one bookmark at a time
             'bookmark_id'      => 'nullable|string|max:40',
+            'at'               => 'nullable|integer|min:0',
+            'merge'            => 'nullable|boolean',
+            'removed'          => 'nullable|array|max:500',
+            'removed.*'        => 'string|max:500',
             'highlights'       => 'nullable|array|max:500',
             'highlights.*.cfi' => 'required_with:highlights|string|max:500',
             'highlights.*.text'=> 'nullable|string|max:2000',
             'highlights.*.note'=> 'nullable|string|max:2000',
             'highlights.*.color'=> ['nullable', 'regex:/^#[0-9a-fA-F]{3,8}$/'],
-        ]);
-        $entry = UserEbookLibrary::firstOrCreate(
-            ['user_id' => $user->id, 'ebook_id' => $ebook->id],
-            ['access_type' => Shop::isFree($ebook) ? 'free' : 'purchased', 'is_active' => true]
-        );
+        ] + EbookBookmarks::rules());
+        $entry = EbookLicense::entryFor($user, $ebook);
         $action = $v['action'] ?? 'progress';
-        $bookmarks = $entry->bookmarks_data ?? [];
 
+        if ($action === 'print') {
+            if (!EbookLicense::canPrint($user, $ebook)) {
+                return response()->json(['success' => false, 'message' => 'প্রিন্ট এখন বন্ধ আছে।'], 403);
+            }
+            EbookLicense::quiet($entry, ['print_count' => (int) $entry->print_count + 1]);
+
+            return response()->json(['success' => true]);
+        }
+
+        // one at a time: two devices that save together must not lose each other's work
+        return DB::transaction(function () use ($entry, $action, $v) {
+            $entry = UserEbookLibrary::whereKey($entry->id)->lockForUpdate()->firstOrFail();
+
+            return $this->record($entry, $action, $v);
+        });
+    }
+
+    private function record(UserEbookLibrary $entry, string $action, array $v): JsonResponse
+    {
         if ($action === 'bookmark') {
-            $bookmarks[] = [
-                'id' => uniqid('bm_'), 'page' => $v['last_read_page'] ?? null, 'cfi' => $v['cfi'] ?? null,
-                'title' => $v['bookmark_title'] ?? ('পৃষ্ঠা ' . ($v['last_read_page'] ?? '')), 'time' => now()->toIso8601String(),
-            ];
-            $entry->bookmarks_data = array_slice($bookmarks, -200);
+            $new = $v['bookmarks'] ?? [[
+                'id' => preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($v['bookmark_id'] ?? '')) ?: uniqid('bm_'), 'page' => $v['last_read_page'] ?? null,
+                'cfi' => $v['cfi'] ?? null, 'title' => $v['bookmark_title'] ?? '', 'at' => $v['at'] ?? null,
+            ]];
+            if (!EbookBookmarks::put($entry, $new)) {
+                return response()->json(['success' => false, 'message' => 'একটি বইয়ে ' . Bn::num(EbookBookmarks::MAX) . 'টির বেশি বুকমার্ক রাখা যায় না। পুরোনো কিছু মুছে আবার দিন।', 'bookmarks' => EbookBookmarks::of($entry)], 422);
+            }
         } elseif ($action === 'unbookmark') {
-            $entry->bookmarks_data = array_values(array_filter($bookmarks, fn ($b) => ($b['id'] ?? '') !== ($v['bookmark_id'] ?? '')));
+            $ids = array_values(array_filter(array_merge($v['bookmark_ids'] ?? [], [$v['bookmark_id'] ?? '']), fn ($i) => $i !== '' && $i !== null));
+            if (!$ids) {
+                return response()->json(['success' => false, 'message' => 'কোন বুকমার্ক মুছবেন তা বোঝা যায়নি।'], 422);
+            }
+            EbookBookmarks::drop($entry, $ids);
         } elseif ($action === 'highlights') {
-            $entry->highlights_data = array_values($v['highlights'] ?? []);
+            $list = collect($v['highlights'] ?? []);
+            if (!empty($v['merge'])) {
+                $list = $list->concat($entry->highlights_data ?? [])->unique('cfi')->reject(fn ($h) => in_array($h['cfi'] ?? '', $v['removed'] ?? [], true));
+            }
+            $entry->highlights_data = $list->take(500)->values()->all();
         } else {
+            $at = min((int) ($v['at'] ?? 0) ?: (int) round(microtime(true) * 1000), (int) round(microtime(true) * 1000));
+            if ($at < (int) $entry->read_at) {
+                return response()->json(['success' => true, 'place' => EbookLicense::place($entry)]);
+            }
+            $entry->read_at = $at;
             if (!empty($v['cfi'])) $entry->last_cfi = $v['cfi'];
             if (!empty($v['last_read_page'])) $entry->last_read_page = $v['last_read_page'];
             if (isset($v['progress_percent'])) $entry->progress_percent = (int) $v['progress_percent'];
         }
         $entry->save();
 
-        return response()->json(['success' => true, 'bookmarks' => $entry->bookmarks_data ?? []]);
+        return response()->json(['success' => true, 'bookmarks' => EbookBookmarks::of($entry)]);
     }
 
-    /** Active book by slug (or id); inactive ones only for the author and staff. */
+    /** Active book by slug (or id); one taken off sale only for its readers, the author and staff. */
     private function findOr404(string|int $slug): Ebook
     {
         $raw = rawurldecode(trim((string) $slug));
         $e = Ebook::where('slug', $raw)->first()
             ?: (ctype_digit($raw) ? Ebook::find((int) $raw) : null)
             ?: Ebook::where('slug', \Illuminate\Support\Str::slug($raw))->first();
-        if (!$e || (!$e->is_active && !Shop::isStaff(auth()->user(), $e))) {
+        if (!$e || !Shop::reachable(auth()->user(), $e)) {
             abort(404, 'ই-বুকটি পাওয়া যায়নি।');
         }
 

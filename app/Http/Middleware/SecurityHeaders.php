@@ -16,9 +16,9 @@ class SecurityHeaders
         'card/*', 'coupon/*', 'v/*', 'rsu/card/*', 'rsu/pdf/*', 'rsu/coupon/*', 'rsu/verify/*',
         'event/card/*', 'event/coupon/*', 'event/verify/*', 'event/attend/*', 'event/registration/*',
         'event-registration/*', 'event-confirmed/*', 'pathagar/slip/*', 'pathagar/acknowledgment/*',
-        'invoices/view/*', 'track-order', 'track-order/*', 'orders/*', 'order/*', 'reviews',
+        'invoices/view/*', 'seller-appointment', 'appointment-verify/*', 'track-order', 'track-order/*', 'orders/*', 'order/*', 'reviews',
         'books/*/quick-view', 'shop/*/quick-view', 'products/quick-view/*',
-        'ebooks/*/read', 'ebooks/*/stream', 'ebooks/*/download', 'storage/documents/*',
+        'my-ebooks', 'my-ebooks/*', 'ebooks/*/read', 'ebooks/*/stream', 'ebooks/*/download', 'storage/documents/*',
     ];
 
     /**
@@ -82,7 +82,7 @@ class SecurityHeaders
                 "object-src 'none'",
                 'upgrade-insecure-requests',
             ]) . ';';
-            $privatePrint = $request->routeIs('appointment.mine', 'appointment.verify', 'admin.registrations.appointment-print', 'admin.registrations.print', 'admin.registrations.document-preview', 'admin.registrations.document');
+            $privatePrint = $request->routeIs('appointment.mine', 'appointment.verify', 'admin.registrations.appointment-print', 'admin.registrations.appointment.preview', 'admin.registrations.appointment.old', 'admin.registrations.print', 'admin.registrations.document-preview', 'admin.registrations.document');
             if (! $privatePrint || ! $response->headers->has('Content-Security-Policy')) {
                 $response->headers->set('Content-Security-Policy', $csp);
             }

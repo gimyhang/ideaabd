@@ -2,7 +2,7 @@
     const button = document.getElementById('print-copy');
     const scan = document.getElementById('identity-image');
     const isDocument = document.body.dataset.mode === 'document';
-    button.addEventListener('click', () => window.print());
+    if (button) button.addEventListener('click', () => window.print());   // a preview has no print button
 
     if (scan) {
         const imageReady = () => {

@@ -36,7 +36,7 @@
     }
 
     /** Same test as the checkout: e-books need no delivery. */
-    const isEbook = item => String(item.id).includes('ebook') || String(item.type).toLowerCase() === 'ebook' || String(item.title).includes('ই-বুক');
+    const isEbook = item => String(item.id).indexOf('ebook_') === 0;
 
     function getCart() {
         try {
@@ -47,7 +47,7 @@
                 title: item.title || 'বই',
                 price: parsePrice(item.price),
                 image: item.image || '',
-                quantity: Math.min(99, Math.max(1, parseInt(item.quantity || item.qty || 1, 10) || 1)),
+                quantity: isEbook(item) ? 1 : Math.min(99, Math.max(1, parseInt(item.quantity || item.qty || 1, 10) || 1)),
                 type: item.type || '',
                 format: item.format || (item.type ? '' : 'paperback'),
             }));
@@ -66,7 +66,7 @@
 
     function itemHtml(item, index) {
         const title = esc(item.title);
-        const format = item.type ? '' : (item.format === 'hardcover' ? 'হার্ডকভার · ' : 'পেপারব্যাক · ');
+        const format = isEbook(item) ? 'ই-বুক · ' : item.type ? '' : (item.format === 'hardcover' ? 'হার্ডকভার · ' : 'পেপারব্যাক · ');
         return `
             <li class="ct-item">
                 <img class="ct-item__img" src="${esc(item.image || '/images/default-book.png')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/images/default-book.png'">
@@ -74,7 +74,7 @@
                     <p class="ct-item__title" title="${title}">${title}</p>
                     <div class="ct-item__meta">${format}${taka(item.price)}</div>
                     <div class="ct-item__row">
-                        <div class="ct-qty">
+                        <div class="ct-qty ${isEbook(item) ? 'd-none' : ''}">
                             <button type="button" data-qty="-1" data-index="${index}" aria-label="কমান">−</button>
                             <input type="number" min="1" max="99" value="${item.quantity}" data-index="${index}" aria-label="পরিমাণ">
                             <button type="button" data-qty="1" data-index="${index}" aria-label="বাড়ান">+</button>
@@ -100,8 +100,34 @@
         if (empty) return;
 
         $('fullCartItemsTable').innerHTML = cart.map(itemHtml).join('');
+        fitFormToCart(cart);
         setText('fullCartCountSummary', toBn(cart.reduce((n, i) => n + i.quantity, 0)) + ' কপি');
         calculate();
+    }
+
+    /** E-books alone: no address, area or gift wrap, and paid first. Any e-book: the buyer must be signed in. */
+    function fitFormToCart(cart) {
+        const ebooks = cart.filter(isEbook), digital = ebooks.length > 0 && ebooks.length === cart.length;
+        document.querySelectorAll('.ct-side [data-needs-delivery]').forEach(el => el.classList.toggle('d-none', digital));
+        const address = $('ctAddress'), who = $('ctWhoTitle'), offer = $('cartOfferBannerContainer');
+        if (address) address.required = !digital;
+        if (who) who.textContent = digital ? 'আপনার তথ্য' : 'ডেলিভারি';
+        if (offer) offer.style.display = digital ? 'none' : '';
+        const gift = $('fullCartGiftToggle');
+        if (digital && gift?.checked) { gift.checked = false; toggleGift(false); }
+
+        const mustLogin = ebooks.length > 0 && !config.signedIn;
+        $('ctEbookLogin')?.classList.toggle('d-none', !mustLogin);
+        const btn = $('fullCartSubmitBtn');
+        if (btn) btn.classList.toggle('d-none', mustLogin);
+
+        const payFirst = digital && cart.some(i => i.price > 0);
+        const cod = document.querySelector('input[name="payment_method"][value="cod"]');
+        const other = document.querySelector('input[name="payment_method"]:not([value="cod"])');
+        if (cod && other) {
+            cod.closest('.ct-opt').classList.toggle('d-none', payFirst);
+            if (payFirst && cod.checked) { other.checked = true; selectPayment(other.value); }
+        }
     }
 
     function changeQty(index, qty) {

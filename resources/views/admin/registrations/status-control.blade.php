@@ -44,5 +44,7 @@
     @endif
     @if ($sellerRow && $user->appointmentLetter?->consented_at)
         <span class="badge bg-success-subtle text-success border border-success-subtle mt-1">স্বাক্ষর করেছেন</span>
+    @elseif ($sellerRow && $user->appointmentLetter?->request_at)
+        <a class="badge bg-danger text-decoration-none mt-1" href="{{ route('admin.registrations.appointment', $user) }}">পত্র নিয়ে প্রশ্ন আছে</a>
     @endif
 </div>

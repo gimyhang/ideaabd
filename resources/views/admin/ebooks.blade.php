@@ -65,6 +65,36 @@
         @endforeach
     </div>
 
+    {{-- Reader reviews: shown on the book's page only after approval --}}
+    @if($waitingReviews->isNotEmpty())
+        <section class="adm-card p-3 shadow-sm border-0" id="ebookReviews">
+            <h2 class="h6 fw-bold mb-3">অনুমোদনের অপেক্ষায় রিভিউ <span class="badge bg-danger rounded-pill">@bn($waitingReviews->count())</span></h2>
+            <div class="d-flex flex-column gap-2">
+                @foreach($waitingReviews as $rv)
+                    <div class="d-flex flex-wrap align-items-start gap-3 p-3 border rounded-3">
+                        <div class="flex-grow-1" style="min-width: 220px;">
+                            <div class="fw-bold">{{ $reviewBooks[$rv->ebook_id]->title ?? 'মুছে ফেলা বই' }} <span class="text-warning text-nowrap ms-1" aria-label="@bn($rv->rating) তারা">@for($i = 0; $i < (int) $rv->rating; $i++)<i class="fa-solid fa-star"></i>@endfor</span></div>
+                            <p class="mb-1" style="white-space: pre-line; overflow-wrap: anywhere;">{{ $rv->comment }}</p>
+                            <small class="text-muted">{{ $rv->user?->name ?: ($rv->reviewer_name ?: 'পাঠক') }}{{ $rv->user_id ? '' : ' (অতিথি)' }}{{ $rv->reviewer_phone ? ' · ' . $rv->reviewer_phone : '' }} · {{ \App\Support\Bn::date($rv->created_at) }}</small>
+                        </div>
+                        <form action="{{ route('admin.ebooks.review', $rv->id) }}" method="POST" class="d-flex gap-2">
+                            @csrf
+                            <button name="do" value="approve" class="btn btn-success"><i class="fa-solid fa-check me-1"></i> প্রকাশ করুন</button>
+                            <button name="do" value="delete" class="btn btn-outline-danger" onclick="return confirm('রিভিউটি মুছে ফেলবেন?')"><i class="fa-solid fa-trash me-1"></i> মুছুন</button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if($noSample->isNotEmpty())
+        <div class="alert alert-warning mb-0">
+            <strong>@bn($noSample->count())টি পেইড ই-বুকে নমুনা নেই।</strong> PDF বইয়ের নমুনা নিজে তৈরি হয় না, তাই ক্রেতা কিছু না দেখেই কিনছেন। বই খুলে “Sample” ঘরে প্রথম কয়েক পাতার PDF দিন:
+            @foreach($noSample->take(8) as $ns)<a href="{{ route('admin.content.edit', ['ebooks', $ns->id]) }}" class="alert-link">{{ $ns->title }}</a>{{ $loop->last ? '' : ', ' }}@endforeach
+        </div>
+    @endif
+
     <div class="adm-card p-3 shadow-sm border-0">
         <form action="{{ route('admin.ebooks') }}" method="GET" id="ebooksFilterForm" class="d-flex flex-column gap-2" role="search">
             <div class="bk-searchrow">
@@ -190,7 +220,7 @@
                                             @if($ebook->pages)
                                                 <span><i class="fa-solid fa-file-lines me-0.5"></i>{{ $ebook->pages }}p</span>
                                             @endif
-                                            @if($ebook->sample_file_path)
+                                            @if(\App\Support\EbookShop::hasSample($ebook))
                                                 <span class="badge bg-info-subtle text-info" style="font-size: 9.5px;">Sample Preview</span>
                                             @endif
                                         </div>
@@ -262,6 +292,9 @@
 
                             {{-- Moderation Review Status --}}
                             <td class="text-center">
+                                @if($ebook->pending_changes || $ebook->mod_status === 'pending')
+                                    <button type="button" class="btn btn-sm btn-warning fw-bold mb-1" data-bs-toggle="modal" data-bs-target="#checkModal{{ $ebook->id }}">{{ $ebook->pending_changes ? 'বদল দেখুন' : 'বই দেখুন' }}</button>
+                                @endif
                                 @if($ebook->mod_status === 'approved')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
                                         <i class="fa-solid fa-circle-check me-1"></i> Approved
@@ -329,6 +362,7 @@
                                     </form>
                                 </div>
 
+                                @if($ebook->pending_changes || $ebook->mod_status === 'pending') @include('admin.partials.ebook-check', ['ebook' => $ebook]) @endif
                                 {{-- Reject Modal --}}
                                 <div class="modal fade text-start" id="rejectModal{{ $ebook->id }}" tabindex="-1" aria-hidden="true">
                                     <div class="modal-dialog modal-dialog-centered">
@@ -420,6 +454,19 @@
                                 </div>
                             </div>
 
+                            @php $lic = \App\Support\EbookLicense::settings(); @endphp
+                            <hr>
+                            <input type="hidden" name="allow_offline" value="0">
+                            <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="allow_offline" name="allow_offline" value="1" @checked($lic['offline'])><label class="form-check-label fw-bold" for="allow_offline">ক্রেতা অফলাইনে রাখতে পারবেন</label></div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6"><label class="form-label small" for="offline_devices">প্রতি বই কয়টি ডিভাইসে</label><input type="number" min="1" max="10" class="form-control" id="offline_devices" name="offline_devices" value="{{ $lic['devices'] }}"></div>
+                                <div class="col-6"><label class="form-label small" for="offline_days">নেট ছাড়া কত দিন চলবে</label><input type="number" min="1" max="365" class="form-control" id="offline_days" name="offline_days" value="{{ $lic['days'] }}"></div>
+                            </div>
+                            <input type="hidden" name="allow_print" value="0">
+                            <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="allow_print" name="allow_print" value="1" @checked($lic['print'])><label class="form-check-label fw-bold" for="allow_print">ক্রেতা প্রিন্ট দিতে পারবেন</label></div>
+                            <label class="form-label small" for="print_pages">একবারে সর্বোচ্চ কত পৃষ্ঠা (০ = সীমা নেই)</label>
+                            <input type="number" min="0" max="500" class="form-control" id="print_pages" name="print_pages" value="{{ $lic['print_pages'] }}">
+                            <div class="form-text">প্রিন্টের ঘর থেকে ক্রেতা চাইলে “Save as PDF” বেছে নিতে পারেন, ব্রাউজারে সেটা আটকানো যায় না। তাই প্রতি পাতায় ক্রেতার নাম ও নম্বর ছাপা হয়।</div>
                         </div>
                         <div class="modal-footer border-top py-2.5 px-4 bg-light bg-opacity-50">
                             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>

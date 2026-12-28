@@ -217,6 +217,11 @@ class LoginController extends Controller
      */
     public function showLoginForm(Request $request)
     {
+        // a page that needs an account (buying an e-book) can say where to come back to; only addresses of this site
+        if (is_string($back = $request->query('redirect_to')) && ($back = \App\Support\SafeRedirect::sanitize($back, '')) !== '') {
+            Session::put('url.intended', $back);
+        }
+
         // 1. Math bot challenge for standard lightweight check
         $num1 = random_int(2, 9);
         $num2 = random_int(1, 8);
@@ -972,6 +977,9 @@ class LoginController extends Controller
         } catch (\Throwable $e) {
             // Ignore session invalidation exceptions
         }
+
+        // books kept for offline reading leave the browser with their reader (layouts/app.blade.php sees this cookie)
+        \Illuminate\Support\Facades\Cookie::queue(cookie('ebook_offline_clear', '1', 60 * 24 * 30, null, null, null, false));
 
         $redirectTo = \App\Support\SafeRedirect::sanitize($request->input('redirect_to'), url('/'));
 

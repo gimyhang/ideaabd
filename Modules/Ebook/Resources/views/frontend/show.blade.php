@@ -27,7 +27,7 @@
 @section('og_type', 'book')
 @section('og_title', $ebook->title . ' — ' . $authorName)
 @section('og_description', $metaDesc)
-@if($cover)@section('og_image', $cover)@endif
+@section('og_image', $cover ?: route('ebook.share-image', $S))
 @section('og_url', route('ebook.show', $S))
 
 @section('schema_json')
@@ -36,7 +36,7 @@
         '@context' => 'https://schema.org', '@type' => 'Book', 'name' => $ebook->title,
         'author' => ['@type' => 'Person', 'name' => $authorName],
         'url' => route('ebook.show', $S), 'bookFormat' => 'https://schema.org/EBook', 'inLanguage' => 'bn',
-        'offers' => ['@type' => 'Offer', 'price' => number_format($price, 2, '.', ''), 'priceCurrency' => 'BDT', 'availability' => 'https://schema.org/InStock', 'url' => route('ebook.show', $S)],
+        'offers' => ['@type' => 'Offer', 'price' => number_format($price, 2, '.', ''), 'priceCurrency' => 'BDT', 'availability' => 'https://schema.org/' . ($released ? 'InStock' : 'PreOrder'), 'url' => route('ebook.show', $S)],
     ];
     if ($cover) $schema['image'] = $cover;
     if ($pubName) $schema['publisher'] = ['@type' => 'Organization', 'name' => $pubName];
@@ -51,6 +51,8 @@
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/ebook-modern.css') }}?v={{ @filemtime(public_path('css/ebook-modern.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/ebook-detail.css') }}?v={{ @filemtime(public_path('css/ebook-detail.css')) }}">
+@if($canKeep)<link rel="stylesheet" href="{{ \App\Support\AssetBundle::versioned('css/ebook-shelf.css') }}">
+<meta name="ebook-shell" content="{{ \App\Support\EbookLicense::shell() }}">@endif
 @endpush
 
 @section('content')
@@ -58,7 +60,7 @@
 <div class="container">
 
     <nav class="ebd-crumb" aria-label="breadcrumb">
-        <a href="{{ route('ebook.index') }}">E-Books</a>
+        <a href="{{ route('ebook.index') }}">ই-বুক</a>
         @if($ebook->category)<span aria-hidden="true">/</span><a href="{{ route('ebook.index', ['category' => $ebook->category->slug]) }}">{{ $ebook->category->name }}</a>@endif
         <span aria-hidden="true">/</span><span aria-current="page">{{ $ebook->title }}</span>
     </nav>
@@ -70,11 +72,10 @@
     <section class="ebd-hero">
         <div class="ebd-side">
             <div class="ebd-cover">
-                @if($cover)<img src="{{ $cover }}" alt="{{ $ebook->title }}" width="400" height="600" fetchpriority="high" decoding="async" onerror="this.remove()">@endif
-                <span class="eb-card__fallback">{{ mb_substr($ebook->title, 0, 1) }}</span>
-                @if($owns)<span class="eb-flag eb-flag--own">Owned</span>
-                @elseif($isFree)<span class="eb-flag eb-flag--free">Free</span>
-                @elseif($offPct)<span class="eb-flag">-{{ $offPct }}%</span>@endif
+                @include('ebook::frontend.partials.cover', ['ebook' => $ebook, 'eager' => true, 'alt' => $ebook->title])
+                @if($owns)<span class="eb-flag eb-flag--own">আমার বই</span>
+                @elseif($isFree)<span class="eb-flag eb-flag--free">ফ্রি</span>
+                @elseif($offPct)<span class="eb-flag">@bn($offPct)% ছাড়</span>@endif
             </div>
             <div class="ebd-mini">
                 <x-share type="ebook" :id="$ebook->id" :url="route('ebook.show', $S)" :title="$ebook->title" :text="$ebook->title . ' — ' . $authorName" :image="$cover" :subtitle="$authorName" heading="ই-বুকটি শেয়ার করুন" />
@@ -85,8 +86,8 @@
             <div class="ebd-tags">
                 @if($ebook->category)<a class="ebd-tag" href="{{ route('ebook.index', ['category' => $ebook->category->slug]) }}">{{ $ebook->category->name }}</a>@endif
                 <span class="ebd-tag ebd-tag--muted">{{ $formatLabel }}</span>
-                @if($ebook->is_preorder)<span class="ebd-tag ebd-tag--warn">Pre-order{{ $ebook->preorder_release_date ? ' · ' . $ebook->preorder_release_date->format('d M Y') : '' }}</span>@endif
-                @if(!$ebook->is_active)<span class="ebd-tag ebd-tag--warn">Hidden (only you can see)</span>@endif
+                @if(!$released)<span class="ebd-tag ebd-tag--warn">প্রি-অর্ডার{{ $ebook->preorder_release_date ? ' · প্রকাশ ' . \App\Support\Bn::date($ebook->preorder_release_date) : '' }}</span>@endif
+                @if(!$ebook->is_active)<span class="ebd-tag ebd-tag--warn">লুকানো (শুধু আপনি দেখছেন)</span>@endif
             </div>
 
             <h1 class="ebd-title">{{ $ebook->title }}</h1>
@@ -97,7 +98,7 @@
                 @foreach($credits as $label => $name)<span>{{ $label }}: <strong>{{ $name }}</strong></span>@endforeach
                 @if($pubName)<span>প্রকাশক: @if($pubUrl)<a href="{{ $pubUrl }}">{{ $pubName }}</a>@else<strong>{{ $pubName }}</strong>@endif</span>@endif
                 @if($reviewCount)
-                    <a class="ebd-rate" href="#reviews"><i class="fa-solid fa-star"></i>{{ number_format($avgRating, 1) }} <small>({{ $reviewCount }} রিভিউ)</small></a>
+                    <a class="ebd-rate" href="#reviews"><i class="fa-solid fa-star"></i>@bn($avgRating, 1) <small>(@bn($reviewCount) রিভিউ)</small></a>
                 @endif
             </div>
 
@@ -107,30 +108,31 @@
                     <div class="ebd-owned"><i class="fa-solid fa-circle-check"></i> {{ $isStaff ? 'লেখক / অ্যাডমিন এক্সেস' : 'আপনার লাইব্রেরিতে আছে' }}</div>
                     @if($progress > 0)
                         <div>
-                            <div class="d-flex justify-content-between small text-secondary mb-1"><span>পড়া হয়েছে</span><strong>{{ $progress }}%</strong></div>
+                            <div class="d-flex justify-content-between small text-secondary mb-1"><span>পড়া হয়েছে</span><strong>@bn($progress)%</strong></div>
                             <div class="ebd-bar"><span style="width: {{ $progress }}%"></span></div>
                         </div>
                     @endif
                 @else
                     <div class="ebd-price">
-                        <b>{{ $isFree ? 'ফ্রি' : '৳' . number_format($price) }}</b>
-                        @if($hasOff)<s>৳{{ number_format($regular) }}</s><span class="ebd-off">{{ $offPct }}% ছাড়</span>@endif
+                        <b>{{ $isFree ? 'ফ্রি' : '৳' . \App\Support\Bn::num(round($price)) }}</b>
+                        @if($hasOff)<s>৳@bn(round($regular))</s><span class="ebd-off">@bn($offPct)% ছাড়</span>@endif
                     </div>
                 @endif
 
                 <div class="ebd-acts">
-                    @if(!$hasFile)
+                    @if(!$released && !$canRead && ($owns || $isFree))
+                        <span class="btn btn-light disabled" aria-disabled="true"><i class="fa-regular fa-clock"></i> {{ $ebook->preorder_release_date ? \App\Support\Bn::date($ebook->preorder_release_date) . ' থেকে পড়া যাবে' : 'প্রকাশ হলেই পড়া যাবে' }}</span>
+                    @elseif(!$hasFile && $released)
                         <span class="btn btn-light disabled" aria-disabled="true">ফাইল শিগগিরই যুক্ত হবে</span>
                     @elseif($canRead)
                         <a href="{{ route('ebook.read', $S) }}" class="btn btn-primary"><i class="fa-solid fa-book-open-reader"></i> {{ $progress > 0 ? 'পড়া চালিয়ে যান' : 'পড়ুন' }}</a>
                         @if($isFree && !$owns)
                             <form action="{{ route('ebook.claim', $S) }}" method="POST">@csrf<button type="submit" class="btn btn-outline-dark"><i class="fa-solid fa-plus"></i> লাইব্রেরিতে যুক্ত করুন</button></form>
                         @endif
-                        @if($canDownload)
-                            <a href="{{ route('ebook.download', $S) }}" class="btn btn-outline-dark"><i class="fa-solid fa-download"></i> EPUB ডাউনলোড</a>
-                        @endif
+                        @if($canKeep)<button type="button" class="btn btn-outline-dark" data-vault="{{ $ebook->id }}"><i class="fa-solid fa-cloud-arrow-down"></i> <span data-vault-text>অফলাইনে রাখুন</span></button>@endif
+                        @if($canPrint)<a href="{{ route('ebook.read', [$S, 'print' => 1]) }}" class="btn btn-outline-dark"><i class="fa-solid fa-print"></i> প্রিন্ট</a>@endif
                     @else
-                        <button type="button" class="btn btn-primary" data-eb-buy='@json($cartItem)'><i class="fa-solid fa-bag-shopping"></i> কিনুন</button>
+                        <button type="button" class="btn btn-primary" data-eb-buy='@json($cartItem)'><i class="fa-solid fa-bag-shopping"></i> {{ $released ? 'কিনুন' : 'প্রি-অর্ডার করুন' }}</button>
                         <button type="button" class="btn btn-outline-dark" data-eb-cart='@json($cartItem)'><i class="fa-solid fa-cart-plus"></i> কার্টে রাখুন</button>
                         @if($hasSample)
                             <a href="{{ route('ebook.preview', $S) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-eye"></i> নমুনা পড়ুন</a>
@@ -139,17 +141,22 @@
                 </div>
 
                 <div class="ebd-note">
-                    @if(!$canRead)<span><i class="fa-solid fa-bolt text-success"></i> পেমেন্ট নিশ্চিত হলেই লাইব্রেরিতে যুক্ত হবে</span><span>বিকাশ · নগদ · কার্ড</span>@endif
+                    @if(!$owns && !$isFree)
+                        @guest<span class="ebd-need"><i class="fa-solid fa-user-lock"></i> কিনতে <a href="{{ route('login', ['redirect_to' => route('ebook.show', $S)]) }}">লগইন</a> লাগবে, বইটি আপনার অ্যাকাউন্টে থাকবে</span>@endguest
+                        <span><i class="fa-solid fa-bolt text-success"></i> আগে পেমেন্ট, যাচাই হলেই লাইব্রেরিতে যুক্ত হবে</span>
+                        @if($released && !$hasSample)<span>এই বইয়ের নমুনা এখনো দেওয়া হয়নি</span>@endif
+                    @endif
                     <span><i class="fa-solid fa-mobile-screen"></i> ফোন, ট্যাব ও কম্পিউটারে পড়া যায়</span>
-                    @if($kind === 'pdf')<span>PDF শুধু অনলাইনে পড়া যায়</span>@endif
+                    <span><i class="fa-solid fa-plane"></i> লাইব্রেরিতে নিলে অফলাইনেও পড়া যায়; ফাইল ডাউনলোড হয় না</span>
+                    <span class="shelf-msg" id="shelfMsg" role="status" hidden></span>
                 </div>
             </div>
 
             <div class="ebd-facts">
-                <div class="ebd-fact"><span>Format</span><b>{{ $formatLabel }}</b></div>
-                <div class="ebd-fact"><span>Pages</span><b>{{ $ebook->pages ? number_format($ebook->pages) : '—' }}</b></div>
-                <div class="ebd-fact"><span>Language</span><b>বাংলা</b></div>
-                <div class="ebd-fact"><span>Size</span><b>{{ $ebook->formatted_file_size ?: '—' }}</b></div>
+                <div class="ebd-fact"><span>ফরম্যাট</span><b>{{ $formatLabel }}</b></div>
+                @if($ebook->pages)<div class="ebd-fact"><span>পৃষ্ঠা</span><b>@bn($ebook->pages)</b></div>@endif
+                <div class="ebd-fact"><span>ভাষা</span><b>বাংলা</b></div>
+                @if($ebook->formatted_file_size)<div class="ebd-fact"><span>সাইজ</span><b>{{ \App\Support\Bn::digits($ebook->formatted_file_size) }}</b></div>@endif
             </div>
         </div>
     </section>
@@ -172,10 +179,10 @@
                 @if($pubName)<tr><th>প্রকাশক</th><td>{{ $pubName }}</td></tr>@endif
                 @if($ebook->category)<tr><th>বিষয়</th><td>{{ $ebook->category->name }}</td></tr>@endif
                 @if($ebook->isbn)<tr><th>ISBN</th><td>{{ $ebook->isbn }}</td></tr>@endif
-                @if($ebook->pages)<tr><th>পৃষ্ঠা</th><td>{{ number_format($ebook->pages) }}</td></tr>@endif
+                @if($ebook->pages)<tr><th>পৃষ্ঠা</th><td>@bn($ebook->pages)</td></tr>@endif
                 <tr><th>ফরম্যাট</th><td>{{ $formatLabel }}{{ $kind === 'epub' ? ' — লেখা ফোনের পর্দায় মানিয়ে যায়, ফন্ট বড়-ছোট করা যায়' : '' }}</td></tr>
-                @if($ebook->formatted_file_size)<tr><th>ফাইল সাইজ</th><td>{{ $ebook->formatted_file_size }}</td></tr>@endif
-                <tr><th>প্রকাশ</th><td>{{ optional($ebook->created_at)->format('d M Y') }}</td></tr>
+                @if($ebook->formatted_file_size)<tr><th>ফাইল সাইজ</th><td>{{ \App\Support\Bn::digits($ebook->formatted_file_size) }}</td></tr>@endif
+                <tr><th>প্রকাশ</th><td>{{ \App\Support\Bn::date($ebook->created_at) }}</td></tr>
             </tbody>
         </table>
     </section>
@@ -199,28 +206,30 @@
     @endif
 
     <section class="ebd-sec" id="reviews">
-        <h2>রিভিউ <small>{{ $reviewCount }}</small></h2>
+        <h2>রিভিউ <small>@bn($reviewCount)</small></h2>
         <div class="ebd-reviews">
             <div class="ebd-score">
                 @if($reviewCount)
-                    <b>{{ number_format($avgRating, 1) }}</b>
+                    <b>@bn($avgRating, 1)</b>
                     <div class="ebd-stars" aria-hidden="true">@for($i = 1; $i <= 5; $i++)<i class="fa-solid fa-star {{ $i <= round($avgRating) ? '' : 'off' }}"></i>@endfor</div>
-                    <small>{{ $reviewCount }} জন পাঠকের রেটিং</small>
+                    <small>@bn($reviewCount) জন পাঠকের রেটিং</small>
                 @else
                     <small>এখনো কোনো রিভিউ নেই</small>
                 @endif
             </div>
             <div>
-                @if(!$userReviewed)
+                @if($userReviewed)
+                    <p class="ebd-sent"><i class="fa-solid fa-circle-check"></i> আপনার রিভিউ জমা আছে। ধন্যবাদ।</p>
+                @else
                     <form class="ebd-form" id="ebdReview" novalidate>
                         @csrf
                         <input type="hidden" name="ebook_id" value="{{ $ebook->id }}">
                         <div class="ebd-hp" aria-hidden="true"><input type="text" name="review_hp_field" tabindex="-1" autocomplete="off"></div>
                         <div>
-                            <div class="small fw-semibold mb-1">আপনার রেটিং</div>
-                            <div class="ebd-pick" role="radiogroup" aria-label="Rating">
+                            <div class="small fw-semibold mb-1">কত তারা দেবেন?</div>
+                            <div class="ebd-pick" role="radiogroup" aria-label="রেটিং">
                                 @for($i = 5; $i >= 1; $i--)
-                                    <input type="radio" name="rating" id="ebdR{{ $i }}" value="{{ $i }}" @checked($i === 5)><label for="ebdR{{ $i }}" title="{{ $i }}/5"><i class="fa-solid fa-star"></i></label>
+                                    <input type="radio" name="rating" id="ebdR{{ $i }}" value="{{ $i }}" aria-label="@bn($i) তারা"><label for="ebdR{{ $i }}" title="@bn($i) তারা"><i class="fa-solid fa-star"></i></label>
                                 @endfor
                             </div>
                         </div>
@@ -242,7 +251,7 @@
                         @php $rn = $r->user?->name ?: ($r->reviewer_name ?: 'পাঠক'); $rr = max(1, min(5, (int) $r->rating)); @endphp
                         <article class="ebd-review">
                             <header>
-                                <strong>{{ $rn }}</strong>
+                                <strong>{{ $rn }}@if($r->user_id && in_array($r->user_id, $readers)) <span class="ebd-reader"><i class="fa-solid fa-circle-check"></i> বইটি নিয়েছেন</span>@endif</strong>
                                 <span class="ebd-stars" aria-label="{{ $rr }}/5">@for($i = 1; $i <= 5; $i++)<i class="fa-solid fa-star {{ $i <= $rr ? '' : 'off' }}"></i>@endfor</span>
                             </header>
                             <p>{{ $r->comment }}</p>
@@ -259,10 +268,10 @@
     @if($related->isNotEmpty())
         <section class="dz-row mt-4">
             <div class="dz-row__head">
-                <h2 class="dz-row__title">@if($ebook->category)<a href="{{ route('ebook.index', ['category' => $ebook->category->slug]) }}">More in {{ $ebook->category->name }}</a>@else More e-books @endif</h2>
-                <div class="dz-row__tools">
-                    <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('ebdRelated', -1)" aria-label="Prev"><i class="fa-solid fa-chevron-left"></i></button>
-                    <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('ebdRelated', 1)" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+                <h2 class="dz-row__title">@if($ebook->category)<a href="{{ route('ebook.index', ['category' => $ebook->category->slug]) }}">{{ $ebook->category->name }}: আরও ই-বুক</a>@else আরও ই-বুক @endif</h2>
+                <div class="dz-row__tools" data-eb-arrows="ebdRelated">
+                    <button type="button" class="eb-arrow" data-dir="-1" aria-label="আগের বই" hidden><i class="fa-solid fa-chevron-left"></i></button>
+                    <button type="button" class="eb-arrow" data-dir="1" aria-label="পরের বই" hidden><i class="fa-solid fa-chevron-right"></i></button>
                 </div>
             </div>
             <div class="idea-book-slider dz-track eb-track" id="ebdRelated">
@@ -274,44 +283,26 @@
 </div>
 
 {{-- phones: the main action stays in reach --}}
-@if($hasFile)
+@if($canRead ? $hasFile : (!$owns && !$isFree && ($hasFile || !$released)))
 <div class="ebd-sticky">
-    <div><strong>{{ $ebook->title }}</strong><span>{{ $owns ? 'Owned' : ($isFree ? 'ফ্রি' : '৳' . number_format($price)) }}</span></div>
+    <div><strong>{{ $ebook->title }}</strong><span>{{ $owns ? 'আমার বই' : ($isFree ? 'ফ্রি' : '৳' . \App\Support\Bn::num(round($price))) }}</span></div>
     @if($canRead)
         <a href="{{ route('ebook.read', $S) }}" class="btn btn-primary">পড়ুন</a>
     @else
-        <button type="button" class="btn btn-primary" data-eb-buy='@json($cartItem)'>কিনুন</button>
+        <button type="button" class="btn btn-primary" data-eb-buy='@json($cartItem)'>{{ $released ? 'কিনুন' : 'প্রি-অর্ডার' }}</button>
     @endif
 </div>
 @endif
 @endsection
 
 @push('scripts')
+@if($canKeep)
+<script src="{{ \App\Support\AssetBundle::versioned('js/ebook-vault.js') }}" defer></script>
+<script src="{{ \App\Support\AssetBundle::versioned('js/ebook-shelf.js') }}" defer></script>
+@endif
+<script src="{{ asset('js/ebook-shop.js') }}?v={{ @filemtime(public_path('js/ebook-shop.js')) ?: 1 }}" defer></script>
 <script>
 (function () {
-    function put(item) {
-        var cart = [];
-        try { cart = JSON.parse(localStorage.getItem('idea_cart') || '[]'); } catch (e) {}
-        var inCart = cart.some(function (c) { return String(c.id) === String(item.id); });
-        if (!inCart) {
-            if (typeof window.addToCartLive === 'function') window.addToCartLive(item);
-            else { cart.push(item); localStorage.setItem('idea_cart', JSON.stringify(cart)); }
-        }
-        return inCart;
-    }
-    document.addEventListener('click', function (e) {
-        var buy = e.target.closest('[data-eb-buy]'), add = e.target.closest('[data-eb-cart]');
-        if (!buy && !add) return;
-        var item = JSON.parse((buy || add).getAttribute(buy ? 'data-eb-buy' : 'data-eb-cart'));
-        var already = put(item);
-        if (buy) {
-            if (typeof window.openCartDrawer === 'function') window.openCartDrawer({ checkout: true });
-            else location.href = @json(route('cart'));
-        } else if (already && typeof window.openCartDrawer === 'function') {
-            window.openCartDrawer();
-        }
-    });
-
     var more = document.querySelector('[data-ebd-more]');
     if (more) more.addEventListener('click', function () {
         var d = document.getElementById('ebdDesc'), open = d.classList.toggle('is-clamped') === false;
@@ -323,6 +314,7 @@
     if (form) form.addEventListener('submit', function (e) {
         e.preventDefault();
         var msg = form.querySelector('[data-ebd-msg]'), btn = form.querySelector('button[type=submit]');
+        if (!form.querySelector('input[name=rating]:checked')) { msg.textContent = 'কত তারা দেবেন, বেছে নিন।'; msg.className = 'small text-danger'; return; }
         if (!form.comment.value.trim() || (form.reviewer_name && !form.reviewer_name.value.trim())) { msg.textContent = 'নাম ও মতামত লিখুন।'; msg.className = 'small text-danger'; return; }
         btn.disabled = true; msg.textContent = 'পাঠানো হচ্ছে…'; msg.className = 'small text-secondary';
         fetch(@json(route('reviews.store')), { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
@@ -333,16 +325,9 @@
                     var err = res.d.message || (res.d.errors ? Object.values(res.d.errors)[0][0] : 'পাঠানো যায়নি।');
                     msg.textContent = err; msg.className = 'small text-danger'; return;
                 }
-                var stars = parseInt((form.querySelector('input[name=rating]:checked') || {}).value || 5, 10);
-                var a = document.createElement('article'); a.className = 'ebd-review';
-                var h = document.createElement('header'), n = document.createElement('strong'), s = document.createElement('span'), p = document.createElement('p');
-                n.textContent = (res.d.review && res.d.review.reviewer_name) || (form.reviewer_name ? form.reviewer_name.value : 'আপনি');
-                s.className = 'ebd-stars'; s.innerHTML = '<i class="fa-solid fa-star"></i>'.repeat(stars) + '<i class="fa-solid fa-star off"></i>'.repeat(5 - stars);
-                p.textContent = form.comment.value.trim();
-                h.append(n, s); a.append(h, p);
-                var list = document.getElementById('ebdReviewList'), empty = list.querySelector('[data-ebd-empty]');
-                if (empty) empty.remove();
-                list.prepend(a);
+                // shown to everybody after the admin has read it
+                var done = document.createElement('p'); done.className = 'ebd-sent'; done.textContent = res.d.message || 'রিভিউটি জমা হয়েছে।'; done.setAttribute('role', 'status');
+                form.before(done);
                 form.remove();
             })
             .catch(function () { btn.disabled = false; msg.textContent = 'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।'; msg.className = 'small text-danger'; });

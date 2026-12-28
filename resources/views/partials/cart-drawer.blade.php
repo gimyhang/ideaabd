@@ -67,7 +67,7 @@
         </div>
 
         <!-- Drawer Footer & Checkout Panel (Shown only when cart has items) -->
-        <div id="drawerFooterPanel" class="border-top bg-light p-3.5 d-none">
+        <div id="drawerFooterPanel" class="border-top bg-light p-3 d-none">
             
             <!-- Calculations Breakdown -->
             <div class="bg-white rounded-3 p-3 border shadow-2xs mb-3">
@@ -76,7 +76,7 @@
                     <span class="fw-bold text-dark fs-6" id="drawerSubtotalDisplay">৳০</span>
                 </div>
                 
-                <div class="mb-2">
+                <div class="mb-2" data-needs-delivery>
                     <label class="form-label text-muted small fw-semibold mb-1">ডেলিভারি এলাকা:</label>
                     <select class="form-select form-select-sm rounded-3" id="drawerDeliveryAreaSelect" onchange="updateDrawerTotals()">
                         <option value="dhaka" data-fee="{{ $feeDhaka }}">ঢাকার ভিতরে (৳{{ round($feeDhaka) }})</option>
@@ -96,8 +96,13 @@
                 </div>
             </div>
 
+            {{-- An e-book opens in the buyer's account: guests sign in first, the cart waits for them --}}
+            <div id="drawerEbookLogin" class="alert alert-info small mb-3 d-none" role="status">
+                <div class="fw-bold mb-2">ই-বুক কিনতে লগইন করুন। বইটি আপনার অ্যাকাউন্টে থাকবে, কার্টও থেকে যাবে।</div>
+                <a href="{{ route('login') }}" id="drawerEbookLoginLink" class="btn btn-primary w-100"><i class="fa-solid fa-right-to-bracket me-1"></i> লগইন / নতুন অ্যাকাউন্ট</a>
+            </div>
             <!-- Quick Checkout Trigger Accordion / Button -->
-            <div class="d-grid gap-2">
+            <div class="d-grid gap-2" id="drawerOrderActions">
                 <button type="button" class="btn btn-primary rounded-pill py-2.5 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2" onclick="toggleDrawerCheckoutForm()">
                     <i class="fa-solid fa-bolt"></i>
                     <span>দ্রুত অর্ডার সম্পন্ন করুন</span>
@@ -128,7 +133,7 @@
                                value="{{ auth()->user()?->phone ?? '' }}" placeholder="01XXXXXXXXX" required>
                     </div>
 
-                    <div class="mb-2">
+                    <div class="mb-2" data-needs-delivery>
                         <label class="form-label text-dark small fw-bold mb-1" for="drawerAddress">ডেলিভারি ঠিকানা <span class="text-danger">*</span></label>
                         <textarea id="drawerAddress" name="customer_address" class="form-control rounded-3" autocomplete="street-address" rows="2"
                                   placeholder="গ্রাম/এলাকা, থানা, জেলা" required>{{ auth()->user()?->address ?? '' }}</textarea>
@@ -137,7 +142,7 @@
                     {{-- Cash on delivery is the default; mobile-banking payment is one optional tap away --}}
                     <input type="hidden" name="payment_method" value="cod" id="drawerPaymentMethod">
                     <details class="mb-3 small" id="drawerPayMore">
-                        <summary class="text-primary fw-semibold" style="cursor: pointer;">আগেই বিকাশ / নগদে পেমেন্ট করতে চান?</summary>
+                        <summary class="text-primary fw-semibold" style="cursor: pointer;" id="drawerPaySummary">আগেই বিকাশ / নগদে পেমেন্ট করতে চান?</summary>
                         <div class="mt-2 p-2 bg-light rounded-3 border">
                             <div class="d-flex gap-2 mb-2">
                                 <label class="form-check p-2 border rounded-3 bg-white d-flex align-items-center gap-2 mb-0 flex-fill">
@@ -152,7 +157,7 @@
                             <div id="drawerTrxInputBox" class="d-none">
                                 <input type="text" name="transaction_id" class="form-control rounded-3 mb-1" placeholder="TrxID (যেমন 9J3K8L2M)">
                                 <input type="text" name="payment_phone" class="form-control rounded-3" inputmode="numeric" placeholder="যে নম্বর থেকে পাঠিয়েছেন">
-                                <button type="button" class="btn btn-link btn-sm p-0 mt-1" onclick="toggleDrawerPaymentInput('cod')">না, ক্যাশ অন ডেলিভারি</button>
+                                <button type="button" class="btn btn-link btn-sm p-0 mt-1" id="drawerCodBack" onclick="toggleDrawerPaymentInput('cod')">না, ক্যাশ অন ডেলিভারি</button>
                             </div>
                         </div>
                     </details>
@@ -171,5 +176,5 @@
     </div>
 </div>
 
-<script>window.IDEA_CART = {!! json_encode(['feeDhaka' => (float) $feeDhaka, 'feeSub' => (float) $feeSub, 'feeOutside' => (float) $feeOutside, 'freeThreshold' => (float) $freeThreshold, 'checkout' => route('cart.checkout'), 'home' => route('home'), 'account' => url('/my-account'), 'cart' => route('cart'), 'phone' => (string) $bkashNum], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};</script>
+<script>window.IDEA_CART = {!! json_encode(['feeDhaka' => (float) $feeDhaka, 'feeSub' => (float) $feeSub, 'feeOutside' => (float) $feeOutside, 'freeThreshold' => (float) $freeThreshold, 'checkout' => route('cart.checkout'), 'home' => route('home'), 'account' => url('/my-account'), 'cart' => route('cart'), 'login' => route('login'), 'signedIn' => auth()->check(), 'phone' => (string) $bkashNum], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};</script>
 <script src="{{ \App\Support\AssetBundle::versioned('js/cart-drawer.js') }}" defer></script>

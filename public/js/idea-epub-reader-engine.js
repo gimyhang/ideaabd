@@ -1,15 +1,18 @@
 /**
- * Idea Prokashon - World-Class International EPUB & PDF Reader Engine
- * Supports: Kalpurush & Multi-Font Bengali Typography, 5 Themes, Single & 2-Page Spread,
- * In-Book Search, 5-Color Highlights & Notes, DRM Watermarks.
- * Author: Antigravity AI Engineering Team
- * Version: 2.3.0
+ * E-book reader (EPUB and PDF). Used by the book's page (/ebooks/…/read) and by the offline shelf (/my-ebooks).
+ * The text comes from a copy kept in the browser when there is one, else from the site (js/ebook-vault.js).
  */
 
 class IdeaEpubReader {
     constructor(config) {
         this.config = Object.assign({
-            streamUrl: '',
+            ticket: null,          // {url, key} of the scrambled file
+            source: null,          // a book already opened from the browser's own storage
+            version: '',
+            initialAt: 0,
+            canPrint: false,
+            printPages: 20,
+            offline: false,
             ebookId: 0,
             ebookTitle: '',
             authorName: '',
@@ -18,6 +21,8 @@ class IdeaEpubReader {
             initialCfi: null,
             initialPage: 1,
             initialBookmarks: [],
+            openMark: '',          // open at this bookmark
+            userId: 0,
             initialHighlights: [],
             isSample: false,
             watermarkText: 'আইডিয়া প্রকাশন • সর্বস্বত্ব সংরক্ষিত'
@@ -44,21 +49,18 @@ class IdeaEpubReader {
         this.wordsPerMinute = 160;
 
         // Data collections
-        this.bookmarks = Array.isArray(this.config.initialBookmarks) ? [...this.config.initialBookmarks] : [];
+        this.bookmarks = [];                   // js/ebook-bookmarks.js
         this.highlights = Array.isArray(this.config.initialHighlights) ? [...this.config.initialHighlights] : [];
-        this.syncOn = !!(this.config.progressEndpoint && this.config.csrfToken);
+        // read at the last place known, whichever is newer: the site's or this browser's
+        const kept = this.keptPlace();
+        if (kept && kept.at > (this.config.initialAt || 0)) {
+            this.config.initialCfi = kept.cfi || this.config.initialCfi;
+            this.config.initialPage = kept.page || this.config.initialPage;
+        }
+        this.syncOn = !!this.config.progressEndpoint;
         this._progressTimer = null;
         this._pendingProgress = null;
         this._hlTimer = null;
-        if (this.syncOn) {
-            // the server keeps them oldest first; the drawer shows newest first
-            this.bookmarks.reverse();
-        } else {
-            try {
-                const lb = JSON.parse(localStorage.getItem('idea_ebook_bookmarks_' + this.config.ebookId) || 'null');
-                if (Array.isArray(lb)) this.bookmarks = lb;
-            } catch (e) {}
-        }
         // save the last position when the reader is closed or hidden
         const flush = () => this.flushProgress(true);
         window.addEventListener('pagehide', flush);
@@ -72,6 +74,7 @@ class IdeaEpubReader {
         // Init
         this.initDOMReferences();
         this.bindEvents();
+        this.initBookmarks();
         this.applyTheme(this.theme);
         this.startReadingTimer();
     }
@@ -106,7 +109,7 @@ class IdeaEpubReader {
             highlightsDrawer: document.getElementById('highlights-drawer'),
             highlightsList: document.getElementById('highlights-list'),
             settingsDrawer: document.getElementById('settings-drawer'),
-            analyticsDrawer: document.getElementById('analytics-drawer'),
+            menuDrawer: document.getElementById('menu-drawer'),
             highlightToolbar: document.getElementById('highlight-toolbar'),
             drmToast: document.getElementById('drm-toast'),
             noteModalEl: document.getElementById('noteModal'),
@@ -158,6 +161,7 @@ class IdeaEpubReader {
         const drawerFontDec = document.getElementById('drawer-font-dec');
         if (drawerFontInc) drawerFontInc.addEventListener('click', () => this.adjustFontSize(10));
         if (drawerFontDec) drawerFontDec.addEventListener('click', () => this.adjustFontSize(-10));
+        this.showScale(this.fontSize);
 
         // Theme Switchers
         ['light', 'sepia', 'dark', 'sand', 'mint'].forEach(themeName => {
@@ -208,7 +212,12 @@ class IdeaEpubReader {
         this.bindDrawerToggle('btn-toggle-bookmarks', 'btn-close-bookmarks', d.bookmarksDrawer);
         this.bindDrawerToggle('btn-toggle-highlights', 'btn-close-highlights', d.highlightsDrawer);
         this.bindDrawerToggle('btn-toggle-settings', 'btn-close-settings', d.settingsDrawer);
-        this.bindDrawerToggle('btn-toggle-analytics', 'btn-close-analytics', d.analyticsDrawer);
+        this.bindDrawerToggle('btn-toggle-menu', 'btn-close-menu', d.menuDrawer);
+        document.querySelectorAll('[data-press]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.press)?.click()));
+        ['btn-toggle-audiobook', 'btn-open-jump-modal', 'btn-fullscreen'].forEach(id => document.getElementById(id)?.addEventListener('click', () => this.closeAllDrawers()));
+        // a tap on the book closes an open drawer
+        document.querySelector('.reader-main')?.addEventListener('click', (e) => { if (!e.target.closest('.reader-drawer')) this.closeAllDrawers(); });
+        this.bindPrint();
 
         // Search
         if (d.searchBtn) d.searchBtn.addEventListener('click', () => this.performSearch());
@@ -216,18 +225,10 @@ class IdeaEpubReader {
             if (e.key === 'Enter') this.performSearch();
         });
 
-        // Bookmark Add Button
-        const addBmBtn = document.getElementById('btn-add-bookmark');
-        if (addBmBtn) addBmBtn.addEventListener('click', () => this.addBookmark());
-
         // Scrubber
         if (d.scrubber) {
-            d.scrubber.addEventListener('input', (e) => {
-                const loc = parseInt(e.target.value);
-                if (this.book && this.book.locations) {
-                    const cfi = this.book.locations.cfiFromLocation(loc);
-                    if (cfi && this.rendition) this.rendition.display(cfi);
-                }
+            d.scrubber.addEventListener('change', (e) => {
+                this.jumpToPage(parseInt(e.target.value));
             });
         }
 
@@ -255,6 +256,8 @@ class IdeaEpubReader {
                 });
             }
         }
+
+        d.highlightToolbar?.addEventListener('pointerdown', (e) => e.preventDefault());
 
         // Highlight Palette Action
         document.querySelectorAll('.hl-color-btn').forEach(btn => {
@@ -297,30 +300,39 @@ class IdeaEpubReader {
         const btnOpen = document.getElementById(btnOpenId);
         const btnClose = document.getElementById(btnCloseId);
         if (btnOpen && drawerEl) {
+            btnOpen.setAttribute('aria-expanded', 'false');
+            btnOpen.setAttribute('aria-controls', drawerEl.id);
             btnOpen.addEventListener('click', () => {
                 const isOpen = drawerEl.classList.contains('open');
                 this.closeAllDrawers();
                 if (!isOpen) {
                     drawerEl.classList.add('open');
+                    btnOpen.setAttribute('aria-expanded', 'true');
+                    this._opener = btnOpen;
+                    if (btnClose) setTimeout(() => btnClose.focus({ preventScroll: true }), 60);
                     if (typeof onOpen === 'function') onOpen();
                 }
             });
         }
         if (btnClose && drawerEl) {
-            btnClose.addEventListener('click', () => drawerEl.classList.remove('open'));
+            btnClose.addEventListener('click', () => { this.closeAllDrawers(); this._opener?.focus(); });
         }
     }
 
     closeAllDrawers() {
         document.querySelectorAll('.reader-drawer').forEach(d => d.classList.remove('open'));
+        document.querySelectorAll('[aria-expanded="true"][aria-controls$="-drawer"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     }
 
     showDrmToast(msg) {
         const toast = this.dom.drmToast;
         if (toast) {
             toast.textContent = msg || 'আইডিয়া প্রকাশন: সর্বস্বত্ব সংরক্ষিত। অনুমতি ছাড়া অনুলিপি নিষিদ্ধ।';
+            const bar = document.getElementById('bm-bar');
+            toast.style.bottom = bar && !bar.hidden ? '132px' : '';          // above the bar with the button
             toast.style.display = 'block';
-            setTimeout(() => { toast.style.display = 'none'; }, 2600);
+            clearTimeout(this._toast);
+            this._toast = setTimeout(() => { toast.style.display = 'none'; }, 2600);
         }
     }
 
@@ -328,51 +340,51 @@ class IdeaEpubReader {
     // Core Engine Streaming & Init
     // =========================================================================
     start() {
-        const safetyTimeout = setTimeout(() => {
-            if (this.dom.loader) this.dom.loader.style.display = 'none';
-        }, 6000);
+        const v = window.IdeaVault, c = this.config;
+        const step = (n) => { if (this.dom.loaderSubtitle) this.dom.loaderSubtitle.textContent = 'বই আসছে ' + IdeaEpubReader.bn(n) + '%'; };
+        const fromSite = () => v.fetchBook(c.ticket, step);
+        const get = c.source ? Promise.resolve(c.source)
+            // the copy kept here saves data; an old copy (new file on the site) does not count
+            : v.has(c.isSample ? 0 : c.ebookId).then(b => b && b.version === c.version ? v.read(c.ebookId).then(r => r.data).catch(fromSite) : fromSite());
 
-        fetch(this.config.streamUrl, { credentials: 'same-origin' })
-            .then(res => {
-                if (!res.ok) {
-                    return res.json().catch(() => ({})).then(d => { throw new Error(d && d.message ? d.message : 'ফাইল লোড করা যায়নি (HTTP ' + res.status + ')'); });
-                }
-                return res.arrayBuffer();
-            })
-            .then(arrayBuffer => {
-                if (!arrayBuffer || arrayBuffer.byteLength < 4) {
-                    throw new Error('ই-বুক ফাইলটি শূন্য বা অসম্পূর্ণ।');
-                }
-
-                const bytes = new Uint8Array(arrayBuffer.slice(0, 4));
-                const isZipOrEpub = bytes[0] === 0x50 && bytes[1] === 0x4B; // PK
-                const isPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
-
-                if (isPdf && typeof pdfjsLib !== 'undefined') {
-                    this.initPdfEngine(arrayBuffer);
-                } else {
-                    this.initEpubEngine(arrayBuffer);
-                }
-            })
-            .catch(err => {
-                clearTimeout(safetyTimeout);
-                console.error("Reader load error:", err);
-                if (this.dom.loader) {
-                    this.dom.loader.innerHTML = `
-                        <div class="text-danger fs-1 mb-2"><i class="fa-solid fa-circle-exclamation"></i></div>
-                        <h5 class="fw-bold text-dark mb-1">ই-বুক লোড করতে সাময়িক সমস্যা হয়েছে</h5>
-                        <p class="text-muted small mb-3">${err.message || 'ফাইলটি সুরক্ষিত রিডারে প্রস্তুত করা যায়নি।'}</p>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="window.location.reload()">
-                                <i class="fa-solid fa-rotate-right me-1"></i> পুনরায় চেষ্টা করুন
-                            </button>
-                            <a href="/ebooks" class="btn btn-outline-secondary btn-sm rounded-pill px-3">ই-বুক তালিকায় ফিরুন</a>
-                        </div>
-                    `;
-                }
-            });
+        return get.then(buffer => {
+            c.source = null;
+            const b = new Uint8Array(buffer.slice(0, 4));
+            const kind = b[0] === 0x50 && b[1] === 0x4B ? 'epub' : (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 ? 'pdf' : '');
+            if (!kind) throw new Error('বইয়ের ফাইলটি অসম্পূর্ণ।');
+            document.body.dataset.reader = kind;
+            document.querySelectorAll('[data-epub-only]').forEach(n => { if (kind === 'pdf') n.classList.add('d-none'); });
+            if (kind === 'pdf') return this.initPdfEngine(buffer);
+            return this.initEpubEngine(buffer);
+        }).catch(err => this.fail(err));
     }
 
+    /** Say what went wrong instead of leaving a blank page. */
+    fail(err) {
+        console.error('Reader:', err);
+        const box = this.dom.loader;
+        if (!box) return;
+        const text = err && err.name === 'TypeError' ? 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অফলাইনে রাখা বই “অফলাইন তাক”-এ আছে।' : (err && err.message) || 'বইটি খোলা যায়নি।';
+        box.style.display = '';
+        box.innerHTML = '<i class="fa-solid fa-circle-exclamation reader-fail" aria-hidden="true"></i><h2 class="h5 fw-bold">বইটি খোলা যায়নি</h2><p></p><div class="d-flex flex-wrap justify-content-center gap-2"><button type="button" class="reader-btn reader-btn-primary">আবার চেষ্টা করুন</button><a class="reader-btn" href="/my-ebooks">অফলাইন তাক</a></div>';
+        box.querySelector('p').textContent = text;
+        box.querySelector('button').addEventListener('click', () => location.reload());
+    }
+
+    static bn(v) { return String(v == null ? '' : v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]); }
+
+    keptPlace() {
+        try {
+            const p = JSON.parse(localStorage.getItem('idea_place_' + this.config.ebookId) || 'null');
+            if (p || this.config.initialCfi) return p;
+            const id = this.config.ebookId, cfi = localStorage.getItem('idea_ebook_last_cfi_' + id), page = +localStorage.getItem('idea_pdf_page_' + id);   // saved by the earlier reader
+            return cfi || page ? { cfi: cfi, page: page || 1, at: 1 } : null;
+        } catch (e) { return null; }
+    }
+
+    showScale(n) {
+        [this.dom.fontScaleDisplay, document.getElementById('drawer-font-scale-display')].forEach(el => { if (el) el.textContent = IdeaEpubReader.bn(n) + '%'; });
+    }
     initEpubEngine(buffer) {
         try {
             this.book = ePub(buffer);
@@ -401,8 +413,7 @@ class IdeaEpubReader {
             this.registerContentHooks();
 
             // Display initial position
-            const localCfi = localStorage.getItem('idea_ebook_last_cfi_' + this.config.ebookId);
-            const startCfi = (this.syncOn && this.config.initialCfi) || localCfi || this.config.initialCfi || undefined;
+            const startCfi = this.config.initialCfi || undefined;
 
             this.rendition.display(startCfi).then(() => {
                 if (this.dom.loader) this.dom.loader.style.display = 'none';
@@ -411,29 +422,33 @@ class IdeaEpubReader {
                 this.restoreHighlights();
                 this.updateSpreadButtonsUI();
                 this.updateFlowButtonsUI();
-            }).catch(() => {
-                this.rendition.display();
-                if (this.dom.loader) this.dom.loader.style.display = 'none';
-            });
+                this.openMarked();
+            }).catch(() => this.rendition.display().then(() => { if (this.dom.loader) this.dom.loader.style.display = 'none'; }).catch(e => this.fail(e)));
+
+            // the place is followed from the first page turn; page numbers join when they have been counted
+            this.rendition.on('relocated', (location) => this.handleRelocation(location));
 
             // Generate Locations for Scrubber & Navigation
             this.book.ready.then(() => {
-                this.book.locations.generate(800).then(() => {
-                    this.totalLocations = this.book.locations.total || 100;
+                // counting pages of a long book takes seconds: kept for the next time
+                const key = 'idea_ebook_pages_' + this.config.ebookId + '_' + (this.config.version || '0');
+                let known = null;
+                try { known = this.config.isSample ? null : localStorage.getItem(key); } catch (e) {}
+                const counted = known ? Promise.resolve(this.book.locations.load(known)) : this.book.locations.generate(800);
+                return this._counting = counted.then(() => {
+                    this._counted = true;
+                    try { if (!known && !this.config.isSample) localStorage.setItem(key, this.book.locations.save()); } catch (e) {}
+                    this.totalLocations = this.book.locations.length() || 1;
                     if (this.dom.scrubber) this.dom.scrubber.max = this.totalLocations;
-                    if (this.dom.totalPagesNum) this.dom.totalPagesNum.textContent = this.totalLocations;
-
-                    this.rendition.on('relocated', (location) => {
-                        this.handleRelocation(location);
-                    });
+                    if (this._at) this.handleRelocation(this._at);
+                    this.pagesCounted();
                 });
-            });
+            }).catch(e => this.fail(e));
 
             // Load Table of Contents
             this.loadTableOfContents();
 
-            // Populate Bookmarks & Highlights Drawers
-            this.renderBookmarksList();
+            // Populate Highlights Drawer
             this.renderHighlightsList();
 
             // Global window resize listener to maintain exact column calculations
@@ -444,8 +459,7 @@ class IdeaEpubReader {
             });
 
         } catch (e) {
-            console.error("EPUB engine error:", e);
-            if (this.dom.loader) this.dom.loader.style.display = 'none';
+            this.fail(e);
         }
     }
 
@@ -486,16 +500,12 @@ class IdeaEpubReader {
                 });
                 doc.addEventListener('cut', e => e.preventDefault());
                 doc.addEventListener('keydown', (e) => {
-                    if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's' || e.key === 'u')) {
-                        e.preventDefault();
-                        this.showDrmToast();
-                    }
-                    if (e.key === 'ArrowLeft') this.prevPage();
-                    if (e.key === 'ArrowRight') this.nextPage();
+                    this.handleKeyboardShortcuts(e);
                 });
 
                 // Text Selection & Highlight Toolbar Placement
-                doc.addEventListener('mouseup', (e) => {
+                const picked = () => {
+                    if (document.querySelector('.modal.show')) return;       // writing a note about this selection
                     const sel = contents.window.getSelection();
                     if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) {
                         const range = sel.getRangeAt(0);
@@ -505,9 +515,12 @@ class IdeaEpubReader {
                         this.activeSelectionCfi = contents.cfiFromRange(range);
 
                         if (this.dom.highlightToolbar) {
-                            this.dom.highlightToolbar.style.display = 'flex';
-                            this.dom.highlightToolbar.style.top = Math.max(12, (e.clientY || rect.top) - 48) + 'px';
-                            this.dom.highlightToolbar.style.left = Math.max(12, (e.clientX || rect.left) - 80) + 'px';
+                            // the selection is measured inside the book's frame, the toolbar sits in the page around it
+                            const bar = this.dom.highlightToolbar, frame = contents.window.frameElement.getBoundingClientRect(), box = bar.offsetParent ? bar.offsetParent.getBoundingClientRect() : document.querySelector('.reader-main').getBoundingClientRect();
+                            bar.style.display = 'flex';
+                            const top = frame.top + rect.top - box.top, w = bar.offsetWidth;
+                            bar.style.top = (top > 60 ? top - 52 : Math.min(box.height - 56, frame.top + rect.bottom - box.top + 10)) + 'px';
+                            bar.style.left = Math.max(8, Math.min(box.width - w - 8, frame.left + rect.left + rect.width / 2 - box.left - w / 2)) + 'px';
                         }
                     } else {
                         if (this.dom.highlightToolbar) this.dom.highlightToolbar.style.display = 'none';
@@ -515,7 +528,12 @@ class IdeaEpubReader {
                         this.activeSelectionRange = null;
                         this.activeSelectionCfi = null;
                     }
-                });
+                };
+                doc.addEventListener('mouseup', picked);
+                // phones select with handles, without a mouse event
+                let pickT = null;
+                doc.addEventListener('selectionchange', () => { clearTimeout(pickT); pickT = setTimeout(picked, 350); });
+                doc.addEventListener('click', () => this.closeAllDrawers());
 
                 // Mobile Touch Swipe Navigation
                 let touchStartX = 0, touchStartY = 0;
@@ -530,7 +548,9 @@ class IdeaEpubReader {
                     const diffX = touchEndX - touchStartX;
                     const diffY = touchEndY - touchStartY;
 
-                    if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 40) {
+                    const sel = contents.window.getSelection();
+                    if (sel && !sel.isCollapsed) return;                   // choosing words, not turning the page
+                    if (this.currentFlow === 'paginated' && Math.abs(diffX) > Math.abs(diffY) * 1.5 && Math.abs(diffX) > 45) {
                         if (diffX < 0) this.nextPage();
                         else this.prevPage();
                     }
@@ -587,6 +607,7 @@ class IdeaEpubReader {
         const link = doc.createElement('link');
         link.id = 'idea-reader-font-link';
         link.rel = 'stylesheet';
+        if (navigator.onLine === false) return;      // without a connection the book uses Kalpurush
         link.href = 'https://fonts.googleapis.com/css2?family=' + google + '&display=swap';
         doc.head.appendChild(link);
     }
@@ -636,7 +657,7 @@ class IdeaEpubReader {
 
     updateTypographyInViewer() {
         if (!this.rendition) return;
-        const contents = this.rendition.getContents();
+        const contents = [].concat(this.rendition.getContents() || []);
         contents.forEach(c => {
             const style = c.document?.getElementById('idea-reader-injected-style');
             if (style) {
@@ -652,47 +673,39 @@ class IdeaEpubReader {
 
     handleRelocation(location) {
         if (!location || !location.start) return;
+        this._at = location;
         this.currentCfi = location.start.cfi;
-
+        this.markHere();
+        if (!this._counted) {
+            this.keepPlace(null, null);
+            return;
+        }
         try {
-            localStorage.setItem('idea_ebook_last_cfi_' + this.config.ebookId, this.currentCfi);
-        } catch (e) {}
-
-        if (this.book.locations) {
-            try {
-                const percent = this.book.locations.percentageFromCfi(this.currentCfi);
-                const percentFormatted = Math.floor((percent || 0) * 100);
-                const locIndex = this.book.locations.locationFromCfi(this.currentCfi) || 1;
-                this.currentLocation = locIndex;
-
-                if (this.dom.currentPageNum) this.dom.currentPageNum.textContent = locIndex;
-                if (this.dom.scrubber && !this.dom.scrubber.matches(':active')) {
-                    this.dom.scrubber.value = locIndex;
-                }
-                if (this.dom.progressInfo) {
-                    this.dom.progressInfo.innerHTML = `পৃষ্ঠা <span class="text-primary fw-bold">${locIndex}</span> / ${this.totalLocations} (${percentFormatted}%)`;
-                }
-
-                // Calculate Reading Time Remaining
-                const pagesLeft = Math.max(0, this.totalLocations - locIndex);
-                const estMinutesLeft = Math.ceil((pagesLeft * 180) / this.wordsPerMinute);
-                const estTimeEl = document.getElementById('est-time-remaining');
-                if (estTimeEl) {
-                    estTimeEl.textContent = estMinutesLeft > 0 ? `প্রায় ${estMinutesLeft} মিনিট বাকি` : 'বইটি সমাপ্তির পথে';
-                }
-
-                // AJAX Save Progress silently
-                this.syncProgressToBackend(locIndex, percentFormatted, this.currentCfi);
-
-            } catch (err) {
-                console.warn("Relocation tracking notice:", err);
-            }
+            const page = this.pageShown(location);
+            const percent = location.atEnd ? 100 : Math.floor((page - 1) / this.totalLocations * 100);
+            this.currentLocation = page;
+            if (this.dom.scrubber && !this.dom.scrubber.matches(':active')) this.dom.scrubber.value = page;
+            this.showPage(page, this.totalLocations, percent);
+            this.keepPlace(page, percent);
+        } catch (err) {
+            console.warn('Relocation:', err);
         }
     }
 
-    syncProgressToBackend(page, percent, cfi) {
+    showPage(page, total, percent) {
+        const bn = IdeaEpubReader.bn;
+        if (this.dom.progressInfo) this.dom.progressInfo.textContent = `পৃষ্ঠা ${bn(page)} / ${bn(total)} (${bn(percent)}%)`;
+    }
+
+    /** Remember the place here at once, and on the site a little later. */
+    keepPlace(page, percent) {
+        if (this.config.isSample) return;
+        const place = { cfi: this.currentCfi, page: page || this.currentLocation, percent: percent, at: Date.now() };
+        try { localStorage.setItem('idea_place_' + this.config.ebookId, JSON.stringify(place)); } catch (e) {}
+        if (percent === null) return;
+        window.IdeaVault.note(this.config.ebookId, { place: place });
         if (!this.syncOn) return;
-        this._pendingProgress = { action: 'progress', last_read_page: page, progress_percent: percent, cfi: cfi };
+        this._pendingProgress = { action: 'progress', last_read_page: place.page, progress_percent: percent, cfi: this.currentCfi, at: place.at };
         clearTimeout(this._progressTimer);
         this._progressTimer = setTimeout(() => this.flushProgress(false), 3000);
     }
@@ -705,28 +718,33 @@ class IdeaEpubReader {
         this.postAction(body, leaving);
     }
 
-    /** POST to the reader endpoint; resolves with the JSON reply (or null). */
+    /** POST to the reader endpoint; what cannot be sent now is kept in the browser and sent later.
+     *  Resolves with the reply, or {queued: kept here?, login: must sign in again?}. */
     postAction(payload, keepalive = false) {
         if (!this.syncOn) return Promise.resolve(null);
+        const later = (login) => window.IdeaVault.queue(this.config.ebookId, payload, this.config.userId).then(ok => ({ queued: ok, login: login === true }), () => ({ queued: false }));
+        if (this.config.offline || navigator.onLine === false) {
+            return later().then(r => { if (navigator.onLine !== false && !keepalive) window.IdeaVault.sync(); return r; });
+        }
         return fetch(this.config.progressEndpoint, {
             method: 'POST',
             keepalive: !!keepalive,
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': this.config.csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(payload)
-        }).then(r => r.ok ? r.json() : null).catch(() => null);
+        }).then(r => r.ok ? r.json() : ([401, 419, 429].includes(r.status) || r.status >= 500 ? later(r.status < 420) : r.json().catch(() => null))).catch(() => later());
     }
-
     static esc(v) {
         return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     saveHighlights() {
         try { localStorage.setItem('idea_ebook_highlights_' + this.config.ebookId, JSON.stringify(this.highlights)); } catch (e) {}
+        window.IdeaVault.note(this.config.ebookId, { highlights: this.highlights });
         if (!this.syncOn) return;
         clearTimeout(this._hlTimer);
         this._hlTimer = setTimeout(() => {
-            this.postAction({ action: 'highlights', highlights: this.highlights.slice(0, 500).map(h => ({ cfi: h.cfi, text: (h.text || '').slice(0, 2000), note: (h.note || '').slice(0, 2000), color: h.color || '#fef08a' })) });
+            this.postAction({ action: 'highlights', merge: !!this.config.offline, removed: this.config.offline ? (this._removed || []).slice(-500) : [], highlights: this.highlights.slice(0, 500).map(h => ({ cfi: h.cfi, text: (h.text || '').slice(0, 2000), note: (h.note || '').slice(0, 2000), color: h.color || '#fef08a' })) });
         }, 1200);
     }
 
@@ -743,21 +761,49 @@ class IdeaEpubReader {
 
     jumpToPage(pageNum) {
         if (!this.book || !this.rendition) return;
-        if (this.book.locations) {
-            const cfi = this.book.locations.cfiFromLocation(pageNum);
-            if (cfi) this.rendition.display(cfi);
-            else {
-                const pct = pageNum / (this.totalLocations || 100);
-                const pCfi = this.book.locations.cfiFromPercentage(pct);
-                if (pCfi) this.rendition.display(pCfi);
-            }
-        }
+        if (!this._counted) { this.showDrmToast('পাতা গোনা হচ্ছে, একটু পরে চেষ্টা করুন।'); return; }
+        const n = Math.max(1, Math.min(this.totalLocations, parseInt(pageNum, 10) || 1));
+        const cfi = this.book.locations.cfiFromLocation(n - 1);      // counted from 0
+        if (!cfi || cfi === -1) return;
+        this._want = n;
+        this.rendition.display(cfi).catch(() => this.showDrmToast('পাতাটি খোলা গেল না।'));
     }
 
+    /** Page number of a place: the last page that begins at or before it. */
+    pageOfCfi(cfi) {
+        const list = this.book.locations._locations || [];
+        let lo = 0, hi = list.length - 1;
+        while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (this.cfiCompare(list[mid], cfi) <= 0) lo = mid; else hi = mid - 1; }
+        return lo + 1;
+    }
+
+    /** Number for the open screen: the page asked for when it is on it, else the first page that begins on it. */
+    pageShown(at) {
+        const first = this.pageOfCfi(at.start.cfi), last = Math.max(first, this.pageOfCfi(at.end.cfi)), want = this._want;
+        if (want && want >= first && want <= last) return want;
+        this._want = null;
+        return Math.min(this.totalLocations, last > first && first > 1 && this.cfiCompare(this.book.locations.cfiFromLocation(first - 1), at.start.cfi) < 0 ? first + 1 : first);
+    }
+
+    openMarked() {
+        const b = this.config.openMark && this.bookmarks.find(x => x.id === this.config.openMark);
+        if (this.config.openMark && !b) this.showDrmToast('বুকমার্কটি আর নেই।');
+        this.config.openMark = '';
+        if (b) this.openBookmark(b);
+    }
     handleKeyboardShortcuts(e) {
-        if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        if (e.ctrlKey || e.metaKey) {
+            const k = String(e.key).toLowerCase();
+            if (k === 'p') { e.preventDefault(); this.openPrint(); }
+            else if (k === 's' || k === 'u') { e.preventDefault(); this.showDrmToast('বইয়ের ফাইল সেভ করা যায় না। নেট ছাড়া পড়তে মেনু থেকে “অফলাইনে রাখুন” চাপুন।'); }
+            return;                                    // the browser's own shortcuts stay the browser's
+        }
+        if (e.altKey || document.querySelector('.modal.show')) return;
+        if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && document.activeElement.type !== 'range') {
             return;
         }
+        if (e.key === ' ' && document.activeElement && document.activeElement.closest('button, a')) return;
+        if ([' ', 'PageUp', 'PageDown'].includes(e.key)) e.preventDefault();
 
         switch (e.key) {
             case 'ArrowLeft':
@@ -787,11 +833,22 @@ class IdeaEpubReader {
             case 'S':
                 document.getElementById('btn-toggle-search')?.click();
                 break;
+            case 'm':
+            case 'M':
+                document.getElementById('btn-toggle-menu')?.click();
+                break;
             case 'b':
             case 'B':
-                this.addBookmark();
+                this.toggleBookmark();
+                break;
+            case '[':
+                this.stepBookmark(-1);
+                break;
+            case ']':
+                this.stepBookmark(1);
                 break;
             case 'Escape':
+                if (document.querySelector('.reader-drawer.open')) this._opener?.focus();
                 this.closeAllDrawers();
                 if (document.body.classList.contains('zen-mode')) this.toggleZenMode();
                 break;
@@ -849,9 +906,7 @@ class IdeaEpubReader {
 
     adjustFontSize(delta) {
         this.fontSize = Math.max(70, Math.min(200, this.fontSize + delta));
-        if (this.dom.fontScaleDisplay) this.dom.fontScaleDisplay.textContent = this.fontSize + '%';
-        const drawerScale = document.getElementById('drawer-font-scale-display');
-        if (drawerScale) drawerScale.textContent = this.fontSize + '%';
+        this.showScale(this.fontSize);
         try { localStorage.setItem('idea_reader_font_size_' + this.config.ebookId, this.fontSize); } catch (e) {}
         if (this.rendition) {
             this.rendition.themes.fontSize(this.fontSize + "%");
@@ -968,22 +1023,25 @@ class IdeaEpubReader {
             const list = this.dom.tocList;
             if (list && toc && toc.toc && toc.toc.length > 0) {
                 list.innerHTML = '';
-                toc.toc.forEach((chapter) => {
+                const add = (chapter, depth) => {
                     const li = document.createElement('li');
                     li.className = 'drawer-item';
                     const a = document.createElement('a');
                     a.href = chapter.href;
-                    a.textContent = chapter.label.trim() || 'অধ্যায়';
+                    a.textContent = (chapter.label || '').trim() || 'অধ্যায়';
+                    a.style.paddingInlineStart = (depth * 16) + 'px';
                     a.addEventListener('click', (e) => {
                         e.preventDefault();
                         this.rendition.display(chapter.href);
-                        this.dom.tocDrawer?.classList.remove('open');
+                        this.closeAllDrawers();
                         document.querySelectorAll('#toc-list a').forEach(el => el.classList.remove('active'));
                         a.classList.add('active');
                     });
                     li.appendChild(a);
                     list.appendChild(li);
-                });
+                    (chapter.subitems || []).forEach(sub => add(sub, depth + 1));
+                };
+                toc.toc.forEach(ch => add(ch, 0));
             } else if (list) {
                 list.innerHTML = '<li class="p-3 text-center text-muted small">বইটিতে কোনো সূচিপত্র তালিকা পাওয়া যায়নি।</li>';
             }
@@ -996,6 +1054,8 @@ class IdeaEpubReader {
     async performSearch() {
         const d = this.dom;
         const query = d.searchInput?.value.trim();
+        const turn = this._search = (this._search || 0) + 1;         // a newer search replaces this one
+        if (!this.book) return;
         if (!query || query.length < 2) {
             if (d.searchStatus) d.searchStatus.textContent = 'অনুগ্রহ করে অন্তত ২ অক্ষরের শব্দ লিখুন';
             return;
@@ -1010,9 +1070,11 @@ class IdeaEpubReader {
 
             for (let i = 0; i < spineItems.length; i++) {
                 const item = spineItems[i];
+                const shown = this.isShown(item.index);
                 await item.load(this.book.load.bind(this.book));
+                if (turn !== this._search) return;
                 const itemResults = item.find(query);
-                item.unload();
+                if (!shown) item.unload();
 
                 if (itemResults && itemResults.length > 0) {
                     results.push(...itemResults);
@@ -1020,20 +1082,22 @@ class IdeaEpubReader {
             }
 
             if (results.length === 0) {
-                if (d.searchStatus) d.searchStatus.textContent = `"${query}" শব্দটি বইয়ের কোথাও পাওয়া যায়নি।`;
+                if (d.searchStatus) d.searchStatus.textContent = `“${query}” বইয়ে পাওয়া যায়নি।`;
                 return;
             }
 
-            if (d.searchStatus) d.searchStatus.textContent = `মোট ${results.length}টি স্থানে পাওয়া গেছে:`;
+            if (d.searchStatus) d.searchStatus.textContent = `${IdeaEpubReader.bn(results.length)} জায়গায় পাওয়া গেছে` + (results.length > 50 ? ', প্রথম ৫০টি:' : ':');
 
             results.slice(0, 50).forEach(res => {
                 const li = document.createElement('li');
                 li.className = 'drawer-item';
-                const div = document.createElement('div');
-                div.innerHTML = `
-                    <div class="small text-secondary mb-1">...${res.excerpt.replace(new RegExp(query, 'gi'), match => `<mark class="bg-warning fw-bold">${match}</mark>`)}...</div>
-                    <span class="badge bg-light text-primary border" style="font-size: 0.7rem;"><i class="fa-solid fa-arrow-right me-1"></i>জাম্প করুন</span>
-                `;
+                const div = document.createElement('button');
+                div.type = 'button';
+                div.className = 'reader-hit';
+                // the book's words are text, never markup; the search word may hold signs like ( or *
+                const text = String(res.excerpt || ''), at = text.toLowerCase().indexOf(query.toLowerCase()), mark = document.createElement('mark');
+                mark.textContent = at < 0 ? '' : text.substr(at, query.length);
+                div.append('…' + (at < 0 ? text : text.slice(0, at)), mark, (at < 0 ? '' : text.slice(at + query.length)) + '…');
                 div.addEventListener('click', () => {
                     this.rendition.display(res.cfi);
                     this.rendition.annotations.highlight(res.cfi, {}, () => {}, '', { fill: '#fef08a', 'fill-opacity': '0.7' });
@@ -1047,81 +1111,6 @@ class IdeaEpubReader {
             console.error("Search error:", err);
             if (d.searchStatus) d.searchStatus.textContent = 'সার্চ করার সময় একটি ত্রুটি ঘটেছে।';
         }
-    }
-
-    // =========================================================================
-    // Bookmarks Management
-    // =========================================================================
-    addBookmark() {
-        const title = prompt('বুকমার্কের নাম বা মন্তব্য লিখুন:', `পৃষ্ঠা ${this.currentLocation}`);
-        if (title === null) return;
-
-        const newBookmark = {
-            id: 'bm_' + Date.now(),
-            page: this.currentLocation,
-            cfi: this.currentCfi,
-            title: title.trim() || `পৃষ্ঠা ${this.currentLocation}`,
-            time: new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }),
-            created_at: new Date().toLocaleDateString('bn-BD')
-        };
-
-        this.bookmarks.unshift(newBookmark);
-        this.renderBookmarksList();
-
-        try {
-            localStorage.setItem('idea_ebook_bookmarks_' + this.config.ebookId, JSON.stringify(this.bookmarks));
-        } catch (e) {}
-
-        if (this.syncOn) {
-            this.postAction({ action: 'bookmark', last_read_page: this.currentLocation, cfi: this.currentCfi, bookmark_title: newBookmark.title.slice(0, 255) })
-                .then(res => { if (res && Array.isArray(res.bookmarks)) { this.bookmarks = res.bookmarks.slice().reverse(); this.renderBookmarksList(); } });
-        }
-
-        this.showDrmToast(`"${newBookmark.title}" বুকমার্ক সফলভাবে সংরক্ষিত হয়েছে!`);
-    }
-
-    renderBookmarksList() {
-        const list = this.dom.bookmarksList;
-        if (!list) return;
-
-        if (this.bookmarks.length === 0) {
-            list.innerHTML = '<li class="p-4 text-center text-muted small">কোনো বুকমার্ক সংরক্ষিত নেই। পড়ার সময় বুকমার্ক আইকনে ক্লিক করে যুক্ত করুন।</li>';
-            return;
-        }
-
-        list.innerHTML = '';
-        this.bookmarks.forEach((bm, idx) => {
-            const li = document.createElement('li');
-            li.className = 'drawer-item d-flex align-items-center justify-content-between';
-            li.innerHTML = `
-                <div class="bookmark-entry flex-grow-1" style="cursor: pointer;">
-                    <div class="fw-bold text-dark mb-0.5"><i class="fa-solid fa-bookmark text-warning me-1.5"></i>${IdeaEpubReader.esc(bm.title)}</div>
-                    <small class="text-muted">পৃষ্ঠা: ${IdeaEpubReader.esc(bm.page || 1)}${bm.created_at ? ' • ' + IdeaEpubReader.esc(bm.created_at) : ''}</small>
-                </div>
-                <button type="button" class="btn btn-link text-danger p-1 small btn-del-bm" title="মুছুন">
-                    <i class="fa-solid fa-trash-can"></i>
-                </button>
-            `;
-
-            li.querySelector('.bookmark-entry').addEventListener('click', () => {
-                if (bm.cfi) this.rendition.display(bm.cfi);
-                else this.jumpToPage(bm.page);
-                this.closeAllDrawers();
-            });
-
-            li.querySelector('.btn-del-bm').addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.bookmarks.splice(idx, 1);
-                this.renderBookmarksList();
-                if (this.syncOn) {
-                    this.postAction({ action: 'unbookmark', bookmark_id: String(bm.id || '') });
-                } else {
-                    try { localStorage.setItem('idea_ebook_bookmarks_' + this.config.ebookId, JSON.stringify(this.bookmarks)); } catch (err) {}
-                }
-            });
-
-            list.appendChild(li);
-        });
     }
 
     // =========================================================================
@@ -1221,6 +1210,7 @@ class IdeaEpubReader {
                     this.rendition.annotations.remove(hl.cfi, "highlight");
                 }
                 this.highlights.splice(idx, 1);
+                (this._removed = this._removed || []).push(hl.cfi);
                 this.renderHighlightsList();
                 this.saveHighlights();
             });
@@ -1235,6 +1225,7 @@ class IdeaEpubReader {
         if (!noteModalEl) return;
 
         const noteModal = bootstrap.Modal.getOrCreateInstance(noteModalEl);
+        const about = { cfi: this.activeSelectionCfi, text: this.activeSelection };
         const selectedQuoteEl = document.getElementById('note-selected-quote');
         const noteInput = document.getElementById('note-text-input');
         const btnSaveNote = document.getElementById('btn-save-note');
@@ -1248,6 +1239,8 @@ class IdeaEpubReader {
         if (btnSaveNote) {
             btnSaveNote.onclick = () => {
                 const noteVal = noteInput?.value.trim();
+                this.activeSelectionCfi = about.cfi;
+                this.activeSelection = about.text;
                 this.createHighlight('#fef08a', noteVal);
                 noteModal.hide();
             };
@@ -1258,6 +1251,7 @@ class IdeaEpubReader {
         if (this.activeSelectionCfi && this.rendition) {
             this.rendition.annotations.remove(this.activeSelectionCfi, "highlight");
             this.highlights = this.highlights.filter(h => h.cfi !== this.activeSelectionCfi);
+            (this._removed = this._removed || []).push(this.activeSelectionCfi);
             this.renderHighlightsList();
             this.saveHighlights();
         }
@@ -1273,7 +1267,7 @@ class IdeaEpubReader {
             const mins = Math.floor(this.readingSecondsElapsed / 60);
             const secs = this.readingSecondsElapsed % 60;
             if (this.dom.readingTimer) {
-                this.dom.readingTimer.textContent = `${mins} মি. ${secs} সে.`;
+                this.dom.readingTimer.textContent = `${IdeaEpubReader.bn(mins)} মিনিট`;
             }
             const statTotalTime = document.getElementById('stat-total-time');
             if (statTotalTime) statTotalTime.textContent = `${mins} মিনিট ${secs} সেকেন্ড`;
@@ -1287,13 +1281,10 @@ class IdeaEpubReader {
         document.getElementById('epub-viewer-wrapper')?.classList.add('d-none');
         const pdfContainer = document.getElementById('pdf-viewer-wrapper');
         if (pdfContainer) pdfContainer.classList.remove('d-none');
-        // tools that only work on reflowable text
-        ['btn-toggle-search', 'btn-toggle-highlights', 'btn-toggle-audiobook'].forEach(id => document.getElementById(id)?.classList.add('d-none'));
-
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const key = 'idea_pdf_page_' + this.config.ebookId;
+        if (typeof pdfjsLib === 'undefined') throw new Error('PDF খোলার অংশটি লোড হয়নি। পাতাটি আবার খুলুন।');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = document.getElementById('pdfLib').dataset.asset;
         let pdfDoc = null, rendering = false, queued = null, zoom = 1;
-        let pageNum = (this.syncOn && this.config.initialPage > 1) ? this.config.initialPage : parseInt(localStorage.getItem(key) || this.config.initialPage || '1', 10) || 1;
+        let pageNum = parseInt(this.config.initialPage, 10) || 1;
         const canvas = document.getElementById('pdfCanvas');
         const ctx = canvas ? canvas.getContext('2d') : null;
         const viewport = canvas ? canvas.parentElement : null;
@@ -1313,39 +1304,41 @@ class IdeaEpubReader {
                 canvas.height = Math.floor(vp.height);
                 canvas.style.width = Math.floor(vp.width / ratio) + 'px';
                 canvas.style.height = Math.floor(vp.height / ratio) + 'px';
-                return page.render({ canvasContext: ctx, viewport: vp }).promise;
+                // the reader's name is part of the picture, not a layer that can be taken off
+                return page.render({ canvasContext: ctx, viewport: vp }).promise.then(() => this.stamp(ctx, canvas.width, canvas.height, this.config.watermarkText, .1));
             }).then(() => {
                 rendering = false;
                 pageNum = num;
                 this.currentLocation = num;
                 if (this.dom.loader) this.dom.loader.style.display = 'none';
                 const pct = Math.round(num / pdfDoc.numPages * 100);
-                if (this.dom.currentPageNum) this.dom.currentPageNum.textContent = num;
-                if (this.dom.totalPagesNum) this.dom.totalPagesNum.textContent = pdfDoc.numPages;
-                if (this.dom.progressInfo) this.dom.progressInfo.textContent = `পৃষ্ঠা ${num} / ${pdfDoc.numPages} (${pct}%)`;
+                this.showPage(num, pdfDoc.numPages, pct);
                 if (this.dom.scrubber && !this.dom.scrubber.matches(':active')) this.dom.scrubber.value = num;
                 if (viewport) viewport.scrollTop = 0;
-                try { localStorage.setItem(key, String(num)); } catch (e) {}
-                this.syncProgressToBackend(num, pct, null);
+                this.keepPlace(num, pct);
+                this.markHere();
                 if (queued !== null) { const q = queued; queued = null; show(q); }
-            }).catch(err => { rendering = false; console.error('PDF page error:', err); });
+            }).catch(err => { rendering = false; console.error('PDF page error:', err); this.showDrmToast('এই পাতাটি দেখানো গেল না।'); if (this.dom.loader) this.dom.loader.style.display = 'none'; });
         };
 
-        pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise.then(doc => {
-            pdfDoc = doc;
+        // isEvalSupported off: a crafted PDF must not run code in the reader's session
+        pdfjsLib.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false }).promise.then(doc => {
+            pdfDoc = this.pdfDoc = doc;
+            this.pdfOutline(doc, show);
             this.totalLocations = doc.numPages;
             if (this.dom.scrubber) { this.dom.scrubber.max = doc.numPages; }
             show(Math.min(pageNum, doc.numPages));
+            this.renderBookmarksList();
+            this.openMarked();
         }).catch(err => {
-            console.error('PDF engine error:', err);
-            if (this.dom.loader) this.dom.loader.innerHTML = '<div class="text-danger fw-bold">PDF ফাইলটি খোলা যায়নি।</div>';
+            this.fail(err && err.name === 'PasswordException' ? new Error('PDF ফাইলটিতে পাসওয়ার্ড দেওয়া আছে। আমাদের জানান।') : err);
         });
 
         // the EPUB controls drive the PDF instead
         this.nextPage = () => show(pageNum + 1);
         this.prevPage = () => show(pageNum - 1);
         this.jumpToPage = (n) => show(parseInt(n, 10) || 1);
-        this.adjustFontSize = (delta) => { zoom = Math.max(0.6, Math.min(2.5, zoom + delta / 100)); show(pageNum); if (this.dom.fontScaleDisplay) this.dom.fontScaleDisplay.textContent = Math.round(zoom * 100) + '%'; };
+        this.adjustFontSize = (delta) => { zoom = Math.max(0.6, Math.min(2.5, zoom + delta / 100)); show(pageNum); this.showScale(Math.round(zoom * 100)); };
         // nav-prev / nav-next already call this.prevPage() / this.nextPage(), which now turn PDF pages
         if (this.dom.scrubber) {
             this.dom.scrubber.oninput = null;
@@ -1365,5 +1358,116 @@ class IdeaEpubReader {
         }
     }
 }
+
+Object.assign(IdeaEpubReader.prototype, {
+    /** Is this chapter on the screen now? (Unloading it would blank the page.) */
+    isShown(index) {
+        const views = this.rendition ? [].concat(this.rendition.getContents() || []) : [];
+        return views.some(c => c && c.sectionIndex === index);
+    },
+
+    /** Write the reader's name across a drawn page. */
+    stamp(ctx, w, h, text, alpha) {
+        if (!text) return;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.font = '600 ' + Math.round(w / 34) + 'px Kalpurush, sans-serif';
+        [.2, .5, .8].forEach(y => { ctx.save(); ctx.translate(w / 2, h * y); ctx.rotate(-.42); ctx.fillText(text, 0, 0); ctx.restore(); });
+        ctx.restore();
+    },
+
+    /** Contents of a PDF, when it has them. */
+    pdfOutline(doc, show) {
+        const list = this.dom.tocList;
+        if (!list) return;
+        doc.getOutline().catch(() => null).then(items => {
+            list.innerHTML = '';
+            const add = (it, depth) => {
+                const li = document.createElement('li'), a = document.createElement('a');
+                li.className = 'drawer-item'; a.href = '#'; a.textContent = it.title || 'অধ্যায়'; a.style.paddingInlineStart = (depth * 16) + 'px';
+                a.addEventListener('click', e => {
+                    e.preventDefault();
+                    Promise.resolve(typeof it.dest === 'string' ? doc.getDestination(it.dest) : it.dest)
+                        .then(d => d && d[0] ? doc.getPageIndex(d[0]) : null).then(i => { if (i !== null) show(i + 1); this.closeAllDrawers(); }).catch(() => {});
+                });
+                li.appendChild(a); list.appendChild(li);
+                if (depth < 3) (it.items || []).forEach(s => add(s, depth + 1));
+            };
+            (items || []).forEach(it => add(it, 0));
+            if (!list.children.length) list.innerHTML = '<li class="p-3 text-center small">এই বইয়ে সূচিপত্র নেই। মেনু থেকে “পৃষ্ঠায় যান” ব্যবহার করুন।</li>';
+        });
+    },
+
+    // ── printing ──
+    bindPrint() {
+        document.querySelectorAll('[data-rd-print]').forEach(b => { b.hidden = !this.config.canPrint; b.addEventListener('click', () => this.openPrint()); });
+        const form = document.getElementById('printForm');
+        if (!form) return;
+        form.addEventListener('submit', (e) => { e.preventDefault(); this.print(); });
+        document.getElementById('printChapter').addEventListener('change', () => this.loadChapter());
+    },
+
+    openPrint() {
+        this.closeAllDrawers();
+        if (!this.config.canPrint) {
+            this.showDrmToast(this.config.isSample ? 'নমুনা অংশ প্রিন্ট করা যায় না।' : 'এই বই প্রিন্ট করতে হলে সেটি আপনার লাইব্রেরিতে থাকতে হবে।');
+            return;
+        }
+        if (!this.pdfDoc && !(this.book && this.book.spine && this.book.spine.length)) { this.showDrmToast('বইটি এখনো খুলছে, একটু পরে চেষ্টা করুন।'); return; }
+        const $ = id => document.getElementById(id), bn = IdeaEpubReader.bn, cap = this.config.printPages;
+        document.querySelectorAll('[data-print]').forEach(n => { n.hidden = n.dataset.print !== (this.pdfDoc ? 'pdf' : 'epub'); });
+        $('printStatus').textContent = '';
+        $('printNote').textContent = 'প্রতি পাতায় আপনার নাম ও নম্বর ছাপা হবে। প্রিন্ট শুধু নিজের পড়ার জন্য।' + (cap ? ' একবারে সর্বোচ্চ ' + bn(cap) + ' পৃষ্ঠা।' : '');
+        if (this.pdfDoc) {
+            const n = this.pdfDoc.numPages;
+            $('printFrom').max = $('printTo').max = n;
+            $('printFrom').value = $('printTo').value = this.currentLocation;
+        } else {
+            const pick = $('printChapter'), here = this._at ? this._at.start.index : 0;
+            const names = this.chapterNames();
+            pick.innerHTML = '';
+            for (let i = 0; i < this.book.spine.length; i++) pick.add(new Option(names[i] || 'অংশ ' + bn(i + 1), i, false, i === here));
+            this.loadChapter();
+        }
+        bootstrap.Modal.getOrCreateInstance($('printModal')).show();
+    },
+
+    loadChapter() {
+        const index = +document.getElementById('printChapter').value, box = document.getElementById('printPartBox'), part = document.getElementById('printPart');
+        box.hidden = true;
+        this._chapter = window.IdeaEbookPrint.chapter(this, index).then(d => {
+            const parts = window.IdeaEbookPrint.parts(d, this.config.printPages);
+            part.innerHTML = '';
+            parts.forEach((p, i) => part.add(new Option(IdeaEpubReader.bn(i + 1) + ' / ' + IdeaEpubReader.bn(parts.length), i)));
+            box.hidden = parts.length < 2;
+            return parts;
+        });
+        this._chapter.catch(() => {});
+        return this._chapter;
+    },
+
+    print() {
+        const $ = id => document.getElementById(id), say = t => { $('printStatus').textContent = t; }, P = window.IdeaEbookPrint, bn = IdeaEpubReader.bn, cap = this.config.printPages;
+        let job;
+        if (this.pdfDoc) {
+            const from = parseInt($('printFrom').value, 10), to = parseInt($('printTo').value, 10), n = this.pdfDoc.numPages;
+            if (!(from >= 1 && to >= from && to <= n)) { say('১ থেকে ' + bn(n) + '-এর মধ্যে ঠিক পৃষ্ঠা দিন।'); return; }
+            if (cap && to - from + 1 > cap) { say('একবারে সর্বোচ্চ ' + bn(cap) + ' পৃষ্ঠা দেওয়া যায়।'); return; }
+            job = () => P.pdf(this, from, to, say);
+        } else {
+            job = () => this._chapter.then(parts => P.epub(this, parts[+$('printPart').value || 0]));
+        }
+        $('printGo').disabled = true;
+        say('প্রিন্ট তৈরি হচ্ছে…');
+        // the site may have switched printing off since the page was opened
+        this.postAction({ action: 'print' }).then(r => { if (r && r.success === false) { const no = new Error(r.message || 'প্রিন্ট এখন বন্ধ আছে।'); no.told = true; throw no; } return job(); })
+            .then(() => { say(''); bootstrap.Modal.getInstance($('printModal'))?.hide(); })
+            .catch(e => { console.error(e); say(e.told ? e.message : 'প্রিন্ট তৈরি হলো না। আবার চেষ্টা করুন।'); })
+            .finally(() => { $('printGo').disabled = false; });
+    }
+});
 
 window.IdeaEpubReader = IdeaEpubReader;

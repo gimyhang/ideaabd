@@ -242,7 +242,7 @@
                                placeholder="বইয়ের নাম, লেখক, বিষয় বা প্রকাশনী দিয়ে খুঁজুন..."
                                aria-label="বই অনুসন্ধান"
                                autocomplete="off"
-                               value="{{ request('q') ?: request('search') }}"
+                               value="{{ is_string($hq = request('q') ?: request('search')) ? $hq : '' }}"
                                style="font-size: 14px; min-height: 50px;">
 
                         {{-- Quick Clear Button --}}

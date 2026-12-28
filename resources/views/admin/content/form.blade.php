@@ -81,7 +81,7 @@
 
 @section('content')
 
-<form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="row g-4" id="contentMainForm">
+<form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="row g-4" id="contentMainForm" @if ($spec['key'] === 'ebooks') data-upload="{{ route('admin.ebooks.upload', [], false) }}" data-pdf="{{ asset('vendor/reader/pdf.min.js') }}" data-pdf-worker="{{ asset('vendor/reader/pdf.worker.min.js') }}" @endif>
     @csrf
     @if ($editing)
         @method('PUT')

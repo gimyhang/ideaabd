@@ -4,6 +4,8 @@
 
 @push('head')
 <link rel="stylesheet" href="{{ asset('css/my-account.css') }}?v={{ @filemtime(public_path('css/my-account.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ \App\Support\AssetBundle::versioned('css/ebook-shelf.css') }}">
+<meta name="ebook-shell" content="{{ \App\Support\EbookLicense::shell() }}">
 @endpush
 
 @section('content')
@@ -681,45 +683,74 @@
             <div class="acc-panel-head">
                 <h2 class="amz-main-title">ই-বুক ও লাইব্রেরি</h2>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    @if($myEbooks->count() > 0)
-                        <input type="search" id="ebookFilterInput" class="form-control form-control-sm acc-filter-input" placeholder="ই-বুক খুঁজুন" oninput="accFilterEbooks(this.value)">
+                    @if($myEbooks->count() > 5)
+                        <input type="search" id="ebookFilterInput" class="form-control form-control-sm acc-filter-input" placeholder="ই-বুক খুঁজুন" aria-label="ই-বুক খুঁজুন" oninput="accFilterEbooks(this.value)">
                     @endif
-                    <a href="{{ route('ebook.index') }}" class="amz-btn-gold acc-btn-sm">ই-বুক স্টোর</a>
+                    @if($myEbooks->contains('keep', true))
+                        <a href="{{ route('ebook.offline', [], false) }}" class="rk-btn"><i class="fa-solid fa-book" aria-hidden="true"></i> অফলাইন তাক</a>
+                    @endif
+                    <a href="{{ route('ebook.index') }}" class="rk-btn"><i class="fa-solid fa-store" aria-hidden="true"></i> ই-বুক স্টোর</a>
                 </div>
             </div>
+            <div class="shelf-msg" id="shelfMsg" role="status" hidden></div>
 
-            @if($myEbooks->count() > 0)
-                <div class="row g-3" id="ebookCardsGrid">
+            @foreach($waitingEbooks as $wb)
+                <div class="shelf-wait"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <span><strong>{{ $wb->title }}</strong>: পেমেন্ট যাচাই হচ্ছে। যাচাই হলেই এখানে খুলে যাবে।</span></div>
+            @endforeach
+
+            @if($myEbooks->isNotEmpty())
+                <div class="shelf-grid" id="ebookCardsGrid">
                     @foreach($myEbooks as $item)
-                        @if($item->ebook)
-                            <div class="col-md-6 col-lg-4 acc-ebook-item" data-title="{{ mb_strtolower($item->ebook->title . ' ' . ($item->ebook->author_name ?? '')) }}">
-                                <div class="card p-3 border rounded-3 bg-white h-100">
-                                    <div class="d-flex gap-3">
-                                        <div style="width: 68px; height: 92px; background: #f1f5f9; border-radius: 6px; overflow: hidden; flex-shrink: 0;">
-                                            @if($item->ebook->cover_image)
-                                                <img src="{{ str_starts_with($item->ebook->cover_image, 'http') ? $item->ebook->cover_image : asset('storage/' . ltrim($item->ebook->cover_image, '/')) }}" alt="{{ $item->ebook->title }}" class="w-100 h-100 object-fit-cover">
-                                            @else
-                                                <div class="acc-cover-fallback">{{ $initial($item->ebook->title) }}</div>
-                                            @endif
-                                        </div>
-                                        <div class="flex-grow-1 min-w-0 d-flex flex-column">
-                                            <h4 class="fw-semibold text-dark mb-1 text-truncate" style="font-size: 14.5px;">{{ $item->ebook->title }}</h4>
-                                            <small class="text-muted d-block mb-2">{{ $item->ebook->author_name ?? $item->ebook->author?->name ?? 'আইডিয়া প্রকাশন' }}</small>
-                                            <a href="{{ route('ebook.read', $item->ebook->slug ?: $item->ebook->id) }}" class="amz-btn-gold acc-btn-sm mt-auto align-self-start">
-                                                পড়ুন
-                                            </a>
-                                        </div>
-                                    </div>
-                                </div>
+                        @php $eb = $item->ebook; $ebSlug = $eb->slug ?: $eb->id; $ebAuthor = $eb->author?->name ?: ($eb->author_name ?: 'আইডিয়া প্রকাশন'); @endphp
+                        <article class="shelf-card acc-ebook-item" data-title="{{ mb_strtolower($eb->title . ' ' . $ebAuthor) }}">
+                            <div class="shelf-cover">
+                                @if($eb->cover_url)<img src="{{ $eb->cover_url }}" alt="" loading="lazy" width="96" height="144" onerror="this.remove()">@endif
+                                <span aria-hidden="true">{{ $eb->title }}</span>
                             </div>
-                        @endif
+                            <div class="shelf-info">
+                                <h3>{{ $eb->title }}</h3>
+                                <p>{{ $ebAuthor }}{{ $item->kind ? ' · ' . strtoupper($item->kind) : '' }}</p>
+                                @if($item->state === 'read')
+                                    @if($item->percent > 0)
+                                        <div class="shelf-bar" role="progressbar" aria-label="পড়া হয়েছে" aria-valuenow="{{ $item->percent }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ $item->percent }}%"></i></div>
+                                        <small>{{ $item->percent >= 100 ? 'পড়া শেষ' : \App\Support\Bn::num($item->percent) . '% পড়া হয়েছে' }}</small>
+                                    @endif
+                                    <small class="shelf-kept" data-vault-kept="{{ $eb->id }}" hidden></small>
+                                @elseif($item->state === 'soon')
+                                    <small>{{ $eb->preorder_release_date ? \App\Support\Bn::date($eb->preorder_release_date) . ' থেকে পড়া যাবে' : 'প্রকাশ হলেই পড়া যাবে' }}</small>
+                                @else
+                                    <small>ফাইল শিগগিরই যুক্ত হবে</small>
+                                @endif
+                            </div>
+                            @if($item->state === 'read')
+                                <div class="shelf-acts">
+                                    <a href="{{ route('ebook.read', $ebSlug) }}" class="rk-btn rk-btn--pri"><i class="fa-solid fa-book-open" aria-hidden="true"></i> {{ $item->percent > 0 && $item->percent < 100 ? 'চালিয়ে যান' : 'পড়ুন' }}</a>
+                                    @if($item->keep)<button type="button" class="rk-btn" data-vault="{{ $eb->id }}"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i> <span data-vault-text>অফলাইনে রাখুন</span></button>@endif
+                                    @if($item->print)<a href="{{ route('ebook.read', [$ebSlug, 'print' => 1]) }}" class="rk-btn"><i class="fa-solid fa-print" aria-hidden="true"></i> প্রিন্ট</a>@endif
+                                </div>
+                                @if($item->marks)
+                                    <details class="shelf-devices shelf-marks">
+                                        <summary>@bn(count($item->marks))টি বুকমার্ক</summary>
+                                        <ul>@foreach(array_reverse($item->marks) as $mk)<li><a href="{{ route('ebook.read', [$ebSlug, 'bm' => $mk['id']]) }}" data-color="{{ $mk['color'] }}"><strong>{{ \App\Support\EbookBookmarks::name($mk) }}</strong>@if($mk['page'] && \App\Support\EbookBookmarks::name($mk) !== 'পৃষ্ঠা ' . \App\Support\Bn::num($mk['page']))<small>পৃষ্ঠা {{ \App\Support\Bn::num($mk['page']) }}</small>@endif @if($mk['note'])<small>{{ \Illuminate\Support\Str::limit($mk['note'], 80) }}</small>@endif</a></li>@endforeach</ul>
+                                    </details>
+                                @endif
+                                @if($item->devices)
+                                    <details class="shelf-devices">
+                                        <summary>@bn(count($item->devices))টি ডিভাইসে অফলাইনে আছে</summary>
+                                        <ul>@foreach($item->devices as $dv)<li>{{ $dv['name'] ?? 'ডিভাইস' }} <small>{{ \App\Support\Bn::date(\Illuminate\Support\Carbon::createFromTimestamp($dv['at'] ?? time())) }}</small></li>@endforeach</ul>
+                                        <button type="button" class="rk-btn rk-btn--bad" data-vault-all="{{ $eb->id }}">সব ডিভাইস থেকে সরান</button>
+                                    </details>
+                                @endif
+                            @endif
+                        </article>
                     @endforeach
                 </div>
-            @else
+                <p class="shelf-tip">অফলাইনে রাখা বই ব্রাউজারের ভেতরেই থাকে, ফাইল হিসেবে নামে না। নেট ছাড়া পড়তে এই ব্রাউজারে <strong>{{ preg_replace('#^https?://#', '', route('ebook.offline')) }}</strong> খুলুন।</p>
+            @elseif($waitingEbooks->isEmpty())
                 <div class="acc-empty-box">
                     <div class="acc-empty-orb" aria-hidden="true"><span></span></div>
                     <h5>কোনো ই-বুক নেই</h5>
-                    <a href="{{ route('ebook.index') }}" class="amz-btn-gold">ই-বুক স্টোর দেখুন</a>
+                    <a href="{{ route('ebook.index') }}" class="rk-btn rk-btn--pri">ই-বুক স্টোর দেখুন</a>
                 </div>
             @endif
         </div>
@@ -1229,5 +1260,7 @@
 
 @push('scripts')
 <script src="{{ asset('js/my-account.js') }}?v={{ @filemtime(public_path('js/my-account.js')) ?: time() }}"></script>
+<script src="{{ \App\Support\AssetBundle::versioned('js/ebook-vault.js') }}"></script>
+<script src="{{ \App\Support\AssetBundle::versioned('js/ebook-shelf.js') }}"></script>
 @endpush
 @endsection

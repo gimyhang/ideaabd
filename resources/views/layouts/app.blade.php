@@ -89,6 +89,11 @@
             } catch (\Throwable) {}
         }
 
+        // One record per address: a filtered list (/ebooks?category=…) names itself, not the whole shop.
+        if (View::hasSection('own_seo')) {
+            $dbSeo = null;
+        }
+
         // The page's SEO record wins: it is the text scored and edited in /admin/seo.
         $metaPageTitle = $dbSeo?->meta_title ?: (View::hasSection('og_title') ? View::getSection('og_title') : (View::hasSection('title') ? View::getSection('title') : $defaultSiteName));
         $metaPageDescription = $dbSeo?->meta_description ?: (View::hasSection('og_description') ? View::getSection('og_description') : (View::hasSection('meta_description') ? View::getSection('meta_description') : $defaultSiteTagline));
@@ -610,6 +615,8 @@
     @yield('scripts')
     <script src="{{ asset('js/responsive.js') }}?v={{ @filemtime(public_path('js/responsive.js')) }}" defer></script>
     @stack('scripts')
+{{-- after signing out, offline e-books leave this browser too (LoginController::logout sets the cookie) --}}
+<script>if (/(^|; )ebook_offline_clear=/.test(document.cookie)) { var s = document.createElement('script'); s.src = @json(\App\Support\AssetBundle::versioned('js/ebook-vault.js')); s.onload = function () { IdeaVault.clear().then(function () { document.cookie = 'ebook_offline_clear=; path=/; max-age=0' + (location.protocol === 'https:' ? '; secure' : ''); }); }; document.head.appendChild(s); }</script>
 <script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>
 <script src="{{ asset('js/site-3d-pro.js') }}?v={{ @filemtime(public_path('js/site-3d-pro.js')) ?: 1 }}" defer></script>
 </body>

@@ -93,6 +93,11 @@ class AdminRequestRules
         ]],
             'updateEbookSettings' => [[
             'default_preview_pages' => 'required|integer|min:1|max:100',
+            'allow_offline'   => 'nullable|boolean',
+            'offline_devices' => 'nullable|integer|min:1|max:10',
+            'offline_days'    => 'nullable|integer|min:1|max:365',
+            'allow_print'     => 'nullable|boolean',
+            'print_pages'     => 'nullable|integer|min:0|max:500',
         ]],
             'updateBlogSettings' => [[
             'hero_badge'        => 'nullable|string|max:255',

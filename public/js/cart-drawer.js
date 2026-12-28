@@ -16,6 +16,10 @@
         return isNaN(parsed) ? 0 : parsed;
     }
 
+    /** Same test as the checkout: an e-book is one copy, needs an account and no delivery. */
+    const isEbook = item => String(item.id).indexOf('ebook_') === 0;
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
     function getSafeCart() {
         try {
             const raw = JSON.parse(localStorage.getItem('idea_cart') || '[]');
@@ -25,7 +29,7 @@
                 title: item.title || 'বই',
                 price: parsePrice(item.price),
                 image: item.image || '',
-                quantity: Math.max(1, parseInt(item.quantity || item.qty || 1, 10) || 1),
+                quantity: isEbook(item) ? 1 : Math.max(1, parseInt(item.quantity || item.qty || 1, 10) || 1),
                 type: item.type || '',
                 format: item.format || (item.type ? '' : 'paperback')
             }));
@@ -80,6 +84,8 @@
                 formatLabel = 'গ্যাজেট';
             } else if (item.type === 'stationery') {
                 formatLabel = 'স্টেশনারি';
+            } else if (isEbook(item)) {
+                formatLabel = 'ই-বুক';
             } else if (item.format) {
                 formatLabel = item.format === 'hardcover' ? 'হার্ডকভার' : 'পেপারব্যাক';
             } else {
@@ -88,15 +94,15 @@
 
             html += `
                 <div class="p-2.5 bg-white border rounded-3 shadow-2xs d-flex align-items-center gap-2.5">
-                    <img src="${imgSrc}" alt="${item.title}" class="rounded-2 object-fit-contain bg-light flex-shrink-0" style="width: 52px; height: 52px; border: 1px solid #eee;" onerror="this.onerror=null; this.src='/assets/images/placeholder-product.svg';">
+                    <img src="${esc(imgSrc)}" alt="${esc(item.title)}" class="rounded-2 object-fit-contain bg-light flex-shrink-0" style="width: 52px; height: 52px; border: 1px solid #eee;" onerror="this.onerror=null; this.src='/assets/images/placeholder-product.svg';">
                     <div class="flex-grow-1 min-w-0">
-                        <h6 class="fw-bold text-dark mb-1 small text-truncate" title="${item.title}">${item.title}</h6>
+                        <h6 class="fw-bold text-dark mb-1 small text-truncate" title="${esc(item.title)}">${esc(item.title)}</h6>
                         <div class="d-flex align-items-center gap-1.5 mb-1.5 flex-wrap">
                             <span class="badge bg-light text-secondary border" style="font-size: 10px;">${formatLabel}</span>
                             <span class="text-muted small" style="font-size: 11px;">একক দাম: ৳${price.toLocaleString('bn-BD')}</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between">
-                            <div class="input-group input-group-sm border rounded-pill bg-light overflow-hidden" style="width: 95px;">
+                            <div class="input-group input-group-sm border rounded-pill bg-light overflow-hidden ${isEbook(item) ? 'd-none' : ''}" style="width: 95px;">
                                 <button class="btn btn-sm btn-light px-2 py-0" type="button" onclick="updateCartItemQty(${index}, -1)">
                                     <i class="fa-solid fa-minus" style="font-size: 9px;"></i>
                                 </button>
@@ -107,7 +113,7 @@
                             </div>
                             <div class="text-end">
                                 <span class="text-primary fw-bold small d-block">৳${itemTotal.toLocaleString('bn-BD')}</span>
-                                <span class="text-muted" style="font-size: 10px;">(৳${price.toLocaleString('bn-BD')} × ${qty})</span>
+                                <span class="text-muted ${isEbook(item) ? 'd-none' : ''}" style="font-size: 10px;">(৳${price.toLocaleString('bn-BD')} × ${qty})</span>
                             </div>
                             <button type="button" class="btn btn-link text-danger p-0 text-decoration-none small" onclick="removeCartItem(${index})" title="মুছে ফেলুন">
                                 <i class="fa-solid fa-trash-can"></i>
@@ -119,8 +125,31 @@
         });
 
         listEl.innerHTML = html;
+        fitFormToCart(cart);
         updateDrawerTotals();
     };
+
+    /** E-books alone: no address or area, paid first. Any e-book: the buyer must be signed in. */
+    function fitFormToCart(cart) {
+        const ebooks = cart.filter(isEbook), digital = ebooks.length > 0 && ebooks.length === cart.length;
+        const mustLogin = ebooks.length > 0 && !C.signedIn;
+        const show = (el, on) => { if (el) el.classList.toggle('d-none', !on); };
+        document.querySelectorAll('#siteCartDrawer [data-needs-delivery]').forEach(el => show(el, !digital));
+        const address = document.getElementById('drawerAddress');
+        if (address) address.required = !digital;
+        const login = document.getElementById('drawerEbookLoginLink');
+        if (login) login.href = C.login + '?redirect_to=' + encodeURIComponent(location.pathname + location.search);
+        show(document.getElementById('drawerEbookLogin'), mustLogin);
+        show(document.getElementById('drawerOrderActions'), !mustLogin);
+        if (mustLogin) document.getElementById('drawerInlineCheckoutForm')?.classList.add('d-none');
+
+        const payFirst = digital && cart.some(i => i.price > 0);
+        const more = document.getElementById('drawerPayMore'), summary = document.getElementById('drawerPaySummary');
+        if (more && payFirst) more.open = true;
+        if (summary) summary.textContent = payFirst ? 'বিকাশ বা নগদে পেমেন্ট করুন' : 'আগেই বিকাশ / নগদে পেমেন্ট করতে চান?';
+        show(more, !digital || payFirst);
+        show(document.getElementById('drawerCodBack'), !payFirst);
+    }
 
     window.updateCartItemQty = function(index, delta) {
         let cart = getSafeCart();
@@ -153,7 +182,7 @@
         const selectedOpt = areaSelect ? areaSelect.options[areaSelect.selectedIndex] : null;
         let fee = selectedOpt ? parseFloat(selectedOpt.dataset.fee || feeOutside) : feeOutside;
 
-        if (freeThreshold > 0 && subtotal >= freeThreshold) {
+        if ((cart.length && cart.every(isEbook)) || (freeThreshold > 0 && subtotal >= freeThreshold)) {
             fee = 0;
         }
 
@@ -292,6 +321,8 @@
                 showError('পেজের সেশন শেষ হয়ে গেছে। পেজটি রিফ্রেশ করে আবার অর্ডার করুন।', { href: location.href, label: 'রিফ্রেশ' });
             } else if (res.status === 422 && data && data.errors) {
                 showError(Object.values(data.errors).flat().join(' '));       // e.g. the phone number is not valid
+            } else if (res.status === 401 && data && data.login) {
+                showError(data.message, { href: data.login + '?redirect_to=' + encodeURIComponent(location.pathname + location.search), label: 'লগইন করুন →' });
             } else if (res.status === 403 && data && data.message) {
                 // signed in but not yet allowed to order (unverified phone / e-mail, awaiting approval)
                 showError(data.message, data.requires_verification ? { href: C.account, label: 'যাচাই করুন →' } : null);
@@ -322,7 +353,7 @@
             // "Buy now": show the order form straight away instead of one more tap
             if (opts && opts.checkout) {
                 const form = document.getElementById('drawerInlineCheckoutForm');
-                if (form && form.classList.contains('d-none') && getSafeCart().length) toggleDrawerCheckoutForm();
+                if (form && form.classList.contains('d-none') && getSafeCart().length && (C.signedIn || !getSafeCart().some(isEbook))) toggleDrawerCheckoutForm();
             }
         }
     };

@@ -14,8 +14,9 @@
             @elseif ($appointment->consented_at)
                 <span class="badge bg-success">প্রার্থী সম্মতি দিয়েছেন · {{ \App\Support\Bn::date($appointment->consented_at, true) }}</span>
             @else
-                <span class="badge bg-warning text-dark">প্রার্থীর সম্মতির অপেক্ষায়</span>
+                <span class="badge bg-warning text-dark">{{ $appointment->released_at ? 'প্রার্থীর সম্মতির অপেক্ষায়' : 'প্রার্থীকে এখনও পাঠানো হয়নি' }}</span>
             @endif
+            @if ($appointment?->request_at)<span class="badge bg-danger">প্রার্থীর প্রশ্ন আছে</span>@endif
             <a class="ms-2" href="{{ route('admin.registrations.appointment', $seller) }}">নিয়োগপত্র {{ $appointment ? 'দেখুন / সম্পাদনা' : 'তৈরি করুন' }}</a>
         </p>
 
@@ -40,19 +41,19 @@
                 <div class="col-md-4">
                     <label class="form-label small" for="ap_base">কমিশন কিসের ওপর</label>
                     <select class="form-select" id="ap_base" name="commission_base">
-                        @foreach (\App\Models\SellerPayPlan::BASES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
+                        @foreach (\App\Models\SellerPayPlan::BASES as $value => $label)<option value="{{ $value }}" @selected(old('commission_base', $plan?->commission_base) === $value)>{{ $label }}</option>@endforeach
                     </select>
                 </div>
                 <div class="col-md-5">
                     <label class="form-label small" for="ap_rule">টার্গেটের নিয়ম</label>
                     <select class="form-select" id="ap_rule" name="target_rule">
-                        @foreach (\App\Models\SellerPayPlan::TARGET_RULES as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
+                        @foreach (\App\Models\SellerPayPlan::TARGET_RULES as $value => $label)<option value="{{ $value }}" @selected(old('target_rule', $plan?->target_rule) === $value)>{{ $label }}</option>@endforeach
                     </select>
                 </div>
                 <div class="col-md-3 d-grid">
                     <button class="btn btn-success fw-bold" @disabled(!$appointment?->consented_at)>নিয়োগ দিন</button>
                 </div>
-                <p class="small text-muted mb-0">বেতন ও কমিশন পত্র থেকে বসানো হয়েছে। এখানে আলাদা অঙ্ক দিলে আগে পত্র বদলে আবার সম্মতি নিন।</p>
+                <p class="small text-muted mb-0">বেতন ও কমিশন পত্র থেকে বসানো হয়েছে। পত্রের সঙ্গে না মিললে নিয়োগ হবে না; আগে পত্র বদলে আবার স্বাক্ষর নিন।</p>
             </form>
             @if ($errors->any())<div class="alert alert-danger mt-3 mb-0">{{ $errors->first() }}</div>@endif
         @endif

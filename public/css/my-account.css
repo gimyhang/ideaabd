@@ -1653,3 +1653,20 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 
 /* The meter is a light box even on the dark theme: its figure must stay dark */
 .acc-meter, .acc-meter .acc-meter-top b, .acc-meter .acc-meter-top span:first-child { color: #0f172a !important; }
+
+/* Dark theme: the page used to stay white while its headings turned white */
+[data-theme="dark"] { --amz-text-dark: #f1f5f9; --amz-text-muted: #a9b7cf; --amz-text-subtle: #8a99b3; --amz-border: #2b384c; --amz-border-hover: #3d4d66; --amz-bg-light: #162032; --amz-primary-soft: #12312f; --amz-primary-hover: #5eead4; }
+[data-theme="dark"] .amz-page-wrapper { background: #0b1220 !important; color: #e2e8f0; }
+[data-theme="dark"] :is(.amz-page-wrapper .card, .amz-account-nav-bar, .amz-stat-card, .acc-profile-card, .acc-profile-card:not(.is-complete), .acc-feature-card, .acc-feature-card.is-reading, .amz-service-card, .acc-book, .acc-empty-box, .amz-order-card, .amz-add-address-card, .amz-address-card, .acc-flash.is-wait) { background: #162032 !important; border-color: #2b384c !important; color: #e2e8f0; }
+[data-theme="dark"] :is(.amz-order-header, .acc-soft-box, .acc-role, .acc-status.is-idle, .acc-count-pill) { background: #1c2739 !important; border-color: #2b384c; color: #cbd5e1; }
+[data-theme="dark"] :is(.amz-btn-silver, .acc-chip, .amz-back-link, .acc-copy-btn, .acc-btn-danger-soft):not(:disabled) { background: linear-gradient(#2a3850, #1c2739) !important; border-color: #2b384c !important; color: #e8eefb !important; }
+[data-theme="dark"] .acc-btn-danger-soft:not(:disabled) { color: #fca5a5 !important; }
+[data-theme="dark"] .amz-page-wrapper .bg-white, [data-theme="dark"] .amz-page-wrapper .bg-light { background-color: #162032 !important; }
+[data-theme="dark"] .amz-page-wrapper .text-dark { color: #e2e8f0 !important; }
+[data-theme="dark"] .amz-page-wrapper .text-muted { color: #a9b7cf !important; }
+[data-theme="dark"] .amz-page-wrapper :is(.form-control, .form-select) { background-color: #101a2b; border-color: #2b384c; color: #e8eefb; }
+[data-theme="dark"] .acc-meta, [data-theme="dark"] .acc-meta.is-idle { color: #cbd5e1; }
+[data-theme="dark"] :is(.acc-meta.is-ok, .acc-open, .acc-greeting) { color: #5eead4; }
+[data-theme="dark"] .acc-meta.is-wait { color: #fcd34d; }
+[data-theme="dark"] .acc-meta.is-info { color: #93c5fd; }
+[data-theme="dark"] .acc-eyebrow.is-green { color: #5eead4; }

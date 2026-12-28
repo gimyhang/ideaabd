@@ -83,7 +83,7 @@
 #catalogProductsContainer.view-mode-list .dz-card__body { flex: 1; justify-content: center; }
 
 body.dark-mode .dz-card, body.dark-mode .dz-row { background: #111827; border-color: #1f2937; }
-body.dark-mode .dz-card__name, body.dark-mode .dz-row__title, body.dark-mode .dz-card__off { color: #f1f5f9; }
+.dark-mode .dz-card__name, .dark-mode .dz-row__title, .dark-mode .dz-card__off { color: #f1f5f9; }
 body.dark-mode .dz-arrow, body.dark-mode .dz-tool { background: #1e293b; color: #e2e8f0; border-color: #334155; }
 
 /* ══════════ Clean shop page ══════════ */
@@ -259,6 +259,9 @@ body.dark-mode .sf-bar { background: rgba(11, 18, 32, .92); border-color: #1f293
     .sf-dd__scrim { display: block; position: fixed; inset: 0; z-index: 2650; background: rgba(15, 23, 42, .5); opacity: 0; pointer-events: none; transition: opacity .2s; }
     .sf-dd__scrim.is-on { opacity: 1; pointer-events: auto; }
     html.sf-dd-lock, html.sf-dd-lock body { overflow: hidden; }
+    /* the bar is a layer of its own: lift it over the dark cover, and drop its blur, which would tie the
+       bottom sheet to the bar instead of to the screen */
+    html.sf-dd-lock .sf-bar { z-index: 2700; backdrop-filter: none; }
 }
 body.dark-mode .sf-dd__btn, body.dark-mode .sf-dd__menu { background: #111827; border-color: #334155; color: #f1f5f9; }
 body.dark-mode .sf-dd__item { color: #e5e7eb; } body.dark-mode .sf-dd__item:hover { background: #1f2937; }

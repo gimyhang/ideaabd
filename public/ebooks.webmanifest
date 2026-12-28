@@ -1,0 +1,11 @@
+{
+  "name": "আমার ই-বুক | আইডিয়া প্রকাশন",
+  "short_name": "আমার ই-বুক",
+  "lang": "bn",
+  "start_url": "/my-ebooks",
+  "scope": "/my-ebooks",
+  "display": "standalone",
+  "background_color": "#eef3fb",
+  "theme_color": "#3567cc",
+  "icons": [{ "src": "/images/logo-mark.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

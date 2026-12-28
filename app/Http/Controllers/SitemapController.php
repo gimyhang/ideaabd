@@ -30,7 +30,8 @@ class SitemapController extends Controller
         if (str_contains($baseUrl, 'localhost') || str_contains($baseUrl, '127.0.0.1')) {
             $baseUrl = $canonical;
         }
-        return rtrim($baseUrl, '/');
+        // the site answers on www; an address without it is only a redirect (same rule as the canonical tag)
+        return rtrim(preg_replace('#^https?://(www\.)?ideaabd\.com#i', 'https://www.ideaabd.com', $baseUrl), '/');
     }
 
     /**
@@ -408,8 +409,8 @@ class SitemapController extends Controller
         // E-books Hub & Filter Menus
         $ebookMenus = [
             ['url' => '/ebooks', 'prio' => '0.92', 'freq' => 'daily'],
-            ['url' => '/ebooks?filter=free', 'prio' => '0.88', 'freq' => 'weekly'],
-            ['url' => '/ebooks?filter=premium', 'prio' => '0.88', 'freq' => 'weekly'],
+            ['url' => '/ebooks?price=free', 'prio' => '0.88', 'freq' => 'weekly'],
+            ['url' => '/ebooks?price=paid', 'prio' => '0.88', 'freq' => 'weekly'],
         ];
 
         foreach ($ebookMenus as $em) {
@@ -796,8 +797,8 @@ class SitemapController extends Controller
             ['url' => '/books?category=pshcimbnger-bi', 'priority' => '0.90', 'freq' => 'daily'],
 
             // Ebook Submenus
-            ['url' => '/ebooks?filter=free', 'priority' => '0.88', 'freq' => 'weekly'],
-            ['url' => '/ebooks?filter=premium', 'priority' => '0.88', 'freq' => 'weekly'],
+            ['url' => '/ebooks?price=free', 'priority' => '0.88', 'freq' => 'weekly'],
+            ['url' => '/ebooks?price=paid', 'priority' => '0.88', 'freq' => 'weekly'],
 
             // Ideapatra Submenus
             ['url' => '/ideapatra/write', 'priority' => '0.85', 'freq' => 'weekly'],

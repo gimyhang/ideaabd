@@ -68,7 +68,7 @@ class BotProtectionTest extends TestCase
     public function test_real_googlebot_is_not_limited_but_a_fake_one_is_and_gets_blocked(): void
     {
         for ($i = 0; $i < 12; $i++) {
-            $this->hit('66.249.66.1', self::GOOGLE_UA, '/ebooks?author=a&category=b' . $i)->assertOk();
+            $this->hit('66.249.66.1', self::GOOGLE_UA, '/ebooks?author=a&category=b' . $i)->assertNotFound();
         }
         $this->assertTrue(BotDetector::known('66.249.66.1'));
 
@@ -88,13 +88,13 @@ class BotProtectionTest extends TestCase
     public function test_walking_filter_combinations_is_limited_single_filters_are_not(): void
     {
         for ($i = 0; $i < 6; $i++) {
-            $this->hit('45.2.2.2', self::CHROME_UA, "/ebooks?author=a{$i}&category=b")->assertOk();
+            $this->hit('45.2.2.2', self::CHROME_UA, "/ebooks?author=a{$i}&category=b")->assertNotFound();
         }
         $this->hit('45.2.2.2', self::CHROME_UA, '/ebooks?author=z&category=b')->assertStatus(429);
 
         for ($i = 0; $i < 10; $i++) {
-            $this->hit('45.2.2.3', self::CHROME_UA, "/ebooks?category=c{$i}")->assertOk();
-            $this->hit('45.2.2.3', self::CHROME_UA, "/ebooks?category=c&page={$i}")->assertOk();
+            $this->hit('45.2.2.3', self::CHROME_UA, "/ebooks?category=c{$i}")->assertNotFound();
+            $this->hit('45.2.2.3', self::CHROME_UA, "/ebooks?category=c&page={$i}")->assertNotFound();
         }
     }
 

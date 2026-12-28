@@ -1,35 +1,36 @@
 @extends('layouts.app')
 
+{{--
+    E-book catalogue. Data: EbookController::index — $c (filters, addresses), $f, $menus, $chosen, $total, and either
+    the shop front ($wide | $spotlight + $shelves, $continueReading) or a list ($ebooks, $near).
+    Look: public/css/ebook-modern.css. Behaviour: public/js/ebook-shop.js, menus: public/js/storefront-products.js.
+--}}
+
+@section('title', $seo['title'])
+@section('og_type', 'website')
+@section('og_title', $seo['title'])
+@section('og_description', $seo['desc'])
+@section('og_image', asset('images/og-banner.jpg'))
+@section('og_url', $seo['canonical'])
+@if($seo['own'])@section('own_seo', '1')@endif
+@if($seo['noindex'])@section('noindex', '1')@endif
+
 @php
-    $S = \Illuminate\Support\Str::class;
-    $filterKeys = ['search', 'q', 'category', 'author', 'publisher', 'format', 'discount_min', 'sort'];
-    $filtered = request()->anyFilled($filterKeys) || (int) request('page', 1) > 1;
-    $keep = fn (array $except = []) => request()->except(array_merge(['page'], $except));
-
-    // flat category list (parents then children) with counts
-    $flatCats = collect();
-    foreach ($categories as $c) {
-        $flatCats->push(['c' => $c, 'child' => false]);
-        foreach (($c->children ?? collect()) as $ch) { $flatCats->push(['c' => $ch, 'child' => true]); }
-    }
-    $curCatKey = request('category');
-    $curCat = $curCatKey ? $flatCats->first(fn ($r) => (string) $r['c']->slug === (string) $curCatKey || (string) $r['c']->id === (string) $curCatKey) : null;
-
-    $formats = ['' => 'All', 'epub' => 'EPUB', 'pdf' => 'PDF', 'free' => 'Free', 'paid' => 'Paid'];
-    $sorts = ['' => 'Latest', 'popular' => 'Most read', 'bestselling' => 'Bestselling', 'rating' => 'Top rated', 'price_low' => 'Price: Low', 'price_high' => 'Price: High'];
-    $curFmt = request('format', '');
-    $curSort = request('sort', '');
-    $curAuthor = request('author') ? $sidebarAuthors->first(fn ($a) => (string) $a->slug === (string) request('author') || (string) $a->id === (string) request('author')) : null;
-    $curPub = request('publisher') ? $sidebarPublishers->first(fn ($p) => (string) $p->slug === (string) request('publisher') || (string) $p->id === (string) request('publisher')) : null;
-    $term = trim((string) (request('search') ?: request('q')));
+    $shown = $browsing ? ($ebooks?->getCollection() ?? collect()) : ($wide->isNotEmpty() ? $wide : collect([$spotlight])->filter()->concat(collect($shelves)->flatMap(fn ($s) => $s['books'])));
+    $sort = $f['sort'] ?: 'latest';
+    $cards = ['userLibraryIds' => $userLibraryIds];
 @endphp
 
-@section('title', 'ই-বুক — আইডিয়া প্রকাশন')
-@section('og_type', 'website')
-@section('og_title', 'ডিজিটাল পাঠাগার ও ই-বুক সংগ্রহ — আইডিয়া প্রকাশন')
-@section('og_description', 'আইডিয়া প্রকাশনের ডিজিটাল পাঠাগার থেকে EPUB ও PDF ই-বুক পড়ুন।')
-@section('og_image', asset('images/og-banner.jpg'))
-@section('og_url', route('ebook.index'))
+@if($shown->isNotEmpty())
+@push('schema')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org', '@type' => 'CollectionPage', 'name' => $seo['heading'], 'url' => $seo['canonical'], 'inLanguage' => 'bn',
+    'mainEntity' => ['@type' => 'ItemList', 'numberOfItems' => $total, 'itemListElement' => $shown->unique('id')->take(24)->values()->map(fn ($e, $i) => [
+        '@type' => 'ListItem', 'position' => $i + 1, 'name' => $e->title, 'url' => route('ebook.show', $e->slug ?: $e->id),
+    ])->all()],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
+@endpush
+@endif
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/ebook-modern.css') }}?v={{ @filemtime(public_path('css/ebook-modern.css')) ?: 1 }}">
@@ -39,214 +40,133 @@
 <div class="eb-page">
 
     <header class="eb-head container">
-        <div class="eb-head__title"><h1>E-Books</h1><span>{{ number_format($total) }}</span></div>
+        <div class="eb-head__title"><h1>{{ $browsing && $chosen ? $seo['heading'] : 'ই-বুক' }}</h1><span>@bn($total)টি</span></div>
         <form action="{{ route('ebook.index') }}" method="GET" class="eb-search" role="search">
-            @foreach(['category', 'author', 'publisher', 'format', 'sort'] as $k)@if(request($k))<input type="hidden" name="{{ $k }}" value="{{ request($k) }}">@endif @endforeach
-            <input type="search" name="search" value="{{ $term }}" placeholder="Search" aria-label="Search e-books" autocomplete="off" enterkeyhint="search" id="ebSearch">
-            <button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+            @foreach($f as $k => $v)@if($k !== 'search' && $v !== '')<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif @endforeach
+            <input type="search" name="search" value="{{ $f['search'] }}" placeholder="ই-বুক খুঁজুন: নাম, লেখক বা বিষয়" aria-label="ই-বুক খুঁজুন" autocomplete="off" enterkeyhint="search" maxlength="120" id="ebSearch" data-url="{{ route('ebook.index') }}"
+                   role="combobox" aria-expanded="false" aria-controls="ebSuggest" aria-autocomplete="list">
+            <button type="button" class="eb-search__x" data-eb-clear aria-label="লেখা মুছুন" @if($f['search'] === '') hidden @endif><i class="fa-solid fa-xmark"></i></button>
+            <button type="submit" class="eb-search__go" aria-label="খুঁজুন"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <div class="eb-suggest" id="ebSuggest" role="listbox" aria-label="মিলে যাওয়া ই-বুক" hidden></div>
         </form>
+        <a class="eb-btn eb-lib" href="{{ auth()->check() ? route('my-account', ['tab' => 'digitalServices']) : route('login', ['redirect_to' => route('my-account', ['tab' => 'digitalServices'])]) }}"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> আমার লাইব্রেরি</a>
     </header>
 
-    {{-- Toolbar: Category · Format · Author · Publisher · Sort --}}
+    {{-- filters --}}
     <div class="sf-bar eb-bar">
         <div class="container sf-bar__in">
-
-            <div class="sf-dd" data-sf-dd>
-                <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Category</span><strong class="sf-dd__value">{{ $curCat['c']->name ?? 'All' }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret"></i>
+            @foreach($menus as $m)
+                <div class="sf-dd {{ $f[$m['key']] !== '' ? 'is-set' : '' }}" data-sf-dd>
+                    <button type="button" class="sf-dd__btn" aria-expanded="false" aria-controls="ebMenu{{ $loop->index }}">
+                        <i class="fa-solid {{ $m['icon'] }} sf-dd__icon" aria-hidden="true"></i><span class="sf-dd__label">{{ $m['label'] }}</span><strong class="sf-dd__value">{{ $m['value'] }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret" aria-hidden="true"></i>
+                    </button>
+                    <div class="sf-dd__menu {{ count($m['items']) > 9 ? 'sf-dd__menu--cols' : 'sf-dd__menu--sm' }}" id="ebMenu{{ $loop->index }}" style="--sf-cols: {{ count($m['items']) > 17 ? 3 : 2 }};">
+                        <div class="sf-dd__sheet-head"><b>{{ $m['label'] }}</b><button type="button" class="sf-dd__close" aria-label="বন্ধ করুন">&times;</button></div>
+                        @if($m['find'])<div class="sf-dd__find"><input type="search" placeholder="{{ $m['label'] }} খুঁজুন" data-sf-find autocomplete="off" aria-label="{{ $m['label'] }} খুঁজুন"></div>@endif
+                        <div class="sf-dd__list">
+                            @foreach($m['items'] as $it)
+                                <a href="{{ $it['url'] }}" class="sf-dd__item {{ $it['on'] ? 'is-active' : '' }} {{ $it['child'] ? 'is-child' : '' }} {{ $it['count'] ? '' : 'is-none' }}" @if($it['on']) aria-current="true" @endif @if($it['val'] !== '') data-name="{{ mb_strtolower($it['name']) }}" @endif><span class="sf-dd__name">{{ $it['name'] }}</span><small>@bn($it['count'])</small></a>
+                            @endforeach
+                            <div class="sf-dd__none d-none">মিল পাওয়া যায়নি</div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+            <div class="sf-dd {{ $f['sort'] !== '' ? 'is-set' : '' }}" data-sf-dd>
+                <button type="button" class="sf-dd__btn" aria-expanded="false" aria-controls="ebMenuSort">
+                    <i class="fa-solid fa-arrow-down-wide-short sf-dd__icon" aria-hidden="true"></i><span class="sf-dd__label">সাজান</span><strong class="sf-dd__value">{{ $c::SORTS[$sort] }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret" aria-hidden="true"></i>
                 </button>
-                <div class="sf-dd__menu {{ $flatCats->count() > 8 ? 'sf-dd__menu--cols' : '' }}" role="menu" style="--sf-cols: {{ $flatCats->count() > 16 ? 3 : 2 }};">
-                    <div class="sf-dd__sheet-head"><b>Category</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
-                    @if($flatCats->count() > 8)<div class="sf-dd__find"><input type="search" placeholder="Find" data-sf-find autocomplete="off" aria-label="Find"></div>@endif
+                <div class="sf-dd__menu sf-dd__menu--sm" id="ebMenuSort">
+                    <div class="sf-dd__sheet-head"><b>সাজান</b><button type="button" class="sf-dd__close" aria-label="বন্ধ করুন">&times;</button></div>
                     <div class="sf-dd__list">
-                        <a href="{{ route('ebook.index', $keep(['category'])) }}" class="sf-dd__item {{ $curCat ? '' : 'is-active' }}" role="menuitem"><span class="sf-dd__name">All</span><small>{{ $total }}</small></a>
-                        @foreach($flatCats as $row)
-                            @php $c = $row['c']; @endphp
-                            <a href="{{ route('ebook.index', array_merge($keep(['category']), ['category' => $c->slug])) }}" role="menuitem"
-                               class="sf-dd__item {{ $curCat && $curCat['c']->id === $c->id ? 'is-active' : '' }} {{ $row['child'] ? 'is-child' : '' }}" data-name="{{ \Illuminate\Support\Str::lower($c->name) }}">
-                                <span class="sf-dd__name">{{ $c->name }}</span><small>{{ $c->ebooks_count ?? 0 }}</small>
-                            </a>
-                        @endforeach
-                        <div class="sf-dd__none d-none">No match</div>
+                        @foreach($c::SORTS as $v => $l)<a href="{{ $c->url(['sort' => $v]) }}" class="sf-dd__item {{ $sort === $v ? 'is-active' : '' }}" @if($sort === $v) aria-current="true" @endif><span class="sf-dd__name">{{ $l }}</span></a>@endforeach
                     </div>
                 </div>
             </div>
-
-            <div class="sf-dd" data-sf-dd>
-                <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Format</span><strong class="sf-dd__value">{{ $formats[$curFmt] ?? 'All' }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret"></i>
-                </button>
-                <div class="sf-dd__menu sf-dd__menu--sm" role="menu">
-                    <div class="sf-dd__sheet-head"><b>Format</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
-                    <div class="sf-dd__list">
-                        @foreach($formats as $v => $l)
-                            <a href="{{ route('ebook.index', $v === '' ? $keep(['format']) : array_merge($keep(['format']), ['format' => $v])) }}" class="sf-dd__item {{ $curFmt === $v ? 'is-active' : '' }}" role="menuitem"><span class="sf-dd__name">{{ $l }}</span></a>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-
-            @if($sidebarAuthors->isNotEmpty())
-            <div class="sf-dd" data-sf-dd>
-                <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Author</span><strong class="sf-dd__value">{{ $curAuthor->name ?? 'All' }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret"></i>
-                </button>
-                <div class="sf-dd__menu {{ $sidebarAuthors->count() > 8 ? 'sf-dd__menu--cols' : '' }}" role="menu" style="--sf-cols: {{ $sidebarAuthors->count() > 16 ? 3 : 2 }};">
-                    <div class="sf-dd__sheet-head"><b>Author</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
-                    <div class="sf-dd__find"><input type="search" placeholder="Find" data-sf-find autocomplete="off" aria-label="Find"></div>
-                    <div class="sf-dd__list">
-                        <a href="{{ route('ebook.index', $keep(['author'])) }}" class="sf-dd__item {{ $curAuthor ? '' : 'is-active' }}" role="menuitem"><span class="sf-dd__name">All</span></a>
-                        @foreach($sidebarAuthors as $a)
-                            <a href="{{ route('ebook.index', array_merge($keep(['author']), ['author' => $a->slug ?: $a->id])) }}" role="menuitem" class="sf-dd__item {{ $curAuthor && $curAuthor->id === $a->id ? 'is-active' : '' }}" data-name="{{ \Illuminate\Support\Str::lower($a->name) }}">
-                                <span class="sf-dd__name">{{ $a->name }}</span><small>{{ $a->ebooks_count }}</small>
-                            </a>
-                        @endforeach
-                        <div class="sf-dd__none d-none">No match</div>
-                    </div>
-                </div>
-            </div>
-            @endif
-
-            @if($sidebarPublishers->isNotEmpty())
-            <div class="sf-dd" data-sf-dd>
-                <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Publisher</span><strong class="sf-dd__value">{{ $curPub->name ?? 'All' }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret"></i>
-                </button>
-                <div class="sf-dd__menu {{ $sidebarPublishers->count() > 8 ? 'sf-dd__menu--cols' : '' }}" role="menu" style="--sf-cols: {{ $sidebarPublishers->count() > 16 ? 3 : 2 }};">
-                    <div class="sf-dd__sheet-head"><b>Publisher</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
-                    <div class="sf-dd__find"><input type="search" placeholder="Find" data-sf-find autocomplete="off" aria-label="Find"></div>
-                    <div class="sf-dd__list">
-                        <a href="{{ route('ebook.index', $keep(['publisher'])) }}" class="sf-dd__item {{ $curPub ? '' : 'is-active' }}" role="menuitem"><span class="sf-dd__name">All</span></a>
-                        @foreach($sidebarPublishers as $p)
-                            <a href="{{ route('ebook.index', array_merge($keep(['publisher']), ['publisher' => $p->slug ?: $p->id])) }}" role="menuitem" class="sf-dd__item {{ $curPub && $curPub->id === $p->id ? 'is-active' : '' }}" data-name="{{ \Illuminate\Support\Str::lower($p->name) }}">
-                                <span class="sf-dd__name">{{ $p->name }}</span><small>{{ $p->ebooks_count }}</small>
-                            </a>
-                        @endforeach
-                        <div class="sf-dd__none d-none">No match</div>
-                    </div>
-                </div>
-            </div>
-            @endif
-
-            <div class="sf-dd" data-sf-dd>
-                <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Sort</span><strong class="sf-dd__value">{{ $sorts[$curSort] ?? 'Latest' }}</strong><i class="fa-solid fa-chevron-down sf-dd__caret"></i>
-                </button>
-                <div class="sf-dd__menu sf-dd__menu--sm" role="menu">
-                    <div class="sf-dd__sheet-head"><b>Sort</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
-                    <div class="sf-dd__list">
-                        @foreach($sorts as $v => $l)
-                            <a href="{{ route('ebook.index', $v === '' ? $keep(['sort']) : array_merge($keep(['sort']), ['sort' => $v])) }}" class="sf-dd__item {{ $curSort === $v ? 'is-active' : '' }}" role="menuitem"><span class="sf-dd__name">{{ $l }}</span></a>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-
-            @if(request()->anyFilled($filterKeys))<a href="{{ route('ebook.index') }}" class="eb-clear">Clear</a>@endif
         </div>
     </div>
     <div class="sf-dd__scrim" data-sf-scrim></div>
 
-    <main class="container eb-main">
+    <div class="container eb-main">
 
-        @if(!$isSearchMode)
-            {{-- Spotlight --}}
-            @if($spotlightEbook)
-                @php
-                    $sp = $spotlightEbook; $spReg = (float) $sp->price; $spOff = ($sp->discount_price > 0 && $sp->discount_price < $spReg) ? (float) $sp->discount_price : null;
-                    $spFree = !empty($sp->is_free) || $spReg <= 0;
-                @endphp
-                <section class="eb-spot">
-                    <a href="{{ route('ebook.show', $sp->slug ?: $sp->id) }}" class="eb-spot__cover">
-                        @if($sp->cover_url)<img src="{{ $sp->cover_url }}" alt="" width="300" height="450" decoding="async" fetchpriority="high" onerror="this.remove()">@endif
-                        <span class="eb-card__fallback">{{ mb_substr($sp->title, 0, 1) }}</span>
-                    </a>
-                    <div class="eb-spot__info">
-                        @if($sp->category)<em>{{ $sp->category->name }}</em>@endif
-                        <h2><a href="{{ route('ebook.show', $sp->slug ?: $sp->id) }}">{{ $sp->title }}</a></h2>
-                        <p>{{ optional($sp->author)->name ?: ($sp->author_name ?: 'আইডিয়া প্রকাশন') }}</p>
-                        @if($sp->description)<p class="eb-spot__blurb">{{ \Illuminate\Support\Str::limit(strip_tags($sp->description), 180) }}</p>@endif
-                        <div class="dz-card__price">
-                            <span class="dz-card__now">{{ $spFree ? 'Free' : '৳' . number_format($spOff ?? $spReg) }}</span>
-                            @if($spOff && !$spFree)<s class="dz-card__old">৳{{ number_format($spReg) }}</s>@endif
-                        </div>
-                        <div class="eb-spot__act">
-                            <a href="{{ route('ebook.show', $sp->slug ?: $sp->id) }}" class="btn btn-primary">Open</a>
-                            @if($spFree)<a href="{{ route('ebook.read', $sp->slug ?: $sp->id) }}" class="btn btn-outline-dark">Read</a>@else<a href="{{ route('ebook.preview', $sp->slug ?: $sp->id) }}" class="btn btn-outline-dark">Sample</a>@endif
-                        </div>
-                    </div>
-                </section>
-            @endif
-
-            @if($continueReading->isNotEmpty())
-                <section class="dz-row">
-                    <div class="dz-row__head"><h2 class="dz-row__title">Continue<small>{{ $continueReading->count() }}</small></h2></div>
-                    <div class="idea-book-slider dz-track eb-track" id="ebContinue">
-                        @foreach($continueReading as $eb)<div class="idea-slider-item eb-item">@include('ebook::frontend.partials.shelf-card', ['ebook' => $eb, 'userLibraryIds' => $userLibraryIds, 'progress' => $eb->reading_progress])</div>@endforeach
-                    </div>
-                </section>
-            @endif
-
-            @foreach($shelves as [$label, $list, $more, $sid])
-                @if($list->isNotEmpty())
-                    <section class="dz-row">
-                        <div class="dz-row__head">
-                            <h2 class="dz-row__title"><a href="{{ $more }}">{{ $label }}</a><small>{{ $list->count() }}</small></h2>
-                            <div class="dz-row__tools">
-                                <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('{{ $sid }}', -1)" aria-label="Prev"><i class="fa-solid fa-chevron-left"></i></button>
-                                <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('{{ $sid }}', 1)" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
-                                <a href="{{ $more }}" class="dz-shopall">All</a>
-                            </div>
-                        </div>
-                        <div class="idea-book-slider dz-track eb-track" id="{{ $sid }}">
-                            @foreach($list as $eb)<div class="idea-slider-item eb-item">@include('ebook::frontend.partials.shelf-card', ['ebook' => $eb, 'userLibraryIds' => $userLibraryIds])</div>@endforeach
-                        </div>
-                    </section>
-                @endif
-            @endforeach
-
-            {{-- One row per category --}}
-            @foreach($categoryShelves as $cat)
-                <section class="dz-row">
-                    <div class="dz-row__head">
-                        <h2 class="dz-row__title"><a href="{{ route('ebook.index', ['category' => $cat->slug]) }}">{{ $cat->name }}</a><small>{{ $cat->ebooks_count }}</small></h2>
-                        <div class="dz-row__tools">
-                            <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('ebCat{{ $cat->id }}', -1)" aria-label="Prev"><i class="fa-solid fa-chevron-left"></i></button>
-                            <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('ebCat{{ $cat->id }}', 1)" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
-                            <a href="{{ route('ebook.index', ['category' => $cat->slug]) }}" class="dz-shopall">All</a>
-                        </div>
-                    </div>
-                    <div class="idea-book-slider dz-track eb-track" id="ebCat{{ $cat->id }}">
-                        @foreach($cat->shelf as $eb)<div class="idea-slider-item eb-item">@include('ebook::frontend.partials.shelf-card', ['ebook' => $eb, 'userLibraryIds' => $userLibraryIds])</div>@endforeach
-                    </div>
-                </section>
-            @endforeach
-
-            @if(collect($shelves)->every(fn ($sh) => $sh[1]->isEmpty()))
-                <div class="sf-empty"><strong>No e-books</strong></div>
-            @endif
-        @else
-            @if($activeFilterTitle || $term)
-                <h2 class="eb-result">{{ $activeFilterTitle ?: '“' . $term . '”' }}<small>{{ method_exists($ebooks, 'total') ? number_format($ebooks->total()) : '' }}</small></h2>
-            @endif
-            @if(method_exists($ebooks, 'total') && $ebooks->count())
-                <div class="eb-grid">
-                    @foreach($ebooks as $eb)@include('ebook::frontend.partials.shelf-card', ['ebook' => $eb, 'userLibraryIds' => $userLibraryIds])@endforeach
+        @if($browsing)
+            @if($chosen)
+                <div class="eb-chosen" aria-label="বাছাই করা ফিল্টার">
+                    @foreach($chosen as $k => $label)<a href="{{ $c->url([$k => '']) }}" class="eb-chip" aria-label="{{ $label }} বাদ দিন">{{ $label }} <i class="fa-solid fa-xmark" aria-hidden="true"></i></a>@endforeach
+                    <a href="{{ route('ebook.index') }}" class="eb-chip eb-chip--all">সব মুছুন</a>
                 </div>
+            @endif
+
+            @if($ebooks && $ebooks->count())
+                <div class="eb-grid">@foreach($ebooks as $eb)@include('ebook::frontend.partials.shelf-card', $cards + ['ebook' => $eb])@endforeach</div>
                 @if($ebooks->hasPages())<div class="eb-pager">{{ $ebooks->links() }}</div>@endif
             @else
-                <div class="sf-empty"><strong>No e-books</strong><a href="{{ route('ebook.index') }}" class="dz-shopall">Reset</a></div>
+                <div class="eb-empty">
+                    <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                    <h2>কোনো ই-বুক পাওয়া যায়নি</h2>
+                    <p>{{ $f['search'] !== '' ? 'অন্য বানানে বা শুধু লেখকের নাম দিয়ে খুঁজে দেখুন।' : 'একটি ফিল্টার বাদ দিয়ে দেখুন।' }}</p>
+                    <a href="{{ route('ebook.index') }}" class="eb-btn eb-btn--lg eb-btn--pri">সব ই-বুক দেখুন</a>
+                </div>
+                @if($near->isNotEmpty())
+                    <section class="eb-row">
+                        <div class="eb-row__head"><h2>{{ $nearLabel }}</h2></div>
+                        <div class="eb-grid">@foreach($near as $eb)@include('ebook::frontend.partials.shelf-card', $cards + ['ebook' => $eb])@endforeach</div>
+                    </section>
+                @endif
+            @endif
+        @else
+            @if($continueReading->isNotEmpty())
+                <section class="eb-row">
+                    <div class="eb-row__head"><h2>পড়া চালিয়ে যান</h2></div>
+                    <div class="idea-book-slider dz-track eb-track" id="ebContinue">@foreach($continueReading as $eb)<div class="idea-slider-item eb-item">@include('ebook::frontend.partials.shelf-card', $cards + ['ebook' => $eb, 'progress' => $eb->reading_progress])</div>@endforeach</div>
+                </section>
+            @endif
+
+            @if($wide->isNotEmpty())
+                <div class="eb-wides {{ $wide->count() === 1 ? 'eb-wides--one' : '' }}">@foreach($wide as $eb)@include('ebook::frontend.partials.wide-card', $cards + ['ebook' => $eb, 'eager' => $loop->first])@endforeach</div>
+            @elseif($spotlight)
+                <div class="eb-wides eb-wides--one">@include('ebook::frontend.partials.wide-card', $cards + ['ebook' => $spotlight, 'eager' => true])</div>
+            @endif
+
+            <ul class="eb-how" aria-label="ই-বুক পড়ার নিয়ম">
+                <li><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i><span><b>বই বেছে নিন</b>ফ্রি বই সঙ্গে সঙ্গে পড়া যায়</span></li>
+                <li><i class="fa-solid fa-lock-open" aria-hidden="true"></i><span><b>লগইন করে কিনুন</b>পেমেন্ট যাচাই হলে বই খুলে যায়</span></li>
+                <li><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i><span><b>যেকোনো পর্দায় পড়ুন</b>ফোন, ট্যাব বা কম্পিউটারে</span></li>
+            </ul>
+
+            @php $subjects = collect(collect($menus)->firstWhere('key', 'category')['items'] ?? [])->where('val', '!=', ''); @endphp
+            @if($subjects->count() > 1)
+                <nav class="eb-subjects" aria-label="বিষয় অনুযায়ী ই-বুক">@foreach($subjects->take(24) as $s)<a href="{{ $s['url'] }}" class="eb-chip">{{ $s['name'] }} <small>@bn($s['count'])</small></a>@endforeach</nav>
+            @endif
+
+            @foreach($shelves as $s)
+                <section class="eb-row">
+                    <div class="eb-row__head">
+                        <h2>{{ $s['label'] }}</h2>
+                        @unless($s['grid'])
+                            <div class="eb-row__tools" data-eb-arrows="{{ $s['id'] }}">
+                                <button type="button" class="eb-arrow" data-dir="-1" aria-label="আগের বই" hidden><i class="fa-solid fa-chevron-left"></i></button>
+                                <button type="button" class="eb-arrow" data-dir="1" aria-label="পরের বই" hidden><i class="fa-solid fa-chevron-right"></i></button>
+                                <a href="{{ $s['url'] }}" class="eb-btn">সব দেখুন</a>
+                            </div>
+                        @endunless
+                    </div>
+                    @if($s['grid'])
+                        <div class="eb-grid">@foreach($s['books'] as $eb)@include('ebook::frontend.partials.shelf-card', $cards + ['ebook' => $eb])@endforeach</div>
+                    @else
+                        <div class="idea-book-slider dz-track eb-track" id="{{ $s['id'] }}">@foreach($s['books'] as $eb)<div class="idea-slider-item eb-item">@include('ebook::frontend.partials.shelf-card', $cards + ['ebook' => $eb])</div>@endforeach</div>
+                    @endif
+                </section>
+            @endforeach
+
+            @if($total === 0)
+                <div class="eb-empty"><i class="fa-solid fa-book-open" aria-hidden="true"></i><h2>ই-বুক শিগগিরই আসছে</h2><p>ততদিন ছাপা বই দেখুন।</p><a href="{{ route('book.index') }}" class="eb-btn eb-btn--lg eb-btn--pri">বই দেখুন</a></div>
             @endif
         @endif
-    </main>
+    </div>
 </div>
 @endsection
 
 @push('scripts')
-<script>
-document.addEventListener('keydown', function (e) {
-    var t = e.target, typing = t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable);
-    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { var s = document.getElementById('ebSearch'); if (s) { e.preventDefault(); s.focus(); s.select(); } }
-});
-</script>
+<script src="{{ asset('js/ebook-shop.js') }}?v={{ @filemtime(public_path('js/ebook-shop.js')) ?: 1 }}" defer></script>
 @endpush

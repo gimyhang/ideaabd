@@ -66,6 +66,11 @@
                 <input type="hidden" name="district" id="fullCartDistrictHidden" value="{{ $area }}">
                 <input type="hidden" name="coupon_code" id="fullCartCouponHidden" value="">
 
+                <div id="ctEbookLogin" class="alert alert-info small mb-3 d-none" role="status">
+                    <div class="fw-bold mb-2">ই-বুক কিনতে লগইন করুন। বইটি আপনার অ্যাকাউন্টে থাকবে, কার্টও থেকে যাবে।</div>
+                    <a href="{{ route('login', ['redirect_to' => route('cart')]) }}" class="btn btn-primary w-100">লগইন / নতুন অ্যাকাউন্ট</a>
+                </div>
+
                 @if($errors->any())
                     <div class="alert alert-danger small py-2 px-3 mb-3" role="alert">
                         @foreach($errors->all() as $message)<div>{{ $message }}</div>@endforeach
@@ -73,7 +78,7 @@
                 @endif
 
                 <section class="ct-section">
-                    <h2 class="ct-h">ডেলিভারি</h2>
+                    <h2 class="ct-h" id="ctWhoTitle">ডেলিভারি</h2>
                     <div class="ct-field">
                         <label class="ct-label" for="ctName">নাম</label>
                         <input type="text" id="ctName" name="customer_name" class="form-control" autocomplete="name" maxlength="255"
@@ -84,12 +89,12 @@
                         <input type="tel" id="ctPhone" name="customer_phone" class="form-control" inputmode="numeric" autocomplete="tel" maxlength="20"
                                value="{{ old('customer_phone', auth()->user()?->phone) }}" placeholder="01XXXXXXXXX" required>
                     </div>
-                    <div class="ct-field">
+                    <div class="ct-field" data-needs-delivery>
                         <label class="ct-label" for="ctAddress">ঠিকানা</label>
                         <textarea id="ctAddress" name="customer_address" class="form-control" rows="2" autocomplete="street-address" maxlength="1000"
                                   placeholder="বাসা, রোড, এলাকা, থানা, জেলা" required>{{ old('customer_address', auth()->user()?->address) }}</textarea>
                     </div>
-                    <fieldset class="ct-field">
+                    <fieldset class="ct-field" data-needs-delivery>
                         <legend class="ct-label">এলাকা</legend>
                         <div class="ct-options">
                             @foreach($areas as $a)
@@ -102,7 +107,7 @@
                             @endforeach
                         </div>
                     </fieldset>
-                    <div class="ct-field">
+                    <div class="ct-field" data-needs-delivery>
                         <div class="ct-gift form-check form-switch p-0">
                             <label class="ct-label mb-0" for="fullCartGiftToggle">উপহার হিসেবে পাঠান <span class="fw-normal text-body-secondary">(+৳@bn(round($giftFee)))</span></label>
                             <input class="form-check-input" type="checkbox" role="switch" name="is_gift" value="1" id="fullCartGiftToggle" @checked($isGift)>

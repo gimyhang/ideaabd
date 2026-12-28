@@ -298,10 +298,13 @@ class AdminController extends Controller
                 case 'ebook':
                     $ebook = \Modules\Ebook\Models\Ebook::findOrFail($id);
                     if ($action === 'approve') {
-                        $ebook->update(['mod_status' => 'approved', 'is_active' => true]);
+                        $why = \App\Support\EbookRevision::approve($ebook, auth()->id());
+                        if ($why) {
+                            return response()->json(['success' => false, 'message' => $why], 422);
+                        }
                         $message = "'{$ebook->title}' ই-বুকটি অনুমোদন ও লাইভ করা হয়েছে।";
                     } elseif ($action === 'reject') {
-                        $ebook->update(['mod_status' => 'rejected', 'is_active' => false]);
+                        \App\Support\EbookRevision::reject($ebook, $reason ?? null, auth()->id());
                         $message = "'{$ebook->title}' ই-বুকটি রিজেক্ট করা হয়েছে।";
                     } elseif ($action === 'delete') {
                         $ebookTitle = $ebook->title;
@@ -1742,7 +1745,33 @@ class AdminController extends Controller
 
         $defaultPreviewPages = \App\Support\SiteSetting::ebookPreviewLimit();
 
-        return view('admin.ebooks', compact('ebooks', 'categories', 'publishers', 'authors', 'stats', 'sort', 'perPage', 'defaultPreviewPages'));
+        // reader reviews waiting for approval, and paid books on sale that a buyer cannot look into first
+        $waitingReviews = \App\Support\SchemaCache::has('reviews')
+            ? \Modules\Review\Models\Review::whereNotNull('ebook_id')->where('is_approved', false)->with('user:id,name')->latest('id')->take(50)->get()
+            : collect();
+        $reviewBooks = \Modules\Ebook\Models\Ebook::whereIn('id', $waitingReviews->pluck('ebook_id'))->get(['id', 'title', 'slug'])->keyBy('id');
+        $noSample = \Modules\Ebook\Models\Ebook::where('is_active', true)->where('price', '>', 0)->latest('id')->take(200)->get()
+            ->reject(fn ($e) => $e->is_free || \App\Support\EbookShop::hasSample($e))->values();
+
+        return view('admin.ebooks', compact('ebooks', 'categories', 'publishers', 'authors', 'stats', 'sort', 'perPage', 'defaultPreviewPages', 'waitingReviews', 'reviewBooks', 'noSample'));
+    }
+
+    /** Approve or remove a reader's review of an e-book. */
+    public function reviewEbookReview(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $data = $request->validate(['do' => 'required|in:approve,delete']);
+        $review = \Modules\Review\Models\Review::whereNotNull('ebook_id')->findOrFail($id);
+        $book = (string) \Modules\Ebook\Models\Ebook::whereKey($review->ebook_id)->value('title');
+
+        if ($data['do'] === 'approve') {
+            $review->update(['is_approved' => true]);
+        } else {
+            $review->delete();
+        }
+        \App\Http\Middleware\GuestPageCache::flush();      // the book page shows it (or not) straight away
+        $this->accessService->log('ebook_review_' . $data['do'], "ই-বুক '{$book}'-এর একটি রিভিউ " . ($data['do'] === 'approve' ? 'অনুমোদন করা হয়েছে' : 'মুছে ফেলা হয়েছে'));
+
+        return back()->with('success', $data['do'] === 'approve' ? 'রিভিউটি প্রকাশ হয়েছে।' : 'রিভিউটি মুছে ফেলা হয়েছে।');
     }
 
     public function updateEbookSettings(Request $request): \Illuminate\Http\RedirectResponse
@@ -1754,6 +1783,12 @@ class AdminController extends Controller
             $settings = [];
         }
         $settings['default_preview_pages'] = (int) $validated['default_preview_pages'];
+        foreach (['allow_offline', 'allow_print'] as $switch) {
+            if ($request->has($switch)) $settings[$switch] = $request->boolean($switch);
+        }
+        foreach (['offline_devices', 'offline_days', 'print_pages'] as $number) {
+            if (isset($validated[$number])) $settings[$number] = (int) $validated[$number];
+        }
 
         \App\Models\AdminDashboardSetting::updateOrCreate(
             ['key' => 'ebook_settings'],
@@ -1768,6 +1803,9 @@ class AdminController extends Controller
     public function toggleEbookStatus(Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $ebook = \Modules\Ebook\Models\Ebook::findOrFail($id);
+        if (!$ebook->is_active && ($why = \App\Support\EbookRevision::fileProblem($ebook))) {
+            return $request->wantsJson() ? response()->json(['success' => false, 'message' => $why], 422) : back()->with('error', $why);
+        }
         $ebook->is_active = !$ebook->is_active;
         $ebook->save();
 
@@ -1785,13 +1823,11 @@ class AdminController extends Controller
     public function approveEbook(Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $ebook = \Modules\Ebook\Models\Ebook::findOrFail($id);
-        $ebook->update([
-            'mod_status'       => 'approved',
-            'is_active'        => true,
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
-            'rejection_reason' => null,
-        ]);
+        if ($why = \App\Support\EbookRevision::approve($ebook, auth()->id())) {
+            return $request->wantsJson() || $request->ajax()
+                ? response()->json(['success' => false, 'message' => $why], 422)
+                : back()->with('error', $why);
+        }
 
         $this->accessService->log('ebook_approved', "ই-বুক '{$ebook->title}' অনুমোদন করা হয়েছে");
 
@@ -1807,17 +1843,22 @@ class AdminController extends Controller
         return back()->with('success', "‘{$ebook->title}’ ই-বুকটি অনুমোদিত ও লাইভ স্টোরে প্রকাশিত হয়েছে!");
     }
 
+    /** One of a book's files, for the editor's own check (?pending=1: the author's waiting version). */
+    public function ebookFile(Request $request, int $id, string $which): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $field = ['main' => 'file_path', 'epub' => 'epub_file_path', 'sample' => 'sample_file_path'][$which] ?? abort(404);
+        $ebook = \Modules\Ebook\Models\Ebook::findOrFail($id);
+        $path = \App\Support\EbookShop::path(($request->boolean('pending') ? $ebook->draft() : $ebook)->{$field}) ?? abort(404, 'ফাইলটি সার্ভারে নেই।');
+        $this->accessService->log('ebook_file_opened', "ই-বুক '{$ebook->title}'-এর ফাইল নামানো হয়েছে ({$which})");
+
+        return response()->download($path, 'ebook-' . $ebook->id . '-' . $which . '.' . (\App\Support\EbookShop::kind($path) ?? 'bin'), ['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex']);
+    }
+
     public function rejectEbook(Request $request, int $id): \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $reason = $request->input('rejection_reason') ?: 'অসম্পূর্ণ বা সংশোধন প্রয়োজন।';
         $ebook = \Modules\Ebook\Models\Ebook::findOrFail($id);
-        $ebook->update([
-            'mod_status'       => 'rejected',
-            'is_active'        => false,
-            'rejection_reason' => $reason,
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
-        ]);
+        \App\Support\EbookRevision::reject($ebook, mb_substr((string) $reason, 0, 1000), auth()->id());
 
         $this->accessService->log('ebook_rejected', "ই-বুক '{$ebook->title}' বাতিল করা হয়েছে");
 
@@ -1825,7 +1866,7 @@ class AdminController extends Controller
             return response()->json([
                 'success'    => true,
                 'mod_status' => 'rejected',
-                'is_active'  => false,
+                'is_active'  => (bool) $ebook->is_active,
                 'message'    => "‘{$ebook->title}’ বইটি সংশোধনের জন্য লেখকের কাছে ফেরত পাঠানো হয়েছে।",
             ]);
         }

@@ -19,12 +19,6 @@ class ReviewController extends Controller
      */
     protected function ensureSchemaExists(): void
     {
-        static $checked = false;
-        if ($checked) {
-            return;
-        }
-        $checked = true;
-
         if (
             \App\Support\SchemaCache::has('reviews')
             && \App\Support\SchemaCache::hasColumn('reviews', 'blog_post_id')
@@ -112,13 +106,38 @@ class ReviewController extends Controller
             $rules['reviewer_phone'] = 'nullable|string|max:30';
         }
 
+        // E-books: a real book, a star rating the reader chose, one review each, shown after the admin's approval.
+        $isEbook = $request->filled('ebook_id') && ! $request->filled('book_id') && ! $request->filled('blog_post_id');
+        if ($isEbook) {
+            $rules['rating'] = 'required|integer|min:1|max:5';
+            $rules['ebook_id'] = ['integer', \Illuminate\Validation\Rule::exists('ebooks', 'id')->where('is_active', true)];
+        }
+
         $validated = $request->validate($rules, [
+            'rating.required'        => 'কত তারা দেবেন, বেছে নিন।',
+            'ebook_id.exists'        => 'এই ই-বুকটি এখন আর নেই।',
             'comment.required'       => 'আপনার সৎ মতামত বা মন্তব্য লিখুন।',
             'comment.min'            => 'মন্তব্যটি অত্যন্ত সংক্ষিপ্ত। অন্তত কয়েকটি শব্দ লিখুন।',
             'reviewer_name.required' => 'আপনার নাম প্রদান করুন।',
         ]);
 
         RateLimiter::hit($throttleKey, 600);
+
+        $onceKey = null;
+        if ($isEbook) {
+            $eid = (int) $validated['ebook_id'];
+            $onceKey = 'ebook_review:' . $eid . ':' . sha1((string) $request->ip() . '|' . $request->userAgent());
+            $again = Auth::check()
+                ? Review::where('ebook_id', $eid)->where('user_id', Auth::id())->exists()
+                : \Illuminate\Support\Facades\Cache::has($onceKey);
+            if ($again) {
+                $msg = 'এই বইয়ে আপনি আগেই রিভিউ দিয়েছেন। ধন্যবাদ।';
+
+                return $request->expectsJson() || $request->ajax()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : back()->with('info', $msg);
+            }
+        }
 
         // Sanitize comment
         $cleanComment = strip_tags(trim($validated['comment']));
@@ -142,12 +161,16 @@ class ReviewController extends Controller
             'reviewer_phone' => $reviewerPhone,
             'rating'         => $rating,
             'comment'        => $cleanComment,
-            'is_approved'    => true, // Auto-approved for frictionless user engagement
+            'is_approved'    => ! $isEbook,   // books and blog posts: shown at once; e-books: after approval (admin/ebooks)
         ]);
+        if ($isEbook && ! Auth::check()) {
+            \Illuminate\Support\Facades\Cache::put($onceKey, 1, now()->addDays(30));
+        }
 
         $responsePayload = [
             'success'   => true,
-            'message'   => 'আপনার মূল্যবান রিভিউ/মন্তব্যটি সফলভাবে জমা হয়েছে! ধন্যবাদ।',
+            'pending'   => $isEbook,
+            'message'   => $isEbook ? 'ধন্যবাদ! রিভিউটি জমা হয়েছে, অনুমোদনের পর এখানে দেখা যাবে।' : 'আপনার মূল্যবান রিভিউ/মন্তব্যটি সফলভাবে জমা হয়েছে! ধন্যবাদ।',
             'review'    => [
                 'id'            => $review->id,
                 'reviewer_name' => $reviewerName,

@@ -36,6 +36,15 @@ class OrderAlertService
         return implode(', ', $parts);
     }
 
+    /** Who gets the shop's own news: the helpline email plus `order_alert_emails` (Ecommerce settings). */
+    public static function adminEmails(): array
+    {
+        return array_values(array_filter(array_unique(array_map('trim', array_merge(
+            [SiteSetting::helplineEmail()],
+            preg_split('/[\s,;]+/', (string) (SiteSetting::ecommerce()['order_alert_emails'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: []
+        ))), fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
+    }
+
     /**
      * Tell the shop about a new order. Runs after the customer's response has been sent.
      * Email goes to the helpline email (Ecommerce settings) plus `order_alert_emails`;
@@ -53,11 +62,6 @@ class OrderAlertService
         $total = number_format((float) $order->total_amount, 2);
         $items = self::itemsLine($order);
 
-        $emails = array_filter(array_unique(array_map('trim', array_merge(
-            [SiteSetting::helplineEmail()],
-            preg_split('/[\s,;]+/', (string) ($ecom['order_alert_emails'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: []
-        ))), fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL));
-
         $subject = "নতুন অর্ডার #{$order->order_number} — ৳{$total}";
         $body = "নতুন একটি অর্ডার এসেছে।\n\n"
             . "অর্ডার: #{$order->order_number}\n"
@@ -68,7 +72,7 @@ class OrderAlertService
             . ($order->transaction_id ? " · TrxID: {$order->transaction_id}" : '')
             . "\n\nঅর্ডারটি নিশ্চিত করতে নিচের বাটনে ক্লিক করুন।";
 
-        foreach ($emails as $email) {
+        foreach (self::adminEmails() as $email) {
             try {
                 EmailService::sendSingle($email, $subject, $body, 'অর্ডার দেখুন', $url, 'Admin');
             } catch (\Throwable $e) {

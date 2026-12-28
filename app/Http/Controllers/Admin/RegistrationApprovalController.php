@@ -1047,6 +1047,11 @@ class RegistrationApprovalController extends Controller
         if (\App\Support\SchemaCache::has('appointment_letters') && DB::table('appointment_letters')->where('user_id', $user->id)->whereNotNull('consented_at')->exists()) {
             return 'নিয়োগপত্র';
         }
+        // a letter signed once and changed since still holds a signature
+        if (\App\Support\SchemaCache::has('appointment_letter_versions') && DB::table('appointment_letter_versions')->whereNotNull('appointment_letter_versions.consented_at')
+            ->join('appointment_letters', 'appointment_letters.id', '=', 'appointment_letter_versions.appointment_letter_id')->where('appointment_letters.user_id', $user->id)->exists()) {
+            return 'নিয়োগপত্র';
+        }
         if ((float) $user->affiliate_balance > 0) {
             return 'পাওনা টাকা';
         }

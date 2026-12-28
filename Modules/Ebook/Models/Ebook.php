@@ -41,7 +41,7 @@ class Ebook extends Model
      * @var array<int, string>
      */
     /** Where the book files sit is never part of a JSON answer: readers get them only through the access check. */
-    protected $hidden = ['file_path', 'epub_file_path', 'sample_file_path', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason'];
+    protected $hidden = ['file_path', 'epub_file_path', 'sample_file_path', 'owner_name', 'owner_phone', 'submitted_by', 'reviewed_by', 'rejection_reason', 'pending_changes', 'terms_agreed_at'];
 
     protected $fillable = [
         'vendor_id',
@@ -109,6 +109,8 @@ class Ebook extends Model
         'drm_enabled'           => 'boolean',
         'is_preorder'           => 'boolean',
         'preorder_release_date' => 'date',
+        'pending_changes'       => 'array',
+        'terms_agreed_at'       => 'datetime',
     ];
 
     /**
@@ -141,6 +143,7 @@ class Ebook extends Model
     protected static function booted()
     {
         static::saving(function ($ebook) {
+            $ebook->describeFiles();
             // Auto resolve or unify author if author_name is provided but author_id/author_link_id is missing
             if (empty($ebook->author_id) && empty($ebook->author_link_id) && !empty($ebook->author_name)) {
                 $author = \Modules\Author\Models\Author::findOrCreateUnified([
@@ -152,6 +155,48 @@ class Ebook extends Model
                 $ebook->author_name = $author->name;
             } elseif (!empty($ebook->author_id) && empty($ebook->author_name)) {
                 $ebook->author_name = \Modules\Author\Models\Author::where('id', $ebook->author_id)->value('name');
+            }
+        });
+    }
+
+    /** Format, type and size follow the files that are really there: 'pdf', 'epub' or 'both'; the size in bytes. */
+    private function describeFiles(): void
+    {
+        if (!$this->isDirty(['file_path', 'epub_file_path', 'file_type', 'file_size', 'format'])) {
+            return;
+        }
+        $main = \App\Support\EbookShop::path($this->file_path);
+        $epub = \App\Support\EbookShop::path($this->epub_file_path);
+        if (!$main && !$epub) {
+            return;
+        }
+        $kind = \App\Support\EbookShop::kind($main);
+        $this->file_type = $kind ?: 'epub';
+        $this->file_size = (string) filesize($main ?: $epub);
+        $this->format = $epub || $kind === 'epub' ? ($kind === 'pdf' ? 'both' : 'epub') : 'pdf';
+    }
+
+    /** The book as it will be once the author's waiting change is approved (not saved). */
+    public function draft(): self
+    {
+        $d = clone $this;
+
+        return $d->forceFill((array) $this->pending_changes);
+    }
+
+    /**
+     * E-books of this author account. Names prove nothing (two authors may share one): only the account, its author
+     * profile, or a phone number the account has verified.
+     */
+    public function scopeOwnedBy($query, \App\Models\User $user, ?Author $author)
+    {
+        return $query->where(function ($q) use ($user, $author) {
+            $q->where('author_user_id', $user->id)->orWhere('submitted_by', $user->id);
+            if ($author) {
+                $q->orWhere('author_id', $author->id)->orWhere('author_link_id', $author->id);
+            }
+            if ($user->phone && $user->phone_verified_at) {
+                $q->orWhere(fn ($w) => $w->whereNull('author_user_id')->where('owner_phone', $user->phone));
             }
         });
     }

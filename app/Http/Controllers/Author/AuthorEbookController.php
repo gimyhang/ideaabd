@@ -3,637 +3,269 @@
 namespace App\Http\Controllers\Author;
 
 use App\Http\Controllers\Controller;
+use App\Support\Bn;
+use App\Support\EbookRevision;
+use App\Support\EbookShop;
+use App\Support\EbookUpload;
+use App\Support\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Book\Models\Category;
 use Modules\Ebook\Models\Ebook;
 use Modules\Publisher\Models\Publisher;
 
+/** An author's own e-books. Files: App\Support\EbookUpload. Approval and edits of live books: App\Support\EbookRevision. */
 class AuthorEbookController extends Controller
 {
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
-    /**
-     * Get Base Query for E-Books belonging to the author or matched by owner info.
-     */
-    protected function getAuthorEbooksBaseQuery($user, $author)
+
+    /** An e-book of the signed-in author, or 404. */
+    private function mine(int $id): Ebook
     {
-        return Ebook::where(function ($query) use ($user, $author) {
-            $query->where('author_user_id', $user->id)
-                ->orWhere('submitted_by', $user->id);
+        EbookShop::ensureSchema();
+        $user = auth()->user();
 
-            if ($author) {
-                $query->orWhere('author_id', $author->id)
-                    ->orWhere('author_link_id', $author->id);
-            }
-
-            // Match by phone
-            $phones = array_unique(array_filter([$user->phone ?? null, $author->phone ?? null]));
-            if (!empty($phones)) {
-                $query->orWhereIn('owner_phone', $phones);
-            }
-
-            // Match by name
-            $names = array_unique(array_filter([$user->name ?? null, $author->name ?? null]));
-            if (!empty($names)) {
-                $query->orWhereIn('owner_name', $names);
-                $query->orWhereIn('author_name', $names);
-            }
-        });
+        return Ebook::ownedBy($user, $user->getAuthorRecord())->findOrFail($id);
     }
 
-    /**
-     * Display Author's E-Book Inventory.
-     */
     public function index(Request $request): View
     {
+        EbookShop::ensureSchema();
         $user = auth()->user();
         $author = $user->getAuthorRecord();
 
-        $query = $this->getAuthorEbooksBaseQuery($user, $author)->with(['category']);
-
-        if ($request->filled('status')) {
-            $query->where('mod_status', $request->status);
-        }
-
-        if ($request->filled('search')) {
-            $query->where('title', 'like', '%' . $request->search . '%');
-        }
-
-        $ebooks = $query->latest('id')->paginate(15)->withQueryString();
+        $ebooks = Ebook::ownedBy($user, $author)->with('category')
+            ->when($request->filled('status'), fn ($q) => $q->where('mod_status', (string) $request->input('status')))
+            ->when($request->filled('search'), fn ($q) => $q->where('title', 'like', '%' . addcslashes((string) $request->input('search'), '%_\\') . '%'))
+            ->latest('id')->paginate(15)->withQueryString();
 
         return view('author.ebooks.index', compact('ebooks', 'author'));
     }
 
-    /**
-     * Show form to create new self-published E-Book.
-     */
     public function create(): View
     {
-        $author = auth()->user()->getAuthorRecord();
-        $categories = Category::where('is_active', true)->orderBy('name')->get();
-        $publishers = Publisher::where('is_active', true)->orderBy('name')->get();
-
-        return view('author.ebooks.create', compact('author', 'categories', 'publishers'));
+        return $this->form(null);
     }
 
-    /**
-     * Quick Store new Category from Author Ebook create screen.
-     */
-    public function quickStoreCategory(Request $request): \Illuminate\Http\JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-        ], [
-            'name.required' => 'বিষয়ের নাম দিন।',
-        ]);
-
-        $name = trim($validated['name']);
-        $slug = Str::slug($name) ?: 'cat-' . time();
-
-        $category = Category::where('name', $name)->first();
-        if (!$category) {
-            $category = Category::create([
-                'name'      => $name,
-                'slug'      => $slug,
-                'is_active' => true,
-            ]);
-        }
-
-        return response()->json([
-            'success'  => true,
-            'id'       => $category->id,
-            'name'     => $category->name,
-            'message'  => 'নতুন বিষয়শ্রেণী ‘' . $category->name . '’ সফলভাবে যুক্ত হয়েছে!',
-        ]);
-    }
-
-    /**
-     * Store new self-published E-Book.
-     */
-    public function store(Request $request): RedirectResponse
-    {
-        $user = auth()->user();
-        $author = $user->getAuthorRecord();
-
-        $validated = $request->validate([
-            'title'                 => 'required|string|max:255',
-            'subtitle'              => 'nullable|string|max:255',
-            'isbn'                  => 'nullable|string|max:50',
-            'category_id'           => 'required|exists:categories,id',
-            'publisher_id'          => 'nullable|exists:publishers,id',
-            'description'           => 'required|string|min:20',
-            'price'                 => 'required|numeric|min:0',
-            'discount_price'        => 'nullable|numeric|min:0|lt:price',
-            'pages'                 => 'nullable|integer|min:1',
-            'preview_page_limit'    => 'nullable|integer|min:1|max:100',
-            'cover_image'           => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
-            'file_path'             => [
-                'required',
-                'file',
-                'max:153600',
-                function ($attribute, $value, $fail) {
-                    $ext = strtolower($value->getClientOriginalExtension());
-                    if (!in_array($ext, ['pdf', 'epub'])) {
-                        $fail('মূল ফাইলটি অবশ্যই PDF অথবা EPUB ফরম্যাটের হতে হবে।');
-                    }
-                }
-            ],
-            'epub_file_path'        => [
-                'nullable',
-                'file',
-                'max:153600',
-                function ($attribute, $value, $fail) {
-                    $ext = strtolower($value->getClientOriginalExtension());
-                    if (!in_array($ext, ['epub'])) {
-                        $fail('ই-পাব ফাইলটি অবশ্যই .epub ফরম্যাটের হতে হবে।');
-                    }
-                }
-            ],
-            'sample_file_path'      => [
-                'nullable',
-                'file',
-                'max:102400',
-                function ($attribute, $value, $fail) {
-                    $ext = strtolower($value->getClientOriginalExtension());
-                    if (!in_array($ext, ['pdf', 'epub'])) {
-                        $fail('নমুনা ফাইলটি অবশ্যই PDF অথবা EPUB ফরম্যাটের হতে হবে।');
-                    }
-                }
-            ],
-            'is_preorder'           => 'nullable|boolean',
-            'preorder_release_date' => 'nullable|required_if:is_preorder,1|date|after:today',
-        ], [
-            'title.required'          => 'ই-বুকের শিরোনাম দিন।',
-            'category_id.required'    => 'ই-বুকের ক্যাটাগরি নির্বাচন করুন।',
-            'description.required'    => 'ই-বুকের বিবরণ বা পরিচিতি লিখুন (কমপক্ষে ২০ অক্ষর)।',
-            'price.required'          => 'ই-বুকের বিক্রয়মূল্য নির্ধারণ করুন।',
-            'cover_image.image'       => 'কাভার ফাইলটি অবশ্যই একটি ছবি (JPG, PNG, WebP) হতে হবে।',
-            'cover_image.max'         => 'কাভার ছবির সাইজ সর্বোচ্চ ১৫ মেগাবাইট হতে পারবে।',
-            'file_path.required'      => 'ই-বুকের মূল ডিজিটাল ফাইল (PDF/EPUB) আপলোড করুন।',
-            'file_path.max'           => 'মূল ফাইল সাইজ সর্বোচ্চ ১৫০ মেগাবাইট হতে পারবে।',
-            'sample_file_path.max'    => 'নমুনা ফাইল সাইজ সর্বোচ্চ ১০০ মেগাবাইট হতে পারবে।',
-        ]);
-
-        $authorName = $author?->name ?: $user->name;
-
-        // Process Cover Image (Auto-crop 2:3 ratio or Auto-generate Soft Accent Cover)
-        $aiTheme = $request->input('ai_cover_theme', 'ivory');
-        $coverPath = $this->processCoverImage(
-            $request->file('cover_image'), 
-            $validated['title'], 
-            $authorName,
-            $aiTheme
-        );
-
-        // Upload Main File
-        $mainFile = $request->file('file_path');
-        $mainFilePath = $mainFile->store('ebooks/files', 'public');
-        $fileType = strtolower($mainFile->getClientOriginalExtension());
-        $fileSize = $mainFile->getSize();
-
-        // Upload Optional EPUB
-        $epubPath = null;
-        if ($request->hasFile('epub_file_path')) {
-            $epubPath = $request->file('epub_file_path')->store('ebooks/epubs', 'public');
-        }
-
-        // Preview Settings & Sample File
-        $previewPageLimit = !empty($validated['preview_page_limit']) 
-            ? (int) $validated['preview_page_limit'] 
-            : \App\Support\SiteSetting::ebookPreviewLimit();
-
-        $samplePath = null;
-        if ($request->hasFile('sample_file_path')) {
-            $samplePath = $request->file('sample_file_path')->store('ebooks/samples', 'public');
-        } else {
-            // Auto-link main file as sample source (Viewer will restrict to preview_page_limit)
-            $samplePath = $mainFilePath;
-        }
-
-        // Generate Slug
-        $slug = Str::slug($validated['title']) ?: 'ebook-' . time();
-        if (Ebook::where('slug', $slug)->exists()) {
-            $slug .= '-' . time();
-        }
-
-        $ebook = Ebook::create([
-            'author_user_id'        => $user->id,
-            'author_id'             => $author?->id,
-            'author_name'           => $authorName,
-            'category_id'           => $validated['category_id'],
-            'publisher_id'          => $validated['publisher_id'] ?? null,
-            'title'                 => $validated['title'],
-            'subtitle'              => $validated['subtitle'] ?? null,
-            'isbn'                  => $validated['isbn'] ?? null,
-            'slug'                  => $slug,
-            'description'           => $validated['description'],
-            'price'                 => $validated['price'],
-            'discount_price'        => $validated['discount_price'] ?? null,
-            'royalty_percentage'    => 50.00, // Standard 50% Author Share Model
-            'cover_image'           => $coverPath,
-            'file_path'             => $mainFilePath,
-            'epub_file_path'        => $epubPath,
-            'sample_file_path'      => $samplePath,
-            'file_type'             => $fileType,
-            'file_size'             => $fileSize,
-            'pages'                 => !empty($validated['pages']) ? (int) $validated['pages'] : 1,
-            'preview_page_limit'    => $previewPageLimit,
-            'format'                => $epubPath ? 'epub,pdf' : $fileType,
-            'drm_enabled'           => true,
-            'is_preorder'           => !empty($validated['is_preorder']),
-            'preorder_release_date' => $validated['preorder_release_date'] ?? null,
-            'is_active'             => false, // Inactive until Admin Approval
-            'mod_status'            => 'pending', // Pending Admin Moderation Queue
-            'submitted_by'          => $user->id,
-            'owner_name'            => $user->name,
-            'owner_phone'           => $user->phone,
-        ]);
-
-        return redirect()->route('author.ebooks.index')
-            ->with('success', 'ই-বুকটি সফলভাবে জমা হয়েছে! প্রচ্ছদ ও ১৬ পৃষ্ঠার প্রিভিউ প্রস্তুত করা হয়েছে। অ্যাডমিন পর্যালোচনার পর এটি স্টোরে লাইভ হবে।');
-    }
-
-    /**
-     * Display the specified E-Book.
-     */
     public function show(int $id): View
     {
         return $this->edit($id);
     }
 
-    /**
-     * Show form to edit Author's E-Book.
-     */
     public function edit(int $id): View
     {
-        $user = auth()->user();
-        $author = $user->getAuthorRecord();
-
-        $ebook = $this->getAuthorEbooksBaseQuery($user, $author)
-            ->where('id', $id)
-            ->firstOrFail();
-
-        $categories = Category::where('is_active', true)->orderBy('name')->get();
-        $publishers = Publisher::where('is_active', true)->orderBy('name')->get();
-
-        return view('author.ebooks.edit', compact('ebook', 'author', 'categories', 'publishers'));
+        return $this->form($this->mine($id));
     }
 
-    /**
-     * Update Author's E-Book.
-     */
-    public function update(Request $request, int $id): RedirectResponse
+    private function form(?Ebook $ebook): View
     {
-        $user = auth()->user();
-        $author = $user->getAuthorRecord();
+        $draft = $ebook?->draft();                                    // the author goes on from the last text sent, approved or not
+        $list = fn ($q, $id) => $q->where(fn ($w) => $w->where('is_active', true)->orWhere('id', $id))->orderBy('name')->get(['id', 'name']);
 
-        $ebook = $this->getAuthorEbooksBaseQuery($user, $author)
-            ->where('id', $id)
-            ->firstOrFail();
+        return view('author.ebooks.form', [
+            'live'       => $ebook,
+            'ebook'      => $draft,
+            'author'     => auth()->user()->getAuthorRecord(),
+            'categories' => $list(Category::query(), old('category_id', $draft?->category_id)),
+            'publishers' => $list(Publisher::query(), $draft?->publisher_id),
+            'guarded'    => $ebook && EbookRevision::guarded($ebook),
+        ]);
+    }
 
-        $validated = $request->validate([
-            'title'                 => 'required|string|max:255',
-            'subtitle'              => 'nullable|string|max:255',
-            'isbn'                  => 'nullable|string|max:50',
-            'category_id'           => 'required|exists:categories,id',
-            'publisher_id'          => 'nullable|exists:publishers,id',
-            'description'           => 'required|string|min:20',
-            'price'                 => 'required|numeric|min:0',
-            'discount_price'        => 'nullable|numeric|min:0|lt:price',
-            'pages'                 => 'nullable|integer|min:1',
-            'preview_page_limit'    => 'nullable|integer|min:1|max:50',
-            'cover_image'           => 'nullable|file|mimes:jpg,jpeg,png,webp,avif,gif|max:25600',
-            'file_path'             => [
-                'nullable',
-                'file',
-                'max:102400',
-                function ($attribute, $value, $fail) {
-                    $ext = strtolower($value->getClientOriginalExtension());
-                    if (!in_array($ext, ['pdf', 'epub'])) {
-                        $fail('মূল ফাইলটি অবশ্যই PDF অথবা EPUB ফরম্যাটের হতে হবে।');
-                    }
-                }
-            ],
-            'epub_file_path'        => [
-                'nullable',
-                'file',
-                'max:102400',
-                function ($attribute, $value, $fail) {
-                    $ext = strtolower($value->getClientOriginalExtension());
-                    if (!in_array($ext, ['epub'])) {
-                        $fail('ই-পাব ফাইলটি অবশ্যই .epub ফরম্যাটের হতে হবে।');
-                    }
-                }
-            ],
-            'sample_file_path'      => [
-                'nullable',
-                'file',
-                'max:51200',
-                function ($attribute, $value, $fail) {
-                    $ext = strtolower($value->getClientOriginalExtension());
-                    if (!in_array($ext, ['pdf', 'epub'])) {
-                        $fail('নমুনা ফাইলটি অবশ্যই PDF অথবা EPUB ফরম্যাটের হতে হবে।');
-                    }
-                }
-            ],
-            'is_preorder'           => 'nullable|boolean',
-            'preorder_release_date' => 'nullable|required_if:is_preorder,1|date',
-        ], [
-            'title.required'          => 'ই-বুকের শিরোনাম দিন।',
-            'category_id.required'    => 'ই-বুকের ক্যাটাগরি নির্বাচন করুন।',
-            'description.required'    => 'ই-বুকের বিবরণ বা পরিচিতি লিখুন (কমপক্ষে ২০ অক্ষর)।',
-            'price.required'          => 'ই-বুকের বিক্রয়মূল্য নির্ধারণ করুন।',
-            'cover_image.image'       => 'কাভার ফাইলটি অবশ্যই একটি ছবি (JPG, PNG, WebP) হতে হবে।',
-            'cover_image.max'         => 'কাভার ছবির সাইজ সর্বোচ্চ ৮ মেগাবাইট হতে পারবে।',
-            'file_path.max'           => 'মূল ফাইল সাইজ সর্বোচ্চ ১০০ মেগাবাইট হতে পারবে।',
-            'sample_file_path.max'    => 'নমুনা ফাইল সাইজ সর্বোচ্চ ৫০ মেগাবাইট হতে পারবে।',
+    /** A subject the list does not have. Usable for this book at once; shown in the shop when an admin switches it on. */
+    public function quickStoreCategory(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $name = trim($request->validate(['name' => 'required|string|max:100'], ['name.required' => 'বিষয়ের নাম দিন।'])['name']);
+        $category = Category::where('name', $name)->first()
+            ?? Category::create(['name' => $name, 'slug' => (Str::slug($name) ?: 'cat') . '-' . Str::lower(Str::random(6)), 'is_active' => false]);
+
+        return response()->json([
+            'success' => true,
+            'id'      => $category->id,
+            'name'    => $category->name,
+            'message' => $category->is_active ? "“{$category->name}” বেছে নেওয়া হয়েছে।" : "“{$category->name}” বেছে নেওয়া হয়েছে। অ্যাডমিন দেখে চালু করবেন।",
+        ]);
+    }
+
+    /** The form's fields, checked. A new book needs its main file and the author's consent. */
+    private function checked(Request $request, ?Ebook $ebook): array
+    {
+        EbookUpload::restore($request);
+        $hasMain = $ebook && $ebook->draft()->file_path;
+
+        $v = $request->validate([
+            'title'              => 'required|string|max:255',
+            'subtitle'           => 'nullable|string|max:255',
+            'isbn'               => 'nullable|string|max:50',
+            'category_id'        => 'required|exists:categories,id',
+            'publisher_id'       => 'nullable|exists:publishers,id',
+            'description'        => 'required|string|min:20|max:20000',
+            'price'              => 'required|numeric|min:0|max:9999999',
+            'pages'              => 'nullable|integer|min:0|max:100000',
+            'preview_page_limit' => 'nullable|integer|min:1|max:100',
+            'terms_agree'        => $ebook ? 'nullable' : 'accepted',
+            'cover_image'        => EbookUpload::rules('cover_image'),
+            'file_path'          => EbookUpload::rules('file_path', !$hasMain),
+            'epub_file_path'     => EbookUpload::rules('epub_file_path'),
+            'sample_file_path'   => EbookUpload::rules('sample_file_path'),
+        ], EbookUpload::messages() + [
+            'title.required'       => 'ই-বুকের নাম দিন।',
+            'category_id.required' => 'বিষয় বেছে নিন।',
+            'description.required' => 'বইটির বিবরণ লিখুন।',
+            'description.min'      => 'বিবরণ অন্তত ২০ অক্ষরের হতে হবে।',
+            'price.required'       => 'বিক্রির দাম দিন। ফ্রি হলে ০ লিখুন।',
+            'terms_agree.accepted' => 'প্রকাশনার শর্তে সম্মতি দিন।',
         ]);
 
-        $authorName = $author?->name ?: $user->name;
-
-        $data = [
-            'category_id'           => $validated['category_id'],
-            'publisher_id'          => $validated['publisher_id'] ?? null,
-            'title'                 => $validated['title'],
-            'subtitle'              => $validated['subtitle'] ?? null,
-            'isbn'                  => $validated['isbn'] ?? null,
-            'description'           => $validated['description'],
-            'price'                 => $validated['price'],
-            'discount_price'        => $validated['discount_price'] ?? null,
-            'pages'                 => !empty($validated['pages']) ? (int) $validated['pages'] : ($ebook->pages ?: 1),
-            'preview_page_limit'    => !empty($validated['preview_page_limit']) ? (int) $validated['preview_page_limit'] : ($ebook->preview_page_limit ?: \App\Support\SiteSetting::ebookPreviewLimit()),
-            'is_preorder'           => !empty($validated['is_preorder']),
-            'preorder_release_date' => $validated['preorder_release_date'] ?? null,
-            'mod_status'            => 'pending', // Re-submits for moderation upon major edit
-        ];
-
-        if ($request->hasFile('cover_image')) {
-            if ($ebook->cover_image && Storage::disk('public')->exists($ebook->cover_image)) {
-                Storage::disk('public')->delete($ebook->cover_image);
-            }
-            $data['cover_image'] = $this->processCoverImage(
-                $request->file('cover_image'),
-                $validated['title'],
-                $authorName,
-                $request->input('ai_cover_theme', 'ivory')
-            );
-        }
-
-        if ($request->hasFile('file_path')) {
-            $mainFile = $request->file('file_path');
-            $data['file_path'] = $mainFile->store('ebooks/files', 'public');
-            $data['file_type'] = strtolower($mainFile->getClientOriginalExtension());
-            $data['file_size'] = $mainFile->getSize();
-            if (!$request->hasFile('sample_file_path')) {
-                $data['sample_file_path'] = $data['file_path'];
+        foreach (['file_path', 'epub_file_path'] as $f) {
+            if ($request->hasFile($f) && ($twin = EbookUpload::twin($request->file($f)->getRealPath(), $ebook?->id))) {
+                $own = in_array(auth()->id(), [(int) $twin->author_user_id, (int) $twin->submitted_by], true);
+                throw ValidationException::withMessages([$f => $own ? "এই ফাইলটি আপনার “{$twin->title}” বইয়ে আগেই আছে।" : 'এই ফাইলটি সাইটে আগেই আছে। বইটি আপনার হলে আমাদের জানান।']);
             }
         }
-
-        if ($request->hasFile('epub_file_path')) {
-            $data['epub_file_path'] = $request->file('epub_file_path')->store('ebooks/epubs', 'public');
-        }
-
+        $draft = $ebook?->draft();
+        $path = fn (string $f) => $request->hasFile($f) ? $request->file($f)->getRealPath() : EbookShop::path($draft?->{$f});
         if ($request->hasFile('sample_file_path')) {
-            $data['sample_file_path'] = $request->file('sample_file_path')->store('ebooks/samples', 'public');
+            foreach (['file_path', 'epub_file_path'] as $f) {
+                if (EbookUpload::same($path('sample_file_path'), $path($f))) {
+                    throw ValidationException::withMessages(['sample_file_path' => 'নমুনা আর পুরো বই একই ফাইল। নমুনায় শুধু প্রথম কয়েক পৃষ্ঠা দিন, বা ঘরটি খালি রাখুন।']);
+                }
+            }
         }
 
-        $ebook->update($data);
-
-        return redirect()->route('author.ebooks.index')
-            ->with('success', 'ই-বুক সফলভাবে আপডেট করা হয়েছে এবং পর্যালোচনার জন্য জমা দেওয়া হয়েছে।');
+        return array_diff_key($v, array_flip(['file_path', 'epub_file_path', 'sample_file_path', 'cover_image', 'terms_agree']));
     }
 
-    /**
-     * Delete Author's E-Book (if draft or rejected).
-     */
-    public function destroy(int $id): RedirectResponse
+    private function keep(UploadedFile $file, string $folder): string
     {
+        return $file->storeAs('ebooks/' . $folder, Str::random(40) . '.' . strtolower($file->getClientOriginalExtension()), 'public');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        EbookShop::ensureSchema();
         $user = auth()->user();
         $author = $user->getAuthorRecord();
+        $v = $this->checked($request, null);
+        $authorName = $author?->name ?: $user->name;
 
-        $ebook = $this->getAuthorEbooksBaseQuery($user, $author)
-            ->where('id', $id)
-            ->firstOrFail();
+        $main = $request->file('file_path');
+        $epub = $request->file('epub_file_path');
+        $sample = $request->file('sample_file_path');
+        // what the author left empty and the book itself knows
+        $meta = EbookUpload::inspect($main->getRealPath())['meta'] + ($epub ? EbookUpload::inspect($epub->getRealPath())['meta'] : []);
+        $cover = $request->file('cover_image');
+        foreach (array_filter([$epub, $main]) as $f) {
+            $cover ??= EbookUpload::inspect($f->getRealPath())['kind'] === 'epub' ? EbookUpload::coverOf($f->getRealPath()) : null;
+        }
 
+        $slug = Str::slug($v['title']) ?: 'ebook-' . time();
+        if (Ebook::withTrashed()->where('slug', $slug)->exists()) {
+            $slug .= '-' . Str::lower(Str::random(6));
+        }
+
+        $ebook = new Ebook();
+        $ebook->forceFill([
+            'author_user_id'     => $user->id,
+            'author_id'          => $author?->id,
+            'author_name'        => $authorName,
+            'category_id'        => $v['category_id'],
+            'publisher_id'       => $v['publisher_id'] ?? null,
+            'title'              => $v['title'],
+            'subtitle'           => $v['subtitle'] ?? null,
+            'isbn'               => $v['isbn'] ?? ($meta['isbn'] ?? null),
+            'slug'               => $slug,
+            'description'        => $v['description'],
+            'price'              => $v['price'],
+            'royalty_percentage' => 50.00,                            // standard author share
+            'cover_image'        => $this->processCoverImage($cover, $v['title'], $authorName),
+            'file_path'          => $this->keep($main, 'files'),
+            'epub_file_path'     => $epub ? $this->keep($epub, 'epubs') : null,
+            'sample_file_path'   => $sample ? $this->keep($sample, 'samples') : null,
+            'pages'              => (int) ($v['pages'] ?? 0) ?: (int) ($meta['pages'] ?? 0),
+            'preview_page_limit' => (int) ($v['preview_page_limit'] ?? 0) ?: SiteSetting::ebookPreviewLimit(),
+            'drm_enabled'        => true,
+            'is_active'          => false,                            // on sale only after an admin approves it
+            'mod_status'         => 'pending',
+            'submitted_by'       => $user->id,
+            'owner_name'         => $user->name,
+            'owner_phone'        => $user->phone,
+            'terms_agreed_at'    => now(),
+        ])->save();
+        EbookUpload::done($request);
+        EbookRevision::tellAdmins($ebook, 'নতুন ই-বুক জমা পড়েছে');
+
+        return redirect()->route('author.ebooks.index')->with('success', "“{$ebook->title}” জমা হয়েছে। " . $this->sampleWord($ebook) . ' অ্যাডমিন দেখে অনুমোদন দিলে স্টোরে আসবে।');
+    }
+
+    private function sampleWord(Ebook $e): string
+    {
+        return match (true) {
+            (bool) $e->sample_file_path => 'নমুনা অংশ আলাদা ফাইল থেকে দেখাবে।',
+            EbookShop::hasSample($e)    => 'বইয়ের শুরুর অংশ (সর্বোচ্চ ' . Bn::num(EbookShop::sampleLimit($e)) . ' পৃষ্ঠা) নমুনা হিসেবে দেখাবে।',
+            default                     => 'নমুনা অংশ দেওয়া হয়নি, পাঠক কেনার আগে কিছু পড়তে পারবেন না।',
+        };
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $ebook = $this->mine($id);
+        $v = $this->checked($request, $ebook);
+        $draft = $ebook->draft();
+
+        $data = [
+            'category_id'        => $v['category_id'],
+            'publisher_id'       => $v['publisher_id'] ?? null,
+            'title'              => $v['title'],
+            'subtitle'           => $v['subtitle'] ?? null,
+            'isbn'               => $v['isbn'] ?? null,
+            'description'        => $v['description'],
+            'price'              => $v['price'],
+            'pages'              => (int) ($v['pages'] ?? 0) ?: (int) $draft->pages,
+            'preview_page_limit' => (int) ($v['preview_page_limit'] ?? 0) ?: EbookShop::sampleLimit($draft),
+        ];
+        foreach (['cover_image', 'file_path', 'epub_file_path', 'sample_file_path'] as $f) {
+            $data[$f] = $draft->{$f};                                 // a file sent earlier and still waiting stays part of the change
+        }
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image'] = $this->processCoverImage($request->file('cover_image'), $v['title'], (string) $ebook->author_name);
+        }
+        foreach (['file_path' => 'files', 'epub_file_path' => 'epubs', 'sample_file_path' => 'samples'] as $f => $folder) {
+            if ($request->hasFile($f)) {
+                $data[$f] = $this->keep($request->file($f), $folder);
+            } elseif ($f !== 'file_path' && $request->boolean('remove_' . $f)) {
+                $data[$f] = null;
+            }
+        }
+        $waits = EbookRevision::submit($ebook, $data);
+        EbookUpload::done($request);
+
+        return redirect()->route('author.ebooks.index')->with('success', $waits
+            ? "“{$ebook->title}” বইয়ের বদল জমা হয়েছে। অনুমোদন পর্যন্ত পাঠক আগের সংস্করণই দেখবেন।"
+            : "“{$ebook->title}” আবার জমা হয়েছে। অ্যাডমিন দেখে অনুমোদন দেবেন।");
+    }
+
+    /** Only a book that never reached a reader; buyers keep what they bought. */
+    public function destroy(int $id): RedirectResponse
+    {
+        $ebook = $this->mine($id);
+        if (!EbookRevision::deletable($ebook)) {
+            return back()->with('error', "“{$ebook->title}” প্রকাশ হয়েছে বা পাঠকের কাছে আছে, তাই মোছা যায় না। বিক্রি বন্ধ করতে চাইলে আমাদের জানান।");
+        }
         $ebook->delete();
 
-        return redirect()->route('author.ebooks.index')
-            ->with('success', 'ই-বুকটি তালিকা থেকে অপসারণ করা হয়েছে।');
+        return redirect()->route('author.ebooks.index')->with('success', "“{$ebook->title}” মুছে ফেলা হয়েছে।");
     }
 
-    /**
-     * Crop or process cover image to 2:3 ratio or auto-generate AI aesthetic cover.
-     */
-    protected function processCoverImage(?\Illuminate\Http\UploadedFile $file, string $title, string $authorName, string $aiTheme = 'ivory'): string
+    /** The author's cover, cropped to 2:3 by the optimiser, or one made from the title. */
+    private function processCoverImage(?UploadedFile $file, string $title, string $authorName): string
     {
-        if ($file && $file->isValid()) {
-            if (extension_loaded('gd')) {
-                try {
-                    $ext = strtolower($file->getClientOriginalExtension());
-                    $sourcePath = $file->getRealPath();
-
-                    $src = match ($ext) {
-                        'jpg', 'jpeg' => @imagecreatefromjpeg($sourcePath),
-                        'png'         => @imagecreatefrompng($sourcePath),
-                        'webp'        => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : null,
-                        default       => null,
-                    };
-
-                    if ($src) {
-                        $origW = imagesx($src);
-                        $origH = imagesy($src);
-
-                        $targetW = 800;
-                        $targetH = 1200; // 2:3 Ratio
-
-                        $targetRatio = 2 / 3;
-                        $origRatio   = $origW / $origH;
-
-                        if ($origRatio > $targetRatio) {
-                            $cropH = $origH;
-                            $cropW = (int) ($origH * $targetRatio);
-                            $srcX  = (int) (($origW - $cropW) / 2);
-                            $srcY  = 0;
-                        } else {
-                            $cropW = $origW;
-                            $cropH = (int) ($origW / $targetRatio);
-                            $srcX  = 0;
-                            $srcY  = (int) (($origH - $cropH) / 2);
-                        }
-
-                        $dst = imagecreatetruecolor($targetW, $targetH);
-                        imagealphablending($dst, false);
-                        imagesavealpha($dst, true);
-
-                        imagecopyresampled($dst, $src, 0, 0, $srcX, $srcY, $targetW, $targetH, $cropW, $cropH);
-
-                        $filename = 'cover_' . time() . '_' . Str::random(8) . '.jpg';
-                        $fullPath = storage_path('app/public/ebooks/covers/' . $filename);
-
-                        if (!file_exists(dirname($fullPath))) {
-                            mkdir(dirname($fullPath), 0755, true);
-                        }
-
-                        imagejpeg($dst, $fullPath, 92);
-                        imagedestroy($dst);
-                        imagedestroy($src);
-                    }
-                    return \App\Services\ImageOptimizerService::convertAndStore($file, 'ebooks/covers', 'public', 85, 800, 1200);
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error("Cover processing exception: " . $e->getMessage());
-                }
-            }
-
-            return \App\Services\ImageOptimizerService::convertAndStore($file, 'ebooks/covers', 'public', 85, 800, 1200);
-        }
-
-        // Auto-generate high-contrast soft-shade aesthetic AVIF cover with selected AI Theme
-        return \App\Services\ImageOptimizerService::generateBookCoverAndStore($title, $authorName, null, 'royal_blue', 'ebooks/covers', 'public');
-    }
-
-    /**
-     * Generate luxury Light/Soft Accent SVG e-book cover with clear, high-contrast typography.
-     */
-    protected function generateDefaultEbookCover(string $title, string $authorName, string $aiTheme = 'ivory'): string
-    {
-        $words = preg_split('/\s+/u', trim($title), -1, PREG_SPLIT_NO_EMPTY);
-        $lines = [];
-        $currentLine = '';
-
-        foreach ($words as $word) {
-            if (mb_strlen($currentLine . ' ' . $word) <= 18) {
-                $currentLine = trim($currentLine . ' ' . $word);
-            } else {
-                if ($currentLine !== '') {
-                    $lines[] = $currentLine;
-                }
-                $currentLine = $word;
-            }
-        }
-        if ($currentLine !== '') {
-            $lines[] = $currentLine;
-        }
-
-        // Limit to 3 lines maximum
-        $lines = array_slice($lines, 0, 3);
-        $lineCount = count($lines);
-
-        $palette = match ($aiTheme) {
-            'linen' => [
-                'bg1' => '#fdfcf9', 'bg2' => '#f4f0e6', 'bg3' => '#e9e1cf',
-                'accent1' => '#475569', 'accent2' => '#64748b',
-                'text' => '#1e293b', 'badgeBg' => '#f1f5f9',
-            ],
-            'mint' => [
-                'bg1' => '#f0fdf4', 'bg2' => '#dcfce7', 'bg3' => '#bbf7d0',
-                'accent1' => '#15803d', 'accent2' => '#16a34a',
-                'text' => '#14532d', 'badgeBg' => '#ffffff',
-            ],
-            'gold' => [
-                'bg1' => '#fffbeb', 'bg2' => '#fef3c7', 'bg3' => '#fde68a',
-                'accent1' => '#b45309', 'accent2' => '#d97706',
-                'text' => '#78350f', 'badgeBg' => '#ffffff',
-            ],
-            default => [ // Ivory
-                'bg1' => '#fffefb', 'bg2' => '#fbf7ef', 'bg3' => '#f2eadb',
-                'accent1' => '#b45309', 'accent2' => '#d97706',
-                'text' => '#0f172a', 'badgeBg' => '#ffffff',
-            ],
-        };
-
-        $titleSvg = '';
-        $startY = match($lineCount) {
-            1 => 480,
-            2 => 440,
-            3 => 410,
-            default => 480,
-        };
-        $fontSize = match($lineCount) {
-            1 => 44,
-            2 => 38,
-            3 => 32,
-            default => 40,
-        };
-
-        foreach ($lines as $idx => $line) {
-            $escaped = htmlspecialchars($line, ENT_QUOTES, 'UTF-8');
-            $y = $startY + ($idx * ($fontSize + 14));
-            $titleSvg .= "<text x=\"400\" y=\"{$y}\" fill=\"{$palette['text']}\" font-family=\"'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif\" font-size=\"{$fontSize}\" font-weight=\"800\" text-anchor=\"middle\">{$escaped}</text>\n  ";
-        }
-
-        $safeAuthor = htmlspecialchars(Str::limit($authorName, 40), ENT_QUOTES, 'UTF-8');
-
-        $svg = <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" width="800" height="1200">
-  <defs>
-    <linearGradient id="softBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="{$palette['bg1']}" />
-      <stop offset="50%" stop-color="{$palette['bg2']}" />
-      <stop offset="100%" stop-color="{$palette['bg3']}" />
-    </linearGradient>
-    
-    <radialGradient id="ambientGlow" cx="50%" cy="40%" r="65%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
-      <stop offset="100%" stop-color="{$palette['bg3']}" stop-opacity="0.3" />
-    </radialGradient>
-
-    <linearGradient id="goldAcc" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="{$palette['accent1']}" />
-      <stop offset="50%" stop-color="{$palette['accent2']}" />
-      <stop offset="100%" stop-color="{$palette['accent1']}" />
-    </linearGradient>
-
-    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1e293b" flood-opacity="0.07" />
-    </filter>
-  </defs>
-
-  <!-- Background Base (Soft Theme) -->
-  <rect width="800" height="1200" fill="url(#softBg)" />
-  <rect width="800" height="1200" fill="url(#ambientGlow)" />
-
-  <!-- Outer Classic Double Border Frame -->
-  <rect x="36" y="36" width="728" height="1128" fill="none" stroke="{$palette['accent2']}" stroke-width="1.5" opacity="0.45" rx="10" />
-  <rect x="48" y="48" width="704" height="1104" fill="none" stroke="{$palette['accent1']}" stroke-width="2.5" opacity="0.85" rx="8" />
-
-  <!-- Ornate Corner Filigrees -->
-  <path d="M 48 85 L 85 48 M 48 100 L 100 48" stroke="{$palette['accent2']}" stroke-width="2" opacity="0.75" />
-  <path d="M 752 85 L 715 48 M 752 100 L 700 48" stroke="{$palette['accent2']}" stroke-width="2" opacity="0.75" />
-  <path d="M 48 1115 L 85 1152 M 48 1100 L 100 1152" stroke="{$palette['accent2']}" stroke-width="2" opacity="0.75" />
-  <path d="M 752 1115 L 715 1152 M 752 1100 L 700 1152" stroke="{$palette['accent2']}" stroke-width="2" opacity="0.75" />
-
-  <!-- Top Header Crest Badge -->
-  <rect x="270" y="88" width="260" height="42" rx="21" fill="{$palette['badgeBg']}" stroke="{$palette['accent2']}" stroke-width="1.5" filter="url(#cardShadow)" />
-  <text x="400" y="115" fill="{$palette['accent1']}" font-family="'Hind Siliguri', 'Kalpurush', sans-serif" font-size="16" font-weight="bold" text-anchor="middle" letter-spacing="1">✦ ডিজিটাল ই-বুক সংস্করণ ✦</text>
-
-  <!-- Book Icon Crest -->
-  <circle cx="400" cy="235" r="46" fill="{$palette['badgeBg']}" stroke="{$palette['accent1']}" stroke-width="1.5" filter="url(#cardShadow)" />
-  <path d="M 380 225 Q 400 215 400 247 Q 400 215 420 225 L 420 253 Q 400 243 400 257 Q 400 243 380 253 Z" fill="{$palette['accent2']}" />
-
-  <!-- Multi-line Centered Crisp Title -->
-  {$titleSvg}
-
-  <!-- Decorative Golden Filigree Divider -->
-  <line x1="220" y1="620" x2="350" y2="620" stroke="url(#goldAcc)" stroke-width="2" />
-  <text x="400" y="627" fill="{$palette['accent1']}" font-size="20" text-anchor="middle">❖ ── ✦ ── ❖</text>
-  <line x1="450" y1="620" x2="580" y2="620" stroke="url(#goldAcc)" stroke-width="2" />
-
-  <!-- Author Section (High-Contrast Clean Text) -->
-  <rect x="180" y="740" width="440" height="68" rx="34" fill="{$palette['badgeBg']}" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)" />
-  <text x="400" y="782" fill="{$palette['text']}" font-family="'Hind Siliguri', 'Kalpurush', sans-serif" font-size="24" font-weight="bold" text-anchor="middle">রচনা: {$safeAuthor}</text>
-
-  <!-- Bottom Publisher Seal & Brand Bar -->
-  <line x1="80" y1="1020" x2="720" y2="1020" stroke="#cbd5e1" stroke-width="1.5" />
-  <text x="100" y="1070" fill="#475569" font-family="'Hind Siliguri', 'Kalpurush', sans-serif" font-size="18" font-weight="bold">আইডিয়া প্রকাশন (IDEA Publication)</text>
-  <text x="700" y="1070" fill="{$palette['accent1']}" font-family="'Hind Siliguri', 'Kalpurush', sans-serif" font-size="16" font-weight="bold" text-anchor="end">www.ideaabd.com</text>
-</svg>
-SVG;
-
-        $fileName = 'cover_auto_' . time() . '_' . Str::random(8) . '.svg';
-        Storage::disk('public')->put('ebooks/covers/' . $fileName, $svg);
-        return 'ebooks/covers/' . $fileName;
+        return $file && $file->isValid()
+            ? \App\Services\ImageOptimizerService::convertAndStore($file, 'ebooks/covers', 'public', 85, 800, 1200)
+            : \App\Services\ImageOptimizerService::generateBookCoverAndStore($title, $authorName, null, 'royal_blue', 'ebooks/covers', 'public');
     }
 }

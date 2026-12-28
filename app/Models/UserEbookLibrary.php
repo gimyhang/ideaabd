@@ -23,6 +23,9 @@ class UserEbookLibrary extends Model
         'bookmarks_data',
         'last_cfi',
         'highlights_data',
+        'offline_devices',
+        'read_at',
+        'print_count',
         'is_active',
     ];
 
@@ -31,6 +34,9 @@ class UserEbookLibrary extends Model
         'progress_percent' => 'integer',
         'bookmarks_data'   => 'array',
         'highlights_data'  => 'array',
+        'offline_devices'  => 'array',
+        'read_at'          => 'integer',
+        'print_count'      => 'integer',
         'is_active'        => 'boolean',
     ];
 

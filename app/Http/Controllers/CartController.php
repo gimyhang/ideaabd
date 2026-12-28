@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\CartPricing;
+use App\Support\EbookShop;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class CartController extends Controller
                 'type'    => (string) $s['threshold_offer_type'],
                 'value'   => (float) $s['threshold_offer_discount'],
             ],
+            'signedIn'     => auth()->check(),
             'couponMin'    => (float) $s['coupon_min_order'],
             'couponUrl'    => route('cart.validate-coupon'),
             'mfs'          => array_map(fn ($m) => ['title' => $m['label'] . ' নম্বর', 'number' => (string) $m['number']],
@@ -98,12 +100,15 @@ class CartController extends Controller
             }
         }
 
+        // An order of e-books only goes to the buyer's library: no address, no delivery area, no gift wrap.
+        $digitalOnly = $this->isDigitalOnly($request->input('cart_items'));
+
         $validated = $request->validate([
             'customer_name'          => 'required|string|max:255',
             'customer_phone'         => ['required', 'string', 'regex:/^(01[3-9]\d{8}|\+?\d{8,15})$/'],
             'customer_email'         => 'nullable|email|max:255',
-            'customer_address'       => 'required|string|max:1000',
-            'district'               => 'required|string',
+            'customer_address'       => ($digitalOnly ? 'nullable' : 'required') . '|string|max:1000',
+            'district'               => ($digitalOnly ? 'nullable' : 'required') . '|string',
             'thana'                  => 'nullable|string|max:100',
             'post_code'              => 'nullable|string|max:20',
             'payment_method'         => 'nullable|string|in:cod,card,bank,' . implode(',', CartPricing::MFS),
@@ -112,9 +117,9 @@ class CartController extends Controller
             'payment_phone'          => 'nullable|string|max:30',
             'coupon_code'            => 'nullable|string|max:50',
             'is_gift'                => 'nullable|boolean',
-            'gift_recipient_name'    => 'nullable|required_if:is_gift,1|string|max:255',
-            'gift_recipient_phone'   => 'nullable|required_if:is_gift,1|string|max:20',
-            'gift_recipient_address' => 'nullable|required_if:is_gift,1|string',
+            'gift_recipient_name'    => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:255',
+            'gift_recipient_phone'   => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:20',
+            'gift_recipient_address' => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string',
             'gift_message'           => 'nullable|string',
             'cart_items'             => 'required|string', // JSON array of items: [{id, title, price, qty/quantity}]
         ], [
@@ -158,7 +163,7 @@ class CartController extends Controller
         $ecomSettings = CartPricing::settings();
         $giftWrapFee = (float) $ecomSettings['gift_wrap_fee'];
         $freeThreshold = (float) $ecomSettings['free_delivery_threshold'];
-        $shippingCost = CartPricing::deliveryFee($validated['district'], $ecomSettings);
+        $shippingCost = CartPricing::deliveryFee((string) ($validated['district'] ?? 'outside'), $ecomSettings);
 
         // Calculate subtotal from items
         $subtotal = 0;
@@ -168,7 +173,11 @@ class CartController extends Controller
         $lineItems = [];
 
         $hasPhysicalBooks = false;
+        $ebookIds = [];
         foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
             $dbEbook = $dbProd = $dbBook = $fallbackProd = null;
             $itemFormat = '';
             $rawId = (string)($item['id'] ?? '');
@@ -184,7 +193,15 @@ class CartController extends Controller
             if ($isEbookItem && $cleanId > 0 && class_exists(\Modules\Ebook\Models\Ebook::class)) {
                 $dbEbook = \Modules\Ebook\Models\Ebook::find($cleanId);
                 if ($dbEbook) {
-                    $price = floatval($dbEbook->discount_price > 0 && $dbEbook->discount_price < $dbEbook->price ? $dbEbook->discount_price : $dbEbook->price);
+                    if ($no = EbookShop::refusal($authUser, $dbEbook)) {
+                        return $this->refuseEbook($request, $no, ! $authUser);
+                    }
+                    if (isset($ebookIds[$dbEbook->id])) {
+                        continue;                       // the same e-book twice in the cart is one e-book
+                    }
+                    $ebookIds[$dbEbook->id] = true;
+                    $qty = 1;                           // one reader, one copy
+                    $price = EbookShop::price($dbEbook);
                     $titles[] = $dbEbook->title . " [ডিজিটাল ই-বুক] [EBOOK_ID:{$dbEbook->id}]" . " (x{$qty})";
                 } else {
                     $titles[] = ($item['title'] ?? 'ডিজিটাল ই-বুক') . " (x{$qty})";
@@ -289,7 +306,7 @@ class CartController extends Controller
 
         $totalDiscount = $couponDiscount + $thresholdDiscount;
 
-        $isGift = !empty($validated['is_gift']);
+        $isGift = !empty($validated['is_gift']) && $hasPhysicalBooks;
         $giftFee = $isGift ? $giftWrapFee : 0;
         $totalAmount = max(0, $subtotal - $totalDiscount) + $shippingCost + $giftFee;
 
@@ -300,6 +317,10 @@ class CartController extends Controller
         }
 
         $paymentMethod = $validated['payment_method'] ?? 'cod';
+        // nothing is delivered to a door, so there is no moment to take cash: e-books alone are paid first
+        if ($ebookIds && ! $hasPhysicalBooks && $totalAmount > 0 && $paymentMethod === 'cod' && CartPricing::wallets($ecomSettings)) {
+            return $this->refuseEbook($request, 'শুধু ই-বুকের অর্ডারে ক্যাশ অন ডেলিভারি নেই। বিকাশ বা নগদে টাকা পাঠিয়ে TrxID দিন।');
+        }
         $paymentStatus = ($totalAmount <= 0 && !$hasPhysicalBooks) ? 'paid' : 'pending';
 
         // Affiliate commission
@@ -335,8 +356,8 @@ class CartController extends Controller
             'user_id'                => auth()->id(),
             'customer_name'          => $validated['customer_name'],
             'customer_phone'         => $validated['customer_phone'],
-            'customer_address'       => $validated['customer_address'],
-            'district'               => $validated['district'],
+            'customer_address'       => ($validated['customer_address'] ?? '') ?: 'ই-বুক (ডেলিভারি নেই)',
+            'district'               => $validated['district'] ?? null,
             'thana'                  => $validated['thana'] ?? null,
             'post_code'              => $validated['post_code'] ?? null,
             'is_gift'                => $isGift,
@@ -397,16 +418,54 @@ class CartController extends Controller
 
         $successMsg = "আপনার অর্ডারটি সফলভাবে সম্পন্ন হয়েছে! অর্ডার নম্বর: #{$order->order_number}। আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে যোগাযোগ করবেন। অর্ডারের অবস্থা দেখুন: " . route('order.track');
 
+        $home = route('home');
+        if ($ebookIds) {
+            $successMsg .= $paymentStatus === 'paid'
+                ? ' ই-বুকটি “ই-বুক ও লাইব্রেরি”-তে আছে, এখনই পড়তে পারেন।'
+                : ' পেমেন্ট যাচাই হলে ই-বুকটি “আমার অ্যাকাউন্ট → ই-বুক ও লাইব্রেরি”-তে খুলে যাবে।';
+            if (! $hasPhysicalBooks) {
+                $home = route('my-account', ['tab' => 'digitalServices']);
+                $request->session()->flash('success', $successMsg);
+            }
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
                 'success'      => true,
                 'order_number' => $order->order_number,
                 'message'      => $successMsg,
-                'redirect'     => route('home'),
+                'redirect'     => $home,
             ]);
         }
 
-        return redirect()->route('home')->with('success', $successMsg);
+        return redirect()->to($home)->with('success', $successMsg);
+    }
+
+    /** Are all lines of the cart e-books? Only decides which form fields are needed; the lines are checked one by one later. */
+    private function isDigitalOnly(mixed $json): bool
+    {
+        $items = is_string($json) ? json_decode($json, true) : null;
+        if (! is_array($items) || ! $items) {
+            return false;
+        }
+        foreach ($items as $i) {
+            if (! is_array($i) || ! str_starts_with((string) ($i['id'] ?? ''), 'ebook_')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function refuseEbook(Request $request, string $message, bool $login = false): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['success' => false, 'message' => $message, 'login' => $login ? route('login') : null], $login ? 401 : 422);
+        }
+
+        return $login
+            ? redirect()->guest(route('login'))->with('info', $message)
+            : back()->withInput()->with('error', $message);
     }
 }
 

@@ -62,26 +62,7 @@ class AuthorDashboardController extends Controller
      */
     protected function getAuthorEbooksBaseQuery($user, $author)
     {
-        return Ebook::where(function ($query) use ($user, $author) {
-            $query->where('author_user_id', $user->id)
-                ->orWhere('submitted_by', $user->id);
-
-            if ($author) {
-                $query->orWhere('author_id', $author->id)
-                    ->orWhere('author_link_id', $author->id);
-            }
-
-            $phones = array_unique(array_filter([$user->phone ?? null, $author->phone ?? null]));
-            if (!empty($phones)) {
-                $query->orWhereIn('owner_phone', $phones);
-            }
-
-            $names = array_unique(array_filter([$user->name ?? null, $author->name ?? null]));
-            if (!empty($names)) {
-                $query->orWhereIn('owner_name', $names);
-                $query->orWhereIn('author_name', $names);
-            }
-        });
+        return Ebook::ownedBy($user, $author);
     }
 
     /**
@@ -97,7 +78,7 @@ class AuthorDashboardController extends Controller
 
         $ebookAgg = (clone $ebooksQuery)->toBase()->selectRaw(
             "COUNT(*) AS total,
-             COALESCE(SUM(CASE WHEN mod_status = 'approved' AND is_active = 1 THEN 1 ELSE 0 END), 0) AS published,
+             COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) AS published,
              COALESCE(SUM(CASE WHEN mod_status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
              COALESCE(SUM(CASE WHEN mod_status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected"
         )->first();

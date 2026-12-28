@@ -2,6 +2,9 @@
 {{-- DEDICATED TWO-COLUMN E-BOOK CREATION & EDIT FORM                            --}}
 {{-- ═══════════════════════════════════════════════════════════════════════════ --}}
 
+@push('styles')
+<link rel="stylesheet" href="{{ \App\Support\AssetBundle::versioned('css/ebook-upload.css') }}">
+@endpush
 {{-- LEFT COLUMN: MAIN CONTENT & DIGITAL FILES (Width: ~67%) --}}
 <div class="col-12 col-lg-8">
     
@@ -249,60 +252,13 @@
         </div>
 
         <div class="row g-3">
-            {{-- 1. Main E-Book File (PDF/EPUB) --}}
-            <div class="col-12">
-                <div class="p-3 rounded-4 border bg-light bg-opacity-50 hover-shadow transition-all">
-                    <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-2">
-                        <label for="f-file_path" class="form-label small fw-bold text-dark mb-0 d-flex align-items-center gap-1.5">File</label>
-                    </div>
-                    <input type="file" id="f-file_path" name="file_path" accept=".pdf,.epub"
-                           class="form-control form-control-sm rounded-3 @error('file_path') is-invalid @enderror">
-                    @error('file_path')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    
-                    @if ($editing && !empty($record->file_path))
-                        <div class="d-flex align-items-center justify-content-between mt-2 p-2 bg-white rounded-3 border border-success-subtle">
-                            <span class="small text-success fw-semibold text-truncate">
-                                <i class="fa-solid fa-circle-check me-1"></i> Current file: {{ basename($record->file_path) }}
-                            </span>
-                            <a href="{{ Storage::url($record->file_path) }}" target="_blank" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-0.5 small text-nowrap">
-                                <i class="fa-solid fa-download me-1"></i> Download
-                            </a>
-                        </div>
-                    @endif
-                </div>
-            </div>
-
-            {{-- 2. Dedicated EPUB File (Optional) --}}
-            <div class="col-12 col-md-6">
-                <div class="p-3 rounded-4 border bg-light bg-opacity-50 h-100">
-                    <label for="f-epub_file_path" class="form-label small fw-bold text-dark mb-1 d-flex align-items-center gap-1.5">EPUB</label>
-                    <input type="file" id="f-epub_file_path" name="epub_file_path" accept=".epub"
-                           class="form-control form-control-sm rounded-3 @error('epub_file_path') is-invalid @enderror">
-                    @error('epub_file_path')<div class="invalid-feedback">{{ $message }}</div>@enderror
-
-                    @if ($editing && !empty($record->epub_file_path))
-                        <div class="mt-2 small text-info fw-semibold text-truncate">
-                            <i class="fa-solid fa-circle-check me-1"></i> {{ basename($record->epub_file_path) }}
-                        </div>
-                    @endif
-                </div>
-            </div>
-
-            {{-- 3. Free Sample Preview File (Optional) --}}
-            <div class="col-12 col-md-6">
-                <div class="p-3 rounded-4 border bg-light bg-opacity-50 h-100">
-                    <label for="f-sample_file_path" class="form-label small fw-bold text-dark mb-1 d-flex align-items-center gap-1.5">Sample</label>
-                    <input type="file" id="f-sample_file_path" name="sample_file_path" accept=".pdf,.epub"
-                           class="form-control form-control-sm rounded-3 @error('sample_file_path') is-invalid @enderror">
-                    @error('sample_file_path')<div class="invalid-feedback">{{ $message }}</div>@enderror
-
-                    @if ($editing && !empty($record->sample_file_path))
-                        <div class="mt-2 small text-warning-emphasis fw-semibold text-truncate">
-                            <i class="fa-solid fa-circle-check me-1"></i> {{ basename($record->sample_file_path) }}
-                        </div>
-                    @endif
-                </div>
-            </div>
+            @php $open = fn ($w, $p = []) => $editing ? route('admin.ebooks.file', [$record->id, $w] + $p) : null; @endphp
+            <div class="col-12">@include('partials.ebook-upload-box', ['field' => 'file_path', 'label' => 'মূল ফাইল (PDF বা EPUB)', 'icon' => 'fa-book', 'current' => $record->file_path ?? null, 'file' => $open('main')])</div>
+            <div class="col-12 col-md-6">@include('partials.ebook-upload-box', ['field' => 'epub_file_path', 'label' => 'আলাদা EPUB', 'icon' => 'fa-mobile-screen', 'current' => $record->epub_file_path ?? null, 'removable' => true, 'file' => $open('epub')])</div>
+            <div class="col-12 col-md-6">@include('partials.ebook-upload-box', ['field' => 'sample_file_path', 'label' => 'নমুনা (ফ্রি অংশ)', 'icon' => 'fa-eye', 'current' => $record->sample_file_path ?? null, 'removable' => true, 'file' => $open('sample'), 'hint' => 'খালি রাখলে বইয়ের শুরু থেকে তৈরি হবে।'])</div>
+            @if ($editing && $record->pending_changes)
+                <div class="col-12"><div class="up-alert"><strong>লেখকের একটি বদল অনুমোদনের অপেক্ষায়।</strong> এখানে সেভ করলে সেটি মুছে যায় না। <a href="{{ route('admin.ebooks', ['mod_status' => 'pending']) }}">দেখুন</a></div></div>
+            @endif
         </div>
     </div>
 </div>
@@ -393,4 +349,5 @@
 
 @push('scripts')
 <script src="{{ asset('js/extracted/admin-content-ebooks_form.js') }}"></script>
+<script src="{{ \App\Support\AssetBundle::versioned('js/ebook-upload.js') }}"></script>
 @endpush

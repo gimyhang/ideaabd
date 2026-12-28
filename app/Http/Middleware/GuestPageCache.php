@@ -31,7 +31,7 @@ class GuestPageCache
 
     /** Paths (prefixes) that are personal, transactional or admin. */
     private const SKIP = [
-        'admin', 'author', 'publisher/', 'seller', 'subadmin', 'company-panel', 'my-account', 'user', 'wishlist',
+        'admin', 'author', 'publisher/', 'seller', 'subadmin', 'company-panel', 'my-account', 'my-ebooks', 'user', 'wishlist',
         'cart', 'checkout', 'payment', 'orders', 'track-order', 'login', 'logout', 'register', 'password',
         'forgot-password', 'reset-password', 'pending-approval', 'seller-appointment', 'appointment-verify', 'auth', 'api', 'tts', 'search/suggest', 'invoices',
         'event-registration', 'event', 'rsu', 'card', 'coupon', 'v/', 'pathagar/', 'sitemap', 'feed', 'storage',
@@ -39,7 +39,7 @@ class GuestPageCache
     ];
 
     /** Query parameters a cached page may have (filters, sorting, paging). */
-    private const CACHE_PARAMS = ['page', 'sort', 'category', 'author', 'publisher', 'format', 'type', 'tag', 'search', 'q', 'discount_min', 'per_page', 'view', 'lang', 'year', 'month', 'all_time', 'fy'];
+    private const CACHE_PARAMS = ['page', 'sort', 'category', 'author', 'publisher', 'format', 'price', 'type', 'tag', 'search', 'q', 'discount_min', 'per_page', 'view', 'lang', 'year', 'month', 'all_time', 'fy'];
 
     /** Query parameters that never change the page. */
     private const IGNORE_PARAMS = ['fbclid', 'gclid', 'msclkid', 'ref', 'v', '_'];

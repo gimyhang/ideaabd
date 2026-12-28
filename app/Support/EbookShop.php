@@ -15,31 +15,47 @@ use Modules\Ebook\Models\Ebook;
  *
  *  - who may read the whole book (free + claimed, bought and paid, author, admin)
  *  - where a book's files are on disk (never a different book's file)
- *  - the free sample: the uploaded sample file, or — for an EPUB without one — the first chapters of the book,
- *    built once and kept outside the public folder
+ *  - the free sample: the uploaded sample file, or — for an EPUB without one — the first pages of the book,
+ *    built once and kept outside the public folder; never the whole book
  */
 class EbookShop
 {
-    /** Share of an EPUB's chapters given as an automatic sample (at least 2, at most 6 chapters). */
-    private const SAMPLE_SHARE = 0.12;
+    /** An automatic sample is never more than this share of the text, whatever the page limit says. */
+    private const SAMPLE_SHARE = 0.15;
+    private const SAMPLE_BUILD = 'v3';
+
+    /** Orders in these states give no access, whatever was paid before. */
+    public const VOID_ORDERS = ['cancelled', 'returned'];
 
     /** Reading position and highlights for the library table (added from a web request: production artisan uses another database). */
     public static function ensureSchema(): void
     {
-        if (Cache::get('ebookshop:schema:v1')) {
+        if (Cache::get('ebookshop:schema:v3')) {
             return;
         }
         try {
             if (Schema::hasTable('user_ebook_library')) {
-                $add = array_values(array_filter(['last_cfi', 'highlights_data'], fn ($c) => !Schema::hasColumn('user_ebook_library', $c)));
+                $add = array_values(array_filter(['last_cfi', 'highlights_data', 'offline_devices', 'read_at', 'print_count'], fn ($c) => !Schema::hasColumn('user_ebook_library', $c)));
                 if ($add) {
                     Schema::table('user_ebook_library', function (Blueprint $t) use ($add) {
                         if (in_array('last_cfi', $add, true)) $t->string('last_cfi', 500)->nullable();
                         if (in_array('highlights_data', $add, true)) $t->longText('highlights_data')->nullable();
+                        if (in_array('offline_devices', $add, true)) $t->text('offline_devices')->nullable();
+                        if (in_array('read_at', $add, true)) $t->unsignedBigInteger('read_at')->nullable();
+                        if (in_array('print_count', $add, true)) $t->unsignedInteger('print_count')->default(0);
                     });
                 }
             }
-            Cache::put('ebookshop:schema:v1', true, 86400);
+            if (Schema::hasTable('ebooks')) {
+                $add = array_values(array_filter(['pending_changes', 'terms_agreed_at'], fn ($c) => !Schema::hasColumn('ebooks', $c)));
+                if ($add) {
+                    Schema::table('ebooks', function (Blueprint $t) use ($add) {
+                        if (in_array('pending_changes', $add, true)) $t->longText('pending_changes')->nullable();       // an author's edit of a live book, until it is approved
+                        if (in_array('terms_agreed_at', $add, true)) $t->timestamp('terms_agreed_at')->nullable();
+                    });
+                }
+            }
+            Cache::put('ebookshop:schema:v3', true, 86400);
         } catch (\Throwable $e) {
             Log::warning('EbookShop::ensureSchema: ' . $e->getMessage());
         }
@@ -81,7 +97,29 @@ class EbookShop
     /** May this visitor read the whole book online? Free books: anyone. Paid: bought and paid, author or staff. */
     public static function canReadFull(?User $u, Ebook $e): bool
     {
+        if (!self::released($e) && !self::isStaff($u, $e)) {
+            return false;                                         // pre-order: nobody reads it before its day
+        }
+
         return self::isFree($e) || self::owns($u, $e);
+    }
+
+    /** Is the book out? A pre-order opens on its release date (with no date: when "pre-order" is switched off). */
+    public static function released(Ebook $e): bool
+    {
+        return !$e->is_preorder || ($e->preorder_release_date && $e->preorder_release_date->lte(today()));
+    }
+
+    /** Why this buyer cannot order the e-book now (null = they can). The checkout asks this for every e-book line. */
+    public static function refusal(?User $u, Ebook $e): ?string
+    {
+        return match (true) {
+            !$u                                          => 'ই-বুক আপনার অ্যাকাউন্টের লাইব্রেরিতে খোলে, তাই কিনতে আগে লগইন করুন। কার্টের বই থেকে যাবে।',
+            !$e->is_active                               => "“{$e->title}” ই-বুকটি এখন বিক্রি হচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।",
+            self::released($e) && !self::fullFile($e)    => "“{$e->title}” ই-বুকের ফাইল এখনো যুক্ত হয়নি। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।",
+            !self::isStaff($u, $e) && self::owns($u, $e) => "“{$e->title}” আগেই আপনার লাইব্রেরিতে আছে, আবার কিনতে হবে না। কার্ট থেকে সরিয়ে দিন।",
+            default                                      => null,
+        };
     }
 
     /**
@@ -97,14 +135,17 @@ class EbookShop
             return true;
         }
         $entry = self::entry($u, $e);
-        if ($entry && $entry->is_active && (self::isFree($e) || $entry->access_type === 'purchased')) {
+        if ($entry && !$entry->is_active) {
+            return false;                                         // taken back by the admin: an old order does not reopen it
+        }
+        if ($entry && (self::isFree($e) || ($entry->access_type === 'purchased' && !self::orderVoid($entry)))) {
             return true;
         }
         if (self::isFree($e)) {
             return false;
         }
         if (self::hasPaidOrder($u, $e)) {
-            UserEbookLibrary::updateOrCreate(['user_id' => $u->id, 'ebook_id' => $e->id], ['access_type' => 'purchased', 'is_active' => true]);
+            UserEbookLibrary::updateOrCreate(['user_id' => $u->id, 'ebook_id' => $e->id], ['access_type' => 'purchased', 'is_active' => true, 'order_id' => null]);
 
             return true;
         }
@@ -112,11 +153,23 @@ class EbookShop
         return false;
     }
 
+    /** Was the order that gave this book cancelled or returned? */
+    private static function orderVoid(UserEbookLibrary $entry): bool
+    {
+        return $entry->order_id && in_array(\App\Models\Order::whereKey($entry->order_id)->value('status'), self::VOID_ORDERS, true);
+    }
+
+    /** May this visitor open the book's pages? A book taken off sale stays open for those who have it. */
+    public static function reachable(?User $u, Ebook $e): bool
+    {
+        return $e->is_active || self::owns($u, $e);
+    }
+
     /** A paid / completed order of this user that contains this e-book (tag in the notes or a line in `items`). */
     public static function hasPaidOrder(User $u, Ebook $e): bool
     {
         try {
-            $orders = \App\Models\Order::where('user_id', $u->id)
+            $orders = \App\Models\Order::where('user_id', $u->id)->whereNotIn('status', self::VOID_ORDERS)
                 ->where(fn ($q) => $q->where('payment_status', 'paid')->orWhereIn('status', ['completed', 'delivered']))
                 ->where(fn ($q) => $q->where('admin_notes', 'like', '%[EBOOK_ID:' . $e->id . ']%')
                     ->orWhere('items', 'like', '%"ebook"%'))
@@ -177,10 +230,10 @@ class EbookShop
         return self::path($e->epub_file_path) ?: self::path($e->file_path);
     }
 
-    /** The free sample: uploaded sample file, else first chapters of the EPUB, else null (no sample). */
+    /** The free sample: uploaded sample file, else the first pages of the EPUB, else null (no sample). */
     public static function sampleFile(Ebook $e): ?string
     {
-        if ($p = self::path($e->sample_file_path)) {
+        if ($p = self::uploadedSample($e)) {
             return self::readerCopy($p, 's' . $e->id);
         }
         $full = self::fullFile($e);
@@ -189,6 +242,23 @@ class EbookShop
         }
 
         return null;
+    }
+
+    /** The sample somebody chose. The whole book in the sample field (older uploads did that) is not a sample. */
+    private static function uploadedSample(Ebook $e): ?string
+    {
+        $p = self::path($e->sample_file_path);
+        if (!$p) {
+            return null;
+        }
+        foreach ([self::path($e->file_path), self::path($e->epub_file_path)] as $book) {
+            if ($book && (realpath($book) === realpath($p) || (filesize($book) === filesize($p)
+                && Cache::remember('ebookshop:same:' . md5($book . filemtime($book) . $p . filemtime($p)), 604800, fn () => md5_file($book) === md5_file($p) ? 1 : 0)))) {
+                return null;
+            }
+        }
+
+        return $p;
     }
 
     /**
@@ -299,79 +369,105 @@ class EbookShop
 
     public static function hasSample(Ebook $e): bool
     {
-        if (self::path($e->sample_file_path)) {
+        if (self::uploadedSample($e)) {
             return true;
         }
         $full = self::fullFile($e);
 
-        return $full && self::kind($full) === 'epub';
+        return $full && self::kind($full) === 'epub' && class_exists(\ZipArchive::class);
+    }
+
+    /** How many pages of this book are free to read. */
+    public static function sampleLimit(Ebook $e): int
+    {
+        return max(1, min(100, (int) ($e->preview_page_limit ?: SiteSetting::ebookPreviewLimit())));
     }
 
     /**
-     * A copy of the EPUB whose later chapters are replaced by a short "sample ended" page. The table of contents
-     * and the first chapters stay, so the sample reads like the book. Cached under storage/app/ebook-samples.
+     * A copy of the EPUB that stops after the free pages. The table of contents stays, so the sample reads like the
+     * book; later chapters are a short "sample ended" page and their pictures are not in the file at all.
+     * Cached under storage/app/ebook-samples.
      */
     public static function buildEpubSample(Ebook $e, string $full): ?string
     {
         $dir = storage_path('app/ebook-samples');
-        $target = $dir . '/' . $e->id . '-' . substr(md5($full . '|' . filemtime($full) . '|' . filesize($full)), 0, 12) . '.epub';
+        $limit = self::sampleLimit($e);
+        $target = $dir . '/' . $e->id . '-' . substr(md5(self::SAMPLE_BUILD . '|' . $limit . '|' . $full . '|' . filemtime($full) . '|' . filesize($full)), 0, 12) . '.epub';
         if (is_file($target)) {
             return $target;
         }
         if (!class_exists(\ZipArchive::class)) {
             return null;
         }
+        $tmp = $target . '.' . getmypid() . '.tmp';
+        $zip = new \ZipArchive();
+        $open = false;
         try {
-            if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            if ((!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) || !@copy($full, $tmp) || !($open = $zip->open($tmp) === true)) {
                 return null;
             }
-            $tmp = $target . '.' . getmypid() . '.tmp';
-            if (!@copy($full, $tmp)) {
+            if (!preg_match('/full-path\s*=\s*["\']([^"\']+)["\']/', (string) $zip->getFromName('META-INF/container.xml'), $m)) {
                 return null;
             }
-            $zip = new \ZipArchive();
-            if ($zip->open($tmp) !== true) {
-                @unlink($tmp);
-                return null;
-            }
-            // container.xml → OPF → spine order
-            $container = (string) $zip->getFromName('META-INF/container.xml');
-            if (!preg_match('/full-path="([^"]+)"/', $container, $m)) {
-                $zip->close(); @unlink($tmp);
-                return null;
-            }
-            $opfPath = $m[1];
-            $opfDir = str_contains($opfPath, '/') ? substr($opfPath, 0, strrpos($opfPath, '/') + 1) : '';
+            $opfPath = rawurldecode($m[1]);
             $opf = (string) $zip->getFromName($opfPath);
-            preg_match_all('/<item\b[^>]*>/i', $opf, $items);
-            $hrefById = [];
-            foreach ($items[0] as $tag) {
-                if (preg_match('/\bid="([^"]+)"/', $tag, $i) && preg_match('/\bhref="([^"]+)"/', $tag, $h)) {
-                    $hrefById[$i[1]] = $h[1];
+            $book = EbookUpload::spine($opf, $opfPath);
+            $docs = [];
+            foreach ($book['spine'] as $name) {
+                $html = $zip->getFromName($name);
+                if ($html !== false) $docs[$name] = $html;
+            }
+            $length = array_map([EbookUpload::class, 'length'], $docs);
+            unset($length[$book['toc']]);
+            $left = (int) min($limit * EbookUpload::PAGE_CHARS, max(EbookUpload::PAGE_CHARS / 2, array_sum($length) * self::SAMPLE_SHARE));
+            if (array_sum($length) < 100) {
+                return null;                                         // a book of pictures: nothing to measure, so no automatic sample
+            }
+
+            $note = '<h2 style="text-align:center;margin-top:2em">নমুনা অংশ এখানেই শেষ</h2><p style="text-align:center">«' . e($e->title) . '» বইটির বাকি অংশ পড়তে আইডিয়া প্রকাশনের ই-বুকশপ থেকে বইটি সংগ্রহ করুন।</p>';
+            $stub = '<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="bn"><head><title>' . e($e->title) . '</title></head><body>' . $note . '</body></html>';
+            $kept = '';                                              // text of everything that stays: tells which pictures are used
+            $over = false;
+            $put = [];
+            foreach ($docs as $name => $html) {
+                if ($name === $book['toc']) {
+                    $kept .= $html;
+                } elseif (!$over && $length[$name] <= $left) {
+                    $left -= $length[$name];
+                    $kept .= $html;
+                } else {
+                    $put[$name] = $over ? $stub : (self::cutChapter($html, $left, $note) ?? $stub);
+                    $over = true;
+                    $kept .= $put[$name] === $stub ? '' : $put[$name];
                 }
             }
-            preg_match_all('/<itemref\b[^>]*idref="([^"]+)"/i', $opf, $spine);
-            $chapters = array_values(array_filter(array_map(fn ($id) => $hrefById[$id] ?? null, $spine[1])));
-            $n = count($chapters);
-            if ($n < 2) {
-                $zip->close(); @unlink($tmp);
+            if (!$over) {
                 return null;
             }
-            $keep = max(2, min(6, (int) ceil($n * self::SAMPLE_SHARE)));
-            $keep = min($keep, $n - 1);
-            $title = e($e->title);
-            $stub = '<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="bn"><head><meta charset="utf-8"/><title>' . $title . '</title></head>'
-                . '<body style="text-align:center;padding:3em 1em;font-family:Kalpurush,sans-serif"><h2>নমুনা অংশ এখানেই শেষ</h2>'
-                . '<p>«' . $title . '» বইটির বাকি অংশ পড়তে আইডিয়া প্রকাশনের ই-বুকশপ থেকে বইটি সংগ্রহ করুন।</p></body></html>';
-            for ($i = $keep; $i < $n; $i++) {
-                $name = $opfDir . rawurldecode(explode('#', $chapters[$i])[0]);
-                if ($zip->locateName($name) !== false) {
-                    $zip->addFromString($name, $stub);
+            $stay = ['mimetype' => 1, $opfPath => 1];
+            foreach ($book['items'] as $id => $item) {
+                $name = $item['path'];
+                $media = preg_match('#^(image|audio|video)/#', $item['type']);
+                $page = !isset($docs[$name]) && $name !== $book['toc'] && str_contains($item['type'], 'html');
+                if ($page) {
+                    $put[$name] = $stub;                             // notes and other pages outside the reading order
+                } elseif ($media && $name !== $book['cover'] && !str_contains($kept, basename($name)) && !str_contains($kept, rawurlencode(basename($name)))) {
+                    $opf = (string) preg_replace('#<(?:\w+:)?item\b(?=[^>]*\sid\s*=\s*["\']' . preg_quote(htmlspecialchars((string) $id, ENT_QUOTES | ENT_XML1), '#') . '["\'])[^>]*?(?:/>|>\s*</(?:\w+:)?item>)#s', '', $opf);
+                    continue;
                 }
+                $stay[$name] = 1;
             }
-            $zip->close();
-            if (!@rename($tmp, $target)) {
-                @unlink($tmp);
+            $names = [];
+            for ($i = 0; $i < $zip->numFiles; $i++) $names[] = $zip->getNameIndex($i);
+            foreach ($names as $name) {
+                if (!isset($stay[$name]) && !str_starts_with($name, 'META-INF/')) $zip->deleteName($name);
+            }
+            foreach ($put as $name => $html) {
+                if ($zip->locateName($name) !== false) $zip->addFromString($name, $html);
+            }
+            $zip->addFromString($opfPath, $opf);
+            $open = false;
+            if (!$zip->close() || !@rename($tmp, $target)) {
                 return null;
             }
             foreach (glob($dir . '/' . $e->id . '-*.epub') ?: [] as $old) {
@@ -383,6 +479,53 @@ class EbookShop
             Log::warning('EbookShop::buildEpubSample #' . $e->id . ': ' . $ex->getMessage());
 
             return null;
+        } finally {
+            if ($open) $zip->close();
+            @unlink($tmp);
         }
+    }
+
+    /** The beginning of a chapter, about $chars letters, then the note. Null when it cannot be cut cleanly. */
+    private static function cutChapter(string $html, int $chars, string $note): ?string
+    {
+        if ($chars < 200) {
+            return null;
+        }
+        // &nbsp; and friends are unknown to XML; the five of XML itself stay
+        $html = (string) preg_replace_callback('/&(?!(?:amp|lt|gt|quot|apos);)[a-zA-Z][a-zA-Z0-9]*;/', fn ($m) => html_entity_decode($m[0], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $html);
+        $doc = new \DOMDocument();
+        $was = libxml_use_internal_errors(true);
+        $ok = $doc->loadXML($html, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($was);
+        $body = $ok ? $doc->getElementsByTagName('body')->item(0) : null;
+        if (!$body) {
+            return null;
+        }
+        $left = $chars;
+        $walk = function (\DOMNode $n) use (&$walk, &$left) {
+            foreach (iterator_to_array($n->childNodes) as $c) {
+                if ($left <= 0) {
+                    $n->removeChild($c);
+                } elseif ($c instanceof \DOMText) {
+                    $len = mb_strlen(trim((string) preg_replace('/\s+/u', ' ', $c->data)));
+                    if ($len > $left) {
+                        $c->data = (string) preg_replace('/\s+\S*$/u', '', mb_substr($c->data, 0, $left)) . '…';
+                    }
+                    $left -= $len;
+                } elseif ($c instanceof \DOMElement) {
+                    $walk($c);
+                }
+            }
+        };
+        $walk($body);
+        $end = $doc->createDocumentFragment();
+        if (!$end->appendXML('<div xmlns="http://www.w3.org/1999/xhtml">' . $note . '</div>')) {
+            return null;
+        }
+        $body->appendChild($end);
+        $doc->encoding = 'UTF-8';
+
+        return $doc->saveXML() ?: null;
     }
 }

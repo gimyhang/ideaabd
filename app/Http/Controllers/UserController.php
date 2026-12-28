@@ -132,20 +132,13 @@ class UserController extends Controller
         ];
 
         // 7. User's E-Book Library (Strictly verified purchases and claimed free books)
-        $myEbooks = collect();
+        $myEbooks = $waitingEbooks = collect();
         if (\App\Support\SchemaCache::has('user_ebook_library')) {
             try {
-                $myEbooks = \App\Models\UserEbookLibrary::where('user_id', $user->id)
-                    ->with(['ebook.author', 'ebook.category'])
-                    ->where('is_active', true)
-                    ->where(function ($q) {
-                        $q->where('access_type', 'purchased')
-                          ->orWhereHas('ebook', fn ($eq) => $eq->where('price', '<=', 0));
-                    })
-                    ->latest('id')
-                    ->get();
+                $myEbooks = \App\Support\EbookLicense::shelf($user);          // last read first
+                $waitingEbooks = \App\Support\EbookLicense::waiting($user);   // ordered, payment not checked yet
             } catch (\Throwable $e) {
-                $myEbooks = collect();
+                report($e);
             }
         }
 
@@ -167,7 +160,7 @@ class UserController extends Controller
         }
 
         // 9. Continue Reading (Most recently read/accessed eBook)
-        $recentReading = $myEbooks->first();
+        $recentReading = $myEbooks->firstWhere('state', 'read');
 
         // 11. Author Published Books Count
         $publishedBooksCount = 0;
@@ -280,6 +273,7 @@ class UserController extends Controller
             'lastOrder',
             'defaultAddress',
             'myEbooks',
+            'waitingEbooks',
             'recentReading',
             'recommendedBooks',
             'publishedBooksCount',

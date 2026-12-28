@@ -174,7 +174,7 @@ class OrderRepricer
         }
         if (($l['type'] ?? null) === 'ebook' && class_exists(\Modules\Ebook\Models\Ebook::class)) {
             $e = \Modules\Ebook\Models\Ebook::find($id);
-            return $e ? (float) (($e->discount_price > 0 && $e->discount_price < $e->price) ? $e->discount_price : $e->price) : null;
+            return $e ? \App\Support\EbookShop::price($e) : null;
         }
 
         return null;

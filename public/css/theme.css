@@ -521,3 +521,4 @@ body {
 .theme-switch-btn:active {
     transform: scale(0.95);
 }
+[data-theme="dark"] #userAccountDropdownBtn { background: #1c2739 !important; border-color: #3d4d66 !important; }

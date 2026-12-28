@@ -191,12 +191,21 @@ Route::get('/tts/bn', [\App\Http\Controllers\TtsController::class, 'bengali'])->
 Route::prefix('ebooks')->name('ebook.')->group(function () {
     Route::get('/', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'index'])->name('index');
     Route::get('/{slug}', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'show'])->name('show');
+    Route::get('/{slug}/share.png', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'shareImage'])->middleware('throttle:60,1,ebook-share')->name('share-image');
     Route::get('/{slug}/read', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'read'])->name('read');
     Route::get('/{slug}/preview', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'preview'])->name('preview');
     Route::get('/{slug}/download', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'download'])->name('download');
     Route::post('/{slug}/claim', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'claim'])->middleware('throttle:30,1')->name('claim');
-    Route::get('/{id}/stream', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'stream'])->name('stream');
+    Route::get('/{id}/stream', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'stream'])->middleware('throttle:60,1,ebook-stream')->name('stream');
     Route::post('/{id}/progress', [\Modules\Ebook\Http\Controllers\Frontend\EbookController::class, 'saveProgress'])->middleware('throttle:90,1,progress-eab0c2')->name('progress');
+});
+
+// Offline shelf: books kept in the reader's own browser (page: no personal data in it, see EbookOfflineController)
+Route::prefix('my-ebooks')->name('ebook.offline')->controller(\Modules\Ebook\Http\Controllers\Frontend\EbookOfflineController::class)->group(function () {
+    Route::get('/', 'page');
+    Route::get('/sync', 'sync')->middleware('throttle:60,1,ebook-sync')->name('.sync');
+    Route::post('/{id}/keep', 'keep')->middleware(['auth', 'throttle:30,1,ebook-keep'])->whereNumber('id')->name('.keep');
+    Route::post('/{id}/drop', 'drop')->middleware(['auth', 'throttle:60,1,ebook-drop'])->whereNumber('id')->name('.drop');
 });
 
 // Webzine routes are defined in the Webzine module (Modules/Webzine/Routes/web.php)
@@ -282,6 +291,7 @@ Route::match(['get', 'post'], '/appointment-verify/{token}', [\App\Http\Controll
 Route::middleware('auth')->controller(\App\Http\Controllers\Admin\AppointmentLetterController::class)->group(function () {
     Route::get('/seller-appointment', 'mine')->name('appointment.mine');
     Route::post('/seller-appointment', 'accept')->middleware('throttle:10,1,appointment-accept')->name('appointment.accept');
+    Route::post('/seller-appointment/question', 'ask')->middleware('throttle:5,1,appointment-ask')->name('appointment.ask');
 });
 
 Route::get('/register/{type}', [\App\Http\Controllers\WebUtilityController::class, 'registerTypeRedirect'])->whereIn('type', ['seller', 'publisher', 'author', 'buyer'])->name('register.form');
@@ -340,7 +350,8 @@ Route::prefix('author')->name('author.')->middleware(['auth', 'portal.approved:a
 
     // Self-Publishing E-Books CRUD
     Route::post('/categories/quick-store', [\App\Http\Controllers\Author\AuthorEbookController::class, 'quickStoreCategory'])->middleware('throttle:30,1')->name('categories.quick-store');
-    Route::resource('ebooks', \App\Http\Controllers\Author\AuthorEbookController::class);
+    Route::post('/ebook-upload', [\App\Http\Controllers\EbookUploadController::class, 'store'])->middleware('throttle:300,1,ebook-upload')->name('ebook-upload');
+    Route::resource('ebooks', \App\Http\Controllers\Author\AuthorEbookController::class)->middlewareFor(['store', 'update', 'destroy'], 'throttle:20,1,author-ebooks');
 
     // Royalty Payout / Withdrawal Requests
     Route::get('/payouts', [\App\Http\Controllers\Author\AuthorPayoutController::class, 'index'])->name('payouts.index');
@@ -435,6 +446,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/ebooks/{id}/toggle-status', [AdminController::class, 'toggleEbookStatus'])->name('ebooks.toggle-status');
     Route::post('/ebooks/{id}/approve', [AdminController::class, 'approveEbook'])->name('ebooks.approve');
     Route::post('/ebooks/{id}/reject', [AdminController::class, 'rejectEbook'])->name('ebooks.reject');
+    Route::get('/ebooks/{id}/file/{which}', [AdminController::class, 'ebookFile'])->whereNumber('id')->whereIn('which', ['main', 'epub', 'sample'])->name('ebooks.file');
+    Route::post('/ebooks/upload', [\App\Http\Controllers\EbookUploadController::class, 'store'])->middleware('throttle:300,1,ebook-upload')->name('ebooks.upload');
+    Route::post('/ebooks/reviews/{id}', [AdminController::class, 'reviewEbookReview'])->whereNumber('id')->name('ebooks.review');
     Route::get('/webzines', [AdminController::class, 'webzines'])->name('webzines');
     Route::get('/authors', [AdminController::class, 'authors'])->name('authors');
     Route::post('/authors/quick-store', [AdminController::class, 'quickStoreAuthor'])->name('authors.quick-store');
@@ -744,6 +758,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::get('/{user}/appointment', 'edit')->name('appointment');
             Route::post('/{user}/appointment', 'save')->middleware('throttle:30,1,appointment-save')->name('appointment.save');
             Route::post('/{user}/appointment/preview', 'preview')->middleware('throttle:60,1,appointment-preview')->name('appointment.preview');
+            Route::post('/{user}/appointment/issue', 'issue')->middleware('throttle:30,1,appointment-issue')->name('appointment.issue');
+            Route::post('/{user}/appointment/request-done', 'requestDone')->middleware('throttle:30,1,appointment-request-done')->name('appointment.request-done');
+            Route::get('/{user}/appointment/version/{revision}', 'oldVersion')->whereNumber('revision')->middleware('throttle:30,1,appointment-version')->name('appointment.old');
             Route::post('/{user}/appoint', 'appoint')->middleware('throttle:30,1,appoint')->name('appoint');
             Route::get('/{user}/appointment/print', 'print')->middleware('throttle:30,1,appointment-print')->name('appointment-print');
         });

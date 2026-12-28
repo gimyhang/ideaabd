@@ -21,6 +21,8 @@ async function ajaxApproveEbook(id) {
         });
         const data = await res.json();
         if (data.success) {
+            // a book whose files or waiting change were on this page: show the new state
+            if (document.getElementById('checkModal' + id)) { showEbookToast('success', data.message || 'Approved'); setTimeout(() => location.reload(), 900); return; }
             // Update toggle switch
             const toggleEl = document.getElementById('toggle-' + id);
             if (toggleEl) toggleEl.checked = true;
@@ -67,6 +69,10 @@ function toggleEbookActive(id) {
     .then(data => {
         if (data.success) {
             showEbookToast('success', data.message);
+        } else {
+            const t = document.getElementById('toggle-' + id);
+            if (t) t.checked = !t.checked;
+            showEbookToast('error', data.message || 'Failed');
         }
     })
     .catch(err => {

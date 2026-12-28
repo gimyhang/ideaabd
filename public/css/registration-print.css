@@ -170,3 +170,75 @@ table { width: 100%; border-collapse: collapse; }
 .verify dt { font-size: .85rem; color: #555; }
 .verify dd { margin: 0 0 .6rem; font-weight: 700; }
 .signature--big { height: auto; width: 100%; max-width: 360px; margin: 0; border: 1px solid #bbb; }
+
+/* ── digital appointment letter: screen controls as keys, steps, signature box, verify page ── */
+.letter-page { background: linear-gradient(180deg, #e3eaf3, #f3f6fa 420px) no-repeat #f3f6fa; }
+.letter-page button, .letter-page a.key-go { display: inline-block; min-height: 46px; padding: .65rem 1.3rem; border-radius: .8rem; color: #fff; font-weight: 700; text-decoration: none;
+    background: linear-gradient(180deg, #3b82f6, #1d4ed8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 0 #1e3a8a, 0 12px 16px -9px rgba(15, 23, 42, .55); transition: transform .12s, box-shadow .12s; }
+.letter-page .key-go { background: linear-gradient(180deg, #16a34a, #0f7a43) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 0 #0a4f2c, 0 12px 16px -9px rgba(15, 23, 42, .55) !important; }
+.letter-page .key-light { background: linear-gradient(180deg, #fff, #e6ecf5); color: #1e293b; border: 1px solid #cbd5e1; box-shadow: inset 0 1px 0 #fff, 0 4px 0 #b6c2d4; }
+.letter-page button:not(:disabled):hover, .letter-page a.key-go:hover { transform: translateY(-2px); }
+.letter-page button:not(:disabled):active, .letter-page a.key-go:active { transform: translateY(3px); }
+.letter-page :is(button, a, input, textarea, summary, canvas):focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
+.letter-page .toolbar { flex-wrap: wrap; justify-content: center; gap: .8rem; }
+.letter-page .toolbar > :first-child { margin-right: auto; }
+.letter-page .consent { border: 1px solid #cbd5e1; box-shadow: inset 0 1px 0 #fff, 0 5px 0 #cbd5e1, 0 20px 28px -20px rgba(15, 23, 42, .5); }
+.letter-page .consent--done { border-color: #86c9a2; background: #f0fdf4; box-shadow: inset 0 1px 0 #fff, 0 4px 0 #86c9a2; }
+.consent--old { background: #fff7ed; color: #7c2d12; font-weight: 700; }
+.consent h2 { font-size: 1.2rem; margin-bottom: .5rem; }
+.consent summary { cursor: pointer; font-weight: 700; color: #1d4ed8; padding: .4rem 0; }
+.consent textarea, .consent input[type=text] { display: block; width: 100%; padding: .65rem .8rem; font: inherit; border: 1px solid #94a3b8; border-radius: .7rem; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .1); }
+.consent textarea { margin-bottom: .8rem; }
+.sign-tools { display: flex; flex-wrap: wrap; gap: .7rem; margin: .7rem 0; align-items: center; }
+.sign-tools input[type=text] { flex: 1 1 200px; width: auto; }
+.letter-page #sign-pad { max-width: none; border: 2px solid #94a3b8; border-radius: .9rem; box-shadow: inset 0 3px 8px rgba(15, 23, 42, .14);
+    background: linear-gradient(#94a3b8, #94a3b8) 50% 78% / 86% 1px no-repeat, #fff; }
+.sign-typed { margin-bottom: .8rem; }
+.sign-error { margin: .5rem 0; padding: .55rem .8rem; border-radius: .6rem; background: #fef2f2; color: #991b1b; font-weight: 700; }
+.sign-note { margin: .9rem 0 0; font-size: .85rem; color: #475569; }
+#sign, #ask { scroll-margin-top: 1rem; }
+.letter-steps { max-width: 210mm; margin: 0 auto 1rem; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.letter-steps li { display: flex; align-items: center; gap: .5rem; padding: .55rem .7rem; border-radius: .8rem; border: 1px solid #cbd5e1; background: linear-gradient(180deg, #fff, #eef2f7); box-shadow: 0 3px 0 #cbd5e1; font-size: .9rem; font-weight: 700; color: #475569; }
+.letter-steps b { flex: none; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; background: #64748b; color: #fff; }
+.letter-steps .is-done { color: #14532d; } .letter-steps .is-done b { background: #15803d; }
+.letter-steps .is-now { color: #1e3a8a; border-color: #93c5fd; background: linear-gradient(180deg, #fff, #dbeafe); box-shadow: 0 3px 0 #93c5fd; } .letter-steps .is-now b { background: #1d4ed8; }
+
+@counter-style bangla { system: extends bengali; suffix: "। "; }
+.letter-points { list-style: bangla; padding-left: 8mm; }
+.letter-authority .signature--issuer { height: 15mm; width: auto; max-width: 55mm; margin: 2mm 0 0; object-position: left bottom; }
+.letter-seal.has-signature { margin-top: 1mm; }
+.letter-foot { margin-top: 6mm; }
+.letter { position: relative; }
+.letter.is-draft::before { content: "খসড়া"; position: absolute; top: 90mm; left: 50%; transform: translate(-50%, 0) rotate(-28deg); font-size: 110px; font-weight: 800; color: rgba(185, 28, 28, .09); pointer-events: none; }
+
+.verify { max-width: 620px !important; margin-top: 6vh; }
+.verify-org { margin: 0; color: #475569; font-weight: 700; }
+.verify-answer { margin: .4rem 0 1rem; padding: .9rem 1rem; border-radius: .9rem; font-size: 1.1rem; font-weight: 800; }
+.verify-answer.is-good { background: #dcfce7; color: #14532d; box-shadow: 0 4px 0 #86c9a2; }
+.verify-answer.is-wait { background: #fef3c7; color: #78350f; box-shadow: 0 4px 0 #e5c168; }
+.verify-answer.is-bad { background: #fee2e2; color: #991b1b; box-shadow: 0 4px 0 #eda5a5; }
+.verify dl { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.2rem; margin: 0 0 1rem; }
+.verify dl .is-wide { grid-column: 1 / -1; }
+.verify dd { margin: 0; }
+.verify-code { font-size: 1.35rem; letter-spacing: .06em; font-family: Consolas, monospace; }
+.letter-page.letter-page .verify input[type=tel] { max-width: none; min-height: 48px; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .12); }
+
+@media (max-width: 640px) {
+    .letter-page { padding: .7rem; }
+    .letter-page main.letter { padding: 5mm; }
+    .letter-page .toolbar > * { flex: 1 1 40%; margin: 0; text-align: center; }
+    .letter p, .letter-points li, .letter-annex li { text-align: left; }
+    .letter-steps { grid-template-columns: 1fr 1fr; }
+    .letter .form-signs { flex-wrap: wrap; gap: 6mm; }
+    .verify dl { grid-template-columns: 1fr; }
+    .sign-box > button[type=submit] { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .letter-page button, .letter-page a { transition: none; } }
+@page letter { size: A4; margin: 10mm 12mm 13mm; @bottom-center { content: "পাতা " counter(page, bengali) " / " counter(pages, bengali); font-size: 10px; color: #555; } }
+@media print {
+    .letter { page: letter; }
+    .letter-page { background: #fff; }
+    .letter-steps, .letter-page section.consent, .letter-page p.consent:not(.consent--old) { display: none; }
+    .letter-foot { margin-top: 4mm; }
+    .letter.is-draft::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
