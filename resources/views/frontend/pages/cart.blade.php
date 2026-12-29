@@ -60,7 +60,7 @@
 
         {{-- Right: delivery, payment and total --}}
         <aside class="ct-side">
-            <form id="fullCartCheckoutForm" method="POST" action="{{ route('cart.checkout') }}" class="ct-box ct-pad">
+            <form id="fullCartCheckoutForm" @if(array_key_exists((string) old('payment_method'), $methods)) data-pay-picked @endif method="POST" action="{{ route('cart.checkout') }}" class="ct-box ct-pad">
                 @csrf
                 <input type="hidden" name="cart_items" id="fullCartItemsHidden">
                 <input type="hidden" name="district" id="fullCartDistrictHidden" value="{{ $area }}">

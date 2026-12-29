@@ -60,8 +60,7 @@ class CartController extends Controller
             'settings'    => $s,
             'areas'       => $areas,
             'methods'     => $methods,
-            // paying in advance is the buyer's own choice, so only cash on delivery (or the only way there is) is picked for them
-            'firstMethod' => isset($methods['cod']) || count($methods) === 1 ? array_key_first($methods) : null,
+            'firstMethod' => CartPricing::firstMethod($methods),
             'cartConfig'  => $config,
             'slots'       => CartPricing::grocerySlots($s),
             'couponsOn'   => CartPricing::couponsOn($s),

@@ -1354,6 +1354,7 @@ class AdminController extends Controller
         $discountOnly  = $request->boolean('discount_only') || $request->input('discount_only') === '1';
         $status        = $request->input('is_active');
         $modStatus     = $request->string('mod_status')->trim()->value();
+        $missing       = $request->string('missing')->trim()->value();
         $sort          = $request->string('sort')->trim()->value();
         // a search with no order chosen shows the closest titles first; otherwise newest first
         if (! array_key_exists($sort, \App\Support\BookSearch::SORTS)) {
@@ -1423,6 +1424,7 @@ class AdminController extends Controller
             ->when($minPrice !== null, fn ($q) => $q->where('price', '>=', $minPrice))
             ->when($maxPrice !== null, fn ($q) => $q->where('price', '<=', $maxPrice))
             ->when($discountOnly, fn ($q) => $q->whereNotNull('discount_price')->where('discount_price', '>', 0)->whereColumn('discount_price', '<', 'price'))
+            ->when($missing !== '', fn ($q) => \App\Support\ShopGaps::without($q, $missing))
             ->when($modStatus !== '', fn ($q) => $q->where('mod_status', $modStatus))
             ->when($status !== null && $status !== '', fn ($q) => $q->where('is_active', (bool) $status));
 

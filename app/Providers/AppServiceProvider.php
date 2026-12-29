@@ -74,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('adminPendingAlerts', once(
                 fn () => $dashboardService->getPendingAlerts()
             ));
+            $view->with('adminBookGaps', once(fn () => \App\Support\ShopGaps::bookCounts()));
         });
 
         // Bengali/English number/date directives used across the admin panel.

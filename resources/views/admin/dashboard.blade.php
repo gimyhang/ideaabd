@@ -202,6 +202,21 @@
         </div>
     </div>
 
+    @if(array_sum($adminBookGaps ?? []) > 0 && \App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.books'))
+    <div class="card border-0 shadow-sm rounded-4 bg-white mb-1" id="dashboardBookGaps" role="status">
+        <div class="card-body py-3 px-3 px-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <div class="fw-bold text-dark">বইয়ের তথ্য পূরণ করা বাকি</div>
+                <div class="small text-muted">দাম না থাকলে বইটি অর্ডার করা যায় না।</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @if($adminBookGaps['price'])<a href="{{ route('admin.books', ['missing' => 'price', 'is_active' => 1]) }}" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold text-white">দাম নেই @bn($adminBookGaps['price'])টি</a>@endif
+                @if($adminBookGaps['info'])<a href="{{ route('admin.books', ['missing' => 'info', 'is_active' => 1]) }}" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold text-dark">তথ্য কম @bn($adminBookGaps['info'])টি</a>@endif
+            </div>
+        </div>
+    </div>
+    @endif
+
     {{-- ========================================================================= --}}
     {{-- ========================================================================= --}}
     {{-- 0. QUICK COMMAND & SHORTCUT LAUNCHER STRIP                                --}}

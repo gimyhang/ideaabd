@@ -193,6 +193,9 @@ class Book extends Model
             }
         });
 
+        static::saved(fn () => \App\Support\ShopGaps::forget());
+        static::deleted(fn () => \App\Support\ShopGaps::forget());
+
         static::saving(function ($book) {
             $book->assertCatalogEntryIsUnique();
 

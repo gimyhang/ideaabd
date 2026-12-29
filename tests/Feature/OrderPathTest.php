@@ -56,6 +56,39 @@ class OrderPathTest extends TestCase
         $this->order(['payment_method' => 'bkash', 'transaction_id' => 'AB12CD34'])->assertOk();
     }
 
+    public function test_bkash_is_picked_when_cash_on_delivery_is_off(): void
+    {
+        $picked = fn (string $html) => preg_match_all('/name="payment_method" value="(\w+)"[^>]*\bchecked\b/', $html, $m) ? array_values(array_unique($m[1])) : [];
+        $this->assertSame(['cod'], $picked($this->get(route('cart'))->getContent()));
+        $this->codOff();
+        $this->assertSame(['bkash'], $picked($this->get(route('cart'))->getContent()));
+        $this->order(['payment_method' => 'bkash'])->assertStatus(422);   // still not without the TrxID
+    }
+
+    public function test_the_admin_is_told_of_books_without_a_price_or_with_blanks(): void
+    {
+        $full = ['cover_image' => 'c.jpg', 'author_name' => 'Writer', 'description' => 'About', 'page_count' => 90, 'category_id' => \Modules\Book\Models\Category::create(['name' => 'C', 'slug' => 'c-gap', 'is_active' => true])->id];
+        $this->book($full + ['title' => 'Complete One']);
+        $free = $this->book($full + ['title' => 'Priceless One', 'price' => 0]);
+        $this->book($full + ['title' => 'Hard Only', 'price' => 0, 'hardcover_price' => 400]);
+        $bare = $this->book(['title' => 'Bare One']);
+        $this->book(['title' => 'Hidden One', 'price' => 0, 'is_active' => false]);
+        $this->assertSame(['price' => 1, 'info' => 1], \App\Support\ShopGaps::bookCounts());
+        $this->assertSame(['প্রচ্ছদ', 'লেখক', 'বইয়ের পরিচিতি', 'বিভাগ', 'পৃষ্ঠাসংখ্যা'], \App\Support\ShopGaps::lacks($bare->fresh()));
+
+        $this->actingAs($this->user('admin'));
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('দাম ছাড়া বই')->assertSee('তথ্য কম থাকা বই')->assertSee('id="dashboardBookGaps"', false);
+        $titles = fn (string $what) => $this->get(route('admin.books', ['missing' => $what, 'is_active' => 1]))->assertOk()->viewData('books')->pluck('title')->sort()->values()->all();
+        $this->assertSame(['Priceless One'], $titles('price'));
+        $this->assertSame(['Bare One'], $titles('info'));
+        foreach (['cover', 'author', 'about', 'category', 'pages'] as $k) {
+            $this->assertSame(['Bare One'], $titles($k), $k);
+        }
+
+        $free->update(['price' => 250]);   // the notice goes as soon as the price is there
+        $this->assertSame(0, \App\Support\ShopGaps::bookCounts()['price']);
+    }
+
     public function test_a_refused_order_is_left_for_the_shop_to_call_back(): void
     {
         $this->order(['customer_address' => 'Rangpur'])->assertStatus(422);

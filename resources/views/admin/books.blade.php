@@ -90,7 +90,7 @@
     <div class="adm-card p-3 shadow-sm border-0">
         <form action="{{ route('admin.books') }}" method="GET" id="booksFilterForm" class="d-flex flex-column gap-2" role="search">
             @php
-                $advKeys = ['publisher_id', 'author_id', 'category_id', 'mod_status', 'stock', 'cover_type', 'is_active', 'discount_only'];
+                $advKeys = ['publisher_id', 'author_id', 'category_id', 'mod_status', 'stock', 'cover_type', 'is_active', 'discount_only', 'missing'];
                 $advCount = collect($advKeys)->filter(fn ($k) => request()->filled($k))->count();
             @endphp
 
@@ -123,13 +123,15 @@
             <div class="bk-chips" id="bkChips" role="group" aria-label="দ্রুত বাছাই">
                 @php
                     $chips = [
-                        ['All',      [],                          !request()->hasAny(['stock', 'discount_only', 'is_active', 'mod_status'])],
-                        ['Live',     ['is_active' => '1'],        request('is_active') === '1'],
+                        ['All',      [],                          !request()->hasAny(['stock', 'discount_only', 'is_active', 'mod_status', 'missing'])],
+                        ['Live',     ['is_active' => '1'],        request('is_active') === '1' && !request()->filled('missing')],
                         ['Draft',    ['is_active' => '0'],        request('is_active') === '0'],
                         ['Pending',  ['mod_status' => 'pending'], request('mod_status') === 'pending'],
                         ['Low',      ['stock' => 'low'],          request('stock') === 'low'],
                         ['Out',      ['stock' => 'out'],          request('stock') === 'out'],
                         ['Discount', ['discount_only' => '1'],    request()->boolean('discount_only')],
+                        ['দাম নেই',  ['missing' => 'price', 'is_active' => '1'], request('missing') === 'price'],
+                        ['তথ্য কম',  ['missing' => 'info', 'is_active' => '1'],  request('missing') === 'info'],
                     ];
                     $chipKeep = request()->only(['search', 'sort', 'per_page', 'category_id', 'author_id', 'publisher_id', 'genre', 'cover_type', 'letter']);
                 @endphp
@@ -230,6 +232,15 @@
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
+                        <label class="bk-label" for="fMissing">কী নেই</label>
+                        <select name="missing" id="fMissing" class="form-select" onchange="submitFilterForm()">
+                            <option value="">সব বই</option>
+                            @foreach(\App\Support\ShopGaps::BOOK_FIELDS + ['info' => 'দাম বাদে যেকোনো তথ্য'] as $mKey => $mName)
+                                <option value="{{ $mKey }}" @selected(request('missing') === $mKey)>{{ $mName }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-3">
                         <label class="bk-label" for="fPer">প্রতি পাতায়</label>
                         <select name="per_page" id="fPer" class="form-select" onchange="submitFilterForm()">
                             @foreach([20, 50, 100, 200] as $pp)
@@ -252,7 +263,7 @@
 
         {{-- Active Filter Badges/Chips --}}
         @php
-            $hasActiveFilters = request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'min_price', 'max_price', 'discount_only', 'genre', 'letter', 'mod_status']);
+            $hasActiveFilters = request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'min_price', 'max_price', 'discount_only', 'genre', 'letter', 'mod_status', 'missing']);
             $genreName = null;
             if (request('genre')) {
                 $gRow = collect($genres ?? [])->firstWhere('slug', request('genre'));
@@ -332,6 +343,13 @@
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Price: ৳{{ request('min_price', '0') }} - ৳{{ request('max_price', '∞') }}
                         <a href="{{ route('admin.books', request()->except(['min_price', 'max_price'])) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
+                    </span>
+                @endif
+
+                @if(request()->filled('missing'))
+                    <span class="badge bg-warning-subtle text-warning-emphasis border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
+                        {{ request('missing') === 'info' ? 'তথ্য কম' : (\App\Support\ShopGaps::BOOK_FIELDS[request('missing')] ?? '') . ' নেই' }}
+                        <a href="{{ route('admin.books', request()->except(['missing', 'page'])) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
@@ -455,6 +473,7 @@
                                             @if($book->isbn)<span class="bk-isbn" title="ISBN">{{ $book->isbn }}</span>@endif
                                         </div>
                                         <div class="bk-sub">{{ $book->edition ?: 'Standard' }} · {{ $binding }}</div>
+                                        @if($lacks = \App\Support\ShopGaps::lacks($book))<a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}" class="bk-pill bk-pill--warn" title="পূরণ করতে ক্লিক করুন">নেই: {{ implode(', ', $lacks) }}</a>@endif
                                     </div>
                                 </div>
                             </td>

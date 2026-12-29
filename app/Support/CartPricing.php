@@ -103,6 +103,18 @@ class CartPricing
         return $methods;
     }
 
+    /** What is picked for the buyer: cash on delivery; bKash when that is off; else the only way there is. */
+    public static function firstMethod(array $methods): ?string
+    {
+        foreach (['cod', 'bkash'] as $k) {
+            if (isset($methods[$k])) {
+                return $k;
+            }
+        }
+
+        return count($methods) === 1 ? array_key_first($methods) : null;
+    }
+
     /** "ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ": only what is switched on. */
     public static function payLine(bool $cod = true): string
     {

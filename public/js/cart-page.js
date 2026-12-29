@@ -128,11 +128,22 @@
         if (btn) btn.classList.toggle('d-none', mustLogin);
 
         const payFirst = digital && cart.some(i => i.price > 0);
-        const cod = document.querySelector('input[name="payment_method"][value="cod"]');
-        if (cod && document.querySelector('input[name="payment_method"]:not([value="cod"])')) {
+        const cod = document.querySelector('#fullCartCheckoutForm input[name="payment_method"][value="cod"]');
+        if (cod && document.querySelector('#fullCartCheckoutForm input[name="payment_method"]:not([value="cod"])')) {
             cod.closest('.ct-opt').classList.toggle('d-none', payFirst);
-            if (payFirst && cod.checked) { cod.checked = false; selectPayment(null); }
+            if (payFirst && cod.checked) { cod.checked = false; payPicked = false; }
         }
+        autoPay(!digital || payFirst, payFirst);
+    }
+
+    /** Until the buyer picks: cash on delivery, or bKash when cash is off or the cart is paid first. */
+    let payPicked = !!document.querySelector('#fullCartCheckoutForm[data-pay-picked]');
+    function autoPay(needed, payFirst) {
+        if (payPicked && needed) return;
+        const all = [...document.querySelectorAll('#fullCartCheckoutForm input[name="payment_method"]')], of = v => all.find(r => r.value === v);
+        const want = !needed ? null : (!payFirst && of('cod')) || of('bkash') || (all.length === 1 ? all[0] : null);
+        all.forEach(r => { r.checked = r === want; });
+        selectPayment(want ? want.value : null);
     }
 
     function changeQty(index, qty) {
@@ -391,7 +402,7 @@
         $('ctDropBad')?.addEventListener('click', () => dropLines(bad));
         $('ctDropEbooks')?.addEventListener('click', () => dropLines(getCart().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)));
         document.querySelector('[data-area-better]')?.addEventListener('click', e => { areaTouched = true; setArea(e.target.dataset.areaBetter); $('ctAreaBetter').remove(); });
-        document.querySelectorAll('input[name="payment_method"]').forEach(r => r.addEventListener('change', () => selectPayment(r.value)));
+        document.querySelectorAll('#fullCartCheckoutForm input[name="payment_method"]').forEach(r => r.addEventListener('change', () => { payPicked = true; selectPayment(r.value); }));
         $('fullCartGiftToggle')?.addEventListener('change', e => toggleGift(e.target.checked));
         $('ctUsePoints')?.addEventListener('change', calculate);
         $('btnApplyCoupon')?.addEventListener('click', applyCoupon);
@@ -404,7 +415,7 @@
             saveCart([]);
         });
 
-        const firstPay = document.querySelector('input[name="payment_method"]:checked');
+        const firstPay = document.querySelector('#fullCartCheckoutForm input[name="payment_method"]:checked');
         if (firstPay) selectPayment(firstPay.value);
         toggleGift(!!$('fullCartGiftToggle')?.checked);
         render();

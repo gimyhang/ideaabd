@@ -83,7 +83,9 @@
                 'book_requests' => 0,
                 'submissions'   => 0,
             ];
-            $totalAlertCount = $alerts['total_count'] ?? 0;
+            // books nobody can order count as work; blanks in the text are only listed, or they would drown the orders
+            $bookGaps = $can('admin.books') ? ($adminBookGaps ?? []) : [];
+            $totalAlertCount = ($alerts['total_count'] ?? 0) + ($bookGaps['price'] ?? 0);
         @endphp
 
         <div class="dropdown">
@@ -181,7 +183,20 @@
                         </a>
                     @endif
 
-                    @if($totalAlertCount === 0)
+                    {{-- 6. Books on the site with something missing --}}
+                    @foreach(['price' => ['দাম ছাড়া বই', 'দাম না দিলে অর্ডার হয় না', 'bg-danger-subtle text-danger'], 'info' => ['তথ্য কম থাকা বই', 'প্রচ্ছদ, লেখক, পরিচিতি, বিভাগ বা পৃষ্ঠাসংখ্যা নেই', 'bg-warning-subtle text-warning-emphasis']] as $gKey => [$gName, $gWhy, $gTone])
+                        @if(($bookGaps[$gKey] ?? 0) > 0)
+                        <a href="{{ route('admin.books', ['missing' => $gKey, 'is_active' => 1]) }}" class="dropdown-item d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 mb-1 bg-light">
+                            <div class="text-wrap">
+                                <div class="fw-bold text-dark small">{{ $gName }}</div>
+                                <div class="text-muted" style="font-size: 11.5px;">{{ $gWhy }}</div>
+                            </div>
+                            <span class="badge {{ $gTone }} fw-bold rounded-pill px-2">{{ $bookGaps[$gKey] }}</span>
+                        </a>
+                        @endif
+                    @endforeach
+
+                    @if($totalAlertCount === 0 && ! ($bookGaps['info'] ?? 0))
                         <div class="p-3 text-center text-muted">
                             
                             <div class="fw-bold small text-dark">এখন কোনো কাজ বাকি নেই</div>

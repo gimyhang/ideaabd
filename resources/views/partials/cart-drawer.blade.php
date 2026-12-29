@@ -2,7 +2,7 @@
     // the same settings and wallet switches the cart page and the checkout use
     $drawerEcom = \App\Support\CartPricing::settings();
     $drawerMethods = \App\Support\CartPricing::payMethods($drawerEcom);
-    $drawerFirst = isset($drawerMethods['cod']) || count($drawerMethods) === 1 ? array_key_first($drawerMethods) : null;
+    $drawerFirst = \App\Support\CartPricing::firstMethod($drawerMethods);
     $drawerSlots = \App\Support\CartPricing::grocerySlots($drawerEcom);
     $drawerCall = (string) \App\Support\SiteSetting::helplinePhone();
     $drawerAreas = [];

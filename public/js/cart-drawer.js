@@ -149,11 +149,21 @@
         const cod = document.querySelector('#drawerPay input[value="cod"]');
         if (cod && document.querySelectorAll('#drawerPay input[type="radio"]').length > 1) {
             show(cod.closest('label'), !payFirst);
-            if (payFirst && cod.checked) cod.checked = false;
+            if (payFirst && cod.checked) { cod.checked = false; payPicked = false; }
         }
+        autoPay(!digital || payFirst, payFirst);
         show(document.getElementById('drawerPay'), !digital || payFirst);
         document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => { r.required = !digital || payFirst; });
         showWallet();
+    }
+
+    /** Until the buyer picks: cash on delivery, or bKash when cash is off or the cart is paid first. */
+    let payPicked = false;
+    function autoPay(needed, payFirst) {
+        if (payPicked && needed) return;
+        const all = [...document.querySelectorAll('#drawerPay input[type="radio"]')], of = v => all.find(r => r.value === v);
+        const want = !needed ? null : (!payFirst && of('cod')) || of('bkash') || (all.length === 1 ? all[0] : null);
+        all.forEach(r => { r.checked = r === want; });
     }
 
     /** A wallet was picked: its number, the sum to send and the TrxID box. */
@@ -417,7 +427,7 @@
         document.querySelector('#drawerEbookLogin [data-drop-ebooks]')?.addEventListener('click', () => {
             window.IdeaCart.drop(getSafeCart().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)); renderCartDrawer(); window.renderFullCartPage?.();
         });
-        document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => r.addEventListener('change', showWallet));
+        document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => r.addEventListener('change', () => { payPicked = true; showWallet(); }));
         on('drawerMfsCopy', 'click', () => {
             const n = document.getElementById('drawerMfsNumber').textContent;
             (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(n) : Promise.reject()).then(() => window.siteNotice('নম্বর কপি হয়েছে')).catch(() => window.prompt('নম্বরটি কপি করুন:', n));
