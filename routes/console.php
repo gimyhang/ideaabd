@@ -54,3 +54,6 @@ Illuminate\Support\Facades\Schedule::command('stock:notify')->everyFifteenMinute
 
 // Sellers: last month's best, contests that ended, papers running out, reminders to customers, reports by e-mail
 Illuminate\Support\Facades\Schedule::command('sellers:daily')->dailyAt('10:10')->withoutOverlapping()->name('sellers-daily');
+
+// Monthly shopping lists: one e-mail on the day the buyer chose (App\Http\Controllers\ShoppingListController)
+Illuminate\Support\Facades\Schedule::command('lists:remind')->dailyAt('10:30')->withoutOverlapping()->name('lists-remind');

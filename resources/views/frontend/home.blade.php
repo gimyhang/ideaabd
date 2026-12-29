@@ -412,7 +412,7 @@
 @endif
 
 {{-- ══ 5.4–5.6 Product families: one sliding row each, only when it has products ═══ --}}
-@include('frontend.partials.product-row', ['products' => $electronicsProducts ?? null, 'id' => 'electronicsSlider', 'title' => 'ইলেক্ট্রনিক্স ও গ্যাজেট', 'route' => 'products.electronics', 'tone' => 'primary'])
+@include('frontend.partials.product-row', ['products' => $electronicsProducts ?? null, 'id' => 'electronicsSlider', 'title' => 'ইলেকট্রনিক্স ও গ্যাজেট', 'route' => 'products.electronics', 'tone' => 'primary'])
 @include('frontend.partials.product-row', ['products' => $groceryProducts ?? null, 'id' => 'grocerySlider', 'title' => 'গ্রোসারি ও খাবার', 'route' => 'products.grocery', 'tone' => 'success'])
 @include('frontend.partials.product-row', ['products' => $applianceProducts ?? null, 'id' => 'applianceSlider', 'title' => 'ঘরের যন্ত্রপাতি', 'route' => 'products.appliance', 'tone' => 'primary'])
 @include('frontend.partials.product-row', ['products' => $stationeryProducts ?? null, 'id' => 'stationerySlider', 'title' => 'স্টেশনারি ও শিক্ষা সামগ্রী', 'route' => 'products.stationery', 'tone' => 'success'])

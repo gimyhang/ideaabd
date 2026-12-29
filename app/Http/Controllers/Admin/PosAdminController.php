@@ -187,6 +187,7 @@ class PosAdminController extends Controller
                     if (abs($price - $list) > 0.001) {
                         $line['list_price'] = $list; // the receipt and the log keep what the shop asks
                     }
+                    $line['taken'] = max(0, min($qty, $total));   // copies really taken off the count: a cancelled bill returns these
                     if ($stock < $qty) {
                         $line['uncounted'] = $qty - max(0, $stock);
                     }
@@ -267,13 +268,17 @@ class PosAdminController extends Controller
         }
 
         $register = PosTerminal::openRegister();
+        if (! $register) {
+            return $this->fail('আগে রেজিস্টার খুলুন, তারপর অফলাইন বিল পাঠান। বিলগুলো এই যন্ত্রে জমা আছে।');
+        }
+        $settings = PosTerminal::settings();
         $synced = [];
         $skipped = [];
         $failed = [];
         $touched = [];
 
         foreach ($salesList as $saleData) {
-            $receiptNo = (string) ($saleData['receipt_no'] ?? '');
+            $receiptNo = is_array($saleData) && is_scalar($saleData['receipt_no'] ?? null) ? mb_substr(trim((string) $saleData['receipt_no']), 0, 50) : '';
             if ($receiptNo === '' || ! is_array($saleData['items'] ?? null)) {
                 continue;
             }
@@ -284,46 +289,72 @@ class PosAdminController extends Controller
 
             try {
                 $stall = $register?->stallLocationId();
-                DB::transaction(function () use ($saleData, $receiptNo, $register, &$touched, $stall) {
+                DB::transaction(function () use ($saleData, $receiptNo, $register, &$touched, $stall, $settings) {
                     $lines = [];
                     foreach ($saleData['items'] as $item) {
                         $book = Book::lockForUpdate()->find($item['id'] ?? 0);
                         $qty = max(1, (int) ($item['qty'] ?? $item['quantity'] ?? 1));
                         if ($book) {
                             // the copies are already sold; never take the stock below zero
-                            $book->decrement('stock_quantity', min($qty, (int) $book->stock_quantity));
+                            $taken = max(0, min($qty, (int) $book->stock_quantity));
+                            $book->decrement('stock_quantity', $taken);
                             \App\Support\BookStock::mirror($book->id, -$qty, 'sale_out', 'PosSale', null, 'POS বিক্রি (অফলাইন) ' . $receiptNo, $stall);
                             $touched[] = $book->id;
                         }
-                        $price = (float) ($item['price'] ?? ($book ? PosTerminal::unitPrice($book) : 0));
+                        // the shop's price, unless the counter may change prices or the item was typed in by hand
+                        $list = $book ? PosTerminal::unitPrice($book) : null;
+                        $typed = isset($item['price']) && is_numeric($item['price']) ? round(max(0, min(1000000, (float) $item['price'])), 2) : null;
+                        $price = $book && ! $settings['edit_price'] ? $list : ($typed ?? $list ?? 0.0);
                         $lines[] = [
-                            'id' => $item['id'] ?? null, 'title' => $item['title'] ?? ($book?->title ?? 'Book'),
+                            'id' => $book?->id, 'title' => mb_substr((string) ($book?->title ?? (is_scalar($item['title'] ?? null) ? $item['title'] : 'Book')), 0, 200),
                             'price' => $price, 'quantity' => $qty, 'total' => round($price * $qty, 2),
-                        ];
+                        ] + ($book ? ['taken' => $taken] : ['manual' => true]) + ($book && abs($price - $list) > 0.001 ? ['list_price' => $list] : []);
                     }
 
-                    $paidCash = (float) ($saleData['paid_cash'] ?? 0);
-                    $method = in_array($saleData['payment_method'] ?? 'cash', PosTerminal::acceptedMethods(), true) ? $saleData['payment_method'] : 'cash';
+                    $method = in_array($saleData['payment_method'] ?? 'cash', PosTerminal::acceptedMethods(), true) ? ($saleData['payment_method'] ?? 'cash') : 'cash';
+                    // worked out here from the lines; what the device wrote is only kept as a note when it differs
+                    $num = fn (string $key) => is_numeric($saleData[$key] ?? null) ? max(0.0, (float) $saleData[$key]) : 0.0;
+                    $bill = PosTerminal::bill($lines, $num('discount_percent'), $num('discount'));
+                    $total = $bill['total'];
+                    $kind = PosTerminal::methods()[$method]['kind'] ?? ($method === 'cash' ? 'cash' : ($num('paid_cash') > 0 ? 'split' : 'online'));
+                    $paidCash = match ($kind) {
+                        'cash'  => $total,
+                        'split' => round(min($total, $num('paid_cash')), 2),
+                        default => 0.0,
+                    };
+                    $note = 'অফলাইন বিল, পাঠানো ' . now()->format('d/m/Y h:i A');
+                    if (abs($num('total') - $total) > 0.01) {
+                        $note .= ' · যন্ত্রে মোট লেখা ছিল ৳' . number_format($num('total'), 2);
+                    }
+                    try {
+                        $soldAt = ! empty($saleData['timestamp']) ? \Carbon\Carbon::parse($saleData['timestamp'])->setTimezone(config('app.timezone')) : now();
+                    } catch (\Throwable) {
+                        $soldAt = now();
+                    }
+                    if ($soldAt->isFuture() || $soldAt->lt(now()->subDays(90))) {
+                        $soldAt = now();   // the clock of the device is wrong
+                    }
 
-                    PosSale::create([
+                    $sale = new PosSale([
                         'register_id'      => $register?->id,
                         'receipt_no'       => $receiptNo,
                         'cashier_id'       => auth()->id(),
                         'customer_name'    => ($saleData['customer_name'] ?? '') ?: 'Walk-in Customer (Offline)',
                         'customer_phone'   => ($saleData['customer_phone'] ?? '') ?: null,
-                        'subtotal'         => (float) ($saleData['subtotal'] ?? 0),
-                        'discount'         => (float) ($saleData['discount'] ?? 0),
-                        'discount_percent' => (float) ($saleData['discount_percent'] ?? 0),
-                        'total'            => (float) ($saleData['total'] ?? 0),
+                        'subtotal'         => $bill['subtotal'],
+                        'discount'         => $bill['discount'],
+                        'discount_percent' => $bill['percent'],
+                        'total'            => $total,
                         'paid_cash'        => $paidCash,
-                        'paid_online'      => (float) ($saleData['paid_online'] ?? 0),
+                        'paid_online'      => round($total - $paidCash, 2),
                         'payment_method'   => $method,
                         'trx_id'           => $saleData['trx_id'] ?? null,
                         'items_json'       => $lines,
-                        'notes'            => 'Synced from offline queue at ' . now()->toDateTimeString(),
+                        'notes'            => $note,
                         'status'           => 'completed',
-                        'created_at'       => ! empty($saleData['timestamp']) ? \Carbon\Carbon::parse($saleData['timestamp']) : now(),
                     ]);
+                    $sale->created_at = $soldAt;   // the day it was sold, not the day it was sent
+                    $sale->save();
 
                     if ($register && $paidCash > 0) {
                         $register->increment('current_cash', $paidCash);
@@ -360,20 +391,21 @@ class PosAdminController extends Controller
     public function voidSale(Request $request, int $id): JsonResponse
     {
         $sale = PosSale::findOrFail($id);
-
-        if ($sale->isVoided()) {
-            return $this->fail('এই বিল আগেই বাতিল হয়েছে।');
-        }
-
-        $reason = trim((string) $request->input('reason', '')) ?: 'Customer refund / void';
+        $reason = $request->string('reason')->trim()->value() ?: 'Customer refund / void';
         $ids = [];
 
         $stall = $sale->register?->stallLocationId();   // copies go back to the shelf they left
-        DB::transaction(function () use ($sale, $reason, &$ids, $stall) {
+        $done = DB::transaction(function () use (&$sale, $reason, &$ids, $stall) {
+            $sale = PosSale::with('register')->lockForUpdate()->findOrFail($sale->id);   // two clicks return the copies once
+            if ($sale->isVoided()) {
+                return false;
+            }
             foreach ((array) $sale->items_json as $item) {
                 if (! empty($item['id'])) {
-                    Book::where('id', $item['id'])->increment('stock_quantity', (int) ($item['quantity'] ?? 1));
-                    \App\Support\BookStock::mirror((int) $item['id'], (int) ($item['quantity'] ?? 1), 'adjustment_in', 'PosSale', $sale->id, 'POS বিল বাতিল ' . $sale->receipt_no, $stall);
+                    // only what the sale took: copies the count did not know about must not appear now
+                    $back = (int) ($item['taken'] ?? max(0, (int) ($item['quantity'] ?? 1) - (int) ($item['uncounted'] ?? 0)));
+                    Book::where('id', $item['id'])->increment('stock_quantity', $back);
+                    \App\Support\BookStock::mirror((int) $item['id'], $back, 'adjustment_in', 'PosSale', $sale->id, 'POS বিল বাতিল ' . $sale->receipt_no, $stall);
                     $ids[] = $item['id'];
                 }
             }
@@ -390,7 +422,12 @@ class PosAdminController extends Controller
             ]);
 
             $this->accessService->log('pos_sale_void', "Bill #{$sale->receipt_no} voided and stock restored. Reason: {$reason}");
+
+            return true;
         });
+        if (! $done) {
+            return $this->fail('এই বিল আগেই বাতিল হয়েছে।');
+        }
 
         return response()->json([
             'success' => true,
@@ -413,7 +450,7 @@ class PosAdminController extends Controller
         }
 
         $data = $request->validate([
-            'closing_cash' => 'required|numeric|min:0',
+            'closing_cash' => 'required|numeric|min:0|max:99999999',
             'notes'        => 'nullable|string|max:500',
         ], ['closing_cash.required' => 'ড্রয়ারে গুনে পাওয়া টাকা লিখুন।']);
 
@@ -442,13 +479,16 @@ class PosAdminController extends Controller
             'name'         => 'required|string|max:150',
             'location'     => 'nullable|string|max:150',
             'location_id'  => 'nullable|integer|exists:locations,id',
-            'opening_cash' => 'required|numeric|min:0',
+            'opening_cash' => 'required|numeric|min:0|max:99999999',
         ], [
             'name.required'         => 'রেজিস্টারের নাম দিন।',
             'opening_cash.required' => 'শুরুর ক্যাশ লিখুন (না থাকলে ০)।',
         ]);
 
-        PosRegister::where('status', 'open')->update(['status' => 'closed', 'closed_at' => now(), 'closed_by' => auth()->id()]);
+        // the drawer that is open has to be counted first, otherwise its cash is never checked
+        if ($open = PosTerminal::openRegister()) {
+            return $this->fail("“{$open->name}” রেজিস্টার খোলা আছে। আগে ড্রয়ারের টাকা গুনে সেটি বন্ধ করুন।");
+        }
 
         $register = PosRegister::create([
             'name'         => $data['name'],

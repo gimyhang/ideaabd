@@ -151,7 +151,7 @@ class MobileCheckoutTest extends TestCase
                 ->assertOk()->assertJson(['success' => true]);
         }
 
-        $this->assertGreaterThanOrEqual(7, Order::count());
+        $this->assertSame(7, Order::count());
         $this->assertSame(0, Order::whereNull('customer_phone')->count());
     }
 

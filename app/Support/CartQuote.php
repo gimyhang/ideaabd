@@ -30,6 +30,9 @@ final class CartQuote
     public float $subtotal = 0;
     public float $shipping = 0;
     public float $offerDiscount = 0;
+
+    /** Part of offerDiscount: "take 3, 5% off" of single products. */
+    public float $dealDiscount = 0;
     public float $couponDiscount = 0;
     public float $pointsDiscount = 0;
     public int $pointsUsed = 0;
@@ -42,11 +45,11 @@ final class CartQuote
     /** The wholesale tier this cart is priced by (books only, once the tier's smallest number of copies is reached). */
     public ?\App\Models\PriceTier $tier = null;
 
-    /** @param array{area?:?string, coupon?:?string, gift?:bool, points?:bool, phone?:?string} $ask */
+    /** @param array{hidden?:bool, area?:?string, coupon?:?string, gift?:bool, points?:bool, phone?:?string} $ask */
     public static function make(array $items, array $ask = [], ?User $user = null): self
     {
         $q = new self;
-        $q->readLines($items, $user);
+        $q->readLines($items, $user, ! empty($ask['hidden']), (string) ($ask['area'] ?? ''));
         $q->bill($ask, $user);
 
         return $q;
@@ -144,9 +147,9 @@ final class CartQuote
         }
     }
 
-    private function readLines(array $items, ?User $user): void
+    private function readLines(array $items, ?User $user, bool $hidden = false, string $area = ''): void
     {
-        $wanted = [];
+        $wanted = $goods = [];
         $tier = \App\Models\PriceTier::of($user);
         $copies = array_sum(array_map(fn ($i) => is_array($i) && in_array(strtolower((string) ($i['type'] ?? 'book')), ['', 'book'], true) ? max(1, (int) ($i['qty'] ?? $i['quantity'] ?? 1)) : 0, $items));
         $this->tier = $tier && $copies >= $tier->min_qty ? $tier : null;
@@ -164,12 +167,15 @@ final class CartQuote
             $name = mb_substr((string) ($item['title'] ?? 'একটি পণ্য'), 0, 255);
             $qty = max(1, (int) ($item['qty'] ?? $item['quantity'] ?? 1));
             $format = null;
-            $isEbook = str_contains($rawId, 'ebook') || $type === 'ebook' || str_contains(mb_strtolower($name), 'ই-বুক');
+            // Old carts carry no type: there the name tells. A printed book may have the word in its title too, so the shelf is asked first.
+            $isEbook = str_contains($rawId, 'ebook') || $type === 'ebook'
+                || ($type === '' && str_contains($name, 'ই-বুক') && ! Book::whereKey($id)->where('title', $name)->exists());
             // A product's number means nothing in the book table, so a line that names its family is never looked up there.
             $isProduct = $type === 'product' || isset(Product::TYPES[$type]);
 
             $model = $id <= 0 ? null : ($isEbook ? Ebook::find($id) : ($isProduct ? Product::find($id) : (Book::find($id) ?? Product::find($id))));
-            if ($model instanceof Product && ! $model->is_active) {
+            // what the shop does not show cannot be bought either; the desk may still sell a hidden book by phone
+            if (($model instanceof Product && ! $model->is_active) || ($model instanceof Book && ! $model->is_active && ! $hidden)) {
                 $model = null;
             }
             if (! $model) {
@@ -217,6 +223,13 @@ final class CartQuote
                     $this->problems[] = ['index' => $index, 'max' => max(0, $left - ($wanted[$key] - $qty)), 'message' => "“{$title}” মাত্র " . Bn::num($left) . 'টি আছে। সংখ্যা কমিয়ে আবার চেষ্টা করুন।'];
                 } elseif ($qty > self::MAX_QTY) {
                     $this->problems[] = ['index' => $index, 'max' => self::MAX_QTY, 'message' => 'একবারে সর্বোচ্চ ' . Bn::num(self::MAX_QTY) . 'টি অর্ডার করা যায়। বেশি লাগলে আমাদের ফোন করুন।'];
+                } elseif ($model instanceof Product && ! $hidden && $model->max_qty && $wanted[$key] > $model->max_qty) {
+                    $this->problems[] = ['index' => $index, 'max' => max(0, $model->max_qty - ($wanted[$key] - $qty)), 'message' => "“{$title}” একজন সর্বোচ্চ " . Bn::num($model->max_qty) . 'টি নিতে পারেন।'];
+                } elseif ($model instanceof Product && ! $hidden && $area !== '' && $model->area_list && ! in_array($area, $model->area_list, true)) {
+                    $this->problems[] = ['index' => $index, 'message' => "“{$title}” আপনার এলাকায় পাঠানো যায় না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন।"];
+                }
+                if ($model instanceof Product) {
+                    $goods[$key] = [$model, $index, $price];
                 }
             }
 
@@ -233,6 +246,15 @@ final class CartQuote
                 'weight' => $model instanceof Ebook ? 0 : (int) ($model instanceof Book ? $model->weight : $model->weight_grams),
             ];
         }
+        // a product may be in the cart on two lines: how many are taken is known only now
+        foreach ($goods as $key => [$p, $index, $price]) {
+            if (! $hidden && $p->min_qty > 1 && $wanted[$key] < $p->min_qty) {
+                $this->problems[] = ['index' => $index, 'message' => "“{$p->title}” একসঙ্গে অন্তত " . Bn::num($p->min_qty) . 'টি নিতে হয়।'];
+            }
+            if ($p->deal_qty > 1 && $p->deal_percent > 0 && $wanted[$key] >= $p->deal_qty) {
+                $this->dealDiscount += round($price * $wanted[$key] * min(90, $p->deal_percent) / 100, 2);
+            }
+        }
     }
 
     private function bill(array $ask, ?User $user): void
@@ -244,7 +266,7 @@ final class CartQuote
         }
         // a wholesale price is the whole discount: no offer or coupon on top of it
         $offer = $this->tier ? ['discount' => 0.0, 'free_delivery' => false] : CartPricing::offer($this->subtotal, $s);
-        $this->offerDiscount = $offer['discount'];
+        $this->offerDiscount = round(min($this->subtotal, $offer['discount'] + $this->dealDiscount), 2);
 
         if (trim((string) ($ask['coupon'] ?? '')) !== '') {
             $this->coupon = $this->tier ? ['ok' => false, 'message' => 'পাইকারি দামের সঙ্গে কুপন চলে না।'] : CartPricing::coupon((string) $ask['coupon'], $this->subtotal, $s, $this->lines, $ask['phone'] ?? null);
@@ -281,7 +303,7 @@ final class CartQuote
                 return $all;
             }, [])),
             'problems' => $this->problems, 'changed' => $this->changed,
-            'subtotal' => $this->subtotal, 'shipping' => $this->shipping, 'offer' => $this->offerDiscount,
+            'subtotal' => $this->subtotal, 'shipping' => $this->shipping, 'offer' => $this->offerDiscount, 'deal' => $this->dealDiscount,
             'coupon' => $this->coupon, 'points' => ['used' => $this->pointsUsed, 'discount' => $this->pointsDiscount],
             'gift' => $this->gift, 'total' => $this->total, 'tier' => $this->tier?->name,
         ];

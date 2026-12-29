@@ -65,7 +65,8 @@ class CartPageTest extends TestCase
     {
         $this->order(['payment_method' => 'upay', 'transaction_id' => 'UP123'])->assertStatus(422);     // not switched on
         \App\Models\AdminDashboardSetting::updateOrCreate(['key' => 'payment_gateways'], ['value' => ['upay' => ['enabled' => true, 'number' => '01558712810']]]);
-        $this->order(['payment_method' => 'upay', 'transaction_id' => 'UP123'])->assertOk();
+        $this->order(['payment_method' => 'upay', 'transaction_id' => 'UP123'])->assertStatus(422);     // too short to be a TrxID
+        $this->order(['payment_method' => 'upay', 'transaction_id' => 'UP1234567'])->assertOk();
         $this->assertSame('upay', Order::first()->payment_method);
     }
 

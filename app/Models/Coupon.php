@@ -21,8 +21,8 @@ class Coupon extends Model
     ];
 
     public const APPLIES = [
-        'all' => 'সব কিছুতে', 'book' => 'শুধু বই', 'ebook' => 'শুধু ই-বুক', 'electronics' => 'শুধু ইলেকট্রনিকস',
-        'stationery' => 'শুধু স্টেশনারি', 'appliance' => 'শুধু হোম অ্যাপ্লায়েন্স', 'grocery' => 'শুধু গ্রোসারি',
+        'all' => 'সব কিছুতে', 'book' => 'শুধু বই', 'ebook' => 'শুধু ই-বুক', 'electronics' => 'শুধু ইলেকট্রনিক্স',
+        'stationery' => 'শুধু স্টেশনারি', 'appliance' => 'শুধু যন্ত্রপাতি', 'grocery' => 'শুধু গ্রোসারি',
     ];
 
     public static function clean(?string $code): string

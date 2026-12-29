@@ -339,23 +339,19 @@ class AdminDashboardService
             [$startDate, $endDate, $filterLabel] = $this->resolveDateRange($from, $to, $period);
 
             // 1. E-Commerce Orders Analytics (Combined into 1 query instead of 11)
-            $orderQuery = Order::query();
+            // cancelled, returned and refunded orders are not sales: neither their number nor their money is counted
+            $orderQuery = Order::counted();
             if ($startDate && $endDate) {
                 $orderQuery->whereBetween('created_at', [$startDate, $endDate]);
             }
 
             $orderAgg = $this->safe(fn () => (clone $orderQuery)->selectRaw("
                 COUNT(*) as filtered_orders_count,
-                COALESCE(SUM(CASE WHEN status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as filtered_revenue,
-                COALESCE(SUM(CASE WHEN payment_status = 'paid' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as paid_revenue,
+                COALESCE(SUM(total_amount), 0) as filtered_revenue,
+                COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END), 0) as paid_revenue,
                 SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_orders,
                 SUM(CASE WHEN status IN ('processing', 'shipped') THEN 1 ELSE 0 END) as processing_orders,
-                SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders,
-                COALESCE(SUM(CASE WHEN payment_method = 'bkash' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as bkash_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'nagad' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as nagad_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'rocket' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as rocket_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'cod' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as cod_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'bank' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as bank_rev
+                SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders
             ")->first(), null);
 
             $filteredOrdersCount = (int) ($orderAgg->filtered_orders_count ?? 0);
@@ -368,7 +364,7 @@ class AdminDashboardService
             // 2. Today's Pulse (Combined into 1 query instead of 3)
             $yesterdayStart = now()->subDay()->startOfDay();
             $yesterdayEnd = now()->subDay()->endOfDay();
-            $pulseAgg = $this->safe(fn () => Order::where('created_at', '>=', $yesterdayStart)->whereNotIn('status', ['cancelled', 'returned'])->selectRaw("
+            $pulseAgg = $this->safe(fn () => Order::counted()->where('created_at', '>=', $yesterdayStart)->selectRaw("
                 SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_orders,
                 COALESCE(SUM(CASE WHEN created_at >= ? THEN total_amount ELSE 0 END), 0) as today_revenue,
                 COALESCE(SUM(CASE WHEN created_at BETWEEN ? AND ? THEN total_amount ELSE 0 END), 0) as yesterday_revenue
@@ -382,10 +378,12 @@ class AdminDashboardService
             $onlineToday = $todayRevenue;
             $counterToday = $this->counterTotals($today, now()->endOfDay());
             $counterPeriod = $this->counterTotals($startDate, $endDate);
-            $todayRevenue += $counterToday['sales'];
-            $yesterdayRevenue += $this->counterTotals($yesterdayStart, $yesterdayEnd)['sales'];
+            // … and so are the shop's own invoices and challans (accounting)
+            $invoicePeriod = $this->invoiceTotals($startDate, $endDate);
+            $todayRevenue += $counterToday['sales'] + $this->invoiceTotals($today, now()->endOfDay())['sales'];
+            $yesterdayRevenue += $this->counterTotals($yesterdayStart, $yesterdayEnd)['sales'] + $this->invoiceTotals($yesterdayStart, $yesterdayEnd)['sales'];
             $onlineRevenue = $filteredRevenue;
-            $filteredRevenue += $counterPeriod['sales'];
+            $filteredRevenue += $counterPeriod['sales'] + $invoicePeriod['sales'];
 
             $revenueGrowth = $yesterdayRevenue > 0 
                 ? round((($todayRevenue - $yesterdayRevenue) / $yesterdayRevenue) * 100, 1) 
@@ -409,23 +407,23 @@ class AdminDashboardService
             $lowStockBooks = collect();
             $outOfStockCount = 0;
             if (\App\Support\SchemaCache::has('books') && \App\Support\SchemaCache::hasColumn('books', 'stock_quantity')) {
-                $lowStockBooks = $this->safe(fn () => Book::where('stock_quantity', '<=', 5)
-                    ->whereNull('deleted_at')
+                // what the shop shows and has to have on the shelf: not hidden books, not pre-orders
+                $onShelf = fn () => Book::where('is_active', true)->where(fn ($q) => $q->whereNull('stock_status')->orWhere('stock_status', '!=', 'pre_order'));
+                $lowStockBooks = $this->safe(fn () => $onShelf()->where('stock_quantity', '<=', 5)
                     ->orderBy('stock_quantity', 'asc')
                     ->limit(8)
                     ->get(), collect());
 
-                $outOfStockCount = (int) $this->safe(fn () => Book::where('stock_quantity', '<=', 0)->count(), 0);
+                $outOfStockCount = (int) $this->safe(fn () => $onShelf()->where('stock_quantity', '<=', 0)->count(), 0);
             }
 
             // 5. Payment Gateway Split
-            $paymentSplit = [
-                'bkash'  => (float) ($orderAgg->bkash_rev ?? 0.0),
-                'nagad'  => (float) ($orderAgg->nagad_rev ?? 0.0),
-                'rocket' => (float) ($orderAgg->rocket_rev ?? 0.0),
-                'cod'    => (float) ($orderAgg->cod_rev ?? 0.0),
-                'bank'   => (float) ($orderAgg->bank_rev ?? 0.0),
-            ];
+            $byMethod = $this->safe(fn () => (clone $orderQuery)->toBase()->selectRaw("LOWER(COALESCE(NULLIF(payment_method, ''), 'cod')) as m, SUM(total_amount) as t")->groupBy('m')->pluck('t', 'm')->all(), []);
+            $paymentSplit = array_fill_keys(['bkash', 'nagad', 'rocket', 'upay', 'cellfin', 'card', 'bank', 'cod', 'other'], 0.0);
+            foreach ($byMethod as $m => $t) {
+                $m = in_array($m, ['sslcommerz', 'online'], true) ? 'card' : (isset($paymentSplit[$m]) ? $m : 'other');   // every order is in one of them
+                $paymentSplit[$m] += (float) $t;
+            }
 
             // 6. Top Selling Books
             $topBooks = collect();
@@ -488,6 +486,7 @@ class AdminDashboardService
                 'filtered_revenue'    => $filteredRevenue,
                 'online_revenue'      => $onlineRevenue,
                 'counter_revenue'     => $counterPeriod['sales'],
+                'invoice_revenue'     => $invoicePeriod['sales'],
                 'today_online'        => $onlineToday,
                 'revenue_usd'         => $revenueUsd,
                 'revenue_eur'         => $revenueEur,
@@ -645,6 +644,14 @@ class AdminDashboardService
         return ['sales' => $sales, 'count' => $count];
     }
 
+    /** @return array{sales: float, count: int} the shop's own invoices and challans */
+    private function invoiceTotals(?Carbon $from = null, ?Carbon $to = null): array
+    {
+        $days = $this->safe(fn () => \App\Support\CashFigures::invoiceSales($from?->toDateString(), $to?->toDateString()), []);
+
+        return ['sales' => (float) array_sum(array_column($days, 'total')), 'count' => (int) array_sum(array_column($days, 'count'))];
+    }
+
     /** @return array<int, \Illuminate\Database\Query\Builder> */
     private function counterQueries(?Carbon $from, ?Carbon $to): array
     {
@@ -663,7 +670,7 @@ class AdminDashboardService
     private function salesBuckets(Carbon $from, Carbon $to, int $length): \Illuminate\Support\Collection
     {
         $sum = [];
-        $online = Order::whereBetween('created_at', [$from, $to])->toBase();
+        $online = Order::counted()->whereBetween('created_at', [$from, $to])->toBase();
         foreach (array_merge([[$online, 'total_amount']], array_map(fn ($q) => [$q, 'total'], $this->counterQueries($from, $to))) as [$query, $column]) {
             $rows = $this->safe(fn () => $query->selectRaw("SUBSTR(created_at, 1, {$length}) AS slot, SUM({$column}) AS total_rev, COUNT(*) AS total_cnt")->groupBy('slot')->get(), collect());
             foreach ($rows as $row) {
@@ -671,6 +678,12 @@ class AdminDashboardService
                 $sum[$row->slot]->total_rev += (float) $row->total_rev;
                 $sum[$row->slot]->total_cnt += (int) $row->total_cnt;
             }
+        }
+        foreach ($this->safe(fn () => \App\Support\CashFigures::invoiceSales($from->toDateString(), $to->toDateString()), []) as $day => $row) {
+            $slot = substr((string) $day, 0, $length);
+            $sum[$slot] ??= (object) ['total_rev' => 0.0, 'total_cnt' => 0];
+            $sum[$slot]->total_rev += $row['total'];
+            $sum[$slot]->total_cnt += $row['count'];
         }
 
         return collect($sum);
@@ -684,7 +697,7 @@ class AdminDashboardService
         $within = fn ($q) => $from && $to ? $q->whereBetween('created_at', [$from, $to]) : $q;
         $posRevenue = $this->counterTotals($from, $to)['sales'];
         $subRevenue = $precomputedSubRevenue ?? (\App\Support\SchemaCache::has('user_subscriptions') ? (float) $this->safe(fn () => $within(DB::table('user_subscriptions')->where('status', 'active'))->sum('amount_paid'), 0.0) : 0.0);
-        $b2bRevenue = \App\Support\SchemaCache::has('idea_accounting_ledgers') ? (float) $this->safe(fn () => $within(DB::table('idea_accounting_ledgers')->where('entry_type', 'credit')->where('account_head', 'like', '%B2B%'))->sum('amount'), 0.0) : 0.0;
+        $b2bRevenue = $this->invoiceTotals($from, $to)['sales'];
 
         $grandTotal = $totalEcomRevenue + $posRevenue + $subRevenue + $b2bRevenue;
         if ($grandTotal <= 0) {
@@ -759,23 +772,25 @@ class AdminDashboardService
         if (\App\Support\SchemaCache::has('author_royalties')) {
             $rRow = $this->safe(fn () => DB::table('author_royalties')->selectRaw("
                 COALESCE(SUM(royalty_amount), 0) as pool,
-                COALESCE(SUM(CASE WHEN status IN ('pending', 'earned') THEN royalty_amount ELSE 0 END), 0) as pending_amt,
-                COALESCE(SUM(CASE WHEN status = 'paid' AND updated_at >= ? THEN royalty_amount ELSE 0 END), 0) as paid_month
-            ", [$monthStart])->first(), null);
+                COALESCE(SUM(CASE WHEN status IN ('pending', 'earned') THEN royalty_amount ELSE 0 END), 0) as pending_amt
+            ")->first(), null);
             $accruedPool += (float) ($rRow->pool ?? 0.0);
             $pendingPayouts += (float) ($rRow->pending_amt ?? 0.0);
-            $paidThisMonth += (float) ($rRow->paid_month ?? 0.0);
         }
 
         if (\App\Support\SchemaCache::has('author_honorariums')) {
             $hRow = $this->safe(fn () => DB::table('author_honorariums')->selectRaw("
                 COALESCE(SUM(CASE WHEN payment_status = 'completed' THEN author_amount ELSE 0 END), 0) as pool,
-                COALESCE(SUM(CASE WHEN payment_status = 'pending' THEN author_amount ELSE 0 END), 0) as pending_amt,
-                COALESCE(SUM(CASE WHEN payment_status = 'completed' AND updated_at >= ? THEN author_amount ELSE 0 END), 0) as paid_month
-            ", [$monthStart])->first(), null);
+                COALESCE(SUM(CASE WHEN payment_status = 'pending' THEN author_amount ELSE 0 END), 0) as pending_amt
+            ")->first(), null);
             $accruedPool += (float) ($hRow->pool ?? 0.0);
             $pendingPayouts += (float) ($hRow->pending_amt ?? 0.0);
-            $paidThisMonth += (float) ($hRow->paid_month ?? 0.0);
+        }
+
+        // Money leaves by a payout, on the day it was handled; a royalty row edited today was not paid today.
+        if (\App\Support\SchemaCache::has('author_payout_requests')) {
+            $paidThisMonth = (float) $this->safe(fn () => DB::table('author_payout_requests')->where('status', 'paid')
+                ->whereRaw('COALESCE(processed_at, created_at) >= ?', [$monthStart])->sum('amount'), 0.0);
         }
 
         return [
@@ -816,12 +831,20 @@ class AdminDashboardService
             $revenue = [];
             $orders = [];
 
+            [$first, $last] = $this->range($from, $to);
+            // a day each for up to two months; a longer range is drawn by month, and one of more than three years by year
+            if ($first && $period === 'daily' && $first->diffInDays($last) > 62) {
+                $period = 'monthly';
+            }
+            if ($first && $period !== 'daily' && $period !== 'yearly' && $first->diffInMonths($last) > 36) {
+                $period = 'yearly';
+            }
+
             if ($period === 'daily') {
                 // Last 14 days or custom range
-                $start = $from ? Carbon::parse($from)->startOfDay() : now()->subDays(13)->startOfDay();
-                $end = $to ? Carbon::parse($to)->endOfDay() : now()->endOfDay();
-                $days = (int) $start->diffInDays($end) + 1;
-                if ($days > 31) $days = 31; // cap daily granularity
+                $start = $first?->copy() ?? now()->subDays(13)->startOfDay();
+                $end = $last?->copy() ?? now()->endOfDay();
+                $days = (int) floor($start->diffInDays($end)) + 1;
 
                 $aggregates = $this->salesBuckets($start, $end, 10);
 
@@ -836,8 +859,8 @@ class AdminDashboardService
                 }
             } elseif ($period === 'yearly') {
                 // Last 5 years
-                $startYear = now()->subYears(4)->year;
-                $endYear = now()->year;
+                $endYear = $last ? $last->year : now()->year;
+                $startYear = max($first ? $first->year : $endYear - 4, $endYear - 14);
                 $yrStart = Carbon::createFromDate($startYear, 1, 1)->startOfDay();
                 $yrEnd = Carbon::createFromDate($endYear, 12, 31)->endOfDay();
 
@@ -851,12 +874,13 @@ class AdminDashboardService
                 }
             } else {
                 // Last 12 months (Default) - Single query instead of 24 queries
-                $start = now()->startOfMonth()->subMonths(11);
-                $end = now()->endOfMonth();
+                $start = $first ? $first->copy()->startOfMonth() : now()->startOfMonth()->subMonths(11);
+                $end = $last ? $last->copy()->endOfMonth() : now()->endOfMonth();
+                $months = ($end->year - $start->year) * 12 + $end->month - $start->month + 1;
 
                 $aggregates = $this->salesBuckets($start, $end, 7);
 
-                for ($i = 0; $i < 12; $i++) {
+                for ($i = 0; $i < $months; $i++) {
                     $month = $start->copy()->addMonths($i);
                     $key = $month->format('Y-m');
                     $row = $aggregates->get($key);
@@ -884,12 +908,13 @@ class AdminDashboardService
                 return ['labels' => ['Today'], 'views' => [0], 'uniques' => [0]];
             }
 
+            [$first, $last] = $this->range($from, $to);
             // Daily summaries: no scan of the raw log beyond today.
             if (\App\Services\VisitorStats::ready()) {
                 return $this->safe(fn () => \App\Services\VisitorStats::series(
                     in_array($period, ['monthly', 'yearly'], true) ? $period : 'daily',
-                    $from ? Carbon::parse($from) : null,
-                    $to ? Carbon::parse($to) : null,
+                    $first,
+                    $last,
                     fn (Carbon $d, string $kind) => $kind === 'yearly' ? Bn::num($d->year) . ' সাল' : Bn::date($d)
                 ), ['labels' => [], 'views' => [], 'uniques' => []]);
             }
@@ -1021,22 +1046,52 @@ class AdminDashboardService
         });
     }
 
+    /** A real calendar day as typed (YYYY-MM-DD), or null. */
+    public static function day(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && $m[1] >= 2000 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
+    }
+
+    /**
+     * The days asked for. One date alone is enough ("from" runs to today, "to" starts at the first record), two in the
+     * wrong order are turned round, and something that is no date is ignored.
+     *
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    private function range(mixed $from, mixed $to): array
+    {
+        [$from, $to] = [self::day($from), self::day($to)];
+        if (! $from && ! $to) {
+            return [null, null];
+        }
+        if (! $from) {
+            $oldest = $this->safe(fn () => Order::min('created_at'), null);
+            $from = min($to, $oldest ? substr((string) $oldest, 0, 10) : '2020-01-01');
+        }
+        $to ??= max($from, now()->toDateString());
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        return [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()];
+    }
+
     /**
      * Resolve filter dates into Carbon instances.
      */
     private function resolveDateRange(?string $from, ?string $to, string $period): array
     {
-        if ($from && $to) {
-            $startDate = Carbon::parse($from)->startOfDay();
-            $endDate = Carbon::parse($to)->endOfDay();
-            $filterLabel = Bn::date($startDate) . ' থেকে ' . Bn::date($endDate);
+        [$startDate, $endDate] = $this->range($from, $to);
+        if ($startDate) {
+            $filterLabel = ! self::day($from) ? Bn::date($endDate) . ' পর্যন্ত' : Bn::date($startDate) . ' থেকে ' . (self::day($to) ? Bn::date($endDate) : 'আজ');
+
             return [$startDate, $endDate, $filterLabel];
         }
 
         return match ($period) {
             'today' => [now()->startOfDay(), now()->endOfDay(), 'আজ'],
             'yesterday' => [now()->subDay()->startOfDay(), now()->subDay()->endOfDay(), 'গতকাল'],
-            'week'  => [now()->subDays(7)->startOfDay(), now()->endOfDay(), 'শেষ ৭ দিন'],
+            'week'  => [now()->subDays(6)->startOfDay(), now()->endOfDay(), 'শেষ ৭ দিন'],
             'month' => [now()->startOfMonth(), now()->endOfMonth(), 'এই মাস'],
             'year'  => [now()->startOfYear(), now()->endOfYear(), 'এই বছর'],
             default => [null, null, 'সব সময়'],

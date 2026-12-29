@@ -191,7 +191,7 @@ class SubscriptionAdminController extends Controller
             'user_id'        => 'required|exists:users,id',
             'plan_id'        => 'required|exists:subscription_plans,id',
             'payment_method' => 'nullable|string',
-            'amount_paid'    => 'nullable|numeric|min:0',
+            'amount_paid'    => 'nullable|numeric|min:0|max:9999999',
         ]);
 
         $plan = SubscriptionPlan::findOrFail($validated['plan_id']);

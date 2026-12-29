@@ -24,6 +24,10 @@
         'status' => $order->status, 'name' => $order->customer_name, 'phone' => $order->customer_phone,
         'address' => $order->customer_address, 'houseRoad' => $order->house_road, 'thana' => $order->thana, 'postCode' => $order->post_code,
         'district' => $order->district, 'courier' => $order->courier_name, 'tracking' => $order->tracking_code, 'notes' => $order->admin_notes,
+        'payments' => $paid > 0 || $order->payment_status === 'refunded' ? $order->paymentLines()->map(fn ($l) => [
+            'day' => \App\Support\Bn::num(\Carbon\Carbon::parse($l->paid_on)->format('d/m/Y')), 'amount' => (float) $l->amount,
+            'word' => trim((\App\Support\OrderPayment::methods($l->method)[$l->method] ?? '') . ' ' . $l->transaction_id . ($l->note ? ' · ' . $l->note : '')),
+        ])->all() : [],
         'urls' => [
             'status'  => route('admin.ecommerce-orders.status', $order),
             'payment' => route('admin.ecommerce-orders.payment', $order),
@@ -46,6 +50,7 @@
         @endif
         @if($order->is_gift)<span class="op-tag">উপহার</span>@endif
         @if($order->coupon_code)<span class="op-tag">কুপন {{ $order->coupon_code }}</span>@endif
+        @if($order->substitute)<div class="op-sub">না থাকলে: {{ \App\Models\Order::SUBSTITUTE[$order->substitute] ?? '' }}</div>@endif
         @if($order->delivery_slot)<div class="op-sub">সময়: {{ $order->delivery_slot }}</div>@endif
     </td>
 

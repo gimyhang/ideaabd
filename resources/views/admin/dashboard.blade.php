@@ -325,6 +325,7 @@
         <div class="d-flex align-items-center justify-content-between mt-2.5 pt-2.5 border-top small text-muted">
             <div>
                 সময়: <strong>{{ $stats['filter_label'] ?? 'সব সময়' }}</strong>
+                @if(!empty($badDate))<span class="text-danger ms-2">তারিখ ঠিক নয়, তাই সেটি বাদ দেওয়া হয়েছে।</span>@endif
             </div>
             <div>
                 দর্শক: <strong @if (!empty($stats['visitor']['filtered_uniques_approx'])) title="৩১ দিনের বেশি সময়: প্রতিদিনের আলাদা ভিজিটর যোগ করা (একই ভিজিটর একাধিক দিনে একাধিকবার গোনা)" @endif>{{ !empty($stats['visitor']['filtered_uniques_approx']) ? '≈' : '' }}{{ number_format($stats['visitor']['filtered_uniques'] ?? 0) }}</strong> |
@@ -420,7 +421,7 @@
                 <p class="kpi__label">মোট বিক্রয় · {{ $periodName }}</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot" title="≈ ${{ number_format($stats['revenue_usd'] ?? 0, 2) }} USD · €{{ number_format($stats['revenue_eur'] ?? 0, 2) }} EUR">
-                    অনলাইন ৳{{ number_format($stats['online_revenue'] ?? 0) }} · কাউন্টার ৳{{ number_format($stats['counter_revenue'] ?? 0) }}
+                    অনলাইন ৳{{ number_format($stats['online_revenue'] ?? 0) }} · কাউন্টার ৳{{ number_format($stats['counter_revenue'] ?? 0) }} · বিল ও চালান ৳{{ number_format($stats['invoice_revenue'] ?? 0) }}
                 </p>
             </div>
         </div>
@@ -594,6 +595,11 @@
                     <a href="{{ route('admin.payments.index') }}" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small">গেটওয়ে</a>
                 </div>
                 <div class="adm-card__body d-flex flex-column align-items-center justify-content-center">
+                    @php
+                        $payWays = ['bkash' => ['বিকাশ', '#d82a6f'], 'nagad' => ['নগদ', '#c2410c'], 'rocket' => ['রকেট', '#7c3aed'], 'upay' => ['উপায়', '#0369a1'], 'cellfin' => ['সেলফিন', '#047857'],
+                            'card' => ['কার্ড', '#1d4ed8'], 'bank' => ['ব্যাংক', '#475569'], 'cod' => ['COD', '#15803d'], 'other' => ['অন্যান্য', '#64748b']];
+                        $payFigures = array_map(fn ($k) => (float) ($stats['payment_split'][$k] ?? 0), array_keys($payWays));
+                    @endphp
                     @if (array_sum(array_map('floatval', $stats['payment_split'] ?? [])) > 0)
                         <div class="chart-box w-100" style="position: relative; height: 200px;">
                             <canvas id="paymentSplitChart"></canvas>
@@ -606,10 +612,9 @@
                         </div>
                     @endif
                     <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 small">
-                        <span class="badge bg-danger">bKash (৳{{ number_format($stats['payment_split']['bkash'] ?? 0, 0) }})</span>
-                        <span class="badge bg-warning text-dark">Nagad (৳{{ number_format($stats['payment_split']['nagad'] ?? 0, 0) }})</span>
-                        <span class="badge bg-info text-dark">Rocket (৳{{ number_format($stats['payment_split']['rocket'] ?? 0, 0) }})</span>
-                        <span class="badge bg-success">COD (৳{{ number_format($stats['payment_split']['cod'] ?? 0, 0) }})</span>
+                        @foreach($payWays as $key => [$word, $color])
+                            @if(($stats['payment_split'][$key] ?? 0) > 0)<span class="badge" style="background: {{ $color }}">{{ $word }} ৳{{ number_format($stats['payment_split'][$key]) }}</span>@endif
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -2397,16 +2402,10 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(payCtx, {
             type: 'doughnut',
             data: {
-                labels: ['bKash', 'Nagad', 'Rocket', 'COD', 'Bank'],
+                labels: {!! Js::from(array_column($payWays, 0)) !!},
                 datasets: [{
-                    data: [
-                        {{ $stats['payment_split']['bkash'] ?? 0 }},
-                        {{ $stats['payment_split']['nagad'] ?? 0 }},
-                        {{ $stats['payment_split']['rocket'] ?? 0 }},
-                        {{ $stats['payment_split']['cod'] ?? 0 }},
-                        {{ $stats['payment_split']['bank'] ?? 0 }}
-                    ],
-                    backgroundColor: ['#e63946', '#f4a261', '#0099ff', '#2a9d8f', '#6b7c93'],
+                    data: {!! Js::from($payFigures) !!},
+                    backgroundColor: {!! Js::from(array_column($payWays, 1)) !!},
                     borderWidth: 2
                 }]
             },

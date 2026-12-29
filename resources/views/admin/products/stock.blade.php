@@ -10,7 +10,7 @@
 @endpush
 @section('content')
 @php
-    $why = ['sale_out' => 'অর্ডারে বিক্রি', 'sale_return' => 'অর্ডার বাতিল বা ফেরত', 'purchase_in' => 'কেনা হয়েছে', 'purchase_void' => 'কেনা বাতিল', 'manual' => 'হাতে বদল', 'adjustment_in' => 'অর্ডার বাতিল বা ফেরত', 'adjustment_out' => 'সংশোধন'];
+    $why = ['sale_out' => 'অর্ডারে বিক্রি', 'sale_return' => 'অর্ডার বাতিল বা ফেরত', 'purchase_in' => 'কেনা হয়েছে', 'purchase_void' => 'কেনা বাতিল', 'manual' => 'হাতে বদল', 'write_off' => 'নষ্ট বা হারানো', 'adjustment_in' => 'অর্ডার বাতিল বা ফেরত', 'adjustment_out' => 'সংশোধন'];
 @endphp
 <div class="d-flex flex-column gap-3">
     <section class="adm-card p-3 pr-stockhead">
@@ -21,14 +21,42 @@
         </div>
         <div><small class="pr-label">এখন আছে</small><div class="pr-kpi__value">@bn($product->stock)টি</div></div>
         @unless($product->trashed())
-            <form method="POST" action="{{ route('admin.products.stock.move', $product->id) }}" class="d-flex flex-wrap gap-2 align-items-end">
-                @csrf
-                <div><label class="pr-label" for="mvN">কত বাড়বে (কমাতে −)</label><input id="mvN" type="number" name="change" class="form-control" style="width:130px" required></div>
-                <div><label class="pr-label" for="mvW">কারণ</label><input id="mvW" type="text" name="note" maxlength="200" class="form-control" placeholder="যেমন: গুনে কম পাওয়া গেছে" required></div>
-                <button class="btn btn-primary pr-btn">বসান</button>
-            </form>
+            <a class="btn btn-outline-secondary pr-act" href="{{ route('admin.products.edit', $product->id) }}">সম্পাদনায় ফিরুন</a>
         @endunless
     </section>
+    @unless($product->trashed())
+    <div class="pr-two">
+        <form method="POST" action="{{ route('admin.products.batch', $product->id) }}" class="adm-card p-3">
+            @csrf
+            <h2 class="pr-h2">নতুন চালান তুলুন</h2>
+            <div class="pf-grid">
+                <div class="pf-field"><label for="bQ">কতটি এসেছে</label><input id="bQ" type="text" inputmode="numeric" name="quantity" value="{{ old('quantity') }}" class="form-control" required></div>
+                <div class="pf-field"><label for="bE">মেয়াদ শেষ</label>@include('admin.products._day', ['name' => 'expires_on', 'id' => 'bE', 'value' => old('expires_on')])</div>
+                <div class="pf-field"><label for="bC">চালান নম্বর</label><input id="bC" type="text" name="code" value="{{ old('code') }}" maxlength="60" class="form-control"></div>
+                @if($seeCost)<div class="pf-field"><label for="bP">প্রতিটির কেনা দাম</label><input id="bP" type="text" inputmode="decimal" name="cost_price" value="{{ old('cost_price') }}" class="form-control"></div>@endif
+            </div>
+            <p class="pf-hint mt-2">এটি শুধু স্টক বাড়ায়। খরচের হিসাবে তুলতে হলে ক্রয়ের মেমো করুন, তখন স্টক নিজেই বাড়বে।</p>
+            <button class="btn btn-primary pr-btn">স্টকে তুলুন</button>
+        </form>
+        <form method="POST" action="{{ route('admin.products.stock.move', $product->id) }}" class="adm-card p-3">
+            @csrf
+            <h2 class="pr-h2">গুনে ঠিক করুন বা বাদ দিন</h2>
+            <div class="pf-grid">
+                <div class="pf-field"><label for="mvY">কেন</label><select id="mvY" name="why" class="form-select">@foreach(\App\Http\Controllers\Admin\ProductToolsController::WHY as $k => $l)<option value="{{ $k }}" @selected(old('why') === $k)>{{ $l }}</option>@endforeach</select></div>
+                <div class="pf-field"><label for="mvN">কতটি (কমাতে −)</label><input id="mvN" type="text" name="change" value="{{ old('change') }}" class="form-control" required></div>
+                <div class="pf-field"><label for="mvW">কিছু লিখে রাখতে চাইলে</label><input id="mvW" type="text" name="note" value="{{ old('note') }}" maxlength="200" class="form-control"></div>
+            </div>
+            <p class="pf-hint mt-2">নষ্ট, হারানো বা মেয়াদ শেষ বাছলে স্টক সব সময় কমবে।@if($lost > 0) এ পর্যন্ত বাদ গেছে @bn($lost)টি{{ $seeCost && $product->cost_price ? ', কেনা দামে ' . \App\Support\Bn::tk($lost * $product->cost_price) : '' }}।@endif</p>
+            <button class="btn btn-primary pr-btn">বসান</button>
+        </form>
+    </div>
+    @endunless
+    @if($batches->isNotEmpty())
+        <section class="adm-card p-0 overflow-hidden"><div class="table-responsive"><table class="table align-middle mb-0 pr-table">
+            <thead><tr><th class="ps-3">চালান</th><th>কবে এসেছে</th><th>মেয়াদ</th><th class="text-end">এসেছিল</th><th class="text-end pe-3">বাকি</th></tr></thead>
+            <tbody>@foreach($batches as $b)<tr><td class="ps-3">{{ $b->code ?: '—' }}</td><td>@bnDate($b->created_at)</td><td class="{{ $b->left_qty && $b->expires_on && $b->expires_on < now()->toDateString() ? 'is-bad' : '' }}">{{ $b->expires_on ? \App\Support\Bn::date($b->expires_on) : 'নেই' }}</td><td class="text-end">@bn($b->quantity)</td><td class="text-end pe-3 fw-bold">@bn($b->left_qty)</td></tr>@endforeach</tbody>
+        </table></div></section>
+    @endif
     <section class="adm-card p-0 overflow-hidden">
         <div class="table-responsive">
             <table class="table align-middle mb-0 pr-table">
@@ -53,3 +81,4 @@
     {{ $logs->links() }}
 </div>
 @endsection
+@push('scripts')<script src="{{ asset('js/admin-product-form.js') }}?v={{ @filemtime(public_path('js/admin-product-form.js')) ?: 1 }}"></script>@endpush

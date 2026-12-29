@@ -128,6 +128,8 @@
                     };
                 @endphp
                 <span class="badge {{ $proposalBadge }} border rounded-pill px-2.5 py-1">{{ $proposalLabel }}</span>
+            @elseif(in_array($item->payment_status, ['cancelled', 'refunded', 'voided'], true))
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2.5 py-1">{{ $item->payment_status === 'refunded' ? 'টাকা ফেরত' : 'বাতিল' }}</span>
             @elseif($isPaid)
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #bbf7d0 !important;">
                     <i class="fa-solid fa-circle-check me-1"></i>পরিশোধিত

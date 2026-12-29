@@ -13,7 +13,7 @@
 @section('content')
 @php
     $tone = ['electronics' => 'info', 'stationery' => 'success', 'appliance' => 'warning', 'grocery' => 'fresh'];
-    $blurb = ['electronics' => 'গ্যাজেট ও যন্ত্র', 'stationery' => 'অফিস ও স্কুল', 'appliance' => 'ঘর ও রান্নাঘর', 'grocery' => 'রোজকার বাজার, অর্গানিক, সিজনাল, বিদেশি'];
+    $blurb = ['electronics' => 'মোবাইল, চার্জার, অডিও', 'stationery' => 'অফিস ও স্কুল', 'appliance' => 'ঘর ও রান্নাঘর', 'grocery' => 'রোজকার বাজার, অর্গানিক, সিজনাল, বিদেশি'];
 @endphp
 <div class="d-flex flex-column gap-3">
 
@@ -54,7 +54,7 @@
                                 <td class="ps-3">
                                     <div class="d-flex align-items-center gap-2">
                                         <img src="{{ $prod->image_url }}" alt="" width="46" height="46" loading="lazy" class="pr-thumb"
-                                             onerror="this.onerror=null;this.src='https://placehold.co/100x100/f1f5f9/64748b?text=%20';">
+                                             onerror="this.onerror=null;this.src='{{ asset('assets/images/placeholder-product.svg') }}';">
                                         <div class="min-w-0">
                                             <a href="{{ route('admin.products.edit', $prod->id) }}" class="pr-t-title">{{ $prod->title }}</a>
                                             <div class="pr-t-sub">{{ $prod->brand }}@if($prod->brand && $prod->sku) · @endif{{ $prod->sku }}</div>
@@ -65,7 +65,7 @@
                                 <td class="text-muted">{{ $prod->category?->name ?? '—' }}</td>
                                 <td class="text-end"><strong>৳@bn($prod->final_price)</strong></td>
                                 <td class="text-center">
-                                    <span class="pr-pill pr-pill--{{ $prod->stock <= 0 ? 'danger' : ($prod->isLow() ? 'warning' : 'success') }}">{{ $prod->stock <= 0 ? 'শেষ' : \App\Support\Bn::num($prod->stock) }}</span>
+                                    @php [, $stL, $stT] = $prod->state(); @endphp<span class="pr-pill pr-pill--{{ $stT }}">{{ $stL }} · @bn($prod->stock)টি</span>
                                 </td>
                                 <td class="text-end pe-3"><a href="{{ route('admin.products.edit', $prod->id) }}" class="btn btn-primary pr-act">সম্পাদনা</a></td>
                             </tr>

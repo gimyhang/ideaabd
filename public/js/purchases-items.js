@@ -172,6 +172,18 @@
         var restored = restoreDraft();
         if (!rows.children.length) addRow();
         if (restored) { doc.getElementById('draftNote').hidden = false; openForm(); }
+        if (form.dataset.low) {
+            var have = [].map.call(rows.querySelectorAll('.pi-pid'), function (i) { return i.value; });
+            JSON.parse(form.dataset.low).forEach(function (p) {
+                if (have.indexOf(String(p.id)) !== -1) return;
+                var r = rows.lastElementChild;
+                if (!r || r.querySelector('.pi-pid').value || r.querySelector('.pi-title').value) r = addRow();
+                r.querySelector('.pi-pid').value = p.id; r.querySelector('.pi-search').value = p.title; r.querySelector('.pi-search').classList.add('is-set');
+                r.querySelector('.pi-qty').value = p.qty; r.querySelector('.pi-cost').value = p.cost; r.querySelector('.pi-sale').value = p.price;
+                r.querySelector('.pi-cat').hidden = true; r.querySelector('.pi-catsel').disabled = true;
+            });
+            openForm(); recalc();
+        }
 
         doc.getElementById('addRow').addEventListener('click', addRow);
         doc.getElementById('draftClear').addEventListener('click', function (e) {

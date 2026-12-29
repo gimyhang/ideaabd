@@ -403,7 +403,7 @@
                             <td class="text-end font-monospace text-danger">৳{{ number_format($statement['total_debit'], 2) }}</td>
                             <td class="text-end font-monospace text-success">৳{{ number_format($statement['total_credit'], 2) }}</td>
                             <td class="text-end font-monospace fs-6 {{ $statement['net_due'] > 0 ? 'text-danger' : 'text-success' }}">
-                                ৳{{ number_format($statement['net_due'], 2) }}
+                                {{ $statement['advance'] > 0 ? 'অগ্রিম ৳' . number_format($statement['advance'], 2) : '৳' . number_format($statement['net_due'], 2) }}
                             </td>
                             <td class="no-print"></td>
                         </tr>
@@ -487,7 +487,7 @@
                             </td>
                             <td class="text-end lg-num d-none d-md-table-cell">{{ $tk($row['total_billed']) }}</td>
                             <td class="text-end lg-num d-none d-md-table-cell text-muted">{{ $tk($row['total_paid']) }}</td>
-                            <td class="text-end lg-num fw-bold {{ $due > 0 ? 'text-danger' : 'text-muted' }}">{{ $due > 0 ? $tk($due) : '—' }}</td>
+                            <td class="text-end lg-num fw-bold {{ $due > 0 ? 'text-danger' : 'text-muted' }}">@if($due > 0){{ $tk($due) }}@elseif($row['advance'] > 0)<span class="text-success">অগ্রিম {{ $tk($row['advance']) }}</span>@else—@endif</td>
                             <td class="lg-act">
                                 @if($due > 0)
                                     <button type="button" class="lg-pay" title="টাকা জমা নিন" aria-label="টাকা জমা নিন"
@@ -541,7 +541,7 @@
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-dark">বিল (ঐচ্ছিক):</label>
                             <select name="invoice_id" id="ledgerInvoiceSelect" class="form-select" onchange="onLedgerInvoiceChange(this)">
-                                <option value="" data-due="{{ $statement['net_due'] }}">— Auto FIFO settlement (Total Due: ৳{{ number_format($statement['net_due'], 2) }}) —</option>
+                                <option value="" data-due="{{ $statement['balance_now'] }}">পুরনো বিল আগে, নিজে থেকে (মোট বাকি ৳{{ number_format($statement['balance_now'], 2) }})</option>
                                 @foreach($statement['due_invoices'] as $di)
                                     <option value="{{ $di->id }}" data-due="{{ $di->due_amount }}">
                                         বিল নম্বর{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})

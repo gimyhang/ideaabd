@@ -55,7 +55,14 @@ class Order extends Model
         'return_requested_at',
         'return_status',
         'delivery_slot',
+        'substitute',
     ];
+
+    /** What a grocery buyer wants when something has run out by the time it is packed. */
+    public const SUBSTITUTE = ['call' => 'ফোন করে জিজ্ঞেস করুন', 'similar' => 'কাছাকাছি অন্যটি দিন', 'leave' => 'সেটি বাদ দিন'];
+
+    /** How the money saved next came in: paid_on, note, method, transaction_id, phone. Not a column. */
+    public array $paymentLine = [];
 
     protected $casts = [
         'items' => 'array',
@@ -107,6 +114,15 @@ class Order extends Model
 
         // "paid" means the whole bill was received; any other status keeps what was recorded (App\Support\OrderPayment)
         static::saving(function (Order $order) {
+            // a paid order whose bill grew is no longer fully paid: what was received stays, the rest is due
+            if ($order->exists && $order->isDirty('total_amount') && ! $order->isDirty('payment_status') && $order->payment_status === 'paid'
+                && \App\Support\SchemaCache::hasColumn('orders', 'paid_amount')) {
+                $got = max((float) $order->getRawOriginal('paid_amount'), (float) $order->getRawOriginal('total_amount'));
+                if ($got > 0 && $got < (float) $order->total_amount - 0.004) {
+                    $order->paid_amount = $got;
+                    $order->payment_status = 'partial';
+                }
+            }
             if ($order->isDirty('payment_status') && $order->payment_status === 'paid' && \App\Support\SchemaCache::hasColumn('orders', 'paid_amount')) {
                 $order->paid_amount = max((float) $order->paid_amount, (float) $order->total_amount);
             }
@@ -114,10 +130,18 @@ class Order extends Model
 
         // stock, points, commission, royalty and e-book access follow the order (App\Support\OrderEffects)
         static::saved(fn (Order $order) => \App\Support\OrderEffects::sync($order));
+        // one line per payment, and the bill made from this order (App\Support\OrderInvoiceLink)
+        static::saved(function (Order $order) {
+            \App\Support\OrderPayment::log($order);
+            if ($order->getRawOriginal('id') && $order->wasChanged(['payment_status', 'paid_amount', 'total_amount', 'status', 'items', 'quantity', 'discount_amount'])) {
+                \App\Support\OrderInvoiceLink::orderChanged($order);
+            }
+        });
         static::deleted(function (Order $order) {
             if (! $order->isForceDeleting()) {
                 \App\Support\OrderEffects::sync($order);
                 \App\Support\SellerMoney::releaseOrder($order);
+                \App\Support\OrderInvoiceLink::orderChanged($order);
             }
         });
         static::restored(function (Order $order) {
@@ -187,6 +211,30 @@ class Order extends Model
         return $this->book
             ? [['title' => $this->book->title, 'format' => null, 'qty' => (int) ($this->quantity ?: 1), 'price' => (float) $this->unit_price, 'type' => 'book', 'id' => $this->book_id]]
             : [];
+    }
+
+    /** Orders that count as sales: not called off, not returned, not refunded. */
+    public function scopeCounted($q)
+    {
+        return $q->whereNotIn($this->qualifyColumn('status'), \App\Support\OrderEffects::DEAD)
+            ->where(fn ($w) => $w->whereNull('payment_status')->orWhere('payment_status', '!=', 'refunded'));
+    }
+
+    /** SQL for the money received on an order (the same rule as amountPaid()). */
+    public static function paidSql(): string
+    {
+        if (! \App\Support\SchemaCache::hasColumn('orders', 'paid_amount')) {
+            return "CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END";
+        }
+
+        return "CASE WHEN payment_status = 'refunded' THEN 0 WHEN payment_status = 'paid' OR COALESCE(paid_amount, 0) > total_amount THEN total_amount ELSE COALESCE(paid_amount, 0) END";
+    }
+
+    /** Lines of money received (or given back), oldest first. */
+    public function paymentLines(): \Illuminate\Support\Collection
+    {
+        return \App\Support\SchemaCache::has('order_payments')
+            ? \Illuminate\Support\Facades\DB::table('order_payments')->where('order_id', $this->id)->orderBy('id')->get() : collect();
     }
 
     /** A buyer's orders: placed while signed in, or as a guest from the phone number they have since verified. */
@@ -286,6 +334,7 @@ class Order extends Model
         return match ($this->payment_status) {
             'paid' => 'পরিশোধিত',
             'partial' => 'আংশিক পরিশোধ',
+            'refunded' => 'টাকা ফেরত দেওয়া হয়েছে',
             'unpaid', 'pending' => 'বকেয়া / প্রদেয়',
             default => ucfirst($this->payment_status),
         };
@@ -294,6 +343,9 @@ class Order extends Model
     /** Money received so far (a "paid" order counts in full). */
     public function amountPaid(): float
     {
+        if ($this->payment_status === 'refunded') {
+            return 0.0;
+        }
         if ($this->payment_status === 'paid') {
             return (float) $this->total_amount;
         }
@@ -301,8 +353,13 @@ class Order extends Model
         return min((float) $this->total_amount, max(0.0, (float) ($this->paid_amount ?? 0)));
     }
 
+    /** Nothing is owed on an order that was called off, came back or was refunded. */
     public function amountDue(): float
     {
+        if ($this->payment_status === 'refunded' || in_array($this->status, \App\Support\OrderEffects::DEAD, true)) {
+            return 0.0;
+        }
+
         return max(0.0, round((float) $this->total_amount - $this->amountPaid(), 2));
     }
 

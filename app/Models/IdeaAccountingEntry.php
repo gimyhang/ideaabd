@@ -39,6 +39,36 @@ class IdeaAccountingEntry extends Model
         return $candidate;
     }
 
+    /**
+     * Deletes the entry with the paper it was written from: an invoice payment, a salary slip, a wage line or a money
+     * receipt. Removing only the entry would leave that paper saying the money is still there.
+     */
+    public function deleteWithSource(): string
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () {
+            $also = [];
+            $payment = $this->voucher_no ? IdeaInvoicePayment::where('payment_no', $this->voucher_no)->first() : null;
+            if ($payment) {
+                $invoice = $payment->invoice;
+                $payment->deleteWithLedger();
+                $invoice?->recalculatePayments();
+                $also[] = 'বিলের পেমেন্ট';
+            }
+            if (\App\Support\SchemaCache::has('idea_salary_payments') && IdeaSalaryPayment::where('accounting_entry_id', $this->id)->delete()) {
+                $also[] = 'বেতনের স্লিপ';
+            }
+            if (\App\Support\SchemaCache::has('idea_employee_work_logs') && IdeaEmployeeWorkLog::where('accounting_entry_id', $this->id)->delete()) {
+                $also[] = 'মজুরির লাইন';
+            }
+            if (MoneyReceipt::ready() && MoneyReceipt::where('accounting_entry_id', $this->id)->delete()) {
+                $also[] = 'টাকার রসিদ';
+            }
+            $this->delete();
+
+            return implode(', ', $also);
+        });
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -68,6 +98,12 @@ class IdeaAccountingEntry extends Model
             'কর্মচারী বেতন ও ভাতা',
             'উৎসব ভাতা ও বোনাস',
             'ওভারটাইম মজুরি',
+            'দৈনিক মজুরি',
+            // names the salary and work-log forms write
+            'কর্মচারী মূল বেতন (Staff Basic Salary)',
+            'চুক্তিভিত্তিক ও বাইন্ডিং মজুরি (Piece-rate Wages)',
+            'দৈনিক/সাপ্তাহিক মজুরি (Wages & Labour)',
+            'চুক্তিভিত্তিক প্রজেক্ট ফি (Contract Project Fee)',
         ];
     }
 

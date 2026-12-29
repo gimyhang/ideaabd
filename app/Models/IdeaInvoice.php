@@ -129,6 +129,8 @@ class IdeaInvoice extends Model
                 $invoice->access_token = \Illuminate\Support\Str::random(32);
             }
         });
+        static::saved(fn () => \App\Support\CustomerDues::forget());
+        static::deleted(fn () => \App\Support\CustomerDues::forget());
     }
 
     public static function ensureColumnsExist(): void
@@ -297,24 +299,32 @@ class IdeaInvoice extends Model
 
         $grandTotal = round((float) ($this->grand_total ?? 0), 2);
         $due = round(max(0, $grandTotal - $totalPaid), 2);
+        $before = round((float) $this->getRawOriginal('paid_amount'), 2);
 
-        $status = 'unpaid';
-        if ($grandTotal > 0 && $due <= 0.004) {
-            $status = 'paid';
-        } elseif ($totalPaid > 0) {
-            $status = 'partial';
+        // "previous due" on this customer's papers: what was settled on one bill is not asked for again on another
+        $this->paid_amount = $totalPaid;
+        if ($this->exists && in_array($this->type, ['invoice', 'challan'], true)) {
+            if ($this->isDirty()) {
+                $this->saveQuietly();
+            }
+            $due = \App\Support\CustomerDues::refresh($this) ?? $due;
         }
+        $status = \App\Support\CustomerDues::status($grandTotal, $totalPaid, $due);
 
         $this->paid_amount = $totalPaid;
         $this->due_amount = $due;
         $this->payment_status = $status;
         $this->save();
+        \App\Support\CustomerDues::forget();
+        \App\Support\OrderInvoiceLink::invoicePaid($this, round($totalPaid - $before, 2));
     }
 
     /** Amount still collectable on this document. */
     public function remainingDue(): float
     {
-        return round(max(0, (float) $this->grand_total - (float) $this->payments()->sum('amount')), 2);
+        $left = round(max(0, (float) $this->grand_total - (float) $this->payments()->sum('amount')), 2);
+
+        return (float) $this->previous_due > 0 || (float) $this->due_amount < $left ? min($left, $this->exists ? (float) (\App\Support\CustomerDues::refresh($this) ?? $left) : $left) : $left;
     }
 
     public function acceptsPayments(): bool
@@ -446,9 +456,16 @@ class IdeaInvoice extends Model
     public function deleteWithLedger(): void
     {
         $this->syncStock(true);
-        IdeaAccountingEntry::where('invoice_id', $this->id)->delete();
-        $this->payments()->delete();
+        $this->clearPayments();
         $this->delete();
+        \App\Support\CustomerDues::refresh($this);
+    }
+
+    /** Takes away every payment with its income entry and money receipt. */
+    public function clearPayments(): void
+    {
+        $this->payments()->get()->each->deleteWithLedger();
+        IdeaAccountingEntry::where('invoice_id', $this->id)->delete();
     }
 
     /**

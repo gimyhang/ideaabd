@@ -627,7 +627,7 @@ class BillingController extends Controller
     public function searchBooks(Request $request): JsonResponse
     {
         $q = $request->string('q')->trim()->value();
-        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('ids', '')))));
+        $ids = array_values(array_filter(array_map('intval', is_array($request->input('ids')) ? $request->input('ids') : explode(',', (string) $request->input('ids', '')))));
 
         if (strlen($q) < 1 && !$ids) {
             return response()->json([]);

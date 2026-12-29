@@ -47,7 +47,7 @@
     'placeholder' => 'Bill no, customer name or phone...',
     'selects'     => [
         ['name' => 'status', 'label' => 'সব অবস্থা', 'options' => [
-            'paid' => 'পরিশোধিত', 'pending' => 'বাকি', 'partial' => 'আংশিক',
+            'paid' => 'পরিশোধিত', 'unpaid' => 'বাকি', 'partial' => 'আংশিক',
         ]],
     ],
 ])
@@ -66,6 +66,7 @@
         ['key' => 'payment_status', 'label' => 'অবস্থা',         'type' => 'pill', 'map' => [
             'paid'    => ['পরিশোধিত', 'ok'],
             'pending' => ['বাকি', 'pending'],
+            'unpaid'  => ['বাকি', 'pending'],
             'partial' => ['আংশিক', 'info'],
         ]],
         ['key' => 'created_at',     'label' => 'তারিখ',            'type' => 'date'],

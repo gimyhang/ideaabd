@@ -179,6 +179,13 @@
                                         <i class="fa-solid fa-receipt"></i>
                                         <span>স্লিপ</span>
                                     </a>
+                                    <div class="d-flex justify-content-end gap-1 mt-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" data-salary="{{ json_encode($pay->only(['id', 'employee_id', 'salary_month', 'work_details', 'job_quantity', 'rate_per_unit', 'rate_unit_name', 'basic_amount', 'bonus_amount', 'overtime_amount', 'deduction_amount', 'payment_method', 'trx_reference', 'notes']) + ['payment_date' => $pay->payment_date?->format('Y-m-d')]) }}">সংশোধন</button>
+                                        <form method="POST" action="{{ route('admin.accounting.salary.destroy', $pay->id) }}" data-confirm="স্লিপ {{ $pay->slip_no }} মুছবেন? খরচের খাতা থেকেও বাদ যাবে।" onsubmit="return confirm(this.dataset.confirm)">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0">মুছুন</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -206,8 +213,10 @@
 <!-- Modal: Pay Salary / Wages -->
 <div class="modal fade" id="paySalaryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form action="{{ route('admin.accounting.salary.store') }}" method="POST" class="modal-content rounded-4 border-0 shadow-lg">
+        <form action="{{ route('admin.accounting.salary.store') }}" method="POST" class="modal-content rounded-4 border-0 shadow-lg" id="salaryForm">
             @csrf
+            <input type="hidden" name="_method" value="POST">
+            <input type="hidden" name="overtime_amount" value="0">
             <div class="modal-header bg-dark text-white border-0 py-3">
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                     কর্মী ও কারিগরের বেতন ভাউচার
@@ -225,6 +234,7 @@
                                         data-type="{{ $emp->employment_type ?? 'monthly' }}"
                                         data-rate-type="{{ $emp->salary_rate_type ?? 'monthly' }}"
                                         data-salary="{{ $emp->basic_salary }}"
+                                        data-paid="{{ (float) ($paidByEmployee[$emp->id] ?? 0) }}"
                                         data-unit="{{ $emp->rate_unit_name ?: 'Unit' }}">
                                     {{ $emp->name }} ({{ $emp->designation }} — {{ $emp->formatted_rate }})
                                 </option>
@@ -317,6 +327,15 @@
                         <label class="form-label small fw-semibold text-muted">বিশেষ নোট / সূত্র</label>
                         <textarea name="notes" class="form-control rounded-3" rows="2"></textarea>
                     </div>
+                    <div class="col-12" id="salaryAgain" hidden>
+                        <div class="alert alert-warning rounded-3 mb-0 py-2">
+                            <div id="salaryAgainText" class="small"></div>
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" name="confirm_again" value="1" id="confirmAgain">
+                                <label class="form-check-label fw-semibold" for="confirmAgain">একই মাসে আবার দিচ্ছি</label>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top p-3">
@@ -331,5 +350,44 @@
 
 @push('scripts')
 <script src="{{ asset('js/extracted/admin-accounting-salary-index.js') }}"></script>
+@php $salaryOld = session('error') || $errors->any() ? collect(session()->getOldInput())->except(['_token', '_method'])->all() : null; @endphp
+<script>
+(function () {
+    const form = document.getElementById('salaryForm'), modalEl = document.getElementById('paySalaryModal');
+    if (!form || !modalEl) return;
+    const storeUrl = form.action, pick = form.elements.employee_id, again = document.getElementById('salaryAgain'), month = @json($month);
+    const title = modalEl.querySelector('.modal-title'), titleText = title.textContent;
+    function warn() {
+        const paid = Number(pick.selectedOptions[0]?.dataset.paid || 0);
+        const show = form.elements._method.value === 'POST' && paid > 0 && form.elements.salary_month.value === month;
+        again.hidden = !show && !@json((bool) session('salary_again'));
+        document.getElementById('salaryAgainText').textContent = paid > 0 ? 'এই মাসে আগেই ৳' + paid.toLocaleString('en-IN') + ' দেওয়া হয়েছে।' : 'এই মাসে আগেই টাকা দেওয়া হয়েছে।';
+    }
+    function fill(d) {
+        Object.keys(d).forEach(k => { const el = form.elements[k]; if (el && k !== '_method' && k !== '_token' && el.type !== 'checkbox') el.value = d[k] ?? ''; });
+        if (typeof calcNetSalary === 'function') calcNetSalary();
+        warn();
+    }
+    pick.addEventListener('change', warn);
+    form.elements.salary_month.addEventListener('change', warn);
+    document.addEventListener('click', e => {
+        const b = e.target.closest('[data-salary]');
+        if (!b) return;
+        const d = JSON.parse(b.dataset.salary);
+        if (![...pick.options].some(o => o.value === String(d.employee_id))) pick.add(new Option('কর্মী #' + d.employee_id, d.employee_id));
+        pick.value = d.employee_id;
+        if (typeof onEmployeeSelect === 'function') onEmployeeSelect(pick);
+        form.action = @json(url('/admin/accounting/salary')) + '/' + d.id;
+        form.elements._method.value = 'PUT';
+        title.textContent = 'বেতনের স্লিপ সংশোধন';
+        fill(d);
+        pick.disabled = true;
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+    modalEl.addEventListener('hidden.bs.modal', () => { form.action = storeUrl; form.elements._method.value = 'POST'; pick.disabled = false; title.textContent = titleText; form.reset(); warn(); });
+    const old = {!! \Illuminate\Support\Js::from($salaryOld) !!};
+    if (old && old.salary_month) { fill(old); bootstrap.Modal.getOrCreateInstance(modalEl).show(); }
+})();
+</script>
 @endpush
 @endsection

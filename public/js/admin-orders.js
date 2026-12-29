@@ -129,7 +129,22 @@
         form.elements.transaction_id.value = order.trx || '';
         form.elements.payment_phone.value = order.payPhone || '';
         // a buyer who sent a TrxID usually sent the whole bill: suggest it, the admin confirms
-        form.elements.amount.value = order.paid > 0 ? order.paid : (order.trx ? order.total : 0);
+        form.elements.amount.value = order.trx && order.paid <= 0 ? order.due : 0;
+        form.querySelector('[data-mode]').hidden = !(order.paid > 0);
+        form.querySelector('[name="mode"][value="add"]').checked = true;
+        const list = form.querySelector('[data-f="lines"]');
+        list.textContent = '';
+        (order.payments || []).forEach(p => {
+            const li = document.createElement('li');
+            const word = document.createElement('span');
+            const sum = document.createElement('b');
+            word.textContent = p.day + ' · ' + p.word;
+            sum.textContent = (p.amount < 0 ? '−' : '') + taka(Math.abs(p.amount));
+            sum.classList.toggle('is-out', p.amount < 0);
+            li.append(word, sum);
+            list.appendChild(li);
+        });
+        list.hidden = !list.children.length;
         showError(form, '');
         updatePaymentForm();
         bootstrap.Modal.getOrCreateInstance(modal).show();
@@ -141,13 +156,18 @@
         const isMfs = MFS.includes(form.elements.method.value);
         form.querySelector('[data-mfs]').hidden = !isMfs;
 
-        const amount = Math.max(0, Number(form.elements.amount.value) || 0);
+        const mode = form.elements.mode.value || 'add';
         const total = Number(payFor.total) || 0;
+        const typed = Math.max(0, Number(form.elements.amount.value) || 0);
+        const amount = Math.round((typed + (mode === 'add' ? Number(payFor.paid) || 0 : 0)) * 100) / 100;
+        fill(form, 'amountLabel', mode === 'total' ? 'মোট পাওয়া টাকা' : 'এখন পাওয়া টাকা');
+        form.querySelector('.op-amount').hidden = form.querySelector('[data-f="amountLabel"]').hidden = mode === 'refund';
         let text;
-        if (total > 0 && amount >= total) text = 'পরিশোধিত হিসেবে সংরক্ষণ হবে।';
+        if (mode === 'refund') text = 'গ্রাহককে ' + taka(payFor.paid) + ' ফেরত দেওয়া হয়েছে বলে লেখা হবে। অর্ডারটি আর বিক্রি বা বাকি হিসেবে গোনা হবে না।';
+        else if (total > 0 && amount >= total) text = 'পরিশোধিত হিসেবে সংরক্ষণ হবে।';
         else if (amount > 0) text = 'আংশিক · বাকি থাকবে ' + taka(total - amount);
         else text = isMfs && form.elements.transaction_id.value.trim() ? 'টাকা এখনো মেলানো হয়নি: "যাচাই বাকি" থাকবে।' : 'বাকি হিসেবে থাকবে।';
-        if (total > 0 && amount > total) text += ' (মোটের বেশি লেখা যাবে না)';
+        if (mode !== 'refund' && total > 0 && amount > total) text = 'মোটের চেয়ে ' + taka(amount - total) + ' বেশি লেখা হয়েছে, এভাবে সংরক্ষণ হবে না।';
         form.querySelector('[data-f="result"]').textContent = text;
     }
 
@@ -283,17 +303,20 @@
         payForm?.addEventListener('click', e => {
             const b = e.target.closest('[data-pay]');
             if (!b || !payFor) return;
-            payForm.elements.amount.value = b.dataset.pay === 'full' ? payFor.total : 0;
+            payForm.elements.amount.value = b.dataset.pay === 'full' ? (payForm.elements.mode.value === 'total' ? payFor.total : payFor.due) : 0;
             updatePaymentForm();
         });
         payForm?.addEventListener('submit', async e => {
             e.preventDefault();
             if (!payFor) return;
             const f = payForm.elements;
+            if (f.mode.value === 'refund' && typeof window.SwalConfirm === 'function'
+                && !(await window.SwalConfirm({ title: 'টাকা ফেরত?', text: '#' + payFor.no + ': ' + taka(payFor.paid) + ' ফেরত লেখা হবে।', icon: 'warning', confirmButtonText: 'হ্যাঁ', cancelButtonText: 'না' })).isConfirmed) return;
             const isMfs = MFS.includes(f.method.value);
             const body = {
                 method: f.method.value,
-                amount: Math.min(Math.max(0, Number(f.amount.value) || 0), Number(payFor.total) || Infinity),
+                amount: Math.max(0, Number(f.amount.value) || 0),
+                mode: f.mode.value || 'add',
                 transaction_id: isMfs ? f.transaction_id.value.trim() : (payFor.trx || ''),
                 payment_phone: isMfs ? f.payment_phone.value.trim() : (payFor.payPhone || ''),
             };

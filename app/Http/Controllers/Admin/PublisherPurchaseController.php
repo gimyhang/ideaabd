@@ -32,10 +32,10 @@ class PublisherPurchaseController extends Controller
             $category = null;
         }
         $search = $request->string('search')->trim()->value();
-        $publisherId = $request->input('publisher_id');
+        $publisherId = (int) $request->string('publisher_id')->value() ?: null;
         $paymentStatus = $request->string('payment_status')->trim()->value();
         $period = $request->string('period')->trim()->value();
-        [$dateFrom, $dateTo] = $this->periodRange($period, $request->input('date_from'), $request->input('date_to'));
+        [$dateFrom, $dateTo] = $this->periodRange($period, self::day($request->input('date_from')), self::day($request->input('date_to')));
 
         // one set of filters for the list, the totals and the export
         $filter = function ($q) use ($category, $search, $publisherId, $paymentStatus, $dateFrom, $dateTo) {
@@ -137,6 +137,12 @@ class PublisherPurchaseController extends Controller
     }
 
     /** Quick periods for the list. Bangladesh fiscal year: 1 July – 30 June. */
+    /** A real date typed in the address, or null. */
+    private static function day(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
+    }
+
     private function periodRange(?string $period, ?string $from, ?string $to): array
     {
         $now = now();
@@ -485,6 +491,21 @@ class PublisherPurchaseController extends Controller
     /**
      * Keep the central-warehouse stock in step with the book total this controller already adjusts.
      */
+    /** Copies in (+) or out (−), with the shop's in-stock mark following the count. */
+    private function moveCopies(int $bookId, int $delta, PublisherPurchase $purchase, string $note): void
+    {
+        $book = $delta === 0 ? null : Book::withTrashed()->lockForUpdate()->find($bookId);
+        if (! $book) {
+            return;
+        }
+        $book->stock_quantity = max(0, (int) $book->stock_quantity + $delta);
+        if ($book->stock_status !== 'pre_order' || $book->stock_quantity > 0) {
+            $book->stock_status = $book->stock_quantity > 0 ? 'in_stock' : 'out_of_stock';
+        }
+        $book->save();
+        $this->mirrorStock($bookId, $delta, $purchase, $delta > 0 ? 'purchase_in' : 'purchase_reversal', $note);
+    }
+
     private function mirrorStock(int $bookId, int $delta, PublisherPurchase $purchase, string $type, string $note): void
     {
         try {
@@ -622,6 +643,9 @@ class PublisherPurchaseController extends Controller
                 $reamsQty = isset($itemData['reams_quantity']) && $itemData['reams_quantity'] !== '' ? (float)$itemData['reams_quantity'] : null;
                 $rawQty = isset($itemData['quantity']) && $itemData['quantity'] !== '' ? (float)$itemData['quantity'] : 0.0;
                 $qty = ($rawQty > 0) ? $rawQty : ($reamsQty ?: 1.0);
+                if ($rawQty <= 0 && ! $reamsQty && isset($itemData['quantity']) && $itemData['quantity'] !== '') {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['items' => "“{$itemData['title']}”-এর পরিমাণ ০ লেখা। সংখ্যা দিন অথবা লাইনটি মুছুন।"]);
+                }
                 $mrp = (float) ($itemData['mrp_price'] ?? 0);
                 $commPercent = (float) ($itemData['purchase_commission_percent'] ?? 0);
                 $cost = (float) $itemData['cost_price'];
@@ -688,8 +712,6 @@ class PublisherPurchaseController extends Controller
                     // If existing book is selected or matched, update bookshop stock and price
                     if ($bookId && Book::where('id', $bookId)->exists()) {
                         $book = Book::find($bookId);
-                        $book->increment('stock_quantity', $qty);
-                        $book->stock_status = 'in_stock';
                         $book->price = $bookRegularPrice;
                         $book->discount_price = $bookDiscountPrice;
                         $book->cost_price = $cost;
@@ -720,8 +742,7 @@ class PublisherPurchaseController extends Controller
                         if ($authorId) {
                             $book->authors()->syncWithoutDetaching([$authorId]);
                         }
-                        $book->is_active = true;
-                        $book->save();
+                        $book->save();   // hidden or refused books stay as the admin left them
                     } else {
                         // AUTO CREATE NEW BOOK IN BOOKSHOP INVENTORY!
                         $bookTitle = trim($itemData['title']);
@@ -738,7 +759,7 @@ class PublisherPurchaseController extends Controller
                         $newBook->publisher_id = $publisherId;
                         $newBook->category_id = $categoryId;
                         $newBook->author_name = !empty($authorName) ? $authorName : null;
-                        $newBook->stock_quantity = $qty;
+                        $newBook->stock_quantity = 0;   // the copies come in below
                         $newBook->stock_status = 'in_stock';
                         $newBook->price = $bookRegularPrice;
                         $newBook->discount_price = $bookDiscountPrice;
@@ -787,11 +808,14 @@ class PublisherPurchaseController extends Controller
                 $item->save();
 
                 if ($bookId && $qty > 0) {
-                    $this->mirrorStock((int) $bookId, (int) round($qty), $purchase, 'purchase_in', "Purchase #{$purchase->purchase_no}");
+                    $this->moveCopies((int) $bookId, (int) round($qty), $purchase, "Purchase #{$purchase->purchase_no}");
                 }
             }
 
             // Calculate Grand Total and Dues
+            if ($discount > $totalAmount + 0.004) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['discount_amount' => 'ছাড় (৳' . number_format($discount, 2) . ') মোট দামের (৳' . number_format($totalAmount, 2) . ') চেয়ে বেশি হতে পারে না।']);
+            }
             $grandTotal = max(0, $totalAmount - $discount);
             $purchase->total_amount = $totalAmount;
             $purchase->grand_total = $grandTotal;
@@ -829,6 +853,7 @@ class PublisherPurchaseController extends Controller
             }
 
             $purchase->recalculate();
+            $advance = $purchase->useAdvance();   // money already with this supplier
             \App\Support\RawMaterialStock::syncPurchase($purchase); // raw-material stock book
 
             $successMsg = $purchaseCategory === 'books'
@@ -836,7 +861,7 @@ class PublisherPurchaseController extends Controller
                 : "কাঁচামাল ও প্রেস বিল ইনভয়েস #{$purchase->purchase_no} সফলভাবে সংরক্ষিত হয়েছে।";
 
             return redirect()->route('admin.purchases.show', $purchase->id)
-                ->with('success', $successMsg);
+                ->with('success', $successMsg . ($advance > 0 ? ' আগের অগ্রিম থেকে ৳' . number_format($advance, 2) . ' এই বিলে বসেছে।' : ''));
         });
     }
 
@@ -985,14 +1010,12 @@ class PublisherPurchaseController extends Controller
         }
 
         return DB::transaction(function () use ($request, $validated, $purchase, $purchaseCategory, $vendorName) {
-            // Roll back previous inventory quantities for old items
+            // what the old memo brought in; the difference is moved once the new lines are known
             $oldItems = $purchase->items()->get();
+            $oldCopies = $newCopies = [];
             foreach ($oldItems as $oldItem) {
-                if ($oldItem->book_id && Book::where('id', $oldItem->book_id)->exists()) {
-                    $book = Book::find($oldItem->book_id);
-                    $book->stock_quantity = max(0, $book->stock_quantity - $oldItem->quantity);
-                    $book->save();
-                    $this->mirrorStock((int) $oldItem->book_id, -(int) round($oldItem->quantity), $purchase, 'purchase_reversal', "Purchase #{$purchase->purchase_no} edited");
+                if ($oldItem->book_id) {
+                    $oldCopies[$oldItem->book_id] = ($oldCopies[$oldItem->book_id] ?? 0) + (int) round($oldItem->quantity);
                 }
             }
             $purchase->items()->delete();
@@ -1059,6 +1082,9 @@ class PublisherPurchaseController extends Controller
                 $reamsQty = isset($itemData['reams_quantity']) && $itemData['reams_quantity'] !== '' ? (float)$itemData['reams_quantity'] : null;
                 $rawQty = isset($itemData['quantity']) && $itemData['quantity'] !== '' ? (float)$itemData['quantity'] : 0.0;
                 $qty = ($rawQty > 0) ? $rawQty : ($reamsQty ?: 1.0);
+                if ($rawQty <= 0 && ! $reamsQty && isset($itemData['quantity']) && $itemData['quantity'] !== '') {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['items' => "“{$itemData['title']}”-এর পরিমাণ ০ লেখা। সংখ্যা দিন অথবা লাইনটি মুছুন।"]);
+                }
                 $mrp = (float) ($itemData['mrp_price'] ?? 0);
                 $commPercent = (float) ($itemData['purchase_commission_percent'] ?? 0);
                 $cost = (float) $itemData['cost_price'];
@@ -1124,10 +1150,12 @@ class PublisherPurchaseController extends Controller
 
                     if ($bookId && Book::where('id', $bookId)->exists()) {
                         $book = Book::find($bookId);
-                        $book->increment('stock_quantity', $qty);
-                        $book->stock_status = 'in_stock';
-                        $book->price = $bookRegularPrice;
-                        $book->discount_price = $bookDiscountPrice;
+                        // an old memo saved again must not bring back an old price: only a changed line sets it
+                        $was = $oldItems->firstWhere('book_id', $bookId);
+                        if (! $was || abs((float) $was->mrp_price - $mrp) > 0.004 || abs((float) $was->unit_sale_price - $sale) > 0.004) {
+                            $book->price = $bookRegularPrice;
+                            $book->discount_price = $bookDiscountPrice;
+                        }
                         if (!$book->publisher_id) {
                             $book->publisher_id = $publisherId;
                         }
@@ -1137,7 +1165,6 @@ class PublisherPurchaseController extends Controller
                         if ($authorId) {
                             $book->authors()->syncWithoutDetaching([$authorId]);
                         }
-                        $book->is_active = true;
                         $book->save();
                     } else {
                         $bookTitle = trim($itemData['title']);
@@ -1154,7 +1181,7 @@ class PublisherPurchaseController extends Controller
                         $newBook->publisher_id = $publisherId;
                         $newBook->category_id = $categoryId;
                         $newBook->author_name = !empty($authorName) ? $authorName : null;
-                        $newBook->stock_quantity = $qty;
+                        $newBook->stock_quantity = 0;   // the copies come in below
                         $newBook->stock_status = 'in_stock';
                         $newBook->price = $bookRegularPrice;
                         $newBook->discount_price = $bookDiscountPrice;
@@ -1198,14 +1225,27 @@ class PublisherPurchaseController extends Controller
                 $item->save();
 
                 if ($bookId && $qty > 0) {
-                    $this->mirrorStock((int) $bookId, (int) round($qty), $purchase, 'purchase_in', "Purchase #{$purchase->purchase_no}");
+                    $newCopies[$bookId] = ($newCopies[$bookId] ?? 0) + (int) round($qty);
                 }
             }
 
+            if ($discount > $totalAmount + 0.004) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['discount_amount' => 'ছাড় (৳' . number_format($discount, 2) . ') মোট দামের (৳' . number_format($totalAmount, 2) . ') চেয়ে বেশি হতে পারে না।']);
+            }
             $grandTotal = max(0, $totalAmount - $discount);
             $purchase->total_amount = $totalAmount;
             $purchase->grand_total = $grandTotal;
             $purchase->save();
+
+            $paid = round((float) $purchase->payments()->sum('amount'), 2);
+            if ($paid > $grandTotal + 0.004) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['items' => 'এই বিলে ৳' . number_format($paid, 2) . ' পরিশোধ করা আছে, তাই মোট ৳' . number_format($grandTotal, 2) . ' করা যাবে না। আগে পরিশোধের ভাউচার ঠিক করুন।']);
+            }
+
+            // Only the difference between the old and the new memo moves: copies sold meanwhile stay sold
+            foreach (array_unique(array_merge(array_keys($oldCopies), array_keys($newCopies))) as $id) {
+                $this->moveCopies((int) $id, ($newCopies[$id] ?? 0) - ($oldCopies[$id] ?? 0), $purchase, "Purchase #{$purchase->purchase_no} edited");
+            }
 
             // Recalculate paid and due amount
             $purchase->recalculate();
@@ -1262,12 +1302,12 @@ class PublisherPurchaseController extends Controller
      */
     public function payments(Request $request): View
     {
-        $publisherId = $request->input('publisher_id');
+        $publisherId = (int) $request->string('publisher_id')->value() ?: null;
         $vendorName = $request->string('vendor_name')->trim()->value();
-        $method = $request->input('payment_method');
-        $category = $request->input('category');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        $method = $request->string('payment_method')->value() ?: null;
+        $category = $request->string('category')->value() ?: null;
+        $dateFrom = self::day($request->input('date_from'));
+        $dateTo = self::day($request->input('date_to'));
         $search = $request->string('search')->trim()->value();
 
         $query = PublisherPayment::query()
@@ -1348,14 +1388,14 @@ class PublisherPurchaseController extends Controller
      */
     public function ledger(Request $request): View
     {
-        $publisherId = $request->input('publisher_id');
+        $publisherId = (int) $request->string('publisher_id')->value() ?: null;
         $vendorName = $request->string('vendor_name')->trim()->value();
-        $partyKey = $request->input('party'); // e.g. "pub_1" or "vendor_XYZ"
-        $category = $request->input('category');
+        $partyKey = $request->string('party')->value(); // e.g. "pub_1" or "vendor_XYZ"
+        $category = $request->string('category')->value() ?: null;
         $search = $request->string('search')->trim()->value();
         $hasDue = $request->boolean('has_due');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        $dateFrom = self::day($request->input('date_from'));
+        $dateTo = self::day($request->input('date_to'));
 
         if (!empty($partyKey)) {
             if (str_starts_with($partyKey, 'pub_')) {
@@ -1619,7 +1659,9 @@ class PublisherPurchaseController extends Controller
             ->when($categoryFilter, fn($q) => $q->where('purchase_category', $categoryFilter))
             ->get();
 
-        $standalonePayments = PublisherPayment::whereNull('purchase_id')->get();
+        $standalonePayments = PublisherPayment::with('publisher')->whereNull('purchase_id')
+            ->when($dateFrom, fn ($q) => $q->whereDate('payment_date', '>=', $dateFrom))
+            ->when($dateTo, fn ($q) => $q->whereDate('payment_date', '<=', $dateTo))->get();
 
         $parties = [];
         $today = \Carbon\Carbon::today();
@@ -1646,6 +1688,7 @@ class PublisherPurchaseController extends Controller
                     'total_billed'     => 0.0,
                     'total_paid'       => 0.0,
                     'current_due'      => 0.0,
+                    'advance'          => 0.0,
                     'invoice_count'    => 0,
                     'overdue_count'    => 0,
                     'last_transaction' => null,
@@ -1682,17 +1725,8 @@ class PublisherPurchaseController extends Controller
             // Calculate Accounts Payable Aging
             if ($pDue > 0) {
                 $pDate = $p->purchase_date ?: $p->created_at;
-                $days = $pDate ? $today->diffInDays($pDate) : 0;
-
-                if ($days <= 30) {
-                    $parties[$key]['aging']['current'] += $pDue;
-                } elseif ($days <= 60) {
-                    $parties[$key]['aging']['days_30'] += $pDue;
-                } elseif ($days <= 90) {
-                    $parties[$key]['aging']['days_60'] += $pDue;
-                } else {
-                    $parties[$key]['aging']['days_90p'] += $pDue;
-                }
+                $days = $pDate ? (int) $pDate->copy()->startOfDay()->diffInDays($today) : 0;
+                $parties[$key]['aging'][IdeaAccountingController::ageBucket($days)] += $pDue;
             }
         }
 
@@ -1701,10 +1735,27 @@ class PublisherPurchaseController extends Controller
             $isPub = !empty($pay->publisher_id);
             $key = $isPub ? 'pub_' . $pay->publisher_id : 'vendor_' . ($pay->vendor_name ?: 'Unknown');
 
-            if (isset($parties[$key])) {
-                $parties[$key]['total_paid'] += (float)$pay->amount;
-                $parties[$key]['current_due'] = max(0, $parties[$key]['total_billed'] - $parties[$key]['total_paid']);
+            if ($categoryFilter && ! isset($parties[$key])) {
+                continue;
             }
+            $parties[$key] ??= [
+                'key' => $key, 'party_type' => $isPub ? 'publisher' : 'vendor', 'publisher_id' => $pay->publisher_id, 'vendor_name' => $pay->vendor_name,
+                'name' => $pay->party_name, 'phone' => $pay->publisher?->phone ?: '—', 'address' => $pay->publisher?->address ?: '—', 'category' => $isPub ? 'books' : 'raw_materials',
+                'total_billed' => 0.0, 'total_paid' => 0.0, 'current_due' => 0.0, 'advance' => 0.0, 'invoice_count' => 0, 'overdue_count' => 0, 'last_transaction' => $pay->payment_date,
+                'aging' => ['current' => 0.0, 'days_30' => 0.0, 'days_60' => 0.0, 'days_90p' => 0.0],
+            ];
+            $row = &$parties[$key];
+            $left = (float) $pay->amount;
+            $row['total_paid'] += $left;
+            $covered = min($left, $row['current_due']);
+            $row['current_due'] = round($row['current_due'] - $covered, 2);
+            $row['advance'] = round($row['advance'] + $left - $covered, 2);
+            foreach (['days_90p', 'days_60', 'days_30', 'current'] as $bucket) {   // the oldest dues are covered first
+                $use = min($covered, $row['aging'][$bucket]);
+                $row['aging'][$bucket] = round($row['aging'][$bucket] - $use, 2);
+                $covered -= $use;
+            }
+            unset($row);
         }
 
         // Filter search term
@@ -1900,14 +1951,13 @@ class PublisherPurchaseController extends Controller
     public function destroy(PublisherPurchase $purchase): RedirectResponse
     {
         $no = $purchase->purchase_no;
+        \App\Support\RawMaterialStock::ensureSchema(); // DDL before the transaction
 
-        // Roll back bookshop inventory stock quantities for all items in this purchase
+        // The copies of this memo go out again
+        DB::transaction(function () use ($purchase, $no) {
         foreach ($purchase->items as $item) {
-            if ($item->book_id && Book::where('id', $item->book_id)->exists()) {
-                $book = Book::find($item->book_id);
-                $book->stock_quantity = max(0, $book->stock_quantity - $item->quantity);
-                $book->save();
-                $this->mirrorStock((int) $item->book_id, -(int) round($item->quantity), $purchase, 'purchase_reversal', "Purchase #{$no} deleted");
+            if ($item->book_id) {
+                $this->moveCopies((int) $item->book_id, -(int) round($item->quantity), $purchase, "Purchase #{$no} deleted");
             }
         }
 
@@ -1924,6 +1974,7 @@ class PublisherPurchaseController extends Controller
         $purchase->payments()->delete();
         $purchase->items()->delete();
         $purchase->delete();
+        });
         \App\Support\RawMaterialStock::syncPurchase($purchase); // trashed: its stock-in moves go away
 
         return redirect()->route('admin.purchases.index')
@@ -1935,8 +1986,8 @@ class PublisherPurchaseController extends Controller
      */
     public function monthlyReport(Request $request): View
     {
-        $month = (int) $request->input('month', date('n'));
-        $year = (int) $request->input('year', date('Y'));
+        $month = (int) ($request->string('month')->value() ?: date('n'));
+        $year = (int) ($request->string('year')->value() ?: date('Y'));
 
         if ($month < 1 || $month > 12) {
             $month = (int) date('n');
@@ -1987,14 +2038,20 @@ class PublisherPurchaseController extends Controller
         }
 
         // 2. Sales in this month (from Orders)
-        $orders = \App\Models\Order::query()
+        $orders = \App\Models\Order::counted()
             ->whereDate('created_at', '>=', $startDate)
             ->whereDate('created_at', '<=', $endDate)
-            ->whereNotIn('status', ['cancelled', 'returned'])
             ->latest()
             ->get();
 
-        $totalSalesAmount = (float) $orders->sum('total_amount');
+        $onlineSales = (float) $orders->sum('total_amount');
+        // the counter, the sellers' bills and the shop's own bills sell the same books
+        $between = fn ($q, string $column) => $q->whereDate($column, '>=', $startDate)->whereDate($column, '<=', $endDate);
+        $posSales = \App\Support\SchemaCache::has('pos_sales') ? (float) $between(\App\Models\PosSale::where('status', '!=', 'voided'), 'created_at')->sum('total') : 0.0;
+        $sellerSales = \App\Support\SchemaCache::has('bills') ? (float) $between(\App\Models\Bill::sales(), 'bill_date')->sum('total') : 0.0;
+        $invoiceSales = array_sum(array_column(\App\Support\CashFigures::invoiceSales(\Carbon\Carbon::parse($startDate)->toDateString(), \Carbon\Carbon::parse($endDate)->toDateString()), 'total'));
+        $salesBy = ['অনলাইন অর্ডার' => $onlineSales, 'কাউন্টার' => $posSales, 'সেলার বিল' => $sellerSales, 'বিল ও চালান' => (float) $invoiceSales];
+        $totalSalesAmount = array_sum($salesBy);
         $totalOrdersCount = $orders->count();
         $deliveredOrders = $orders->where('status', 'delivered');
         $deliveredSalesAmount = (float) $deliveredOrders->sum('total_amount');
@@ -2009,6 +2066,7 @@ class PublisherPurchaseController extends Controller
         $otherPurchaseTotal = (float) $otherPurchases->sum('grand_total');
         $stationeryPurchaseTotal = (float) $stationeryPurchases->sum('grand_total');
         $electronicsPurchaseTotal = (float) $electronicsPurchases->sum('grand_total');
+        $appliancePurchases = $purchases->filter(fn($p) => $p->purchase_category === 'appliance');
 
         $netBalance = $totalSalesAmount - $totalPurchaseAmount;
         $settings = IdeaAccountingController::getInvoiceSettings();
@@ -2016,7 +2074,7 @@ class PublisherPurchaseController extends Controller
         return view('admin.purchases.monthly-report', compact(
             'month', 'year', 'startDate', 'endDate',
             'purchases', 'booksPurchases', 'rawPurchases', 'otherPurchases', 'stationeryPurchases', 'electronicsPurchases', 'groceryPurchases',
-            'stationeryPurchaseTotal', 'electronicsPurchaseTotal',
+            'stationeryPurchaseTotal', 'electronicsPurchaseTotal', 'appliancePurchases', 'salesBy',
             'totalPurchaseAmount', 'totalPurchasePaid', 'totalPurchaseDue',
             'booksPurchaseTotal', 'rawPurchaseTotal', 'otherPurchaseTotal',
             'paperTotal', 'printTotal', 'bindingTotal', 'plateTotal', 'otherRawTotal',

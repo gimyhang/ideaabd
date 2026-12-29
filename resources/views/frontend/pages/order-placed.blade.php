@@ -54,11 +54,20 @@
             <div class="ct-total"><span>মোট</span><strong>{{ $tk($order->total_amount) }}</strong></div>
             <p class="small text-body-secondary mt-3 mb-0">
                 {{ $order->customer_name }} · {{ $order->customer_phone }}@unless($onlyEbooks)<br>{{ $order->full_address }}@endunless
+                @if($order->substitute)<br>কোনোটি না থাকলে: {{ \App\Models\Order::SUBSTITUTE[$order->substitute] ?? '' }}@endif
                 @if($order->delivery_slot)<br>ডেলিভারির সময়: {{ $order->delivery_slot }}@endif
                 <br>পেমেন্ট: {{ $order->payment_method_label }}
             </p>
         </div>
     </div>
+
+    @if($order->payment_method === 'card' && $order->amountDue() > 0 && \App\Http\Controllers\PaymentController::cardReady())
+        <form method="post" action="{{ route('sslcommerz.create') }}" class="mt-3">
+            @csrf
+            <input type="hidden" name="order_id" value="{{ $order->id }}">
+            <button class="btn btn-primary">কার্ডে {{ $tk($order->amountDue()) }} দিন</button>
+        </form>
+    @endif
 
     <div class="d-flex flex-wrap gap-2 mt-3">
         @if($hasEbook && auth()->check())<a class="btn btn-primary" href="{{ route('my-account', ['tab' => 'digitalServices']) }}">ই-বুক লাইব্রেরি</a>@endif

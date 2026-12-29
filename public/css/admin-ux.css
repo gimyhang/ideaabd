@@ -252,3 +252,8 @@ html, body { overflow-x: hidden; overflow-x: clip; }
 .gap-2\.5 { gap: .75rem !important; }
 .gap-3\.5 { gap: 1.25rem !important; }
 .gap-4\.5 { gap: 2.25rem !important; }
+
+/* turn on the news of new orders: sits in the top bar, never over the page */
+.adm-newsbtn { min-height: 36px; padding: 0 .9rem; border: 0; border-radius: 10px; font-size: .84rem; font-weight: 700; color: #fff; background: linear-gradient(180deg, #34d399, #059669); box-shadow: 0 3px 0 #065f46; white-space: nowrap; }
+.adm-newsbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #065f46; }
+@media (max-width: 575.98px) { .adm-newsbtn { font-size: 0; width: 40px; padding: 0; } .adm-newsbtn::before { content: '\f0f3'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: 1rem; } }

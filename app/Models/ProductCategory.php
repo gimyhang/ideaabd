@@ -24,6 +24,7 @@ class ProductCategory extends Model
         'image',
         'is_active',
         'sort_order',
+        'parent_id',
     ];
 
     protected $casts = [
@@ -37,9 +38,27 @@ class ProductCategory extends Model
 
         static::creating(function ($category) {
             if (empty($category->slug)) {
-                $category->slug = Str::slug($category->name);
+                // the type keeps "tea" of one family from clashing with "tea" of another
+                $base = Str::slug($category->name) ?: 'category';
+                $base = str_starts_with($base, $category->type . '-') ? $base : $category->type . '-' . $base;
+                $category->slug = $base;
+                for ($n = 2; self::where('slug', $category->slug)->exists(); $n++) {
+                    $category->slug = $base . '-' . $n;
+                }
             }
         });
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** This category and those inside it. @return int[] */
+    public function family(): array
+    {
+        return \App\Support\SchemaCache::hasColumn('product_categories', 'parent_id')
+            ? [$this->id, ...self::where('parent_id', $this->id)->pluck('id')->map(fn ($i) => (int) $i)->all()] : [$this->id];
     }
 
     public function products(): HasMany
@@ -85,7 +104,7 @@ class ProductCategory extends Model
             ];
         }
 
-        if (!empty($rawIcon)) {
+        if (!empty($rawIcon) && !preg_match('/fa-tags?$/', $rawIcon)) {   // the plain tag is what every category starts with: a picture of the goods says more
             $iconClass = str_starts_with($rawIcon, 'fa-') ? "fa-solid {$rawIcon}" : $rawIcon;
             return [
                 'type' => 'icon',
@@ -101,6 +120,18 @@ class ProductCategory extends Model
         $combo = $name . ' ' . $slug;
 
         $map = [
+            ['keys' => ['চাল', 'ডাল', 'lentil', 'আটা', 'flour'], 'icon' => 'fa-solid fa-wheat-awn', 'bg' => 'linear-gradient(135deg, #ca8a04 0%, #a16207 100%)', 'shadow' => 'rgba(161, 98, 7, 0.35)'],
+            ['keys' => ['তেল', 'ঘি', 'oil'], 'icon' => 'fa-solid fa-bottle-droplet', 'bg' => 'linear-gradient(135deg, #d97706 0%, #b45309 100%)', 'shadow' => 'rgba(180, 83, 9, 0.35)'],
+            ['keys' => ['মসলা', 'spice'], 'icon' => 'fa-solid fa-pepper-hot', 'bg' => 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)', 'shadow' => 'rgba(185, 28, 28, 0.35)'],
+            ['keys' => ['দুধ', 'ডিম', 'milk', 'dairy'], 'icon' => 'fa-solid fa-egg', 'bg' => 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', 'shadow' => 'rgba(3, 105, 161, 0.35)'],
+            ['keys' => ['চা,', 'কফি', 'পানীয়', 'tea', 'coffee'], 'icon' => 'fa-solid fa-mug-saucer', 'bg' => 'linear-gradient(135deg, #92400e 0%, #78350f 100%)', 'shadow' => 'rgba(120, 53, 15, 0.35)'],
+            ['keys' => ['বিস্কুট', 'নাশতা', 'snack'], 'icon' => 'fa-solid fa-cookie-bite', 'bg' => 'linear-gradient(135deg, #b45309 0%, #92400e 100%)', 'shadow' => 'rgba(146, 64, 14, 0.35)'],
+            ['keys' => ['মধু', 'বাদাম', 'খেজুর', 'honey', 'nuts'], 'icon' => 'fa-solid fa-jar', 'bg' => 'linear-gradient(135deg, #d97706 0%, #b45309 100%)', 'shadow' => 'rgba(180, 83, 9, 0.35)'],
+            ['keys' => ['অর্গানিক', 'organic'], 'icon' => 'fa-solid fa-leaf', 'bg' => 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', 'shadow' => 'rgba(21, 128, 61, 0.35)'],
+            ['keys' => ['সিজনাল', 'মৌসুমি', 'ফল', 'seasonal', 'fruit'], 'icon' => 'fa-solid fa-apple-whole', 'bg' => 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)', 'shadow' => 'rgba(185, 28, 28, 0.35)'],
+            ['keys' => ['বিদেশি', 'import'], 'icon' => 'fa-solid fa-earth-asia', 'bg' => 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', 'shadow' => 'rgba(3, 105, 161, 0.35)'],
+            ['keys' => ['মাছ', 'মাংস', 'fish', 'meat'], 'icon' => 'fa-solid fa-fish', 'bg' => 'linear-gradient(135deg, #0891b2 0%, #0e7490 100%)', 'shadow' => 'rgba(14, 116, 144, 0.35)'],
+            ['keys' => ['সবজি', 'vegetable'], 'icon' => 'fa-solid fa-carrot', 'bg' => 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)', 'shadow' => 'rgba(194, 65, 12, 0.35)'],
             ['keys' => ['রাইস', 'কুকার', 'cooker', 'rice'], 'icon' => 'fa-solid fa-kitchen-set', 'bg' => 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', 'shadow' => 'rgba(249, 115, 22, 0.38)'],
             ['keys' => ['চুলা', 'ইন্ডাকশন', 'ইনফ্রারেড', 'induction', 'infrared', 'stove'], 'icon' => 'fa-solid fa-fire-burner', 'bg' => 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)', 'shadow' => 'rgba(220, 38, 38, 0.38)'],
             ['keys' => ['ফ্যান', 'রিচার্জেবল', 'fan'], 'icon' => 'fa-solid fa-fan', 'bg' => 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)', 'shadow' => 'rgba(2, 132, 199, 0.38)'],

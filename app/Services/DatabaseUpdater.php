@@ -41,6 +41,33 @@ class DatabaseUpdater
         return Cache::get(self::STATUS_KEY);
     }
 
+    /**
+     * Start the waiting updates after this page has been sent. Does nothing when none wait, when they already run, or
+     * when the same set failed before: then an administrator reads why and presses the button.
+     */
+    public static function runSoon(?string $by = null): bool
+    {
+        $pending = self::pending();
+        if ($pending === []) {
+            return false;
+        }
+        $status = self::status();
+        $set = md5(implode('|', $pending));
+        if (($status['state'] ?? null) === 'running' || Cache::get('admin_db_auto_tried') === $set) {
+            return false;
+        }
+        Cache::put('admin_db_auto_tried', $set, 3600);
+        dispatch(fn () => self::run($by))->afterResponse();
+
+        return true;
+    }
+
+    /** Does this error say that a table or column is not there? (MySQL 42S02 / 42S22, SQLite "no such …") */
+    public static function isMissingTable(\Throwable $e): bool
+    {
+        return in_array((string) $e->getCode(), ['42S02', '42S22'], true) || preg_match('/no such (table|column)/i', $e->getMessage()) === 1;
+    }
+
     /** Apply every pending migration. Meant to run after the response (it can take a while on big tables). */
     public static function run(?string $by = null): void
     {

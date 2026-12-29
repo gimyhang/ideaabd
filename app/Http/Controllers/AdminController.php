@@ -29,8 +29,10 @@ class AdminController extends Controller
     public function dashboard(Request $request): View
     {
         $period = $request->string('period', 'all')->toString();
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        // something that is no date is left out, and the page says so
+        $dateFrom = AdminDashboardService::day($request->input('date_from'));
+        $dateTo = AdminDashboardService::day($request->input('date_to'));
+        $badDate = ($request->filled('date_from') && ! $dateFrom) || ($request->filled('date_to') && ! $dateTo);
         $trafficPeriod = $request->string('traffic_period', 'daily')->toString();
         $salesPeriod = $request->string('sales_period', 'monthly')->toString();
 
@@ -133,6 +135,7 @@ class AdminController extends Controller
             'systemNotice'   => $systemNotice,
             'smsInfo'        => $smsInfo,
             'currentPeriod'  => $period,
+            'badDate'        => $badDate,
             'dateFrom'       => $dateFrom,
             'dateTo'         => $dateTo,
             'trafficPeriod'  => $trafficPeriod,
@@ -522,8 +525,10 @@ class AdminController extends Controller
     public function printReport(Request $request): View
     {
         $period = $request->string('period', 'all')->toString();
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        // something that is no date is left out, and the page says so
+        $dateFrom = AdminDashboardService::day($request->input('date_from'));
+        $dateTo = AdminDashboardService::day($request->input('date_to'));
+        $badDate = ($request->filled('date_from') && ! $dateFrom) || ($request->filled('date_to') && ! $dateTo);
 
         $stats = $this->dashboard->filteredStats($dateFrom, $dateTo, $period);
         $salesChart = $this->dashboard->salesSeries('monthly', $dateFrom, $dateTo);
@@ -781,7 +786,7 @@ class AdminController extends Controller
                         ->orWhere('customer_name', 'like', $term)
                         ->orWhere('customer_phone', 'like', $term));
                 })
-                ->when($request->filled('status'), fn ($q) => $q->where('payment_status', $request->string('status')))
+                ->when($request->filled('status'), fn ($q) => $q->whereIn('payment_status', $request->input('status') === 'unpaid' ? ['unpaid', 'pending'] : [$request->input('status')]))
                 ->latest(),
             'bills'
         );
@@ -791,9 +796,10 @@ class AdminController extends Controller
         $totalDue = 0.0;
         try {
             if (\App\Support\SchemaCache::has('bills')) {
-                $totalCount = (int) Bill::count();
-                $totalRevenue = (float) Bill::where('payment_status', 'paid')->sum('total');
-                $totalDue = (float) Bill::whereIn('payment_status', ['pending', 'partial'])->sum('total');
+                // sales only: a quotation or a delivery note is not money; what a part-paid bill still owes is its due, not its total
+                $totalCount = (int) Bill::sales()->count();
+                $totalDue = (float) Bill::sales()->sum('due_amount');
+                $totalRevenue = max(0.0, (float) Bill::sales()->sum('total') - $totalDue);
             }
         } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
@@ -823,11 +829,11 @@ class AdminController extends Controller
         $orders = $query->paginate(20)->withQueryString();
 
         $counts = \App\Models\Order::query()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status')->map(fn ($c) => (int) $c);
-        $money = \App\Models\Order::query()->whereNotIn('status', ['cancelled', 'returned'])->selectRaw(
+        $money = \App\Models\Order::counted()->selectRaw(
             "SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE {$received} END) as received,
              SUM(CASE WHEN payment_status = 'paid' THEN 0 ELSE total_amount - {$received} END) as due"
         )->first();
-        $verify = \App\Models\Order::query()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
+        $verify = \App\Models\Order::counted()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
             ->whereIn('payment_method', $mfs)->whereNotNull('transaction_id')->where('transaction_id', '!=', '')->count();
 
         $stats = [
@@ -857,7 +863,34 @@ class AdminController extends Controller
         $data = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('updateEcommerceOrderPayment', ['payment_method' => $order->payment_method]));
 
         $before = $order->payment_status;
-        \App\Support\OrderPayment::record($order, $data);
+        $mode = $data['mode'] ?? 'total';
+        $no = DB::transaction(function () use (&$order, &$data, $mode) {
+            $order = \App\Models\Order::lockForUpdate()->findOrFail($order->id);   // two instalments at once are both counted
+            if ($mode === 'refund') {
+                if ($order->amountPaid() <= 0) {
+                    return 'এই অর্ডারে ফেরত দেওয়ার মতো টাকা জমা নেই।';
+                }
+                \App\Support\OrderPayment::refund($order, $data['note'] ?? null);
+
+                return null;
+            }
+            if ($no = \App\Support\OrderPayment::trxRefusal($data['transaction_id'] ?? null, $order->id)) {
+                return $no;
+            }
+            $sum = round((float) $data['amount'] + ($mode === 'add' ? $order->amountPaid() : 0), 2);
+            if ($sum > (float) $order->total_amount + 0.004) {
+                return 'অর্ডারের মোট ৳' . number_format((float) $order->total_amount, 2) . ($order->amountPaid() > 0 ? ', আগে পাওয়া ৳' . number_format($order->amountPaid(), 2) : '')
+                    . '। এর চেয়ে বেশি লেখা যাবে না; টাকার অঙ্ক মিলিয়ে দেখুন।';
+            }
+            $data['amount'] = $sum;
+            $order->paymentLine = array_filter(['note' => $data['note'] ?? ($mode === 'total' && $order->amountPaid() > 0 ? 'মোট ঠিক করা' : null)]);
+            \App\Support\OrderPayment::record($order, $data);
+
+            return null;
+        });
+        if ($no) {
+            return response()->json(['success' => false, 'message' => $no], 422);
+        }
         \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_alerts');
         $this->accessService->log('order_payment', "অর্ডার #{$order->order_number}: পেমেন্ট {$before} → {$order->payment_status}, পাওয়া ৳" . number_format($order->amountPaid(), 2)
             . ($order->transaction_id ? " (TrxID {$order->transaction_id})" : ''));
@@ -903,7 +936,15 @@ class AdminController extends Controller
         if (!$request->user()->isAdmin() || !\App\Support\SellerMoney::ready()) {
             unset($validated['seller_id']);   // whose commission it is, only the administrator decides
         }
-        $order->update($validated);
+        $no = DB::transaction(function () use ($order, &$validated) {
+            $order->setRawAttributes((array) DB::table('orders')->where('id', $order->id)->lockForUpdate()->first(), true);
+
+            return $this->applyOrderEdit($order, $validated);
+        });
+        if ($no) {
+            return $request->expectsJson() || $request->ajax()
+                ? response()->json(['success' => false, 'message' => $no], 422) : back()->withInput()->with('error', $no);
+        }
         if ($order->status !== $statusBefore && $request->boolean('notify_customer', true)) {
             \App\Services\OrderAlertService::notifyCustomer($order);
         }
@@ -916,6 +957,82 @@ class AdminController extends Controller
         }
 
         return back()->with('success', "অর্ডার #{$order->order_number} সফলভাবে আপডেট হয়েছে!");
+    }
+
+    /** Saves an edited order so that its lines, total, stock and money agree. Returns why it cannot, or null. */
+    private function applyOrderEdit(\App\Models\Order $order, array $v): ?string
+    {
+        if (isset($v['status']) && ($no = \App\Support\OrderPayment::moveRefusal($order, $v['status']))) {
+            return $no;
+        }
+        if (! empty($v['transaction_id']) && strcasecmp($v['transaction_id'], (string) $order->transaction_id) !== 0) {
+            $v['transaction_id'] = strtoupper(preg_replace('/\s+/', '', $v['transaction_id']));
+            if ($no = \App\Support\OrderPayment::trxRefusal($v['transaction_id'], $order->id)) {
+                return $no;
+            }
+        }
+
+        // copies and prices: the line, the total and the stock move together
+        $lines = $order->lineItems();
+        $qty = (int) ($v['quantity'] ?? $order->quantity);
+        $unit = (float) ($v['unit_price'] ?? $order->unit_price);
+        $lineChanged = $qty !== (int) $order->quantity || abs($unit - (float) $order->unit_price) > 0.004;
+        if ($lineChanged && count($lines) > 1) {
+            return 'এই অর্ডারে একাধিক পণ্য আছে। ইনভয়েস পাতার “হালনাগাদ” থেকে দাম বদলান।';
+        }
+        if ($lineChanged && $lines) {
+            $more = $qty - $lines[0]['qty'];
+            $item = $lines[0]['id'] ? match ($lines[0]['type']) {
+                'book' => \Modules\Book\Models\Book::lockForUpdate()->find($lines[0]['id']),
+                'product' => \App\Models\Product::lockForUpdate()->find($lines[0]['id']),
+                default => null,
+            } : null;
+            $left = $item ? \App\Support\CartQuote::left($item) : null;
+            if ($more > 0 && $left !== null && $left < $more) {
+                return "“{$lines[0]['title']}” আর " . \App\Support\Bn::num($left) . 'টি আছে, তাই সংখ্যা এত বাড়ানো যাবে না।';
+            }
+            if (is_array($order->items) && $order->items) {
+                $row = array_values($order->items)[0];
+                $v['items'] = [['qty' => $qty, 'price' => $unit] + $row];
+            }
+        }
+        $parts = array_filter(['shipping_cost', 'discount_amount', 'gift_wrap_fee'], fn ($k) => array_key_exists($k, $v) && abs((float) $v[$k] - (float) $order->{$k}) > 0.004);
+        if ($lineChanged || $parts) {
+            $part = fn (string $k) => (float) (array_key_exists($k, $v) ? $v[$k] : $order->{$k});
+            $goods = $lineChanged ? $qty * $unit
+                : (float) $order->total_amount - (float) $order->shipping_cost - (float) $order->gift_wrap_fee + (float) $order->discount_amount;
+            if ($part('discount_amount') > $goods + 0.004) {
+                return 'ছাড় পণ্যের দামের (৳' . number_format($goods, 2) . ') চেয়ে বেশি হতে পারে না।';
+            }
+            $v['total_amount'] = round($goods - $part('discount_amount') + $part('shipping_cost') + $part('gift_wrap_fee'), 2);
+        }
+
+        // the money: a status word is never saved without the amount that goes with it
+        $word = $v['payment_status'] ?? null;
+        unset($v['payment_status']);
+        $now = $order->payment_status === 'unpaid' ? 'pending' : $order->payment_status;
+        if (isset($v['status']) && $v['status'] !== $order->status && $word === $order->payment_status) {
+            $word = null;
+        }
+        if ($word === null && isset($v['status']) && $v['status'] !== $order->status) {
+            $v += \App\Support\OrderPayment::paidOnDelivery($order, $v['status'], null);
+        }
+        $order->fill($v);
+        $word = $word === 'unpaid' ? 'pending' : $word;
+        if ($word === 'refunded' && $now !== 'refunded') {
+            \App\Support\OrderPayment::refund($order);
+
+            return null;
+        }
+        if ($word === 'partial' && $now !== 'partial') {
+            return 'আংশিক টাকা “পেমেন্ট” বোতাম থেকে অঙ্কসহ লিখুন।';
+        }
+        if ($word !== null && $word !== 'partial' && $word !== $now) {
+            \App\Support\OrderPayment::setPaid($order, $word === 'paid' ? (float) $order->total_amount : 0.0);
+        }
+        $order->save();
+
+        return null;
     }
 
     /** Today's prices for an order's lines (and the totals they give), for the invoice's "update prices" panel. */
@@ -965,6 +1082,11 @@ class AdminController extends Controller
             }
 
             return back()->with('error', $msg);
+        }
+
+        if ($no = DB::transaction(fn () => \App\Support\OrderPayment::moveRefusal($order, $validated['status']))) {
+            return $request->ajax() || $request->wantsJson()
+                ? response()->json(['success' => false, 'message' => $no, 'status' => $order->status], 422) : back()->with('error', $no);
         }
 
         $validated += \App\Support\OrderPayment::paidOnDelivery($order, $validated['status'], $request->has('money_received') ? $request->boolean('money_received') : null);
@@ -3757,6 +3879,11 @@ class AdminController extends Controller
      * or the driver rejects the query — an admin list page should render either
      * way rather than throwing a 500.
      */
+    private function emptyPaginator(int $perPage = 20): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        return new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage, 1, ['path' => \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPath()]);
+    }
+
     private function paginateSafely(callable $builder, string $table, int $perPage = 20): mixed
     {
         try {

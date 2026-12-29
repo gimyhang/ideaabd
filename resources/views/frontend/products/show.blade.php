@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $product->title . ' | আইডিয়া প্রকাশন')
+@section('title', ($product->meta_title ?: $product->title) . ' | আইডিয়া প্রকাশন')
 @php
     // link preview (WhatsApp / Facebook / Messenger): the product picture, its price and a short summary
     $productShareImage = $product->image_url;
@@ -11,10 +11,10 @@
 @section('og_type', 'product')
 @section('og_image', $productShareImage)
 @section('og_url', $productPageUrl)
-@section('og_description', trim($productPriceLine . ($productPriceLine && $productSummary ? ' — ' : '') . $productSummary) ?: $product->title)
+@section('og_description', $product->meta_description ?: trim($productPriceLine . ($productPriceLine && $productSummary ? ' — ' : '') . $productSummary) ?: $product->title)
 
 @section('content')
-<div class="product-detail-wrapper bg-light min-vh-100 py-3 py-md-4">
+<div class="product-detail-wrapper bg-light min-vh-100 py-3 py-md-4" style="--shop-theme-primary: {{ $color }}">
     <div class="container">
 
         <!-- ═══ BREADCRUMB ═══ -->
@@ -50,13 +50,13 @@
                              style="aspect-ratio: 1 / 1.1; max-height: 440px;">
                             <img id="mainProductImage" 
                                  src="{{ $product->image_url }}" 
-                                 alt="{{ $product->title }}" 
+                                 alt="{{ $product->cover_alt ?: $product->title }}" 
                                  class="w-100 h-100 object-fit-contain d-block rounded-3 transition-all"
-                                 onerror="this.onerror=null; this.src='https://placehold.co/500x500/f8fafc/0284c7?text={{ urlencode(mb_substr($product->title, 0, 10)) }}';">
+                                 onerror="this.onerror=null; this.src='{{ asset('assets/images/placeholder-product.svg') }}';">
                             
-                            @if($product->discount_price && $product->discount_price < $product->price)
+                            @if($product->onOffer())
                                 <span class="position-absolute top-0 start-0 m-2.5 badge bg-danger text-white rounded-pill shadow-xs fw-bold px-2.5 py-1" style="font-size: 13px; z-index: 3;">
-                                    -{{ $product->discount_percent }}% ছাড়
+                                    {{ \App\Support\Bn::digits($product->discount_percent) }}% ছাড়
                                 </span>
                             @endif
 
@@ -125,7 +125,7 @@
                                 <span class="fs-2 fw-black text-primary" style="line-height: 1;">
                                     ৳@bn(round($product->final_price))
                                 </span>
-                                @if($product->discount_price && $product->discount_price < $product->price)
+                                @if($product->onOffer())
                                     <span class="fs-5 text-muted text-decoration-line-through">
                                         ৳@bn(round($product->price))
                                     </span>
@@ -154,7 +154,7 @@
 
                         @if($variants->count() > 1)
                             <div class="mb-4">
-                                <div class="fw-bold small mb-2">কোনটি নেবেন</div>
+                                <div class="fw-bold small mb-2">কোন মাপ নেবেন</div>
                                 <div class="d-flex flex-wrap gap-2">
                                     @foreach($variants as $v)
                                         <a href="{{ route('products.show', ['type' => $v->type, 'slug' => $v->slug]) }}" class="pd-variant {{ $v->id === $product->id ? 'is-on' : '' }} {{ $v->isBuyable() ? '' : 'is-out' }}" @if($v->id === $product->id) aria-current="true" @endif><b>{{ $v->variant_label ?: $v->title }}</b><span>৳@bn(round($v->final_price))</span></a>
@@ -164,14 +164,14 @@
                         @endif
 
                         <!-- Quantity & Purchase Buttons -->
-                        @php $can = $product->isBuyable(); $maxQty = $product->stock_status === 'pre_order' ? 99 : max(1, min(99, (int) $product->stock)); @endphp
+                        @php $can = $product->isBuyable(); $pd = \App\Support\ShopCatalog::forCart($product); $maxQty = max(1, $pd['max']); @endphp
                         <div class="mb-4">
                             @if($can)<label class="form-label fw-bold text-dark small mb-2" for="itemQty">পরিমাণ</label>@endif
                             <div class="d-flex flex-wrap align-items-center gap-3">
                                 @if($can)
                                 <div class="pd-qty">
                                     <button type="button" data-qty="-1" aria-label="একটি কমান">−</button>
-                                    <input type="text" id="itemQty" value="1" data-max="{{ $maxQty }}" readonly>
+                                    <input type="text" id="itemQty" value="@bn($pd['min'])" data-n="{{ $pd['min'] }}" data-min="{{ $pd['min'] }}" data-max="{{ $maxQty }}" readonly>
                                     <button type="button" data-qty="1" aria-label="একটি বাড়ান">+</button>
                                 </div>
                                 <button type="button" class="btn btn-primary px-4 py-2.5 fw-bold" data-pd-add>
@@ -193,28 +193,35 @@
                             </div>
                         </div>
 
-                        <!-- Trust Guarantees -->
-                        <div class="row g-2 pt-3 border-top mt-auto">
-                            <div class="col-sm-6">
-                                <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-light border small">
-                                    <i class="fa-solid fa-truck text-primary"></i>
-                                    <span>সারা দেশে ক্যাশ অন হোম ডেলিভারি</span>
-                                </div>
-                            </div>
-                            <div class="col-sm-6">
-                                <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-light border small">
-                                    <i class="fa-solid fa-shield-halved text-success"></i>
-                                    <span>{{ ['stationery' => 'নেওয়ার সময় দেখে নিন, সমস্যা থাকলে বদলে দেব', 'grocery' => 'নেওয়ার সময় প্যাকেট ও মেয়াদ দেখে নিন'][$product->type] ?? 'নেওয়ার সময় দেখে নিন, সমস্যা থাকলে বদলে দেব' }}</span>
-                                </div>
-                            </div>
-                        </div>
-
+                        @php
+                            $areaList = $product->area_list;
+                            $areas = ['dhaka' => 'ঢাকার ভেতরে', 'dhaka_sub' => 'ঢাকার আশপাশে', 'outside' => 'ঢাকার বাইরে'];
+                            $free = (float) $s['free_delivery_threshold'];
+                        @endphp
+                        @if($product->mark_list)<p class="dz-card__notes mb-3">@foreach($product->mark_list as $m)<span>{{ \App\Models\Product::MARKS[$m] }}</span>@endforeach</p>@endif
+                        <ul class="pd-facts mt-auto">
+                            @if($pd['pack'] || $pd['per'])<li><b>মাপ</b>{{ implode(' · ', array_filter([$pd['pack'], $pd['per']])) }}</li>@endif
+                            @if($product->expires_on && ! $product->isExpired())<li><b>মেয়াদ</b>@bnDate($product->expires_on) পর্যন্ত</li>@endif
+                            @if($pd['pre'] && $product->available_on)<li><b>কবে আসবে</b>@bnDate($product->available_on)</li>@endif
+                            @if($product->deal_qty > 1 && $product->deal_percent > 0)<li><b>বেশি নিলে কম</b>@bn($product->deal_qty)টি বা বেশি নিলে @bn((float) $product->deal_percent)% ছাড়</li>@endif
+                            @if($product->min_qty > 1 || $product->max_qty)<li><b>কতটি নেওয়া যায়</b>{{ implode(', ', array_filter([$product->min_qty > 1 ? 'অন্তত ' . \App\Support\Bn::num($product->min_qty) . 'টি' : '', $product->max_qty ? 'সর্বোচ্চ ' . \App\Support\Bn::num($product->max_qty) . 'টি' : ''])) }}</li>@endif
+                            <li class="pd-area"><b>আপনার এলাকায় যায়?</b>
+                                <select id="pdArea" class="form-select" aria-label="আপনার এলাকা"><option value="">এলাকা বাছুন</option>
+                                    @foreach($areas as $k => $w)
+                                        @php $goes = ! $areaList || in_array($k, $areaList, true); @endphp
+                                        <option @if(! $goes) data-no="1" @endif data-say="{{ $goes ? 'হ্যাঁ, যায়। ডেলিভারি ' . \App\Support\Bn::tk($s[\App\Support\CartPricing::AREAS[$k]]) . ($free > 0 ? '; ' . \App\Support\Bn::tk($free) . ' বা বেশি কিনলে ফ্রি।' : '।') : 'না, এই পণ্য এখানে পাঠানো যায় না।' }}">{{ $w }}</option>
+                                    @endforeach
+                                </select><p id="pdAreaSay" role="status"></p></li>
+                            @if($notes['delivery'])<li><b>কখন পাবেন</b>{{ $notes['delivery'] }}</li>@endif
+                            <li><b>ফেরত ও বদল</b>{{ $notes['returns'] ?: ($product->type === 'grocery' ? 'নেওয়ার সময় প্যাকেট ও মেয়াদ দেখে নিন' : 'নেওয়ার সময় দেখে নিন') }}</li>
+                        </ul>
                     </div>
                 </div>
 
             </div>
         </div>
 
+        @if($product->specifications || trim((string) $product->description) !== '' || trim((string) $product->summary) !== '')
         <!-- ═══ SPECIFICATIONS & DESCRIPTION TABS ═══ -->
         <div class="bg-white rounded-4 border shadow-sm p-3 p-md-4 mb-4">
             <ul class="nav nav-pills mb-3 border-bottom pb-2 gap-2" id="prodTabs" role="tablist">
@@ -255,6 +262,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         <!-- ═══ REVIEWS ═══ -->
         <section class="bg-white rounded-4 border shadow-sm p-3 p-md-4 mb-4" id="pdReviews">
@@ -279,6 +287,10 @@
             </div>
         </section>
 
+        @if($together->isNotEmpty())
+            <section class="mt-4"><h2 class="h4 fw-bold mb-3">একসঙ্গে কেনা হয়</h2><div class="sf-grid">@foreach($together as $rel)@include('frontend.products.partials.product-card', ['product' => $rel])@endforeach</div></section>
+        @endif
+
         <!-- ═══ RELATED PRODUCTS ═══ -->
         @if($relatedProducts->count() > 0)
             <div class="mt-5">
@@ -291,7 +303,7 @@
                         সব দেখুন →
                     </a>
                 </div>
-                <div class="row row-cols-2 row-cols-sm-3 row-cols-md-3 row-cols-xl-6 g-3">
+                <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3">
                     @foreach($relatedProducts as $rel)
                         <div class="col d-flex">
                             @include('frontend.products.partials.product-card', ['product' => $rel])
@@ -313,21 +325,27 @@
             <div class="fw-black text-primary small">৳@bn(round($product->final_price))</div>
         </div>
     </div>
-    @if($product->isBuyable())<button type="button" class="btn btn-primary px-3 py-2 fw-bold text-nowrap" data-pd-add>কার্টে নিন</button>@else<span class="fw-bold text-danger small">স্টক শেষ</span>@endif
+    @if($product->isBuyable())<button type="button" class="btn btn-primary px-3 py-2 fw-bold text-nowrap" data-pd-add>কার্টে নিন</button>@else<span class="fw-bold text-danger small">{{ $product->state()[1] }}</span>@endif
 </div>
 @endsection
 
 @push('scripts')
 <script>
 (function () {
-    var item = {!! json_encode(['id' => $product->id, 'title' => $product->title, 'price' => (float) $product->final_price, 'image' => $product->image_url, 'type' => $product->type], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!};
+    var item = {!! json_encode(\App\Support\ShopCatalog::forCart($product), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!};
     var qty = document.getElementById('itemQty');
+    window.addEventListener('load', function () { if (window.ideaSeen) window.ideaSeen({ id: item.id, title: item.title, price: item.price, image: item.image, type: item.type, url: item.url }); });
+    var area = document.getElementById('pdArea');
+    if (area) area.addEventListener('change', function () { var o = area.selectedOptions[0], p = document.getElementById('pdAreaSay'); p.textContent = o.dataset.say || ''; p.className = o.dataset.no ? 'is-no' : ''; });
     document.addEventListener('click', function (e) {
         var step = e.target.closest('[data-qty]'), add = e.target.closest('[data-pd-add]'), cmp = e.target.closest('[data-pd-compare]');
-        if (step && qty) qty.value = Math.min(+qty.dataset.max, Math.max(1, (parseInt(qty.value, 10) || 1) + (+step.dataset.qty)));
+        if (step && qty) { qty.dataset.n = Math.min(+qty.dataset.max, Math.max(+qty.dataset.min, (+qty.dataset.n) + (+step.dataset.qty))); qty.value = (+qty.dataset.n).toLocaleString('bn-BD'); }
         if (add) {
-            window.addToCartLive(add, item.id, item.title, item.price, item.image, qty ? parseInt(qty.value, 10) || 1 : 1, item.type);
-            if (add.dataset.go) location.href = add.dataset.go;
+            var n = qty ? +qty.dataset.n : item.min;
+            if (window.IdeaShop.set(item, window.IdeaShop.count(item) + n)) {
+                if (add.dataset.go) location.href = add.dataset.go;
+                else if (window.siteNotice) window.siteNotice('কার্টে নেওয়া হয়েছে।');
+            }
         }
         if (cmp) {
             var list = [];

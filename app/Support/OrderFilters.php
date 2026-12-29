@@ -12,7 +12,7 @@ final class OrderFilters
 {
     public const AREAS = ['dhaka' => 'ঢাকা সিটি', 'dhaka_sub' => 'ঢাকার আশপাশ', 'outside' => 'ঢাকার বাইরে'];
 
-    public const KINDS = ['book' => 'বই', 'ebook' => 'ই-বুক', 'electronics' => 'ইলেকট্রনিকস', 'stationery' => 'স্টেশনারি', 'appliance' => 'হোম অ্যাপ্লায়েন্স', 'grocery' => 'গ্রোসারি'];
+    public const KINDS = ['book' => 'বই', 'ebook' => 'ই-বুক', 'electronics' => 'ইলেকট্রনিক্স', 'stationery' => 'স্টেশনারি', 'appliance' => 'যন্ত্রপাতি', 'grocery' => 'গ্রোসারি'];
 
     private const MFS = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
 
@@ -40,9 +40,10 @@ final class OrderFilters
             ->when($status === 'return', fn ($x) => $x->where('return_status', 'asked'))
             ->when(! in_array($status, ['', 'all', 'trash', 'return'], true), fn ($x) => $x->where('status', $status))
             ->when($payment === 'paid', fn ($x) => $x->where('payment_status', 'paid'))
-            ->when($payment === 'partial', fn ($x) => $x->where('payment_status', '!=', 'paid')->whereRaw("{$received} > 0"))
-            ->when($payment === 'due', fn ($x) => $x->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")->whereNotIn('status', OrderEffects::DEAD))
-            ->when($payment === 'verify', fn ($x) => $x->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
+            ->when($payment === 'refunded', fn ($x) => $x->where('payment_status', 'refunded'))
+            ->when($payment === 'partial', fn ($x) => $x->whereNotIn('payment_status', ['paid', 'refunded'])->whereRaw("{$received} > 0"))
+            ->when($payment === 'due', fn ($x) => $x->counted()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0"))
+            ->when($payment === 'verify', fn ($x) => $x->counted()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
                 ->whereIn('payment_method', self::MFS)->whereNotNull('transaction_id')->where('transaction_id', '!=', ''))
             ->when($when === 'today', fn ($x) => $x->whereDate('created_at', today()))
             ->when($when === 'this_week', fn ($x) => $x->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]))

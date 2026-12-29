@@ -135,7 +135,7 @@ class IdeaInvoicePayment extends Model
             + (float) ($data['other_deduction_amount'] ?? 0),
             2
         );
-        $net = round(max(0, (float) ($data['net_amount'] ?? 0) > 0 ? (float) $data['net_amount'] : $amount - $deductions), 2);
+        $net = round(max(0, $amount - $deductions), 2);
         $payNo = static::generatePaymentNo();
 
         $payment = static::create(array_merge($data, [
@@ -169,6 +169,37 @@ class IdeaInvoicePayment extends Model
         ]);
 
         return $payment;
+    }
+
+    /** Deletes the payment, its income entry and the printed money receipt. The invoice is recalculated by the caller. */
+    public function deleteWithLedger(): void
+    {
+        if ($this->payment_no) {
+            IdeaAccountingEntry::where('voucher_no', $this->payment_no)->delete();
+        }
+        if (MoneyReceipt::ready()) {
+            MoneyReceipt::where('invoice_payment_id', $this->id)->delete();
+        }
+        $this->delete();
+    }
+
+    /**
+     * Gross, cash and withheld parts of a payment form. The gross amount is the one the bill is settled with;
+     * when the cash and the withheld parts were typed separately, the gross is their sum.
+     *
+     * @return array{amount: float, net_amount: float, withheld: float, error: ?string}
+     */
+    public static function parts(array $v): array
+    {
+        $amount = round((float) ($v['amount'] ?? 0), 2);
+        $withheld = round((float) ($v['vat_deduction_amount'] ?? 0) + (float) ($v['tax_deduction_amount'] ?? 0) + (float) ($v['other_deduction_amount'] ?? 0), 2);
+        $net = round((float) ($v['net_amount'] ?? 0), 2);
+        if ($net > 0 && $withheld > 0 && abs($net + $withheld - $amount) > 0.01) {
+            $amount = round($net + $withheld, 2);
+        }
+        $error = $withheld > $amount + 0.004 ? 'কর্তনের মোট পরিমাণ (৳' . number_format($withheld, 2) . ') জমার পরিমাণের (৳' . number_format($amount, 2) . ') চেয়ে বেশি হতে পারে না।' : null;
+
+        return ['amount' => $amount, 'net_amount' => round(max(0, $amount - $withheld), 2), 'withheld' => $withheld, 'error' => $error];
     }
 
     /** Valid user id or null (avoids FK failures for stale sessions). */

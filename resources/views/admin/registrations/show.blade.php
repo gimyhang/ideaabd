@@ -71,7 +71,7 @@
         </div>
 
         @if($user->role === 'seller' || $user->reg_type === 'seller')
-            <div class="col-12 order-last">@include('admin.partials.seller-office', ['seller' => $user])</div>
+            <div class="col-12 order-last">{!! \App\Support\SellerOffice::html($user) !!}</div>
         @endif
 
         {{-- Details card --}}

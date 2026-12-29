@@ -142,6 +142,7 @@ class OrderEffectsTest extends TestCase
         $this->order([['id' => $book->id, 'quantity' => 1]], ['use_points' => 1])->assertOk();
         $this->assertSame(0, (int) Order::firstOrFail()->points_used);          // no value set: nothing is taken
 
+        $this->travel(5)->minutes();                                             // the same order a moment later would be the same order
         AdminDashboardSetting::updateOrCreate(['key' => 'ecommerce_settings'], ['value' => ['points_value' => 0.5]]);
         $this->order([['id' => $book->id, 'quantity' => 1]], ['use_points' => 1])->assertOk();
         $order = Order::latest('id')->first();
@@ -164,7 +165,7 @@ class OrderEffectsTest extends TestCase
         $this->order($item, ['coupon_code' => 'FOOD'])->assertStatus(422);
         $this->order($item, ['coupon_code' => 'once'])->assertOk();
         $this->assertEquals([50, 'ONCE'], [Order::first()->discount_amount, Order::first()->coupon_code]);
-        $this->order($item, ['coupon_code' => 'ONCE'])->assertStatus(422);
+        $this->order($item, ['coupon_code' => 'ONCE'])->assertStatus(422);        // typed another way, so not the same request
         Order::first()->update(['status' => 'cancelled']);
         $this->order($item, ['coupon_code' => 'ONCE'])->assertOk();
 
@@ -176,7 +177,8 @@ class OrderEffectsTest extends TestCase
     {
         $item = [['id' => $this->book()->id, 'quantity' => 1]];
         $this->order($item, ['payment_method' => 'bkash', 'transaction_id' => 'abc123xyz'])->assertOk();
-        $this->order($item, ['payment_method' => 'bkash', 'transaction_id' => 'ABC123XYZ'])->assertStatus(422);
+        $this->order($item, ['payment_method' => 'bkash', 'transaction_id' => 'ABC123XYZ'])->assertOk();        // the same order sent twice: still one
+        $this->order($item, ['payment_method' => 'bkash', 'transaction_id' => 'ABC123XYZ', 'customer_name' => 'অন্যজন'])->assertStatus(422);
         $this->order($item, ['payment_method' => 'card'])->assertStatus(422);
         $this->assertSame(1, Order::count());
     }
@@ -221,7 +223,7 @@ class OrderEffectsTest extends TestCase
         $admin = $this->admin();
         $book = $this->book(['stock_quantity' => 9]);
         foreach (['cod', 'bkash', 'cod'] as $i => $m) {
-            $this->order([['id' => $book->id, 'quantity' => 1]], ['payment_method' => $m, 'transaction_id' => $m === 'bkash' ? 'TRX00001' : null])->assertOk();
+            $this->order([['id' => $book->id, 'quantity' => 1]], ['payment_method' => $m, 'transaction_id' => $m === 'bkash' ? 'TRX00001' : null, 'customer_email' => "b{$i}@example.com"])->assertOk();
         }
         [$a, $b, $c] = Order::orderBy('id')->get()->all();
         $this->actingAs($admin);

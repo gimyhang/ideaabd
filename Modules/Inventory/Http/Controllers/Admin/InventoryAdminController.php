@@ -235,7 +235,7 @@ class InventoryAdminController extends Controller
         $q = $request->string('q')->trim()->value();
         $location = $request->integer('location_id') ?: null;
         // ids=1,2,3 re-reads known books (the transfer form does this when its source changes).
-        $ids = collect(explode(',', (string) $request->query('ids', '')))->map(fn ($v) => (int) $v)->filter()->take(100)->values();
+        $ids = collect(is_array($request->query('ids')) ? $request->query('ids') : explode(',', (string) $request->query('ids', '')))->map(fn ($v) => (int) $v)->filter()->take(100)->values();
 
         $books = Book::query()
             ->when($ids->isNotEmpty(), fn ($query) => $query->whereIn('id', $ids))
@@ -368,7 +368,7 @@ class InventoryAdminController extends Controller
     private function locationData(Request $request, ?int $ignoreId = null): array
     {
         if (!$request->filled('code')) {
-            $request->merge(['code' => Location::nextCode((string) $request->input('type', 'showroom'))]);
+            $request->merge(['code' => Location::nextCode(is_string($request->input('type')) ? $request->input('type') : 'showroom')]);
         }
 
         $data = $request->validate([

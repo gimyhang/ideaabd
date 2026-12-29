@@ -356,6 +356,8 @@ class RoleMiddleware
         'admin.publishers.'                => ['catalog.view', 'catalog.edit'],
         'admin.products.destroy'           => 'catalog.delete',
         'admin.products.forever'           => 'catalog.delete',
+        'admin.products.trash.empty'       => 'catalog.delete',
+        'admin.products.categories.destroy' => 'catalog.delete',
         'admin.products.restore'           => 'catalog.delete',
         'admin.products.'                  => ['catalog.view', 'catalog.edit'],
         'admin.bundles.'                   => ['catalog.view', 'catalog.create'],

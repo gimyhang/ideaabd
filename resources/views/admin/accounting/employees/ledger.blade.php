@@ -522,6 +522,34 @@
         @endif
     </div>
 
+    {{-- Salary slips of the same person: paid through the salary form, not part of the balance above --}}
+    @if($salaryRows->isNotEmpty())
+        <div class="card border-0 shadow-sm rounded-4 bg-white mt-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                    <h6 class="fw-bold mb-0">বেতন হিসেবে দেওয়া</h6>
+                    <span class="small text-muted">মোট ৳{{ number_format($salaryPaid, 2) }} · উপরের কাজের স্থিতিতে ধরা নেই</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="small text-muted"><tr><th>তারিখ</th><th>মাস</th><th>স্লিপ</th><th>মাধ্যম</th><th class="text-end">টাকা</th></tr></thead>
+                        <tbody>
+                            @foreach($salaryRows->take(60) as $s)
+                                <tr>
+                                    <td>{{ $s->payment_date?->format('d M, Y') }}</td>
+                                    <td>{{ $s->salary_month }}</td>
+                                    <td><a href="{{ route('admin.accounting.salary.slip', $s->id) }}" target="_blank" class="font-monospace">{{ $s->slip_no }}</a></td>
+                                    <td>{{ strtoupper((string) $s->payment_method) }}</td>
+                                    <td class="text-end font-monospace">৳{{ number_format((float) $s->net_paid, 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <!-- Print Signatures Block -->
     <div class="print-only-block print-signatures">
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; margin-top: 35px;">
@@ -737,6 +765,12 @@
                         <div class="col-12">
                             <label class="form-label small fw-bold text-dark">নোট / সূত্র</label>
                             <textarea name="notes" rows="2" class="form-control rounded-3"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="allow_advance" value="1" id="allowAdvance">
+                                <label class="form-check-label" for="allowAdvance">পাওনার চেয়ে বেশি, অগ্রিম দিচ্ছি</label>
+                            </div>
                         </div>
                     </div>
                 </div>

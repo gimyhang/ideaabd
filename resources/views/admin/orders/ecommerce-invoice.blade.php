@@ -845,6 +845,7 @@
                                 <option value="paid" @selected($order->payment_status === 'paid')>পরিশোধিত</option>
                                 <option value="unpaid" @selected($order->payment_status === 'unpaid')>অপরিশোধিত</option>
                                 <option value="partial" @selected($order->payment_status === 'partial')>আংশিক</option>
+                                <option value="refunded" @selected($order->payment_status === 'refunded')>টাকা ফেরত দেওয়া</option>
                             </select>
                         </div>
 

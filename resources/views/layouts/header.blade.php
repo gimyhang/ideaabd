@@ -197,6 +197,9 @@
 
             {{-- 2. Enhanced Live Search Bar with Scope & Voice Search (Centered) --}}
             <div class="site-search flex-grow-1 mx-auto position-relative" style="max-width: 660px;">
+                @hasSection('header_search')
+                @yield('header_search')
+                @else
                 <form action="{{ route('search') }}" method="GET" class="site-search__form m-0" id="headerGlobalSearchForm" autocomplete="off">
                     <div class="input-group search-input-group rounded-pill border overflow-hidden bg-white shadow-2xs transition-all" id="headerSearchGroup" style="min-height: 52px;">
                         {{-- Search Department / Scope Dropdown --}}
@@ -271,6 +274,7 @@
                     {{-- Search Content --}}
                     <div class="site-search-content p-2"></div>
                 </div>
+                @endif
             </div>
 
             {{-- 3. Header Action Buttons --}}

@@ -46,7 +46,8 @@ class OrderToolsController extends Controller
         foreach (Order::whereIn('id', $data['ids'])->orderBy('id')->pluck('id') as $id) {
             $order = DB::transaction(function () use ($id, $data) {
                 $o = Order::lockForUpdate()->find($id);
-                if (! $o || $o->status === $data['status'] || in_array($o->status, ['delivered', 'cancelled', 'returned'], true)) {
+                if (! $o || $o->status === $data['status'] || in_array($o->status, ['delivered', 'cancelled', 'returned'], true)
+                    || OrderPayment::moveRefusal($o, $data['status'], true)) {
                     return null;
                 }
                 $change = ['status' => $data['status']];
@@ -71,7 +72,7 @@ class OrderToolsController extends Controller
         $this->access->log('order_status_update', "একসাথে {$done}টি অর্ডার → {$word}");
 
         return back()->with($done ? 'success' : 'error', Bn::num($done) . "টি অর্ডার “{$word}” হয়েছে।"
-            . ($skipped ? ' ' . Bn::num($skipped) . 'টি আগেই শেষ হওয়া বা একই অবস্থায় ছিল, বদলানো হয়নি।' : ''));
+            . ($skipped ? ' ' . Bn::num($skipped) . 'টি আগেই শেষ, এগিয়ে থাকা বা একই অবস্থায় ছিল, বদলানো হয়নি।' : ''));
     }
 
     public function export(Request $request): StreamedResponse
@@ -138,13 +139,18 @@ class OrderToolsController extends Controller
         $data = $request->validate([
             'customer_name' => 'required|string|max:255', 'customer_phone' => ['required', 'regex:/^01[3-9]\d{8}$/'],
             'customer_email' => 'nullable|email|max:255', 'customer_address' => 'required|string|max:1000',
-            'district' => 'required|in:dhaka,dhaka_sub,outside', 'payment_method' => 'required|string|max:20', 'transaction_id' => 'nullable|string|max:100',
-            'paid_amount' => 'nullable|numeric|min:0', 'coupon_code' => 'nullable|string|max:50', 'shipping_cost' => 'nullable|numeric|min:0|max:100000',
-            'extra_discount' => 'nullable|numeric|min:0', 'items' => 'required|json', 'note' => 'nullable|string|max:500',
-        ], ['customer_phone.regex' => 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।', 'items.required' => 'অন্তত একটি পণ্য যোগ করুন।']);
+            'district' => 'required|in:dhaka,dhaka_sub,outside', 'payment_method' => ['required', \Illuminate\Validation\Rule::in(array_keys(OrderPayment::methods()))], 'transaction_id' => 'nullable|string|max:100',
+            'paid_amount' => 'nullable|numeric|min:0|max:99999999', 'coupon_code' => 'nullable|string|max:50', 'shipping_cost' => 'nullable|numeric|min:0|max:100000',
+            'extra_discount' => 'nullable|numeric|min:0|max:99999999', 'items' => 'required|json', 'note' => 'nullable|string|max:500',
+        ], ['customer_phone.regex' => 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন।', 'items.required' => 'অন্তত একটি পণ্য যোগ করুন।', 'payment_method.in' => 'এই পেমেন্ট পদ্ধতি চালু নেই।']);
 
         $made = DB::transaction(function () use ($data, $cart) {
-            $quote = CartQuote::make((array) json_decode($data['items'], true), ['area' => $data['district'], 'coupon' => $data['coupon_code'] ?? null, 'phone' => $data['customer_phone']]);
+            $items = (array) json_decode($data['items'], true);
+            $cart->lockStock($items);
+            if ($no = OrderPayment::trxRefusal($data['transaction_id'] ?? null)) {
+                return $no;
+            }
+            $quote = CartQuote::make($items, ['hidden' => true, 'area' => $data['district'], 'coupon' => $data['coupon_code'] ?? null, 'phone' => $data['customer_phone']]);
             if ($stop = $quote->problem()) {
                 return $stop['message'];
             }
@@ -154,10 +160,19 @@ class OrderToolsController extends Controller
             if ($quote->coupon && ! $quote->coupon['ok']) {
                 return $quote->coupon['message'];
             }
+            $off = (float) ($data['extra_discount'] ?? 0);
+            $room = round(max(0, $quote->subtotal - $quote->discount()), 2);
+            if ($off > $room) {
+                return 'বাড়তি ছাড় ৳' . number_format($off) . ' পণ্যের দামের (৳' . number_format($room) . ') চেয়ে বেশি। ঠিক করে আবার চেষ্টা করুন।';
+            }
+            $total = round($room - $off + (float) ($data['shipping_cost'] ?? $quote->shipping), 2);
+            if ((float) ($data['paid_amount'] ?? 0) > $total + 0.004) {
+                return 'পাওয়া টাকা অর্ডারের মোটের (৳' . number_format($total) . ') চেয়ে বেশি।';
+            }
             $order = $cart->place($quote, $data, $data['payment_method'], strtoupper(trim((string) ($data['transaction_id'] ?? ''))) ?: null, null, false);
             $goods = $quote->subtotal;
             $order->shipping_cost = $data['shipping_cost'] ?? $order->shipping_cost;
-            $order->discount_amount = min($goods, $order->discount_amount + (float) ($data['extra_discount'] ?? 0));
+            $order->discount_amount = $order->discount_amount + $off;
             $order->total_amount = round($goods - $order->discount_amount + $order->shipping_cost, 2);
             $order->points_earned = 0;                              // no account to give them to
             $order->status = 'confirmed';                           // the buyer has been spoken to already
@@ -183,7 +198,18 @@ class OrderToolsController extends Controller
     public function restore(int $id): RedirectResponse
     {
         $order = Order::onlyTrashed()->findOrFail($id);
-        $order->restore();
+        $no = DB::transaction(function () use ($order) {
+            // a live order takes its copies again: only while they are there
+            if (! in_array($order->status, \App\Support\OrderEffects::DEAD, true) && $order->payment_status !== 'refunded' && ($no = OrderPayment::stockRefusal($order))) {
+                return $no;
+            }
+            $order->restore();
+
+            return null;
+        });
+        if ($no) {
+            return back()->with('error', $no);
+        }
         $this->access->log('order_restore', "অর্ডার #{$order->order_number} ফিরিয়ে আনা হয়েছে");
 
         return back()->with('success', "অর্ডার #{$order->order_number} ফিরিয়ে আনা হয়েছে।");

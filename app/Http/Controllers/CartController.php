@@ -42,7 +42,7 @@ class CartController extends Controller
             ? ['cod' => ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'বই হাতে পেয়ে টাকা', 'color' => '#16a34a']]
             : [];
         $methods += CartPricing::wallets($s, $gw);
-        if (! empty($gw['sslcommerz']['enabled'])) {
+        if (PaymentController::cardReady()) {
             $methods['card'] = ['label' => 'কার্ড / অনলাইন', 'note' => 'Visa, Mastercard ও ব্যাংক', 'color' => '#1d4ed8'];
         }
 
@@ -118,8 +118,13 @@ class CartController extends Controller
                 $digits = strtr($request->input($phoneField), ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
                 $digits = preg_replace('/[\s\-().]+/', '', $digits);
                 $digits = preg_replace('/^(\+?88)(?=01)/', '', $digits);          // +8801XXXXXXXXX -> 01XXXXXXXXX
+                $digits = preg_replace('/^(?=1[3-9]\d{8}$)/', '0', $digits);      // the first 0 left out
                 $request->merge([$phoneField => $digits]);
             }
+        }
+
+        if (is_string($request->input('transaction_id'))) {
+            $request->merge(['transaction_id' => strtoupper(preg_replace('/\s+/', '', $request->input('transaction_id'))) ?: null]);
         }
 
         // An order of e-books only goes to the buyer's library: no address, no delivery area, no gift wrap.
@@ -127,20 +132,21 @@ class CartController extends Controller
 
         $validated = $request->validate([
             'customer_name'          => 'required|string|max:255',
-            'customer_phone'         => ['required', 'string', 'regex:/^(01[3-9]\d{8}|\+?\d{8,15})$/'],
+            'customer_phone'         => ['required', 'string', 'regex:/^(?!\+?(\d)+$)(01[3-9]\d{8}|\+?[1-9]\d{7,14})$/'],
             'customer_email'         => 'nullable|email|max:255',
             'customer_address'       => ($digitalOnly ? 'nullable' : 'required') . '|string|max:1000',
-            'district'               => ($digitalOnly ? 'nullable' : 'required') . '|string',
+            'district'               => ($digitalOnly ? 'nullable' : 'required') . '|string|in:' . implode(',', array_keys(\App\Support\OrderFilters::AREAS)),
             'thana'                  => 'nullable|string|max:100',
             'post_code'              => 'nullable|string|max:20',
             'payment_method'         => 'nullable|string|in:cod,card,bank,' . implode(',', CartPricing::MFS),
             // mobile banking: the money is sent first, so the TrxID is what the shop checks it against
-            'transaction_id'         => 'nullable|required_if:payment_method,' . implode(',', CartPricing::MFS) . '|string|max:100',
+            'transaction_id'         => 'nullable|required_if:payment_method,' . implode(',', CartPricing::MFS) . '|string|min:6|max:40|regex:/^[A-Z0-9\-]+$/',
             'payment_phone'          => 'nullable|string|max:30',
             'coupon_code'            => 'nullable|string|max:50',
             'use_points'             => 'nullable|boolean',
             'prices_shown'           => 'nullable|boolean',
             'delivery_slot'          => 'nullable|string|max:80',
+            'substitute'             => 'nullable|string|in:' . implode(',', array_keys(Order::SUBSTITUTE)),
             'is_gift'                => 'nullable|boolean',
             'gift_recipient_name'    => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:255',
             'gift_recipient_phone'   => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:20',
@@ -153,6 +159,9 @@ class CartController extends Controller
             'customer_name.required'    => 'আপনার নাম দিন।',
             'customer_address.required' => 'ডেলিভারির সম্পূর্ণ ঠিকানা দিন।',
             'transaction_id.required_if' => 'টাকা পাঠানোর পর পাওয়া TrxID দিন।',
+            ...array_fill_keys(['transaction_id.min', 'transaction_id.max', 'transaction_id.regex'], 'TrxID ঠিক মনে হচ্ছে না। মেসেজ থেকে ইংরেজি অক্ষর ও সংখ্যাগুলো আবার দেখে লিখুন।'),
+            'district.required'         => 'ডেলিভারির এলাকা বাছুন।',
+            'district.in'               => 'ডেলিভারির এলাকা তালিকা থেকে বাছুন।',
             'payment_method.in'         => 'এই পেমেন্ট পদ্ধতি চালু নেই।',
             'gift_recipient_name.required_if'    => 'উপহার প্রাপকের নাম দিন।',
             'gift_recipient_phone.required_if'   => 'উপহার প্রাপকের মোবাইল দিন।',
@@ -192,6 +201,14 @@ class CartController extends Controller
         }
         $trx = strtoupper(preg_replace('/\s+/', '', (string) ($validated['transaction_id'] ?? ''))) ?: null;
 
+        // Two taps, or a second try after the card page did not open: the order that was just made is the answer
+        $lock = \Illuminate\Support\Facades\Cache::lock('checkout:' . sha1($validated['customer_phone']), 30);
+        try {
+            $lock->block(10);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            // carry on: the stock rows are locked below anyway
+        }
+
         $make = function () use ($items, $area, $validated, $request, $authUser, $method, $trx) {
             // the last copies: whoever locks the rows first gets them
             $this->lockStock($items);
@@ -227,17 +244,25 @@ class CartController extends Controller
             return [$quote, $this->place($quote, $validated, $method, $trx, $user)];
         };
 
-        $made = null;
-        for ($try = 1; ; $try++) {
-            try {
-                $made = DB::transaction($make);
-                break;
-            } catch (UniqueConstraintViolationException $e) {   // two orders took the same number in the same moment
-                if ($try >= 5) {
-                    throw $e;
+        try {
+            $print = $this->orderPrint($items, $validated, $method, $trx);
+            $same = $this->justPlaced($print);
+            $made = $same ? ['again' => $same] : null;
+            for ($try = 1; ! $made; $try++) {
+                try {
+                    $made = DB::transaction($make);
+                    if (is_array($made) && ($made[1] ?? null) instanceof Order) {
+                        \Illuminate\Support\Facades\Cache::put($print, $made[1]->id, now()->addMinutes($method === 'card' ? 60 : 3));
+                    }
+                } catch (UniqueConstraintViolationException $e) {   // two orders took the same number in the same moment
+                    if ($try >= 5) {
+                        throw $e;
+                    }
+                    usleep(random_int(20, 120) * 1000);
                 }
-                usleep(random_int(20, 120) * 1000);
             }
+        } finally {
+            $lock->release();
         }
         if (is_string($made)) {
             return $this->refuse($request, $made);
@@ -249,18 +274,25 @@ class CartController extends Controller
             return $this->refuse($request, $made['message'], ['changed' => $made['changed']]);
         }
         /** @var CartQuote $quote @var Order $order */
-        [$quote, $order] = $made;
+        $again = isset($made['again']);
+        [$quote, $order] = $again ? [null, $made['again']] : $made;
 
         if ($authUser) {
             SavedCart::where('user_id', $authUser->id)->delete();
         }
-        OrderAlertService::orderPlaced($order);
+        if (! $again) {
+            OrderAlertService::orderPlaced($order);
+        }
 
         // the last number placed from this browser can be opened without signing in
         $request->session()->put('placed_orders', array_slice(array_merge([$order->id], (array) $request->session()->get('placed_orders', [])), 0, 10));
 
         if ($method === 'card') {
-            return app(PaymentController::class)->createSslcommerzPayment(new Request(['order_id' => $order->id]));
+            $go = app(PaymentController::class)->openCard($order);
+
+            return $request->expectsJson()
+                ? response()->json(['success' => true, 'order_number' => $order->order_number, 'message' => 'অর্ডার হয়েছে। অর্ডার নম্বর: #' . $order->order_number, 'redirect' => $go->getTargetUrl()])
+                : $go;
         }
 
         $done = route('order.placed', $order->order_number);
@@ -369,12 +401,36 @@ class CartController extends Controller
             'points_earned'          => (int) (floor($quote->total / 100) * 5),
             'affiliate_id'           => $partner?->user_id,
             'commission_amount'      => $partner ? round($goods * (float) $partner->commission_rate / 100, 2) : 0,
-        ]);
+        ] + (! empty($validated['substitute']) && in_array('grocery', array_column($quote->lines, 'kind'), true) && \App\Support\SchemaCache::hasColumn('orders', 'substitute') ? ['substitute' => $validated['substitute']] : []));
     }
 
-    private function lockStock(array $items): void
+    /** Everything the buyer sent, in one key: two taps send exactly the same; another binding, area, coupon or TrxID is another order. */
+    private function orderPrint(array $items, array $v, string $method, ?string $trx): string
+    {
+        $lines = array_map(fn ($i) => array_map(fn ($x) => is_scalar($x) ? (string) $x : json_encode($x), array_diff_key($i, ['price' => 0, 'title' => 0, 'image' => 0])), array_filter($items, 'is_array'));
+        $form = array_filter(array_diff_key($v, ['cart_items' => 0, 'payment_method' => 0, 'transaction_id' => 0]), fn ($x) => $x !== null && $x !== '');
+        ksort($form);
+
+        return 'just-placed:' . sha1(json_encode([$lines, $form, $method, $trx, auth()->id()]));
+    }
+
+    /** The order these very details made a moment ago, while it is still waiting and unpaid. */
+    private function justPlaced(string $print): ?Order
+    {
+        $order = Order::find((int) \Illuminate\Support\Facades\Cache::get($print));
+
+        return $order && $order->status === 'pending' && $order->amountPaid() <= 0 ? $order : null;
+    }
+
+    /** Holds the rows of these goods until the order is written. Call inside a transaction. */
+    public function lockStock(array $items): void
     {
         $ids = ['book' => [], 'product' => []];
+        $packs = array_map(fn ($i) => (int) str_replace('bundle_', '', (string) ($i['id'] ?? '')), array_filter($items, fn ($i) => is_array($i) && is_scalar($i['id'] ?? null)
+            && (str_starts_with((string) $i['id'], 'bundle_') || ($i['type'] ?? '') === 'bundle')));
+        if ($packs) {   // a package takes its copies from each of its books
+            $ids['book'] = \App\Models\BundleItem::whereIn('bundle_id', $packs)->pluck('book_id')->all();
+        }
         foreach ($items as $i) {
             if (is_array($i) && ! str_contains((string) ($i['id'] ?? ''), 'ebook')) {
                 $type = strtolower((string) ($i['type'] ?? ''));
@@ -395,9 +451,9 @@ class CartController extends Controller
         $gw = CartPricing::gateways() ?? [];
         $on = match (true) {
             $method === 'cod'  => (bool) ($gw['cod']['enabled'] ?? true),
-            $method === 'card' => ! empty($gw['sslcommerz']['enabled']),
+            $method === 'card' => PaymentController::cardReady(),
             in_array($method, CartPricing::MFS, true) => isset(CartPricing::wallets()[$method]),
-            default => true,
+            default => isset(\App\Support\OrderPayment::methods()[$method]),
         };
 
         return $on ? null : 'এই পেমেন্ট পদ্ধতি এখন চালু নেই। অন্য একটি বাছুন।';

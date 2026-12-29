@@ -1,11 +1,19 @@
 @extends('layouts.admin')
 
 @php
-    $types = \App\Models\Product::TYPES;
-    $typeLabel = $types[$type] ?? ucfirst($type);
-    $typeTone = ['electronics' => 'info', 'stationery' => 'success', 'appliance' => 'warning', 'grocery' => 'fresh'];
+    use App\Support\Bn;
+    use App\Support\ProductFilters as PF;
     $bn = \App\Models\Product::TYPE_LABELS_BN;
-    $trash = request('status') === 'trash';
+    $trash = $f['status'] === 'trash';
+    $base = route('admin.products.' . $type);
+    // a link that changes one thing and keeps the rest of what is being looked at
+    $now = array_filter(request()->only(['q', 'category_id', 'status', 'stock', 'more', 'brand', 'min', 'max', 'sort', 'dir', 'per']), fn ($v) => is_scalar($v) && $v !== '');
+    $link = fn (array $set) => $base . (($q = http_build_query(array_filter(array_merge($now, $set), fn ($v) => $v !== null && $v !== ''))) ? '?' . $q : '');
+    $on = PF::on($f);
+    $hidden = array_diff_key($on, ['q' => 1]);
+    $canDelete = auth()->user()->hasPermission('catalog.delete');
+    $sortLink = fn (string $k) => $link(['sort' => $k, 'dir' => $f['sort'] === $k && $f['dir'] === 'asc' ? 'desc' : 'asc']);
+    $arrow = fn (string $k) => $f['sort'] === $k ? ($f['dir'] === 'asc' ? ' ▲' : ' ▼') : '';
 @endphp
 
 @section('title', $bn[$type])
@@ -22,371 +30,231 @@
 @section('actions')
     <div class="pr-actions">
         <a href="{{ route('admin.products.create', ['type' => $type]) }}" class="btn btn-primary pr-btn">নতুন পণ্য</a>
-        <button type="button" class="btn btn-outline-secondary pr-btn" data-bs-toggle="modal" data-bs-target="#categoryManageModal">ক্যাটাগরি</button>
-        <a href="{{ route('admin.products.export', ['type' => $type]) }}" class="btn btn-outline-secondary pr-btn" data-no-loading>CSV নামান</a>
-        <button type="button" class="btn btn-outline-secondary pr-btn" data-bs-toggle="modal" data-bs-target="#prImport">CSV তুলুন</button>
+        <a href="{{ route('admin.products.categories', $type) }}" class="btn btn-outline-secondary pr-btn">ক্যাটাগরি</a>
+        <div class="dropdown">
+            <button type="button" class="btn btn-outline-secondary pr-btn" data-bs-toggle="dropdown" aria-expanded="false">আরও কাজ</button>
+            <ul class="dropdown-menu dropdown-menu-end pr-menu">
+                <li><a class="dropdown-item" href="{{ route('admin.products.export', ['type' => $type] + $now) }}" data-no-loading>এক্সেলে নামান ({{ $on ? 'যা দেখছেন' : 'সব' }}, @bn($products->total())টি)</a></li>
+                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#prImport">এক্সেল থেকে তুলুন</button></li>
+                <li><a class="dropdown-item" href="{{ route('products.' . $type) }}" target="_blank" rel="noopener">দোকানের পাতা দেখুন</a></li>
+                @if(\App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.purchases.' . $type))
+                    <li><a class="dropdown-item" href="{{ route('admin.purchases.' . $type, ['low' => 1]) }}">কম থাকা পণ্য কিনতে মেমো করুন</a></li>
+                @endif
+                @if(\App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.products.shop-text'))
+                    <li><a class="dropdown-item" href="{{ route('admin.products.shop-text', $type) }}">দোকানের ব্যানার ও কথা</a></li>
+                @endif
+            </ul>
+        </div>
     </div>
 @endsection
 
 @section('content')
-@php
-    $base = route('admin.products.' . $type);
-    $kpis = [
-        ['মোট',      $counts['total'],      $base,                              !request()->hasAny(['status', 'stock', 'category_id']), 'primary'],
-        ['দোকানে আছে',     $counts['active'],     $base . '?status=active',           request('status') === 'active', 'success'],
-        ['স্টক কম',        $counts['low_stock'],  $base . '?stock=low',               request('stock') === 'low', 'danger'],
-        ['ক্যাটাগরি', $counts['categories'], '#',                                false, 'warning'],
-    ];
-    $advActive = request()->filled('status') || request()->filled('stock');
-@endphp
+<div class="d-flex flex-column gap-3" id="prPage" data-type="{{ $type }}" data-quick="{{ url('/admin/products') }}" data-order="{{ route('admin.products.order') }}" data-total="{{ $products->total() }}" @if(session('pr_clear')) data-clear @endif>
 
-<div class="d-flex flex-column gap-3">
-
-    {{-- Type switch: each family has its own page --}}
     <nav class="pr-chips" aria-label="পণ্যের ধরন">
         <a class="pr-chip" href="{{ route('admin.products.index') }}">সব ধরন</a>
         @foreach($bn as $tKey => $tLabel)
-            <a class="pr-chip {{ $type === $tKey ? 'is-active' : '' }}" href="{{ route('admin.products.' . $tKey) }}">{{ $tLabel }}</a>
+            <a class="pr-chip {{ $type === $tKey ? 'is-active' : '' }}" @if($type === $tKey) aria-current="page" @endif href="{{ route('admin.products.' . $tKey) }}">{{ $tLabel }}</a>
         @endforeach
     </nav>
 
-    {{-- KPI strip --}}
-    <div class="pr-kpis pr-kpis--4">
-        @foreach($kpis as [$kLabel, $kValue, $kUrl, $kActive, $kTone])
-            <a href="{{ $kUrl }}" @if($kUrl === '#') data-bs-toggle="modal" data-bs-target="#categoryManageModal" @endif class="pr-kpi pr-kpi--{{ $kTone }} {{ $kActive ? 'is-active' : '' }}">
+    @include('admin.products._undo')
+
+    {{-- each number is the rows behind it --}}
+    <div class="pr-kpis">
+        @foreach([
+            ['মোট পণ্য', $counts['total'], ['status' => null, 'stock' => null, 'more' => null], ! $f['status'] && ! $f['stock'] && ! $f['more'], 'primary'],
+            ['দোকানে দেখাচ্ছে', $counts['active'], ['status' => 'active'], $f['status'] === 'active', 'success'],
+            ['কম আছে', $counts['low'], ['stock' => 'low'], $f['stock'] === 'low', 'warning'],
+            ['স্টক নেই', $counts['out'], ['stock' => 'out'], $f['stock'] === 'out', 'danger'],
+            ['মেয়াদ শেষের পথে', $counts['expiring'], ['stock' => 'expiring'], $f['stock'] === 'expiring', 'warning'],
+            ['মেয়াদ শেষ', $counts['expired'], ['stock' => 'expired'], $f['stock'] === 'expired', 'danger'],
+        ] as [$kLabel, $kValue, $kSet, $kOn, $kTone])
+            <a href="{{ $link($kOn && $kLabel !== 'মোট পণ্য' ? array_map(fn () => null, $kSet) : $kSet) }}" class="pr-kpi pr-kpi--{{ $kTone }} {{ $kOn ? 'is-active' : '' }}" @if($kOn) aria-current="true" @endif>
                 <span class="pr-kpi__label">{{ $kLabel }}</span>
                 <span class="pr-kpi__value">@bn($kValue)</span>
             </a>
         @endforeach
     </div>
-
-    {{-- Toolbar --}}
-    <div class="adm-card p-3">
-        <form action="{{ $base }}" method="GET" id="prFilterForm" role="search" class="d-flex flex-column gap-2">
-            @if(request('category_id'))<input type="hidden" name="category_id" value="{{ request('category_id') }}">@endif
-            <div class="pr-searchrow">
-                <div class="pr-search">
-                    <input type="search" name="q" id="prSearch" value="{{ request('q') }}" class="form-control pr-search__input"
-                           placeholder="নাম, ব্র্যান্ড, মডেল বা SKU" autocomplete="off" enterkeyhint="search" aria-label="পণ্য খুঁজুন">
-                    <button type="submit" class="btn btn-primary pr-search__go">খুঁজুন</button>
-                </div>
-                <select name="status" class="form-select pr-tool pr-tool--select" onchange="this.form.submit()" aria-label="অবস্থা">
-                    <option value="">সব অবস্থা</option>
-                    <option value="active" @selected(request('status') === 'active')>দোকানে আছে</option>
-                    <option value="inactive" @selected(request('status') === 'inactive')>লুকানো</option>
-                    <option value="trash" @selected($trash)>ট্র্যাশ ({{ $counts['trash'] }})</option>
-                </select>
-                <select name="stock" class="form-select pr-tool pr-tool--select" onchange="this.form.submit()" aria-label="স্টক">
-                    <option value="">সব স্টক</option>
-                    <option value="low" @selected(request('stock') === 'low')>স্টক কম</option>
-                    <option value="expiring" @selected(request('stock') === 'expiring')>মেয়াদ শেষের পথে ({{ $counts['expiring'] }})</option>
-                </select>
-                <div class="pr-view" role="group" aria-label="দেখার ধরন">
-                    <button type="button" class="pr-view__btn" data-view="grid">কার্ড</button>
-                    <button type="button" class="pr-view__btn" data-view="table">তালিকা</button>
-                </div>
-            </div>
-
-            {{-- Category: filter within this family --}}
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <select class="form-select pr-tool pr-tool--select w-auto" aria-label="ক্যাটাগরি" onchange="window.location = this.value">
-                    <option value="{{ $base . (request('q') ? '?q=' . urlencode(request('q')) : '') }}">সব ক্যাটাগরি</option>
-                    @foreach($categories as $cat)
-                        <option value="{{ $base . '?category_id=' . $cat->id . (request('q') ? '&q=' . urlencode(request('q')) : '') }}" @selected((string) request('category_id') === (string) $cat->id)>{{ $cat->name }} ({{ $cat->products_count }})</option>
-                    @endforeach
-                </select>
-                <span class="pr-count">@bn($products->total())টি পণ্য</span>
-            </div>
-        </form>
+    <div class="pr-money">
+        <span>আজ বিক্রি <b>{{ Bn::tk($money['today']) }}</b></span>
+        <span>এ মাসে বিক্রি <b>{{ Bn::tk($money['month']) }}</b></span>
+        <span>স্টকের দাম (বিক্রির দরে) <b>{{ Bn::tk($money['sale']) }}</b></span>
+        @if($money['cost'] !== null)<span>কেনা দরে <b>{{ Bn::tk($money['cost']) }}</b>@if($money['unknown']) <a href="{{ $link(['more' => 'nocost']) }}">(@bn($money['unknown'])টির কেনা দাম লেখা নেই)</a>@endif</span>@endif
     </div>
 
-    {{-- Products --}}
+    <form action="{{ $base }}" method="GET" id="prFilterForm" role="search" class="adm-card p-3 pr-filter" data-no-loading>
+        <div class="pr-searchrow">
+            <div class="pr-search">
+                <input type="search" name="q" id="prSearch" value="{{ $f['q'] }}" maxlength="100" class="form-control pr-search__input" placeholder="নাম, ব্র্যান্ড, ক্যাটাগরি, SKU বা বারকোড" autocomplete="off" enterkeyhint="search" aria-label="পণ্য খুঁজুন">
+                <button type="submit" class="btn btn-primary pr-search__go">খুঁজুন</button>
+            </div>
+            <button type="button" class="btn btn-outline-secondary pr-btn" id="prScan" hidden>বারকোড স্ক্যান</button>
+            <button type="button" class="btn btn-outline-secondary pr-btn" id="prMoreBtn" aria-expanded="{{ $hidden ? 'true' : 'false' }}" aria-controls="prMore">ছাঁকনি{{ $hidden ? ' (' . Bn::num(count($hidden)) . ')' : '' }}</button>
+            <div class="pr-view" role="group" aria-label="দেখার ধরন">
+                <button type="button" class="pr-view__btn" data-view="grid">কার্ড</button>
+                <button type="button" class="pr-view__btn" data-view="table">তালিকা</button>
+            </div>
+        </div>
+        <div class="pr-more" id="prMore" @unless($hidden) hidden @endunless>
+            <label>ক্যাটাগরি
+                <select name="category_id" class="form-select"><option value="">সব</option>
+                    @foreach($categories as $cat)<option value="{{ $cat->id }}" @selected($f['category_id'] === $cat->id)>{{ $cat->parent_id ? '— ' : '' }}{{ $cat->name }} ({{ Bn::num($cat->products_count) }})</option>@endforeach
+                </select></label>
+            <label>দেখানো
+                <select name="status" class="form-select"><option value="">সব</option>
+                    @foreach(PF::STATUS as $k => $l)<option value="{{ $k }}" @selected($f['status'] === $k)>{{ $l }} ({{ Bn::num($counts[$k] ?? 0) }})</option>@endforeach
+                </select></label>
+            <label>স্টক ও মেয়াদ
+                <select name="stock" class="form-select"><option value="">সব</option>
+                    @foreach(PF::STOCK as $k => $l)<option value="{{ $k }}" @selected($f['stock'] === $k)>{{ $l }} ({{ Bn::num($counts[$k]) }})</option>@endforeach
+                </select></label>
+            <label>আরও
+                <select name="more" class="form-select"><option value="">সব</option>
+                    @foreach(PF::MORE as $k => $l)<option value="{{ $k }}" @selected($f['more'] === $k)>{{ $l }}</option>@endforeach
+                </select></label>
+            <label>ব্র্যান্ড
+                <select name="brand" class="form-select"><option value="">সব</option>
+                    @foreach($brands as $b)<option value="{{ $b }}" @selected($f['brand'] === $b)>{{ $b }}</option>@endforeach
+                </select></label>
+            <label>দাম থেকে<input type="text" inputmode="decimal" name="min" value="{{ $f['min'] !== null ? Bn::digits($f['min']) : '' }}" class="form-control"></label>
+            <label>দাম পর্যন্ত<input type="text" inputmode="decimal" name="max" value="{{ $f['max'] !== null ? Bn::digits($f['max']) : '' }}" class="form-control"></label>
+            <label>সাজানো
+                <select name="sort" class="form-select">@foreach(PF::SORT as $k => $l)<option value="{{ $k }}" @selected($f['sort'] === $k)>{{ $l }}</option>@endforeach</select></label>
+            <label>প্রতি পাতায়
+                <select name="per" class="form-select">@foreach(PF::PER as $n)<option value="{{ $n }}" @selected($f['per'] === $n)>{{ Bn::num($n) }}টি</option>@endforeach</select></label>
+            <button type="submit" class="btn btn-primary pr-btn">দেখান</button>
+        </div>
+        <div class="pr-chips pr-cats" aria-label="ক্যাটাগরি">
+            <a class="pr-chip {{ ! $f['category_id'] ? 'is-active' : '' }}" href="{{ $link(['category_id' => null]) }}">সব ক্যাটাগরি</a>
+            @foreach($categories->filter(fn ($c) => $c->products_count > 0 || $c->id === $f['category_id']) as $cat)
+                <a class="pr-chip {{ $f['category_id'] === $cat->id ? 'is-active' : '' }}" href="{{ $link(['category_id' => $cat->id]) }}">{{ $cat->name }}<span class="pr-chip__n">@bn($cat->products_count)</span></a>
+            @endforeach
+        </div>
+        <div class="pr-found">
+            <b>@bn($products->total())টি পণ্য</b>
+            @foreach($on as $k => $words)<a class="pr-onchip" href="{{ $link([$k => null]) }}" aria-label="{{ $words }} বাদ দিন">{{ $words }} <span aria-hidden="true">×</span></a>@endforeach
+            @if($on)<a class="pr-clear" href="{{ $base }}">সব ছাঁকনি মুছুন</a>@endif
+            @if(! $on && $f['sort'] === '' && $products->count() > 1)<button type="button" class="btn btn-outline-secondary pr-act ms-auto" id="prSortBtn">ক্রম সাজান</button>@endif
+        </div>
+    </form>
+
+    @if($trash && $counts['trash'] && $canDelete)
+        <form method="POST" action="{{ route('admin.products.trash.empty') }}" class="pr-undo" data-confirm="ট্র্যাশের {{ Bn::num($counts['trash']) }}টি পণ্য চিরতরে মুছে যাবে। আর ফেরানো যাবে না। মুছবেন?">
+            @csrf<input type="hidden" name="type" value="{{ $type }}">
+            <span>ট্র্যাশের পণ্য দোকানে দেখায় না।</span><button class="btn btn-outline-danger pr-act">ট্র্যাশ খালি করুন</button>
+        </form>
+    @endif
+
     @if($products->isEmpty())
         <div class="adm-card pr-empty">
-            <div class="pr-empty__title">কোনো পণ্য নেই</div>
-            <p class="text-muted mb-3">এই ভাগে বা এই খোঁজে কিছু পাওয়া যায়নি।</p>
-            <a href="{{ route('admin.products.create', ['type' => $type]) }}" class="btn btn-primary pr-btn">নতুন পণ্য</a>
+            @if($on)
+                <div class="pr-empty__title">এই ছাঁকনিতে কিছু মেলেনি</div>
+                <p class="text-muted mb-3">একটি ছাঁকনি বাদ দিয়ে দেখুন, বা বানানটি মিলিয়ে নিন।</p>
+                <a href="{{ $base }}" class="btn btn-primary pr-btn">সব পণ্য দেখুন</a>
+            @else
+                <div class="pr-empty__title">এখনো কোনো পণ্য নেই</div>
+                <p class="text-muted mb-3">একটি একটি করে তুলতে পারেন, অথবা অনেকগুলো একসঙ্গে এক্সেল থেকে।</p>
+                <a href="{{ route('admin.products.create', ['type' => $type]) }}" class="btn btn-primary pr-btn">প্রথম পণ্য তুলুন</a>
+                <button type="button" class="btn btn-outline-secondary pr-btn" data-bs-toggle="modal" data-bs-target="#prImport">এক্সেল থেকে তুলুন</button>
+            @endif
         </div>
     @else
-        @php
-            $statusQ = fn ($p) => $p->stock <= 0 ? ['স্টক শেষ', 'danger'] : ($p->isLow() ? ['কম', 'warning'] : ['আছে', 'success']);
-        @endphp
-
-        {{-- the same change for every ticked product --}}
         <form method="POST" action="{{ route('admin.products.bulk') }}" class="pr-bulk adm-card" id="prBulk" hidden>
             @csrf
+            <input type="hidden" name="preview" value="1"><input type="hidden" name="type" value="{{ $type }}"><input type="hidden" name="back" value="{{ request()->fullUrl() }}">
+            <input type="hidden" name="all" value="1" id="prAllFlag" disabled>
+            @foreach($now as $k => $v)<input type="hidden" name="f[{{ $k }}]" value="{{ $v }}">@endforeach
             <b><span id="prBulkCount">০</span>টি বাছা হয়েছে</b>
-            <select name="action" class="form-select pr-tool--select w-auto" aria-label="কী করবেন" required>
+            @if($products->total() > $products->count())<button type="button" class="btn btn-outline-secondary pr-act" id="prBulkAll">এই ছাঁকনির সব @bn($products->total())টি বাছুন</button>@endif
+            <select name="action" class="form-select w-auto" aria-label="কী করবেন" required>
                 @if($trash)
                     <option value="restore">ফিরিয়ে আনুন</option>
                 @else
                     <option value="show">দোকানে দেখান</option>
                     <option value="hide">লুকান</option>
+                    <option value="price" data-ask="কত % বাড়বে (কমাতে −)">দাম % বদলান</option>
+                    <option value="offer" data-ask="ছাড় কত %" data-until="1">ছাড় দিন</option>
+                    <option value="offer_off">ছাড় তুলে নিন</option>
+                    <option value="stock" data-ask="স্টক কতটি">স্টক বসান</option>
+                    <option value="category" data-ask="cat">ক্যাটাগরি বদলান</option>
+                    <option value="brand" data-ask="ব্র্যান্ডের নাম">ব্র্যান্ড বসান</option>
+                    <option value="badge" data-ask="ব্যাজ (খালি = তুলে নিন)" data-may="1">ব্যাজ বসান</option>
+                    <option value="expiry" data-ask="মেয়াদ, দিন/মাস/বছর" data-may="1">মেয়াদ বসান</option>
+                    <option value="reorder" data-ask="কতটিতে নামলে জানাবে" data-may="1">সতর্কসীমা বসান</option>
                     <option value="feature">বিশেষ পণ্য করুন</option>
                     <option value="unfeature">বিশেষ থেকে নামান</option>
-                    <option value="price" data-value="দাম কত % বাড়বে (কমাতে −)">দাম % বদলান</option>
-                    <option value="offer" data-value="ছাড় কত %">ছাড় দিন</option>
-                    <option value="offer_off">ছাড় তুলে নিন</option>
-                    <option value="stock" data-value="স্টক কতটি">স্টক বসান</option>
-                    <option value="category" data-value="cat">ক্যাটাগরি বদলান</option>
-                    <option value="delete">ট্র্যাশে দিন</option>
+                    @if($canDelete)<option value="delete">ট্র্যাশে দিন</option>@endif
                 @endif
             </select>
-            <input type="number" step="any" name="value" class="form-control w-auto" id="prBulkNum" hidden disabled aria-label="সংখ্যা">
+            <input type="text" name="value" class="form-control w-auto" id="prBulkNum" maxlength="150" hidden disabled aria-label="কত">
             <select name="value" class="form-select w-auto" id="prBulkCat" hidden disabled aria-label="নতুন ক্যাটাগরি">
                 @foreach($categories as $cat)<option value="{{ $cat->id }}">{{ $cat->name }}</option>@endforeach
+                <option value="">ক্যাটাগরি ছাড়া</option>
             </select>
+            <input type="text" name="until" class="form-control w-auto" id="prBulkUntil" maxlength="20" hidden disabled placeholder="ছাড় কবে শেষ (না দিলেও চলে)" aria-label="ছাড় শেষের তারিখ">
             <button type="submit" class="btn btn-primary pr-btn">করুন</button>
+            <button type="button" class="btn btn-outline-secondary pr-btn" id="prBulkCsv" data-href="{{ route('admin.products.export') }}">এক্সেলে নামান</button>
+            <button type="button" class="btn btn-outline-secondary pr-btn" id="prBulkLabels" data-href="{{ route('admin.products.labels') }}">লেবেল প্রিন্ট</button>
             <button type="button" class="btn btn-outline-secondary pr-btn" id="prBulkNone">বাছাই মুছুন</button>
         </form>
 
-        {{-- Grid view --}}
-        <div class="pr-grid" id="prGrid">
-            @foreach($products as $prod)
-                @php [$sLabel, $sTone] = $statusQ($prod); $specs = collect($prod->specifications ?? [])->take(3); @endphp
-                <article class="pr-card {{ $prod->is_active ? '' : 'is-hidden' }}">
-                    <label class="pr-tick"><input type="checkbox" data-pr-id="{{ $prod->id }}" aria-label="{{ $prod->title }} বাছুন"></label>
-                    <a href="{{ route('admin.products.edit', $prod->id) }}" class="pr-card__media" aria-label="{{ $prod->title }} সম্পাদনা">
-                        <img src="{{ $prod->image_url }}" alt="" loading="lazy" decoding="async"
-                             onerror="this.onerror=null;this.src='https://placehold.co/400x400/f1f5f9/64748b?text={{ rawurlencode(mb_substr($prod->title, 0, 1)) }}';">
-                        @if($prod->category)<span class="pr-tag pr-tag--{{ $typeTone[$prod->type] ?? 'info' }}">{{ $prod->category->name }}</span>@endif
-                        @if($prod->discount_percent)<span class="pr-off">-@bn($prod->discount_percent)%</span>@endif
-                        @unless($prod->is_active)<span class="pr-hidden">লুকানো</span>@endunless
-                    </a>
-                    <div class="pr-card__body">
-                        <div class="pr-card__meta">{{ $prod->brand ?: ($prod->category?->name ?? '—') }}@if($prod->model) · {{ $prod->model }}@endif</div>
-                        <a href="{{ route('admin.products.edit', $prod->id) }}" class="pr-card__title" title="{{ $prod->title }}">{{ $prod->title }}</a>
-                        @if($specs->isNotEmpty())
-                            <ul class="pr-specs">
-                                @foreach($specs as $sk => $sv)
-                                    <li><span>{{ $sk }}</span><b>{{ $sv }}</b></li>
-                                @endforeach
-                            </ul>
-                        @endif
-                        <div class="pr-card__price">
-                            <strong>৳@bn($prod->final_price)</strong>
-                            @if($prod->discount_percent)<s>৳@bn($prod->price)</s>@endif
-                        </div>
-                        <div class="pr-card__row">
-                            <span class="pr-pill pr-pill--{{ $sTone }}">{{ $sLabel }}@if($prod->stock > 0) · @bn($prod->stock)@endif</span>
-                            @if($prod->sku)<span class="pr-sku">{{ $prod->sku }}</span>@endif
-                        </div>
-                    </div>
-                    <div class="pr-card__foot">
-                    @if($trash)
-                        @include('admin.products._trash', ['prod' => $prod])
-                    @else
-                        <a href="{{ route('admin.products.edit', $prod->id) }}" class="btn btn-primary pr-act">সম্পাদনা</a>
-                        <a href="{{ route('admin.products.stock', $prod->id) }}" class="btn btn-outline-secondary pr-act">স্টক</a>
-                        <form action="{{ route('admin.products.toggle-status', $prod->id) }}" method="POST" class="pr-flex">
-                            @csrf
-                            <button type="submit" class="btn btn-outline-secondary pr-act w-100">{{ $prod->is_active ? 'লুকান' : 'দেখান' }}</button>
-                        </form>
-                        <form action="{{ route('admin.products.destroy', $prod->id) }}" method="POST" data-confirm="পণ্যটি ট্র্যাশে রাখবেন? পরে ফেরানো যাবে।">
-                            @csrf @method('DELETE')
-                            <button type="submit" class="btn btn-outline-danger pr-act">মুছুন</button>
-                        </form>
-                    @endif
-                    </div>
-                </article>
-            @endforeach
+        <div class="pr-legend">
+            <label class="pr-allpick"><input type="checkbox" data-pr-all> এই পাতার সব বাছুন</label>
+            <span><i class="pr-dot pr-dot--success"></i>আছে</span><span><i class="pr-dot pr-dot--warning"></i>কম আছে</span><span><i class="pr-dot pr-dot--danger"></i>নেই বা মেয়াদ শেষ</span><span><i class="pr-dot pr-dot--info"></i>প্রি-অর্ডার</span>
+            @unless($trash)<span class="text-muted">দাম বা স্টকের উপর চাপলে এখানেই বদলানো যায়।</span>@endunless
         </div>
 
-        {{-- Table view --}}
-        <div class="adm-card p-0 overflow-hidden d-none" id="prTableWrap">
+        <div class="pr-grid" id="prGrid">
+            @foreach($products as $prod)@include('admin.products._card')@endforeach
+        </div>
+
+        <div class="adm-card p-0 pr-tablewrap d-none" id="prTableWrap">
             <div class="table-responsive">
                 <table class="table align-middle mb-0 pr-table">
                     <thead>
                         <tr>
-                            <th class="ps-3"><input type="checkbox" id="prAll" aria-label="সব বাছুন"></th>
-                            <th>পণ্য</th>
+                            <th class="ps-3"><input type="checkbox" data-pr-all aria-label="এই পাতার সব বাছুন"></th>
+                            <th><a href="{{ $sortLink('title') }}">পণ্য{{ $arrow('title') }}</a></th>
                             <th>ক্যাটাগরি</th>
-                            <th class="text-end">দাম</th>
-                            <th class="text-center">স্টক</th>
-                            <th class="text-center">অবস্থা</th>
+                            <th class="text-end"><a href="{{ $sortLink('price') }}">দাম{{ $arrow('price') }}</a></th>
+                            <th class="text-center"><a href="{{ $sortLink('stock') }}">স্টক{{ $arrow('stock') }}</a></th>
+                            <th><a href="{{ $sortLink('expires') }}">মেয়াদ{{ $arrow('expires') }}</a></th>
+                            <th class="text-center"><a href="{{ $sortLink('sold') }}">বিক্রি{{ $arrow('sold') }}</a></th>
+                            <th class="text-center">দোকানে</th>
                             <th class="text-end pe-3">কাজ</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($products as $prod)
-                            @php [$sLabel, $sTone] = $statusQ($prod); @endphp
-                            <tr>
-                                <td class="ps-3"><input type="checkbox" data-pr-id="{{ $prod->id }}" aria-label="{{ $prod->title }} বাছুন"></td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <img src="{{ $prod->image_url }}" alt="" width="46" height="46" loading="lazy" class="pr-thumb"
-                                             onerror="this.onerror=null;this.src='https://placehold.co/100x100/f1f5f9/64748b?text=%20';">
-                                        <div class="min-w-0">
-                                            <a href="{{ route('admin.products.edit', $prod->id) }}" class="pr-t-title">{{ $prod->title }}</a>
-                                            <div class="pr-t-sub">{{ $prod->brand }}@if($prod->brand && $prod->sku) · @endif{{ $prod->sku }}</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="text-muted">{{ $prod->category?->name ?? '—' }}</td>
-                                <td class="text-end">
-                                    <strong>৳@bn($prod->final_price)</strong>
-                                    @if($prod->discount_percent)<div class="pr-t-sub"><s>৳@bn($prod->price)</s> -@bn($prod->discount_percent)%</div>@endif
-                                </td>
-                                <td class="text-center"><span class="pr-pill pr-pill--{{ $sTone }}">{{ $sLabel }}@if($prod->stock > 0) · @bn($prod->stock)@endif</span></td>
-                                <td class="text-center">
-                                    <form action="{{ route('admin.products.toggle-status', $prod->id) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="pr-pill pr-pill--{{ $prod->is_active ? 'success' : 'muted' }} pr-pill--btn" title="চাপলে বদলাবে">{{ $prod->is_active ? 'দোকানে আছে' : 'লুকানো' }}</button>
-                                    </form>
-                                </td>
-                                <td class="text-end pe-3">
-                                    <div class="d-inline-flex gap-1">
-                                    @if($trash)
-                                        @include('admin.products._trash', ['prod' => $prod])
-                                    @else
-                                        <a href="{{ route('admin.products.edit', $prod->id) }}" class="btn btn-primary pr-act">সম্পাদনা</a>
-                                        <a href="{{ route('admin.products.stock', $prod->id) }}" class="btn btn-outline-secondary pr-act">স্টক</a>
-                                        <form action="{{ route('admin.products.destroy', $prod->id) }}" method="POST" data-confirm="পণ্যটি ট্র্যাশে রাখবেন? পরে ফেরানো যাবে।">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="btn btn-outline-danger pr-act">মুছুন</button>
-                                        </form>
-                                    @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    <tbody>@foreach($products as $prod)@include('admin.products._row')@endforeach</tbody>
                 </table>
             </div>
         </div>
 
-        @if($products->hasPages())
-            <div class="d-flex justify-content-center">{{ $products->links() }}</div>
-        @endif
+        @if($products->hasPages())<div class="d-flex justify-content-center">{{ $products->links() }}</div>@endif
     @endif
 </div>
 
-{{-- Categories modal --}}
-<div class="modal fade" id="categoryManageModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <div class="modal-content rounded-4 border-0">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">ক্যাটাগরি</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
-            </div>
-            <div class="modal-body">
-                <form action="{{ route('admin.products.categories.store') }}" method="POST" class="row g-2 p-3 rounded-3 bg-light border mb-3">
-                    @csrf
-                    <input type="hidden" name="type" value="{{ $type }}">
-                    <div class="col-12 col-md-3">
-                        <label class="pr-label">ধরন</label>
-                        <div class="form-control bg-white fw-bold">{{ $bn[$type] }}</div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label class="pr-label" for="prCatName">নাম</label>
-                        <input type="text" name="name" id="prCatName" class="form-control" required>
-                    </div>
-                    <div class="col-12 col-md-3 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary pr-btn w-100">যোগ করুন</button>
-                    </div>
-                </form>
-
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead><tr><th>নাম</th><th class="text-center">পণ্য</th><th class="text-end">কাজ</th></tr></thead>
-                        <tbody>
-                            @foreach($categories as $cat)
-                                <tr>
-                                    <td class="fw-semibold">{{ $cat->name }}</td>
-                                    <td class="text-center">{{ $cat->products_count }}</td>
-                                    <td class="text-end">
-                                        <form action="{{ route('admin.products.categories.destroy', $cat->id) }}" method="POST" class="d-inline" data-confirm="এই ক্যাটাগরি মুছে ফেলবেন?">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="btn btn-outline-danger pr-act">মুছুন</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{{-- CSV upload --}}
 <div class="modal fade" id="prImport" tabindex="-1" aria-labelledby="prImportT" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content rounded-4 border-0" method="POST" action="{{ route('admin.products.import') }}" enctype="multipart/form-data">
-            @csrf
-            <div class="modal-header"><h5 class="modal-title fw-bold" id="prImportT">CSV থেকে পণ্য তুলুন</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button></div>
+        <form class="modal-content" method="POST" action="{{ route('admin.products.import') }}" enctype="multipart/form-data">
+            @csrf<input type="hidden" name="preview" value="1">
+            <div class="modal-header"><h5 class="modal-title fw-bold" id="prImportT">এক্সেল থেকে তুলুন</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <div class="modal-body">
-                <p>আগে “CSV নামান” থেকে তালিকাটি নিন, Excel-এ বদলান, তারপর “CSV UTF-8” হিসেবে সেভ করে এখানে দিন।</p>
-                <ul class="small text-muted"><li>id বা SKU মিললে পুরনো পণ্যটি বদলাবে; খালি ঘরে হাত পড়বে না।</li><li>না মিললে নতুন পণ্য হবে। তখন type, title ও price লাগবে।</li></ul>
-                <input type="file" name="sheet" class="form-control" accept=".csv,text/csv" required aria-label="CSV ফাইল">
+                <ol class="pr-steps">
+                    <li>আগে “এক্সেলে নামান” চেপে ফাইলটি নিন।</li>
+                    <li>Excel-এ দাম, স্টক বা অন্য ঘর বদলান। নতুন সারিতে নতুন পণ্য লেখা যায়।</li>
+                    <li>“CSV UTF-8” নামে সেভ করে এখানে দিন।</li>
+                </ol>
+                <input type="file" name="sheet" class="form-control" accept=".csv,text/csv" required aria-label="ফাইল">
+                <p class="pf-hint mt-2 mb-0">পরের পাতায় কী কী বদলাবে দেখানো হবে। আপনি হ্যাঁ বলার আগে কিছু সেভ হবে না।</p>
             </div>
-            <div class="modal-footer"><button type="submit" class="btn btn-primary pr-btn">তুলুন</button></div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary pr-btn">দেখে নিন</button></div>
         </form>
     </div>
 </div>
+<dialog class="pr-scan" id="prScanBox"><video playsinline muted></video><button type="button" class="btn btn-outline-secondary pr-btn">বন্ধ করুন</button></dialog>
 @endsection
 
 @push('scripts')
-<script>
-(function () {
-    // tick products, then one change for all of them (a product is on the page twice: as a card and as a row)
-    var bulk = document.getElementById('prBulk'), picked = {};
-    if (bulk) {
-        var bn = function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
-        var boxes = [].slice.call(document.querySelectorAll('[data-pr-id]')), all = document.getElementById('prAll');
-        var num = document.getElementById('prBulkNum'), cat = document.getElementById('prBulkCat'), act = bulk.elements.action;
-        var draw = function () {
-            var n = Object.keys(picked).length;
-            bulk.hidden = n === 0;
-            document.getElementById('prBulkCount').textContent = bn(n);
-            boxes.forEach(function (b) { b.checked = !!picked[b.dataset.prId]; });
-            if (all) all.checked = n > 0 && boxes.every(function (b) { return picked[b.dataset.prId]; });
-        };
-        var set = function (id, on) { if (on) picked[id] = 1; else delete picked[id]; };
-        boxes.forEach(function (b) { b.addEventListener('change', function () { set(b.dataset.prId, b.checked); draw(); }); });
-        if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { set(b.dataset.prId, all.checked); }); draw(); });
-        document.getElementById('prBulkNone').addEventListener('click', function () { picked = {}; draw(); });
-        var ask = function () {
-            var v = act.selectedOptions[0].dataset.value || '';
-            cat.hidden = cat.disabled = v !== 'cat';
-            num.hidden = num.disabled = !v || v === 'cat';
-            num.required = !num.disabled; num.placeholder = v;
-        };
-        act.addEventListener('change', ask); ask();
-        bulk.addEventListener('submit', function () {
-            bulk.querySelectorAll('[name="ids[]"]').forEach(function (i) { i.remove(); });
-            Object.keys(picked).forEach(function (id) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids[]'; i.value = id; bulk.appendChild(i); });
-        });
-    }
-
-    // Grid / Table toggle (remembered per browser; defaults to grid on phones, table on desktop)
-    var grid = document.getElementById('prGrid'), table = document.getElementById('prTableWrap');
-    var btns = document.querySelectorAll('.pr-view__btn');
-    function apply(v) {
-        if (grid) grid.classList.toggle('d-none', v !== 'grid');
-        if (table) table.classList.toggle('d-none', v !== 'table');
-        btns.forEach(function (b) { b.classList.toggle('is-active', b.dataset.view === v); });
-        try { localStorage.setItem('pr-view', v); } catch (e) {}
-    }
-    var saved = null; try { saved = localStorage.getItem('pr-view'); } catch (e) {}
-    apply(saved || 'grid');
-    btns.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.view); }); });
-
-    // Search: "/" focuses, auto-search after typing stops
-    var input = document.getElementById('prSearch'), form = document.getElementById('prFilterForm');
-    if (input && form) {
-        var t, initial = input.value;
-        input.addEventListener('input', function () {
-            clearTimeout(t);
-            if (input.value.trim() === initial.trim()) return;
-            t = setTimeout(function () { form.submit(); }, 700);
-        });
-        document.addEventListener('keydown', function (e) {
-            var el = e.target, typing = el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable);
-            if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); input.focus(); input.select(); }
-        });
-    }
-})();
-</script>
+<script src="{{ asset('js/admin-products.js') }}?v={{ @filemtime(public_path('js/admin-products.js')) ?: 1 }}"></script>
 @endpush

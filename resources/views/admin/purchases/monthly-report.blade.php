@@ -33,7 +33,7 @@
     $money = fn ($v, $d = 2) => '৳' . number_format((float) $v, $d);
 
     $kpis = [
-        ['label' => 'বিক্রি', 'value' => $money($totalSalesAmount), 'tone' => 'green', 'meta' => [['অর্ডার', $totalOrdersCount], ['পৌঁছেছে', $money($deliveredSalesAmount, 0)]]],
+        ['label' => 'বিক্রি', 'value' => $money($totalSalesAmount), 'tone' => 'green', 'meta' => collect($salesBy)->filter()->map(fn ($v, $k) => [$k, $money($v, 0)])->values()->all()],
         ['label' => 'ক্রয়', 'value' => $money($totalPurchaseAmount), 'tone' => 'red', 'meta' => [['পরিশোধিত', $money($totalPurchasePaid, 0)], ['বাকি', $money($totalPurchaseDue, 0)]]],
         ['label' => 'স্থিতি', 'value' => ($isProfit ? '+' : '') . $money($netBalance), 'tone' => $isProfit ? 'blue' : 'amber', 'meta' => [[$isProfit ? 'Surplus' : 'Deficit', $money(abs($netBalance), 0)]]],
         ['label' => 'বিল', 'value' => $purchases->count(), 'tone' => 'cyan', 'meta' => [['বই', $booksPurchases->count()], ['উপকরণ', $rawPurchases->count()], ['অন্যান্য', $otherPurchases->count()]]],
@@ -46,6 +46,7 @@
         ['label' => 'স্টেশনারি', 'tone' => 'green', 'list' => $stationeryPurchases, 'total' => $stationeryPurchaseTotal],
         ['label' => 'ইলেকট্রনিক্স', 'tone' => 'violet', 'list' => $electronicsPurchases, 'total' => $electronicsPurchaseTotal],
         ['label' => 'গ্রোসারি', 'tone' => 'green', 'list' => $groceryPurchases, 'total' => (float) $groceryPurchases->sum('grand_total')],
+        ['label' => 'যন্ত্রপাতি', 'tone' => 'cyan', 'list' => $appliancePurchases, 'total' => (float) $appliancePurchases->sum('grand_total')],
     ];
 
     $production = [['কাগজ', $paperTotal], ['প্রিন্ট', $printTotal], ['বাঁধাই', $bindingTotal], ['Plate', $plateTotal], ['অন্যান্য', $otherRawTotal]];

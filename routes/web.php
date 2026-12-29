@@ -99,6 +99,11 @@ Route::get('/grocery', [ProductController::class, 'grocery'])->name('products.gr
 Route::post('/products/{id}/wish', [\App\Http\Controllers\BuyerServiceController::class, 'wishProduct'])->whereNumber('id')->middleware(['auth', 'throttle:60,1'])->name('products.wish');
 Route::post('/stock-alert', [\App\Http\Controllers\BuyerServiceController::class, 'stockAlert'])->middleware('throttle:10,1')->name('stock.alert');
 Route::get('/products/quick-view/{id}', [ProductController::class, 'quickView'])->name('products.quick-view');
+Route::get('/products/find/{type}', [ProductController::class, 'find'])->whereIn('type', array_keys(\App\Models\Product::TYPES))->middleware('throttle:120,1')->name('products.find');
+Route::get('/products/count/{type}', [ProductController::class, 'count'])->whereIn('type', array_keys(\App\Models\Product::TYPES))->middleware('throttle:120,1')->name('products.count');
+Route::post('/shopping-lists', [\App\Http\Controllers\ShoppingListController::class, 'store'])->middleware(['auth', 'throttle:30,1'])->name('lists.store');
+Route::put('/shopping-lists/{id}', [\App\Http\Controllers\ShoppingListController::class, 'update'])->whereNumber('id')->middleware(['auth', 'throttle:30,1'])->name('lists.update');
+Route::delete('/shopping-lists/{id}', [\App\Http\Controllers\ShoppingListController::class, 'destroy'])->whereNumber('id')->middleware(['auth', 'throttle:30,1'])->name('lists.destroy');
 Route::get('/products/compare', [ProductController::class, 'compare'])->name('products.compare');
 Route::get('/packages', [ProductController::class, 'bundles'])->name('bundles.index');
 Route::get('/products/{type}/{slug}', [ProductController::class, 'show'])->name('products.show');
@@ -516,16 +521,31 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::put('/{id}', 'update')->name('update');
         Route::delete('/{id}', 'destroy')->name('destroy');
         Route::post('/{id}/toggle-status', 'toggleStatus')->name('toggle-status');
-        Route::post('/bulk', 'bulk')->name('bulk');
-        Route::get('/export', 'export')->name('export');
-        Route::post('/import', 'import')->name('import');
         Route::post('/{id}/restore', 'restore')->whereNumber('id')->name('restore');
         Route::delete('/{id}/forever', 'destroyForever')->whereNumber('id')->name('forever');
+        Route::post('/trash/empty', 'emptyTrash')->name('trash.empty');
+        Route::post('/{id}/quick', 'quick')->whereNumber('id')->name('quick');
+        Route::post('/{id}/copy', 'copy')->whereNumber('id')->name('copy');
+        Route::post('/{id}/sizes', 'sizes')->whereNumber('id')->name('sizes');
+        Route::get('/{id}/history', 'history')->whereNumber('id')->name('history');
+    });
+    Route::prefix('products')->name('products.')->controller(\App\Http\Controllers\Admin\ProductToolsController::class)->group(function () {
+        Route::post('/bulk', 'bulk')->name('bulk');
+        Route::post('/undo', 'undo')->name('undo');
+        Route::post('/order', 'order')->name('order');
+        Route::get('/export', 'export')->name('export');
+        Route::post('/import', 'import')->name('import');
+        Route::get('/labels', 'labels')->name('labels');
         Route::get('/{id}/stock', 'stock')->whereNumber('id')->name('stock');
         Route::post('/{id}/stock', 'moveStock')->whereNumber('id')->name('stock.move');
+        Route::post('/{id}/batch', 'batch')->whereNumber('id')->name('batch');
+        Route::get('/{type}/categories', 'categories')->whereIn('type', array_keys(\App\Models\Product::TYPES))->name('categories');
+        Route::get('/{type}/shop-text', 'shopText')->whereIn('type', array_keys(\App\Models\Product::TYPES))->name('shop-text');
+        Route::post('/{type}/shop-text', 'saveShopText')->whereIn('type', array_keys(\App\Models\Product::TYPES))->name('shop-text.save');
         Route::post('/categories', 'storeCategory')->name('categories.store');
-        Route::put('/categories/{id}', 'updateCategory')->name('categories.update');
-        Route::delete('/categories/{id}', 'destroyCategory')->name('categories.destroy');
+        Route::put('/categories/{id}', 'updateCategory')->whereNumber('id')->name('categories.update');
+        Route::post('/categories/{id}/move', 'moveCategory')->whereNumber('id')->name('categories.move');
+        Route::delete('/categories/{id}', 'destroyCategory')->whereNumber('id')->name('categories.destroy');
     });
 
     // Publisher Purchases & Payment Installments
@@ -645,6 +665,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/salary', 'salaryDisbursements')->name('salary.index');
         Route::post('/salary', 'storeSalaryPayment')->name('salary.store');
         Route::get('/salary/{salary}/slip', 'salarySlip')->name('salary.slip');
+        Route::put('/salary/{salary}', 'updateSalaryPayment')->whereNumber('salary')->name('salary.update');
+        Route::delete('/salary/{salary}', 'destroySalaryPayment')->whereNumber('salary')->name('salary.destroy');
     });
 
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');

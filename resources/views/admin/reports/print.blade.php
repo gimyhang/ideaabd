@@ -158,6 +158,22 @@
                         <td class="text-end fw-bold font-monospace">৳{{ number_format($stats['payment_split']['cod'], 2) }}</td>
                         <td class="text-end font-monospace">{{ $codPct }}%</td>
                     </tr>
+                    @foreach(['upay' => 'উপায়', 'cellfin' => 'সেলফিন', 'card' => 'কার্ড', 'bank' => 'ব্যাংক', 'other' => 'অন্যান্য'] as $key => $word)
+                    @if(($stats['payment_split'][$key] ?? 0) > 0)
+                    <tr>
+                        <td><strong>{{ $word }}</strong></td>
+                        <td class="text-end fw-bold font-monospace">৳{{ number_format($stats['payment_split'][$key], 2) }}</td>
+                        <td class="text-end font-monospace">{{ round($stats['payment_split'][$key] / $totRev * 100, 1) }}%</td>
+                    </tr>
+                    @endif
+                    @endforeach
+                    @if(($stats['invoice_revenue'] ?? 0) > 0)
+                    <tr>
+                        <td><strong>বিল ও চালান</strong></td>
+                        <td class="text-end fw-bold font-monospace">৳{{ number_format($stats['invoice_revenue'], 2) }}</td>
+                        <td class="text-end font-monospace">{{ round($stats['invoice_revenue'] / $totRev * 100, 1) }}%</td>
+                    </tr>
+                    @endif
                     @if (($stats['counter_revenue'] ?? 0) > 0)
                     <tr>
                         <td><strong>Counter &amp; Invoices</strong></td>

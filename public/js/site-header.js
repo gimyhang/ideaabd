@@ -963,6 +963,7 @@ function updateHeaderCartBadge() {
             }
         }
     } catch(e) {}
+    window.dispatchEvent(new Event('idea:cart'));      // product cards and the running total follow the cart
 }
 
 window.updateHeaderCartBadge = updateHeaderCartBadge;
@@ -1052,7 +1053,7 @@ window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
             <div class="d-flex align-items-center gap-2 text-truncate">
                 <i class="fa-solid fa-circle-check text-success fs-5 flex-shrink-0"></i>
                 <div class="text-truncate">
-                    <strong class="d-block text-truncate text-white" style="max-width: 180px;">${title}</strong>
+                    <strong class="d-block text-truncate text-white" style="max-width: 180px;"></strong>
                     <span class="text-light opacity-75 small">${qty > 1 ? qty + ' কপি ' : ''}কার্টে যুক্ত হয়েছে</span>
                 </div>
             </div>
@@ -1060,10 +1061,13 @@ window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
                 কার্ট দেখুন →
             </button>
         `;
+        toast.querySelector('strong').textContent = title;
         document.body.appendChild(toast);
         setTimeout(() => { if (toast) toast.remove(); }, 4000);
+        return true;
     } catch(e) {
         console.error(e);
+        return false;
     }
 };
 

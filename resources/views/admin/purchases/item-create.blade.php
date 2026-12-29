@@ -33,7 +33,7 @@
 </section>
 
 <div class="collapse {{ $errors->any() || old('vendor_name') ? 'show' : '' }}" id="piFormWrap">
-<form method="POST" action="{{ route('admin.purchases.items.store') }}" class="pi-form" id="itemPurchaseForm" data-products="{{ route('admin.purchases.items.products') }}" data-type="{{ $type }}">
+<form method="POST" action="{{ route('admin.purchases.items.store') }}" class="pi-form" id="itemPurchaseForm" @if($low) data-low="{{ json_encode($low) }}" @endif data-products="{{ route('admin.purchases.items.products') }}" data-type="{{ $type }}">
     @csrf
     <input type="hidden" name="type" value="{{ $type }}">
 

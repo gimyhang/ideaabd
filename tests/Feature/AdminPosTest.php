@@ -201,7 +201,7 @@ class AdminPosTest extends TestCase
         $this->assertSame(0, (int) $book->fresh()->stock_quantity, 'stock never goes below zero');
 
         $this->postJson(route('admin.pos.void', PosSale::first()->id))->assertOk();
-        $this->assertSame(3, (int) $book->fresh()->stock_quantity);
+        $this->assertSame(1, (int) $book->fresh()->stock_quantity, 'only the copy that was really taken comes back');
     }
 
     public function test_a_typed_in_item_needs_a_name_and_price(): void

@@ -723,7 +723,7 @@
                                     ৳{{ number_format($row['total_paid'], 2) }}
                                 </td>
                                 <td class="text-end font-monospace fw-bold {{ $row['current_due'] > 0 ? 'text-danger fs-6' : 'text-success' }}">
-                                    ৳{{ number_format($row['current_due'], 2) }}
+                                    {{ $row['advance'] > 0 ? 'অগ্রিম ৳' . number_format($row['advance'], 2) : '৳' . number_format($row['current_due'], 2) }}
                                 </td>
                                 <td class="text-center small">
                                     @if($row['current_due'] <= 0)

@@ -114,13 +114,14 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.textContent = 'অর্ডারের খবর চালু';
+        var bar = document.getElementById('orderAlertSlot');
         b.style.cssText = 'border:0;border-radius:999px;pointer-events:auto;align-self:flex-end;min-height:36px;padding:7px 14px;background:linear-gradient(180deg,#2b415c,#16273c);color:#fff;font-weight:600;font-size:12px;box-shadow:0 10px 24px -10px rgba(15,23,42,.6);cursor:pointer;';
         b.onclick = function () {
             unlockAudio();
             store('ideaabd.orderAlertAsked', '1');
             Notification.requestPermission().finally(function () { b.remove(); });
         };
-        toastBox().appendChild(b);
+        if (bar) { b.className = 'adm-newsbtn'; b.style.cssText = ''; b.title = 'নতুন অর্ডার এলে এই কম্পিউটারে জানাবে'; bar.appendChild(b); } else toastBox().appendChild(b);
     }
 
     // ── Polling ──────────────────────────────────────────────

@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\AbuseGuard::class);
 
         $middleware->web(prepend: [
+            \App\Http\Middleware\PlainQuery::class,
             \App\Http\Middleware\AbuseGuard::class,
         ]);
 
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\AffiliateTracking::class,
             \App\Http\Middleware\TrackVisitor::class,
             \App\Http\Middleware\BlockWhileImpersonating::class,
+            \App\Http\Middleware\ApplyDatabaseUpdates::class,
             // serves finished guest pages from cache (session and locale are known by now); sits above the
             // minifier so the cached copy is already minified and a hit skips that work
             \App\Http\Middleware\GuestPageCache::class,
@@ -66,6 +68,25 @@ return Application::configure(basePath: dirname(__DIR__))
             return redirect()->back()
                 ->withInput($request->except('password', 'password_confirmation', '_token'))
                 ->with('error', 'আপনার ব্রাউজার সেশনের মেয়াদ শেষ হয়েছিল। অনুগ্রহ করে পুনরায় লগইন বা সাবমিট করুন।');
+        });
+
+        // A page of the new code met the old tables: start the update and say so, instead of a bare error 500
+        $exceptions->render(function (\Throwable $e, $request) {
+            for ($cause = $e; $cause && ! $cause instanceof \Illuminate\Database\QueryException; $cause = $cause->getPrevious());
+            try {
+                if (! $cause || ! \App\Services\DatabaseUpdater::isMissingTable($cause) || ! $request->user()?->isAdmin() || \App\Services\DatabaseUpdater::pending() === []) {
+                    return null;
+                }
+                \App\Services\DatabaseUpdater::runSoon($request->user()->name);
+                $status = \App\Services\DatabaseUpdater::status();
+                $failed = ($status['state'] ?? null) === 'failed' ? (string) $status['output'] : null;
+
+                return $request->expectsJson()
+                    ? response()->json(['success' => false, 'message' => 'ডাটাবেস আপডেট চলছে। একটু পর আবার চেষ্টা করুন।'], 503)
+                    : response()->view('errors.database-updating', ['failed' => $failed], 503);
+            } catch (\Throwable) {
+                return null;
+            }
         });
 
         // Track and log 404 broken links for SEO monitoring & 301 redirection

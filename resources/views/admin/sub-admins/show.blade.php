@@ -56,7 +56,7 @@
 
     {{-- Billing summary + recent bills --}}
     <div class="col-lg-8">
-        @include('admin.partials.seller-office', ['seller' => $staff])
+        {!! \App\Support\SellerOffice::html($staff) !!}
         <div class="row g-3 mb-3">
             <div class="col-6">
                 <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar:#0066cc">

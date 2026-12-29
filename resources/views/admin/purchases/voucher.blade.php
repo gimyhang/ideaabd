@@ -13,52 +13,7 @@
     $amount = (float) $payment->amount;
     $party = $partyName ?: ($payment->vendor_name ?: 'সরবরাহকারী / ভেন্ডর');
     
-    // Number to Bengali words helper
-    function getAmountInBengaliWords($number) {
-        $decimal = round($number - ($no = floor($number)), 2) * 100;
-        $hundred = null;
-        $digits_length = strlen($no);
-        $i = 0;
-        $str = [];
-        $words = [
-            0 => '', 1 => 'এক', 2 => 'দুই', 3 => 'তিন', 4 => 'চার', 5 => 'পাঁচ',
-            6 => 'ছয়', 7 => 'সাত', 8 => 'আট', 9 => 'নয়', 10 => 'দশ',
-            11 => 'এগারো', 12 => 'বারো', 13 => 'তেরো', 14 => 'চৌদ্দ', 15 => 'পনেরো',
-            16 => 'ষোল', 17 => 'সতেরো', 18 => 'আঠারো', 19 => 'উনিশ', 20 => 'বিশ',
-            30 => 'ত্রিশ', 40 => 'চল্লিশ', 50 => 'পঞ্চাশ', 60 => 'ষাট', 70 => 'সত্তুর',
-            80 => 'আশি', 90 => 'নব্বই'
-        ];
-        $digits = ['', 'শত', 'হাজার', 'লাখ', 'কোটি'];
-        while ($i < $digits_length) {
-            $divider = ($i == 2) ? 10 : 100;
-            $number = floor($no % $divider);
-            $no = floor($no / $divider);
-            $i += $divider == 10 ? 1 : 2;
-            if ($number) {
-                $plural = (($counter = count($str)) && $number > 9) ? '' : '';
-                $hundred = ($counter == 1 && $str[0]) ? ' ' : '';
-                $unit = '';
-                if ($number < 21) {
-                    $unit = $words[$number];
-                } elseif (isset($words[$number])) {
-                    $unit = $words[$number];
-                } else {
-                    $unit = $words[floor($number / 10) * 10] . ' ' . $words[$number % 10];
-                }
-                $str[] = $unit . ' ' . ($digits[$counter] ?? '') . $plural . ' ' . $hundred;
-            } else {
-                $str[] = null;
-            }
-        }
-        $taka = implode('', array_reverse($str));
-        $poisa = '';
-        if ($decimal > 0) {
-            $poisa = ' এবং ' . (isset($words[$decimal]) ? $words[$decimal] : ($words[floor($decimal / 10) * 10] . ' ' . $words[$decimal % 10])) . ' পয়সা';
-        }
-        return trim($taka) ? trim($taka) . ' টাকা মাত্র' . $poisa : 'শূন্য টাকা মাত্র';
-    }
-
-    $amountWords = getAmountInBengaliWords($amount);
+    $amountWords = \App\Support\Bn::inWords($amount);
 @endphp
 
 @section('title', "পেমেন্ট ভাউচার — {$payment->payment_no}")

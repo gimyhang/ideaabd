@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Product;
-use App\Models\ProductCategory;
+use App\Support\CartPricing;
+use App\Support\SchemaCache;
+use App\Support\ShopCatalog;
+use App\Support\ShopNotes;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -40,283 +45,44 @@ class ProductController extends Controller
         return $this->renderCatalog($request, 'grocery');
     }
 
-    /**
-     * Common catalog renderer for electronics, stationery, appliances and grocery.
-     */
+    /** One page for every family; what is on it is worked out in ShopCatalog. */
     protected function renderCatalog(Request $request, string $type)
     {
-        // Categories (auto-updates: every active category that has live products becomes a slider row)
-        $categories = ProductCategory::where('type', $type)
-            ->active()
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->withCount(['products' => function ($q) {
-                $q->active();
-            }])
-            ->get();
+        $shop = new ShopCatalog($type, $request);
+        $page = $shop->page($request);
+        $notes = ShopNotes::of($type);
+        $s = CartPricing::settings();
 
-        // Uncategorised products get their own "Others" row/chip so nothing is hidden
-        $uncategorised = Product::where('type', $type)->active()->whereNull('category_id')->count();
-        if ($uncategorised > 0) {
-            $others = new ProductCategory(['type' => $type, 'name' => 'অন্যান্য', 'slug' => 'others']);
-            $others->id = 0;
-            $others->products_count = $uncategorised;
-            $categories->push($others);
+        return view('frontend.products.shop', $page + [
+            'shop' => $shop, 'type' => $type, 'f' => $shop->f, 'facets' => $shop->facets(), 'notes' => $notes, 's' => $s,
+            'faq' => ShopNotes::faq($type, $notes, $s), 'look' => self::LOOK[$type],
+            'mine' => $request->user() ? ShoppingListController::mine($request->user(), $type) : null,
+        ]);
+    }
+
+    /** What each shop is about, and its colour. */
+    private const LOOK = [
+        'electronics' => ['চার্জার, পাওয়ার ব্যাংক, ফ্যান, বাতি ও রোজকার ইলেকট্রনিক্স', '#0369a1'],
+        'appliance' => ['রান্নাঘর, কাপড় ধোয়া, পরিষ্কার ও ঘরের কাজের যন্ত্রপাতি', '#b45309'],
+        'grocery' => ['চাল, ডাল, তেল, মসলাসহ রোজকার বাজার', '#15803d'],
+        'stationery' => ['খাতা, কলম, ফাইল, স্ট্যাম্প ও অফিসের সামগ্রী', '#047857'],
+    ];
+
+    /** Suggestions while typing in the shop's own search. */
+    public function find(Request $request, string $type): JsonResponse
+    {
+        if (! is_string($request->query('q')) || mb_strlen(trim($request->query('q'))) < 2) {
+            return response()->json(['items' => [], 'meant' => null]);
         }
+        $shop = new ShopCatalog($type, Request::create('/', 'GET', ['q' => $request->query('q')]));
 
-        // Sliding rows are only for the plain page; each row reads just the 16 products it shows
-        $rows = ! $request->anyFilled(['category', 'q', 'min_price', 'max_price', 'brand', 'in_stock', 'discount', 'sort', 'feature', 'warranty', 'rating']) && $request->query('view') !== 'grid';
-        $categoriesWithProducts = ($rows ? $categories : collect())
-            ->map(function ($cat) use ($type) {
-                $cat->setRelation('products', Product::where('type', $type)->active()
-                    ->when($cat->id, fn ($q) => $q->where('category_id', $cat->id), fn ($q) => $q->whereNull('category_id'))
-                    ->orderBy('sort_order')->orderByDesc('id')->take(16)->get());
+        return response()->json(['items' => $shop->suggest()->map(fn ($p) => array_intersect_key(ShopCatalog::forCart($p), array_flip(['title', 'price', 'old', 'image', 'url', 'pack', 'max'])))->all(), 'meant' => $shop->meant]);
+    }
 
-                return $cat;
-            })
-            ->filter(fn ($cat) => $cat->products->isNotEmpty())
-            ->values();
-        $query = Product::where('type', $type)
-            ->active()
-            ->with('category');
-
-        // Filter by category (slug or id)
-        if ($request->input('category') === 'others') {
-            $query->whereNull('category_id');
-        } elseif ($request->filled('category')) {
-            $catParam = (string) $request->input('category');
-            $query->where(function ($q) use ($catParam) {
-                $q->whereHas('category', function ($sub) use ($catParam) {
-                    $sub->where('slug', $catParam)->orWhere('id', $catParam);
-                })->orWhere('category_id', $catParam);
-            });
-        }
-
-        // Filter by search query
-        if ($request->filled('q')) {
-            $search = trim($request->input('q'));
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('brand', 'like', "%{$search}%")
-                  ->orWhere('model', 'like', "%{$search}%")
-                  ->orWhere('sku', $search)
-                  ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"))
-                  ->orWhere('summary', 'like', "%{$search}%");
-            });
-        }
-
-        // Filter by price range (against actual effective selling price)
-        if ($request->filled('min_price')) {
-            $minP = (float) $request->input('min_price');
-            $query->whereRaw('(CASE WHEN discount_price > 0 AND discount_price < price THEN discount_price ELSE price END) >= ?', [$minP]);
-        }
-        if ($request->filled('max_price')) {
-            $maxP = (float) $request->input('max_price');
-            $query->whereRaw('(CASE WHEN discount_price > 0 AND discount_price < price THEN discount_price ELSE price END) <= ?', [$maxP]);
-        }
-
-        // Filter by stock
-        if ($request->input('in_stock') === '1') {
-            $query->where('stock', '>', 0);
-        }
-
-        // Filter by brand (supports single, comma-separated, or array)
-        if ($request->filled('brand')) {
-            $brandParam = $request->input('brand');
-            if (is_array($brandParam)) {
-                $query->whereIn('brand', array_filter($brandParam));
-            } elseif (str_contains((string) $brandParam, ',')) {
-                $query->whereIn('brand', array_filter(explode(',', (string) $brandParam)));
-            } else {
-                $query->where('brand', $brandParam);
-            }
-        }
-
-        // Filter by discount only
-        if ($request->input('discount') === '1') {
-            $query->whereNotNull('discount_price')->whereRaw('discount_price < price');
-        }
-
-        // Filter by min rating
-        if ($request->filled('rating')) {
-            $query->where('rating', '>=', (float) $request->input('rating'));
-        }
-
-        // Filter by warranty
-        if ($request->filled('warranty')) {
-            $wVal = $request->input('warranty');
-            if ($wVal === '1year') {
-                $query->where(function ($q) {
-                    // a year or more, however many years it is
-                    $q->where('warranty', 'like', '%বছর%')->orWhere('warranty', 'like', '%year%');
-                });
-            } elseif ($wVal === 'replacement') {
-                $query->where(function ($q) {
-                    $q->where('warranty', 'like', '%রিপ্লেসমেন্ট%')
-                      ->orWhere('warranty', 'like', '%replacement%');
-                });
-            } elseif ($wVal === 'official') {
-                $query->where(function ($q) {
-                    $q->where('warranty', 'like', '%অফিসিয়াল%')
-                      ->orWhere('warranty', 'like', '%ব্র্যান্ড%')
-                      ->orWhere('warranty', 'like', '%official%');
-                });
-            } elseif ($wVal === 'guarantee') {
-                $query->where(function ($q) {
-                    $q->where('warranty', 'like', '%গ্যারান্টি%')
-                      ->orWhere('warranty', 'like', '%লাইফটাইম%')
-                      ->orWhere('warranty', 'like', '%guarantee%');
-                });
-            } elseif ($wVal === 'has_warranty' || $wVal === 'all') {
-                $query->whereNotNull('warranty')->where('warranty', '!=', '');
-            } else {
-                $query->where('warranty', $wVal);
-            }
-        }
-
-        // Filter by product feature (bestseller, hot_deal, featured, new_arrival)
-        if ($request->filled('feature')) {
-            $feat = $request->input('feature');
-            if ($feat === 'featured') {
-                $query->where('is_featured', true);
-            } elseif ($feat === 'bestseller') {
-                $query->where('sales_count', '>', 0)->orderByDesc('sales_count');   // really sold, not a badge typed in
-            } elseif ($feat === 'hot_deal') {
-                $query->where(function ($q) {
-                    $q->where('badge', 'like', '%হট ডিল%')
-                      ->orWhere('badge', 'like', '%hot deal%');
-                });
-            } elseif ($feat === 'new_arrival') {
-                $query->where('created_at', '>=', now()->subDays(45));
-            }
-        }
-
-        // Sort
-        $sort = $request->input('sort', 'latest');
-        switch ($sort) {
-            case 'price_low':
-                $query->orderByRaw('(CASE WHEN discount_price > 0 AND discount_price < price THEN discount_price ELSE price END) ASC');
-                break;
-            case 'price_high':
-                $query->orderByRaw('(CASE WHEN discount_price > 0 AND discount_price < price THEN discount_price ELSE price END) DESC');
-                break;
-            case 'popular':
-                $query->orderByDesc('sales_count')->orderByDesc('reviews_count')->orderByDesc('id');
-                break;
-            case 'discount':
-                $query->orderByRaw('((price - COALESCE(NULLIF(discount_price, 0), price)) / NULLIF(price, 0)) DESC')->orderByDesc('id');
-                break;
-            case 'latest':
-            default:
-                $query->orderBy('sort_order')->orderByDesc('id');
-                break;
-        }
-
-        $products = $query->paginate(16)->withQueryString();
-
-        $brandsWithCount = Product::where('type', $type)
-            ->active()
-            ->whereNotNull('brand')
-            ->where('brand', '!=', '')
-            ->select('brand', \Illuminate\Support\Facades\DB::raw('count(*) as products_count'))
-            ->groupBy('brand')
-            ->orderByDesc('products_count')
-            ->get();
-
-        $priceStats = [
-            'min' => (float) (Product::where('type', $type)->active()->min('price') ?? 0),
-            'max' => (float) (Product::where('type', $type)->active()->max('price') ?? 5000),
-        ];
-
-        $selectedCategory = $request->filled('category')
-            ? $categories->first(function ($c) use ($request) {
-                $val = (string) $request->input('category');
-                return $c->slug === $val || (string) $c->id === $val;
-            })
-            : null;
-
-        $typeMeta = [
-            'electronics' => [
-                'title' => 'হোম ও গ্যাজেট',
-                'subtitle' => 'রান্নার সামগ্রী, কুকার, চুলা, ফ্যান, চার্জার, পাওয়ার ব্যাংক ও স্মার্ট হোম গ্যাজেট',
-                'badge' => 'হোম ও গ্যাজেট',
-                'badge_suffix' => '১০০% জেনুইন',
-                'slug' => 'electronics',
-                'icon' => 'fas fa-kitchen-set',
-                'theme_color' => '#0284c7',
-                'theme_color_dark' => '#0369a1',
-                'banner_bg' => 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 55%, #f8fafc 100%)',
-                'search_placeholder' => 'পণ্য বা গ্যাজেট খুঁজুন...',
-                'category_title' => 'ক্যাটাগরি',
-                'popular_text' => 'জনপ্রিয়',
-                'new_text' => 'নতুন',
-                'under_1000_text' => '৳১,০০০ নিচে',
-                'guarantee_title' => 'জেনুইন পণ্য',
-                'guarantee_desc' => 'সেরা ব্র্যান্ড ও অফিসিয়াল ওয়ারেন্টি',
-                'quick_view_summary' => 'উন্নত মানের হোম অ্যাপ্লায়েন্স ও ডিজিটাল গ্যাজেট।',
-            ],
-            'appliance' => [
-                'title' => 'হোম অ্যাপ্লায়েন্স',
-                'subtitle' => 'রান্নাঘর, কুলিং, লন্ড্রি, ক্লিনিং ও ঘরের প্রয়োজনীয় ইলেকট্রিক সামগ্রী',
-                'badge' => 'হোম অ্যাপ্লায়েন্স',
-                'badge_suffix' => 'অফিসিয়াল ওয়ারেন্টি',
-                'slug' => 'appliance',
-                'icon' => 'fas fa-blender',
-                'theme_color' => '#d97706',
-                'theme_color_dark' => '#b45309',
-                'banner_bg' => 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 55%, #f8fafc 100%)',
-                'search_placeholder' => 'অ্যাপ্লায়েন্স খুঁজুন...',
-                'category_title' => 'ক্যাটাগরি',
-                'popular_text' => 'জনপ্রিয়',
-                'new_text' => 'নতুন',
-                'under_1000_text' => '৳৩,০০০ নিচে',
-                'guarantee_title' => 'ওয়ারেন্টি সহ',
-                'guarantee_desc' => 'জেনুইন পণ্য ও বিক্রয়োত্তর সেবা',
-                'quick_view_summary' => 'নির্ভরযোগ্য হোম অ্যাপ্লায়েন্স।',
-            ],
-            'grocery' => [
-                'title' => 'গ্রোসারি',
-                'subtitle' => 'চাল, ডাল, তেল, মসলাসহ নিত্যপ্রয়োজনীয় বাজার, অর্গানিক, সিজনাল ও বিদেশি খাবার',
-                'slug' => 'grocery',
-                'icon' => 'fas fa-basket-shopping',
-                'theme_color' => '#15803d',
-                'theme_color_dark' => '#166534',
-            ],
-            'stationery' => [
-                'title' => 'স্টেশনারি ও অফিস',
-                'subtitle' => 'খাতা, স্ট্যাম্প, ক্যালেন্ডার, ভিজিটিং কার্ড, মেমো ও অফিসিয়াল সামগ্রী',
-                'badge' => 'অফিস ও স্টেশনারি',
-                'badge_suffix' => '১০০% অরিজিনাল',
-                'slug' => 'stationery',
-                'icon' => 'fas fa-pen-nib',
-                'theme_color' => '#059669',
-                'theme_color_dark' => '#047857',
-                'banner_bg' => 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 55%, #f8fafc 100%)',
-                'search_placeholder' => 'স্টেশনারি পণ্য খুঁজুন...',
-                'category_title' => 'ক্যাটাগরি',
-                'popular_text' => 'জনপ্রিয়',
-                'new_text' => 'নতুন',
-                'under_1000_text' => '৳৫০০ নিচে',
-                'guarantee_title' => 'মানসম্মত সামগ্রী',
-                'guarantee_desc' => 'সেরা কোয়ালিটি ও দ্রুত ডেলিভারি',
-                'quick_view_summary' => 'উন্নত মানের অফিস ও স্টেশনারি সামগ্রী।',
-            ],
-        ];
-
-        $currentMeta = $typeMeta[$type] ?? $typeMeta['electronics'];
-
-        $view = 'frontend.products.shop';
-
-        return view($view, compact(
-            'products',
-            'categories',
-            'categoriesWithProducts',
-            'selectedCategory',
-            'type',
-            'currentMeta',
-            'brandsWithCount',
-            'priceStats'
-        ));
+    /** "২৪টি দেখুন" on the filter button, before anything is pressed. */
+    public function count(Request $request, string $type): JsonResponse
+    {
+        return response()->json(['count' => (new ShopCatalog($type, $request))->count()]);
     }
 
     /**
@@ -324,32 +90,31 @@ class ProductController extends Controller
      */
     public function show(string $type, string $slug)
     {
-        if (!array_key_exists($type, Product::TYPES)) {
-            abort(404);
+        abort_unless(isset(Product::TYPES[$type]), 404);
+
+        $product = Product::where('type', $type)->where('slug', $slug)->active()->with('category')->first();
+        if (! $product) {
+            // an address the product had before, or the same product filed under another family now
+            $id = SchemaCache::has('product_slugs') ? DB::table('product_slugs')->where('slug', $slug)->value('product_id') : null;
+            $moved = Product::active()->where(fn ($q) => $q->where('slug', $slug)->when($id, fn ($w) => $w->orWhere('id', $id)))->first();
+            abort_unless($moved, 404);
+
+            return redirect()->route('products.show', ['type' => $moved->type, 'slug' => $moved->slug], 301);
         }
 
-        $product = Product::where('type', $type)
-            ->where('slug', $slug)
-            ->active()
-            ->with('category')
-            ->firstOrFail();
-
-        $relatedProducts = Product::where('type', $type)
-            ->where('id', '!=', $product->id)
-            ->active()
-            ->when($product->category_id, function ($q) use ($product) {
-                $q->orderByRaw("category_id = {$product->category_id} DESC");
-            })
-            ->take(6)
-            ->get();
+        $relatedProducts = Product::where('type', $type)->where('id', '!=', $product->id)->active()->fresh()->with('category:id,name,slug')
+            ->when($product->variant_group, fn ($q) => $q->where(fn ($w) => $w->whereNull('variant_group')->orWhere('variant_group', '!=', $product->variant_group)))
+            ->when($product->category_id, fn ($q) => $q->orderByRaw('category_id = ? DESC', [$product->category_id]))
+            ->orderByDesc('sales_count')->orderByDesc('id')->take(6)->get();
 
         return view('frontend.products.show', compact('product', 'relatedProducts', 'type') + [
             'variants' => $product->variants(),
             'reviews' => $product->reviews()->with('user:id,name')->latest('id')->take(30)->get(),
-            'wished' => auth()->check() && \Illuminate\Support\Facades\DB::table('product_wishlists')->where(['user_id' => auth()->id(), 'product_id' => $product->id])->exists(),
+            'wished' => ShopCatalog::wished((int) $product->id),
+            'together' => ShopCatalog::together($product),
+            'notes' => ShopNotes::of($type), 's' => CartPricing::settings(), 'color' => self::LOOK[$type][1],
         ]);
     }
-
     /** Up to four products side by side: /products/compare?ids=3,8,12 */
     public function compare(Request $request)
     {
@@ -385,12 +150,14 @@ class ProductController extends Controller
             'model' => $product->model,
             'sku' => $product->sku,
             'price' => (float) $product->price,
-            'discount_price' => $product->discount_price ? (float) $product->discount_price : null,
+            'discount_price' => $product->onOffer() ? (float) $product->discount_price : null,
             'final_price' => (float) $product->final_price,
             'discount_percent' => (int) $product->discount_percent,
             'stock' => (int) $product->stock,
             'stock_status' => $product->stock_status,
             'is_in_stock' => $product->isBuyable(),
+            'state' => $product->state()[1],
+            'cart' => ShopCatalog::forCart($product),
             'summary' => $product->summary,
             'warranty' => $product->warranty,
             'badge' => $product->badge,

@@ -26,9 +26,9 @@ class Product extends Model
 
     /** Shown to customers and written on order lines. */
     public const TYPE_LABELS_BN = [
-        'electronics' => 'ইলেক্ট্রনিক্স',
+        'electronics' => 'ইলেকট্রনিক্স',
         'stationery'  => 'স্টেশনারি',
-        'appliance'   => 'হোম অ্যাপ্লায়েন্স',
+        'appliance'   => 'যন্ত্রপাতি',
         'grocery'     => 'গ্রোসারি',
     ];
 
@@ -66,13 +66,12 @@ class Product extends Model
             'install'    => ['Installation', 'Free / Self'],
         ],
         'grocery' => [
-            'net_weight'  => ['Net weight',   '1 kg / 500 ml'],
-            'pack_unit'   => ['Pack',         '1 pack / 12 pcs'],
-            'origin'      => ['Origin',       'Bangladesh'],
-            'best_before' => ['Best before',  '12 months from packing'],
-            'storage'     => ['Storage',      'Cool and dry place'],
-            'ingredients' => ['Ingredients',  ''],
-            'approval'    => ['Approval no.', 'BSTI / import licence'],
+            'pack_unit'   => ['Pack',         'যেমন ১২ পিসের বাক্স'],
+            'origin'      => ['Origin',       'যেমন দিনাজপুর'],
+            'best_before' => ['Best before',  'যেমন প্যাকেটের তারিখ থেকে ৬ মাস'],
+            'storage'     => ['Storage',      'যেমন ঠান্ডা ও শুকনা জায়গায়'],
+            'ingredients' => ['Ingredients',  'প্যাকেটে যা লেখা আছে'],
+            'approval'    => ['Approval no.', 'BSTI বা আমদানির নম্বর'],
         ],
     ];
 
@@ -338,7 +337,12 @@ class Product extends Model
         'reorder_level',
         'variant_group',
         'variant_label',
+        'unit', 'unit_amount', 'cost_price', 'barcode', 'supplier', 'vat_percent', 'min_qty', 'max_qty', 'offer_from', 'offer_until', 'deal_qty', 'deal_percent',
+        'marks', 'areas', 'available_on', 'meta_title', 'meta_description', 'cover_alt', 'is_draft',
     ];
+
+    /** What the shop paid and from whom is nobody else's business: these never go out with toArray() / toJson(). */
+    protected $hidden = ['cost_price', 'supplier'];
 
     protected $casts = [
         'specifications' => 'array',
@@ -355,6 +359,8 @@ class Product extends Model
         'expires_on' => 'date',
         'reorder_level' => 'integer',
         'sales_count' => 'integer',
+        'unit_amount' => 'float', 'cost_price' => 'decimal:2', 'vat_percent' => 'float', 'min_qty' => 'integer', 'max_qty' => 'integer',
+        'offer_from' => 'date', 'offer_until' => 'date', 'deal_qty' => 'integer', 'deal_percent' => 'float', 'available_on' => 'date', 'is_draft' => 'boolean', 'revision' => 'integer',
     ];
 
     protected $appends = [
@@ -377,6 +383,28 @@ class Product extends Model
                 $product->sku = $prefix . '-' . strtoupper(Str::random(6));
             }
         });
+
+        // the history writes itself, whichever screen the change came from (App\Support\ProductLog)
+        static::updating(function ($product) {
+            if (array_intersect_key($product->getDirty(), \App\Support\ProductLog::FIELDS) && \App\Support\SchemaCache::hasColumn('products', 'revision')) {
+                $product->revision = (int) $product->revision + 1;
+            }
+            if ($product->isDirty('slug') && $product->getRawOriginal('slug') && \App\Support\SchemaCache::has('product_slugs')) {
+                \Illuminate\Support\Facades\DB::table('product_slugs')->where('slug', $product->slug)->delete();
+                \Illuminate\Support\Facades\DB::table('product_slugs')->updateOrInsert(['slug' => $product->getRawOriginal('slug')], ['product_id' => $product->id, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            $changes = [];
+            foreach (array_intersect_key($product->getDirty(), \App\Support\ProductLog::FIELDS) as $field => $new) {
+                [$old, $new] = [\App\Support\ProductLog::plain($field, $product->getRawOriginal($field)), \App\Support\ProductLog::plain($field, $new)];
+                if ($field !== 'stock' && $old !== $new && ! (in_array($field, ['specifications', 'gallery_images'], true) && json_decode((string) $old, true) == json_decode((string) $new, true))) {
+                    $changes[$field] = [$old, $new];                              // stock has a history of its own
+                }
+            }
+            \App\Support\ProductLog::write($product, 'update', $changes);
+        });
+        static::created(fn ($product) => \App\Support\ProductLog::write($product, 'create'));
+        static::deleted(fn ($product) => \App\Support\ProductLog::write($product, $product->isForceDeleting() ? 'forever' : 'delete'));
+        static::restored(fn ($product) => \App\Support\ProductLog::write($product, 'restore'));
     }
 
     public function category(): BelongsTo
@@ -387,7 +415,7 @@ class Product extends Model
     /** At or under its own reorder level, or the shop's default from Stock alerts. */
     public function scopeLow($query)
     {
-        return $query->whereRaw('stock <= COALESCE(reorder_level, ?)', [\App\Support\StockAlerts::settings()['level']]);
+        return $query->whereRaw('products.stock <= COALESCE(products.reorder_level, ?)', [\App\Support\StockAlerts::settings()['level']]);
     }
 
     /** Dated goods whose date falls within the coming days (or has already gone by). */
@@ -446,16 +474,10 @@ class Product extends Model
         return $query->where('type', 'stationery');
     }
 
-    /** Shop products that carry every word of the search. */
+    /** Shop products that carry every word of the search, or a word that means the same. */
     public function scopeMatching($query, string $text)
     {
-        foreach (array_filter(preg_split('/\s+/u', trim($text)) ?: []) as $word) {
-            $like = '%' . addcslashes($word, '%_\\') . '%';
-            $query->where(fn ($q) => $q->where('title', 'like', $like)->orWhere('brand', 'like', $like)->orWhere('sku', 'like', $like)
-                ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)));
-        }
-
-        return $query;
+        return \App\Support\ProductSearch::apply($query, $text);
     }
 
     public function scopeActive($query)
@@ -468,22 +490,139 @@ class Product extends Model
         return $query->where('is_featured', true);
     }
 
+    /** Is there a lower price today? An offer may have a first and a last day. */
+    public function onOffer(): bool
+    {
+        $today = now()->toDateString();
+
+        return $this->discount_price > 0 && $this->discount_price < $this->price
+            && (! $this->offer_from || $this->offer_from->toDateString() <= $today)
+            && (! $this->offer_until || $this->offer_until->toDateString() >= $today);
+    }
+
+    /** What a buyer pays, for the database to sort and filter by. The same rule as onOffer(). */
+    public static function priceSql(string $t = 'products'): string
+    {
+        $today = "'" . now()->toDateString() . "'";
+        $dates = \App\Support\SchemaCache::hasColumn('products', 'offer_until')
+            ? " AND ({$t}.offer_from IS NULL OR {$t}.offer_from <= {$today}) AND ({$t}.offer_until IS NULL OR {$t}.offer_until >= {$today})" : '';
+
+        return "(CASE WHEN {$t}.discount_price > 0 AND {$t}.discount_price < {$t}.price{$dates} THEN {$t}.discount_price ELSE {$t}.price END)";
+    }
+
     public function getFinalPriceAttribute(): float
     {
-        if ($this->discount_price && $this->discount_price > 0 && $this->discount_price < $this->price) {
-            return (float) $this->discount_price;
-        }
-        return (float) $this->price;
+        return (float) ($this->onOffer() ? $this->discount_price : $this->price);
     }
 
     public function getDiscountPercentAttribute(): int
     {
-        if ($this->price > 0 && $this->discount_price && $this->discount_price < $this->price) {
-            return (int) round((($this->price - $this->discount_price) / $this->price) * 100);
-        }
-        return 0;
+        return $this->onOffer() ? (int) round((($this->price - $this->discount_price) / $this->price) * 100) : 0;
     }
 
+    /** Pack sizes: unit => [word, how many of it make the unit the price is compared by, that unit's word]. */
+    public const UNITS = [
+        'kg' => ['কেজি', 1, 'কেজি'], 'g' => ['গ্রাম', 1000, 'কেজি'], 'l' => ['লিটার', 1, 'লিটার'], 'ml' => ['মিলি', 1000, 'লিটার'],
+        'pcs' => ['পিস', 1, 'পিস'], 'pack' => ['প্যাকেট', 1, 'প্যাকেট'],
+    ];
+
+    /** What buyers look for on a food packet. Ticked by the admin only when it is true of the goods. */
+    public const MARKS = ['organic' => 'অর্গানিক', 'halal' => 'হালাল', 'bsti' => 'BSTI অনুমোদিত', 'local' => 'দেশি', 'imported' => 'আমদানি করা', 'cold' => 'ঠান্ডায় রাখতে হয়', 'fragile' => 'ভঙ্গুর'];
+
+    /** "৫ কেজি", or '' when the size is not known. */
+    public function getPackLabelAttribute(): string
+    {
+        return $this->unit && $this->unit_amount > 0 && isset(self::UNITS[$this->unit])
+            ? \App\Support\Bn::digits(rtrim(rtrim(number_format((float) $this->unit_amount, 3, '.', ''), '0'), '.')) . ' ' . self::UNITS[$this->unit][0] : '';
+    }
+
+    /** "৳৬৮/কেজি": what a kilo, litre or piece comes to. '' when it would only repeat the price. */
+    public function getUnitPriceLabelAttribute(): string
+    {
+        if ($this->pack_label === '' || $this->final_price <= 0) {
+            return '';
+        }
+        [, $per, $word] = self::UNITS[$this->unit];
+        if ($per === 1 && (float) $this->unit_amount === 1.0) {
+            return '';
+        }
+
+        return \App\Support\Bn::tk(round($this->final_price * $per / (float) $this->unit_amount, 2)) . '/' . $word;
+    }
+
+    /** The same figure for ORDER BY. Goods without a size come last. */
+    public static function unitPriceSql(): string
+    {
+        return '(CASE WHEN products.unit_amount > 0 THEN ' . self::priceSql() . " * (CASE WHEN products.unit IN ('g', 'ml') THEN 1000.0 ELSE 1.0 END) / products.unit_amount ELSE 999999999 END)";
+    }
+
+    /** @return string[] keys of MARKS this product carries */
+    public function getMarkListAttribute(): array
+    {
+        return array_values(array_intersect(array_keys(self::MARKS), explode(',', (string) $this->marks)));
+    }
+
+    /** @return string[] delivery areas it can go to; empty = everywhere */
+    public function getAreaListAttribute(): array
+    {
+        return array_values(array_filter(explode(',', (string) $this->areas)));
+    }
+
+    /** "in 6 days": the date is close enough that a buyer should know before buying. */
+    public function expiresSoon(int $days = 30): bool
+    {
+        return $this->expires_on !== null && ! $this->isExpired() && $this->expires_on->lte(now()->addDays($days)->endOfDay());
+    }
+
+    /** The most one buyer can take now; null = no limit of its own. */
+    public function mostPerOrder(): ?int
+    {
+        $left = $this->stock_status === 'pre_order' ? null : ($this->stock_status === 'out_of_stock' ? 0 : max(0, (int) $this->stock));
+
+        return $this->max_qty ? ($left === null ? (int) $this->max_qty : min($left, (int) $this->max_qty)) : $left;
+    }
+
+    /** One word for where the product stands: [key, label, tone]. The admin list and its filters use the same keys. */
+    public function state(): array
+    {
+        return match (true) {
+            $this->isExpired() => ['expired', 'মেয়াদ শেষ', 'danger'],
+            $this->stock_status === 'pre_order' => ['pre_order', 'প্রি-অর্ডার', 'info'],
+            $this->stock_status === 'out_of_stock' || $this->stock <= 0 => ['out', 'স্টক নেই', 'danger'],
+            $this->isLow() => ['low', 'কম আছে', 'warning'],
+            default => ['ok', 'আছে', 'success'],
+        };
+    }
+
+    /** Not past its date. */
+    public function scopeFresh($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('products.expires_on')->orWhereDate('products.expires_on', '>=', now()->toDateString()));
+    }
+
+    /** What a visitor can put in the cart now; the same rule as isBuyable(). */
+    public function scopeBuyable($query)
+    {
+        return $query->active()->fresh()->where(fn ($q) => $q->where('products.stock_status', 'pre_order')
+            ->orWhere(fn ($i) => $i->where('products.stock', '>', 0)->where('products.stock_status', '!=', 'out_of_stock')));
+    }
+
+    /** One spelling for one brand: "PRAN", "Pran" and "প্রাণ" would otherwise be three rows in the filter. */
+    public static function cleanBrand(?string $brand, string $type): ?string
+    {
+        $brand = trim(preg_replace('/\s+/u', ' ', (string) $brand));
+        if ($brand === '') {
+            return null;
+        }
+        $same = array_map(mb_strtolower(...), \App\Support\ProductSearch::same($brand));
+        foreach (self::where('type', $type)->whereNotNull('brand')->groupBy('brand')->orderByRaw('COUNT(*) DESC, MIN(id)')->pluck('brand') as $known) {
+            if (in_array(mb_strtolower(trim($known)), $same, true)) {
+                return trim($known);
+            }
+        }
+
+        return $brand;
+    }
     public function getImageUrlAttribute(): string
     {
         if (!empty($this->cover_image)) {

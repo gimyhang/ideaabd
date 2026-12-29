@@ -210,7 +210,13 @@
                     </div>
                 </div>
 
-                <label class="op-label" for="payAmount">পাওয়া টাকা</label>
+                <ul class="op-paylist" data-f="lines" hidden></ul>
+                <div class="op-paymode" data-mode hidden>
+                    <label><input type="radio" name="mode" value="add" checked> নতুন কিস্তি</label>
+                    <label><input type="radio" name="mode" value="total"> মোট ঠিক করুন</label>
+                    <label><input type="radio" name="mode" value="refund"> টাকা ফেরত</label>
+                </div>
+                <label class="op-label" for="payAmount" data-f="amountLabel">এখন পাওয়া টাকা</label>
                 <div class="op-amount">
                     <input id="payAmount" name="amount" type="number" min="0" step="0.01" class="form-control" required>
                     <button type="button" class="btn btn-outline-success" data-pay="full">পুরো</button>

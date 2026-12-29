@@ -200,14 +200,14 @@ class DashboardOrderButtonsTest extends TestCase
 
     public function test_a_late_payment_never_moves_a_handled_order_back(): void
     {
-        $method = new \ReflectionMethod(\App\Http\Controllers\PaymentController::class, 'statusAfterPayment');
+        $pay = fn (string $status) => \App\Support\OrderPayment::received($this->order(['status' => $status])->id, 100, 'bkash', 'LATE' . strtoupper($status));
 
-        $this->assertSame('processing', $method->invoke(null, $this->order(['status' => 'pending'])));
-        $this->assertSame('shipped', $method->invoke(null, $this->order(['status' => 'shipped'])));
-        $this->assertSame('delivered', $method->invoke(null, $this->order(['status' => 'delivered'])));
+        $this->assertSame('processing', $pay('pending')->status);
+        $this->assertSame('shipped', $pay('shipped')->status);
+        $this->assertSame('delivered', $pay('delivered')->status);
 
-        $cancelled = $this->order(['status' => 'cancelled']);
-        $this->assertSame('cancelled', $method->invoke(null, $cancelled));
+        $cancelled = $pay('cancelled');
+        $this->assertSame('cancelled', $cancelled->status);
         $this->assertStringContainsString('বাতিল/ফেরত অর্ডারে অনলাইন পেমেন্ট এসেছে', (string) $cancelled->admin_notes);
     }
 

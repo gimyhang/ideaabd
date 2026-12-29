@@ -87,6 +87,49 @@ class PublisherPurchase extends Model
     }
 
     /**
+     * Money paid to this supplier on account and not yet set against a bill is set against this one, oldest first.
+     * Returns how much was used.
+     */
+    public function useAdvance(): float
+    {
+        $name = $this->vendor_name ?: $this->supplier_name;
+        if (! $this->publisher_id && ! $name) {
+            return 0.0;
+        }
+        $rows = PublisherPayment::whereNull('purchase_id')->where('amount', '>', 0)
+            ->when($this->publisher_id, fn ($q) => $q->where('publisher_id', $this->publisher_id), fn ($q) => $q->whereNull('publisher_id')->where('vendor_name', $name))
+            ->orderBy('payment_date')->orderBy('id')->lockForUpdate()->get();
+        $used = 0.0;
+        foreach ($rows as $row) {
+            $need = round((float) $this->due_amount - $used, 2);
+            if ($need <= 0) {
+                break;
+            }
+            if ((float) $row->amount <= $need) {
+                $row->update(['purchase_id' => $this->id]);
+                $used += (float) $row->amount;
+                continue;
+            }
+            $part = $row->replicate();
+            $part->fill(['purchase_id' => $this->id, 'amount' => $need, 'payment_no' => PublisherPayment::nextPaymentNo(),
+                'note' => mb_substr(trim($row->note . ' [অগ্রিম ' . $row->payment_no . ' থেকে]'), 0, 250)])->save();
+            $row->update(['amount' => round((float) $row->amount - $need, 2)]);
+            $used += $need;
+        }
+        if ($used > 0) {
+            $this->recalculate();
+        }
+
+        return round($used, 2);
+    }
+
+    /** Past its date with money still owed. */
+    public function getIsOverdueAttribute(): bool
+    {
+        return (float) $this->due_amount > 0 && $this->due_date && $this->due_date->isPast() && ! $this->due_date->isToday();
+    }
+
+    /**
      * Recalculate totals and payment status.
      */
     public function recalculate(): void

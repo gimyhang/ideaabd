@@ -113,6 +113,12 @@
                             @endforeach
                         </div>
                     </fieldset>
+                    <div class="ct-field d-none" data-needs-grocery>
+                        <label class="ct-label" for="ctSub">বাজারের কোনোটি না থাকলে</label>
+                        <select id="ctSub" name="substitute" class="form-select">
+                            @foreach(\App\Models\Order::SUBSTITUTE as $k => $w)<option value="{{ $k }}" @selected(old('substitute') === $k)>{{ $w }}</option>@endforeach
+                        </select>
+                    </div>
                     @if($slots)
                     <div class="ct-field d-none" data-needs-grocery>
                         <label class="ct-label" for="ctSlot">গ্রোসারি কখন চান</label>

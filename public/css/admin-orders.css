@@ -156,3 +156,11 @@ a.op-stat:hover { border-color: var(--op-accent); }
 .op-return { margin-top: 6px; padding: 8px; border-radius: 9px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 12.5px; max-width: 240px; }
 .op-return form { display: flex; gap: 6px; margin-top: 6px; }
 @media (max-width: 575.98px) { .op-range { flex: 1 1 100%; } .op-range .form-control { flex: 1; width: auto; min-width: 0; } }
+
+/* payments received so far, and what the new amount means */
+.op-paylist { list-style: none; margin: 0 0 14px; padding: 0; border-top: 1px solid var(--op-line, #e2e8f0); font-size: 13px; }
+.op-paylist li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; border-bottom: 1px solid var(--op-line, #e2e8f0); }
+.op-paylist b.is-out { color: #b91c1c; }
+.op-paymode { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 4px; }
+.op-paymode[hidden] { display: none; }
+.op-paymode label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }

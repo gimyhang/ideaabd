@@ -28,7 +28,7 @@
             <i class="fa-solid fa-file-lines"></i>
             <span>কোটেশন</span>
         </button>
-        <a href="{{ route('admin.accounting.invoices.export', array_merge(request()->all(), ['format' => 'csv'])) }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-2xs fw-semibold d-inline-flex align-items-center gap-1.5" title="CSV নামান" style="border: 1px solid #cbd5e1;">
+        <a href="{{ route('admin.accounting.invoices.export', array_merge(request()->query(), ['format' => 'csv'], array_filter(['date_from' => $dateFrom, 'date_to' => $dateTo, 'sales_category' => $category]))) }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-2xs fw-semibold d-inline-flex align-items-center gap-1.5" title="CSV নামান" style="border: 1px solid #cbd5e1;">
             <i class="fa-solid fa-file-csv text-success"></i>
             <span>নামান</span>
         </a>
@@ -40,6 +40,10 @@
 @endpush
 
 @section('content')
+
+@if($streamErrors)
+    <div class="alert alert-danger rounded-4" role="alert">{{ implode(', ', $streamErrors) }}: এই হিসাব এখন পড়া যায়নি, তাই তালিকা ও অঙ্ক অসম্পূর্ণ। পাতাটি আবার খুলুন; একই থাকলে ড্যাশবোর্ডের ডাটাবেস আপডেট চালান।</div>
+@endif
 
 {{-- 1. Stream Selection & Central Hub Header --}}
 <div class="card border shadow-sm rounded-4 mb-4 bg-white overflow-hidden" style="border: 1px solid #e2e8f0 !important;">
@@ -204,6 +208,7 @@
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(234, 88, 12, 0.15) !important;">
+                <span>অর্ডার: <strong class="text-dark">৳{{ number_format($stats['orders_due']) }}</strong></span>
                 <span>বিল: <strong class="text-dark" id="kpiDueInvoice">৳{{ number_format($stats['invoices_due']) }}</strong></span>
                 <span>বিক্রেতা: <strong class="text-dark" id="kpiDueSeller">৳{{ number_format($stats['bills_due']) }}</strong></span>
             </div>
@@ -605,12 +610,12 @@
                             <span>বিভাগ *</span>
                         </label>
                         <div class="d-flex flex-wrap gap-1.5 mb-2" id="quickIncomeCategoryChips">
-                            <button type="button" class="category-chip" onclick="selectIncCat('Book Sales', this)">বই বিক্রি</button>
-                            <button type="button" class="category-chip" onclick="selectIncCat('Wholesale', this)">পাইকারি</button>
-                            <button type="button" class="category-chip" onclick="selectIncCat('E-Book & Digital', this)">E-Book & Digital</button>
-                            <button type="button" class="category-chip" onclick="selectIncCat('Publishing Service', this)">প্রকাশনা সেবা</button>
-                            <button type="button" class="category-chip" onclick="selectIncCat('Ad & Sponsor', this)">বিজ্ঞাপন ও স্পনসর</button>
-                            <button type="button" class="category-chip" onclick="selectIncCat('Miscellaneous Income', this)">বিবিধ</button>
+                            <button type="button" class="category-chip" onclick="selectIncCat('বই বিক্রয়', this)">বই বিক্রি</button>
+                            <button type="button" class="category-chip" onclick="selectIncCat('পাইকারি বিক্রয়', this)">পাইকারি</button>
+                            <button type="button" class="category-chip" onclick="selectIncCat('ই-বুক ও ডিজিটাল', this)">E-Book & Digital</button>
+                            <button type="button" class="category-chip" onclick="selectIncCat('প্রকাশনা সার্ভিস', this)">প্রকাশনা সেবা</button>
+                            <button type="button" class="category-chip" onclick="selectIncCat('বিজ্ঞাপন ও স্পন্সর', this)">বিজ্ঞাপন ও স্পনসর</button>
+                            <button type="button" class="category-chip" onclick="selectIncCat('বিবিধ আয়', this)">বিবিধ</button>
                         </div>
                         <select name="category" id="incCategorySelect" class="form-select rounded-3" required style="border: 1px solid #cbd5e1;">
                             <option value="">বিভাগ বাছুন</option>
@@ -699,12 +704,12 @@
                             <span>বিভাগ *</span>
                         </label>
                         <div class="d-flex flex-wrap gap-1.5 mb-2" id="quickExpenseCategoryChips">
-                            <button type="button" class="category-chip" onclick="selectExpCat('Paper Purchase', this)">কাগজ</button>
-                            <button type="button" class="category-chip" onclick="selectExpCat('Printing & Press', this)">ছাপা</button>
-                            <button type="button" class="category-chip" onclick="selectExpCat('Binding & Finishing', this)">বাঁধাই</button>
-                            <button type="button" class="category-chip" onclick="selectExpCat('Design & Editorial', this)">নকশা</button>
-                            <button type="button" class="category-chip" onclick="selectExpCat('Office Rent & Utility', this)">অফিস</button>
-                            <button type="button" class="category-chip" onclick="selectExpCat('Transport & Courier', this)">পরিবহন</button>
+                            <button type="button" class="category-chip" onclick="selectExpCat('কাগজ ক্রয়', this)">কাগজ</button>
+                            <button type="button" class="category-chip" onclick="selectExpCat('মুদ্রণ ও প্রেস', this)">ছাপা</button>
+                            <button type="button" class="category-chip" onclick="selectExpCat('বাঁধাই ও লেমিনেশন', this)">বাঁধাই</button>
+                            <button type="button" class="category-chip" onclick="selectExpCat('ডিজাইন ও প্রুফ', this)">নকশা</button>
+                            <button type="button" class="category-chip" onclick="selectExpCat('অফিস ভাড়া ও ইউটিলিটি', this)">অফিস</button>
+                            <button type="button" class="category-chip" onclick="selectExpCat('পরিবহন ও কুরিয়ার', this)">পরিবহন</button>
                         </div>
                         <select name="category" id="expCategorySelect" class="form-select rounded-3" required style="border: 1px solid #cbd5e1;">
                             <option value="">বিভাগ বাছুন</option>

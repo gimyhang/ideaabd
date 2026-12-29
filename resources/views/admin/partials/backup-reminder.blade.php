@@ -12,7 +12,7 @@
     }
 @endphp
 @if ($bkDue)
-    <div class="bkr" id="backupReminder" role="dialog" aria-labelledby="bkrTitle" aria-describedby="bkrText" hidden data-file="{{ $bkDue['file'] }}">
+    <div class="bkr {{ request()->routeIs('admin.dashboard') ? '' : 'is-slim' }}" id="backupReminder" role="dialog" aria-labelledby="bkrTitle" aria-describedby="bkrText" hidden data-file="{{ $bkDue['file'] }}">
         <div class="bkr-ic"><i class="fa-solid fa-cloud-arrow-down"></i></div>
         <div class="bkr-body">
             <b id="bkrTitle">ব্যাকআপের কপি আপনার কম্পিউটারে রাখুন</b>
@@ -54,6 +54,9 @@
         .bkr-x:hover { background: rgba(15, 23, 42, .06); }
         body.dark-mode .bkr { background: linear-gradient(160deg, #111a2c, #1e1b4b); color: #e2e8f0; border-color: rgba(129, 140, 248, .25); box-shadow: 0 5px 0 #0b1222, 0 22px 44px -18px rgba(0, 0, 0, .8); }
         body.dark-mode .bkr-body p, body.dark-mode .bkr-body small, body.dark-mode .bkr-x { color: #a5b4cf; }
+        .bkr.is-slim { padding: 7px 42px 9px 12px; gap: 10px; align-items: center; margin-bottom: 14px; border-radius: 12px; box-shadow: 0 3px 0 #c7d2fe; }
+        .bkr.is-slim .bkr-ic, .bkr.is-slim p, .bkr.is-slim small, .bkr.is-slim .is-later { display: none; }
+        .bkr.is-slim .bkr-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .bkr.is-slim .bkr-body b { margin: 0; padding: 0; font-size: 13px; } .bkr.is-slim .bkr-btn { height: 32px; font-size: 12.5px; }
         @media (prefers-reduced-motion: reduce) { .bkr { animation: none; } .bkr-btn { transition: none; } }
         @media print { .bkr { display: none !important; } }
     </style>

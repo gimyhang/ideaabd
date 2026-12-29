@@ -57,7 +57,11 @@ class ItemPurchaseController extends Controller
 
         $stockBlock = $this->stockData(request()->duplicate(['page' => 1]), $type) + ['types' => self::TYPES, 'type' => $type, 'withBuy' => true];
 
-        return view('admin.purchases.item-create', compact('type', 'label', 'purchaseNo', 'vendors', 'categories', 'stockBlock'));
+        // from the product list, "buy what is running out": the lines are filled in, the numbers can be changed
+        $low = ! request()->boolean('low') ? [] : Product::where('type', $type)->low()->where('stock_status', '!=', 'pre_order')->orderBy('stock')->limit(60)->get()
+            ->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'qty' => max(1, 2 * (int) ($p->reorder_level ?? \App\Support\StockAlerts::settings()['level']) - (int) $p->stock), 'cost' => $p->cost_price !== null ? (float) $p->cost_price : '', 'price' => (float) $p->price])->all();
+
+        return view('admin.purchases.item-create', compact('type', 'label', 'purchaseNo', 'vendors', 'categories', 'stockBlock', 'low'));
     }
 
     public function products(Request $request): JsonResponse
@@ -188,6 +192,7 @@ class ItemPurchaseController extends Controller
                 if ($sale !== null) {
                     $product->price = $sale;
                 }
+                $product->cost_price = $cost;
                 $product->save();
                 \App\Support\ProductStock::log($product->id, $had, (int) $product->stock, 'purchase_in', 'Purchase', $purchase->id, $purchase->purchase_no);
 
@@ -222,6 +227,7 @@ class ItemPurchaseController extends Controller
             }
 
             $purchase->recalculate();
+            $purchase->useAdvance();
 
             return $purchase;
         });

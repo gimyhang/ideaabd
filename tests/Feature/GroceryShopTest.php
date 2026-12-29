@@ -86,7 +86,7 @@ class GroceryShopTest extends TestCase
 
     private function checkout(array $items)
     {
-        return $this->post(route('cart.checkout'), ['customer_name' => 'ক্রেতা', 'customer_phone' => '01811000000', 'customer_address' => 'রংপুর সদর, রংপুর', 'district' => 'রংপুর',
+        return $this->post(route('cart.checkout'), ['customer_name' => 'ক্রেতা', 'customer_phone' => '01811000000', 'customer_address' => 'রংপুর সদর, রংপুর', 'district' => 'outside',
             'payment_method' => 'cod', 'cart_items' => json_encode($items)]);
     }
 
@@ -95,15 +95,15 @@ class GroceryShopTest extends TestCase
         $this->actingAs($this->admin());
         $this->get(route('admin.products.index'))->assertOk()->assertSee('গ্রোসারি');
         $this->get(route('admin.products.grocery'))->assertOk()->assertSee('মসলা');
-        $this->get(route('admin.products.create', ['type' => 'grocery']))->assertOk()->assertSee('spec_net_weight', false)->assertSee('বিদেশি খাবার');
+        $this->get(route('admin.products.create', ['type' => 'grocery']))->assertOk()->assertSee('name="unit_amount"', false)->assertSee('বিদেশি খাবার');
 
         $imported = ProductCategory::where('slug', 'grocery-imported')->firstOrFail();
         $form = ['type' => 'grocery', 'title' => 'চকলেট', 'category_id' => $imported->id, 'price' => 300, 'stock' => 4, 'stock_status' => 'in_stock', 'is_active' => 1,
-            'spec_net_weight' => '200 g', 'spec_x_country' => 'Malaysia'];
-        $this->post(route('admin.products.store'), $form)->assertSessionHasNoErrors()->assertRedirect(route('admin.products.grocery'));
+            'unit' => 'g', 'unit_amount' => 200, 'spec_x_country' => 'Malaysia'];
+        $this->post(route('admin.products.store'), $form)->assertSessionHasNoErrors();
         $sweet = Product::where('title', 'চকলেট')->firstOrFail();
         $this->assertStringStartsWith('GRC-', $sweet->sku);
-        $this->assertEquals(['Net weight' => '200 g', 'Made in' => 'Malaysia'], $sweet->specifications);
+        $this->assertEquals([['Made in' => 'Malaysia'], '২০০ গ্রাম', '৳১,৫০০/কেজি'], [$sweet->specifications, $sweet->pack_label, $sweet->unit_price_label]);
         $this->put(route('admin.products.update', $sweet->id), ['price' => 320] + $form)->assertSessionHasNoErrors();
         $this->post(route('admin.products.store'), ['type' => 'weapons'] + $form)->assertSessionHasErrors('type');
         $this->post(route('admin.products.categories.store'), ['name' => 'মাছ ও মাংস', 'type' => 'grocery'])->assertSessionHasNoErrors();

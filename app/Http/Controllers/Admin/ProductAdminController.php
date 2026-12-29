@@ -7,14 +7,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductCategory;
-use App\Services\ImageOptimizerService;
+use App\Support\Bn;
+use App\Support\ProductFilters;
+use App\Support\ProductForm;
+use App\Support\ProductLog;
 use App\Support\ProductStock;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/** The shop's products other than books: the list, the form and the bin. What is done to many at once is in ProductToolsController. */
 class ProductAdminController extends Controller
 {
     /**
@@ -25,6 +30,13 @@ class ProductAdminController extends Controller
         $legacy = (string) $request->query('type', '');
         if (array_key_exists($legacy, Product::TYPES)) {
             return redirect()->route('admin.products.' . $legacy, $request->except('type'));
+        }
+
+        $find = is_string($request->query('search')) ? trim($request->query('search')) : '';
+        if ($find !== '') {
+            $in = Product::query()->matching($find)->selectRaw('type, COUNT(*) AS n')->groupBy('type')->orderByDesc('n')->value('type') ?? array_key_first(Product::TYPES);
+
+            return redirect()->route('admin.products.' . $in, ['q' => $find]);
         }
 
         foreach (array_keys(Product::TYPES) as $t) {
@@ -51,224 +63,194 @@ class ProductAdminController extends Controller
     /**
      * Listing for a single product family (its own page).
      */
-    public function type(Request $request, string $type): View
+    public function type(Request $request, string $type): View|RedirectResponse
     {
         abort_unless(array_key_exists($type, Product::TYPES), 404);
         Product::ensureStarterCategories($type);
 
-        $query = Product::with('category')->where('type', $type)->orderBy('sort_order')->orderByDesc('id');
-
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->input('category_id'));
-        }
-        if ($request->filled('q')) {
-            $q = trim((string) $request->input('q'));
-            $query->where(function ($sub) use ($q) {
-                $sub->where('title', 'like', "%{$q}%")
-                    ->orWhere('sku', 'like', "%{$q}%")
-                    ->orWhere('model', 'like', "%{$q}%")
-                    ->orWhere('brand', 'like', "%{$q}%");
-            });
-        }
-        if ($request->input('stock') === 'low') {
-            $query->low();
-        } elseif ($request->input('stock') === 'expiring') {
-            $query->expiring();
-        }
-        if ($request->input('status') === 'trash') {
-            $query->onlyTrashed();
-        }
-        if ($request->input('status') === 'active') {
-            $query->where('is_active', true);
-        } elseif ($request->input('status') === 'inactive') {
-            $query->where('is_active', false);
+        $f = ProductFilters::read($request->query());
+        $query = ProductFilters::query($type, $f);
+        $products = ProductFilters::sort((clone $query)->with('category'), $f)->paginate($f['per'])->withQueryString();
+        if ($products->isEmpty() && $products->currentPage() > 1) {
+            return redirect($products->url($products->lastPage()));             // the last page went away (deleted, hidden)
         }
 
-        $products = $query->paginate(24)->withQueryString();
-
-        $categories = ProductCategory::withCount('products')->where('type', $type)->orderBy('sort_order')->get();
-
+        $categories = $this->categories($type, true);
+        $any = fn () => Product::where('type', $type);
         $counts = [
-            'total'    => Product::where('type', $type)->count(),
-            'active'   => Product::where('type', $type)->where('is_active', true)->count(),
-            'low_stock'=> Product::where('type', $type)->low()->count(),
-            'expiring' => Product::where('type', $type)->expiring()->count(),
-            'trash' => Product::onlyTrashed()->where('type', $type)->count(),
-            'categories' => $categories->count(),
+            'total' => $any()->count(), 'active' => $any()->where('is_active', true)->count(), 'inactive' => $any()->where('is_active', false)->count(), 'draft' => $any()->where('is_draft', true)->count(),
+            'featured' => $any()->where('is_featured', true)->count(), 'trash' => Product::onlyTrashed()->where('type', $type)->count(), 'categories' => $categories->count(),
         ];
+        foreach (array_keys(ProductFilters::STOCK) as $k) {
+            $counts[$k] = ProductFilters::stock($any(), $k)->count();
+        }
+        $brands = $any()->whereNotNull('brand')->where('brand', '!=', '')->groupBy('brand')->orderBy('brand')->pluck('brand');
+        $money = $this->money($type);
+        $lastBatch = DB::table('product_logs as l')->join('products as p', 'p.id', '=', 'l.product_id')->where('p.type', $type)->whereNotNull('l.batch')->whereNull('l.undone_at')
+            ->where('l.created_at', '>=', now()->subDay())->orderByDesc('l.id')->first(['l.batch', 'l.created_at']);
 
-        return view('admin.products.index', compact('products', 'categories', 'counts', 'type'));
+        return view('admin.products.index', compact('products', 'categories', 'counts', 'type', 'f', 'brands', 'money', 'lastBatch'));
     }
+
+    /** Categories of a family, each followed by the ones inside it. */
+    private function categories(string $type, bool $count = false)
+    {
+        $all = ProductCategory::where('type', $type)->when($count, fn ($q) => $q->withCount('products'))->orderBy('sort_order')->orderBy('id')->get();
+
+        return $all->filter(fn ($c) => ! $c->parent_id || ! $all->contains('id', $c->parent_id))
+            ->flatMap(fn ($c) => [$c, ...$all->where('parent_id', $c->id)->all()])->values();
+    }
+
+    /** What the shelf is worth and what it brought in. Buying prices are for those who may see purchases. */
+    private function money(string $type): array
+    {
+        $see = (bool) auth()->user()?->hasPermission('purchases.manage');
+        $row = Product::where('type', $type)->selectRaw('SUM(stock * ' . Product::priceSql() . ') AS sale, SUM(CASE WHEN cost_price IS NULL THEN 0 ELSE stock * cost_price END) AS cost, SUM(CASE WHEN cost_price IS NULL AND stock > 0 THEN 1 ELSE 0 END) AS unknown')->first();
+        $sold = cache()->remember("product_sales_{$type}_" . now()->format('Y-m-d'), 300, function () use ($type) {
+            [$today, $month] = [0.0, 0.0];
+            foreach (\App\Models\Order::counted()->where('created_at', '>=', now()->startOfMonth())->get(['id', 'items', 'created_at']) as $o) {
+                $sum = collect((array) $o->items)->filter(fn ($l) => is_array($l) && ($l['kind'] ?? $l['type'] ?? '') === $type)->sum(fn ($l) => (float) ($l['price'] ?? 0) * (int) ($l['qty'] ?? $l['quantity'] ?? 1));
+                $month += $sum;
+                $today += $o->created_at->isToday() ? $sum : 0;
+            }
+
+            return compact('today', 'month');
+        });
+
+        return ['sale' => (float) $row->sale, 'cost' => $see ? (float) $row->cost : null, 'unknown' => $see ? (int) $row->unknown : 0] + $sold;
+    }
+
     /**
      * Show form for creating a new product.
      */
     public function create(Request $request): View
     {
-        $selectedType = $request->query('type', 'electronics');
-        if (!array_key_exists($selectedType, Product::TYPES)) {
-            $selectedType = 'electronics';
+        $type = is_string($request->query('type')) && isset(Product::TYPES[$request->query('type')]) ? $request->query('type') : 'electronics';
+        Product::ensureStarterCategories($type);
+        $product = new Product(['type' => $type, 'stock_status' => 'in_stock', 'is_active' => true]);
+        // "save and add another": the next one is usually from the same shelf
+        if (ProductCategory::where('type', $type)->whereKey((int) $request->query('category_id'))->exists()) {
+            $product->category_id = (int) $request->query('category_id');
         }
 
-        Product::ensureStarterCategories($selectedType);
-        $categories = ProductCategory::where('type', $selectedType)->orderBy('sort_order')->get();
-        $allCategories = ProductCategory::where('type', $selectedType)->orderBy('sort_order')->get();
-
-        return view('admin.products.form', [
-            'product' => new Product(['type' => $selectedType, 'stock_status' => 'in_stock', 'is_active' => true]),
-            'isEdit' => false,
-            'selectedType' => $selectedType,
-            'categories' => $categories,
-            'allCategories' => $allCategories,
-        ]);
+        return $this->form($product, $type);
     }
 
-    /**
-     * Store a newly created product in storage.
-     */
-    public function store(Request $request): RedirectResponse
+    private function form(Product $product, string $type): View
     {
-        $product = $this->save($request, new Product());
+        $data = ['product' => $product, 'isEdit' => $product->exists, 'selectedType' => $type, 'categories' => $this->categories($type),
+            'brands' => Product::where('type', $type)->whereNotNull('brand')->where('brand', '!=', '')->groupBy('brand')->orderByRaw('COUNT(*) DESC')->limit(200)->pluck('brand'),
+            'seeCost' => (bool) auth()->user()?->hasPermission('purchases.manage')];
+        if ($product->exists) {
+            $sales = DB::table('product_stock_logs')->where('product_id', $product->id)->where('reference_type', 'Order');
+            $last = (clone $sales)->where('type', 'sale_out')->orderByDesc('id')->first(['reference_id', 'created_at']);
+            $data += [
+                'sold30' => max(0, -(int) (clone $sales)->where('created_at', '>=', now()->subDays(30))->sum('quantity_change')),
+                'lastSale' => $last, 'lastOrder' => $last ? \App\Models\Order::withTrashed()->whereKey($last->reference_id)->value('order_number') : null,
+                'logs' => $this->logs($product->id)->limit(8)->get(),
+                'batches' => DB::table('product_batches')->where('product_id', $product->id)->where('left_qty', '>', 0)->orderByRaw('expires_on IS NULL')->orderBy('expires_on')->get(),
+                'sizes' => $product->variant_group ? Product::where('type', $type)->where('variant_group', $product->variant_group)->orderBy('price')->get() : collect(),
+                'nextId' => $this->nextId($product),
+            ];
+        }
 
-        return redirect()->route('admin.products.' . $product->type)->with('success', 'পণ্যটি যুক্ত করা হয়েছে।');
+        return view('admin.products.form', $data);
     }
 
-    /** One set of rules for a new product and for an edit. */
-    private function save(Request $request, Product $product): Product
+    private function logs(int $productId)
     {
-        foreach (['discount_price', 'category_id', 'slug', 'sku', 'weight_grams', 'expires_on', 'reorder_level'] as $field) {
-            if ((string) $request->input($field) === '') {
-                $request->merge([$field => null]);
-            }
-        }
-        $data = $request->validate([
-            'type' => ['required', Rule::in(array_keys(Product::TYPES))],
-            'title' => 'required|string|max:255',
-            'slug' => ['nullable', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($product->id)],
-            'category_id' => 'nullable|exists:product_categories,id',
-            'sku' => ['nullable', 'string', 'max:100', Rule::unique('products', 'sku')->ignore($product->id)],
-            'brand' => 'nullable|string|max:150',
-            'model' => 'nullable|string|max:150',
-            'summary' => 'nullable|string|max:1000',
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'discount_price' => 'nullable|numeric|min:0|lt:price',
-            'stock' => 'required|integer|min:0',
-            'stock_status' => 'required|in:in_stock,out_of_stock,pre_order',
-            'warranty' => 'nullable|string|max:150',
-            'badge' => 'nullable|string|max:50',
-            'is_featured' => 'nullable|boolean',
-            'is_active' => 'nullable|boolean',
-            'sort_order' => 'nullable|integer',
-            'cover_image_file' => 'nullable|image|max:3072',
-            'cover_image_url' => 'nullable|string|max:1000',
-            'gallery_files' => 'nullable|array|max:8',
-            'gallery_files.*' => 'image|max:3072',
-            'gallery_keep' => 'nullable|array',
-            'gallery_keep.*' => 'string|max:1000',
-            'spec_keys' => 'nullable|array',
-            'spec_vals' => 'nullable|array',
-            'weight_grams' => 'nullable|integer|min:0|max:1000000',
-            'expires_on' => 'nullable|date',
-            'reorder_level' => 'nullable|integer|min:0|max:100000',
-            'variant_group' => 'nullable|string|max:60',
-            'variant_label' => 'nullable|required_with:variant_group|string|max:60',
-        ], ['variant_label.required_with' => 'ধরনের নাম দিলে এই পণ্যটি কোন ধরন (যেমন ৫০০ গ্রাম), সেটিও লিখুন।']);
-
-        $picture = fn ($source) => ImageOptimizerService::convertAndStoreSquareProductImage($source, 'products', 'public', 82, 800);
-        $cover = $product->cover_image;
-        if ($request->hasFile('cover_image_file')) {
-            $cover = $picture($request->file('cover_image_file'));
-        } elseif (! empty($data['cover_image_url']) && $data['cover_image_url'] !== $cover) {
-            $cover = $picture($data['cover_image_url']);
-        }
-
-        // only pictures this product already has can be kept; nothing else is taken from the form
-        $gallery = array_values(array_intersect((array) $product->gallery_images, $data['gallery_keep'] ?? []));
-        if (! $request->has('gallery_shown')) {
-            $gallery = array_values((array) $product->gallery_images);
-        }
-        foreach ($request->file('gallery_files', []) as $file) {
-            if (count($gallery) < 8) {
-                $gallery[] = $picture($file);
-            }
-        }
-
-        $specs = Product::collectSpecs($data['type'], $request);
-        foreach ($data['spec_keys'] ?? [] as $i => $key) {
-            [$k, $v] = [trim((string) $key), trim((string) ($data['spec_vals'][$i] ?? ''))];
-            if ($k !== '' && $v !== '') {
-                $specs[$k] = $v;
-            }
-        }
-
-        $text = fn (string $field) => trim((string) ($data[$field] ?? '')) ?: null;
-        $before = $product->exists ? (int) $product->stock : 0;
-        $status = $data['stock_status'];
-        if ($status === 'in_stock' && (int) $data['stock'] === 0) {
-            $status = 'out_of_stock';
-        } elseif ($status === 'out_of_stock' && $product->exists && $before === 0 && (int) $data['stock'] > 0 && $product->stock_status === 'out_of_stock') {
-            $status = 'in_stock';                                        // new goods were counted in; the old "out" no longer holds
-        }
-
-        $product->fill([
-            'type' => $data['type'],
-            'category_id' => $data['category_id'] ?? null,
-            'title' => $data['title'],
-            'slug' => $this->freeSlug(Str::slug((string) ($data['slug'] ?? '')) ?: ($product->slug ?: Str::slug($data['title'])), $product->id),
-            'sku' => $text('sku') ?: ($product->sku ?: Product::skuPrefix($data['type']) . '-' . date('ym') . '-' . strtoupper(Str::random(5))),
-            'brand' => $text('brand'), 'model' => $text('model'), 'summary' => $text('summary'), 'description' => $text('description'),
-            'specifications' => $specs,
-            'price' => (float) $data['price'],
-            'discount_price' => ! empty($data['discount_price']) ? (float) $data['discount_price'] : null,
-            'stock' => (int) $data['stock'], 'stock_status' => $status,
-            'cover_image' => $cover, 'gallery_images' => $gallery,
-            'warranty' => $text('warranty'), 'badge' => $text('badge'),
-            'is_featured' => ! empty($data['is_featured']),
-            'is_active' => $product->exists ? ! empty($data['is_active']) : (bool) ($data['is_active'] ?? true),
-            'sort_order' => (int) ($data['sort_order'] ?? 0),
-            'weight_grams' => $data['weight_grams'] ?? null, 'expires_on' => $data['expires_on'] ?? null, 'reorder_level' => $data['reorder_level'] ?? null,
-            'variant_group' => $text('variant_group'), 'variant_label' => $text('variant_label'),
-        ])->save();
-        ProductStock::log($product->id, $before, (int) $product->stock, 'manual', null, null, $product->wasRecentlyCreated ? 'প্রথম স্টক' : 'ফর্ম থেকে বদল');
-
-        return $product;
+        return DB::table('product_logs as l')->leftJoin('users as u', 'u.id', '=', 'l.user_id')->where('l.product_id', $productId)->orderByDesc('l.id')->select('l.*', 'u.name as user_name');
     }
 
-    private function freeSlug(string $base, ?int $except = null): string
+    /** The one under this in the list. */
+    private function nextId(Product $p): ?int
     {
-        $base = $base ?: 'product-' . time();
-        $slug = $base;
-        for ($n = 2; Product::withTrashed()->where('slug', $slug)->when($except, fn ($q) => $q->where('id', '!=', $except))->exists(); $n++) {
-            $slug = $base . '-' . $n;
-        }
-
-        return $slug;
+        return Product::where('type', $p->type)->where(fn ($q) => $q->where('sort_order', '>', $p->sort_order)->orWhere(fn ($w) => $w->where('sort_order', $p->sort_order)->where('id', '<', $p->id)))
+            ->orderBy('sort_order')->orderByDesc('id')->value('id');
     }
 
-    /**
-     * Show form for editing product.
-     */
+    public function store(Request $request): RedirectResponse|JsonResponse
+    {
+        return $this->saved($request, ProductForm::save($request, new Product()), 'পণ্যটি যুক্ত করা হয়েছে।');
+    }
+
     public function edit(int $id): View
     {
         $product = Product::findOrFail($id);
-        $selectedType = $product->type;
-        $categories = ProductCategory::where('type', $selectedType)->orderBy('sort_order')->get();
-        $allCategories = ProductCategory::where('type', $selectedType)->orderBy('sort_order')->get();
 
-        return view('admin.products.form', [
-            'product' => $product,
-            'isEdit' => true,
-            'selectedType' => $selectedType,
-            'categories' => $categories,
-            'allCategories' => $allCategories,
-        ]);
+        return $this->form($product, $product->type);
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $product = $this->save($request, Product::findOrFail($id));
+        return $this->saved($request, ProductForm::save($request, Product::findOrFail($id)), 'পণ্যটি হালনাগাদ হয়েছে।');
+    }
 
-        return redirect()->route('admin.products.' . $product->type)->with('success', 'পণ্যটি হালনাগাদ হয়েছে।');
+    /** Where to go after a save; a plain save stays on the product. */
+    private function saved(Request $request, Product $product, string $say): RedirectResponse|JsonResponse
+    {
+        $say = $product->is_draft ? 'খসড়া রাখা হলো। দোকানে এখনো দেখাচ্ছে না।' : $say;
+        $url = match ($request->input('then')) {
+            'next' => ($next = $this->nextId($product)) ? route('admin.products.edit', $next) : route('admin.products.' . $product->type),
+            'another' => route('admin.products.create', array_filter(['type' => $product->type, 'category_id' => $product->category_id])),
+            'list' => route('admin.products.' . $product->type),
+            default => route('admin.products.edit', $product->id),
+        };
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $say);
+
+            return response()->json(['ok' => true, 'to' => $url]);
+        }
+
+        return redirect($url)->with('success', $say);
+    }
+
+    /** The same thing again as a hidden draft, for goods that differ a little. */
+    public function copy(int $id): RedirectResponse
+    {
+        $from = Product::findOrFail($id);
+        $new = $from->replicate(['slug', 'sku', 'barcode', 'rating', 'reviews_count', 'sales_count', 'stock', 'revision', 'expires_on', 'variant_label']);
+        $new->fill(['title' => mb_substr($from->title, 0, 240) . ' (কপি)', 'sku' => ProductForm::newSku($from->type), 'is_active' => false, 'is_draft' => true, 'is_featured' => false,
+            'stock' => 0, 'stock_status' => 'out_of_stock', 'variant_group' => null, 'slug' => ProductForm::freeSlug(Str::slug($from->title))])->save();
+
+        return redirect()->route('admin.products.edit', $new->id)->with('success', 'কপি তৈরি হয়েছে। নাম, দাম ও স্টক দেখে সেভ করুন। তার আগে দোকানে দেখাবে না।');
+    }
+
+    /** 1 kg, 2 kg, 5 kg of the same thing in one go: the buyer picks among them on one card. */
+    public function sizes(Request $request, int $id): RedirectResponse
+    {
+        $from = Product::findOrFail($id);
+        $rows = array_filter(is_array($request->input('rows')) ? $request->input('rows') : [], fn ($r) => is_array($r) && is_scalar($r['amount'] ?? null) && trim((string) $r['amount']) !== '');
+        $request->merge(['rows' => array_map(fn ($r) => array_map(fn ($v) => is_scalar($v) ? str_replace(',', '', Bn::latin(trim((string) $v))) : null, $r), array_values($rows))]);
+        $data = $request->validate([
+            'rows' => 'required|array|min:1|max:12', 'rows.*.amount' => 'required|numeric|gt:0|max:100000', 'rows.*.unit' => 'required|in:' . implode(',', array_keys(Product::UNITS)),
+            'rows.*.price' => 'required|numeric|gt:0|max:9999999', 'rows.*.stock' => 'nullable|integer|min:0|max:1000000',
+        ], ['rows.required' => 'অন্তত একটি মাপ লিখুন।', 'rows.*.price.required' => 'প্রতিটি মাপের দাম লিখুন।', 'rows.*.price.gt' => 'দাম শূন্যের বেশি হতে হবে।']);
+
+        $made = 0;
+        DB::transaction(function () use ($from, $data, &$made) {
+            $group = $from->variant_group ?: mb_substr($from->slug, 0, 60);
+            if (! $from->variant_group || ! $from->variant_label) {
+                $from->update(['variant_group' => $group, 'variant_label' => $from->variant_label ?: ($from->pack_label ?: 'এই মাপ')]);
+            }
+            // "মিনিকেট চাল ৫ কেজি" → "মিনিকেট চাল", so that each size can carry its own
+            $base = trim($from->pack_label !== '' ? str_replace([$from->pack_label, Bn::latin($from->pack_label)], '', $from->title) : $from->title, " \t-–—()·") ?: $from->title;
+            foreach ($data['rows'] as $r) {
+                $stock = (int) ($r['stock'] ?? 0);
+                $new = $from->replicate(['slug', 'sku', 'barcode', 'rating', 'reviews_count', 'sales_count', 'stock', 'revision', 'expires_on', 'discount_price', 'cost_price', 'weight_grams']);
+                $new->fill(['unit' => $r['unit'], 'unit_amount' => (float) $r['amount'], 'price' => (float) $r['price'], 'variant_group' => $group]);
+                if (Product::where('type', $from->type)->where('variant_group', $group)->where('variant_label', $new->pack_label)->exists()) {
+                    continue;
+                }
+                $grams = ['kg' => 1000, 'g' => 1][$r['unit']] ?? null;
+                $new->fill(['title' => mb_substr($base . ' ' . $new->pack_label, 0, 255), 'variant_label' => $new->pack_label, 'sku' => ProductForm::newSku($from->type), 'weight_grams' => $grams ? (int) round($grams * $r['amount']) : null,
+                    'stock' => $stock, 'stock_status' => $stock > 0 ? 'in_stock' : 'out_of_stock', 'slug' => ProductForm::freeSlug(Str::slug($base . ' ' . $new->pack_label))])->save();
+                ProductStock::log($new->id, 0, $stock, 'manual', null, null, 'প্রথম স্টক');
+                $made++;
+            }
+        });
+
+        return back()->with($made ? 'success' : 'error', $made ? Bn::num($made) . 'টি মাপ তৈরি হয়েছে। দোকানে এক কার্ডেই সব মাপ দেখা যাবে।' : 'এই মাপগুলো আগে থেকেই আছে।');
     }
 
     /** Out of the shop and into the bin; old orders and the stock history stay as they are. */
@@ -290,230 +272,93 @@ class ProductAdminController extends Controller
 
     public function destroyForever(int $id): RedirectResponse
     {
-        $product = Product::onlyTrashed()->findOrFail($id);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($product) {
-            \Illuminate\Support\Facades\DB::table('product_wishlists')->where('product_id', $product->id)->delete();
-            \Illuminate\Support\Facades\DB::table('product_stock_logs')->where('product_id', $product->id)->delete();
-            $product->forceDelete();
-        });
+        $this->forever(Product::onlyTrashed()->findOrFail($id));
 
         return back()->with('success', 'পণ্যটি চিরতরে মুছে ফেলা হয়েছে।');
     }
 
-    /** The same change for every ticked product. */
-    public function bulk(Request $request): RedirectResponse
+    /** Clears the whole bin of one family. */
+    public function emptyTrash(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer',
-            'action' => 'required|in:show,hide,feature,unfeature,category,price,offer,offer_off,stock,delete,restore',
-            'value' => 'nullable|required_if:action,price,offer,stock,category|numeric',
-        ], ['ids.required' => 'আগে পণ্য বেছে নিন।', 'value.required_if' => 'ঘরে সংখ্যাটি লিখুন।']);
-        $action = $data['action'];
-        $value = (float) ($data['value'] ?? 0);
-        abort_if(in_array($action, ['delete', 'restore'], true) && ! $request->user()->hasPermission('catalog.delete'), 403);
-
-        $items = Product::when($action === 'restore', fn ($q) => $q->onlyTrashed())->whereIn('id', $data['ids'])->get();
-        if ($action === 'category') {
-            $request->validate(['value' => 'exists:product_categories,id']);
+        $type = $request->validate(['type' => 'required|string|in:' . implode(',', array_keys(Product::TYPES))])['type'];
+        $n = 0;
+        foreach (Product::onlyTrashed()->where('type', $type)->get() as $p) {
+            $this->forever($p);
+            $n++;
         }
-        if (($action === 'price' && ($value < -90 || $value > 500)) || ($action === 'offer' && ($value <= 0 || $value > 90)) || ($action === 'stock' && $value < 0)) {
-            return back()->with('error', 'সংখ্যাটি ঠিক নয়। দাম −৯০% থেকে ৫০০%, ছাড় ১ থেকে ৯০%, স্টক শূন্য বা বেশি।');
-        }
-        \Illuminate\Support\Facades\DB::transaction(function () use ($items, $action, $value) {
-            foreach ($items as $p) {
-                match ($action) {
-                    'show', 'hide' => $p->update(['is_active' => $action === 'show']),
-                    'feature', 'unfeature' => $p->update(['is_featured' => $action === 'feature']),
-                    'category' => $p->update(['category_id' => (int) $value]),
-                    'price' => $p->update(['price' => round($p->price * (1 + $value / 100)), 'discount_price' => $p->discount_price ? round($p->discount_price * (1 + $value / 100)) : null]),
-                    'offer' => $p->update(['discount_price' => max(1, round($p->price * (1 - $value / 100)))]),
-                    'offer_off' => $p->update(['discount_price' => null]),
-                    'stock' => ProductStock::move($p->id, (int) $value - (int) $p->stock, 'manual', null, null, 'একসঙ্গে বদল'),
-                    'delete' => $p->delete(),
-                    'restore' => $p->restore(),
-                };
-            }
-        });
 
-        return back()->with('success', \App\Support\Bn::num($items->count()) . 'টি পণ্যে বদল করা হয়েছে।');
+        return redirect()->route('admin.products.' . $type)->with('success', 'ট্র্যাশের ' . Bn::num($n) . 'টি পণ্য চিরতরে মোছা হয়েছে।');
     }
 
-    /** Every movement of one product's stock. */
-    public function stock(int $id): View
+    private function forever(Product $product): void
+    {
+        DB::transaction(function () use ($product) {
+            foreach (['product_wishlists', 'product_stock_logs', 'product_batches', 'product_slugs'] as $table) {
+                DB::table($table)->where('product_id', $product->id)->delete();
+            }
+            $product->forceDelete();
+        });
+    }
+
+    /** Everything that was ever changed on one product. */
+    public function history(int $id): View
     {
         $product = Product::withTrashed()->findOrFail($id);
-        $logs = \Illuminate\Support\Facades\DB::table('product_stock_logs as l')->leftJoin('users as u', 'u.id', '=', 'l.user_id')
-            ->where('l.product_id', $id)->orderByDesc('l.id')->select('l.*', 'u.name as user_name')->paginate(50);
 
-        return view('admin.products.stock', compact('product', 'logs'));
-    }
-
-    /** Count goods in or out by hand. */
-    public function moveStock(Request $request, int $id): RedirectResponse
-    {
-        $data = $request->validate(['change' => 'required|integer|not_in:0|between:-100000,100000', 'note' => 'required|string|max:200']);
-        $done = \Illuminate\Support\Facades\DB::transaction(fn () => ProductStock::move(Product::findOrFail($id)->id, (int) $data['change'], 'manual', null, null, $data['note']));
-
-        return back()->with($done === 0 ? 'error' : 'success', $done === 0 ? 'স্টকে কমানোর মতো কিছু নেই।' : 'স্টক ' . \App\Support\Bn::num(abs($done)) . 'টি ' . ($done > 0 ? 'বেড়েছে।' : 'কমেছে।'));
-    }
-
-    private const SHEET = ['id', 'sku', 'type', 'category', 'title', 'brand', 'model', 'price', 'discount_price', 'stock', 'reorder_level', 'weight_grams', 'expires_on', 'variant_group', 'variant_label', 'is_active', 'summary'];
-
-    /** The whole list as a sheet; change it in Excel and send it back through import(). */
-    public function export(Request $request)
-    {
-        $type = (string) $request->query('type');
-
-        return response()->streamDownload(function () use ($type) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, self::SHEET);
-            Product::with('category')->when(isset(Product::TYPES[$type]), fn ($q) => $q->where('type', $type))->orderBy('id')->chunk(500, function ($rows) use ($out) {
-                foreach ($rows as $p) {
-                    $row = array_map(fn ($c) => match ($c) {
-                        'category' => $p->category?->name, 'expires_on' => $p->expires_on?->toDateString(), 'is_active' => $p->is_active ? 1 : 0, default => $p->{$c},
-                    }, self::SHEET);
-                    // a cell that starts like a formula must stay text when the sheet is opened
-                    fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+@\t\r-]/', $v) && ! is_numeric($v) ? "'" . $v : $v, $row));
-                }
-            });
-            fclose($out);
-        }, 'products' . ($type ? '-' . $type : '') . '-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    /** Rows with an id or SKU we know change that product (empty cells are left alone); the rest become new products. */
-    public function import(Request $request): RedirectResponse
-    {
-        $request->validate(['sheet' => 'required|file|max:5120|mimes:csv,txt'], ['sheet.mimes' => 'CSV ফাইল দিন (Excel থেকে “CSV UTF-8” নামে সেভ করুন)।']);
-        $in = fopen($request->file('sheet')->getRealPath(), 'r');
-        $head = array_map(fn ($h) => strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))), fgetcsv($in) ?: []);
-        if (! in_array('title', $head, true) || ! in_array('price', $head, true)) {
-            return back()->with('error', 'প্রথম সারিতে অন্তত title ও price নামের ঘর থাকতে হবে। আগে “CSV নামান” থেকে নমুনা নিন।');
-        }
-        [$new, $changed, $bad, $line] = [0, 0, [], 1];
-        while (($cells = fgetcsv($in)) !== false) {
-            $line++;
-            if (count(array_filter($cells, fn ($c) => trim((string) $c) !== '')) === 0 || $line > 5001) {
-                continue;
-            }
-            $r = array_map(fn ($v) => preg_replace("/^'(?=[=+@-])/", '', trim((string) $v)), array_combine($head, array_pad(array_slice($cells, 0, count($head)), count($head), '')));
-            $r = array_filter(array_intersect_key($r, array_flip(self::SHEET)), fn ($v) => $v !== '');
-            $p = isset($r['id']) ? Product::find((int) $r['id']) : null;
-            $p ??= isset($r['sku']) ? Product::where('sku', $r['sku'])->first() : null;
-            $check = validator($r, [
-                'title' => ($p ? 'nullable' : 'required') . '|string|max:255', 'price' => ($p ? 'nullable' : 'required') . '|numeric|min:0',
-                'type' => [$p ? 'nullable' : 'required', Rule::in(array_keys(Product::TYPES))], 'discount_price' => 'nullable|numeric|min:0',
-                'stock' => 'nullable|integer|min:0', 'reorder_level' => 'nullable|integer|min:0', 'weight_grams' => 'nullable|integer|min:0',
-                'expires_on' => 'nullable|date', 'is_active' => 'nullable|in:0,1', 'sku' => 'nullable|string|max:100', 'brand' => 'nullable|string|max:150',
-                'model' => 'nullable|string|max:150', 'summary' => 'nullable|string|max:1000', 'variant_group' => 'nullable|string|max:60', 'variant_label' => 'nullable|string|max:60',
-            ]);
-            $skuTaken = isset($r['sku']) && Product::withTrashed()->where('sku', $r['sku'])->when($p, fn ($q) => $q->where('id', '!=', $p->id))->exists();
-            if ($check->fails() || $skuTaken) {
-                $bad[] = 'সারি ' . \App\Support\Bn::num($line) . ': ' . ($skuTaken ? 'এই SKU অন্য পণ্যে আছে' : $check->errors()->first());
-                continue;
-            }
-            $type = $r['type'] ?? $p?->type;
-            $fields = array_diff_key($r, array_flip(['id', 'category', 'stock']));
-            if (isset($r['category'])) {
-                $fields['category_id'] = ProductCategory::where('type', $type)->where('name', $r['category'])->value('id')
-                    // files made before the names were in Bangla say "Pen", "Smart Home"
-                    ?? ProductCategory::where('type', $type)->where('slug', $type . '-' . Str::slug($r['category']))->value('id');
-            }
-            \Illuminate\Support\Facades\DB::transaction(function () use (&$p, $fields, $r, &$new, &$changed) {
-                if ($p) {
-                    $p->update($fields);
-                    $changed++;
-                } else {
-                    $p = Product::create($fields + ['slug' => $this->freeSlug(Str::slug($r['title'])), 'stock' => 0, 'stock_status' => 'out_of_stock']);
-                    $new++;
-                }
-                if (isset($r['stock'])) {
-                    ProductStock::move($p->id, (int) $r['stock'] - (int) $p->stock, 'manual', null, null, 'CSV থেকে');
-                }
-            });
-        }
-        fclose($in);
-        $say = \App\Support\Bn::num($new) . 'টি নতুন, ' . \App\Support\Bn::num($changed) . 'টি হালনাগাদ।';
-
-        return back()->with($bad ? 'warning' : 'success', $say . ($bad ? ' ' . \App\Support\Bn::num(count($bad)) . 'টি সারি বাদ গেছে — ' . implode('; ', array_slice($bad, 0, 5)) : ''));
+        return view('admin.products.history', ['product' => $product, 'logs' => $this->logs($id)->paginate(50)]);
     }
 
     /**
      * Toggle product active status.
      */
-    public function toggleStatus(int $id): RedirectResponse
+    public function toggleStatus(Request $request, int $id): RedirectResponse
     {
         $product = Product::findOrFail($id);
-        $product->is_active = !$product->is_active;
-        $product->save();
+        if (! $product->is_active && (float) $product->price <= 0) {
+            return back()->with('error', 'দাম বসানো হয়নি, তাই দোকানে দেখানো যাচ্ছে না। আগে দাম লিখুন।');
+        }
+        $product->update(['is_active' => ! $product->is_active] + ($product->is_active ? [] : ['is_draft' => false]));
 
-        $statusText = $product->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
-        return back()->with('success', "পণ্যটি {$statusText} করা হয়েছে।");
+        return back()->with('success', $product->is_active ? 'পণ্যটি এখন দোকানে দেখাচ্ছে।' : 'পণ্যটি দোকান থেকে লুকানো হয়েছে।');
     }
 
-    /**
-     * Store new category.
-     */
-    public function storeCategory(Request $request): RedirectResponse
+    /** One box changed right in the list: price, stock or visibility. Sends the fresh card and row back. */
+    public function quick(Request $request, int $id): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:150',
-            'type' => ['required', \Illuminate\Validation\Rule::in(array_keys(Product::TYPES))],
-            'slug' => 'nullable|string|max:150|unique:product_categories,slug',
-            'description' => 'nullable|string|max:500',
-            'icon' => 'nullable|string|max:100',
-            'sort_order' => 'nullable|integer',
-        ]);
+        $product = Product::findOrFail($id);
+        $value = is_scalar($request->input('value')) ? str_replace([',', '৳', ' '], '', Bn::latin((string) $request->input('value'))) : '';
+        $no = fn (string $m) => response()->json(['ok' => false, 'message' => $m], 422);
+        switch ($request->input('field')) {
+            case 'price':
+                if (! is_numeric($value) || $value <= 0 || $value > 9999999) {
+                    return $no('দাম শূন্যের বেশি একটি সংখ্যা হবে।');
+                }
+                if ($product->discount_price && (float) $product->discount_price >= (float) $value) {
+                    return $no('ছাড়ের দাম ' . Bn::tk($product->discount_price) . '। মূল দাম এর বেশি হতে হবে।');
+                }
+                $product->update(['price' => round((float) $value, 2)]);
+                break;
+            case 'stock':
+                if (! ctype_digit($value) || $value > 1000000) {
+                    return $no('স্টক পুরো সংখ্যায় লিখুন।');
+                }
+                DB::transaction(function () use ($product, $value, $request) {
+                    $now = (int) Product::lockForUpdate()->find($product->id)->stock;
+                    $was = is_numeric($request->input('was')) ? (int) $request->input('was') : $now;     // a sale since the page was opened still counts
+                    ProductLog::stock($product, max(0, $now + (int) $value - $was), 'তালিকা থেকে বদল');
+                });
+                break;
+            case 'is_active':
+                if (! $product->is_active && (float) $product->price <= 0) {
+                    return $no('আগে দাম বসান, তারপর দোকানে দেখান।');
+                }
+                $product->update(['is_active' => ! $product->is_active] + ($product->is_active ? [] : ['is_draft' => false]));
+                break;
+            default:
+                return $no('এই ঘরটি এখান থেকে বদলানো যায় না।');
+        }
+        $prod = $product->fresh('category');
 
-        ProductCategory::create([
-            'name' => $validated['name'],
-            'type' => $validated['type'],
-            'slug' => !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['name']),
-            'description' => $validated['description'] ?? null,
-            'icon' => $validated['icon'] ?? 'fas fa-tag',
-            'sort_order' => (int)($validated['sort_order'] ?? 0),
-            'is_active' => true,
-        ]);
-
-        return back()->with('success', 'নতুন ক্যাটাগরি সফলভাবে যুক্ত হয়েছে!');
-    }
-
-    /**
-     * Update category.
-     */
-    public function updateCategory(Request $request, int $id): RedirectResponse
-    {
-        $category = ProductCategory::findOrFail($id);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:150',
-            'type' => ['required', \Illuminate\Validation\Rule::in(array_keys(Product::TYPES))],
-            'slug' => 'nullable|string|max:150|unique:product_categories,slug,' . $category->id,
-            'description' => 'nullable|string|max:500',
-            'icon' => 'nullable|string|max:100',
-            'sort_order' => 'nullable|integer',
-        ]);
-
-        $category->update([
-            'name' => $validated['name'],
-            'type' => $validated['type'],
-            'slug' => !empty($validated['slug']) ? Str::slug($validated['slug']) : $category->slug,
-            'description' => $validated['description'] ?? null,
-            'icon' => $validated['icon'] ?? $category->icon,
-            'sort_order' => (int)($validated['sort_order'] ?? 0),
-        ]);
-
-        return back()->with('success', 'ক্যাটাগরি আপডেট করা হয়েছে!');
-    }
-
-    /**
-     * Delete category.
-     */
-    public function destroyCategory(int $id): RedirectResponse
-    {
-        $category = ProductCategory::findOrFail($id);
-        $category->delete();
-
-        return back()->with('success', 'ক্যাটাগরি সফলভাবে মুছে ফেলা হয়েছে।');
+        return response()->json(['ok' => true, 'message' => 'সেভ হয়েছে।', 'card' => view('admin.products._card', ['prod' => $prod, 'trash' => false])->render(), 'row' => view('admin.products._row', ['prod' => $prod, 'trash' => false])->render()]);
     }
 }

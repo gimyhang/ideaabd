@@ -309,10 +309,21 @@ class PaymentAdminController extends Controller
             'transaction_id' => 'nullable|string|max:100',
         ]);
 
-        $order->update($validated);
-
-        if ($validated['payment_status'] === 'paid') {
-            \App\Services\RoyaltyService::processOrderRoyalties($order);
+        if ($no = \App\Support\OrderPayment::trxRefusal($validated['transaction_id'] ?? null, $order->id)) {
+            return back()->with('error', $no);
+        }
+        if (! empty($validated['transaction_id'])) {
+            $order->transaction_id = strtoupper(trim($validated['transaction_id']));
+        }
+        // the amount goes with the word, otherwise a "pending" order would keep the money of a paid one
+        if ($validated['payment_status'] === 'refunded') {
+            \App\Support\OrderPayment::refund($order);
+        } else {
+            \App\Support\OrderPayment::setPaid($order, $validated['payment_status'] === 'paid' ? (float) $order->total_amount : 0.0);
+            if ($validated['payment_status'] === 'failed') {
+                $order->payment_status = 'failed';
+            }
+            $order->save();
         }
 
         if ($this->accessService) {

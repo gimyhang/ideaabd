@@ -209,13 +209,13 @@ class TaxVatCompliance
     }
 
     /** Valid Bangladesh BIN (9 or 13 digits) / TIN (12 digits); empty is allowed. */
-    public static function validBin(?string $v): bool
+    public static function validBin(mixed $v): bool
     {
-        return $v === null || $v === '' || (bool) preg_match('/^(\d{9}|\d{13})$/', preg_replace('/[\s-]/', '', $v));
+        return $v === null || $v === '' || is_scalar($v) && (bool) preg_match('/^(\d{9}|\d{13})$/', preg_replace('/[\s-]/', '', (string) $v));
     }
 
-    public static function validTin(?string $v): bool
+    public static function validTin(mixed $v): bool
     {
-        return $v === null || $v === '' || (bool) preg_match('/^\d{12}$/', preg_replace('/[\s-]/', '', $v));
+        return $v === null || $v === '' || is_scalar($v) && (bool) preg_match('/^\d{12}$/', preg_replace('/[\s-]/', '', (string) $v));
     }
 }

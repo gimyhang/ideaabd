@@ -11,6 +11,15 @@
     {{-- Trust Features Bar (Dynamic Features, Sharp Geometry, Clean Padding) --}}
     @php
         $footerFeatures = \App\Support\SiteSetting::footerFeatures();
+        // A shop page is not about publishing: the book line gives way to what is true of the shop
+        if (request()->routeIs('products.*')) {
+            foreach ($footerFeatures as &$one) {
+                if (($one['title'] ?? '') === 'অরিজিনাল প্রকাশনা') {
+                    $one = array_merge($one, ['title' => 'বই ও পণ্য এক কার্টে', 'subtitle' => 'এক অর্ডারেই কেনা যায়', 'icon' => 'fa-solid fa-basket-shopping', 'url' => null]);
+                }
+            }
+            unset($one);
+        }
     @endphp
     <div class="py-3.5 border-bottom footer-features-strip" style="border-color: rgba(255,255,255,0.08) !important; background: rgba(255,255,255,0.02);">
         <div class="container">

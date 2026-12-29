@@ -105,6 +105,7 @@ class OrderRepricer
             $items = [];
             foreach ($pv['lines'] as $i => $l) {
                 $r = $raw[$i] ?? [];
+                // the rest of the line (which kind of goods, which package) stays as it was
                 $items[] = [
                     'type'   => $r['type'] ?? 'book',
                     'id'     => $r['id'] ?? null,
@@ -112,7 +113,7 @@ class OrderRepricer
                     'format' => $r['format'] ?? $l['format'],
                     'qty'    => $l['qty'],
                     'price'  => $l['new'],
-                ];
+                ] + (array) ($order->items[$i] ?? []);
                 // legacy order (titles only): keep the book it was matched to
                 if ($items[$i]['id'] === null) {
                     $items[$i]['id'] = $billLines[$i]['book_id'] ?? null;
@@ -140,7 +141,7 @@ class OrderRepricer
             // when the money comes in (App\Support\OrderEffects).
             if ($order->affiliate_id && (float) $order->commission_amount > 0) {
                 $rate = (float) (\App\Models\Affiliate::where('user_id', $order->affiliate_id)->value('commission_rate') ?? \App\Models\Affiliate::DEFAULT_RATE);
-                $update['commission_amount'] = round($pv['new_subtotal'] * $rate / 100, 2);
+                $update['commission_amount'] = round(max(0, $pv['new_subtotal'] - $pv['discount']) * $rate / 100, 2);   // as at checkout: on what is paid for the goods
             }
             // Loyalty points earned with the order (5 per Tk 100 of the total, as at checkout)
             if (Schema::hasColumn('orders', 'points_earned')) {

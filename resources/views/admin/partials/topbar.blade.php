@@ -39,6 +39,7 @@
     @endif
 
     <div class="d-flex align-items-center gap-2 ms-auto">
+        <span id="orderAlertSlot"></span>
         @php
             $addTypes = array_filter(['books' => 'বই', 'ebooks' => 'ই-বুক', 'blog' => 'ব্লগের লেখা', 'webzines' => 'ওয়েবজিন', 'authors' => 'লেখক', 'publishers' => 'প্রকাশক'],
                 fn ($k) => \App\Http\Middleware\RoleMiddleware::canOpen($me, 'admin.content.create', ['type' => $k]), ARRAY_FILTER_USE_KEY);

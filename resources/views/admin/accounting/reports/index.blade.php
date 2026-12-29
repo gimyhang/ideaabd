@@ -98,6 +98,13 @@
         </div>
     </div>
 
+    @if($dateNotice)
+        <div class="alert alert-warning rounded-4 mb-0" role="status">{{ $dateNotice }}</div>
+    @endif
+    @if($unread)
+        <div class="alert alert-danger rounded-4 mb-0" role="alert">{{ implode(', ', $unread) }}: এই হিসাব এখন পড়া যায়নি, তাই নিচের অঙ্কে ধরা নেই।</div>
+    @endif
+
     <!-- 4 KPI Summary Cards -->
     <div class="row g-3">
         <!-- 1. Revenue -->
@@ -110,7 +117,10 @@
                     </span>
                 </div>
                 <h3 class="fw-bold text-dark mb-2 font-monospace">৳{{ number_format($totalIncome, 2) }}</h3>
-                <p class="small text-muted mb-0">মোট বিক্রি ও আয়</p>
+                @foreach($incomeSources as $source => $taka)
+                    <div class="d-flex justify-content-between small text-muted"><span>{{ $source }}</span><span class="font-monospace">৳{{ number_format($taka, 0) }}</span></div>
+                @endforeach
+                <div class="d-flex justify-content-between small text-muted border-top mt-1 pt-1"><span>এর মধ্যে বই ও পণ্য বিক্রি</span><span class="font-monospace">৳{{ number_format($bookSalesIncome, 0) }}</span></div>
             </div>
         </div>
 
@@ -138,7 +148,7 @@
                     </span>
                 </div>
                 <h3 class="fw-bold text-danger mb-2 font-monospace">৳{{ number_format($payrollCost + $otherExpense, 2) }}</h3>
-                <p class="small text-muted mb-0">Payroll: ৳{{ number_format($payrollCost, 0) }} &nbsp;|&nbsp; Office: ৳{{ number_format($otherExpense, 0) }}</p>
+                <p class="small text-muted mb-0">বেতন ও মজুরি ৳{{ number_format($payrollCost, 0) }} &nbsp;|&nbsp; অন্যান্য ৳{{ number_format($otherExpense, 0) }}</p>
             </div>
         </div>
 
