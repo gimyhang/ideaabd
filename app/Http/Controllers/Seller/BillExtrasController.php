@@ -198,6 +198,7 @@ class BillExtrasController extends BillingController
             $this->checkRules($input, $new, (int) $bill->seller_id, $bill);
             $before = (float) $bill->total;
             unset($new['payment_method']);
+            $bill->payment = ['refund' => true, 'note' => 'বই বদল'];
             $bill->update($new);
             $text = "{$line['title']} × {$data['qty']} → {$book->title} × {$data['new_qty']} · ৳" . number_format($before, 2) . ' → ৳' . number_format((float) $bill->total, 2);
             BillLog::add($bill, 'exchanged', $text . (!empty($data['reason']) ? ' · ' . $data['reason'] : ''));

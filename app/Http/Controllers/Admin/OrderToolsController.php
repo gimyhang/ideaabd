@@ -33,6 +33,14 @@ class OrderToolsController extends Controller
     {
     }
 
+    /** The office has called this buyer (App\Support\CheckoutLog). */
+    public function attemptDone(\App\Models\OrderAttempt $attempt): RedirectResponse
+    {
+        $attempt->update(['handled_at' => now(), 'handled_by' => auth()->id()]);
+
+        return back()->with('success', 'তালিকা থেকে সরানো হলো।');
+    }
+
     /** Moves the ticked orders to one status. An order that is already closed is left as it is. */
     public function bulk(Request $request): RedirectResponse
     {

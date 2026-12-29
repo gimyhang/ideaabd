@@ -191,6 +191,7 @@
                 <span>আজ: <strong class="text-success" id="kpiCollectedToday">৳{{ number_format($stats['today_income']) }}</strong></span>
                 <span>মাস: <strong class="text-dark" id="kpiCollectedMonth">৳{{ number_format($stats['this_month_income']) }}</strong></span>
             </div>
+            <div class="small text-muted mt-1 {{ abs($stats['bills_waiting']) < 0.01 ? 'd-none' : '' }}" style="font-size: 11px;" id="kpiWaitingRow">সেলারদের হাতে, অফিসে আসেনি: <a href="{{ route('admin.seller-ledger.index') }}" class="fw-bold text-danger" id="kpiWaiting">৳{{ number_format($stats['bills_waiting']) }}</a></div>
         </div>
     </div>
 
@@ -210,7 +211,7 @@
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(234, 88, 12, 0.15) !important;">
                 <span>অর্ডার: <strong class="text-dark">৳{{ number_format($stats['orders_due']) }}</strong></span>
                 <span>বিল: <strong class="text-dark" id="kpiDueInvoice">৳{{ number_format($stats['invoices_due']) }}</strong></span>
-                <span>বিক্রেতা: <strong class="text-dark" id="kpiDueSeller">৳{{ number_format($stats['bills_due']) }}</strong></span>
+                <span>সেলার বিল: <strong class="text-dark" id="kpiDueSeller">৳{{ number_format($stats['bills_due']) }}</strong></span>
             </div>
         </div>
     </div>
@@ -323,7 +324,7 @@
                     <i class="fa-solid fa-chart-simple me-1"></i> চার্ট
                 </button>
                 <div class="small text-muted font-monospace ps-2">
-                    মোট: <strong class="text-primary">{{ $paginatedRecords->total() }}</strong> records
+                    মোট: <strong class="text-primary">{{ $paginatedRecords->total() }}</strong>টি রেকর্ড
                 </div>
             </div>
         </div>
@@ -432,25 +433,25 @@
             <div>
                 <h6 class="fw-bold text-dark mb-0 fs-6">
                     @if(request('type') === 'quotation')
-                        Quotations
+                        কোটেশন
                     @elseif(request('type') === 'challan')
-                        Challans
+                        চালান
                     @elseif(request('type') === 'tender')
-                        Tenders
+                        টেন্ডার
                     @elseif($stream === 'online')
-                        Online
+                        অনলাইন
                     @elseif($stream === 'offline')
-                        Offline
+                        অফলাইন
                     @elseif($stream === 'invoices')
-                        Invoices
+                        বিল
                     @elseif($stream === 'income')
-                        Income
+                        আয়
                     @elseif($stream === 'expense')
-                        Expense
+                        খরচ
                     @elseif($stream === 'purchases')
-                        Purchases
+                        ক্রয়
                     @else
-                        Transactions
+                        সব লেনদেন
                     @endif
                 </h6>
                 <small class="text-muted" style="font-size: 11.5px;">রেকর্ড</small>
@@ -469,7 +470,7 @@
             <thead class="table-light text-muted small text-uppercase" style="font-size: 11px; border-bottom: 1px solid #e2e8f0 !important;">
                 <tr>
                     <th class="ps-4 py-3.5" style="width: 140px;">তারিখ</th>
-                    <th class="py-3.5 px-3" style="width: 175px;">DOC</th>
+                    <th class="py-3.5 px-3" style="width: 175px;">নথি</th>
                     <th class="py-3.5 px-3" style="min-width: 200px;">গ্রাহক</th>
                     <th class="py-3.5 px-3" style="min-width: 180px;">পণ্য</th>
                     <th class="py-3.5 px-3 text-end" style="width: 120px;">মোট</th>
@@ -491,7 +492,7 @@
     @if ($paginatedRecords->hasPages())
         <div class="card-footer bg-white border-top py-3.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2" id="tablePaginationFooter" style="border-top: 1px solid #e2e8f0 !important;">
             <div class="small text-muted">
-                দেখানো হচ্ছে <strong>{{ $paginatedRecords->firstItem() ?? 0 }}</strong> to <strong>{{ $paginatedRecords->lastItem() ?? 0 }}</strong> of {{ $paginatedRecords->total() }} records
+                দেখানো হচ্ছে <strong>{{ $paginatedRecords->firstItem() ?? 0 }}</strong> থেকে <strong>{{ $paginatedRecords->lastItem() ?? 0 }}</strong>, মোট {{ $paginatedRecords->total() }}টি
             </div>
             <div>
                 {{ $paginatedRecords->links('pagination::bootstrap-5') }}
@@ -911,6 +912,12 @@ function updateKpiCards(s) {
     if (elCollTod) elCollTod.textContent = fmtShort(s.today_income);
     const elCollMon = document.getElementById('kpiCollectedMonth');
     if (elCollMon) elCollMon.textContent = fmtShort(s.this_month_income);
+
+    const elWait = document.getElementById('kpiWaiting');
+    if (elWait) {
+        elWait.textContent = fmtShort(s.bills_waiting);
+        document.getElementById('kpiWaitingRow').classList.toggle('d-none', Math.abs(Number(s.bills_waiting || 0)) < 0.01);
+    }
 
     const elDue = document.getElementById('kpiDue');
     if (elDue) elDue.textContent = fmt(s.total_due);

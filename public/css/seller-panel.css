@@ -274,10 +274,6 @@
 .sd-range form { display: flex; gap: .4rem; }
 .sd-range .form-control { width: 145px; }
 .sd-link .form-control { max-width: 440px; }
-.sd-months-bars { display: flex; align-items: flex-end; gap: .5rem; padding-top: .5rem; overflow-x: auto; }
-.sd-months-bars > div { flex: 1 1 0; min-width: 44px; max-width: 80px; display: flex; flex-direction: column; align-items: center; gap: .2rem; font-size: .72rem; }
-.sd-months-bars small { font-size: .7rem; font-variant-numeric: tabular-nums; }
-.sd-months-bars i { display: block; width: 70%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #8b5cf6, #6d28d9); box-shadow: 0 2px 0 #4c1d95; }
 .dark-mode .sd-notices, [data-bs-theme="dark"] .sd-notices { background: #13233f; border-color: #1e3a8a; box-shadow: none; }
 
 @media (max-width: 767.98px) {

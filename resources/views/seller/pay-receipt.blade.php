@@ -25,12 +25,14 @@
         <h2>বেতন / কমিশন পরিশোধের রসিদ</h2>
         <table>
             <tr><th>রসিদ নম্বর</th><td>{{ $payout->receipt_no }}</td></tr>
-            <tr><th>তারিখ</th><td>{{ $payout->paid_on->format('d M Y') }}</td></tr>
+            <tr><th>তারিখ</th><td>{{ Bn::date($payout->paid_on) }}</td></tr>
             <tr><th>প্রাপক</th><td>{{ $payout->seller_name }}@if($seller->phone) · {{ $seller->phone }}@endif</td></tr>
             <tr><th>কোন মাসের</th><td>{{ \Illuminate\Support\Carbon::createFromFormat('!Y-m', $payout->month)->locale('bn')->translatedFormat('F Y') }}</td></tr>
-            <tr><th>পরিশোধিত টাকা</th><td><b>৳{{ Bn::num($payout->amount) }}</b></td></tr>
-            <tr><th>ওই মাসের মোট প্রাপ্য (পরিশোধের সময়)</th><td>৳{{ Bn::num($payout->earned) }}</td></tr>
+            <tr><th>পরিশোধিত টাকা</th><td><b>{{ Bn::money($payout->amount) }}</b></td></tr>
+            <tr><th>কথায়</th><td>{{ Bn::inWords($payout->amount) }}</td></tr>
+            <tr><th>ওই মাসের মোট প্রাপ্য (পরিশোধের সময়)</th><td>{{ Bn::money($payout->earned) }}</td></tr>
             <tr><th>মাধ্যম</th><td>{{ \App\Models\SellerPayout::METHODS[$payout->method] ?? $payout->method }}{{ $payout->reference ? ' · ' . $payout->reference : '' }}</td></tr>
+            <tr><th>যিনি দিয়েছেন</th><td>{{ $payout->creator?->name ?? 'অফিস' }}</td></tr>
             @if($payout->note)<tr><th>মন্তব্য</th><td>{{ $payout->note }}</td></tr>@endif
             @if($payout->voided_at)<tr><th>বাতিলের কারণ</th><td>{{ $payout->void_reason }}</td></tr>@endif
         </table>

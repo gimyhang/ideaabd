@@ -63,6 +63,11 @@ class SellerDeskController extends Controller
             'status' => ['required', 'in:done,rejected'],
             'reply'  => ['nullable', 'required_if:status,rejected', 'string', 'max:500'],
         ], ['reply.required_if' => 'কেন গ্রহণ করা হলো না লিখুন।']);
+        if ($sellerRequest->type === 'payout' && $sellerRequest->status === 'open' && $data['status'] === 'done') {
+            // money asked for is answered by paying it: that closes the request and leaves a receipt
+            return redirect()->route('admin.registrations.pay', [$sellerRequest->user_id, 'month' => $sellerRequest->month, 'ask' => $sellerRequest->id])
+                ->with('error', 'টাকা দেওয়ার হিসাব এখানে লিখুন। লিখলেই আবেদনটি নিজে নিজে শেষ হবে।');
+        }
         $given = $request->validate(['given' => ['nullable', 'array'], 'given.*' => ['nullable', 'integer', 'min:0', 'max:100000']])['given'] ?? [];
         $changed = DB::transaction(function () use ($sellerRequest, $data, $given) {
             $ask = SellerRequest::lockForUpdate()->find($sellerRequest->id);

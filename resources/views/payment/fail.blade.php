@@ -18,7 +18,7 @@
 
                 <h3 class="fw-bold text-dark mb-2">পেমেন্ট সম্পন্ন করা যায়নি</h3>
                 <p class="text-muted small mb-4">
-                    {{ session('error', 'আপনার পেমেন্টটি প্রক্রিয়া করা যায়নি অথবা বাতিল করা হয়েছে। আপনি চাইলে পুনরায় চেষ্টা করতে পারেন অথবা ক্যাশ অন ডেলিভারি (COD) নির্বাচন করতে পারেন।') }}
+                    {{ session('error', 'আপনার পেমেন্টটি প্রক্রিয়া করা যায়নি অথবা বাতিল করা হয়েছে। আপনি চাইলে আবার চেষ্টা করতে পারেন' . (\App\Support\CartPricing::codOn() ? ', অথবা ক্যাশ অন ডেলিভারি বাছতে পারেন।' : '।')) }}
                 </p>
 
                 <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center">

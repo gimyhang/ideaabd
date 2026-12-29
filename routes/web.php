@@ -678,6 +678,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/items', 'items')->name('items');
         Route::get('/export', 'export')->name('export');
         Route::post('/bulk', 'bulk')->name('bulk');
+        Route::post('/attempts/{attempt}', 'attemptDone')->whereNumber('attempt')->name('attempt');
         Route::post('/{order}/return', 'answerReturn')->name('return');
         Route::post('/{id}/restore', 'restore')->whereNumber('id')->name('restore');
         Route::delete('/{id}/forever', 'destroyForever')->whereNumber('id')->name('forever');
@@ -745,10 +746,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/reopen', 'reopen')->middleware('throttle:10,1,ledger-reopen')->name('reopen');
         Route::post('/discount-limit', [\App\Http\Controllers\Seller\SellerDeskController::class, 'saveDiscountLimit'])->name('discount-limit');
         Route::post('/requests/{sellerRequest}', [\App\Http\Controllers\Seller\SellerDeskController::class, 'answer'])->whereNumber('sellerRequest')->name('requests.answer');
-        Route::get('/{user}', 'show')->name('show');
-        Route::post('/{user}/entry', 'entry')->middleware('throttle:60,1,ledger-entry')->name('entry');
-        Route::post('/{user}/entry/{entry}', 'review')->middleware('throttle:60,1,ledger-review')->name('review');
-        Route::get('/{user}/entry/{entry}/receipt', 'receipt')->middleware('throttle:60,1,ledger-admin-receipt')->name('receipt');
+        Route::get('/{user}', 'show')->withTrashed()->name('show');
+        Route::post('/{user}/entry', 'entry')->withTrashed()->middleware('throttle:60,1,ledger-entry')->name('entry');
+        Route::post('/{user}/entry/{entry}', 'review')->withTrashed()->middleware('throttle:60,1,ledger-review')->name('review');
+        Route::get('/{user}/entry/{entry}/receipt', 'receipt')->withTrashed()->middleware('throttle:60,1,ledger-admin-receipt')->name('receipt');
         Route::post('/{user}/stock', 'stock')->middleware('throttle:120,1,ledger-stock')->name('stock');
         Route::post('/{user}/stock/{stockEntry}/void', 'voidStock')->middleware('throttle:60,1,ledger-stock-void')->name('stock-void');
         Route::post('/{user}/attendance', 'attendance')->middleware('throttle:120,1,ledger-attendance')->name('attendance');
@@ -863,11 +864,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::get('/{user}/appointment/print', 'print')->middleware('throttle:30,1,appointment-print')->name('appointment-print');
         });
         Route::controller(\App\Http\Controllers\SellerPayController::class)->group(function () {
-            Route::get('/{user}/pay', 'manage')->name('pay');
-            Route::post('/{user}/verify-bills', 'verify')->middleware('throttle:60,1,seller-verify')->name('verify-bills');
-            Route::post('/{user}/payout', 'pay')->middleware('throttle:30,1,seller-payout')->name('payout');
-            Route::post('/{user}/payout/{payout}/void', 'void')->middleware('throttle:30,1,seller-payout-void')->name('payout-void');
-            Route::get('/{user}/payout/{payout}', 'receipt')->name('receipt');
+            Route::get('/{user}/pay', 'manage')->withTrashed()->name('pay');
+            Route::post('/{user}/verify-bills', 'verify')->withTrashed()->middleware('throttle:60,1,seller-verify')->name('verify-bills');
+            Route::post('/{user}/payout', 'pay')->withTrashed()->middleware('throttle:30,1,seller-payout')->name('payout');
+            Route::post('/{user}/payout/{payout}/void', 'void')->withTrashed()->middleware('throttle:30,1,seller-payout-void')->name('payout-void');
+            Route::post('/{user}/payout/{payout}/correct', 'correct')->withTrashed()->middleware('throttle:30,1,seller-payout-correct')->name('payout-correct');
+            Route::get('/{user}/payouts.csv', 'payoutsCsv')->withTrashed()->name('payouts-csv');
+            Route::get('/{user}/payout/{payout}', 'receipt')->withTrashed()->name('receipt');
             Route::get('/{user}/seller-document/{key}', 'document')->middleware('throttle:60,1,seller-document')->name('seller-document');
         });
         Route::post('/{user}/sync-author', 'syncAuthor')->name('sync-author');

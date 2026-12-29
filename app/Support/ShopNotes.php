@@ -50,8 +50,9 @@ final class ShopNotes
         if ($type === 'grocery' && ($slots = CartPricing::grocerySlots($s))) {
             $out[] = ['q' => 'কোন সময়ে পাব?', 'a' => 'অর্ডার করার সময় সুবিধামতো সময় বেছে নিতে পারবেন: ' . implode(', ', $slots) . '।'];
         }
-        $wallets = array_column(CartPricing::wallets($s), 'label');
-        $out[] = ['q' => 'টাকা কীভাবে দেব?', 'a' => 'পণ্য হাতে পেয়ে নগদে দিতে পারেন' . ($wallets ? '। চাইলে আগে ' . implode(', ', $wallets) . '-এও দেওয়া যায়' : '') . '।'];
+        $cod = CartPricing::codOn();
+        $wallets = CartPricing::payLine(cod: false);
+        $out[] = ['q' => 'টাকা কীভাবে দেব?', 'a' => ($cod ? 'পণ্য হাতে পেয়ে নগদে দিতে পারেন' . ($wallets ? '। চাইলে আগে ' . $wallets . '-এও দেওয়া যায়' : '') : ($wallets ? 'অর্ডারের সময় ' . $wallets . '-এ টাকা পাঠিয়ে TrxID দিতে হয়' : 'ফোনে কথা বলে ঠিক করা হয়')) . '।'];
         if (trim((string) $notes['returns']) !== '') {
             $out[] = ['q' => 'পণ্যে সমস্যা থাকলে?', 'a' => trim((string) $notes['returns'])];
         }

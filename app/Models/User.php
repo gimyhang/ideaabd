@@ -207,7 +207,9 @@ class User extends Authenticatable
         }
 
         // For non-customers (Author, Publisher, Seller, Staff)
-        if (!$this->isApproved()) {
+        // Buying books is not a seller's or author's work: whoever still waits for approval (or was refused) buys like any
+        // other customer. Their dashboard stays shut (portal.approved). Only an account the office switched off is stopped.
+        if (!$this->isApproved() && !$this->is_active && !$this->isPending()) {
             $roleLabel = match ($this->role) {
                 self::ROLE_AUTHOR    => 'লেখক',
                 self::ROLE_PUBLISHER => 'প্রকাশক',
@@ -216,8 +218,8 @@ class User extends Authenticatable
             };
             return [
                 'can_order' => false,
-                'reason' => 'pending_approval',
-                'message' => "আপনার {$roleLabel} অ্যাকাউন্টটি বর্তমানে অ্যাডমিন অনুমোদনের অপেক্ষায় রয়েছে। অ্যাডমিন কর্তৃক অনুমোদনের পর কার্যক্রম কার্যকর হবে।",
+                'reason' => 'account_off',
+                'message' => "আপনার {$roleLabel} অ্যাকাউন্টটি বন্ধ আছে। নিজের জন্য কিনতে লগআউট করে অতিথি হিসেবে অর্ডার করুন, বা আমাদের ফোন করুন।",
             ];
         }
 

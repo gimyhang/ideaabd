@@ -104,15 +104,15 @@
                             <div class="card-header bg-white border-0 p-0" id="headingQ1">
                                 <button class="accordion-button collapsed fw-bold text-dark py-3.5 px-3 px-md-4 d-flex align-items-center gap-2.5" type="button" data-bs-toggle="collapse" data-bs-target="#collapseQ1" aria-expanded="false" aria-controls="collapseQ1">
                                     <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2.5 py-1 small flex-shrink-0">বই ও অর্ডার</span>
-                                    <span class="fs-6 fw-bold">কীভাবে আইডিয়া প্রকাশন থেকে বই অর্ডার করব এবং ক্যাশ অন ডেলিভারি (COD) সুবিধা আছে কি?</span>
+                                    <span class="fs-6 fw-bold">কীভাবে আইডিয়া প্রকাশন থেকে বই অর্ডার করব এবং টাকা কীভাবে দেব?</span>
                                 </button>
                             </div>
                             <div id="collapseQ1" class="accordion-collapse collapse" aria-labelledby="headingQ1" data-bs-parent="#mainFaqAccordion">
                                 <div class="card-body px-3 px-md-4 py-3 pt-0 text-secondary" style="font-size: 14.5px; line-height: 1.7;">
                                     আইডিয়া প্রকাশন প্ল্যাটফর্মে যেকোনো বইয়ের পাতায় গিয়ে <strong>"কার্টে যোগ করুন"</strong> অথবা <strong>"এখনই কিনুন"</strong> বাটনে ক্লিক করে এক মিনিটে অর্ডার সম্পন্ন করা যায়। 
-                                    আপনার নাম, মোবাইল নম্বর ও সঠিক ডেলিভারি ঠিকানা প্রদান করে <strong>ক্যাশ অন ডেলিভারি (হোম ডেলিভারি পাওয়ার পর মূল্য পরিশোধ)</strong> অথবা <strong>অনলাইন পেমেন্ট (বিকাশ, নগদ, কার্ড)</strong> যেকোনো মাধ্যমে সহজেই অর্ডার কনফার্ম করতে পারবেন।
+                                    আপনার নাম, মোবাইল নম্বর ও সঠিক ডেলিভারি ঠিকানা দিন। টাকা দেওয়া যায়: <strong>{{ \App\Support\CartPricing::payLine() }}</strong>।
                                     <div class="mt-3 pt-2.5 border-top d-flex align-items-center justify-content-between flex-wrap gap-2 text-muted small">
-                                        <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: বই ক্রয়, ক্যাশ অন ডেলিভারি, অনলাইন চেকআউট</span>
+                                        <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: বই ক্রয়, পেমেন্ট, অনলাইন চেকআউট</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
                                             <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>
@@ -350,9 +350,9 @@
                             </div>
                             <div id="collapseQ10" class="accordion-collapse collapse" aria-labelledby="headingQ10" data-bs-parent="#mainFaqAccordion">
                                 <div class="card-body px-3 px-md-4 py-3 pt-0 text-secondary" style="font-size: 14.5px; line-height: 1.7;">
-                                    আইডিয়া প্রকাশন প্ল্যাটফর্মে সম্পূর্ণ এনক্রিপ্টেড ও নিরাপদ অনলাইন পেমেন্ট গেটওয়ে সংযুক্ত রয়েছে। আপনি <strong>বিকাশ, নগদ, রকেট, উপায়, ভিসা কার্ড, মাস্টারকার্ড ও ইন্টারনেট ব্যাংকিং</strong> এর মাধ্যমে তাৎক্ষণিকভাবে পেমেন্ট সম্পন্ন করতে পারবেন। এছাড়াও ক্যাশ অন ডেলিভারি (COD) পেমেন্ট সুবিধা সর্বদা চালু রয়েছে।
+                                    আইডিয়া প্রকাশন প্ল্যাটফর্মে সম্পূর্ণ এনক্রিপ্টেড ও নিরাপদ অনলাইন পেমেন্ট গেটওয়ে সংযুক্ত রয়েছে। এখন যে মাধ্যমগুলো চালু আছে: <strong>{{ \App\Support\CartPricing::payLine() }}</strong>।
                                     <div class="mt-3 pt-2.5 border-top d-flex align-items-center justify-content-between flex-wrap gap-2 text-muted small">
-                                        <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: পেমেন্ট গেটওয়ে, বিকাশ, নগদ, মাস্টারকার্ড</span>
+                                        <span><i class="fa-solid fa-tags me-1 text-primary"></i> ট্যাগ: পেমেন্ট</span>
                                         <div class="d-flex align-items-center gap-2 feedback-box">
                                             <span>উত্তরটি কি সহায়ক ছিল?</span>
                                             <button class="btn btn-sm btn-light py-0.5 px-2.5 rounded-pill helpful-btn" onclick="rateFaq(this, true)">হ্যাঁ</button>

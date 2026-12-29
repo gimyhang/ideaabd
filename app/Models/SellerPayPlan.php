@@ -18,7 +18,7 @@ class SellerPayPlan extends Model
     public const TARGET_RULES = ['bonus' => 'কমিশন সবসময়, টার্গেট পূরণে বোনাস', 'required' => 'টার্গেট পূরণ হলে তবেই কমিশন'];
 
     /** How far back the history goes. */
-    public const HISTORY_MONTHS = 24;
+    public const HISTORY_MONTHS = 60;
 
     protected $fillable = [
         'user_id', 'effective_month', 'pay_type', 'monthly_salary', 'commission_percent', 'commission_base',

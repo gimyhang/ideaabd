@@ -873,6 +873,8 @@ class AdminAccessController extends Controller
                         'weight_fee_per_kg'       => $request->filled('weight_fee_per_kg') ? max(0, $request->float('weight_fee_per_kg')) : (float) $shop['weight_fee_per_kg'],
                         'points_value'            => $request->filled('points_value') ? min(100, max(0, $request->float('points_value'))) : (float) $shop['points_value'],
                         'grocery_slots'           => $request->has('grocery_slots') ? mb_substr(trim((string) $request->input('grocery_slots')), 0, 600) : (string) $shop['grocery_slots'],
+                        'order_alert_phone'       => $request->has('order_alert_phone') ? trim((string) $request->input('order_alert_phone')) : (string) ($shop['order_alert_phone'] ?? ''),
+                        'order_alert_emails'      => $request->has('order_alert_emails') ? trim((string) $request->input('order_alert_emails')) : (string) ($shop['order_alert_emails'] ?? ''),
                         'helpline_phone'          => $request->input('helpline_phone', $shop['helpline_phone'] ?? '01726976982'),
                         'helpline_email'          => $request->input('helpline_email', $shop['helpline_email'] ?? 'ideapbd@gmail.com'),
                         'whatsapp_number'         => $request->input('whatsapp_number', $shop['whatsapp_number'] ?? '01726976982'),

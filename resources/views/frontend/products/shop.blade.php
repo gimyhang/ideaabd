@@ -133,7 +133,7 @@
                 @if($notes['delivery'])<li><b>কখন পাবেন</b>{{ $notes['delivery'] }}</li>@endif
                 <li><b>ডেলিভারি</b>ঢাকায় {{ Bn::tk($s['delivery_dhaka']) }}, আশপাশে {{ Bn::tk($s['delivery_sub']) }}, বাইরে {{ Bn::tk($s['delivery_outside']) }}</li>
                 @if($free > 0)<li><b>ফ্রি ডেলিভারি</b>{{ Bn::tk($free) }} বা বেশি কিনলে</li>@endif
-                <li><b>দাম দেওয়া</b>হাতে পেয়ে নগদে</li>
+                <li><b>দাম দেওয়া</b>{{ \App\Support\CartPricing::codOn() ? 'হাতে পেয়ে নগদে' : 'অর্ডারের সময় ' . \App\Support\CartPricing::payLine() }}</li>
             </ul>
         @endif
 

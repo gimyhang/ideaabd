@@ -16,7 +16,7 @@
     $freeThreshold = (float) $settings['free_delivery_threshold'];
     $offerTitle    = !empty($settings['threshold_offer_enabled']) ? trim((string) $settings['threshold_offer_title']) : '';
     $giftFee       = (float) $settings['gift_wrap_fee'];
-    $area          = in_array(old('district'), array_column($areas, 'value'), true) ? old('district') : 'outside';
+    $area          = in_array(old('district'), array_column($areas, 'value'), true) && old('cart_items') ? old('district') : '';   // no area until the address or the buyer says which
     $payMethod     = array_key_exists((string) old('payment_method'), $methods) ? old('payment_method') : $firstMethod;
     $isGift        = (bool) old('is_gift');
 @endphp
@@ -70,7 +70,11 @@
                 <div id="ctEbookLogin" class="alert alert-info small mb-3 d-none" role="status">
                     <div class="fw-bold mb-2">ই-বুক কিনতে লগইন করুন। বইটি আপনার অ্যাকাউন্টে থাকবে, কার্টও থেকে যাবে।</div>
                     <a href="{{ route('login', ['redirect_to' => route('cart')]) }}" class="btn btn-primary w-100">লগইন / নতুন অ্যাকাউন্ট</a>
+                    <button type="button" class="btn btn-outline-primary w-100 mt-2 d-none" id="ctDropEbooks">ই-বুক সরিয়ে বাকিটা লগইন ছাড়াই অর্ডার করুন</button>
                 </div>
+                <div id="ctBad" class="alert alert-danger small mb-3 d-none" role="alert"><div class="mb-2">কার্টের কিছু জিনিস এখন অর্ডার করা যাচ্ছে না।</div>
+                    <button type="button" class="btn btn-danger btn-sm w-100" id="ctDropBad">এগুলো সরিয়ে বাকিটা অর্ডার করুন</button></div>
+                @if($better = session('area_better'))<div class="alert alert-warning small mb-3" id="ctAreaBetter"><button type="button" class="btn btn-warning btn-sm w-100 fw-bold" data-area-better="{{ $better[0] }}">এলাকা “{{ $better[1] }}” করে দিন</button></div>@endif
 
                 @if($errors->any())
                     <div class="alert alert-danger small py-2 px-3 mb-3" role="alert">
@@ -105,13 +109,14 @@
                         <div class="ct-options">
                             @foreach($areas as $a)
                             <label class="ct-opt">
-                                <input type="radio" name="area_radio" value="{{ $a['value'] }}" data-fee="{{ $a['fee'] }}" @checked($a['value'] === $area)>
+                                <input type="radio" name="area_radio" value="{{ $a['value'] }}" data-fee="{{ $a['fee'] }}" data-area-required required @checked($a['value'] === $area)>
                                 <span class="ct-opt__dot"></span>
                                 <span class="ct-opt__text">{{ $a['label'] }}@if($a['note'])<small>{{ $a['note'] }}</small>@endif</span>
                                 <span class="ct-opt__end">৳@bn(round($a['fee']))</span>
                             </label>
                             @endforeach
                         </div>
+                        <div id="ctAreaHint" class="small mt-2 d-none" role="status"></div>
                     </fieldset>
                     <div class="ct-field d-none" data-needs-grocery>
                         <label class="ct-label" for="ctSub">বাজারের কোনোটি না থাকলে</label>
@@ -144,10 +149,11 @@
 
                 <section class="ct-section">
                     <h2 class="ct-h">পেমেন্ট</h2>
+                    @if(!$methods)<p class="text-danger mb-2">এখন অনলাইনে অর্ডার নেওয়া বন্ধ। অর্ডার করতে <a href="tel:{{ \App\Support\SiteSetting::helplinePhone() }}">{{ \App\Support\SiteSetting::helplinePhone() }}</a> নম্বরে ফোন করুন।</p>@endif
                     <div class="ct-options {{ count($methods) > 1 ? 'ct-options--two' : '' }}" role="radiogroup" aria-label="পেমেন্ট">
                         @foreach($methods as $key => $m)
                         <label class="ct-opt {{ $key === 'cod' && count($methods) % 2 === 1 ? 'ct-opt--wide' : '' }}">
-                            <input type="radio" name="payment_method" value="{{ $key }}" @checked($key === $payMethod)>
+                            <input type="radio" name="payment_method" value="{{ $key }}" required @checked($key === $payMethod)>
                             <span class="ct-opt__dot"></span>
                             <span class="ct-opt__text">{{ $m['label'] }}<small>{{ $m['note'] }}</small></span>
                             <span class="ct-opt__brand" style="--brand: {{ $m['color'] }}"></span>
@@ -163,15 +169,15 @@
                                 <button type="button" class="ct-mini-btn" id="btnCopyMfs">কপি</button>
                             </span>
                         </div>
-                        <p class="ct-pay__hint">মোট টাকা এই নম্বরে সেন্ড মানি করে নিচে লিখুন।</p>
+                        <p class="ct-pay__hint">এই নম্বরে <b id="fullCartMfsAmount">মোট টাকা</b> সেন্ড মানি করুন। তারপর মেসেজে পাওয়া TrxID নিচে লিখুন, এটি ছাড়া অর্ডার হয় না।</p>
                         <div class="row g-2">
                             <div class="col-6">
                                 <label class="ct-label" for="fullCartPaymentPhone">যে নম্বর থেকে</label>
                                 <input type="tel" name="payment_phone" id="fullCartPaymentPhone" class="form-control" inputmode="numeric" maxlength="20" placeholder="01XXXXXXXXX" value="{{ old('payment_phone') }}">
                             </div>
                             <div class="col-6">
-                                <label class="ct-label" for="fullCartTrxId">TrxID</label>
-                                <input type="text" name="transaction_id" id="fullCartTrxId" class="form-control text-uppercase" maxlength="100" autocomplete="off" placeholder="BL8X9Y2Z" value="{{ old('transaction_id') }}">
+                                <label class="ct-label" for="fullCartTrxId">TrxID <span class="text-danger">*</span></label>
+                                <input type="text" name="transaction_id" id="fullCartTrxId" class="form-control text-uppercase" maxlength="40" autocomplete="off" placeholder="BL8X9Y2Z" value="{{ old('transaction_id') }}">
                             </div>
                         </div>
                     </div>
@@ -215,7 +221,7 @@
                         <strong id="fullCartTotal">৳০</strong>
                     </div>
 
-                    <button type="submit" id="fullCartSubmitBtn" class="btn btn-primary ct-submit">অর্ডার নিশ্চিত করুন</button>
+                    <button type="submit" id="fullCartSubmitBtn" @disabled(!$methods) class="btn btn-primary ct-submit">অর্ডার নিশ্চিত করুন</button>
                     <p class="ct-fine">অর্ডারের পর এসএমএসে অর্ডার নম্বর পাবেন।</p>
                 </section>
             </form>

@@ -17,7 +17,8 @@
                 @endforeach
             @endif
             <input type="text" name="reply" class="form-control form-control-sm" style="width: 200px" maxlength="500" placeholder="উত্তর" aria-label="উত্তর">
-            <button name="status" value="done" class="s3d-btn s3d-btn--green s3d-btn--sm">{{ in_array($ask->type, SellerRequest::PAY, true) ? 'সমাধান হয়েছে' : 'অনুমোদন' }}</button>
+            @if($ask->type === 'payout')<a href="{{ route('admin.registrations.pay', [$ask->user_id, 'month' => $ask->month, 'ask' => $ask->id]) }}#pay" class="s3d-btn s3d-btn--green s3d-btn--sm">টাকা দিন</a>
+            @else<button name="status" value="done" class="s3d-btn s3d-btn--green s3d-btn--sm">{{ $ask->type === 'objection' ? 'সমাধান হয়েছে' : 'অনুমোদন' }}</button>@endif
             <button name="status" value="rejected" class="s3d-btn s3d-btn--rose s3d-btn--sm">গ্রহণ নয়</button>
         </form>
     @else

@@ -31,6 +31,7 @@
 
 @section('content')
 <div class="op">
+    @include('admin.orders.partials.order-watch')
 
     {{-- Summary --}}
     <div class="op-stats">

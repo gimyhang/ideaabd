@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AdminDashboardSetting;
+use App\Models\Order;
+use App\Models\OrderAttempt;
+use App\Models\User;
+use App\Support\SiteSetting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Book\Models\Book;
+use Tests\TestCase;
+
+/** What kept orders from coming: hidden payment methods, silent refusals, and pages that did not say why. */
+class OrderPathTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function book(array $over = []): Book
+    {
+        return Book::forceCreate($over + ['title' => 'Path Book', 'slug' => 'path-book-' . uniqid(), 'price' => 300, 'is_active' => true, 'stock_quantity' => 10]);
+    }
+
+    private function user(string $role, string $status = 'approved', array $over = []): User
+    {
+        static $n = 0;
+        $n++;
+
+        return User::create($over + ['name' => "Path {$n}", 'email' => "path{$n}@example.test", 'phone' => '0177000' . (1000 + $n), 'password' => \Illuminate\Support\Facades\Hash::make('Zx9#Tq!mW4$vLr7'),
+            'role' => $role, 'reg_type' => $role, 'reg_status' => $status, 'is_active' => true, 'email_verified_at' => now(), 'phone_verified_at' => now()]);
+    }
+
+    private function order(array $over = []): \Illuminate\Testing\TestResponse
+    {
+        $book = Book::first() ?? $this->book();
+
+        return $this->postJson(route('cart.checkout'), $over + ['customer_name' => 'Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'Station Road, Rangpur', 'district' => 'outside',
+            'payment_method' => 'cod', 'cart_items' => json_encode([['id' => $book->id, 'title' => $book->title, 'price' => 300, 'quantity' => 1]])]);
+    }
+
+    private function codOff(): void
+    {
+        AdminDashboardSetting::updateOrCreate(['key' => 'payment_gateways'], ['value' => ['cod' => ['enabled' => false], 'bkash' => ['enabled' => true, 'number' => '01700000000']]]);
+        SiteSetting::clearCache();
+    }
+
+    public function test_the_quick_order_form_offers_only_what_the_shop_takes(): void
+    {
+        $on = $this->get(route('cart'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-pay-row="cod"', $on);
+        $this->codOff();
+        $off = $this->get(route('cart'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-pay-row="cod"', $off);
+        $this->assertStringContainsString('data-pay-row="bkash"', $off);
+        $this->order()->assertStatus(422);
+        $this->order(['payment_method' => 'bkash', 'transaction_id' => 'AB12CD34'])->assertOk();
+    }
+
+    public function test_a_refused_order_is_left_for_the_shop_to_call_back(): void
+    {
+        $this->order(['customer_address' => 'Rangpur'])->assertStatus(422);
+        $this->order(['district' => 'dhaka'])->assertStatus(422)->assertJsonPath('area', 'outside');
+        $try = OrderAttempt::sole();
+        $this->assertSame([2, '01712345678', 'Path Book'], [$try->tries, $try->phone, $try->items[0]['title']]);
+
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->get(route('admin.ecommerce-orders'))->assertOk()->assertSee('অর্ডার করতে গিয়ে আটকেছেন')->assertSee('01712345678');
+        $this->post(route('admin.ecommerce-orders.attempt', $try))->assertSessionHas('success');
+        $this->assertNotNull($try->fresh()->handled_at);
+        auth()->logout();
+
+        // whoever gets through later needs no call
+        $this->order(['customer_address' => 'x'])->assertStatus(422);
+        $this->order()->assertOk();
+        $this->assertSame([0, Order::sole()->id], [OrderAttempt::open()->count(), (int) OrderAttempt::latest('id')->first()->order_id]);
+    }
+
+    public function test_someone_waiting_for_approval_as_a_seller_may_buy_but_gets_no_dashboard(): void
+    {
+        $waiting = $this->user('seller', 'pending');
+        $this->actingAs($waiting);
+        $this->order()->assertOk();
+        $this->assertNotSame(200, $this->get('/seller/dashboard')->status());
+        $this->actingAs($this->user('seller', 'approved', ['is_active' => false]));
+        $this->assertNotSame(200, $this->order(['customer_phone' => '01799999999'])->status());
+    }
+
+    public function test_the_admin_sees_that_cash_on_delivery_is_off_and_what_has_no_price(): void
+    {
+        $this->book(['title' => 'No Price', 'price' => 0]);
+        $this->codOff();
+        $this->actingAs($this->user('admin'))->get(route('admin.ecommerce-orders'))->assertOk()->assertSee('ক্যাশ অন ডেলিভারি')->assertSee('দাম ছাড়া বই')->assertSee('No Price');
+    }
+
+    public function test_a_book_without_a_price_asks_for_a_call_instead_of_failing_at_the_checkout(): void
+    {
+        $book = $this->book(['price' => 0]);
+        $this->get('/books/' . $book->slug)->assertOk()->assertSee('দাম জানতে ফোন করুন')->assertDontSee('btn-lg flex-fill rounded-3 fw-semibold', false);
+    }
+
+    public function test_an_error_inside_the_seller_part_does_not_take_the_registration_page_down(): void
+    {
+        $seller = $this->user('seller', 'approved', ['approved_at' => now()]);
+        \Illuminate\Support\Facades\Schema::dropIfExists('seller_pay_plans');
+        $this->actingAs($this->user('admin'))->get(route('admin.registrations.show', $seller))->assertOk()->assertSee($seller->name);
+    }
+}

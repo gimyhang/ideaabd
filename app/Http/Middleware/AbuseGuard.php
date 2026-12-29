@@ -35,7 +35,7 @@ class AbuseGuard
         'ideapatra.honorarium.send' => 'form', 'author.store-registration' => 'form', 'publisher.store-registration' => 'form',
         'publisher.store-registration.alt' => 'form', 'register.submit' => 'form', 'register.quick-customer' => 'form',
         'register.complete' => 'form', 'pathagar.acknowledgment.submit' => 'form', 'event.submit' => 'form',
-        'orders.store' => 'form', 'cart.checkout' => 'form',
+        'orders.store' => 'order', 'cart.checkout' => 'order',
     ];
 
     /** bucket → [per-IP per minute, per-IP per hour, per-target per day (0 = not used)] */
@@ -44,6 +44,8 @@ class AbuseGuard
         'verify' => [10, 60, 30],
         'lookup' => [15, 120, 0],
         'form'   => [8, 60, 0],
+        // many buyers of one mobile operator share an address, and a refused try is put right and sent again
+        'order'  => [20, 240, 0],
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -206,7 +208,12 @@ class AbuseGuard
         foreach ([["m", $perMin, 60], ["h", $perHour, 3600]] as [$tag, $max, $decay]) {
             $key = "abuse:$bucket:$tag:$ip";
             if (RateLimiter::tooManyAttempts($key, $max)) {
-                return $this->deny($request, 429, 'Too many attempts. Please wait and try again.', RateLimiter::availableIn($key));
+                $say = $bucket === 'order' ? 'অল্প সময়ে অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার অর্ডার করুন, বা ' . \App\Support\SiteSetting::helplinePhone() . ' নম্বরে ফোন করুন।' : 'অল্প সময়ে অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।';
+                if ($bucket === 'order' && ! $request->expectsJson()) {
+                    return back()->withInput()->with('error', $say);      // the cart page, not a bare line of text
+                }
+
+                return $this->deny($request, 429, $say, RateLimiter::availableIn($key));
             }
             RateLimiter::hit($key, $decay);
         }
@@ -218,7 +225,7 @@ class AbuseGuard
             if ($target !== '') {
                 $key = "abuse:$bucket:target:" . sha1($target);
                 if (RateLimiter::tooManyAttempts($key, $perDay)) {
-                    return $this->deny($request, 429, 'Too many codes were requested for this number or e-mail. Try again tomorrow.', RateLimiter::availableIn($key));
+                    return $this->deny($request, 429, 'এই নম্বর বা ই-মেইলে আজ অনেকবার কোড পাঠানো হয়েছে। কাল আবার চেষ্টা করুন।', RateLimiter::availableIn($key));
                 }
                 RateLimiter::hit($key, 86400);
             }

@@ -135,18 +135,37 @@
         document.querySelectorAll('#siteCartDrawer [data-needs-delivery]').forEach(el => show(el, !digital));
         const address = document.getElementById('drawerAddress');
         if (address) address.required = !digital;
+        const grocery = cart.some(i => i.type === 'grocery');
+        document.querySelectorAll('#siteCartDrawer [data-drawer-grocery]').forEach(el => { show(el, grocery); el.querySelectorAll('select').forEach(s => { s.disabled = !grocery; }); });
+        show(document.querySelector('#drawerEbookLogin [data-drop-ebooks]'), !digital);
         const login = document.getElementById('drawerEbookLoginLink');
         if (login) login.href = C.login + '?redirect_to=' + encodeURIComponent(location.pathname + location.search);
         show(document.getElementById('drawerEbookLogin'), mustLogin);
         show(document.getElementById('drawerOrderActions'), !mustLogin);
         if (mustLogin) document.getElementById('drawerInlineCheckoutForm')?.classList.add('d-none');
 
+        // e-books alone are paid first: no cash at the door
         const payFirst = digital && cart.some(i => i.price > 0);
-        const more = document.getElementById('drawerPayMore'), summary = document.getElementById('drawerPaySummary');
-        if (more && payFirst) more.open = true;
-        if (summary) summary.textContent = payFirst ? 'বিকাশ বা নগদে পেমেন্ট করুন' : 'আগেই বিকাশ / নগদে পেমেন্ট করতে চান?';
-        show(more, !digital || payFirst);
-        show(document.getElementById('drawerCodBack'), !payFirst);
+        const cod = document.querySelector('#drawerPay input[value="cod"]');
+        if (cod && document.querySelectorAll('#drawerPay input[type="radio"]').length > 1) {
+            show(cod.closest('label'), !payFirst);
+            if (payFirst && cod.checked) cod.checked = false;
+        }
+        show(document.getElementById('drawerPay'), !digital || payFirst);
+        document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => { r.required = !digital || payFirst; });
+        showWallet();
+    }
+
+    /** A wallet was picked: its number, the sum to send and the TrxID box. */
+    function showWallet() {
+        const method = document.querySelector('#drawerPay input[name="payment_method"]:checked')?.value;
+        const number = (C.wallets || {})[method], box = document.getElementById('drawerTrxInputBox'), trx = document.getElementById('drawerTrx');
+        if (!box) return;
+        box.classList.toggle('d-none', !number);
+        if (trx) trx.required = !!number;
+        if (!number) box.querySelectorAll('input').forEach(i => { i.value = ''; });
+        document.getElementById('drawerMfsNumber').textContent = number || '';
+        document.getElementById('drawerMfsAmount').textContent = document.getElementById('drawerTotalDisplay')?.textContent || '';
     }
 
     window.updateCartItemQty = function(index, delta) {
@@ -169,45 +188,60 @@
         saveSafeCart(cart);
     };
 
-    let drawerQuote = null;    // the shop's answer for this cart and area
+    let drawerQuote = null;    // the shop's answer for this cart, area and coupon
+    let coupon = '', areaTouched = false, bad = [];
+    const tk = n => '৳' + (Math.round(n * 100) / 100).toLocaleString('bn-BD');
+    const areaEl = () => document.getElementById('drawerDeliveryAreaSelect');
+    const setArea = v => { const s = areaEl(); if (s) { s.value = v; updateDrawerTotals(); } };
 
     window.updateDrawerTotals = function() {
-        const cart = getSafeCart();
-        let subtotal = 0;
-        cart.forEach(item => {
-            subtotal += (item.price * item.quantity);
-        });
-
-        const areaSelect = document.getElementById('drawerDeliveryAreaSelect');
-        const selectedOpt = areaSelect ? areaSelect.options[areaSelect.selectedIndex] : null;
-        let fee = selectedOpt ? parseFloat(selectedOpt.dataset.fee || feeOutside) : feeOutside;
-
-        if ((cart.length && cart.every(isEbook)) || (freeThreshold > 0 && subtotal >= freeThreshold)) {
-            fee = 0;
-        }
-
+        const cart = getSafeCart(), set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+        const digital = cart.length > 0 && cart.every(isEbook), area = digital ? 'outside' : (areaEl()?.value || '');
+        let subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0), off = 0;
+        let fee = digital || (freeThreshold > 0 && subtotal >= freeThreshold) ? 0 : ({ dhaka: feeDhaka, dhaka_sub: feeSub, outside: feeOutside }[area] || 0);
         let total = subtotal + fee;
-        const area = areaSelect ? areaSelect.value : 'outside', key = JSON.stringify([cart, area]);
-        if (drawerQuote && drawerQuote.for === key) { fee = drawerQuote.shipping; total = drawerQuote.total; subtotal = drawerQuote.subtotal - drawerQuote.offer; }
-        else if (window.IdeaCart && cart.length && document.getElementById('siteCartDrawer')?.classList.contains('show')) {
-            window.IdeaCart.quote(cart, { area }, a => {
+        const address = document.getElementById('drawerAddress')?.value || '';
+        const key = JSON.stringify([cart, area, coupon, address]);
+        if (drawerQuote && drawerQuote.for === key) {
+            subtotal = drawerQuote.subtotal; fee = drawerQuote.shipping; total = drawerQuote.total; off = Math.max(0, subtotal + fee - total);
+        } else if (window.IdeaCart && cart.length && document.getElementById('siteCartDrawer')?.classList.contains('show')) {
+            window.IdeaCart.quote(cart, { area: area || 'outside', address, coupon_code: coupon || null, phone: document.getElementById('drawerPhone')?.value || null }, a => {
                 if (window.IdeaCart.applyPrices(a.changed)) { window.siteNotice('কিছু পণ্যের দাম বদলেছে, নতুন দাম দেখানো হলো।'); renderCartDrawer(); return; }
                 drawerQuote = Object.assign(a, { for: key });
+                sayCoupon(a.coupon);
+                const s = areaEl();
+                if (s && a.area_guess && !areaTouched && s.value !== a.area_guess) s.value = a.area_guess;
+                if (s) window.IdeaCart.areaHint(document.getElementById('drawerAreaHint'), a.area_guess, s.value, s.querySelector('option[value="' + a.area_guess + '"]')?.textContent, () => setArea(a.area_guess));
+                bad = a.problems.filter(p => p.drop).map(p => p.index);
+                const stop = a.problems.filter(p => !p.login), box = document.getElementById('drawerStockNote');
+                if (box) {
+                    box.querySelector('[data-text]').textContent = stop.map(p => p.message).join(' ');
+                    box.classList.toggle('d-none', !stop.length);
+                    document.getElementById('drawerDropBad')?.classList.toggle('d-none', !bad.length || new Set(bad).size >= cart.length);
+                }
                 updateDrawerTotals();
-                const stop = a.problems.find(p => !p.login), box = document.getElementById('drawerStockNote');
-                if (box) { box.textContent = stop ? stop.message : ''; box.classList.toggle('d-none', !stop); }
             });
         }
-
-        const subDisplay = document.getElementById('drawerSubtotalDisplay');
-        const feeDisplay = document.getElementById('drawerDeliveryFeeDisplay');
-        const totalDisplay = document.getElementById('drawerTotalDisplay');
-
-        if (subDisplay) subDisplay.textContent = '৳' + subtotal.toLocaleString('bn-BD');
-        if (feeDisplay) feeDisplay.textContent = fee === 0 ? 'ফ্রি' : '৳' + fee.toLocaleString('bn-BD');
-        if (totalDisplay) totalDisplay.textContent = '৳' + total.toLocaleString('bn-BD');
+        // until the area is known the bill cannot say what delivery costs
+        const known = area !== '' || fee === 0 && total === subtotal && freeThreshold > 0 && subtotal >= freeThreshold;
+        if (!known) total = Math.max(0, subtotal - off);
+        set('drawerSubtotalDisplay', tk(subtotal));
+        set('drawerDeliveryFeeDisplay', !known ? 'এলাকা বাছলে দেখাবে' : (fee === 0 ? 'ফ্রি' : tk(fee)));
+        set('drawerTotalDisplay', known ? tk(total) : tk(total) + ' + ডেলিভারি');
+        set('drawerDiscountDisplay', '−' + tk(off));
+        document.getElementById('drawerDiscountRow')?.classList.toggle('d-none', off < 0.5);
+        set('drawerMfsAmount', known ? tk(total) : 'মোট টাকা (আগে এলাকা বাছুন)');
     };
 
+    function sayCoupon(answer) {
+        const say = document.getElementById('drawerCouponSay'), field = document.getElementById('drawerCouponCode');
+        if (!say || !coupon) return;
+        const ok = !!(answer && answer.ok);
+        say.textContent = ok ? 'কুপন ' + answer.code + ': ' + tk(answer.discount) + ' ছাড়' : (answer?.message || 'কুপনটি চলছে না।');
+        say.className = 'mt-1 ' + (ok ? 'text-success' : 'text-danger');
+        if (field) field.value = ok ? answer.code : '';
+        if (!ok) coupon = '';
+    }
     window.toggleDrawerCheckoutForm = function() {
         const form = document.getElementById('drawerInlineCheckoutForm');
         const chevron = document.getElementById('drawerCheckoutChevron');
@@ -217,18 +251,6 @@
                 chevron.classList.toggle('fa-chevron-up');
                 chevron.classList.toggle('fa-chevron-down');
             }
-        }
-    };
-
-    window.toggleDrawerPaymentInput = function(method) {
-        const trxBox = document.getElementById('drawerTrxInputBox');
-        const field = document.getElementById('drawerPaymentMethod');
-        const online = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'].includes(method);
-        if (field) field.value = online ? method : 'cod';
-        if (trxBox) trxBox.classList.toggle('d-none', !online);
-        if (!online) {
-            document.querySelectorAll('input[name="drawer_pay_choice"]').forEach(r => { r.checked = false; });
-            trxBox?.querySelectorAll('input').forEach(i => { i.value = ''; });
         }
     };
 
@@ -268,8 +290,16 @@
         const cartItemsInput = document.getElementById('drawerCartItemsInput');
         const submitBtn = document.getElementById('drawerSubmitOrderBtn');
 
+        const digitalOnly = cart.every(isEbook);
+        if (areaSelect && !areaSelect.value && !digitalOnly) {
+            areaSelect.classList.add('is-invalid');
+            areaSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            areaSelect.focus({ preventScroll: true });
+            window.siteNotice('ডেলিভারির এলাকা বাছুন।', 'error');
+            return;
+        }
         if (districtInput && areaSelect) {
-            districtInput.value = areaSelect.value;
+            districtInput.value = areaSelect.value || 'outside';
         }
         if (cartItemsInput) {
             cartItemsInput.value = JSON.stringify(cart);
@@ -295,8 +325,10 @@
             if (errBox) {
                 errBox.textContent = message;
                 if (link) {
-                    const a = document.createElement('a');
-                    a.href = link.href; a.textContent = ' ' + link.label; a.className = 'fw-bold';
+                    const a = document.createElement(link.href ? 'a' : 'button');
+                    if (link.href) { a.href = link.href; a.className = 'fw-bold'; }
+                    else { a.type = 'button'; a.className = 'btn btn-sm btn-danger d-block mt-2'; a.addEventListener('click', link.act); }
+                    a.textContent = ' ' + link.label;
                     errBox.appendChild(a);
                 }
                 errBox.classList.remove('d-none');
@@ -340,7 +372,7 @@
                 showError(data.message, data.requires_verification ? { href: C.account, label: 'যাচাই করুন →' } : null);
             } else if (data && data.message) {
                 if (data.changed && window.IdeaCart) { window.IdeaCart.applyPrices(data.changed); renderCartDrawer(); }
-                showError(data.message);
+                showError(data.message, data.area ? { label: 'এলাকা “' + data.area_label + '” করে দিন', act: () => { setArea(data.area); errBox.classList.add('d-none'); } } : null);
             } else {
                 showError('অর্ডার সম্পন্ন করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন, না হলে ' + C.phone + ' নম্বরে কল করুন।');
             }
@@ -377,6 +409,23 @@
         
         const drawerEl = document.getElementById('siteCartDrawer');
         restoreQuickCustomer();
+        const on = (id, type, fn) => document.getElementById(id)?.addEventListener(type, fn);
+        on('drawerDeliveryAreaSelect', 'change', e => { areaTouched = true; e.target.classList.remove('is-invalid'); updateDrawerTotals(); });
+        let typing;
+        on('drawerAddress', 'input', () => { clearTimeout(typing); typing = setTimeout(updateDrawerTotals, 500); });
+        on('drawerDropBad', 'click', () => { window.IdeaCart.drop(bad); renderCartDrawer(); window.renderFullCartPage?.(); });
+        document.querySelector('#drawerEbookLogin [data-drop-ebooks]')?.addEventListener('click', () => {
+            window.IdeaCart.drop(getSafeCart().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)); renderCartDrawer(); window.renderFullCartPage?.();
+        });
+        document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => r.addEventListener('change', showWallet));
+        on('drawerMfsCopy', 'click', () => {
+            const n = document.getElementById('drawerMfsNumber').textContent;
+            (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(n) : Promise.reject()).then(() => window.siteNotice('নম্বর কপি হয়েছে')).catch(() => window.prompt('নম্বরটি কপি করুন:', n));
+        });
+        const useCoupon = () => { coupon = (document.getElementById('drawerCouponInput').value || '').trim().toUpperCase(); document.getElementById('drawerCouponCode').value = ''; drawerQuote = null; if (coupon) updateDrawerTotals(); };
+        on('drawerCouponBtn', 'click', useCoupon);
+        on('drawerCouponInput', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); useCoupon(); } });
+        showWallet();
         if (drawerEl) {
             drawerEl.addEventListener('show.bs.offcanvas', renderCartDrawer);
         }

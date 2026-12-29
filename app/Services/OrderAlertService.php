@@ -82,24 +82,65 @@ class OrderAlertService
             . ($order->transaction_id ? " · TrxID: {$order->transaction_id}" : '')
             . "\n\nঅর্ডারটি নিশ্চিত করতে নিচের বাটনে ক্লিক করুন।";
 
-        foreach (self::adminEmails() as $email) {
+        $no = null;
+        $emails = self::adminEmails();
+        foreach ($emails as $email) {
             try {
-                EmailService::sendSingle($email, $subject, $body, 'অর্ডার দেখুন', $url, 'Admin');
+                $sent = EmailService::sendSingle($email, $subject, $body, 'অর্ডার দেখুন', $url, 'Admin');
+                $no ??= $sent['success'] ? null : $email . ': ' . $sent['message'];
             } catch (\Throwable $e) {
+                $no ??= $email . ': ' . $e->getMessage();
                 Log::warning('New-order admin email failed: ' . $e->getMessage(), ['order' => $order->id, 'to' => $email]);
             }
         }
+        self::note('email', $emails ? $no : 'কোনো ই-মেইল ঠিকানা দেওয়া নেই', $order);
 
         $phone = trim((string) ($ecom['order_alert_phone'] ?? ''));
         if ($phone !== '') {
             try {
-                SmsService::send($phone, "New order #{$order->order_number} Tk{$total} - {$order->customer_name} {$order->customer_phone}", [
+                $sent = SmsService::send($phone, "New order #{$order->order_number} Tk{$total} - {$order->customer_name} {$order->customer_phone}", [
                     'purpose' => 'order', 'once_key' => 'admin-new-order:' . $order->order_number,
                 ]);
+                self::note('sms', empty($sent['success']) ? (string) ($sent['message'] ?? 'গেটওয়ে নেয়নি') : null, $order);
             } catch (\Throwable $e) {
+                self::note('sms', $e->getMessage(), $order);
                 Log::warning('New-order admin SMS failed: ' . $e->getMessage(), ['order' => $order->id]);
             }
         }
+    }
+
+    /** Remembers that the last order's news did not arrive, until one does. $why null: it arrived. */
+    private static function note(string $way, ?string $why, Order $order): void
+    {
+        rescue(fn () => $why === null ? \Illuminate\Support\Facades\Cache::forget('order-alert-failed:' . $way)
+            : \Illuminate\Support\Facades\Cache::put('order-alert-failed:' . $way, ['order' => $order->order_number, 'why' => mb_substr($why, 0, 200), 'at' => now()->toDateTimeString()], now()->addDays(14)), null, false);
+    }
+
+    /**
+     * What keeps orders, or the news of them, from the shop today. For the top of the admin's order page.
+     *
+     * @return array<int, array{text: string, url: ?string, go: ?string, bad: bool}>
+     */
+    public static function warnings(): array
+    {
+        $out = [];
+        $pay = route('admin.system-settings') . '#tab-payment';
+        $methods = \App\Support\CartPricing::payMethods();
+        if (! $methods) {
+            $out[] = ['text' => 'কোনো পেমেন্ট পদ্ধতি চালু নেই, তাই কেউ অর্ডার করতে পারছেন না।', 'url' => $pay, 'go' => 'পেমেন্ট চালু করুন', 'bad' => true];
+        } elseif (! isset($methods['cod'])) {
+            $out[] = ['text' => 'ক্যাশ অন ডেলিভারি বন্ধ। অর্ডার করতে ক্রেতাকে আগেই টাকা পাঠাতে হচ্ছে (' . \App\Support\CartPricing::payLine() . ')।', 'url' => $pay, 'go' => 'পেমেন্ট সেটিংস', 'bad' => true];
+        }
+        foreach (['email' => 'ই-মেইল', 'sms' => 'এসএমএস'] as $way => $word) {
+            if ($f = \Illuminate\Support\Facades\Cache::get('order-alert-failed:' . $way)) {
+                $out[] = ['text' => "অর্ডার #{$f['order']}-এর খবর {$word}-এ পৌঁছায়নি: {$f['why']}", 'url' => null, 'go' => null, 'bad' => true];
+            }
+        }
+        if (trim((string) (SiteSetting::ecommerce()['order_alert_phone'] ?? '')) === '') {
+            $out[] = ['text' => 'নতুন অর্ডারের এসএমএস কোন নম্বরে যাবে দেওয়া নেই। এখন শুধু ই-মেইল যায়।', 'url' => route('admin.system-settings') . '#f_order_alert_phone', 'go' => 'নম্বর দিন', 'bad' => false];
+        }
+
+        return $out;
     }
 
     /**

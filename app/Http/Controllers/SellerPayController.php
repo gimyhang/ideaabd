@@ -14,10 +14,10 @@ use App\Support\Bn;
 use App\Support\PrivateDocs;
 use App\Support\SellerLedger;
 use App\Support\SellerMoney;
+use App\Support\SellerPayments;
 use App\Support\SellerProfile;
+use App\Support\SellerRules;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Salary and commission: month history, bill verification, payments and receipts.
@@ -29,7 +29,9 @@ class SellerPayController extends Controller
     {
         $this->adminAndSeller($user);
 
-        return view('admin.registrations.seller-pay', ['seller' => $user] + $this->data($request, $user));
+        return view('admin.registrations.seller-pay', ['seller' => $user, 'account' => (array) SellerRules::get($user->id, 'account'),
+            'cash' => SellerLedger::cashInHand($user->id), 'main' => \App\Support\CashFigures::bySeller(null, null, $user->id)[$user->id] ?? null,
+            'asEmployee' => SellerPayments::employees($user)] + $this->data($request, $user));
     }
 
     public function mine(Request $request)
@@ -61,42 +63,30 @@ class SellerPayController extends Controller
             SellerNotice::tell($user->id, Bn::num(count($done)) . 'টি বিল ' . ($verify ? 'যাচাই হয়েছে, কমিশনের হিসাবে যোগ হলো।' : 'যাচাই থেকে সরানো হয়েছে।'), '/seller/pay');
         }
         $locked = $bills->count() - count($done);
+        \App\Services\AdminDashboardService::forgetMoney();
 
-        return back()->with($done ? 'success' : 'error', count($done) . 'টি বিল ' . ($verify ? 'যাচাই করা হলো।' : 'যাচাই থেকে সরানো হলো।')
-            . ($locked ? " {$locked}টি বন্ধ করা মাসের, তাই বদলানো যায়নি।" : ''));
+        return back()->with($done ? 'success' : 'error', Bn::num(count($done)) . 'টি বিল ' . ($verify ? 'যাচাই করা হলো।' : 'যাচাই থেকে সরানো হলো।')
+            . ($locked ? ' ' . Bn::num($locked) . 'টি বন্ধ করা মাসের, তাই বদলানো যায়নি।' : ''));
     }
 
     public function pay(Request $request, User $user)
     {
         $this->adminAndSeller($user);
-        $data = $request->validate([
-            'month'     => ['required', 'date_format:Y-m', 'before_or_equal:' . now()->format('Y-m')],
-            'amount'    => ['required', 'numeric', 'min:1', 'max:99999999'],
-            'method'    => ['required', 'in:' . implode(',', array_keys(SellerPayout::METHODS))],
-            'reference' => ['nullable', 'string', 'max:100'],
-            'note'      => ['nullable', 'string', 'max:500'],
-            'paid_on'   => ['required', 'date', 'before_or_equal:today'],
-        ]);
+        $data = $request->validate(self::paidRules() + ['client_uid' => ['nullable', 'string', 'max:40', 'regex:/^[\w-]{8,40}$/']]);
+        abort_unless(SellerPayments::ready(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+        $payout = SellerPayments::pay($user, ['ahead' => $request->boolean('ahead'), 'also_employee' => $request->boolean('also_employee')] + $data);
 
-        $payout = DB::transaction(function () use ($data, $user) {
-            User::whereKey($user->id)->lockForUpdate()->first();   // two clicks must not pay twice
-            $row = SellerPayPlan::history($user->id)[$data['month']] ?? null;
-            if (!$row) {
-                throw ValidationException::withMessages(['month' => 'ওই মাসের কোনো বেতন/কমিশন ঠিক করা নেই।']);
-            }
-            $earned = $row['total'];
-            if (round((float) $data['amount'], 2) > $row['due']) {
-                throw ValidationException::withMessages(['amount' => 'ওই মাসে বাকি আছে ৳' . number_format(max(0, $row['due']), 2) . '; এর বেশি দেওয়া যাবে না।']);
-            }
+        return redirect()->route('admin.registrations.pay', [$user, 'month' => $payout->month])->with('success', "পরিশোধ লেখা হলো, রসিদ {$payout->receipt_no}।")->with('new_receipt', $payout->id);
+    }
 
-            return SellerPayout::create($data + [
-                'user_id' => $user->id, 'seller_name' => $user->name, 'earned' => $earned, 'created_by' => auth()->id(),
-            ]);
-        });
-        SecurityAuditService::log('SELLER_PAYOUT_RECORDED', ['staff_id' => auth()->id(), 'seller_id' => $user->id, 'payout_id' => $payout->id, 'amount' => $payout->amount]);
-        SellerNotice::tell($user->id, 'আপনাকে ৳' . Bn::num($payout->amount, 2) . " দেওয়া হয়েছে (রসিদ {$payout->receipt_no})।", '/seller/pay?month=' . $payout->month);
+    /** Method, number, date and note of a payment, while its month is open. */
+    public function correct(Request $request, User $user, SellerPayout $payout)
+    {
+        $this->adminAndSeller($user);
+        abort_unless($payout->user_id === $user->id, 404);
+        SellerPayments::correct($payout, $request->validate(array_diff_key(self::paidRules(), ['month' => 1, 'amount' => 1])));
 
-        return back()->with('success', "পরিশোধ লেখা হলো — রসিদ {$payout->receipt_no}।");
+        return back()->with('success', "রসিদ {$payout->receipt_no} সংশোধন হলো।");
     }
 
     public function void(Request $request, User $user, SellerPayout $payout)
@@ -104,14 +94,41 @@ class SellerPayController extends Controller
         $this->adminAndSeller($user);
         abort_unless($payout->user_id === $user->id, 404);
         $data = $request->validate(['void_reason' => ['required', 'string', 'max:255']], ['void_reason.required' => 'বাতিলের কারণ লিখুন।']);
+        $done = SellerPayments::void($payout, $data['void_reason']);
 
-        if (!$payout->voided_at) {
-            $payout->update(['voided_at' => now(), 'voided_by' => auth()->id(), 'void_reason' => $data['void_reason']]);
-            SecurityAuditService::log('SELLER_PAYOUT_VOIDED', ['staff_id' => auth()->id(), 'seller_id' => $user->id, 'payout_id' => $payout->id]);
-            SellerNotice::tell($user->id, "রসিদ {$payout->receipt_no} বাতিল করা হয়েছে: {$data['void_reason']}", '/seller/pay?month=' . $payout->month);
-        }
+        return back()->with($done ? 'success' : 'error', "রসিদ {$payout->receipt_no} " . ($done ? 'বাতিল করা হলো।' : 'আগেই বাতিল করা হয়েছে।'));
+    }
 
-        return back()->with('success', "রসিদ {$payout->receipt_no} বাতিল করা হলো।");
+    /** Every payment of a seller, cancelled ones too. */
+    public function payoutsCsv(User $user)
+    {
+        $this->adminAndSeller($user);
+        SecurityAuditService::log('SELLER_PAYOUT_EXPORT', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+
+        return response()->streamDownload(function () use ($user) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            // text must not be read as a formula by a spreadsheet
+            $text = fn (?string $v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v;
+            fputcsv($out, ['রসিদ', 'মাস', 'তারিখ', 'মাধ্যম', 'লেনদেন নম্বর', 'টাকা', 'মন্তব্য', 'যিনি লিখেছেন', 'বাতিলের কারণ']);
+            foreach (SellerPayout::with('creator:id,name,deleted_at')->where('user_id', $user->id)->orderBy('id')->lazy(200) as $p) {
+                fputcsv($out, [$p->receipt_no, $p->month, $p->paid_on->toDateString(), SellerPayout::METHODS[$p->method] ?? $p->method, $text($p->reference), $p->voided_at ? 0 : $p->amount,
+                    $text($p->note), $text($p->creator?->name), $text($p->void_reason)]);
+            }
+            fclose($out);
+        }, "seller-{$user->id}-payments.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private static function paidRules(): array
+    {
+        return [
+            'month'     => ['required', 'date_format:Y-m', 'before_or_equal:' . now()->format('Y-m')],
+            'amount'    => ['required', 'numeric', 'min:1', 'max:99999999'],
+            'method'    => ['required', 'in:' . implode(',', array_keys(SellerPayout::METHODS))],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'note'      => ['nullable', 'string', 'max:500'],
+            'paid_on'   => ['required', 'date', 'before_or_equal:today'],
+        ];
     }
 
     public function receipt(User $user, SellerPayout $payout)
@@ -166,7 +183,7 @@ class SellerPayController extends Controller
                     ->orWhereHas('collections', fn ($c) => $c->where('commission_month', $month)))
                 ->withSum(['collections as confirmed_sum' => fn ($q) => $q->whereNotNull('confirmed_at')], 'amount')
                 ->orderByDesc('bill_date')->orderByDesc('id')->get(),
-            'payouts'  => SellerPayout::where('user_id', $user->id)->latest('id')->limit(100)->get(),
+            'payouts'  => SellerPayout::with('creator:id,name,deleted_at')->where('user_id', $user->id)->latest('id')->paginate(15, ['*'], 'pp')->withQueryString()->fragment('payouts'),
             'requests' => SellerRequest::where('user_id', $user->id)->whereIn('type', SellerRequest::PAY)->latest('id')->limit(20)->get(),
             'closed'   => (bool) SellerLedger::closed($month),
         ];

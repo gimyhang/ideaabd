@@ -1,3 +1,7 @@
+@php
+    // The short codes the controller hands over, in the words the admin reads
+    $words = ['SELLER' => 'সেলার', 'INC' => 'আয়', 'EXP' => 'খরচ', 'CASH' => 'নগদ খাতা', 'EXPENSE' => 'খরচ', 'ORD' => 'অর্ডার', 'ONLINE' => 'অনলাইন', 'POS' => 'কাউন্টার', 'STALL' => 'স্টল', 'BILL' => 'বিল', 'STORE' => 'সেলার বিল', 'PUR' => 'ক্রয়', 'SUPPLIER' => 'সরবরাহকারী', 'QUOT' => 'কোটেশন', 'QUOTATION' => 'কোটেশন', 'CHAL' => 'চালান', 'CHALLAN' => 'চালান', 'TEND' => 'টেন্ডার', 'TENDER' => 'টেন্ডার', 'INV' => 'ইনভয়েস', 'INVOICE' => 'ইনভয়েস'];
+@endphp
 @forelse ($records as $item)
     @php
         $hasDue = (float)$item->due_amount > 0.001;
@@ -12,7 +16,7 @@
             </div>
             <div class="mt-1 d-flex align-items-center gap-1.5 flex-wrap">
                 <span class="badge {{ $item->channel_badge_class }} rounded-pill px-2 py-0.5" style="font-size: 10.5px; border: 1px solid rgba(0,0,0,0.06);">
-                    <i class="{{ $item->doc_icon }} me-1"></i>{{ $item->channel_label }}
+                    <i class="{{ $item->doc_icon }} me-1"></i>{{ $words[$item->channel_label] ?? $item->channel_label }}
                 </span>
             </div>
         </td>
@@ -30,7 +34,7 @@
             </div>
 
             <div class="small text-muted mt-0.5 d-flex align-items-center gap-1 flex-wrap" style="font-size: 11px;">
-                <span class="badge {{ $item->stream_badge_class }} px-1.5 py-0.5 rounded-pill fw-semibold" style="border: 1px solid rgba(0,0,0,0.06);">{{ $item->stream_label }}</span>
+                <span class="badge {{ $item->stream_badge_class }} px-1.5 py-0.5 rounded-pill fw-semibold" style="border: 1px solid rgba(0,0,0,0.06);">{{ $words[$item->stream_label] ?? $item->stream_label }}</span>
                 @if($item->reference_no)
                     <span class="text-truncate d-inline-block align-middle" style="max-width: 110px;" title="Ref: {{ $item->reference_no }}">
                         সূত্র: {{ $item->reference_no }}
@@ -71,7 +75,7 @@
                 <span class="badge bg-light text-dark border rounded-pill px-2 py-0.5" style="font-size: 10px; border: 1px solid #cbd5e1 !important;">
                     {{ $item->category_label }}
                 </span>
-                <span class="text-muted" style="font-size: 11px;">({{ $item->items_count }} {{ Str::plural('item', $item->items_count) }})</span>
+                <span class="text-muted" style="font-size: 11px;">({{ $item->items_count }}টি)</span>
             </div>
             <div class="text-muted small text-truncate mt-1" style="max-width: 240px; font-size: 11.5px;" title="{{ $item->items_summary }}">
                 {{ $item->items_summary }}
@@ -119,12 +123,12 @@
                         default => 'bg-light text-dark border-secondary-subtle',
                     };
                     $proposalLabel = match($item->proposal_status) {
-                        'sent' => 'Sent',
-                        'accepted' => 'Accepted',
-                        'rejected' => 'Rejected',
-                        'expired' => 'Expired',
-                        'converted' => 'Converted',
-                        default => 'Draft',
+                        'sent' => 'পাঠানো হয়েছে',
+                        'accepted' => 'গৃহীত',
+                        'rejected' => 'বাতিল',
+                        'expired' => 'মেয়াদ শেষ',
+                        'converted' => 'বিল হয়েছে',
+                        default => 'খসড়া',
                     };
                 @endphp
                 <span class="badge {{ $proposalBadge }} border rounded-pill px-2.5 py-1">{{ $proposalLabel }}</span>
@@ -146,13 +150,13 @@
             @php
                 $methodKey = strtolower((string) $item->payment_method);
                 $methodEn = match($methodKey) {
-                    'cash' => 'Cash',
-                    'bkash' => 'bKash',
-                    'nagad' => 'Nagad',
-                    'bank', 'bank transfer' => 'Bank Transfer',
+                    'cash' => 'নগদ টাকা',
+                    'bkash' => 'বিকাশ',
+                    'nagad' => 'নগদ (Nagad)',
+                    'bank', 'bank transfer' => 'ব্যাংক',
                     'cod' => 'COD',
-                    'cheque' => 'Cheque',
-                    default => ($item->payment_method ?: 'Cash'),
+                    'cheque' => 'চেক',
+                    default => ($item->payment_method ?: 'নগদ টাকা'),
                 };
             @endphp
             @unless($item->proposal_status)

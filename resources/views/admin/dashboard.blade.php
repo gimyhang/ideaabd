@@ -410,7 +410,7 @@
                 <p class="kpi__label">আজকের কাউন্টার ও বিল</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['pos']['today_sales'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot">
-                    <strong>{{ $stats['pos']['today_count'] ?? 0 }}</strong>টি বিক্রি · <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">কাউন্টার খুলুন</a>
+                    <strong>{{ $stats['pos']['today_count'] ?? 0 }}</strong>টি বিক্রি · এর মধ্যে সেলার ৳{{ number_format($stats['pos']['today_sellers'] ?? 0) }} · <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">কাউন্টার খুলুন</a>
                 </p>
             </div>
         </div>
@@ -421,7 +421,7 @@
                 <p class="kpi__label">মোট বিক্রয় · {{ $periodName }}</p>
                 <h3 class="kpi__value text-dark">৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</h3>
                 <p class="kpi__foot" title="≈ ${{ number_format($stats['revenue_usd'] ?? 0, 2) }} USD · €{{ number_format($stats['revenue_eur'] ?? 0, 2) }} EUR">
-                    অনলাইন ৳{{ number_format($stats['online_revenue'] ?? 0) }} · কাউন্টার ৳{{ number_format($stats['counter_revenue'] ?? 0) }} · বিল ও চালান ৳{{ number_format($stats['invoice_revenue'] ?? 0) }}
+                    অনলাইন ৳{{ number_format($stats['online_revenue'] ?? 0) }} · কাউন্টার ৳{{ number_format(($stats['counter_revenue'] ?? 0) - ($stats['seller_revenue'] ?? 0)) }} · সেলার ৳{{ number_format($stats['seller_revenue'] ?? 0) }} · বিল ও চালান ৳{{ number_format($stats['invoice_revenue'] ?? 0) }}
                 </p>
             </div>
         </div>
@@ -1444,8 +1444,8 @@
                 <a href="{{ route('subadmin.bills.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
                     সব বিল ({{ $sSummary['total_bills'] ?? 0 }})
                 </a>
-                <a href="{{ route('subadmin.accounts') }}" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold">
-                    হিসাব বিবরণী
+                <a href="{{ route('admin.seller-ledger.index') }}" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold">
+                    আয়-ব্যয় ও মিলিয়ে দেখা
                 </a>
             </div>
         </div>
@@ -1464,7 +1464,7 @@
                     <div class="p-3 bg-success-subtle bg-opacity-40 rounded-3 border border-success-subtle h-100 border-start border-4 border-success">
                         <small class="text-success-emphasis d-block fw-semibold" style="font-size: 0.8rem;">মোট আদায়</small>
                         <div class="fs-5 fw-bold text-success font-monospace mt-1">৳{{ number_format($sSummary['total_paid'] ?? 0, 2) }}</div>
-                        <small class="text-success-emphasis" style="font-size: 0.75rem;">হাতে এসেছে</small>
+                        <small class="text-success-emphasis" style="font-size: 0.75rem;">{{ ($sSummary['waiting'] ?? 0) > 0 ? 'এর ৳' . number_format($sSummary['waiting']) . ' এখনো অফিসে আসেনি' : 'সব টাকা অফিসে এসেছে' }}</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
@@ -1489,11 +1489,14 @@
                     <thead class="table-light text-secondary">
                         <tr>
                             <th class="ps-3.5">সেলার / দোকান</th>
-                            <th>ফোন</th>
                             <th>বিল</th>
                             <th>বিক্রি</th>
                             <th>আদায়</th>
-                            <th>বাকি</th>
+                            <th>ক্রেতার বাকি</th>
+                            <th>হাতে নগদ</th>
+                            <th>এ মাসের কমিশন</th>
+                            <th>দেওয়া হয়েছে</th>
+                            <th>সেলার পাবেন</th>
                             <th class="text-end pe-3.5">কাজ</th>
                         </tr>
                     </thead>
@@ -1513,11 +1516,9 @@
                                             @if($sUser && $sUser->name !== $sName)
                                                 <small class="text-muted d-block" style="font-size: 11px;">মালিক: {{ $sUser->name }}</small>
                                             @endif
+                                            @if($sUser?->phone)<small class="text-muted d-block" style="font-size: 11px;">{{ $sUser->phone }}</small>@endif
                                         </div>
                                     </div>
-                                </td>
-                                <td>
-                                    <span class="font-monospace text-muted">{{ $sUser->phone ?? '—' }}</span>
                                 </td>
                                 <td>
                                     <span class="badge bg-light text-dark border font-monospace px-2.5 py-1">{{ $sb->total_bills }}</span>
@@ -1535,10 +1536,18 @@
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">আদায়</span>
                                     @endif
                                 </td>
+                                @if($sb->is_seller ?? false)
+                                    <td class="font-monospace {{ $sb->cash > 0 ? 'text-danger fw-bold' : '' }}">৳{{ number_format($sb->cash, 2) }}</td>
+                                    <td class="font-monospace">৳{{ number_format($sb->commission, 2) }}</td>
+                                    <td class="font-monospace">৳{{ number_format($sb->paid_out, 2) }}</td>
+                                    <td class="font-monospace fw-bold"><a href="{{ route('admin.registrations.pay', $sb->seller_id) }}">৳{{ number_format($sb->payable, 2) }}</a></td>
+                                @else
+                                    <td colspan="4" class="text-muted">অফিসের নিজের বিল</td>
+                                @endif
                                 <td class="text-end pe-3.5">
                                     <div class="btn-group btn-group-sm">
-                                        <a href="{{ route('subadmin.dashboard', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-primary" title="এই সেলারের ড্যাশবোর্ড">
-                                            সেলার ড্যাশবোর্ড
+                                        <a href="{{ route('subadmin.dashboard', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-primary text-nowrap" title="এই সেলারের ড্যাশবোর্ড">
+                                            দেখুন
                                         </a>
                                         <a href="{{ route('subadmin.bills.index', ['seller_id' => $sb->seller_id]) }}" class="btn btn-outline-secondary" title="এই সেলারের বিল">
                                             <i class="fa-solid fa-file-invoice"></i>
@@ -1548,8 +1557,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center py-4 text-muted">
-                                    
+                                <td colspan="10" class="text-center py-4 text-muted">
                                     কোনো সেলারের বিল নেই।
                                 </td>
                             </tr>
@@ -1557,6 +1565,7 @@
                     </tbody>
                 </table>
             </div>
+            @if(($sSummary['more'] ?? 0) > 0)<p class="mb-0 mt-2 small"><a href="{{ route('admin.seller-ledger.index') }}" class="fw-semibold">আরও {{ \App\Support\Bn::num($sSummary['more']) }} জন সেলার দেখুন</a></p>@endif
         </div>
     </div>
 

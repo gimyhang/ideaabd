@@ -118,7 +118,7 @@ final class CartQuote
         $bundle = BookBundle::with('items.book')->where('is_active', true)->find((int) str_replace('bundle_', '', (string) ($item['id'] ?? '')));
         $books = $bundle ? $bundle->items->pluck('book')->filter() : collect();
         if (! $bundle || $books->count() < 2 || $books->count() !== $bundle->items->count() || $books->contains(fn ($b) => ! $b->is_active)) {
-            $this->problems[] = ['index' => $index, 'max' => 0, 'message' => "“{$name}” প্যাকেজটি এখন আর নেই। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।"];
+            $this->problems[] = ['index' => $index, 'max' => 0, 'message' => "“{$name}” প্যাকেজটি এখন আর নেই। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।", 'drop' => true];
 
             return;
         }
@@ -179,7 +179,7 @@ final class CartQuote
                 $model = null;
             }
             if (! $model) {
-                $this->problems[] = ['index' => $index, 'max' => 0, 'message' => "“{$name}” আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।"];
+                $this->problems[] = ['index' => $index, 'max' => 0, 'message' => "“{$name}” আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।", 'drop' => true];
                 continue;
             }
             if ($model instanceof Ebook) {
@@ -209,7 +209,7 @@ final class CartQuote
 
             // a price that is not set yet would go out for ৳0
             if ($price < 0 || ($kind !== 'ebook' && $price <= 0)) {
-                $this->problems[] = ['index' => $index, 'message' => "“{$title}”-এর দাম এখনো নির্ধারিত হয়নি, তাই এটি এখন অর্ডার করা যাচ্ছে না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন, বা আমাদের ফোন করুন।"];
+                $this->problems[] = ['index' => $index, 'message' => "“{$title}”-এর দাম এখনো নির্ধারিত হয়নি, তাই এটি এখন অর্ডার করা যাচ্ছে না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন, বা আমাদের ফোন করুন।", 'drop' => true];
                 continue;
             }
             if (! $model instanceof Ebook) {
@@ -218,7 +218,7 @@ final class CartQuote
                 $wanted[$key] = ($wanted[$key] ?? 0) + $qty;
                 $left = self::left($model);
                 if ($left === 0) {
-                    $this->problems[] = ['index' => $index, 'max' => 0, 'message' => "“{$title}” এখন স্টকে নেই। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন।"];
+                    $this->problems[] = ['index' => $index, 'max' => 0, 'message' => "“{$title}” এখন স্টকে নেই। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন।", 'drop' => true];
                 } elseif ($left !== null && $wanted[$key] > $left) {
                     $this->problems[] = ['index' => $index, 'max' => max(0, $left - ($wanted[$key] - $qty)), 'message' => "“{$title}” মাত্র " . Bn::num($left) . 'টি আছে। সংখ্যা কমিয়ে আবার চেষ্টা করুন।'];
                 } elseif ($qty > self::MAX_QTY) {
@@ -226,7 +226,7 @@ final class CartQuote
                 } elseif ($model instanceof Product && ! $hidden && $model->max_qty && $wanted[$key] > $model->max_qty) {
                     $this->problems[] = ['index' => $index, 'max' => max(0, $model->max_qty - ($wanted[$key] - $qty)), 'message' => "“{$title}” একজন সর্বোচ্চ " . Bn::num($model->max_qty) . 'টি নিতে পারেন।'];
                 } elseif ($model instanceof Product && ! $hidden && $area !== '' && $model->area_list && ! in_array($area, $model->area_list, true)) {
-                    $this->problems[] = ['index' => $index, 'message' => "“{$title}” আপনার এলাকায় পাঠানো যায় না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন।"];
+                    $this->problems[] = ['index' => $index, 'message' => "“{$title}” আপনার এলাকায় পাঠানো যায় না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন।", 'drop' => true];
                 }
                 if ($model instanceof Product) {
                     $goods[$key] = [$model, $index, $price];

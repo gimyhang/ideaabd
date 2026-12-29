@@ -543,7 +543,7 @@ if (typeof window.switchSiteLanguage !== 'function') window.switchSiteLanguage =
                                             </div>
                                         ` : ''}
                                     </div>
-                                    <button type="button" 
+                                    <button type="button" ${(b.has_discount ? b.discount_price : b.price) > 0 ? '' : 'hidden'}
                                             class="btn btn-outline-primary site-search-add-cart-btn mt-1.5"
                                             onclick="event.stopPropagation(); window.addToCartLive(this, ${b.id}, '${b.title.replace(/'/g, "\\'")}', ${b.has_discount ? b.discount_price : b.price}, '${b.cover}');"
                                             title="কার্টে যোগ করুন">

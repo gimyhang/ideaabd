@@ -854,6 +854,10 @@ class AdminController extends Controller
             'search'     => $search,
             'dateFilter' => $dateFilter,
             'methods'    => \App\Support\OrderPayment::methods(),
+            'warnings'   => \App\Services\OrderAlertService::warnings(),
+            'attempts'   => \App\Support\CheckoutLog::ready() ? \App\Models\OrderAttempt::open()->latest('updated_at')->limit(30)->get() : collect(),
+            'attemptsN'  => \App\Support\CheckoutLog::waiting(),
+            'gaps'       => \App\Support\ShopGaps::all(),
         ]);
     }
 

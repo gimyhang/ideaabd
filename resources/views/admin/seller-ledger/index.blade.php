@@ -55,7 +55,7 @@
             <div class="s3d-stat s3d-stat--amber"><small>মোট খরচ</small><b>{{ $money($totals['expense']) }}</b></div>
             <div class="s3d-stat s3d-stat--violet"><small>সেলারদের বাকি পাওনা</small><b>{{ $money($totals['payable']) }}</b></div>
             <div class="s3d-stat"><small>সেলারদের হাতে নগদ</small><b>{{ $money($totals['cash']) }}</b></div>
-            <div class="s3d-stat s3d-stat--green"><small>{{ $totals['profit'] < 0 ? 'নিট ক্ষতি' : 'নিট লাভ' }}</small><b>{{ $money(abs($totals['profit'])) }}</b></div>
+            <div class="s3d-stat s3d-stat--{{ $totals['profit'] < 0 ? 'rose' : 'green' }}"><small>{{ $totals['profit'] < 0 ? 'নিট ক্ষতি' : 'নিট লাভ' }}</small><b>{{ $money(abs($totals['profit'])) }}</b></div>
         </div>
         @if($uncosted > 0)<p class="small sl-bad">{{ Bn::num($uncosted) }} কপি বিক্রীত বইয়ের ক্রয়মূল্য দেওয়া নেই, তাই লাভ বেশি দেখাচ্ছে।</p>@endif
 
@@ -84,7 +84,7 @@
                     <div class="d-flex flex-wrap gap-2 align-items-center border-bottom py-1 small">
                         <b>{{ $row['seller']->name }}</b>
                         @if($unverified[$id] ?? 0)<a href="{{ route('admin.registrations.pay', $id) }}">{{ Bn::num($unverified[$id]) }}টি বিলের টাকা মিলিয়ে দেখা বাকি</a>@endif
-                        @if($row['payable'] > 0)<span>পরিশোধ বাকি {{ $money($row['payable']) }}</span>@endif
+                        @if($row['payable'] > 0)<a href="{{ route('admin.registrations.pay', [$id, 'month' => $to]) }}">পরিশোধ বাকি {{ $money($row['payable']) }}</a>@endif
                         @if($row['held'] > 0)<span class="sl-bad">গতকাল পর্যন্ত {{ $money($row['held']) }} নগদ জমা হয়নি</span>@endif
                     </div>
                 @endif
@@ -102,7 +102,7 @@
                         <tbody>
                             @foreach($rows as $row)
                                 <tr>
-                                    <td><a class="fw-bold" href="{{ route('admin.seller-ledger.show', [$row['seller'], 'month' => $to]) }}">{{ $row['seller']->name }}</a></td>
+                                    <td>@if($row['office'])<b>{{ $row['seller']->name }}</b> <span class="badge bg-secondary">অফিস</span>@else<a class="fw-bold" href="{{ route('admin.seller-ledger.show', [$row['seller'], 'month' => $to]) }}">{{ $row['seller']->name }}</a>@if($row['seller']->trashed()) <span class="badge bg-secondary">মুছে ফেলা</span>@endif @endif</td>
                                     @foreach($columns as $key => $label)
                                         <td class="text-end {{ in_array($key, ['payable', 'cash', 'profit']) && $row[$key] < 0 ? 'sl-bad' : '' }}">{{ $money($row[$key]) }}</td>
                                     @endforeach
@@ -113,6 +113,27 @@
                     </table>
                 </div>
             @endif
+        </section>
+
+        <section class="s3d-card" style="--c:#059669" id="main">
+            <h3>মূল হিসাবের সঙ্গে মিল — {{ $from === $to ? $monthName($from) : $monthName($from) . ' থেকে ' . $monthName($to) }}</h3>
+            <p class="small">প্রত্যেক সেলারের বিলের টাকা আলাদা থাকে, আর অফিসে যা এসেছে তা যোগ হয়ে মূল হিসাবে বসে। সেলারের লিংকের অনলাইন অর্ডার মূল হিসাবে “অনলাইন অর্ডার” ঘরে আগেই ধরা, তাই এখানে আবার যোগ হয় না।</p>
+            @if($main['same'])<p class="fw-bold text-success">মিলেছে: সেলারদের যোগফল আর মূল হিসাব একই।</p>
+            @else<p class="sl-bad">মেলেনি। নিচের শেষ দুই সারি মিলিয়ে দেখুন।</p>@endif
+            <div class="sl-scroll">
+                <table class="table table-sm align-middle sl-sheet mb-0" data-no-wrap data-rsp="off">
+                    @php $mainCols = ['sales' => 'বিক্রি', 'received' => 'ক্রেতার কাছ থেকে আদায়', 'office' => 'অফিসে এসেছে', 'waiting' => 'সেলারের কাছে / যাচাই বাকি', 'paid' => 'সেলারকে দেওয়া (অগ্রিমসহ)', 'costs' => 'বিক্রির টাকা থেকে খরচ']; @endphp
+                    <thead><tr><th>সেলার</th>@foreach($mainCols as $label)<th class="text-end">{{ $label }}</th>@endforeach</tr></thead>
+                    <tbody>@forelse($main['rows'] as $r)<tr><td>{{ $r['name'] }}</td>@foreach($mainCols as $k => $label)<td class="text-end">{{ $money($r[$k]) }}</td>@endforeach</tr>@empty<tr><td colspan="7" class="text-muted">এই সময়ে কোনো টাকা আসেনি বা যায়নি।</td></tr>@endforelse</tbody>
+                    <tfoot><tr class="fw-bold"><td>সেলারদের যোগফল</td>@foreach($mainCols as $k => $label)<td class="text-end">{{ $money($main['sum'][$k]) }}</td>@endforeach</tr>
+                        <tr class="fw-bold"><td><a href="{{ route('admin.accounting.index') }}">মূল হিসাব</a></td>@foreach($mainCols as $k => $label)<td class="text-end">{{ isset($main['main'][$k]) ? $money($main['main'][$k]) : '—' }}</td>@endforeach</tr></tfoot>
+                </table>
+            </div>
+            @if($main['twice']->isNotEmpty())
+                <p class="sl-bad mt-3 mb-1">এই বিলগুলোর বিক্রি অনলাইন অর্ডার বা অফিসের বিলে আগেই আছে। মূল হিসাবে দ্বিতীয়বার ধরা হয়নি:</p>
+                @foreach($main['twice'] as $b)<div class="small"><a href="{{ route('subadmin.bills.show', $b) }}">{{ $b->bill_no }}</a> · {{ $b->seller?->name }} · {{ $money($b->total) }} · সূত্র {{ $b->reference_no }}</div>@endforeach
+            @endif
+            @if($main['both']->isNotEmpty())<p class="small mt-3 mb-0"><b>সেলার আর কর্মচারী, দুই তালিকাতেই আছেন:</b> {{ $main['both']->implode(', ') }}। এক মাসের বেতন দুই জায়গা থেকে যেন না যায়; লেখার সময় সাইট সতর্ক করবে।</p>@endif
         </section>
 
         <section class="s3d-card d-print-none" style="--c:#0891b2">

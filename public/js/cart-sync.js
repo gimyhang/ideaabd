@@ -31,6 +31,26 @@
             write('idea_cart', JSON.stringify(cart));
             return (changed || []).length > 0;
         },
+        /** Take these lines out of the cart (the ones that stop the order, or the e-books of a guest). */
+        drop(indexes) {
+            const cart = list(read('idea_cart')).filter((_, i) => !indexes.includes(i));
+            write('idea_cart', JSON.stringify(cart));
+            if (window.updateHeaderCartBadge) window.updateHeaderCartBadge();
+            return cart;
+        },
+        /** The address names another area than the one picked: say so, with one button that puts it right. */
+        areaHint(box, guess, current, label, pick) {
+            if (!box) return;
+            const off = !guess || !current || guess === current;
+            box.classList.toggle('d-none', off);
+            box.textContent = '';
+            if (off) return;
+            box.append('ঠিকানা দেখে মনে হচ্ছে এলাকা “' + label + '”। ');
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn btn-sm btn-outline-primary py-0'; b.textContent = 'বদলে দিন';
+            b.addEventListener('click', pick);
+            box.append(b);
+        },
         /** Add lines of an earlier order. */
         addAll(items) {
             const cart = list(read('idea_cart'));

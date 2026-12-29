@@ -796,6 +796,7 @@
                                         </div>
                                     </div>
                                     <div class="pay-gw-body">
+                                        <p class="small text-muted">সিস্টেম সেটিংস → পেমেন্ট পাতার সুইচ আর এটি একই। এক জায়গায় বদলালে দুই জায়গাতেই বদলায়। বন্ধ রাখলে ক্রেতাকে আগে টাকা পাঠিয়ে অর্ডার করতে হবে।</p>
                                         <div class="row g-3 mb-3">
                                             <div class="col-12 col-md-6">
                                                 <label class="form-label small fw-semibold text-muted mb-1">যে নামে দেখাবে</label>

@@ -208,12 +208,22 @@ class SellerLedger
             'suggested' => round($salary / $start->daysInMonth * $count('absent'), 2)];
     }
 
-    /** Everyone who is, or has been, selling. */
+    /** Everyone who is, or has been, selling. A deleted account stays while there is money or a plan in its name. */
     public static function sellers()
     {
-        return User::where('role', User::ROLE_SELLER)
+        return User::withTrashed()->where(fn ($q) => $q
+            ->where(fn ($w) => $w->where('role', User::ROLE_SELLER)->whereNull('deleted_at'))
             ->orWhereIn('id', SellerEntry::query()->select('user_id'))
             ->orWhereIn('id', SellerPayPlan::query()->select('user_id'))
+            ->orWhereIn('id', SellerPayout::query()->whereNotNull('user_id')->select('user_id'))
+            ->orWhere(fn ($w) => $w->whereIn('id', \App\Support\CashFigures::sellerIds())->whereIn('id', Bill::sales()->whereNotNull('seller_id')->select('seller_id'))))
             ->orderBy('name')->get();
+    }
+
+    /** Administrators and office workers who wrote bills in their own name: their sales are the shop's, their cash is in the office. */
+    public static function officePeople()
+    {
+        return User::withTrashed()->whereIn('id', Bill::sales()->whereNotNull('seller_id')->select('seller_id'))
+            ->whereNotIn('id', self::sellers()->modelKeys())->orderBy('name')->get();
     }
 }

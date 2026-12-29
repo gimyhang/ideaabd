@@ -130,6 +130,37 @@ class AdminDashboardService
         }
     }
 
+    /** After money was written down: the figures of the dashboard are worked out anew at the next look, not shown from an older copy. */
+    public static function forgetMoney(): void
+    {
+        if (app()->bound('dashboard.forget-money')) {
+            return;                          // once a request, after the answer is sent
+        }
+        app()->instance('dashboard.forget-money', true);
+        app()->terminating(function () {
+            app()->forgetInstance('dashboard.forget-money');
+            self::dropMoney();
+        });
+    }
+
+    private static function dropMoney(): void
+    {
+        $keys = ['admin_dash_getLiveTransactionsFeed', 'admin_dash_sales_series_' . md5('daily__'), 'admin_dash_sales_series_' . md5('monthly__'), 'admin_dash_sales_series_' . md5('yearly__')];
+        foreach ([5, 6, 8, 10] as $n) {
+            array_push($keys, 'admin_dash_sellers_summary_' . $n, 'admin_dash_top_sellers_' . $n, 'admin_dash_recent_bills_' . $n);
+        }
+        foreach (['all', 'today', 'yesterday', 'week', 'month', 'year'] as $p) {
+            $keys[] = 'admin_dash_filtered_stats_' . md5('__' . $p);
+        }
+        rescue(function () use ($keys) {
+            foreach ($keys as $key) {
+                Cache::forget($key);
+                Cache::forget('illuminate:cache:flexible:created:' . $key);
+                @unlink(self::snapshotPath($key));
+            }
+        }, null, false);
+    }
+
     public function pendingRegistrations(): int
     {
         return $this->swr('admin_pending_registrations_count', 180, function () {
@@ -451,6 +482,7 @@ class AdminDashboardService
             $posStats = [
                 'today_sales' => $counterToday['sales'],
                 'today_count' => $counterToday['count'],
+                'today_sellers' => $this->sellerSales($today, now()->endOfDay()),
             ];
 
             // 10. Subscriptions (Kindle Unlimited Model)
@@ -486,6 +518,7 @@ class AdminDashboardService
                 'filtered_revenue'    => $filteredRevenue,
                 'online_revenue'      => $onlineRevenue,
                 'counter_revenue'     => $counterPeriod['sales'],
+                'seller_revenue'      => $this->sellerSales($startDate, $endDate),
                 'invoice_revenue'     => $invoicePeriod['sales'],
                 'today_online'        => $onlineToday,
                 'revenue_usd'         => $revenueUsd,
@@ -575,7 +608,7 @@ class AdminDashboardService
 
         // 2. Recent POS Bills
         if (\App\Support\SchemaCache::has('bills')) {
-            $bills = $this->safe(fn () => Bill::sales()->latest()->limit(5)->get(), collect());
+            $bills = $this->safe(fn () => Bill::once()->latest()->limit(5)->get(), collect());
             foreach ($bills as $bill) {
                 $feed[] = [
                     'id'          => $bill->id,
@@ -635,7 +668,7 @@ class AdminDashboardService
     {
         $sales = 0.0;
         $count = 0;
-        foreach ($this->counterQueries($from, $to) as $query) {
+        foreach ($this->counterQueries($from, $to) as [$query]) {
             $row = $this->safe(fn () => $query->selectRaw('COUNT(*) AS cnt, COALESCE(SUM(total), 0) AS rev')->first(), null);
             $sales += (float) ($row->rev ?? 0);
             $count += (int) ($row->cnt ?? 0);
@@ -652,18 +685,28 @@ class AdminDashboardService
         return ['sales' => (float) array_sum(array_column($days, 'total')), 'count' => (int) array_sum(array_column($days, 'count'))];
     }
 
-    /** @return array<int, \Illuminate\Database\Query\Builder> */
+    /** Invoices of the sellers alone, by the date of the bill. */
+    private function sellerSales(?Carbon $from = null, ?Carbon $to = null): float
+    {
+        return \App\Support\SchemaCache::has('bills')
+            ? (float) $this->safe(fn () => ($from && $to ? Bill::once()->dated($from->toDateString(), $to->toDateString()) : Bill::once())->sum('total'), 0.0) : 0.0;
+    }
+
+    /** @return array<int, array{0: \Illuminate\Database\Query\Builder, 1: string}> the query and the column with its day */
     private function counterQueries(?Carbon $from, ?Carbon $to): array
     {
         $queries = [];
         if (\App\Support\SchemaCache::has('pos_sales')) {
-            $queries[] = \App\Models\PosSale::where('status', '!=', 'voided');
+            $sales = \App\Models\PosSale::where('status', '!=', 'voided');
+            $queries[] = [($from && $to ? $sales->whereBetween('created_at', [$from, $to]) : $sales)->toBase(), 'created_at'];
         }
         if (\App\Support\SchemaCache::has('bills')) {
-            $queries[] = Bill::sales();
+            // the date on the bill, as every other page has it: one written later still belongs to its own day
+            $bills = Bill::once();
+            $queries[] = [($from && $to ? $bills->dated($from->toDateString(), $to->toDateString()) : $bills)->toBase(), 'bill_date'];
         }
 
-        return array_map(fn ($q) => ($from && $to ? $q->whereBetween('created_at', [$from, $to]) : $q)->toBase(), $queries);
+        return $queries;
     }
 
     /** Web orders and counter sales added up per day, month or year (the first $length characters of the date). */
@@ -671,8 +714,8 @@ class AdminDashboardService
     {
         $sum = [];
         $online = Order::counted()->whereBetween('created_at', [$from, $to])->toBase();
-        foreach (array_merge([[$online, 'total_amount']], array_map(fn ($q) => [$q, 'total'], $this->counterQueries($from, $to))) as [$query, $column]) {
-            $rows = $this->safe(fn () => $query->selectRaw("SUBSTR(created_at, 1, {$length}) AS slot, SUM({$column}) AS total_rev, COUNT(*) AS total_cnt")->groupBy('slot')->get(), collect());
+        foreach (array_merge([[$online, 'created_at', 'total_amount']], array_map(fn ($q) => [...$q, 'total'], $this->counterQueries($from, $to))) as [$query, $day, $column]) {
+            $rows = $this->safe(fn () => $query->selectRaw("SUBSTR({$day}, 1, {$length}) AS slot, SUM({$column}) AS total_rev, COUNT(*) AS total_cnt")->groupBy('slot')->get(), collect());
             foreach ($rows as $row) {
                 $sum[$row->slot] ??= (object) ['total_rev' => 0.0, 'total_cnt' => 0];
                 $sum[$row->slot]->total_rev += (float) $row->total_rev;
@@ -972,7 +1015,7 @@ class AdminDashboardService
 
     public function topSellers(int $limit = 5)
     {
-        return $this->swr('admin_dash_top_sellers_' . $limit, 120, fn () => $this->safe(fn () => Bill::select('seller_id', DB::raw('SUM(total) as revenue'), DB::raw('COUNT(*) as bills'))
+        return $this->swr('admin_dash_top_sellers_' . $limit, 120, fn () => $this->safe(fn () => Bill::once()->select('seller_id', DB::raw('SUM(total) as revenue'), DB::raw('COUNT(*) as bills'))
             ->groupBy('seller_id')
             ->orderByDesc('revenue')
             ->limit($limit)
@@ -987,19 +1030,19 @@ class AdminDashboardService
     {
         return $this->swr('admin_dash_sellers_summary_' . $limit, 300, function () use ($limit) {
             return $this->safe(function () use ($limit) {
-            $totalSellers = User::whereIn('role', [User::ROLE_SELLER, User::ROLE_SUB_ADMIN])->count();
-            $todayStart = today()->startOfDay();
-            $monthStart = now()->startOfMonth();
-            $monthEnd = now()->endOfMonth();
+            $totalSellers = User::where('role', User::ROLE_SELLER)->count();
+            $todayStart = today()->toDateString();
+            $monthStart = now()->startOfMonth()->toDateString();
+            $monthEnd = now()->startOfMonth()->addMonth()->toDateString();
 
             $collected = self::BILL_COLLECTED;
-            $billStats = Bill::sales()->selectRaw("
+            $billStats = Bill::once()->selectRaw("
                 COUNT(*) as total_bills,
                 COALESCE(SUM(total), 0) as total_sales,
                 COALESCE(SUM({$collected}), 0) as total_paid,
                 COALESCE(SUM(total - ({$collected})), 0) as total_due,
-                COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) as today_sales,
-                COALESCE(SUM(CASE WHEN created_at BETWEEN ? AND ? THEN total ELSE 0 END), 0) as this_month_sales
+                COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) as today_sales,
+                COALESCE(SUM(CASE WHEN bill_date >= ? AND bill_date < ? THEN total ELSE 0 END), 0) as this_month_sales
             ", [$todayStart, $monthStart, $monthEnd])->first();
 
             $totalBills = (int) ($billStats->total_bills ?? 0);
@@ -1009,13 +1052,13 @@ class AdminDashboardService
             $todaySales = (float) ($billStats->today_sales ?? 0.0);
             $thisMonthSales = (float) ($billStats->this_month_sales ?? 0.0);
 
-            $sellersBreakdown = Bill::sales()->select(
+            $sellersBreakdown = Bill::once()->select(
                     'seller_id',
                     DB::raw('COUNT(*) as total_bills'),
                     DB::raw('SUM(total) as total_sales'),
                     DB::raw("SUM({$collected}) as collected_total"),
                     DB::raw("SUM(total - ({$collected})) as due_total"),
-                    DB::raw('MAX(created_at) as last_sale_at')
+                    DB::raw('MAX(bill_date) as last_sale_at')
                 )
                 ->groupBy('seller_id')
                 ->orderByDesc('total_sales')
@@ -1023,7 +1066,21 @@ class AdminDashboardService
                 ->limit($limit)
                 ->get();
 
+            // what the shop and the seller owe each other, from the same source as the seller's own page
+            $owed = \App\Support\SellerLedger::ready();
+            foreach ($sellersBreakdown as $row) {
+                $isSeller = $owed && $row->seller && ($row->seller->role === User::ROLE_SELLER || $row->seller->reg_type === 'seller');
+                $history = $isSeller ? \App\Models\SellerPayPlan::history((int) $row->seller_id) : [];
+                $row->is_seller = $isSeller;
+                $row->commission = (float) ($history[now()->format('Y-m')]['commission'] ?? 0);
+                $row->payable = round(array_sum(array_column($history, 'due')), 2);
+                $row->paid_out = $isSeller ? (float) \App\Models\SellerPayout::live()->where('user_id', $row->seller_id)->sum('amount') : 0.0;
+                $row->cash = $isSeller ? \App\Support\SellerLedger::cashInHand((int) $row->seller_id) : 0.0;
+            }
+
             return [
+                'more'              => max(0, $totalSellers - $sellersBreakdown->where('is_seller', true)->count()),
+                'waiting'           => \App\Support\CashFigures::withSellers(),
                 'total_sellers'     => $totalSellers,
                 'total_bills'       => $totalBills,
                 'total_sales'       => $totalSales,

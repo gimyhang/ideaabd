@@ -162,7 +162,7 @@
             @php
                 $features = [
                     ['fa-truck-fast', 'সারাদেশে দ্রুত ডেলিভারি', '৩–৫ দিনে হোম ডেলিভারি', '#0284c7', 'bg-info bg-opacity-10'],
-                    ['fa-hand-holding-dollar', 'ক্যাশ অন ডেলিভারি', 'বই হাতে পেয়ে মূল্য পরিশোধ', '#16a34a', 'bg-success bg-opacity-10'],
+                    ['fa-hand-holding-dollar', ...(\App\Support\CartPricing::codOn() ? ['ক্যাশ অন ডেলিভারি', 'পণ্য হাতে পেয়ে মূল্য পরিশোধ'] : ['সহজ পেমেন্ট', \App\Support\CartPricing::payLine()]), '#16a34a', 'bg-success bg-opacity-10'],
                     ['fa-rotate-left', '৭ দিনের হ্যাপি রিটার্ন', '১০০% অরিজিনাল বই ও সুরক্ষা', '#d97706', 'bg-warning bg-opacity-10'],
                     ['fa-headset', '২৪/৭ সাপোর্ট ও ফোন অর্ডার', '+৮৮ ০১৭২৬৯৭৬৯৮২', '#9333ea', 'bg-purple bg-opacity-10']
                 ];

@@ -299,7 +299,7 @@
                         <div class="alert alert-success small py-2.5 px-3 rounded-3 d-flex align-items-center gap-2 mb-3.5" style="border: 1px solid #86efac; background: #f0fdf4;">
                             <i class="fa-solid fa-circle-check text-success fs-5 flex-shrink-0"></i>
                             <span class="text-success-emphasis" style="font-size: 0.86rem;">
-                                হাতে পেয়ে টাকা বা অনলাইনে টাকা দিয়ে এখনই বই অর্ডার করুন।
+                                এখনই বই অর্ডার করুন। টাকা দেওয়া যায়: {{ \App\Support\CartPricing::payLine() }}।
                             </span>
                         </div>
 

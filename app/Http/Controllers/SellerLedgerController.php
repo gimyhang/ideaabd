@@ -12,10 +12,12 @@ use App\Models\SellerRequest;
 use App\Models\SellerStockEntry;
 use App\Models\User;
 use App\Services\SecurityAuditService;
+use App\Support\CashFigures;
 use App\Support\PrivateDocs;
 use App\Support\Bn;
 use App\Support\SellerLedger;
 use App\Support\SellerMoney;
+use App\Support\SellerPayments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -50,18 +52,21 @@ class SellerLedgerController extends Controller
 
         $rows = [];
         $totals = array_fill_keys(array_merge(SellerLedger::SUMS, ['cash']), 0.0);
-        foreach (SellerLedger::sellers() as $seller) {
+        $office = SellerLedger::officePeople();
+        foreach (SellerLedger::sellers()->concat($office) as $seller) {
+            $isOffice = $office->contains('id', $seller->id);
             $row = array_fill_keys(SellerLedger::SUMS, 0.0);
             foreach (SellerLedger::months($seller->id, $months) as $figures) {
                 foreach (SellerLedger::SUMS as $key) {
                     $row[$key] += $figures[$key];
                 }
             }
-            $row['cash'] = SellerLedger::cashInHand($seller->id, $until);
+            // money taken in by the office itself is not in a seller's hands
+            $row['cash'] = $isOffice ? 0.0 : SellerLedger::cashInHand($seller->id, $until);
             foreach ($row as $key => $value) {
                 $totals[$key] += $value;
             }
-            $rows[] = ['seller' => $seller, 'held' => SellerLedger::cashInHand($seller->id, now()->subDay())] + $row;
+            $rows[] = ['seller' => $seller, 'office' => $isOffice, 'held' => $isOffice ? 0.0 : SellerLedger::cashInHand($seller->id, now()->subDay())] + $row;
         }
 
         if ($request->query('export') === 'csv') {
@@ -70,6 +75,7 @@ class SellerLedgerController extends Controller
 
         return view('admin.seller-ledger.index', [
             'ready'      => true,
+            'main'       => $this->toMain($from . '-01', $until->toDateString()),
             'rows'       => $rows,
             'totals'     => $totals,
             'from'       => $from,
@@ -84,6 +90,33 @@ class SellerLedgerController extends Controller
         ]);
     }
 
+    /**
+     * Each seller beside the shop's main account. The two sides are added up in different ways (seller by seller here, day
+     * by day in App\Support\CashFigures), so a difference means something is wrong.
+     */
+    private function toMain(string $from, string $to): array
+    {
+        $rows = CashFigures::bySeller($from, $to);
+        $names = User::withTrashed()->whereIn('id', array_keys($rows))->pluck('name', 'id');
+        $sum = array_fill_keys(['sales', 'received', 'office', 'waiting', 'paid', 'costs'], 0.0);
+        foreach ($rows as $id => $row) {
+            $rows[$id]['name'] = $names[$id] ?? 'সেলার লেখা নেই';
+            foreach ($sum as $key => $_) {
+                $sum[$key] = round($sum[$key] + $row[$key], 2);
+            }
+        }
+        $cash = CashFigures::totals(CashFigures::daily($from, $to));
+        $main = ['office' => $cash['in_by']['bills'] ?? 0.0, 'paid' => $cash['out_by']['sellers'] ?? 0.0, 'costs' => $cash['out_by']['seller_costs'] ?? 0.0,
+            'waiting' => CashFigures::withSellers($from, $to)];
+        uasort($rows, fn ($a, $b) => $b['sales'] <=> $a['sales']);
+
+        return ['rows' => $rows, 'sum' => $sum, 'main' => $main,
+            'same' => ! array_filter($main, fn ($v, $k) => abs($v - $sum[$k]) > 0.01, ARRAY_FILTER_USE_BOTH),
+            // bills that are left out of the main account because the same sale is in another book
+            'twice' => Bill::sales()->dated($from, $to)->whereNotIn('id', Bill::once()->select('id'))->with('seller:id,name,deleted_at')->orderByDesc('bill_date')->limit(100)->get(),
+            'both' => SellerLedger::sellers()->filter(fn ($u) => SellerPayments::employees($u)->isNotEmpty())->pluck('name')];
+    }
+
     private function csv(array $rows, string $from, string $to)
     {
         $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন অর্ডার', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
@@ -96,7 +129,7 @@ class SellerLedgerController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, array_merge(['সেলার'], array_values($columns)));
             foreach ($rows as $row) {
-                $name = $row['seller']->name;
+                $name = $row['seller']->name . ($row['office'] ? ' (অফিস)' : '');
                 // a name must not be read as a formula by a spreadsheet
                 $name = preg_match('/^[=+\-@\t\r]/', $name) ? "'" . $name : $name;
                 fputcsv($out, array_merge([$name], array_map(fn ($k) => round($row[$k], 2), array_keys($columns))));
@@ -157,6 +190,7 @@ class SellerLedgerController extends Controller
         $data = $this->validateEntry($request, array_keys(SellerEntry::KINDS));
         // the administrator's own lines need no second approval
         $entry = $this->record($request, $user, $data, 'approved');
+        \App\Services\AdminDashboardService::forgetMoney();
         SellerNotice::tell($user->id, SellerEntry::KINDS[$entry->kind] . ' ৳' . Bn::num($entry->amount, 2) . ' আপনার হিসাবে যোগ হয়েছে।', '/seller/ledger?month=' . $entry->month);
 
         return back()->with('success', SellerEntry::KINDS[$entry->kind] . ' হিসাবে যোগ হলো।' . $this->confirmed(SellerMoney::settle($user->id)));
@@ -183,6 +217,7 @@ class SellerLedgerController extends Controller
 
         // cash handed over confirms the sales it came from, and a voided handover takes that back
         $money = $this->confirmed(SellerMoney::settle($user->id));
+        \App\Services\AdminDashboardService::forgetMoney();
         SellerNotice::tell($user->id, SellerEntry::KINDS[$entry->kind] . ' ৳' . Bn::num($entry->amount, 2) . ': ' . SellerEntry::STATUSES[$now]
             . (($data['reason'] ?? '') !== '' ? ' — ' . $data['reason'] : '') . '।' . $money, '/seller/ledger?month=' . $entry->month);
 

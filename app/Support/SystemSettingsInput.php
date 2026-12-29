@@ -66,6 +66,8 @@ class SystemSettingsInput
             'threshold_offer_discount' => $money,
             'threshold_offer_title'    => 'nullable|string|max:200',
 
+            'order_alert_phone'  => ['nullable', 'string', 'max:20', 'regex:/^(\+?88)?01[3-9]\d{8}$/'],
+            'order_alert_emails' => 'nullable|string|max:500',
             'helpline_phone'  => $phone,
             'contact_phone'   => $phone,
             'whatsapp_number' => $phone,
@@ -155,7 +157,7 @@ class SystemSettingsInput
             'coupon_code' => 'কুপন কোড', 'coupon_type' => 'কুপনের ধরন', 'coupon_discount' => 'কুপনের ছাড়', 'coupon_min_order' => 'কুপনের সর্বনিম্ন অর্ডার', 'coupon_description' => 'কুপনের বিবরণ',
             'threshold_offer_type' => 'অফারের ধরন', 'threshold_offer_amount' => 'অফারের অর্ডার-সীমা', 'threshold_offer_discount' => 'অফারের ছাড়', 'threshold_offer_title' => 'অফারের শিরোনাম',
             'helpline_phone' => 'হেল্পলাইন নম্বর', 'contact_phone' => 'হেল্পলাইন নম্বর', 'whatsapp_number' => 'হোয়াটসঅ্যাপ নম্বর', 'contact_whatsapp' => 'হোয়াটসঅ্যাপ নম্বর',
-            'helpline_email' => 'ইমেইল', 'contact_email' => 'ইমেইল', 'contact_address' => 'ঠিকানা', 'contact_map_url' => 'ম্যাপের লিংক',
+            'order_alert_phone' => 'নতুন অর্ডারের এসএমএস নম্বর', 'order_alert_emails' => 'নতুন অর্ডারের ই-মেইল', 'helpline_email' => 'ইমেইল', 'contact_email' => 'ইমেইল', 'contact_address' => 'ঠিকানা', 'contact_map_url' => 'ম্যাপের লিংক',
             'contact_dept_editorial' => 'সম্পাদকীয় বিভাগের ইমেইল', 'contact_dept_accounts' => 'হিসাব বিভাগের ইমেইল', 'contact_dept_wholesale' => 'বিক্রয় বিভাগের নম্বর',
             'about_page_title' => '"আমাদের সম্পর্কে" পাতার শিরোনাম', 'contact_hero_title' => 'যোগাযোগ পাতার শিরোনাম', 'webzine_hero_title' => 'ওয়েবজিন পাতার শিরোনাম',
             'primary_color' => 'প্রধান রং', 'secondary_color' => 'দ্বিতীয় রং', 'default_mode' => 'মোড', 'sidebar_theme' => 'সাইডবারের রং', 'font_family' => 'ফন্ট',

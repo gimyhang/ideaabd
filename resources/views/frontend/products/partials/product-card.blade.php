@@ -19,10 +19,10 @@
         @endif
         <span class="dz-card__blank" style="--h: {{ crc32((string) ($product->category_id ?: $product->type)) % 360 }}" aria-hidden="true" @if($product->cover_image) hidden @endif>{{ \Illuminate\Support\Str::limit($product->title, 26, '…') }}</span>
         <span class="dz-card__flags">
-            <span class="dz-flag dz-flag--off" data-dz-off @if(! $c['off']) hidden @endif>{{ \App\Support\Bn::digits($c['off']) }}% ছাড়</span>
+            <span class="dz-flag dz-flag--off" data-dz-off @if(! $c['off']) hidden @endif>{{ $c['off'] ? \App\Support\Bn::digits($c['off']) . '% ছাড়' : '' }}</span>
             @if($product->badge)<span class="dz-flag">{{ \Illuminate\Support\Str::limit($product->badge, 16) }}</span>@endif
         </span>
-        @if(! $can)<span class="dz-card__sold">এখন নেই</span>@elseif($c['pre'])<span class="dz-card__sold dz-card__sold--pre">{{ $product->available_on ? \App\Support\Bn::date($product->available_on) . ' আসবে' : 'প্রি-অর্ডার' }}</span>@endif
+        @if(! $can)<span class="dz-card__sold">এখন নেই</span>@elseif($c['pre'])<span class="dz-card__sold dz-card__sold--pre">{{ $product->available_on ? \App\Support\Bn::date($product->available_on) . ' আসবে' : 'প্রি-অর্ডার · আসার তারিখ ফোনে জানাব' }}</span>@endif
         <span class="dz-card__tools">
             <button type="button" class="dz-tool {{ $liked ? 'is-on' : '' }}" data-dz-wish="{{ $product->id }}" aria-pressed="{{ $liked ? 'true' : 'false' }}" aria-label="পছন্দে রাখুন: {{ $product->title }}" title="পছন্দে রাখুন"><i class="{{ $liked ? 'fa-solid' : 'fa-regular' }} fa-heart" aria-hidden="true"></i></button>
             <button type="button" class="dz-tool" data-dz-view="{{ $product->id }}" aria-label="দ্রুত দেখুন: {{ $product->title }}" title="দ্রুত দেখুন"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
@@ -45,9 +45,9 @@
 
         <div class="dz-card__price">
             <span class="dz-card__now" data-dz-now>{{ \App\Support\Bn::tk($c['price']) }}</span>
-            <s class="dz-card__old" data-dz-old @if(! $c['old']) hidden @endif>{{ \App\Support\Bn::tk($c['old']) }}</s>
+            <s class="dz-card__old" data-dz-old @if(! $c['old']) hidden @endif>{{ $c['old'] ? \App\Support\Bn::tk($c['old']) : '' }}</s>
         </div>
-        <div class="dz-card__per"><span data-dz-per>{{ $c['per'] }}</span><b data-dz-save @if(! $c['old']) hidden @endif>{{ \App\Support\Bn::tk($c['old'] - $c['price']) }} কম</b></div>
+        <div class="dz-card__per"><span data-dz-per>{{ $c['per'] }}</span><b data-dz-save @if(! $c['old']) hidden @endif>{{ $c['old'] ? \App\Support\Bn::tk($c['old'] - $c['price']) . ' কম' : '' }}</b></div>
 
         @if($marks || $far || $few || $product->expiresSoon() || ($product->deal_qty > 1 && $product->deal_percent > 0))
             <div class="dz-card__notes">

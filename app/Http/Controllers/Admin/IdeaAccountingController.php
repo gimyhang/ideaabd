@@ -14,7 +14,13 @@ use App\Models\Order;
 use App\Models\Bill;
 use App\Models\PosSale;
 use App\Models\PublisherPurchase;
+use App\Models\SellerEntry;
+use App\Models\SellerPayout;
 use App\Models\User;
+use App\Services\AdminDashboardService;
+use App\Support\BillMoney;
+use App\Support\CashFigures;
+use App\Support\SellerLedger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +31,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use App\Services\IdeaInvoiceItemService;
 use Modules\Book\Models\Book;
@@ -32,7 +39,6 @@ use Modules\Book\Models\Book;
 class IdeaAccountingController extends Controller
 {
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
-    private const SELLER_BILL_CATEGORY = 'সেলার বিক্রয় বিল';
 
     /**
      * Unified Dynamic Accounting, Billing & Financial Hub.
@@ -88,7 +94,7 @@ class IdeaAccountingController extends Controller
 
         $streams = [
             'entry' => [$has('idea_accounting_entries') && in_array($stream, ['all', 'income', 'expense'], true) && ! in_array($paymentStatus, ['partial', 'unpaid'], true), 'entry_date', 'হিসাবের এন্ট্রি', IdeaAccountingEntry::class, ['creator', 'invoice'],
-                fn () => $found($methodLike(IdeaAccountingEntry::query())
+                fn () => $found($methodLike(CashFigures::ownEntries(IdeaAccountingEntry::query()))
                     ->when(in_array($stream, ['income', 'expense'], true), fn ($q) => $q->where('type', $stream))
                     ->when($category, fn ($q) => $q->where('category', $category)), ['title', 'entry_no', 'party_name', 'voucher_no', 'notes'])],
             'invoice' => [in_array($stream, ['all', 'invoices'], true), 'invoice_date', 'বিল', IdeaInvoice::class, ['creator', 'payments'],
@@ -111,7 +117,7 @@ class IdeaAccountingController extends Controller
                     ['invoice_no', 'customer_name', 'customer_org', 'customer_phone', 'customer_email', 'reference_no', 'subject', 'notes'])],
             'order' => [$has('orders') && $booksOnly && in_array($stream, ['all', 'online'], true), 'created_at', 'অনলাইন অর্ডার', Order::class, ['book'],
                 fn () => $found($moneyState($methodLike(Order::query())
-                    ->when($stream === 'all', fn ($q) => $q->whereNotIn('order_number', \App\Support\CashFigures::billedOrders()))
+                    ->when($stream === 'all', fn ($q) => $q->whereNotIn('order_number', CashFigures::billedOrders()))
                     ->when($paymentStatus, fn ($q) => $q->counted()), Order::paidSql(), 'total_amount'),
                     ['order_number', 'customer_name', 'customer_phone', 'customer_address', 'tracking_code', 'transaction_id'])],
             'pos' => [$has('pos_sales') && $booksOnly && in_array($stream, ['all', 'offline'], true), 'created_at', 'কাউন্টার বিক্রি', PosSale::class, ['cashier', 'register'],
@@ -119,12 +125,19 @@ class IdeaAccountingController extends Controller
                     ->when($paymentStatus, fn ($q) => $q->where('status', '!=', 'voided')), 'paid_cash + paid_online', 'total'),
                     ['receipt_no', 'customer_name', 'customer_phone', 'trx_id', 'notes'])],
             'bill' => [$has('bills') && $booksOnly && in_array($stream, ['all', 'offline'], true), 'bill_date', 'সেলার বিল', Bill::class, ['seller', 'customer'],
-                fn () => $found($moneyState($methodLike(Bill::sales()), 'paid_amount', 'total'),
+                fn () => $found($moneyState($methodLike(Bill::once()), 'paid_amount', 'total'),
                     ['bill_no', 'customer_name', 'customer_phone', 'customer_org', 'notes'])],
             'purchase' => [$has('publisher_purchases') && in_array($stream, ['all', 'expense', 'purchases'], true), 'purchase_date', 'ক্রয়', PublisherPurchase::class, ['publisher'],
                 fn () => $found($moneyState($methodLike(PublisherPurchase::query(), 'payment_type')
                     ->when($category, fn ($q) => $q->where(fn ($w) => $w->where('purchase_category', $category)->when($category === 'books', fn ($x) => $x->orWhereNull('purchase_category')))), 'paid_amount', 'grand_total'),
                     ['purchase_no', 'vendor_name', 'supplier_name', 'vendor_phone', 'publisher_memo_no'])],
+            // what sellers were paid, and what they spent from the sales cash
+            'payout' => [$sellerOut = SellerLedger::ready() && ! $category && in_array($stream, ['all', 'expense'], true) && ! in_array($paymentStatus, ['partial', 'unpaid'], true),
+                'paid_on', 'সেলারদের পরিশোধ', SellerPayout::class, ['user'],
+                fn () => $found($methodLike(SellerPayout::live(), 'method'), ['seller_name', 'reference', 'receipt_code', 'note'])],
+            'sellerentry' => [$sellerOut, 'entry_date', 'সেলারদের খরচ ও অগ্রিম', SellerEntry::class, ['user'],
+                fn () => $found($methodLike(SellerEntry::approved()->outOfOffice(), 'method'), ['note'])
+                    ->when($search !== '', fn ($q) => $q->orWhere(fn ($w) => $w->approved()->outOfOffice()->whereIn('user_id', User::withTrashed()->where('name', 'like', $like)->select('id'))))],
         ];
 
         $index = [];
@@ -187,29 +200,31 @@ class IdeaAccountingController extends Controller
 
         $allOrders = $agg('orders', fn () => Order::query(), 'created_at', 'COUNT(*) as cnt');
         $saleOrders = $agg('orders', fn () => Order::counted(), 'created_at', $sums('total_amount', Order::paidSql(), 'total_amount - (' . Order::paidSql() . ')'));
-        $freeOrders = $agg('orders', fn () => Order::counted()->whereNotIn('order_number', \App\Support\CashFigures::billedOrders()), 'created_at', $sums('total_amount', Order::paidSql(), 'total_amount - (' . Order::paidSql() . ')'));
-        $freeCount = $agg('orders', fn () => Order::whereNotIn('order_number', \App\Support\CashFigures::billedOrders()), 'created_at', 'COUNT(*) as cnt');
+        $freeOrders = $agg('orders', fn () => Order::counted()->whereNotIn('order_number', CashFigures::billedOrders()), 'created_at', $sums('total_amount', Order::paidSql(), 'total_amount - (' . Order::paidSql() . ')'));
+        $freeCount = $agg('orders', fn () => Order::whereNotIn('order_number', CashFigures::billedOrders()), 'created_at', 'COUNT(*) as cnt');
         $allOrdersCount = (int) ($allOrders->cnt ?? 0);
         $unbilledCount = (int) ($freeCount->cnt ?? 0);
         $allOrdersAmount = (float) ($saleOrders->amt ?? 0);
 
         $posAgg = $agg('pos_sales', fn () => PosSale::where('status', '!=', 'voided'), 'created_at', $sums('total', 'paid_cash + paid_online', 'CASE WHEN total > paid_cash + paid_online THEN total - paid_cash - paid_online ELSE 0 END'));
-        $billAgg = $agg('bills', fn () => Bill::sales(), 'bill_date', $sums('total', 'paid_amount', 'due_amount'));
+        $billAgg = $agg('bills', fn () => Bill::once(), 'bill_date', $sums('total', 'paid_amount', 'due_amount'));
         $purAgg = $agg('publisher_purchases', fn () => PublisherPurchase::query(), 'purchase_date', $sums('grand_total', 'paid_amount', 'due_amount'));
-        $entAgg = $agg('idea_accounting_entries', fn () => IdeaAccountingEntry::query(), 'entry_date', "
+        $entAgg = $agg('idea_accounting_entries', fn () => CashFigures::ownEntries(IdeaAccountingEntry::query()), 'entry_date', "
             SUM(CASE WHEN type = 'income' THEN 1 ELSE 0 END) as inc_cnt, SUM(CASE WHEN type = 'expense' THEN 1 ELSE 0 END) as exp_cnt,
             COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END), 0) as inc_total,
             COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) as exp_total,
             COALESCE(SUM(CASE WHEN type = 'income' AND invoice_id IS NOT NULL THEN amount ELSE 0 END), 0) as inv_cash");
+        $sellerOutCount = SellerLedger::ready() ? (int) ($agg('seller_payouts', fn () => SellerPayout::live(), 'paid_on', 'COUNT(*) as cnt')->cnt ?? 0)
+            + (int) ($agg('seller_entries', fn () => SellerEntry::approved()->outOfOffice(), 'entry_date', 'COUNT(*) as cnt')->cnt ?? 0) : 0;
         $incomeCount = (int) ($entAgg->inc_cnt ?? 0);
         $expenseCount = (int) ($entAgg->exp_cnt ?? 0);
         $incomeLedgerTotal = (float) ($entAgg->inc_total ?? 0);
         $invoiceCashTotal = (float) ($entAgg->inv_cash ?? 0);
 
         // Cash in and out by day: the same source the profit report reads
-        $cash = \App\Support\CashFigures::daily();
-        $streamErrors = array_values(array_unique(array_merge($streamErrors, array_values(\App\Support\CashFigures::$failed))));
-        $span = fn (?string $from, ?string $to) => \App\Support\CashFigures::totals($cash, $from, $to);
+        $cash = CashFigures::daily();
+        $streamErrors = array_values(array_unique(array_merge($streamErrors, array_values(CashFigures::$failed))));
+        $span = fn (?string $from, ?string $to) => CashFigures::totals($cash, $from, $to);
         $chosen = $span($dateFrom, $dateTo);
         $todayCash = $span(today()->toDateString(), today()->toDateString());
         $monthCash = $span(now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString());
@@ -223,13 +238,19 @@ class IdeaAccountingController extends Controller
         $thisMonthNet = $thisMonthIncome - $thisMonthExpense;
 
         $categories = IdeaAccountingEntry::categories();
-        $breakdown = fn (string $kind, int $take) => $dated(IdeaAccountingEntry::where('type', $kind), 'entry_date')
+        $breakdown = fn (string $kind, int $take) => $dated(CashFigures::ownEntries(IdeaAccountingEntry::where('type', $kind)), 'entry_date')
             ->select('category', DB::raw('SUM(amount) as total'))
             ->groupBy('category')->orderByDesc('total')->take($take)->get();
         $expenseBreakdown = $breakdown('expense', 8);
         $incomeBreakdown = $breakdown('income', 6);
-        if (($paidOut = $chosen['out_by']['suppliers'] ?? 0) > 0) {
-            $expenseBreakdown = $expenseBreakdown->push((object) ['category' => 'সরবরাহকারীকে পরিশোধ', 'total' => $paidOut])->sortByDesc('total')->values();
+        foreach (array_diff_key($chosen['out_by'], ['entries' => 1]) as $book => $paidOut) {
+            if ($paidOut > 0) {
+                $expenseBreakdown = $expenseBreakdown->push((object) ['category' => CashFigures::LABELS[$book] ?? $book, 'total' => $paidOut]);
+            }
+        }
+        $expenseBreakdown = $expenseBreakdown->sortByDesc('total')->values();
+        if (($bySellers = $chosen['in_by']['bills'] ?? 0) > 0) {
+            $incomeBreakdown = $incomeBreakdown->push((object) ['category' => 'সেলার বিলের টাকা (অফিসে এসেছে)', 'total' => $bySellers])->sortByDesc('total')->values();
         }
 
         // Six months, counted from the first of the month so that the 31st never skips or repeats one
@@ -251,9 +272,9 @@ class IdeaAccountingController extends Controller
             'total_due'            => $totalDue,
             'total_expenses'       => $totalExpenses,
             'net_balance'          => $netBalance,
-            'all_count'            => $incomeCount + $expenseCount + $invoicesCount + $unbilledCount + $posCount + $billsCount + $purchasesCount,
+            'all_count'            => $incomeCount + $expenseCount + $invoicesCount + $unbilledCount + $posCount + $billsCount + $purchasesCount + $sellerOutCount,
             'income_count'         => $incomeCount,
-            'expense_count'        => $expenseCount + $purchasesCount,
+            'expense_count'        => $expenseCount + $purchasesCount + $sellerOutCount,
             'online_count'         => $allOrdersCount,
             'online_synced_count'  => $allOrdersCount - $unbilledCount,
             'online_unsynced_count'=> $unbilledCount,
@@ -274,6 +295,9 @@ class IdeaAccountingController extends Controller
             'pos_due'              => (float) ($posAgg->due ?? 0),
             'bills_total'          => (float) ($billAgg->amt ?? 0),
             'bills_paid'           => (float) ($billAgg->paid ?? 0),
+            'bills_cash'           => (float) ($chosen['in_by']['bills'] ?? 0),
+            'bills_waiting'        => CashFigures::withSellers($dateFrom, $dateTo),
+            'sellers_paid'         => (float) ($chosen['out_by']['sellers'] ?? 0),
             'bills_due'            => (float) ($billAgg->due ?? 0),
             'purchases_total'      => (float) ($purAgg->amt ?? 0),
             'purchases_paid'       => (float) ($purAgg->paid ?? 0),
@@ -475,6 +499,45 @@ class IdeaAccountingController extends Controller
         }
 
         return $record;
+    }
+
+    /** Money that went to a seller, or that a seller spent from the sales cash, as a row of the list. Changed on the seller's own page. */
+    private static function sellerOutRecord(string $stream, SellerPayout|SellerEntry $item): object
+    {
+        $pay = $stream === 'payout';
+        $name = $item->user?->name ?? ($pay ? $item->seller_name : null) ?? ('#' . $item->user_id);
+        $date = Carbon::parse($pay ? $item->paid_on : $item->entry_date);
+        $month = \App\Support\Bn::digits(Carbon::createFromFormat('!Y-m', $item->month)->locale('bn')->translatedFormat('F Y'));
+        $no = $pay ? $item->receipt_no : 'SE-' . str_pad((string) $item->id, 5, '0', STR_PAD_LEFT);
+        $url = ! $item->user_id ? null : ($pay ? route('admin.registrations.pay', [$item->user_id, 'month' => $item->month]) : route('admin.seller-ledger.show', [$item->user_id, 'month' => $item->month]));
+        $paper = $pay && $url ? route('admin.registrations.receipt', [$item->user_id, $item->id]) : $url;
+        $label = $pay ? 'সেলারের বেতন-কমিশন' : ($item->kind === 'advance' ? 'সেলারকে অগ্রিম' : 'সেলারের খরচ');
+
+        return (object) (array_fill_keys(['party_phone', 'customer_phone', 'party_org', 'customer_org', 'party_address', 'customer_address', 'online_order_number',
+            'synced_invoice_no', 'synced_invoice_id', 'sync_url', 'edit_url', 'receipt_url', 'quick_pay_url', 'delete_url'], null) + [
+            'id' => $item->id, 'global_id' => $stream . '_' . $item->id, 'stream' => 'expense', 'stream_label' => 'SELLER',
+            'stream_badge_class' => 'bg-danger-subtle text-danger border border-danger-subtle', 'channel' => 'seller', 'channel_label' => 'SELLER', 'channel_badge_class' => 'badge-expense',
+            'doc_no' => $no, 'invoice_no' => $no, 'doc_type' => $label, 'doc_icon' => 'fa-solid fa-user-tag text-danger', 'reference_no' => $pay ? $item->reference : null,
+            'date' => $date, 'invoice_date' => $date, 'party_name' => $name, 'customer_name' => $name,
+            'category' => 'sellers', 'sales_category' => 'sellers', 'category_label' => $label, 'items_count' => 1,
+            'items_summary' => $month . ($pay ? '' : ($item->category_label ? ' · ' . $item->category_label : '')),
+            'total_amount' => (float) $item->amount, 'grand_total' => (float) $item->amount, 'paid_amount' => (float) $item->amount, 'due_amount' => 0.0,
+            'payment_method' => $item->method ?: 'cash', 'payment_status' => 'paid', 'is_online_order' => false, 'is_synced' => false, 'can_sync_invoice' => false,
+            'view_url' => $url, 'print_url' => $paper, 'slip_url' => $paper, 'notes' => $item->note, 'raw_model' => $item,
+        ]);
+    }
+
+    /** The same for the profit report's list of transactions. */
+    private static function sellerOutEntries(string $from, string $to): \Illuminate\Support\Collection
+    {
+        if (! SellerLedger::ready()) {
+            return collect();
+        }
+
+        return SellerPayout::live()->with('user:id,name,deleted_at')->whereDate('paid_on', '>=', $from)->whereDate('paid_on', '<=', $to)->get()->map(fn ($p) => self::sellerOutRecord('payout', $p))
+            ->concat(SellerEntry::approved()->outOfOffice()->with('user:id,name,deleted_at')->whereDate('entry_date', '>=', $from)->whereDate('entry_date', '<=', $to)->get()->map(fn ($e) => self::sellerOutRecord('sellerentry', $e)))
+            ->map(fn ($r) => (new IdeaAccountingEntry)->forceFill(['type' => 'expense', 'entry_no' => $r->doc_no, 'voucher_no' => $r->doc_no, 'title' => $r->category_label . ': ' . $r->items_summary,
+                'category' => $r->category_label, 'amount' => $r->total_amount, 'entry_date' => $r->date->toDateString(), 'payment_method' => $r->payment_method, 'party_name' => $r->party_name, 'notes' => $r->notes]));
     }
 
     protected function buildAccountingRecord(string $stream, mixed $item, array $syncedOrdersMap = []): object
@@ -789,6 +852,10 @@ class IdeaAccountingController extends Controller
                 'notes'                   => $item->notes,
                 'raw_model'               => $item,
             ];
+        }
+
+        if ($stream === 'payout' || $stream === 'sellerentry') {
+            return self::sellerOutRecord($stream, $item);
         }
 
         // Default: Institutional Invoices (IdeaInvoice)
@@ -1410,46 +1477,23 @@ class IdeaAccountingController extends Controller
 
         if ($type === 'bill') {
             $bill = Bill::findOrFail($id);
-            $billDue = max(0.0, (float) $bill->total - (float) $bill->paid_amount);
-            if ($amount > $billDue + 0.004) {
-                return response()->json(['success' => false, 'message' => 'জমার পরিমাণ (৳' . number_format($amount, 2) . ') বকেয়ার (৳' . number_format($billDue, 2) . ') চেয়ে বেশি হতে পারে না।'], 422);
+            // the bill's own lines of money are the record; a second entry in the books would count it twice
+            try {
+                $got = BillMoney::receive($bill, ['amount' => $amount, 'method' => $validated['payment_method'], 'paid_on' => $validated['payment_date'],
+                    'note' => mb_substr(trim((($validated['transaction_ref'] ?? null) ? 'TrxID ' . $validated['transaction_ref'] . ' · ' : '') . ($validated['note'] ?? '')), 0, 255) ?: null], ' · হিসাবের পাতা থেকে');
+            } catch (ValidationException $e) {
+                return response()->json(['success' => false, 'message' => \Illuminate\Support\Arr::first(\Illuminate\Support\Arr::flatten($e->errors()))], 422);
             }
-
-            $newPaid = round((float) $bill->paid_amount + $amount, 2);
-            $newDue = round(max(0.0, (float) $bill->total - $newPaid), 2);
-            $payStatus = ($newDue <= 0.001) ? 'paid' : 'partial';
-
-            DB::transaction(function () use ($bill, $newPaid, $newDue, $payStatus, $validated, $amount, $userId) {
-                $bill->update([
-                    'paid_amount'    => $newPaid,
-                    'due_amount'     => $newDue,
-                    'payment_status' => $payStatus,
-                    'payment_method' => $validated['payment_method'],
-                ]);
-
-                // Seller-bill collections are already part of the bills totals; the entry only
-                // feeds the ledger/reports (the hub KPI skips this category to avoid double counting).
-                IdeaAccountingEntry::create([
-                    'entry_no'       => IdeaAccountingEntry::generateEntryNo('INC'),
-                    'type'           => 'income',
-                    'category'       => self::SELLER_BILL_CATEGORY,
-                    'title'          => "সেলার বিল #{$bill->bill_no} হতে পেমেন্ট আদায় — {$bill->customer_name}",
-                    'amount'         => $amount,
-                    'entry_date'     => $validated['payment_date'],
-                    'payment_method' => $validated['payment_method'],
-                    'party_name'     => $bill->customer_name,
-                    'notes'          => ($validated['note'] ?? null) ?: "বিল নম্বর #{$bill->bill_no}",
-                    'created_by'     => $userId,
-                ]);
-            });
+            $bill->refresh();
+            AdminDashboardService::forgetMoney();
 
             return response()->json([
-                'success'        => true,
-                'message'        => "সেলার বিল #{$bill->bill_no}-এ ৳" . number_format($amount, 2) . " পেমেন্ট জমা নেওয়া হয়েছে।",
-                'paid_amount'    => $newPaid,
-                'due_amount'     => $newDue,
-                'payment_status' => $payStatus,
-            ]);
+                'success'        => $got > 0,
+                'message'        => $got > 0 ? "সেলার বিল #{$bill->bill_no}-এ ৳" . number_format($got, 2) . ' জমা হয়েছে।' : 'এই বিলে কিছু বাকি নেই।',
+                'paid_amount'    => (float) $bill->paid_amount,
+                'due_amount'     => (float) $bill->due_amount,
+                'payment_status' => $bill->payment_status,
+            ], $got > 0 ? 200 : 422);
         }
 
         if ($type === 'order') {
@@ -4071,17 +4115,20 @@ class IdeaAccountingController extends Controller
         // Every book the shop keeps, day by day (App\Support\CashFigures: the accounting page reads the same)
         $from = $startDate->toDateString();
         $to = $endDate->toDateString();
-        $cash = \App\Support\CashFigures::daily($from, $to);
-        $unread = array_values(\App\Support\CashFigures::$failed);
-        $sum = \App\Support\CashFigures::totals($cash);
+        $cash = CashFigures::daily($from, $to);
+        $unread = array_values(CashFigures::$failed);
+        $sum = CashFigures::totals($cash);
         $totalIncome = $sum['in'];
         $totalExpense = $sum['out'];
 
-        $entriesQuery = IdeaAccountingEntry::whereDate('entry_date', '>=', $from)->whereDate('entry_date', '<=', $to);
+        $entriesQuery = CashFigures::ownEntries(IdeaAccountingEntry::query())->whereDate('entry_date', '>=', $from)->whereDate('entry_date', '<=', $to);
         $expenses = fn () => (clone $entriesQuery)->where('type', 'expense');
         $prodCategories = IdeaAccountingEntry::productionCategories();
         $payrollCategories = IdeaAccountingEntry::payrollCategories();
         $grouped = fn ($q) => $q->select('category', DB::raw('SUM(amount) as total'), DB::raw('COUNT(*) as count'))->groupBy('category')->orderByDesc('total')->get();
+
+        $sellerPaid = (float) ($sum['out_by']['sellers'] ?? 0);
+        $sellerCosts = (float) ($sum['out_by']['seller_costs'] ?? 0);
 
         // Money paid to suppliers: books bought to sell and raw materials are production cost, the rest is running cost
         $suppliers = \App\Support\SchemaCache::has('publisher_payments')
@@ -4097,15 +4144,20 @@ class IdeaAccountingController extends Controller
             ->concat(array_filter([$supplierLine('raw', 'কাঁচামাল সরবরাহকারীকে পরিশোধ'), $supplierLine('goods', 'বই ও পণ্য কেনার বিল পরিশোধ')]))
             ->sortByDesc('total')->values();
         $productionCost = (float) $productionBreakdown->sum('total');
-        $payrollCost = (float) $expenses()->whereIn('category', $payrollCategories)->sum('amount');
+        $payrollCost = (float) $expenses()->whereIn('category', $payrollCategories)->sum('amount') + $sellerPaid;
         $otherExpense = round($totalExpense - $productionCost - $payrollCost, 2);
+        $sellerRows = fn (string $kind) => ! SellerLedger::ready() ? 0 : ($kind === 'payout'
+            ? SellerPayout::live()->whereDate('paid_on', '>=', $from)->whereDate('paid_on', '<=', $to)->count()
+            : SellerEntry::approved()->outOfOffice()->where('kind', $kind)->whereDate('entry_date', '>=', $from)->whereDate('entry_date', '<=', $to)->count());
         $operatingBreakdown = $grouped($expenses()->where(fn ($q) => $q->whereNull('category')->orWhereNotIn('category', $prodCategories)))
-            ->concat(array_filter([$supplierLine('other', 'অন্যান্য সরবরাহকারীকে পরিশোধ')]))->sortByDesc('total')->values();
+            ->concat(array_filter([$supplierLine('other', 'অন্যান্য সরবরাহকারীকে পরিশোধ'),
+                $sellerPaid > 0 ? (object) ['category' => CashFigures::LABELS['sellers'], 'total' => $sellerPaid, 'count' => $sellerRows('payout') + $sellerRows('advance')] : null,
+                $sellerCosts > 0 ? (object) ['category' => CashFigures::LABELS['seller_costs'], 'total' => $sellerCosts, 'count' => $sellerRows('expense')] : null]))->sortByDesc('total')->values();
 
         // Sales of books and goods: the shop's own channels, and the entries filed under book or wholesale sales
         $incomeSources = collect($sum['in_by'])->filter(fn ($v) => abs($v) > 0.004)
-            ->mapWithKeys(fn ($v, $k) => [\App\Support\CashFigures::LABELS[$k] ?? $k => $v])->all();
-        $bookSalesIncome = (float) (clone $entriesQuery)->where('type', 'income')->where('category', '!=', self::SELLER_BILL_CATEGORY)
+            ->mapWithKeys(fn ($v, $k) => [CashFigures::LABELS[$k] ?? $k => $v])->all();
+        $bookSalesIncome = (float) (clone $entriesQuery)->where('type', 'income')
             ->where(fn ($q) => $q->where('category', 'like', '%বই বিক্রয়%')->orWhere('category', 'like', '%পাইকারি%')->orWhere('category', 'like', '%Book Sales%'))
             ->sum('amount') + ($sum['in_by']['orders'] ?? 0) + ($sum['in_by']['pos'] ?? 0) + ($sum['in_by']['bills'] ?? 0);
 
@@ -4124,7 +4176,7 @@ class IdeaAccountingController extends Controller
         for ($at = $startDate->copy()->startOfDay(); $at <= $endDate; $byMonth ? $at->startOfMonth()->addMonth() : $at->addDay()) {
             $a = $at->toDateString();
             $b = $byMonth ? min($at->copy()->endOfMonth()->toDateString(), $to) : $a;
-            $part = \App\Support\CashFigures::totals($cash, $a, $b);
+            $part = CashFigures::totals($cash, $a, $b);
             $trendDataset[] = [
                 'label'      => $byMonth ? $at->format($period === 'yearly' ? 'M' : 'M y') : $at->format($period === 'monthly' ? 'j' : ($period === 'weekly' ? 'D (d M)' : 'd M')),
                 'income'     => $part['in'],
@@ -4139,7 +4191,7 @@ class IdeaAccountingController extends Controller
             ->with('creator')
             ->orderBy('entry_date', 'asc')
             ->orderBy('id', 'asc')
-            ->get();
+            ->get()->toBase()->concat(self::sellerOutEntries($from, $to))->sortBy(fn ($e) => (string) $e->entry_date?->toDateString())->values();
 
         $invoiceSettings = self::getInvoiceSettings();
 
@@ -4756,6 +4808,11 @@ class IdeaAccountingController extends Controller
             if ($once && ! $request->boolean('confirm_again') && ($had = (float) $before->sum('net_paid')) > 0) {
                 return back()->withInput()->with('salary_again', true)
                     ->with('error', "{$employee->name}-কে {$figures['month']} মাসের বেতন আগেই ৳" . number_format($had, 2) . ' দেওয়া হয়েছে। আবার দিতে চাইলে ফর্মের “একই মাসে আবার দিচ্ছি” ঘরে টিক দিন।');
+            }
+            // the same person may be on the sellers' list too: one month is not paid twice by mistake
+            if (! $request->boolean('confirm_again') && ($had = \App\Support\SellerPayments::payAsSeller($employee, $validated['salary_month'])) > 0) {
+                return back()->withInput()->with('salary_again', true)
+                    ->with('error', "{$employee->name}-কে সেলার হিসেবে {$figures['month']} মাসে আগেই ৳" . number_format($had, 2) . ' দেওয়া হয়েছে। দুবার হচ্ছে না নিশ্চিত হলে “একই মাসে আবার দিচ্ছি” ঘরে টিক দিন।');
             }
             do {
                 $slipNo = 'PAY-' . str_replace('-', '', $validated['salary_month']) . '-' . random_int(100000, 999999);

@@ -55,7 +55,7 @@
             <div class="card border-0 rounded-4 shadow-xs p-3 bg-white border-start border-4 border-success h-100">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="small fw-semibold text-muted d-block mb-1">যাচাই করা (অর্ডার করতে পারবেন)</span>
+                        <span class="small fw-semibold text-muted d-block mb-1">ফোন ও ই-মেইল দুটোই যাচাই করা</span>
                         <h3 class="fw-bold mb-0 text-success">{{ number_format($summary['verified_both'] ?? 0) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(16, 185, 129, 0.1);">
@@ -340,7 +340,7 @@
                                             @if($isPhoneVer || $isEmailVer)
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
-                                                    <form action="{{ route('admin.customers.toggle-verification', $customer->id) }}" method="POST" onsubmit="return confirm('গ্রাহকের ভেরিফিকেশন বাতিল করতে চান? এতে তিনি পুনরায় ভেরিফাই ছাড়া অর্ডার করতে পারবেন না।');">
+                                                    <form action="{{ route('admin.customers.toggle-verification', $customer->id) }}" method="POST" onsubmit="return confirm('গ্রাহকের ভেরিফিকেশন বাতিল করতে চান? {{ config('shop.require_verified_customer_orders', false) === true ? 'এতে তিনি আবার যাচাই না করা পর্যন্ত অর্ডার করতে পারবেন না।' : 'অর্ডার করা এতে বন্ধ হবে না।' }}');">
                                                         @csrf
                                                         <input type="hidden" name="action" value="reset_both">
                                                         <button type="submit" class="dropdown-item py-1.5 text-danger">

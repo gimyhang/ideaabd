@@ -211,11 +211,13 @@
                                             <td>৩ থেকে ৫ কার্যদিবস (ব্যাংক প্রসেসিং)</td>
                                             <td><span class="badge bg-success">ফ্রি (০%)</span></td>
                                         </tr>
+                                        @if(\App\Support\CartPricing::codOn())
                                         <tr>
                                             <td><strong>ক্যাশ অন ডেলিভারি (COD)</strong></td>
-                                            <td>পার্সেল ফেরত পাওয়ার পর মোবাইল ব্যাংকিংয়ে তাৎক্ষণিক</td>
+                                            <td>পার্সেল ফেরত পাওয়ার পর মোবাইল ব্যাংকিংয়ে তাৎক্ষণিক</td>
                                             <td><span class="badge bg-success">ফ্রি (০%)</span></td>
                                         </tr>
+                                        @endif
                                     </tbody>
                                 </table>
                             </div>

@@ -61,8 +61,9 @@ class SellerMoney
             self::moveStock($bill, $sale);
 
             $total = $sale ? (float) $bill->total : 0.0;
-            $line = $bill->payment + ['method' => $bill->payment_method ?: 'cash', 'paid_on' => $old === null ? $bill->bill_date : now(), 'note' => null];
-            self::match(['bill_id' => $bill->id, 'seller_id' => $bill->seller_id, 'kind' => 'payment'], max(0.0, min((float) $bill->paid_amount, $total)), $line);
+            $refund = ! empty($bill->payment['refund']);
+            $line = array_diff_key($bill->payment, ['refund' => 1]) + ['method' => $bill->payment_method ?: 'cash', 'paid_on' => $old === null ? $bill->bill_date : now(), 'note' => null];
+            self::match(['bill_id' => $bill->id, 'seller_id' => $bill->seller_id, 'kind' => 'payment'], max(0.0, min((float) $bill->paid_amount, $total)), $line, $refund);
             $bill->payment = [];
             if ($old !== null && $old - $total > 0.004) {
                 self::takeBackSale($bill, $old - $total);
@@ -70,6 +71,7 @@ class SellerMoney
             self::settle($bill->seller_id);
             self::checkBill($bill->id, $bill);
         });
+        \App\Services\AdminDashboardService::forgetMoney();
     }
 
     /** A sale of a closed month became smaller: the difference is taken off in the current month. */
@@ -121,8 +123,11 @@ class SellerMoney
         }
     }
 
-    /** Bring the lines of one bill or order to the amount really received. */
-    private static function match(array $key, float $target, array $line): void
+    /**
+     * Bring the lines of one bill or order to the amount really received. $refund: money the office already had is given
+     * back today, so it becomes a line of today and the day it came in stays as it was.
+     */
+    private static function match(array $key, float $target, array $line, bool $refund = false): void
     {
         $rows = SellerCollection::where($key)->lockForUpdate()->orderByDesc('paid_on')->orderByDesc('id')->get();
         $delta = round($target - $rows->sum('amount'), 2);
@@ -137,7 +142,7 @@ class SellerMoney
         $closed = self::closedMonths();
         [$waiting, $confirmed] = $rows->where('amount', '>', 0)->partition(fn ($r) => !$r->confirmed_at);
         foreach ($waiting->concat($confirmed) as $row) {
-            if ($row->confirmed_at && (isset($closed[$row->commission_month]) || isset($closed[$row->paid_on->format('Y-m')]))) {
+            if ($row->confirmed_at && ($refund || isset($closed[$row->commission_month]) || isset($closed[$row->paid_on->format('Y-m')]))) {
                 continue;
             }
             $cut = min($row->amount, -$delta);
@@ -148,9 +153,10 @@ class SellerMoney
                 return;
             }
         }
-        // the rest was settled in a closed month
-        SellerCollection::create($key + ['amount' => $delta, 'method' => $rows->first()?->method ?? 'cash', 'paid_on' => now(), 'confirmed_at' => now(),
-            'commission_month' => now()->format('Y-m'), 'created_by' => auth()->id()]);
+        // the rest was settled in a closed month, or is given back today
+        $last = $rows->where('amount', '>', 0)->first();
+        SellerCollection::create($key + ['amount' => $delta, 'method' => $last?->method ?? 'cash', 'paid_on' => now(), 'confirmed_at' => now(), 'confirmed_by' => $last?->confirmed_by,
+            'commission_month' => now()->format('Y-m'), 'created_by' => auth()->id(), 'note' => $refund ? ($line['note'] ?? null) : null]);
     }
 
     /* ---------------- confirming ---------------- */
@@ -228,7 +234,8 @@ class SellerMoney
             if (isset($closed[$bill->commission_month]) || $rows->contains(fn ($r) => isset($closed[$r->commission_month]))) {
                 return false;
             }
-            SellerCollection::payments()->where('bill_id', $bill->id)->update(['confirmed_at' => null, 'confirmed_by' => null, 'commission_month' => null]);
+            // what was given back to the customer stays given back
+            SellerCollection::payments()->where('bill_id', $bill->id)->where('amount', '>', 0)->update(['confirmed_at' => null, 'confirmed_by' => null, 'commission_month' => null]);
             $bill->forceFill(['verified_at' => null, 'verified_by' => null, 'verified_total' => null, 'verified_paid' => null, 'commission_month' => null])->saveQuietly();
 
             return true;

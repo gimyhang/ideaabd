@@ -164,3 +164,19 @@ a.op-stat:hover { border-color: var(--op-accent); }
 .op-paymode { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 4px; }
 .op-paymode[hidden] { display: none; }
 .op-paymode label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+
+/* what keeps orders from coming (admin/orders/partials/order-watch) */
+.op-warn { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 10px; padding: 10px 14px; border: 1px solid var(--op-line); border-left: 5px solid #94a3b8; border-radius: 12px; background: var(--op-card); }
+.op-warn.is-bad { border-left-color: #dc2626; font-weight: 600; }
+.op-watch { margin-bottom: 14px; border: 1px solid var(--op-line); border-radius: 12px; background: var(--op-card); }
+.op-watch summary { padding: 11px 14px; cursor: pointer; }
+.op-watch summary span { margin-left: 8px; color: var(--op-muted); font-size: 13px; }
+.op-watch__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--op-line); }
+.op-watch__row > div { min-width: 0; }
+.op-watch__row small { margin-left: 6px; color: var(--op-muted); }
+.op-watch__why { margin-top: 2px; color: #b91c1c; font-size: 13px; }
+.op-watch__gap { padding: 10px 14px; border-top: 1px solid var(--op-line); }
+.op-watch__gap div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.op-watch__gap a { padding: 3px 10px; border: 1px solid var(--op-line); border-radius: 99px; color: inherit; font-size: 13px; text-decoration: none; }
+.op-watch__gap a:hover { border-color: var(--op-accent); color: var(--op-accent); }
+.dark-mode .op-watch__why, [data-bs-theme="dark"] .op-watch__why { color: #fca5a5; }

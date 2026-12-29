@@ -1071,6 +1071,18 @@
                                 </div>
 
                                 <div class="mb-3">
+                                    <label for="f_order_alert_phone" class="form-label small fw-semibold text-muted">নতুন অর্ডার এলে এসএমএস যাবে যে নম্বরে</label>
+                                    <input id="f_order_alert_phone" type="tel" name="order_alert_phone" maxlength="20" value="{{ $ecomSetting['order_alert_phone'] ?? '' }}" class="form-control" placeholder="01XXXXXXXXX">
+                                    <div class="form-text small">খালি রাখলে এসএমএস যাবে না। প্রতি অর্ডারে একটি এসএমএসের খরচ লাগে।</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="f_order_alert_emails" class="form-label small fw-semibold text-muted">নতুন অর্ডারের খবর আর যে ই-মেইলে যাবে</label>
+                                    <input id="f_order_alert_emails" type="text" name="order_alert_emails" maxlength="500" value="{{ $ecomSetting['order_alert_emails'] ?? '' }}" class="form-control" placeholder="একাধিক হলে কমা দিয়ে লিখুন">
+                                    <div class="form-text small">যোগাযোগের ই-মেইলে এমনিতেই যায়।</div>
+                                </div>
+
+                                <div class="mb-3">
                                     <label for="f_grocery_slots" class="form-label small fw-semibold text-muted">গ্রোসারি পৌঁছানোর সময়</label>
                                     <textarea id="f_grocery_slots" name="grocery_slots" rows="3" maxlength="600" class="form-control" placeholder="সকাল ১০টা – দুপুর ১টা">{{ $ecomSetting['grocery_slots'] ?? '' }}</textarea>
                                     <div class="form-text small">প্রতি লাইনে একটি। কার্টে গ্রোসারি থাকলে ক্রেতা এখান থেকে বাছবেন।</div>
@@ -1470,6 +1482,7 @@
                                             <input class="form-check-input" type="checkbox" role="switch" aria-label="ক্যাশ অন ডেলিভারি চালু" name="gateways[cod][enabled]" value="1" {{ !empty($paymentGateways['cod']['enabled']) ? 'checked' : '' }}>
                                         </div>
                                     </div>
+                                    <p class="small text-muted mb-2">বন্ধ রাখলে ক্রেতাকে আগে টাকা পাঠিয়ে TrxID দিয়ে অর্ডার করতে হবে। পেমেন্ট পাতার সুইচটিও এটিই।</p>
                                     <div class="mb-2">
                                         <label for="f_gateways_cod_name" class="form-label small fw-semibold text-muted mb-1">ক্রেতাকে যে নাম দেখাবে</label>
                                         <input id="f_gateways_cod_name" type="text" name="gateways[cod][name]" value="{{ $paymentGateways['cod']['name'] ?? 'Cash on Delivery (COD)' }}" class="form-control form-control-sm rounded-3">

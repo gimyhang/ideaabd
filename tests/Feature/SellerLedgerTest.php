@@ -93,7 +93,8 @@ class SellerLedgerTest extends TestCase
         $this->assertSame(6700.0, SellerLedger::month($seller->id, '2026-03')['payable']);
         $pay = ['month' => '2026-03', 'method' => 'cash', 'paid_on' => '2026-03-20'];
         $this->post(route('admin.registrations.payout', $seller), $pay + ['amount' => 6701])->assertSessionHasErrors('amount');
-        $this->post(route('admin.registrations.payout', $seller), $pay + ['amount' => 6700])->assertSessionHasNoErrors();
+        $this->post(route('admin.registrations.payout', $seller), $pay + ['amount' => 6700])->assertSessionHasErrors('ahead');   // eleven days of the month are still to come
+        $this->post(route('admin.registrations.payout', $seller), $pay + ['amount' => 6700, 'ahead' => 1])->assertSessionHasNoErrors();
         $this->assertSame(0.0, SellerLedger::month($seller->id, '2026-03')['payable']);
         $this->get(route('admin.registrations.pay', $seller))->assertOk()->assertSee('সমন্বয়');
     }

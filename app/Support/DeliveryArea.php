@@ -29,18 +29,57 @@ final class DeliveryArea
 
     private const NEAR = ['সাভার', 'savar', 'গাজীপুর', 'gazipur', 'কেরানীগঞ্জ', 'keraniganj', 'নারায়ণগঞ্জ', 'narayanganj', 'টঙ্গী', 'tongi', 'আশুলিয়া', 'ashulia'];
 
+    /** Parts of Dhaka city people write without the word Dhaka. */
+    private const CITY = ['ধানমন্ডি', 'ধানমণ্ডি', 'dhanmondi', 'উত্তরা', 'uttara', 'গুলশান', 'gulshan', 'বনানী', 'banani', 'মোহাম্মদপুর', 'mohammadpur', 'মিরপুর', 'mirpur', 'যাত্রাবাড়ী', 'jatrabari',
+        'মতিঝিল', 'motijheel', 'বাড্ডা', 'badda', 'রামপুরা', 'rampura', 'খিলগাঁও', 'khilgaon', 'বসুন্ধরা', 'bashundhara', 'তেজগাঁও', 'tejgaon', 'ফার্মগেট', 'farmgate', 'শাহবাগ', 'shahbagh',
+        'পল্টন', 'paltan', 'মালিবাগ', 'malibagh', 'মগবাজার', 'moghbazar', 'লালবাগ', 'lalbagh', 'খিলক্ষেত', 'khilkhet', 'বাসাবো', 'basabo', 'আজিমপুর', 'azimpur', 'নিউমার্কেট', 'আগারগাঁও', 'agargaon'];
+
+    /** Dhaka district, but not the city. */
+    private const DISTRICT_ONLY = ['ধামরাই', 'dhamrai', 'দোহার', 'dohar', 'নবাবগঞ্জ', 'nawabganj'];
+
+    public static function isKnown(string $area): bool
+    {
+        return isset(CartPricing::AREAS[$area]);
+    }
+
+    /** The area this address most likely belongs to, or null when nothing in it tells. */
+    public static function guess(string $address): ?string
+    {
+        $has = self::finder($address);
+        $any = fn (array $words) => (bool) array_filter($words, $has);
+        if ($any(self::NEAR)) {
+            return 'dhaka_sub';
+        }
+        if ($any(self::DISTRICT_ONLY)) {
+            return 'outside';
+        }
+        if ($has('ঢাকা') || $has('dhaka')) {
+            return 'dhaka';
+        }
+        foreach (self::OUTSIDE as $words) {
+            if ($any($words)) {
+                return 'outside';
+            }
+        }
+
+        return $any(self::CITY) ? 'dhaka' : null;
+    }
+
+    /** Too short for a courier to find? One word ("গ্রাম") is not an address. */
+    public static function tooShort(string $address): bool
+    {
+        $text = trim(preg_replace('/[\s,;।.\-]+/u', ' ', $address));
+
+        return mb_strlen($text) < 8 || count(explode(' ', $text)) < 2;
+    }
+
     /** Why this area cannot be right for this address, or null. Only clear cases: an address that also says Dhaka is let through. */
     public static function mismatch(string $address, string $area): ?string
     {
         if (! in_array($area, ['dhaka', 'dhaka_sub'], true)) {
             return null;
         }
-        $text = self::plain($address);
-        $has = function (string $word) use ($text): bool {
-            $word = self::plain($word);
-
-            return (bool) preg_match('/(?<![\p{L}\p{M}])' . preg_quote($word, '/') . '(?!\s*(রোড|সড়ক|road|rd|লেন|lane|হাউজিং|হাউস|house|স্ট্রিট|street|bhaban|ভবন|কলোনি|colony))/u', $text);
-        };
+        $has = self::finder($address);
         if ($has('ঢাকা') || $has('dhaka')) {
             return null;
         }
@@ -60,6 +99,16 @@ final class DeliveryArea
         }
 
         return null;
+    }
+
+    /** A test for "does the address name this place" (a road or house named after a town does not count). */
+    private static function finder(string $address): \Closure
+    {
+        $text = self::plain($address);
+
+        return function (string $word) use ($text): bool {
+            return (bool) preg_match('/(?<![\p{L}\p{M}])' . preg_quote(self::plain($word), '/') . '(?!\s*(রোড|সড়ক|road|rd|লেন|lane|হাউজিং|হাউস|house|স্ট্রিট|street|bhaban|ভবন|কলোনি|colony))/u', $text);
+        };
     }
 
     /** One spelling for the letters that can be typed two ways (য় র ড় ঢ়). */

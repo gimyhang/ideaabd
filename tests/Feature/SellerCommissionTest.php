@@ -413,13 +413,18 @@ class SellerCommissionTest extends TestCase
         $this->post($answer, ['status' => 'done'])->assertForbidden();
         $this->actingAs($this->admin)->get(route('admin.seller-ledger.index'))->assertOk()->assertSee($answer, false);
         $this->post($answer, ['status' => 'rejected'])->assertSessionHasErrors('reply');
-        $this->post($answer, ['status' => 'done', 'reply' => 'কাল পাবেন'])->assertSessionHas('success');
+        // money asked for is answered by paying it, and the payment closes the request
+        $this->post($answer, ['status' => 'done', 'reply' => 'কাল পাবেন'])->assertRedirect(route('admin.registrations.pay', [$this->seller, 'month' => '2026-03', 'ask' => $one->id]));
+        $this->assertSame('open', $one->fresh()->status);
+        $this->post(route('admin.registrations.payout', $this->seller), ['month' => '2026-03', 'amount' => 2000, 'method' => 'cash', 'paid_on' => '2026-03-20'])->assertSessionHasNoErrors();
+        $paid = \App\Models\SellerPayout::firstOrFail();
+        $this->assertSame(['done', $paid->id], [$one->fresh()->status, (int) $one->fresh()->payout_id]);
         $this->post($answer, ['status' => 'done'])->assertSessionHas('error');
 
-        $this->actingAs($this->seller)->get(route('subadmin.dashboard'))->assertOk()->assertSee('কাল পাবেন');
-        $this->get(route('subadmin.pay'))->assertOk()->assertSee('কাল পাবেন');
+        $this->actingAs($this->seller)->get(route('subadmin.dashboard'))->assertOk()->assertSee($paid->receipt_no);
+        $this->get(route('subadmin.pay'))->assertOk()->assertSee($paid->receipt_no);
         $this->post(route('subadmin.notices.read'));
-        $this->get(route('subadmin.dashboard'))->assertDontSee('কাল পাবেন');
+        $this->get(route('subadmin.dashboard'))->assertDontSee("(রসিদ {$paid->receipt_no})");
     }
 
     public function test_lists_customers_export_and_figures(): void

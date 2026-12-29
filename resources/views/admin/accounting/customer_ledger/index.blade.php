@@ -100,6 +100,8 @@
                         · <span class="text-danger">{{ $totalOverdueCount }} মেয়াদোত্তীর্ণ</span>
                     @endif
                 </div>
+                @php $sellerDue = (float) rescue(fn () => \App\Models\Bill::once()->sum('due_amount'), 0, false); @endphp
+                @if($sellerDue > 0)<div class="lg-meta">সেলারদের বিলে ক্রেতার বাকি আলাদা: <a href="{{ route('admin.seller-ledger.index') }}">{{ $tk($sellerDue) }}</a> (ওপরের অঙ্কে নেই)</div>@endif
             </div>
             @if($totalDueAll > 0)
                 <div class="lg-aging">

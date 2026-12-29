@@ -214,9 +214,9 @@ class MobileCheckoutTest extends TestCase
         $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
         $this->assertStringContainsString('placeholder="আপনার নাম" required>', $drawer);
         $this->assertStringContainsString('placeholder="01XXXXXXXXX" required>', $drawer);
-        $this->assertStringContainsString('placeholder="গ্রাম/এলাকা, থানা, জেলা" required>', $drawer);
-        $this->assertStringContainsString('<details', $drawer);                                // online payment stays optional, behind one tap
-        $this->assertStringContainsString('id="drawerPaymentMethod"', $drawer);                // cash on delivery by default
+        $this->assertStringContainsString('placeholder="বাসা/গ্রাম, থানা, জেলা" required>', $drawer);
+        $this->assertStringContainsString('id="drawerPay"', $drawer);                          // every way to pay is in plain sight
+        $this->assertStringNotContainsString('id="drawerPaymentMethod"', $drawer);             // and none is sent from a hidden field
         $this->assertStringContainsString('idea_quick_customer', $drawer);                     // the next order is pre-filled
     }
 }

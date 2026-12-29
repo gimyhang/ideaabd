@@ -188,9 +188,9 @@
                             </li>
                             <li class="d-flex gap-2.5">
                                 <i class="fa-solid fa-circle-check text-primary mt-1 flex-shrink-0"></i>
-                                <span><strong>পেমেন্ট মাধ্যম:</strong> গ্রাহকগণ বিকাশ (bKash), নগদ (Nagad), রকেট (Rocket), উপায় (Upay), ভিসা/মাস্টারকার্ড এবং সারাদেশে ক্যাশ অন ডেলিভারি (COD) মাধ্যমে মূল্য পরিশোধ করতে পারবেন।</span>
+                                <span><strong>পেমেন্ট মাধ্যম:</strong> গ্রাহকগণ {{ \App\Support\CartPricing::payLine() }} মাধ্যমে মূল্য পরিশোধ করতে পারবেন।</span>
                             </li>
-                            <li class="d-flex gap-2.5">
+                            <li class="d-flex gap-2.5 {{ \App\Support\CartPricing::codOn() ? '' : 'd-none' }}">
                                 <i class="fa-solid fa-circle-check text-primary mt-1 flex-shrink-0"></i>
                                 <span><strong>ক্যাশ অন ডেলিভারি ভেরিফিকেশন:</strong> ভুয়া বা অপ্রত্যাশিত অর্ডার রোধে ক্যাশ অন ডেলিভারির ক্ষেত্রে আংশিক ডেলিভারি চার্জ অগ্রিম গ্রহণের অধিকার কর্তৃপক্ষ সংরক্ষণ করে।</span>
                             </li>

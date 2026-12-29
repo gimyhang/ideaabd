@@ -32,7 +32,7 @@ class CartPageTest extends TestCase
         $book = $this->book();
 
         return $this->postJson(route('cart.checkout'), array_merge([
-            'customer_name' => 'Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'Rangpur',
+            'customer_name' => 'Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'College Road, Rangpur',
             'district' => 'outside', 'payment_method' => 'cod',
             'cart_items' => json_encode([['id' => $book->id, 'title' => 'Cart Book', 'price' => 300, 'quantity' => 2]]),
         ], $over));

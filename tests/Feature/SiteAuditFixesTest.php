@@ -27,7 +27,7 @@ class SiteAuditFixesTest extends TestCase
     private function checkout(array $items): \Illuminate\Testing\TestResponse
     {
         return $this->postJson(route('cart.checkout'), [
-            'customer_name' => 'Audit Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'Rangpur',
+            'customer_name' => 'Audit Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'College Road, Rangpur',
             'district' => 'outside', 'payment_method' => 'cod', 'cart_items' => json_encode($items),
         ]);
     }

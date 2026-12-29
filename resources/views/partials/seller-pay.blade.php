@@ -7,6 +7,8 @@
 
     $monthName = fn (string $m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
     $pageUrl = fn (string $m) => $admin ? route('admin.registrations.pay', [$seller, 'month' => $m]) : route('subadmin.pay', ['month' => $m]);
+    $tk = fn ($v) => Bn::tk($v);
+    $date = fn ($d) => Bn::date($d);
     $row = $history[$month] ?? null;
     $perBill = collect($lines)->filter(fn ($l) => $l['bill'])->groupBy(fn ($l) => $l['bill']->id)
         ->map(fn ($set) => ['earned' => $set->where('confirmed', true)->sum('commission'), 'waiting' => $set->where('confirmed', false)->sum('commission')]);
@@ -25,43 +27,54 @@
                 <thead><tr class="small"><th>মাস</th><th class="text-end">নিশ্চিত ভিত্তি</th><th class="text-end">টার্গেট</th><th class="text-end">বেতন</th><th class="text-end">কমিশন</th><th class="text-end">বোনাস</th><th class="text-end">মোট</th><th class="text-end">সমন্বয়</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
                 <tbody>
                     @foreach($history as $m => $h)
-                        <tr @class(['table-active' => $m === $month])>
+                        <tr @class(['table-active' => $m === $month, 'sp-old' => $loop->index >= 12 && $m !== $month && $h['due'] <= 0]) @if($loop->index >= 12 && $m !== $month && $h['due'] <= 0) hidden @endif>
                             <td><a href="{{ $pageUrl($m) }}" class="fw-bold">{{ $monthName($m) }}</a>@if($h['closed'])<div class="small text-muted">বন্ধ</div>@endif</td>
-                            <td class="text-end">৳{{ Bn::num($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">অপেক্ষমাণ ৳{{ Bn::num($h['pending']) }}</div>@endif</td>
-                            <td class="text-end">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">৳{{ Bn::num($h['target']) }}</div>@else—@endif</td>
-                            <td class="text-end">৳{{ Bn::num($h['salary']) }}</td>
-                            <td class="text-end">৳{{ Bn::num($h['commission']) }}</td>
-                            <td class="text-end">৳{{ Bn::num($h['bonus']) }}</td>
-                            <td class="text-end fw-bold">৳{{ Bn::num($h['total']) }}</td>
-                            <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−৳' . Bn::num(-$h['net']) : ($h['net'] > 0 ? '+৳' . Bn::num($h['net']) : '—') }}@if($h['carry'] < 0)<div class="small text-muted">আগের মাসের −৳{{ Bn::num(-$h['carry']) }}</div>@endif</td>
-                            <td class="text-end text-success">৳{{ Bn::num($h['paid']) }}</td>
-                            <td class="text-end fw-bold {{ $h['due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $h['due'] < 0 ? 'অতিরিক্ত ৳' . Bn::num(-$h['due']) : '৳' . Bn::num($h['due']) }}</td>
+                            <td class="text-end">{{ $tk($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">অপেক্ষমাণ {{ $tk($h['pending']) }}</div>@endif</td>
+                            <td class="text-end">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">{{ $tk($h['target']) }}</div>@else—@endif</td>
+                            <td class="text-end">{{ $tk($h['salary']) }}</td>
+                            <td class="text-end">{{ $tk($h['commission']) }}</td>
+                            <td class="text-end">{{ $tk($h['bonus']) }}</td>
+                            <td class="text-end fw-bold">{{ $tk($h['total']) }}</td>
+                            <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−' . $tk(-$h['net']) : ($h['net'] > 0 ? '+' . $tk($h['net']) : '—') }}@if($h['carry'] < 0)<div class="small text-muted">আগের মাসের −{{ $tk(-$h['carry']) }}</div>@endif</td>
+                            <td class="text-end text-success">{{ $tk($h['paid']) }}</td>
+                            <td class="text-end fw-bold {{ $h['due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $h['due'] < 0 ? 'অতিরিক্ত ' . $tk(-$h['due']) : $tk($h['due']) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
+                <tfoot><tr class="fw-bold"><td>মোট</td><td colspan="2"></td>@foreach(['salary', 'commission', 'bonus', 'total'] as $k)<td class="text-end">{{ $tk(array_sum(array_column($history, $k))) }}</td>@endforeach<td></td><td class="text-end">{{ $tk(array_sum(array_column($history, 'paid'))) }}</td><td class="text-end">{{ $tk(array_sum(array_column($history, 'due'))) }}</td></tr></tfoot>
             </table>
         </div>
+        @if(count($history) > 12)<button type="button" class="btn btn-sm btn-link" onclick="document.querySelectorAll('.sp-old').forEach(r => r.hidden = false); this.remove()">এক বছরের আগের মাসগুলোও দেখুন</button>@endif
         @include('seller.partials.month-chart')
     @endif
 </section>
 
 @if($admin && $row && $row['due'] > 0)
-    <section class="s3d-card" style="--c:#059669">
+    @php
+        $payNow = max(0, min($row['due'], $row['due_now']));
+        $ask = $requests->first(fn ($r) => $r->type === 'payout' && $r->status === 'open' && $r->month === $month);
+        $offer = $ask && $ask->amount > 0 ? min((float) $ask->amount, $row['due']) : ($payNow >= 1 ? $payNow : $row['due']);
+    @endphp
+    <section class="s3d-card" id="pay" style="--c:#059669">
         <h3>পরিশোধ লিখুন — {{ $monthName($month) }}</h3>
-        <form method="POST" action="{{ route('admin.registrations.payout', $seller) }}" class="row g-3" onsubmit="return confirm('এই পরিশোধ রেকর্ডে যোগ হবে। নিশ্চিত?')">
+        <form method="POST" action="{{ route('admin.registrations.payout', $seller) }}" class="row g-3" data-pay-form>
             @csrf
+            <input type="hidden" name="client_uid" value="{{ \Illuminate\Support\Str::uuid() }}">
             <input type="hidden" name="month" value="{{ $month }}">
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_amount">টাকা (৳)</label>
-                <input type="number" step="0.01" min="1" max="{{ $row['due'] }}" name="amount" id="po_amount" class="form-control" value="{{ old('amount', $row['due']) }}" required>
-                @if($row['due_now'] < $row['due'])<div class="form-text">আজ পর্যন্ত পাওনা ৳{{ Bn::num(max(0, $row['due_now'])) }}</div>@endif</div>
+                <input type="number" step="0.01" min="1" max="{{ $row['due'] }}" name="amount" id="po_amount" class="form-control" value="{{ old('amount', $offer) }}" required>
+                <div class="form-text">আজ পর্যন্ত পাওনা {{ $tk($payNow) }}@if($row['due_now'] < $row['due']), পুরো মাসে {{ $tk($row['due']) }}@endif</div>
+                @if($ask)<div class="form-text">সেলার {{ $tk($ask->amount) }} চেয়েছেন। টাকা দিলে আবেদনটি নিজে শেষ হবে।</div>@endif</div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_method">মাধ্যম</label>
-                <select name="method" id="po_method" class="form-select">@foreach(SellerPayout::METHODS as $k => $label)<option value="{{ $k }}" @selected(old('method') === $k)>{{ $label }}</option>@endforeach</select></div>
+                <select name="method" id="po_method" class="form-select">@foreach(SellerPayout::METHODS as $k => $label)<option value="{{ $k }}" @selected(old('method', $account['method'] ?? 'cash') === $k)>{{ $label }}</option>@endforeach</select></div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_date">তারিখ</label>
-                <input type="date" name="paid_on" id="po_date" class="form-control" max="{{ now()->toDateString() }}" value="{{ old('paid_on', now()->toDateString()) }}" required></div>
+                <input type="date" name="paid_on" id="po_date" class="form-control" min="{{ $month }}-01" max="{{ now()->toDateString() }}" value="{{ old('paid_on', now()->toDateString()) }}" required></div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="po_ref">লেনদেন নম্বর</label>
-                <input type="text" name="reference" id="po_ref" class="form-control" maxlength="100" value="{{ old('reference') }}"></div>
+                <input type="text" name="reference" id="po_ref" class="form-control" maxlength="100" value="{{ old('reference') }}" autocomplete="off"><div class="form-text">বিকাশ, নগদ বা ব্যাংকে দিলে লিখতেই হবে।</div></div>
             <div class="col-12"><label class="form-label small fw-semibold" for="po_note">মন্তব্য</label>
                 <input type="text" name="note" id="po_note" class="form-control" maxlength="500" value="{{ old('note') }}"></div>
+            @if($row['due_now'] < $row['due'])<div class="col-12"><label class="form-check"><input type="checkbox" class="form-check-input" name="ahead" value="1" id="po_ahead" data-now="{{ $payNow }}" @checked(old('ahead'))> <span class="form-check-label">আগাম দিচ্ছি (মাসের বাকি দিনের বেতনও)</span></label></div>@endif
+            @if(($asEmployee ?? collect())->isNotEmpty())<div class="col-12"><label class="form-check"><input type="checkbox" class="form-check-input" name="also_employee" value="1" @checked(old('also_employee'))> <span class="form-check-label">কর্মচারী হিসেবে পাওয়া বেতনের সঙ্গে দুবার হচ্ছে না, দেখে নিয়েছি</span></label></div>@endif
             <div class="col-12"><button type="submit" class="s3d-btn s3d-btn--green">পরিশোধ সংরক্ষণ করুন</button></div>
         </form>
     </section>
@@ -77,7 +90,7 @@
             @csrf
             <div class="table-responsive">
                 <table class="table table-sm align-middle">
-                    <thead><tr class="small">@if($admin)<th><input type="checkbox" class="form-check-input" aria-label="সব বাছুন" onclick="this.closest('table').querySelectorAll('tbody input').forEach(c => c.checked = this.checked)"></th>@endif<th>বিল</th><th>গ্রাহক</th><th class="text-end">মোট</th><th class="text-end">আদায়</th><th class="text-end">কমিশন</th><th>যাচাই</th></tr></thead>
+                    <thead><tr class="small">@if($admin)<th><input type="checkbox" class="form-check-input" aria-label="যাচাই বাকি সব বাছুন" title="যাচাই বাকি সব বাছুন" onclick="this.closest('table').querySelectorAll('tbody input[data-open]').forEach(c => c.checked = this.checked)"></th>@endif<th>বিল</th><th>গ্রাহক</th><th class="text-end">মোট</th><th class="text-end">আদায়</th><th class="text-end">কমিশন</th><th>যাচাই</th></tr></thead>
                     <tbody>
                         @foreach($bills as $bill)
                             @php
@@ -85,18 +98,18 @@
                                 $open = round((float) $bill->paid_amount - $confirmed, 2);
                             @endphp
                             <tr>
-                                @if($admin)<td><input type="checkbox" class="form-check-input" name="bill_ids[]" value="{{ $bill->id }}" aria-label="{{ $bill->bill_no }}"></td>@endif
-                                <td><a href="{{ route('subadmin.bills.show', $bill) }}" class="fw-semibold">{{ $bill->bill_no }}</a><div class="small text-muted">{{ $bill->bill_date?->format('d M Y') }}</div></td>
+                                @if($admin)<td><input type="checkbox" class="form-check-input" name="bill_ids[]" value="{{ $bill->id }}" @if($open > 0) data-open @endif aria-label="{{ $bill->bill_no }}"></td>@endif
+                                <td><a href="{{ route('subadmin.bills.show', $bill) }}" class="fw-semibold">{{ $bill->bill_no }}</a><div class="small text-muted">{{ $date($bill->bill_date) }}</div></td>
                                 <td>{{ $bill->customer_name }}</td>
-                                <td class="text-end">৳{{ Bn::num($bill->total) }}</td>
-                                <td class="text-end">৳{{ Bn::num($bill->paid_amount) }}</td>
+                                <td class="text-end">{{ $tk($bill->total) }}</td>
+                                <td class="text-end">{{ $tk($bill->paid_amount) }}</td>
                                 <td class="text-end">
                                     @php $own = $perBill->get($bill->id); @endphp
-                                    ৳{{ Bn::num($own['earned'] ?? 0, 2) }}
-                                    @if(($own['waiting'] ?? 0) > 0)<div class="small text-warning-emphasis">+৳{{ Bn::num($own['waiting'], 2) }} অপেক্ষমাণ</div>@endif
+                                    {{ $tk($own['earned'] ?? 0) }}
+                                    @if(($own['waiting'] ?? 0) > 0)<div class="small text-warning-emphasis">+{{ $tk($own['waiting']) }} অপেক্ষমাণ</div>@endif
                                 </td>
                                 <td>
-                                    @if($open > 0)<span class="badge bg-warning text-dark">৳{{ Bn::num($open) }} যাচাই বাকি</span>
+                                    @if($open > 0)<span class="badge bg-warning text-dark">{{ $tk($open) }} যাচাই বাকি</span>
                                     @elseif($bill->verified_at || $confirmed > 0)<span class="badge bg-success">যাচাই করা</span>
                                     @else<span class="badge bg-secondary">টাকা আসেনি</span>@endif
                                 </td>
@@ -107,7 +120,8 @@
             </div>
             @if($admin)
                 <button type="submit" name="action" value="verify" class="s3d-btn s3d-btn--blue">বাছাই করা বিল যাচাই করুন</button>
-                <button type="submit" name="action" value="unverify" class="s3d-btn s3d-btn--slate">যাচাই বাতিল</button>
+                @if(!$closed)<button type="submit" name="action" value="unverify" class="s3d-btn s3d-btn--slate" onclick="return confirm('বাছাই করা বিলের যাচাই বাতিল হবে। টাকা মূল হিসাব থেকে ও কমিশন সেলারের হিসাব থেকে সরে যাবে। বাতিল করবেন?')">যাচাই বাতিল</button>
+                @else<span class="small text-muted">মাসটি বন্ধ, তাই যাচাই বাতিল করা যাবে না।</span>@endif
             @endif
         </form>
     @endif
@@ -118,7 +132,7 @@
     <section class="s3d-card" style="--c:#0891b2">
         <h3>{{ $monthName($month) }} — অনলাইন অর্ডার</h3>
         @foreach($orderLines as $l)
-            <div class="sb-line"><span><b>{{ $l['order']->order_number }}</b> · {{ $l['date']->format('d M Y') }}</span><span class="text-end">৳{{ Bn::num($l['amount'], 2) }}<small class="d-block text-success">কমিশন ৳{{ Bn::num($l['commission'], 2) }}</small></span></div>
+            <div class="sb-line"><span><b>{{ $l['order']->order_number }}</b> · {{ $date($l['date']) }}</span><span class="text-end">{{ $tk($l['amount']) }}<small class="d-block text-success">কমিশন {{ $tk($l['commission']) }}</small></span></div>
         @endforeach
     </section>
 @endif
@@ -153,8 +167,9 @@
     </section>
 @endif
 
-<section class="s3d-card" style="--c:#d97706">
+<section class="s3d-card" id="payouts" style="--c:#d97706">
     <h3>পরিশোধের রেকর্ড ও রসিদ</h3>
+    @if($admin && $payouts->total())<p><a class="btn btn-sm btn-outline-success rounded-pill" data-no-loading href="{{ route('admin.registrations.payouts-csv', $seller) }}">সব পরিশোধ CSV নামান</a></p>@endif
     @if($payouts->isEmpty())
         <p class="mb-0 small text-muted">এখনো কোনো পরিশোধ নেই।</p>
     @else
@@ -166,13 +181,22 @@
                         <tr @class(['text-muted' => $p->voided_at])>
                             <td><a class="fw-semibold" href="{{ $admin ? route('admin.registrations.receipt', [$seller, $p]) : route('subadmin.pay.receipt', $p) }}" target="_blank" rel="noopener">{{ $p->receipt_no }}</a></td>
                             <td>{{ $monthName($p->month) }}</td>
-                            <td>{{ $p->paid_on->format('d M Y') }}</td>
+                            <td>{{ $date($p->paid_on) }}</td>
                             <td>{{ SellerPayout::METHODS[$p->method] ?? $p->method }}@if($p->reference)<div class="small text-muted">{{ $p->reference }}</div>@endif</td>
-                            <td class="text-end fw-bold">@if($p->voided_at)<del>৳{{ Bn::num($p->amount) }}</del>@else৳{{ Bn::num($p->amount) }}@endif</td>
+                            <td class="text-end fw-bold">@if($p->voided_at)<del>{{ $tk($p->amount) }}</del>@else{{ $tk($p->amount) }}@endif</td>
                             <td>
                                 @if($p->voided_at)
                                     <span class="badge bg-danger">বাতিল</span> <span class="small">{{ $p->void_reason }}</span>
                                 @elseif($admin)
+                                    <details class="mb-1"><summary class="small">সংশোধন</summary>
+                                        <form method="POST" action="{{ route('admin.registrations.payout-correct', [$seller, $p]) }}" class="d-grid gap-1 py-1" style="min-width: 200px">
+                                            @csrf
+                                            <select name="method" class="form-select form-select-sm" aria-label="মাধ্যম">@foreach(SellerPayout::METHODS as $k => $label)<option value="{{ $k }}" @selected($p->method === $k)>{{ $label }}</option>@endforeach</select>
+                                            <input name="reference" value="{{ $p->reference }}" maxlength="100" class="form-control form-control-sm" placeholder="লেনদেন নম্বর" aria-label="লেনদেন নম্বর">
+                                            <input type="date" name="paid_on" value="{{ $p->paid_on->toDateString() }}" min="{{ $p->month }}-01" max="{{ now()->toDateString() }}" class="form-control form-control-sm" aria-label="তারিখ" required>
+                                            <input name="note" value="{{ $p->note }}" maxlength="500" class="form-control form-control-sm" placeholder="মন্তব্য" aria-label="মন্তব্য">
+                                            <button class="btn btn-sm btn-primary">সংরক্ষণ</button><span class="small text-muted">টাকার অঙ্ক ভুল হলে রসিদ বাতিল করে নতুন করে লিখুন।</span>
+                                        </form></details>
                                     <form method="POST" action="{{ route('admin.registrations.payout-void', [$seller, $p]) }}" class="d-flex gap-2" onsubmit="return confirm('রসিদটি বাতিল করবেন?')">
                                         @csrf
                                         <input type="text" name="void_reason" class="form-control form-control-sm" placeholder="বাতিলের কারণ" maxlength="255" required aria-label="বাতিলের কারণ">
@@ -185,5 +209,23 @@
                 </tbody>
             </table>
         </div>
+            {{ $payouts->links('pagination::bootstrap-5') }}
     @endif
 </section>
+
+@if($admin)
+<script>
+(() => {
+    const form = document.querySelector('[data-pay-form]');
+    if (!form) return;
+    const amount = form.elements.amount, method = form.elements.method, ref = form.elements.reference, ahead = form.elements.ahead;
+    const need = () => { ref.required = method.value !== 'cash'; };
+    const early = () => { if (ahead) ahead.required = Number(amount.value) > Number(ahead.dataset.now) + 0.004; };
+    method.addEventListener('change', need); amount.addEventListener('input', early); need(); early();
+    form.addEventListener('submit', (e) => {
+        if (!confirm('৳' + amount.value + ' ' + method.selectedOptions[0].text + '-এ দেওয়া হয়েছে লিখবেন?')) { e.preventDefault(); return; }
+        setTimeout(() => form.querySelectorAll('button').forEach(b => b.disabled = true), 0);
+    });
+})();
+</script>
+@endif

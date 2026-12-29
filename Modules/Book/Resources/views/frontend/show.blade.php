@@ -318,14 +318,20 @@
 
                         @if($book->stock_status === 'pre_order')
                             <div class="small text-dark-emphasis bg-warning-subtle rounded-3 px-3 py-2 mb-3">
-                                {{ $book->pre_order_note ?: 'বইটি এখন প্রেসে। প্রি-অর্ডার করলে প্রকাশের সাথে সাথে ক্যাশ অন ডেলিভারিতে আপনার ঠিকানায় পৌঁছে যাবে।' }}
+                                {{ $book->pre_order_note ?: 'বইটি এখন প্রেসে। প্রি-অর্ডার করলে প্রকাশের সাথে সাথে আপনার ঠিকানায় পৌঁছে যাবে।' }}
                                 @if($book->pre_order_release_date)
                                     <span class="d-block fw-semibold mt-1">সম্ভাব্য প্রকাশ: @bnDate($book->pre_order_release_date)</span>
                                 @endif
                             </div>
                         @endif
 
-                        @if($stockText === 'স্টক আউট')
+                        @if($finalPrice <= 0)
+                            @php $bkCall = (string) \App\Support\SiteSetting::helplinePhone(); @endphp
+                            <div class="bg-light border rounded-3 px-3 py-3 mb-3">
+                                <div class="mb-2">বইটির দাম এখনো ঠিক হয়নি, তাই অনলাইনে অর্ডার করা যাচ্ছে না।</div>
+                                <a href="tel:{{ $bkCall }}" class="btn btn-primary fw-semibold">দাম জানতে ফোন করুন {{ $bkCall }}</a>
+                            </div>
+                        @elseif($stockText === 'স্টক আউট')
                             <form method="POST" action="{{ route('stock.alert') }}" class="mb-3">
                                 @csrf
                                 <input type="hidden" name="item_type" value="book"><input type="hidden" name="item_id" value="{{ $book->id }}">
@@ -351,7 +357,7 @@
                         </div>
                         @endif
 
-                        <p class="small text-muted mb-0">১০০% আসল বই &middot; ক্যাশ অন ডেলিভারি &middot; ৭ দিনের রিটার্ন &middot; দ্রুত ডেলিভারি</p>
+                        <p class="small text-muted mb-0">১০০% আসল বই &middot; {{ \App\Support\CartPricing::codOn() ? 'ক্যাশ অন ডেলিভারি' : \App\Support\CartPricing::payLine() }} &middot; ৭ দিনের রিটার্ন &middot; দ্রুত ডেলিভারি</p>
 
                     </div>
                 </div>
@@ -814,7 +820,7 @@
 </div>
 
 <!-- Sticky Bottom Buy Bar (Appears on Scroll) -->
-<div @if($stockText === 'স্টক আউট') hidden style="display:none !important" @endif class="sticky-bottom-buy-bar bg-white border-top shadow-lg py-2.5 px-3 position-fixed bottom-0 start-0 end-0 z-3 d-none transition-all" id="stickyBuyBar">
+<div @if($stockText === 'স্টক আউট' || $finalPrice <= 0) hidden style="display:none !important" @endif class="sticky-bottom-buy-bar bg-white border-top shadow-lg py-2.5 px-3 position-fixed bottom-0 start-0 end-0 z-3 d-none transition-all" id="stickyBuyBar">
     <div class="container d-flex align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3 overflow-hidden">
             @if($coverUrl)
@@ -866,7 +872,7 @@
 
             <div class="modal-footer bg-light border-0 py-3 px-4">
                 <button type="button" class="btn btn-light rounded-pill px-3 fw-semibold" data-bs-dismiss="modal">বন্ধ করুন</button>
-                <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal" onclick="setTimeout(function () { buyNowLive({{ $book->id }}, '{{ addslashes($book->title) }}', currentSelectedPrice, '{{ $coverUrl }}', '{{ $book->slug }}'); }, 350)">
+                <button type="button" @if($finalPrice <= 0) hidden @endif class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-dismiss="modal" onclick="setTimeout(function () { buyNowLive({{ $book->id }}, '{{ addslashes($book->title) }}', currentSelectedPrice, '{{ $coverUrl }}', '{{ $book->slug }}'); }, 350)">
                     {{ $isPreOrder ? 'প্রি-অর্ডার করুন' : 'বইটি এখনই কিনুন' }}
                 </button>
             </div>

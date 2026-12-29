@@ -134,34 +134,7 @@ class BillingController extends Controller
     /** @return float what was added; zero when nothing was due */
     protected function receive(Bill $bill, array $data = []): float
     {
-        return DB::transaction(function () use ($bill, $data) {
-            $bill = Bill::lockForUpdate()->findOrFail($bill->id);   // two clicks must not record it twice
-            if (!$bill->isSale()) {
-                throw ValidationException::withMessages(['amount' => "{$bill->type_label} #{$bill->bill_no} বিল নয়, তাই এতে পেমেন্ট নেওয়া যায় না।"]);
-            }
-            $due = round((float) $bill->total - (float) $bill->paid_amount, 2);
-            if ($due <= 0) {
-                return 0.0;
-            }
-            $amount = round((float) ($data['amount'] ?? $due), 2);
-            if ($amount > $due) {
-                throw ValidationException::withMessages(['amount' => 'বাকি আছে মাত্র ৳' . number_format($due, 2) . '।']);
-            }
-            $day = Carbon::parse($data['paid_on'] ?? now())->startOfDay();
-            if ($bill->bill_date && $day->lt($bill->bill_date->copy()->startOfDay())) {
-                throw ValidationException::withMessages(['paid_on' => 'পেমেন্টের তারিখ বিলের আগের হতে পারে না।']);
-            }
-            if (SellerLedger::closed($day->format('Y-m'))) {
-                throw ValidationException::withMessages(['paid_on' => 'এই মাসের হিসাব বন্ধ।']);
-            }
-            $method = $data['method'] ?? ($bill->payment_method ?: 'cash');
-            $bill->payment = ['method' => $method, 'paid_on' => $day, 'note' => $data['note'] ?? null];
-            $paid = round((float) $bill->paid_amount + $amount, 2);
-            $bill->update(['paid_amount' => $paid] + self::settled($paid, (float) $bill->total));
-            BillLog::add($bill, 'paid', '৳' . number_format($amount, 2) . ' · ' . SellerCollection::METHODS[$method] . ' · ' . $day->format('d M Y') . $this->helper());
-
-            return $amount;
-        });
+        return \App\Support\BillMoney::receive($bill, $data, $this->helper());
     }
 
     /** Takes back a payment entered by mistake, while the office has not confirmed it. A seller: on the same day only. */
@@ -252,6 +225,8 @@ class BillingController extends Controller
                 // money going out of the seller's hands is the office's decision
                 throw ValidationException::withMessages(['qty' => 'ক্রেতাকে ৳' . number_format($refund, 2) . ' ফেরত দিতে হবে। এই ফেরতটি অ্যাডমিনকে লিখতে বলুন।']);
             }
+            // money given back is a line of today: the day it first came in keeps its figure
+            $bill->payment = ['refund' => true, 'note' => 'বই ফেরত: ' . mb_substr($data['reason'], 0, 200)];
             $bill->update([
                 'items' => $items, 'subtotal' => $subtotal, 'tax' => $tax, 'discount' => max(0.0, round($subtotal + $tax - $total, 2)), 'total' => $total,
                 'special_discount_type' => $bill->special_discount_type,
@@ -283,9 +258,7 @@ class BillingController extends Controller
     /** What is due and the word for it. */
     protected static function settled(float $paid, float $total): array
     {
-        $due = max(0.0, round($total - $paid, 2));
-
-        return ['due_amount' => $due, 'payment_status' => $due < 0.005 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid')];
+        return \App\Support\BillMoney::settled($paid, $total);
     }
 
     /**
@@ -816,6 +789,9 @@ class BillingController extends Controller
         }
         if ($bill['total'] <= 0) {
             throw ValidationException::withMessages(['items' => 'বিল ৳০ হতে পারে না। বিনামূল্যের কপির জন্য চালান করুন।']);
+        }
+        if (($data['reference_no'] ?? null) !== $old?->reference_no && ($twice = \App\Support\BillMoney::alreadyCounted($data['reference_no'] ?? null))) {
+            throw ValidationException::withMessages(['reference_no' => $twice]);
         }
         if ($free) {
             return;

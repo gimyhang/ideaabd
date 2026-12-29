@@ -71,6 +71,21 @@ class Bill extends Model
         return $query->where(fn ($q) => $q->where('type', 'invoice')->orWhereNull('type'));
     }
 
+    /** Sales that are in no other book: a bill written for an online order, or for an office invoice, is that one's sale. */
+    public function scopeOnce($query)
+    {
+        $query->sales();
+        $other = fn ($numbers) => $query->where(fn ($q) => $q->whereNull('bills.reference_no')->orWhere('bills.reference_no', '')->orWhereNotIn('bills.reference_no', $numbers));
+        if (\App\Support\SchemaCache::has('orders')) {
+            $other(Order::counted()->whereNotNull('order_number')->select('order_number'));
+        }
+        if (\App\Support\SchemaCache::has('idea_invoices')) {
+            $other(IdeaInvoice::whereIn('type', ['invoice', 'challan'])->whereNotNull('invoice_no')->select('invoice_no'));
+        }
+
+        return $query;
+    }
+
     public function isSale(): bool
     {
         return in_array($this->type, [null, '', 'invoice'], true);

@@ -688,11 +688,15 @@ class SiteSetting
     public static function footerPaymentMethods(): array
     {
         $saved = self::get('footer_payment_methods');
+        // only what a buyer can really use today; a wallet or card the admin added by another name stays
+        $open = rescue(fn () => array_keys(CartPricing::payMethods()), null, false);
+        $ours = ['bkash' => 'bkash', 'nagad' => 'nagad', 'rocket' => 'rocket', 'upay' => 'upay', 'cellfin' => 'cellfin', 'cod' => 'cod', 'visa' => 'card', 'mastercard' => 'card', 'amex' => 'card'];
+        $usable = fn (array $all) => array_values($open === null ? $all : array_filter($all, fn ($m) => !isset($ours[$m['id'] ?? '']) || in_array($ours[$m['id']], $open, true)));
         if (is_array($saved) && !empty($saved)) {
-            return $saved;
+            return $usable($saved);
         }
 
-        return [
+        return $usable([
             ['id' => 'bkash',      'name' => 'বিকাশ',            'type' => 'mfs',  'dot_color' => '#e2136e', 'badge_class' => 'bkash'],
             ['id' => 'nagad',      'name' => 'নগদ',             'type' => 'mfs',  'dot_color' => '#f7941d', 'badge_class' => 'nagad'],
             ['id' => 'rocket',     'name' => 'রকেট',            'type' => 'mfs',  'dot_color' => '#8c3494', 'badge_class' => 'rocket'],
@@ -700,7 +704,7 @@ class SiteSetting
             ['id' => 'visa',       'name' => 'ভিসা কার্ড',        'type' => 'card', 'icon' => 'fa-brands fa-cc-visa', 'icon_color' => '#1a1f71', 'badge_class' => 'card-pill visa'],
             ['id' => 'mastercard', 'name' => 'মাস্টারকার্ড',     'type' => 'card', 'icon' => 'fa-brands fa-cc-mastercard', 'icon_color' => '#eb001b', 'badge_class' => 'card-pill mastercard'],
             ['id' => 'cod',        'name' => 'ক্যাশ অন ডেলিভারি', 'type' => 'cod',  'icon' => 'fa-solid fa-hand-holding-dollar', 'icon_color' => '#10b981', 'badge_class' => 'cod'],
-        ];
+        ]);
     }
 
     // --- Terms & Legal Policies Customization Helpers ---

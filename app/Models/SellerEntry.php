@@ -43,6 +43,12 @@ class SellerEntry extends Model
         return $query->where(fn ($q) => $q->where('kind', 'handover')->orWhere(fn ($e) => $e->where('kind', 'expense')->where('source', 'sales')));
     }
 
+    /** What the shop's own cash pays for: advances, and what was spent from the sales cash. (Own-pocket expenses are paid back with the salary.) */
+    public function scopeOutOfOffice($query)
+    {
+        return $query->where(fn ($q) => $q->where('kind', 'advance')->orWhere(fn ($e) => $e->where('kind', 'expense')->where('source', 'sales')));
+    }
+
     public function getCategoryLabelAttribute(): string
     {
         return self::CATEGORIES[$this->kind][$this->category] ?? '';

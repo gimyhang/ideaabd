@@ -622,12 +622,12 @@
                         <h2 class="accordion-header" id="faqHeading3">
                             <button class="accordion-button modern-accordion-btn collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqCollapse3" aria-expanded="false" aria-controls="faqCollapse3">
                                 <i class="fa-solid fa-money-bill-transfer text-emerald-600 me-2.5"></i>
-                                ক্যাশ অন ডেলিভারি (COD) ও অনলাইন পেমেন্টের কী কী মাধ্যম রয়েছে?
+                                টাকা কীভাবে দেওয়া যায়?
                             </button>
                         </h2>
                         <div id="faqCollapse3" class="accordion-collapse collapse" aria-labelledby="faqHeading3" data-bs-parent="#contactFaqAccordion">
                             <div class="accordion-body modern-accordion-body">
-                                আমরা বিকাশ, নগদ, রকেট, ডেবিট/ক্রেডিট কার্ড (ভিসা, মাস্টারকার্ড) এবং পণ্য হাতে পেয়ে মূল্য পরিশোধের সুবিধা (Cash on Delivery) প্রদান করি।
+                                এখন টাকা দেওয়া যায়: {{ \App\Support\CartPricing::payLine() }}।{{ \App\Support\CartPricing::codOn() ? ' ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা দেবেন।' : '' }}
                             </div>
                         </div>
                     </div>

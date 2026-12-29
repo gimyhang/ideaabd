@@ -8,10 +8,12 @@ use App\Models\Affiliate;
 use App\Models\Order;
 use App\Models\SavedCart;
 use App\Models\User;
+use App\Services\DatabaseUpdater;
 use App\Services\OrderAlertService;
 use App\Support\Bn;
 use App\Support\CartPricing;
 use App\Support\CartQuote;
+use App\Support\CheckoutLog;
 use App\Support\DeliveryArea;
 use App\Support\OrderEffects;
 use App\Support\PhoneNormalizer;
@@ -29,22 +31,13 @@ class CartController extends Controller
     public function index(): View
     {
         $s = CartPricing::settings();
-        $gw = CartPricing::gateways() ?? [];
-
         $areas = [
             ['value' => 'dhaka',     'fee' => (float) $s['delivery_dhaka'],   'label' => 'ঢাকা সিটি',    'note' => null],
             ['value' => 'dhaka_sub', 'fee' => (float) $s['delivery_sub'],     'label' => 'ঢাকার আশপাশ', 'note' => 'সাভার, গাজীপুর, কেরানীগঞ্জ'],
             ['value' => 'outside',   'fee' => (float) $s['delivery_outside'], 'label' => 'ঢাকার বাইরে', 'note' => null],
         ];
 
-        // cash on delivery unless switched off in Admin → Gateways, then the mobile-banking wallets
-        $methods = ($gw['cod']['enabled'] ?? true)
-            ? ['cod' => ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'বই হাতে পেয়ে টাকা', 'color' => '#16a34a']]
-            : [];
-        $methods += CartPricing::wallets($s, $gw);
-        if (PaymentController::cardReady()) {
-            $methods['card'] = ['label' => 'কার্ড / অনলাইন', 'note' => 'Visa, Mastercard ও ব্যাংক', 'color' => '#1d4ed8'];
-        }
+        $methods = CartPricing::payMethods($s);
 
         // what public/js/cart-page.js needs to show the same total the checkout will charge
         $config = [
@@ -67,10 +60,11 @@ class CartController extends Controller
             'settings'    => $s,
             'areas'       => $areas,
             'methods'     => $methods,
-            'firstMethod' => array_key_first($methods),
+            // paying in advance is the buyer's own choice, so only cash on delivery (or the only way there is) is picked for them
+            'firstMethod' => isset($methods['cod']) || count($methods) === 1 ? array_key_first($methods) : null,
             'cartConfig'  => $config,
             'slots'       => CartPricing::grocerySlots($s),
-            'couponsOn'   => ! empty($s['coupon_enabled']) || (\App\Support\SchemaCache::has('coupons') && \App\Models\Coupon::where('is_active', true)->exists()),
+            'couponsOn'   => CartPricing::couponsOn($s),
             'points'      => (int) (auth()->user()?->loyalty_points ?? 0),
             'pointsWorth' => round((int) (auth()->user()?->loyalty_points ?? 0) * (float) $s['points_value'], 2),
             'buyerEmail'  => preg_match('/@(buyer|customer)\.ideaabd\.com$/i', (string) auth()->user()?->email) ? '' : auth()->user()?->email,
@@ -107,10 +101,40 @@ class CartController extends Controller
         ]);
     }
 
-    /**
-     * Process checkout from cart drawer or cart page.
-     */
+    /** The checkout, with a note for the shop whenever somebody could not order (App\Support\CheckoutLog). */
     public function checkout(Request $request): RedirectResponse|JsonResponse
+    {
+        try {
+            try {
+                $answer = $this->order($request);
+            } catch (\Illuminate\Database\QueryException $e) {
+                // a database update that has not run yet must not cost the shop its orders: run it now and try once more
+                if (! DatabaseUpdater::isMissingTable($e) || DB::transactionLevel() > 0 || ! DatabaseUpdater::pending()) {
+                    throw $e;
+                }
+                DatabaseUpdater::run('অর্ডার আটকে যাওয়ায়');
+                $answer = $this->order($request);
+            }
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            CheckoutLog::refused($request, implode(' ', \Illuminate\Support\Arr::flatten($e->errors())));
+            throw $e;
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface|\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            CheckoutLog::refused($request, 'সাইটের ভুল: ' . class_basename($e), true);
+
+            return $this->refuse($request, 'সাইটের একটি সমস্যায় অর্ডারটি নেওয়া যায়নি। আপনার নম্বর আমরা পেয়েছি। চাইলে এখনই ' . \App\Support\SiteSetting::helplinePhone() . ' নম্বরে ফোন করে অর্ডার দিন।', status: 500);
+        }
+        $why = $request->attributes->get('checkout_refused');
+        if ($why) {
+            CheckoutLog::refused($request, $why);
+        }
+
+        return $answer;
+    }
+
+    private function order(Request $request): RedirectResponse|JsonResponse
     {
         // Bangla digits (০-৯) and separators typed on a phone keyboard must not break the order
         foreach (['customer_phone', 'payment_phone', 'gift_recipient_phone'] as $phoneField) {
@@ -168,11 +192,12 @@ class CartController extends Controller
             'gift_recipient_address.required_if' => 'উপহার প্রাপকের ঠিকানা দিন।',
         ]);
 
-        // Check user verification & approval status
+        // May this account order? (Waiting for approval as a seller or author does not stop anyone from buying.)
         $authUser = auth()->user();
         if ($authUser) {
             $eligibility = $authUser->getOrderEligibilityStatus();
             if (!$eligibility['can_order']) {
+                $request->attributes->set('checkout_refused', $eligibility['message']);
                 if ($request->expectsJson()) {
                     return response()->json([
                         'success' => false,
@@ -192,8 +217,13 @@ class CartController extends Controller
         }
 
         $area = (string) ($validated['district'] ?? 'outside');
+        if (! $digitalOnly && DeliveryArea::tooShort((string) $validated['customer_address'])) {
+            return $this->refuse($request, 'ঠিকানাটি পুরো লিখুন: বাসা বা গ্রাম, থানা ও জেলা। না হলে কুরিয়ার খুঁজে পাবে না।');
+        }
         if (! $digitalOnly && ($no = DeliveryArea::mismatch((string) $validated['customer_address'], $area))) {
-            return $this->refuse($request, $no);
+            $better = DeliveryArea::guess((string) $validated['customer_address']) ?? 'outside';
+
+            return $this->refuse($request, $no, ['area' => $better, 'area_label' => \App\Support\OrderFilters::AREAS[$better] ?? '']);
         }
         $method = $validated['payment_method'] ?? 'cod';
         if ($no = $this->methodRefusal($method)) {
@@ -280,6 +310,7 @@ class CartController extends Controller
         if ($authUser) {
             SavedCart::where('user_id', $authUser->id)->delete();
         }
+        CheckoutLog::solved($order);
         if (! $again) {
             OrderAlertService::orderPlaced($order);
         }
@@ -309,10 +340,10 @@ class CartController extends Controller
     {
         $data = $request->validate([
             'items' => 'present|array|max:200', 'items.*' => 'array', 'area' => 'nullable|string|max:20', 'coupon_code' => 'nullable|string|max:50',
-            'gift' => 'nullable|boolean', 'points' => 'nullable|boolean', 'phone' => 'nullable|string|max:20',
+            'gift' => 'nullable|boolean', 'points' => 'nullable|boolean', 'phone' => 'nullable|string|max:20', 'address' => 'nullable|string|max:1000',
         ]);
 
-        return response()->json(CartQuote::make($data['items'], [
+        return response()->json(['area_guess' => DeliveryArea::guess((string) ($data['address'] ?? ''))] + CartQuote::make($data['items'], [
             'area' => $data['area'] ?? 'outside', 'coupon' => $data['coupon_code'] ?? null, 'gift' => ! empty($data['gift']),
             'points' => ! empty($data['points']), 'phone' => PhoneNormalizer::toLocal($data['phone'] ?? null),
         ], $request->user())->toArray());
@@ -448,24 +479,25 @@ class CartController extends Controller
     /** Is this way of paying switched on? */
     private function methodRefusal(string $method): ?string
     {
-        $gw = CartPricing::gateways() ?? [];
-        $on = match (true) {
-            $method === 'cod'  => (bool) ($gw['cod']['enabled'] ?? true),
-            $method === 'card' => PaymentController::cardReady(),
-            in_array($method, CartPricing::MFS, true) => isset(CartPricing::wallets()[$method]),
-            default => isset(\App\Support\OrderPayment::methods()[$method]),
-        };
+        $open = CartPricing::payMethods();
+        if (isset($open[$method])) {
+            return null;
+        }
+        $name = ['cod' => 'ক্যাশ অন ডেলিভারি', 'card' => 'কার্ড', 'bank' => 'ব্যাংক'][$method] ?? 'এই পেমেন্ট পদ্ধতি';
 
-        return $on ? null : 'এই পেমেন্ট পদ্ধতি এখন চালু নেই। অন্য একটি বাছুন।';
+        return $name . ' এখন চালু নেই। ' . ($open ? 'এখন টাকা দেওয়া যায়: ' . CartPricing::payLine() . '।' : 'অর্ডার করতে ' . \App\Support\SiteSetting::helplinePhone() . ' নম্বরে ফোন করুন।');
     }
 
-    private function refuse(Request $request, string $message, array $more = []): RedirectResponse|JsonResponse
+    private function refuse(Request $request, string $message, array $more = [], int $status = 422): RedirectResponse|JsonResponse
     {
+        if ($status === 422) {
+            $request->attributes->set('checkout_refused', $message);
+        }
         if ($request->expectsJson()) {
-            return response()->json(['success' => false, 'message' => $message] + $more, 422);
+            return response()->json(['success' => false, 'message' => $message] + $more, $status);
         }
 
-        return back()->withInput()->with('error', $message)->with('cart_changed', $more['changed'] ?? null);
+        return back()->withInput()->with('error', $message)->with('cart_changed', $more['changed'] ?? null)->with('area_better', isset($more['area']) ? [$more['area'], $more['area_label']] : null);
     }
 
     /** Are all lines of the cart e-books? Only decides which form fields are needed; the lines are checked one by one later. */
@@ -486,6 +518,7 @@ class CartController extends Controller
 
     private function refuseEbook(Request $request, string $message, bool $login = false): RedirectResponse|JsonResponse
     {
+        $request->attributes->set('checkout_refused', $message);
         if ($request->expectsJson()) {
             return response()->json(['success' => false, 'message' => $message, 'login' => $login ? route('login') : null], $login ? 401 : 422);
         }

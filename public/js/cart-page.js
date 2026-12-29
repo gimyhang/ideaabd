@@ -122,15 +122,16 @@
 
         const mustLogin = ebooks.length > 0 && !config.signedIn;
         $('ctEbookLogin')?.classList.toggle('d-none', !mustLogin);
+        $('ctDropEbooks')?.classList.toggle('d-none', digital);
+        document.querySelectorAll('[data-area-required]').forEach(r => { r.required = !digital; });
         const btn = $('fullCartSubmitBtn');
         if (btn) btn.classList.toggle('d-none', mustLogin);
 
         const payFirst = digital && cart.some(i => i.price > 0);
         const cod = document.querySelector('input[name="payment_method"][value="cod"]');
-        const other = document.querySelector('input[name="payment_method"]:not([value="cod"])');
-        if (cod && other) {
+        if (cod && document.querySelector('input[name="payment_method"]:not([value="cod"])')) {
             cod.closest('.ct-opt').classList.toggle('d-none', payFirst);
-            if (payFirst && cod.checked) { other.checked = true; selectPayment(other.value); }
+            if (payFirst && cod.checked) { cod.checked = false; selectPayment(null); }
         }
     }
 
@@ -159,7 +160,7 @@
 
         const area = document.querySelector('input[name="area_radio"]:checked');
         const district = $('fullCartDistrictHidden');
-        if (district && area) district.value = area.value;
+        if (district) district.value = area ? area.value : (cart.length && cart.every(isEbook) ? 'outside' : '');
 
         let fee = area ? parseFloat(area.dataset.fee) || 0 : 0;
         const digitalOnly = cart.length > 0 && cart.every(isEbook);
@@ -213,8 +214,11 @@
         if (pointsRow) { pointsRow.classList.toggle('d-none', pointsDiscount <= 0); setText('fullCartPointsValue', '−' + taka(pointsDiscount)); }
 
         setText('fullCartSubtotal', taka(subtotal));
-        setText('fullCartDeliveryFee', fee === 0 ? 'ফ্রি' : taka(fee));
-        setText('fullCartTotal', taka(total));
+        const known = !!area || digitalOnly;                 // no area yet: the bill cannot say what delivery costs
+        if (!known) total = Math.max(0, total - fee);
+        setText('fullCartDeliveryFee', !known ? 'এলাকা বাছলে দেখাবে' : (fee === 0 ? 'ফ্রি' : taka(fee)));
+        setText('fullCartTotal', known ? taka(total) : taka(total) + ' + ডেলিভারি');
+        setText('fullCartMfsAmount', known ? taka(total) : 'মোট টাকা (আগে এলাকা বাছুন)');
         const hidden = $('fullCartItemsHidden');
         if (hidden) hidden.value = JSON.stringify(cart);
 
@@ -241,7 +245,11 @@
         gift: !!$('fullCartGiftToggle')?.checked,
         points: !!$('ctUsePoints')?.checked,
         phone: $('ctPhone')?.value || null,
+        address: $('ctAddress')?.value || null,
     });
+    let areaTouched = !!document.querySelector('input[name="area_radio"]:checked'), bad = [];
+    const setArea = v => { const r = document.querySelector('input[name="area_radio"][value="' + v + '"]'); if (r) { r.checked = true; calculate(); } };
+    const dropLines = indexes => { window.IdeaCart.drop(indexes); render(); };
     const quoteKey = () => JSON.stringify([getCart(), ask()]);
 
     function askShop(cart) {
@@ -261,6 +269,11 @@
             document.querySelectorAll('[data-note]').forEach(el => { el.classList.add('d-none'); el.closest('.ct-item').classList.remove('is-stopped'); });
             let fixed = false;
             const now = getCart();
+            bad = a.problems.filter(p => p.drop).map(p => p.index);
+            $('ctBad')?.classList.toggle('d-none', !bad.length || new Set(bad).size >= now.length);
+            const picked = document.querySelector('input[name="area_radio"]:checked');
+            if (a.area_guess && !areaTouched && picked?.value !== a.area_guess) { setArea(a.area_guess); }
+            else window.IdeaCart.areaHint($('ctAreaHint'), a.area_guess, picked?.value, document.querySelector('input[name="area_radio"][value="' + a.area_guess + '"]')?.closest('.ct-opt').querySelector('.ct-opt__text').firstChild.textContent.trim(), () => setArea(a.area_guess));
             a.problems.forEach(p => {
                 const el = document.querySelector('[data-note="' + p.index + '"]');
                 if (el && !p.login) { el.textContent = p.message; el.classList.remove('d-none'); el.closest('.ct-item').classList.add('is-stopped'); }
@@ -372,7 +385,12 @@
             if (e.target.matches('input[type="number"]')) changeQty(+e.target.dataset.index, Math.max(1, parseInt(e.target.value, 10) || 1));
         });
 
-        document.querySelectorAll('input[name="area_radio"]').forEach(r => r.addEventListener('change', calculate));
+        document.querySelectorAll('input[name="area_radio"]').forEach(r => r.addEventListener('change', () => { areaTouched = true; calculate(); }));
+        let typing;
+        $('ctAddress')?.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(calculate, 500); });
+        $('ctDropBad')?.addEventListener('click', () => dropLines(bad));
+        $('ctDropEbooks')?.addEventListener('click', () => dropLines(getCart().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)));
+        document.querySelector('[data-area-better]')?.addEventListener('click', e => { areaTouched = true; setArea(e.target.dataset.areaBetter); $('ctAreaBetter').remove(); });
         document.querySelectorAll('input[name="payment_method"]').forEach(r => r.addEventListener('change', () => selectPayment(r.value)));
         $('fullCartGiftToggle')?.addEventListener('change', e => toggleGift(e.target.checked));
         $('ctUsePoints')?.addEventListener('change', calculate);

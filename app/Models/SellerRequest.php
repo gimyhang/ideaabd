@@ -16,7 +16,7 @@ class SellerRequest extends Model
     public const PAY = ['payout', 'objection'];
     public const STATUSES = ['open' => 'অপেক্ষমাণ', 'done' => 'সমাধান হয়েছে', 'rejected' => 'গ্রহণ করা হয়নি'];
 
-    protected $fillable = ['user_id', 'type', 'month', 'amount', 'message', 'status', 'reply', 'handled_by', 'handled_at', 'data'];
+    protected $fillable = ['user_id', 'type', 'month', 'amount', 'message', 'status', 'reply', 'handled_by', 'handled_at', 'data', 'payout_id'];
 
     protected $casts = ['user_id' => 'integer', 'amount' => 'float', 'handled_at' => 'datetime', 'data' => 'array'];
 

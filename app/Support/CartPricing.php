@@ -81,6 +81,44 @@ class CartPricing
         return array_filter($wallets, fn ($w) => trim((string) $w['number']) !== '');
     }
 
+    /** Is cash on delivery on? (Admin → পেমেন্ট; on until switched off) */
+    public static function codOn(?array $gw = null): bool
+    {
+        return (bool) (($gw ?? self::gateways() ?? [])['cod']['enabled'] ?? true);
+    }
+
+    /**
+     * Every way a buyer can pay today: the cart page, the quick form, the checkout and the texts of the site all read this.
+     * key => ['label', 'note', 'color', 'number'?].
+     */
+    public static function payMethods(?array $s = null): array
+    {
+        $gw = self::gateways() ?? [];
+        $methods = self::codOn($gw) ? ['cod' => ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'পণ্য হাতে পেয়ে টাকা', 'color' => '#16a34a']] : [];
+        $methods += self::wallets($s, $gw);
+        if (\App\Http\Controllers\PaymentController::cardReady()) {
+            $methods['card'] = ['label' => 'কার্ড / অনলাইন', 'note' => 'Visa, Mastercard ও ব্যাংক', 'color' => '#1d4ed8'];
+        }
+
+        return $methods;
+    }
+
+    /** "ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ": only what is switched on. */
+    public static function payLine(bool $cod = true): string
+    {
+        $names = array_map(fn ($k, $m) => $k === 'cod' ? 'ক্যাশ অন ডেলিভারি' : ($k === 'card' ? 'কার্ড' : $m['label']), array_keys($all = self::payMethods()), $all);
+        $names = array_values($cod ? $names : array_diff($names, ['ক্যাশ অন ডেলিভারি']));
+        $last = array_pop($names);
+
+        return $names ? implode(', ', $names) . ' ও ' . $last : (string) $last;
+    }
+
+    /** Is there any coupon a buyer could type? */
+    public static function couponsOn(array $s): bool
+    {
+        return ! empty($s['coupon_enabled']) || (SchemaCache::has('coupons') && Coupon::where('is_active', true)->exists());
+    }
+
     /** Extra delivery charge of a heavy parcel. */
     public static function weightFee(int $grams, array $s): float
     {
