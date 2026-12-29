@@ -207,7 +207,7 @@ class OrderAlertService
             return;
         }
         $tk = fn ($n) => '৳' . \App\Support\Bn::num(number_format((float) $n));
-        $lines = array_map(fn ($l) => '• ' . $l['title'] . ' × ' . \App\Support\Bn::num($l['qty']) . ($l['price'] !== null ? ' = ' . $tk($l['price'] * $l['qty']) : ''), $order->lineItems());
+        $lines = array_map(fn ($l) => '• ' . $l['title'] . ' × ' . \App\Support\Bn::num($l['qty']) . ($l['price'] !== null ? ' = ' . $tk($l['price'] * $l['qty']) : '') . (empty($l['arrives']) ? '' : ' (আসবে ' . $l['arrives'] . ')'), $order->lineItems());
         $body = "আপনার অর্ডার পেয়েছি। ধন্যবাদ!\n\nঅর্ডার নম্বর: #{$order->order_number}\n" . implode("\n", $lines) . "\n\n"
             . ($order->discount_amount > 0 ? 'ছাড়: ' . $tk($order->discount_amount) . "\n" : '')
             . ($order->shipping_cost > 0 ? 'ডেলিভারি: ' . $tk($order->shipping_cost) . "\n" : '')

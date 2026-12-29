@@ -80,7 +80,7 @@ final class CartQuote
     /** What orders.items keeps. */
     public function orderItems(): array
     {
-        return array_map(fn ($l) => array_intersect_key($l, array_flip(['type', 'id', 'title', 'format', 'qty', 'price', 'kind', 'bundle'])), $this->lines);
+        return array_map(fn ($l) => array_intersect_key($l, array_flip(['type', 'id', 'title', 'format', 'qty', 'price', 'kind', 'bundle'])) + (empty($l['arrives']) ? [] : ['arrives' => $l['arrives']]), $this->lines);
     }
 
     public function discount(): float
@@ -243,6 +243,7 @@ final class CartQuote
                 'type' => $model instanceof Ebook ? 'ebook' : ($model instanceof Product ? 'product' : 'book'),
                 'id' => (int) $model->id, 'title' => $title, 'format' => $format, 'qty' => $qty, 'price' => round($price, 2),
                 'kind' => $kind, 'index' => $index,
+                'arrives' => $model instanceof Product && $model->stock_status === 'pre_order' ? $model->arrivalFor(now()) : null,
                 'weight' => $model instanceof Ebook ? 0 : (int) ($model instanceof Book ? $model->weight : $model->weight_grams),
             ];
         }

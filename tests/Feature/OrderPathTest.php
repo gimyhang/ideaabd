@@ -89,6 +89,36 @@ class OrderPathTest extends TestCase
         $this->assertSame(0, \App\Support\ShopGaps::bookCounts()['price']);
     }
 
+    public function test_a_new_order_is_on_the_dashboard_at_the_very_first_look(): void
+    {
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();      // leaves an older copy, in the cache and on disk
+        auth()->logout();
+        $this->book(['title' => 'Coming Soon', 'stock_quantity' => 0, 'stock_status' => 'pre_order']);
+        $this->order()->assertOk();
+        $number = Order::sole()->order_number;
+        \Illuminate\Support\Facades\Cache::flush();                             // hours later: only the copy on disk could be left
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()->assertSee($number);
+        $this->assertSame(1, app(\App\Services\AdminDashboardService::class)->getPendingAlerts()['orders']);
+    }
+
+    public function test_a_pre_order_says_how_many_days_after_the_order_it_comes(): void
+    {
+        $this->travelTo('2026-12-30 10:00:00');
+        $fish = \App\Models\Product::forceCreate(['title' => 'Fish', 'slug' => 'fish', 'type' => 'grocery', 'price' => 550, 'stock' => 0, 'stock_status' => 'pre_order', 'is_active' => true, 'lead_min' => 3, 'lead_max' => 4]);
+        $this->get('/grocery')->assertOk()->assertSee('অর্ডারের ৩-৪ দিন পর আসবে');
+        $this->get(route('products.show', ['type' => 'grocery', 'slug' => 'fish']))->assertOk()->assertSee('অর্ডারের ৩-৪ দিন পর');
+        $this->order(['cart_items' => json_encode([['id' => $fish->id, 'type' => 'grocery', 'title' => 'Fish', 'price' => 550, 'quantity' => 1]])])->assertOk();
+        $due = '২ জানুয়ারি ২০২৭ থেকে ৩ জানুয়ারি ২০২৭';
+        $this->assertSame($due, Order::sole()->lineItems()[0]['arrives']);
+
+        $this->actingAs($this->user('admin'));
+        $this->get(route('admin.ecommerce-orders'))->assertOk()->assertSee($due);
+        $this->get(route('admin.products.edit', $fish->id))->assertOk()->assertSee('name="lead_min"', false);
+        $fish->update(['available_on' => '2027-02-01']);      // a day that is still ahead goes first
+        $this->assertSame('১ ফেব্রুয়ারি ২০২৭', $fish->fresh()->arrivalText());
+    }
+
     public function test_a_refused_order_is_left_for_the_shop_to_call_back(): void
     {
         $this->order(['customer_address' => 'Rangpur'])->assertStatus(422);

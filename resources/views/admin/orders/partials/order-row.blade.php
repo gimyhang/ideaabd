@@ -44,6 +44,7 @@
         @if($lines)
             <div class="op-items" title="{{ collect($lines)->map(fn ($l) => $l['title'] . ' ×' . $l['qty'])->implode("\n") }}">
                 <span class="op-items__first">{{ $lines[0]['title'] }}</span>
+                @if($comes = collect($lines)->pluck('arrives')->filter()->first())<small class="d-block text-danger fw-semibold">প্রি-অর্ডার, আসবে {{ $comes }}</small>@endif
                 @if(count($lines) > 1)<span class="op-more">+{{ \App\Support\Bn::num(count($lines) - 1) }}</span>@endif
                 <span class="op-sub">· {{ \App\Support\Bn::num($copies) }} কপি</span>
             </div>

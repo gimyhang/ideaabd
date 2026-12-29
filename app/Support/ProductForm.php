@@ -17,7 +17,7 @@ final class ProductForm
 {
     public const PICTURES = 8;
 
-    private const NUMBERS = ['price', 'discount_price', 'cost_price', 'vat_percent', 'stock', 'stock_was', 'reorder_level', 'weight_grams', 'unit_amount', 'min_qty', 'max_qty', 'deal_qty', 'deal_percent', 'sort_order'];
+    private const NUMBERS = ['price', 'discount_price', 'cost_price', 'vat_percent', 'stock', 'stock_was', 'reorder_level', 'weight_grams', 'unit_amount', 'min_qty', 'max_qty', 'deal_qty', 'deal_percent', 'lead_min', 'lead_max', 'sort_order'];
     private const DATES = ['expires_on', 'offer_from', 'offer_until', 'available_on'];
 
     public static function save(Request $request, Product $product): Product
@@ -61,7 +61,7 @@ final class ProductForm
                 'variant_group' => $text('variant_group'), 'variant_label' => $text('variant_label'),
             ]);
             // fields a shorter form (or an old script) does not send stay as they are
-            foreach (['unit', 'unit_amount', 'cost_price', 'barcode', 'supplier', 'vat_percent', 'min_qty', 'max_qty', 'offer_from', 'offer_until', 'deal_qty', 'deal_percent', 'available_on', 'meta_title', 'meta_description', 'cover_alt'] as $field) {
+            foreach (['unit', 'unit_amount', 'cost_price', 'barcode', 'supplier', 'vat_percent', 'min_qty', 'max_qty', 'offer_from', 'offer_until', 'deal_qty', 'deal_percent', 'available_on', 'lead_min', 'lead_max', 'meta_title', 'meta_description', 'cover_alt'] as $field) {
                 if ($request->exists($field)) {
                     $product->{$field} = is_string($data[$field] ?? null) ? $text($field) : ($data[$field] ?? null);
                 }
@@ -151,6 +151,7 @@ final class ProductForm
             'min_qty' => 'nullable|integer|min:1|max:99', 'max_qty' => ['nullable', 'integer', 'min:1', 'max:99', ...($request->filled('min_qty') ? ['gte:min_qty'] : [])],
             'deal_qty' => 'nullable|required_with:deal_percent|integer|min:2|max:99', 'deal_percent' => 'nullable|required_with:deal_qty|numeric|gt:0|max:90',
             'expires_on' => $day(), 'offer_from' => $day(), 'offer_until' => [...$day(), ...($request->filled('offer_from') ? ['after_or_equal:offer_from'] : [])], 'available_on' => $day(),
+            'lead_min' => 'nullable|required_with:lead_max|integer|min:1|max:90', 'lead_max' => ['nullable', 'integer', 'min:1', 'max:90', ...($request->filled('lead_min') ? ['gte:lead_min'] : [])],
             'barcode' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9\-. ]+$/', $one('barcode')], 'supplier' => 'nullable|string|max:150',
             'marks' => 'nullable|array', 'marks.*' => Rule::in(array_keys(Product::MARKS)), 'areas' => 'nullable|array', 'areas.*' => Rule::in(array_keys(CartPricing::AREAS)),
             'warranty' => 'nullable|string|max:150', 'badge' => 'nullable|string|max:50', 'is_featured' => 'nullable|boolean', 'is_active' => 'nullable|boolean',
@@ -177,6 +178,7 @@ final class ProductForm
             'min.numeric' => ':attribute :min-এর কম হতে পারে না।', 'gt.numeric' => ':attribute শূন্যের বেশি হতে হবে।', 'price.gt' => 'দাম শূন্য রাখা যায় না। দাম ঠিক না হলে “খসড়া রাখুন” চাপুন।',
             'price.required' => 'দাম লিখুন। দাম ঠিক না হলে “খসড়া রাখুন” চাপুন।',
             'discount_price.lt' => 'ছাড়ের দাম মূল দামের চেয়ে কম হতে হবে।', 'category_id.exists' => 'ক্যাটাগরিটি এই ধরনের পণ্যের নয়। তালিকা থেকে বাছুন।', 'max_qty.gte' => 'সর্বোচ্চ সংখ্যা কমপক্ষের চেয়ে ছোট হতে পারে না।',
+            'lead_max.gte' => 'বেশি দিনের সংখ্যাটি কম দিনের চেয়ে ছোট হতে পারে না।', 'lead_min.required_with' => 'কত দিন পর থেকে আসবে, সেটিও লিখুন।',
             'offer_until.after_or_equal' => 'ছাড় শেষের তারিখ শুরুর আগে হতে পারে না।', 'unit.required_with' => 'প্যাকের মাপের সঙ্গে একক (কেজি, গ্রাম…) বাছুন।',
             'variant_group.required_with' => 'মাপের নাম দিলে দলের নামও দিন, না হলে অন্য মাপগুলোর সঙ্গে জোড়া লাগে না।', 'variant_label.required_with' => 'ধরনের নাম দিলে এই পণ্যটি কোন ধরন (যেমন ৫০০ গ্রাম), সেটিও লিখুন।',
             'deal_qty.required_with' => 'কয়টি কিনলে ছাড়, লিখুন।', 'deal_percent.required_with' => 'কত শতাংশ ছাড়, লিখুন।', 'barcode.regex' => 'বারকোডে শুধু ইংরেজি অক্ষর, সংখ্যা ও ড্যাশ চলে।',

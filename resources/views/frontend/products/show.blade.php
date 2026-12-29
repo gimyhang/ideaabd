@@ -106,7 +106,7 @@
                             @if($product->isExpired())
                                 <span class="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1 small fw-semibold">এখন বিক্রি হচ্ছে না</span>
                             @elseif($product->stock_status === 'pre_order')
-                                <span class="badge bg-warning-subtle text-dark rounded-pill px-2.5 py-1 small fw-semibold">প্রি-অর্ডার চলছে</span>
+                                <span class="badge bg-warning-subtle text-dark rounded-pill px-2.5 py-1 small fw-semibold">প্রি-অর্ডার চলছে{{ ($when = $product->arrivalText()) ? ' · ' . $when . ' আসবে' : '' }}</span>
                             @elseif($product->isBuyable())
                                 <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 small fw-semibold">স্টকে আছে@if($product->isLow()), মাত্র @bn($product->stock)টি @endif</span>
                             @else
@@ -202,7 +202,7 @@
                         <ul class="pd-facts mt-auto">
                             @if($pd['pack'] || $pd['per'])<li><b>মাপ</b>{{ implode(' · ', array_filter([$pd['pack'], $pd['per']])) }}</li>@endif
                             @if($product->expires_on && ! $product->isExpired())<li><b>মেয়াদ</b>@bnDate($product->expires_on) পর্যন্ত</li>@endif
-                            @if($pd['pre'] && $product->available_on)<li><b>কবে আসবে</b>@bnDate($product->available_on)</li>@endif
+                            @if($pd['pre'] && ($when = $product->arrivalText()))<li><b>কবে আসবে</b>{{ $when }}</li>@endif
                             @if($product->deal_qty > 1 && $product->deal_percent > 0)<li><b>বেশি নিলে কম</b>@bn($product->deal_qty)টি বা বেশি নিলে @bn((float) $product->deal_percent)% ছাড়</li>@endif
                             @if($product->min_qty > 1 || $product->max_qty)<li><b>কতটি নেওয়া যায়</b>{{ implode(', ', array_filter([$product->min_qty > 1 ? 'অন্তত ' . \App\Support\Bn::num($product->min_qty) . 'টি' : '', $product->max_qty ? 'সর্বোচ্চ ' . \App\Support\Bn::num($product->max_qty) . 'টি' : ''])) }}</li>@endif
                             <li class="pd-area"><b>আপনার এলাকায় যায়?</b>

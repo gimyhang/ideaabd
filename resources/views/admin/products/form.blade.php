@@ -155,7 +155,9 @@
             <div class="pf-grid">
                 <div class="pf-field"><label for="fStock">কতটি আছে <em>লাগবেই</em></label><input type="text" name="stock" id="fStock" value="{{ $val('stock', $product->stock ?? 0) }}" class="form-control" inputmode="numeric"></div>
                 <div class="pf-field"><label for="fState">অবস্থা</label><select name="stock_status" id="fState" class="form-select">@foreach(['in_stock' => 'আছে', 'out_of_stock' => 'বিক্রি বন্ধ', 'pre_order' => 'প্রি-অর্ডার'] as $v => $l)<option value="{{ $v }}" @selected($val('stock_status', $product->stock_status ?? 'in_stock') === $v)>{{ $l }}</option>@endforeach</select></div>
-                <div class="pf-field" id="wAvail"><label for="fAvail">কবে হাতে আসবে</label>@include('admin.products._day', ['name' => 'available_on', 'id' => 'fAvail', 'value' => $day('available_on')])</div>
+                <div class="pf-field" id="wAvail"><label for="fLeadMin">অর্ডারের কত দিন পর আসবে</label>
+                    <div class="d-flex align-items-center gap-2"><input type="text" name="lead_min" id="fLeadMin" value="{{ $val('lead_min') }}" class="form-control" inputmode="numeric" placeholder="৩"><span>থেকে</span><input type="text" name="lead_max" value="{{ $val('lead_max') }}" class="form-control" inputmode="numeric" placeholder="৪" aria-label="সর্বোচ্চ কত দিন পর"><span>দিন</span></div>
+                    <label for="fAvail" class="mt-2">অথবা নির্দিষ্ট তারিখ</label>@include('admin.products._day', ['name' => 'available_on', 'id' => 'fAvail', 'value' => $day('available_on')])</div>
                 <div class="pf-field"><label for="fLow">কতটিতে নামলে জানাবে</label><input type="text" name="reorder_level" id="fLow" value="{{ $val('reorder_level') }}" class="form-control" inputmode="numeric" placeholder="{{ Bn::num(\App\Support\StockAlerts::settings()['level']) }}"></div>
                 <div class="pf-field"><label for="fExp">এই স্টকের মেয়াদ শেষ</label>@include('admin.products._day', ['name' => 'expires_on', 'id' => 'fExp', 'value' => $day('expires_on')])<div class="pf-hint">প্যাকেটে ছাপা তারিখ। পার হলে দোকানে আর বিক্রি হবে না।</div></div>
                 @if($food)

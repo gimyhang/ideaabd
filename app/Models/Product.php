@@ -338,7 +338,7 @@ class Product extends Model
         'variant_group',
         'variant_label',
         'unit', 'unit_amount', 'cost_price', 'barcode', 'supplier', 'vat_percent', 'min_qty', 'max_qty', 'offer_from', 'offer_until', 'deal_qty', 'deal_percent',
-        'marks', 'areas', 'available_on', 'meta_title', 'meta_description', 'cover_alt', 'is_draft',
+        'marks', 'areas', 'available_on', 'lead_min', 'lead_max', 'meta_title', 'meta_description', 'cover_alt', 'is_draft',
     ];
 
     /** What the shop paid and from whom is nobody else's business: these never go out with toArray() / toJson(). */
@@ -360,7 +360,7 @@ class Product extends Model
         'reorder_level' => 'integer',
         'sales_count' => 'integer',
         'unit_amount' => 'float', 'cost_price' => 'decimal:2', 'vat_percent' => 'float', 'min_qty' => 'integer', 'max_qty' => 'integer',
-        'offer_from' => 'date', 'offer_until' => 'date', 'deal_qty' => 'integer', 'deal_percent' => 'float', 'available_on' => 'date', 'is_draft' => 'boolean', 'revision' => 'integer',
+        'offer_from' => 'date', 'offer_until' => 'date', 'deal_qty' => 'integer', 'deal_percent' => 'float', 'available_on' => 'date', 'lead_min' => 'integer', 'lead_max' => 'integer', 'is_draft' => 'boolean', 'revision' => 'integer',
     ];
 
     protected $appends = [
@@ -580,6 +580,37 @@ class Product extends Model
         $left = $this->stock_status === 'pre_order' ? null : ($this->stock_status === 'out_of_stock' ? 0 : max(0, (int) $this->stock));
 
         return $this->max_qty ? ($left === null ? (int) $this->max_qty : min($left, (int) $this->max_qty)) : $left;
+    }
+
+    /** When a pre-order comes, in words: a day that is still ahead, else so many days after the order; null = not said. */
+    public function arrivalText(): ?string
+    {
+        if ($this->available_on && ! $this->available_on->endOfDay()->isPast()) {
+            return \App\Support\Bn::date($this->available_on);
+        }
+        [$from, $to] = $this->leadDays();
+
+        return $from ? 'অর্ডারের ' . \App\Support\Bn::num($from) . ($to > $from ? '-' . \App\Support\Bn::num($to) : '') . ' দিন পর' : null;
+    }
+
+    /** The same for an order placed on this day: "২ জানুয়ারি ২০২৭ থেকে ৩ জানুয়ারি ২০২৭". */
+    public function arrivalFor(\DateTimeInterface $ordered): ?string
+    {
+        if ($this->available_on && ! $this->available_on->endOfDay()->isPast()) {
+            return \App\Support\Bn::date($this->available_on);
+        }
+        [$from, $to] = $this->leadDays();
+        $day = fn (int $n) => \App\Support\Bn::date(\Illuminate\Support\Carbon::instance($ordered)->addDays($n));
+
+        return $from ? $day($from) . ($to > $from ? ' থেকে ' . $day($to) : '') : null;
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function leadDays(): array
+    {
+        $from = (int) ($this->lead_min ?: $this->lead_max);
+
+        return [$from, max($from, (int) $this->lead_max)];
     }
 
     /** One word for where the product stands: [key, label, tone]. The admin list and its filters use the same keys. */

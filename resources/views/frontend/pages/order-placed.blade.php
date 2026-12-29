@@ -39,6 +39,7 @@
                     <div>
                         <p class="ct-item__title">@if($l['url'])<a href="{{ $l['url'] }}" class="text-reset text-decoration-none">{{ $l['title'] }}</a>@else{{ $l['title'] }}@endif</p>
                         <div class="ct-item__meta">{{ $l['format'] === 'hardcover' ? 'হার্ডকভার · ' : '' }}@bn($l['qty'])টি{{ $l['price'] !== null ? ' × ' . $tk($l['price']) : '' }}</div>
+                        @if(! empty($l['arrives']))<div class="ct-item__meta"><strong>আসবে: {{ $l['arrives'] }}</strong></div>@endif
                     </div>
                     <span class="ct-item__total">{{ $l['price'] !== null ? $tk($l['price'] * $l['qty']) : '' }}</span>
                 </li>

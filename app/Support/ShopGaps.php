@@ -100,7 +100,7 @@ final class ShopGaps
         $add('স্টকে নেই, তবু সাইটে আছে', fn ($q) => $q->where('stock_status', '!=', 'pre_order')->where(fn ($w) => $w->where('stock', '<=', 0)->orWhere('stock_status', 'out_of_stock')));
         if (SchemaCache::hasColumn('products', 'unit')) {
             $add('ওজন বা প্যাকের মাপ ছাড়া গ্রোসারি', fn ($q) => $q->where('type', 'grocery')->where(fn ($w) => $w->whereNull('unit')->orWhereNull('unit_amount')));
-            $add('প্রি-অর্ডার, কিন্তু কবে আসবে লেখা নেই', fn ($q) => $q->where('stock_status', 'pre_order')->whereNull('available_on'));
+            $add('প্রি-অর্ডার, কিন্তু কবে আসবে লেখা নেই', fn ($q) => $q->where('stock_status', 'pre_order')->whereNull('available_on')->when(SchemaCache::hasColumn('products', 'lead_min'), fn ($w) => $w->whereNull('lead_min')));
         }
         $have = Product::where('is_active', true)->distinct()->pluck('type')->all();
         $empty = array_diff(array_keys(Product::TYPES), $have);

@@ -24,7 +24,7 @@ final class ProductLog
         'expires_on' => 'মেয়াদ', 'reorder_level' => 'সতর্কসীমা', 'badge' => 'ব্যাজ', 'slug' => 'লিংকের নাম', 'sku' => 'SKU', 'barcode' => 'বারকোড', 'unit' => 'একক', 'unit_amount' => 'প্যাকের মাপ',
         'min_qty' => 'কমপক্ষে', 'max_qty' => 'সর্বোচ্চ', 'deal_qty' => 'কয়টি কিনলে ছাড়', 'deal_percent' => 'বেশি কিনলে ছাড় %', 'supplier' => 'সরবরাহকারী', 'vat_percent' => 'ভ্যাট %',
         'cover_image' => 'মূল ছবি', 'gallery_images' => 'আরও ছবি', 'specifications' => 'তথ্য', 'summary' => 'সংক্ষেপ', 'description' => 'বিস্তারিত', 'marks' => 'চিহ্ন', 'areas' => 'ডেলিভারির এলাকা',
-        'variant_group' => 'দলের নাম', 'variant_label' => 'মাপের নাম', 'available_on' => 'কবে আসবে', 'warranty' => 'ফেরত / ওয়ারেন্টি', 'is_draft' => 'খসড়া', 'sort_order' => 'ক্রম',
+        'variant_group' => 'দলের নাম', 'variant_label' => 'মাপের নাম', 'available_on' => 'কবে আসবে', 'lead_min' => 'অর্ডারের কত দিন পর (কম)', 'lead_max' => 'অর্ডারের কত দিন পর (বেশি)', 'warranty' => 'ফেরত / ওয়ারেন্টি', 'is_draft' => 'খসড়া', 'sort_order' => 'ক্রম',
     ];
 
     public const ACTIONS = ['create' => 'তোলা হয়েছে', 'update' => 'বদলানো হয়েছে', 'delete' => 'ট্র্যাশে রাখা হয়েছে', 'restore' => 'ফিরিয়ে আনা হয়েছে', 'forever' => 'চিরতরে মোছা হয়েছে'];

@@ -130,7 +130,7 @@ class AdminDashboardService
         }
     }
 
-    /** After money was written down: the figures of the dashboard are worked out anew at the next look, not shown from an older copy. */
+    /** After money was written down, or an order came in or changed: the figures of the dashboard are worked out anew at the next look, not shown from an older copy. */
     public static function forgetMoney(): void
     {
         if (app()->bound('dashboard.forget-money')) {
@@ -145,9 +145,12 @@ class AdminDashboardService
 
     private static function dropMoney(): void
     {
-        $keys = ['admin_dash_getLiveTransactionsFeed', 'admin_dash_sales_series_' . md5('daily__'), 'admin_dash_sales_series_' . md5('monthly__'), 'admin_dash_sales_series_' . md5('yearly__')];
+        $keys = ['admin_dash_pending_alerts', 'admin_dash_getLiveTransactionsFeed', 'admin_dash_sales_series_' . md5('daily__'), 'admin_dash_sales_series_' . md5('monthly__'), 'admin_dash_sales_series_' . md5('yearly__')];
         foreach ([5, 6, 8, 10] as $n) {
             array_push($keys, 'admin_dash_sellers_summary_' . $n, 'admin_dash_top_sellers_' . $n, 'admin_dash_recent_bills_' . $n);
+        }
+        foreach ([5, 8, 10, 15, 20, 50] as $n) {
+            array_push($keys, 'admin_dash_recent_orders_' . $n, 'admin_dash_pending_records_' . $n);
         }
         foreach (['all', 'today', 'yesterday', 'week', 'month', 'year'] as $p) {
             $keys[] = 'admin_dash_filtered_stats_' . md5('__' . $p);

@@ -99,11 +99,10 @@ class Order extends Model
 
         // A new order must show up for the admins straight away: refresh the bell count now and
         // email the shop once the customer's page has been sent (so checkout is not slowed down).
+        // the dashboard must never open on an older copy without this order
+        static::saved(fn () => \App\Services\AdminDashboardService::forgetMoney());
+        static::deleted(fn () => \App\Services\AdminDashboardService::forgetMoney());
         static::created(function (Order $order) {
-            try {
-                \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_alerts');
-            } catch (\Throwable) {
-            }
             if (!app()->runningUnitTests()) {
                 $id = $order->id;
                 dispatch(function () use ($id) {
@@ -189,7 +188,7 @@ class Order extends Model
                 'price'  => isset($i['price']) ? (float) $i['price'] : null,
                 'type'   => $i['type'] ?? null,
                 'id'     => isset($i['id']) ? (int) $i['id'] : null,
-            ], $this->items);
+            ] + (empty($i['arrives']) ? [] : ['arrives' => (string) $i['arrives']]), $this->items);   // when a pre-order was promised for
         }
 
         if (preg_match('/অর্ডার আইটেম:\s*([^|]+)/u', (string) $this->admin_notes, $m)) {

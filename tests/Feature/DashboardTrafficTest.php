@@ -50,6 +50,7 @@ class DashboardTrafficTest extends TestCase
     public function test_live_count_and_country_list_come_from_the_visit_log(): void
     {
         Cache::flush();
+        $this->travelTo(now()->setTime(12, 0));      // "an hour ago" is still today, also when the tests run just after midnight
         $now = now();
         $this->visit('1.1.1.1', 'Bangladesh', 'BD', 'mobile', $now->copy()->subMinute());
         $this->visit('1.1.1.1', 'Bangladesh', 'BD', 'mobile', $now->copy()->subMinutes(2));   // same person

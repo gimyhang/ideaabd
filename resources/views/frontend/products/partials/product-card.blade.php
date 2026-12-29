@@ -22,7 +22,7 @@
             <span class="dz-flag dz-flag--off" data-dz-off @if(! $c['off']) hidden @endif>{{ $c['off'] ? \App\Support\Bn::digits($c['off']) . '% ছাড়' : '' }}</span>
             @if($product->badge)<span class="dz-flag">{{ \Illuminate\Support\Str::limit($product->badge, 16) }}</span>@endif
         </span>
-        @if(! $can)<span class="dz-card__sold">এখন নেই</span>@elseif($c['pre'])<span class="dz-card__sold dz-card__sold--pre">{{ $product->available_on ? \App\Support\Bn::date($product->available_on) . ' আসবে' : 'প্রি-অর্ডার · আসার তারিখ ফোনে জানাব' }}</span>@endif
+        @if(! $can)<span class="dz-card__sold">এখন নেই</span>@elseif($c['pre'])<span class="dz-card__sold dz-card__sold--pre">{{ ($when = $product->arrivalText()) ? 'প্রি-অর্ডার · ' . $when . ' আসবে' : 'প্রি-অর্ডার · আসার তারিখ ফোনে জানাব' }}</span>@endif
         <span class="dz-card__tools">
             <button type="button" class="dz-tool {{ $liked ? 'is-on' : '' }}" data-dz-wish="{{ $product->id }}" aria-pressed="{{ $liked ? 'true' : 'false' }}" aria-label="পছন্দে রাখুন: {{ $product->title }}" title="পছন্দে রাখুন"><i class="{{ $liked ? 'fa-solid' : 'fa-regular' }} fa-heart" aria-hidden="true"></i></button>
             <button type="button" class="dz-tool" data-dz-view="{{ $product->id }}" aria-label="দ্রুত দেখুন: {{ $product->title }}" title="দ্রুত দেখুন"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>
