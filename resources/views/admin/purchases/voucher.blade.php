@@ -64,15 +64,15 @@
 @section('title', "পেমেন্ট ভাউচার — {$payment->payment_no}")
 @section('heading', "পেমেন্ট ভাউচার ও পরিশোধ রসিদ")
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.ledger') }}">Vendor Ledger</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Voucher #{{ $payment->payment_no }}</li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.ledger') }}">সরবরাহকারী খতিয়ান</a></li>
+    <li class="breadcrumb-item active" aria-current="page">ভাউচার নম্বর{{ $payment->payment_no }}</li>
 @endsection
 
 @section('actions')
     <div class="d-flex gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="Customize branding header">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="উপরের অংশ সাজান">
+            <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
         </button>
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 shadow-sm fw-semibold" onclick="window.print()">
             <i class="fa-solid fa-print me-1.5"></i> প্রিন্ট / PDF ভাউচার
@@ -229,7 +229,7 @@
                                 {{ ucfirst($payment->payment_method) }}
                             </span>
                             @if($payment->transaction_ref)
-                                <div class="small font-monospace text-muted mt-1">Ref: {{ $payment->transaction_ref }}</div>
+                                <div class="small font-monospace text-muted mt-1">সূত্র: {{ $payment->transaction_ref }}</div>
                             @endif
                         </td>
                         <td class="text-end font-monospace fw-bold fs-5 text-success">
@@ -264,13 +264,13 @@
                 <div class="col-4">
                     <div class="border-top border-dark pt-1 mx-auto" style="width: 160px;">
                         <div class="small fw-semibold text-dark">চেককারী / হিসাবরক্ষক</div>
-                        <div class="text-muted" style="font-size: 11px;">Checked By</div>
+                        <div class="text-muted" style="font-size: 11px;">যিনি যাচাই করেছেন</div>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="border-top border-dark pt-1 mx-auto" style="width: 160px;">
                         <div class="small fw-bold text-dark">কর্তৃপক্ষের স্বাক্ষর</div>
-                        <div class="text-muted" style="font-size: 11px;">Authorized Signature</div>
+                        <div class="text-muted" style="font-size: 11px;">অনুমোদিত স্বাক্ষর</div>
                     </div>
                 </div>
             </div>

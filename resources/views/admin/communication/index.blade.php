@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Inquiries')
+@section('title', 'যোগাযোগের বার্তা')
 @section('heading', 'যোগাযোগ বার্তা')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Inquiries</li>
+    <li class="breadcrumb-item active" aria-current="page">প্রশ্ন</li>
 @endsection
 
 @push('styles')
@@ -109,7 +109,7 @@
             <li><span>পরের / আগের বার্তা</span><span><kbd class="ib-kbd">J</kbd><kbd class="ib-kbd">K</kbd></span></li>
             <li><span>খুঁজুন</span><span><kbd class="ib-kbd">/</kbd></span></li>
             <li><span>উত্তর লিখুন</span><span><kbd class="ib-kbd">R</kbd></span></li>
-            <li><span>উত্তর পাঠান</span><span><kbd class="ib-kbd">Ctrl</kbd><kbd class="ib-kbd">Enter</kbd></span></li>
+            <li><span>উত্তর পাঠান</span><span><kbd class="ib-kbd">Ctrl</kbd><kbd class="ib-kbd">লিখুন</kbd></span></li>
             <li><span>তারকা</span><span><kbd class="ib-kbd">S</kbd></span></li>
             <li><span>আর্কাইভ</span><span><kbd class="ib-kbd">E</kbd></span></li>
             <li><span>পড়া হয়নি করুন</span><span><kbd class="ib-kbd">U</kbd></span></li>
@@ -158,7 +158,7 @@
         <div class="ib-contact">
             <a class="ib-chip" data-f="tel" title="কল করুন"><i class="fa-solid fa-phone"></i><span data-f="phone"></span></a>
             <button type="button" class="ib-chip ib-chip--copy" data-act="copy" title="নম্বর কপি করুন" aria-label="নম্বর কপি করুন"><i class="fa-regular fa-copy" style="background:none;width:auto;height:auto"></i></button>
-            <a class="ib-chip ib-chip--wa" data-f="wa" target="_blank" rel="noopener noreferrer" title="WhatsApp-এ খুলুন"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
+            <a class="ib-chip ib-chip--wa" data-f="wa" target="_blank" rel="noopener noreferrer" title="WhatsApp-এ খুলুন"><i class="fa-brands fa-whatsapp"></i>হোয়াটসঅ্যাপ</a>
             <a class="ib-chip ib-chip--mail" data-f="mail" hidden title="ইমেইল অ্যাপে খুলুন"><i class="fa-regular fa-envelope"></i><span data-f="email"></span></a>
         </div>
         <h2 class="ib-subject" data-f="subject"></h2>
@@ -168,7 +168,7 @@
             <div class="ib-box__head">
                 <span><i class="fa-solid fa-reply"></i>উত্তর দিন</span>
                 <div class="ib-seg" role="radiogroup" aria-label="মাধ্যম">
-                    <input type="radio" class="btn-check" name="ibCh" id="ibChSms" value="sms" checked><label for="ibChSms"><i class="fa-solid fa-comment-sms"></i> SMS</label>
+                    <input type="radio" class="btn-check" name="ibCh" id="ibChSms" value="sms" checked><label for="ibChSms"><i class="fa-solid fa-comment-sms"></i> এসএমএস</label>
                     <input type="radio" class="btn-check" name="ibCh" id="ibChMail" value="email"><label for="ibChMail"><i class="fa-regular fa-envelope"></i> ইমেইল</label>
                 </div>
             </div>

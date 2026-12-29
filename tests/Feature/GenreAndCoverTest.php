@@ -202,7 +202,7 @@ class GenreAndCoverTest extends TestCase
     public function test_the_genre_page_requires_an_admin(): void
     {
         $this->get(route('admin.genres.index'))->assertRedirect();
-        $this->actingAs($this->admin())->get(route('admin.genres.index'))->assertOk()->assertSee('Genre list');
+        $this->actingAs($this->admin())->get(route('admin.genres.index'))->assertOk()->assertSee('জনরার তালিকা');
     }
 
     // ---------- genre is used by recommendations and SEO ----------

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Documents')
+@section('title', 'কাগজপত্র')
 @section('meta_description', 'আইডিয়া প্রকাশনের অফিশিয়াল নথি, লেখক পান্ডুলিপি জমা ফরম, প্রকাশনা চুক্তিপত্র, সেলার পাইকারি ডিসকাউন্ট চার্ট ও স্টাইল গাইড ডাউনলোড করুন।')
 
 @section('content')
@@ -13,8 +13,8 @@
             {{-- Breadcrumb --}}
             <nav aria-label="breadcrumb" class="mb-3">
                 <ol class="breadcrumb mb-0 small" style="--bs-breadcrumb-divider: '›';">
-                    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-white-50 text-decoration-none">Home</a></li>
-                    <li class="breadcrumb-item text-white active" aria-current="page">Documents</li>
+                    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-white-50 text-decoration-none">হোম</a></li>
+                    <li class="breadcrumb-item text-white active" aria-current="page">নথি ও ফর্ম</li>
                 </ol>
             </nav>
 
@@ -66,7 +66,7 @@
                         </div>
                         <div class="col-6">
                             <div class="p-3.5 rounded-4 bg-white bg-opacity-10 backdrop-blur border border-white border-opacity-15 shadow-sm text-center">
-                                <div class="fs-2 fw-black text-success mb-0">PDF/DOCX</div>
+                                <div class="fs-2 fw-black text-white mb-0">PDF/DOCX</div>
                                 <div class="small text-white-50 fw-semibold">প্রিন্ট ও এডিটেবল ফরম্যাট</div>
                             </div>
                         </div>

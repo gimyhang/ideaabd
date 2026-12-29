@@ -1259,24 +1259,30 @@ class IdeaAccountingController extends Controller
                 ->with('info', "এই অর্ডারের জন্য ইতিমধ্যে ইনভয়েস #{$existing->invoice_no} তৈরি করা আছে।");
         }
 
-        $book = $order->book;
-        $unitPrice = (float)($order->unit_price > 0 ? $order->unit_price : ($order->quantity > 0 ? $order->total_amount / $order->quantity : $order->total_amount));
-        $qty = (float)($order->quantity ?: 1);
-
-        $items = [
-            [
-                'title'            => $book?->title ?? 'বই / প্রকাশনা অর্ডার',
-                'author_name'      => $book?->author_name ?? '',
-                'item_type'        => 'Book',
-                'unit'             => 'Copy',
-                'book_id'          => $order->book_id,
-                'quantity'         => $qty,
-                'regular_price'    => $unitPrice,
+        // every line of the order; its stock was already taken when it was placed, so the invoice does not track any
+        $items = [];
+        foreach ($order->lineItems() as $line) {
+            $price = (float) ($line['price'] ?? $order->unit_price);
+            $isBook = ($line['type'] ?? 'book') === 'book';
+            $items[] = [
+                'title'            => $line['title'] . ($line['format'] === 'hardcover' ? ' (হার্ডকভার)' : ''),
+                'author_name'      => $isBook && $line['id'] ? (string) \Modules\Book\Models\Book::withTrashed()->whereKey($line['id'])->value('author_name') : '',
+                'item_type'        => $isBook ? 'Book' : ($line['type'] === 'ebook' ? 'E-Book' : 'Product'),
+                'unit'             => $isBook ? 'Copy' : 'Pcs',
+                'book_id'          => $isBook ? $line['id'] : null,
+                'quantity'         => (float) $line['qty'],
+                'regular_price'    => $price,
                 'discount_percent' => 0,
-                'price'            => $unitPrice,
-                'subtotal'         => (float)($unitPrice * $qty),
-            ]
-        ];
+                'price'            => $price,
+                'subtotal'         => round($price * $line['qty'], 2),
+            ];
+        }
+        if ((float) $order->gift_wrap_fee > 0) {
+            $items[] = [
+                'title' => 'উপহার র‍্যাপিং', 'author_name' => '', 'item_type' => 'Service', 'unit' => 'Pcs', 'book_id' => null, 'quantity' => 1,
+                'regular_price' => (float) $order->gift_wrap_fee, 'discount_percent' => 0, 'price' => (float) $order->gift_wrap_fee, 'subtotal' => (float) $order->gift_wrap_fee,
+            ];
+        }
 
         if ((float) $order->shipping_cost > 0) {
             $items[] = [
@@ -1295,7 +1301,7 @@ class IdeaAccountingController extends Controller
 
         $paidAmount = ($order->payment_status === 'paid') ? (float) $order->total_amount : 0.0;
 
-        $invoice = DB::transaction(function () use ($order, $items, $unitPrice, $qty, $paidAmount) {
+        $invoice = DB::transaction(function () use ($order, $items, $paidAmount) {
             // Re-check inside the transaction so a double click cannot create two invoices.
             if (IdeaInvoice::where('reference_no', $order->order_number)->lockForUpdate()->exists()) {
                 return null;
@@ -1312,7 +1318,7 @@ class IdeaAccountingController extends Controller
                 'customer_address' => $order->customer_address,
                 'invoice_date'     => $order->created_at ? $order->created_at->format('Y-m-d') : date('Y-m-d'),
                 'items'            => $items,
-                'subtotal'         => round($unitPrice * $qty + (float) $order->shipping_cost, 2),
+                'subtotal'         => round(array_sum(array_column($items, 'subtotal')), 2),
                 'discount'         => (float) $order->discount_amount,
                 'tax'              => 0,
                 'grand_total'      => (float) $order->total_amount,
@@ -2201,7 +2207,7 @@ class IdeaAccountingController extends Controller
 
         if (in_array($category, ['stationery', 'other'], true) && Schema::hasTable('products')) {
             \App\Models\Product::query()
-                ->whereIn('type', $category === 'stationery' ? ['stationery'] : ['electronics', 'appliance'])
+                ->whereIn('type', $category === 'stationery' ? ['stationery'] : ['electronics', 'appliance', 'grocery'])
                 ->when($q !== '', fn ($p) => $p->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('sku', 'like', $like)->orWhere('brand', 'like', $like)))
                 ->orderBy('title')->limit(60)->get(['title', 'brand', 'price', 'discount_price'])
                 ->each(function ($p) use ($rows, $category) {

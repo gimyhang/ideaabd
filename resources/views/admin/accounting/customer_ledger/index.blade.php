@@ -33,7 +33,7 @@
 @endsection
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
     @if($activeCustomer)
         <li class="breadcrumb-item"><a href="{{ route('admin.accounting.customer-ledger.index') }}">কাস্টমার লেজার</a></li>
         <li class="breadcrumb-item active" aria-current="page">স্টেটমেন্ট</li>
@@ -189,9 +189,9 @@
                 </div>
                 <div class="col-4 text-end">
                     <div class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-bold fs-6 mb-1">
-                        <i class="fa-solid fa-book-bookmark me-1"></i> Statement
+                        <i class="fa-solid fa-book-bookmark me-1"></i> বিবরণী
                     </div>
-                    <div class="text-muted small">Date: <strong class="text-dark">{{ date('d M, Y') }}</strong></div>
+                    <div class="text-muted small">তারিখ: <strong class="text-dark">{{ date('d M, Y') }}</strong></div>
                 </div>
             </div>
 
@@ -201,15 +201,15 @@
                     <div class="bg-light p-3.5 rounded-3 border h-100 position-relative">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="badge bg-primary px-2.5 py-1 rounded-pill text-uppercase" style="font-size: 11px;">
-                                <i class="fa-solid fa-user-check me-1"></i> Profile
+                                <i class="fa-solid fa-user-check me-1"></i> প্রোফাইল
                             </span>
                             @if($statement['net_due'] <= 0)
                                 <span class="badge bg-success text-white px-2.5 py-1 rounded-pill">
-                                    <i class="fa-solid fa-circle-check me-1"></i>Full Paid
+                                    <i class="fa-solid fa-circle-check me-1"></i>পুরো পরিশোধ
                                 </span>
                             @else
                                 <span class="badge bg-danger text-white px-2.5 py-1 rounded-pill">
-                                    <i class="fa-solid fa-clock me-1"></i>Due Balance
+                                    <i class="fa-solid fa-clock me-1"></i>বাকি টাকা
                                 </span>
                             @endif
                         </div>
@@ -237,14 +237,14 @@
                         <div class="mt-3 pt-2 border-top d-flex gap-2 no-print">
                             @if($activeCustomer['phone'] !== '—')
                                 <button type="button" class="btn btn-xs btn-outline-success rounded-pill px-3 py-1 fw-bold" onclick="shareViaWhatsApp()">
-                                    <i class="fab fa-whatsapp me-1"></i> WhatsApp
+                                    <i class="fab fa-whatsapp me-1"></i> হোয়াটসঅ্যাপ
                                 </button>
                                 <a href="tel:{{ $activeCustomer['phone'] }}" class="btn btn-xs btn-outline-secondary rounded-pill px-3 py-1">
-                                    <i class="fa-solid fa-phone-flip me-1"></i> Call
+                                    <i class="fa-solid fa-phone-flip me-1"></i> কল
                                 </a>
                             @endif
                             <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-bold" onclick="copyCustomerStatementSummary()">
-                                <i class="fa-solid fa-copy me-1"></i> Copy
+                                <i class="fa-solid fa-copy me-1"></i> কপি
                             </button>
                         </div>
                     </div>
@@ -253,18 +253,18 @@
                 <div class="col-md-5">
                     <div class="bg-light p-3.5 rounded-3 border h-100">
                         <div class="text-muted small fw-bold text-uppercase mb-2 text-primary" style="font-size: 11px;">
-                            <i class="fa-solid fa-chart-pie me-1"></i> Summary
+                            <i class="fa-solid fa-chart-pie me-1"></i> সারসংক্ষেপ
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom small">
-                            <span class="text-muted">Billed:</span>
+                            <span class="text-muted">বিল হয়েছে:</span>
                             <span class="fw-bold font-monospace text-dark">৳{{ number_format($statement['total_debit'], 2) }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom small">
-                            <span class="text-muted">Paid:</span>
+                            <span class="text-muted">পরিশোধ:</span>
                             <span class="fw-bold font-monospace text-success">৳{{ number_format($statement['total_credit'], 2) }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-2 fw-bold fs-6 {{ $statement['net_due'] > 0 ? 'text-danger' : 'text-success' }}">
-                            <span>Due:</span>
+                            <span>বাকি:</span>
                             <span class="font-monospace">৳{{ number_format($statement['net_due'], 2) }}</span>
                         </div>
                     </div>
@@ -276,11 +276,11 @@
                 <div class="alert alert-warning border-warning-subtle rounded-3 p-3 mb-4 no-print">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
-                            <strong class="text-dark"><i class="fa-solid fa-triangle-exclamation text-warning me-1.5"></i>Pending Invoices ({{ count($statement['due_invoices']) }}):</strong>
+                            <strong class="text-dark"><i class="fa-solid fa-triangle-exclamation text-warning me-1.5"></i>বাকি বিল ({{ count($statement['due_invoices']) }}):</strong>
                             <div class="small text-muted mt-1 d-flex flex-wrap gap-1.5">
                                 @foreach($statement['due_invoices'] as $di)
                                     <span class="badge bg-white text-dark border p-1.5 font-monospace">
-                                        Bill #{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})
+                                        বিল নম্বর{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})
                                         @if($di->due_date)
                                             <span class="{{ $di->is_overdue ? 'text-danger fw-bold' : 'text-primary' }} ms-1">
                                                 | Exp: {{ $di->due_date->format('d/m/y') }}
@@ -294,7 +294,7 @@
                             <button type="button" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-bold shadow-xs" 
                                     data-bs-toggle="modal" data-bs-target="#collectLedgerPaymentModal"
                                     onclick="setPaymentCustomer('{{ addslashes($activeCustomer['name']) }}', '{{ $activeCustomer['phone'] }}')">
-                                <i class="fa-solid fa-hand-holding-dollar me-1"></i> Collect Payment
+                                <i class="fa-solid fa-hand-holding-dollar me-1"></i> টাকা নিন
                             </button>
                         </div>
                     </div>
@@ -307,20 +307,20 @@
                     <thead>
                         <tr>
                             <th class="text-center" style="width: 45px;">#</th>
-                            <th style="width: 105px;">Date</th>
-                            <th style="width: 110px;">Type</th>
-                            <th style="width: 120px;">Ref</th>
-                            <th>Description</th>
-                            <th class="text-end" style="width: 120px;">Debit</th>
-                            <th class="text-end" style="width: 120px;">Credit</th>
-                            <th class="text-end" style="width: 130px;">Balance</th>
-                            <th class="text-center no-print" style="width: 90px;">Action</th>
+                            <th style="width: 105px;">তারিখ</th>
+                            <th style="width: 110px;">ধরন</th>
+                            <th style="width: 120px;">সূত্র</th>
+                            <th>বিবরণ</th>
+                            <th class="text-end" style="width: 120px;">খরচ</th>
+                            <th class="text-end" style="width: 120px;">জমা</th>
+                            <th class="text-end" style="width: 130px;">স্থিতি</th>
+                            <th class="text-center no-print" style="width: 90px;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if($statement['opening_balance'] != 0)
                             <tr class="table-light">
-                                <td colspan="7" class="text-end fw-bold">Opening Balance:</td>
+                                <td colspan="7" class="text-end fw-bold">আগের স্থিতি:</td>
                                 <td class="text-end fw-bold font-monospace text-danger">৳{{ number_format($statement['opening_balance'], 2) }}</td>
                                 <td class="no-print"></td>
                             </tr>
@@ -335,11 +335,11 @@
                                 <td>
                                     @if($entry['type'] === 'invoice')
                                         <span class="badge badge-debit rounded-pill px-2.5 py-1 small">
-                                            <i class="fa-solid fa-file-invoice me-1"></i>Invoice
+                                            <i class="fa-solid fa-file-invoice me-1"></i>বিল
                                         </span>
                                     @else
                                         <span class="badge badge-credit rounded-pill px-2.5 py-1 small">
-                                            <i class="fa-solid fa-hand-holding-dollar me-1"></i>Payment
+                                            <i class="fa-solid fa-hand-holding-dollar me-1"></i>পরিশোধ
                                         </span>
                                     @endif
                                 </td>
@@ -355,11 +355,11 @@
                                 <td>
                                     <div class="fw-semibold text-dark small">{{ $entry['description'] }}</div>
                                     @if(!empty($entry['notes']))
-                                        <div class="text-muted small" style="font-size: 11.5px;">Note: {{ $entry['notes'] }}</div>
+                                        <div class="text-muted small" style="font-size: 11.5px;">নোট: {{ $entry['notes'] }}</div>
                                     @endif
                                     @if(!empty($entry['due_date']))
                                         <div class="badge bg-danger-subtle text-danger border-danger-subtle mt-0.5" style="font-size: 10.5px;">
-                                            <i class="fa-solid fa-calendar-day me-1"></i>Due Date: {{ $entry['due_date'] }}
+                                            <i class="fa-solid fa-calendar-day me-1"></i>পরিশোধের শেষ তারিখ: {{ $entry['due_date'] }}
                                         </div>
                                     @endif
                                 </td>
@@ -374,12 +374,12 @@
                                 </td>
                                 <td class="text-center no-print">
                                     @if($entry['type'] === 'invoice')
-                                        <a href="{{ route('admin.accounting.invoices.show', $entry['invoice_id']) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0.5" title="View Bill">
+                                        <a href="{{ route('admin.accounting.invoices.show', $entry['invoice_id']) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0.5" title="বিল দেখুন">
                                             <i class="fa-solid fa-eye"></i>
                                         </a>
                                     @else
                                         @if(!empty($entry['payment_id']))
-                                            <a href="{{ route('admin.accounting.invoices.payments.receipt', $entry['payment_id']) }}" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5" title="View Receipt">
+                                            <a href="{{ route('admin.accounting.invoices.payments.receipt', $entry['payment_id']) }}" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5" title="রসিদ দেখুন">
                                                 <i class="fa-solid fa-receipt"></i>
                                             </a>
                                         @else
@@ -392,14 +392,14 @@
                             <tr>
                                 <td colspan="9" class="text-center py-4 text-muted">
                                     <i class="fa-solid fa-inbox fs-3 mb-2 d-block text-secondary"></i>
-                                    No transactions found.
+                                    কোনো লেনদেন নেই।
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
                     <tfoot class="table-light">
                         <tr class="fw-bold">
-                            <td colspan="5" class="text-end">Total:</td>
+                            <td colspan="5" class="text-end">মোট:</td>
                             <td class="text-end font-monospace text-danger">৳{{ number_format($statement['total_debit'], 2) }}</td>
                             <td class="text-end font-monospace text-success">৳{{ number_format($statement['total_credit'], 2) }}</td>
                             <td class="text-end font-monospace fs-6 {{ $statement['net_due'] > 0 ? 'text-danger' : 'text-success' }}">
@@ -415,14 +415,14 @@
             <div class="p-3 bg-light rounded-3 border mb-4" style="font-size: 11px; line-height: 1.4;">
                 <div class="row g-2">
                     <div class="col-md-8">
-                        <strong class="text-dark"><i class="fa-solid fa-building-columns text-primary me-1"></i>Terms & Payment Info:</strong>
+                        <strong class="text-dark"><i class="fa-solid fa-building-columns text-primary me-1"></i>শর্ত ও পরিশোধের তথ্য:</strong>
                         <div class="text-muted mt-1">
                             Please make payments via bank transfer, official bKash/Nagad merchant, or office cash receipt. Report any discrepancies within 7 business days.
                         </div>
                     </div>
                     <div class="col-md-4 text-md-end text-muted font-monospace">
                         <div>{{ $settings['business_name'] ?? 'Idea Publication' }}</div>
-                        <div>Official Customer Statement</div>
+                        <div>গ্রাহকের বিবরণী</div>
                     </div>
                 </div>
             </div>
@@ -432,18 +432,18 @@
                 <div class="row align-items-end text-center">
                     <div class="col-4">
                         <div class="border-top border-dark pt-1 mx-auto" style="width: 170px;">
-                            <div class="small fw-semibold text-dark">Customer Signature</div>
+                            <div class="small fw-semibold text-dark">গ্রাহকের স্বাক্ষর</div>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="text-muted small" style="font-size: 11.5px;">
-                            Printed: {{ date('d/m/Y h:i A') }}<br>
-                            Computer Generated Statement
+                            ছাপা: {{ date('d/m/Y h:i A') }}<br>
+                            কম্পিউটারে তৈরি বিবরণী
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="border-top border-dark pt-1 mx-auto" style="width: 180px;">
-                            <div class="small fw-bold text-dark">Authorized Signature</div>
+                            <div class="small fw-bold text-dark">অনুমোদিত স্বাক্ষর</div>
                         </div>
                     </div>
                 </div>
@@ -460,7 +460,7 @@
                         <th class="text-end d-none d-md-table-cell">বিল</th>
                         <th class="text-end d-none d-md-table-cell">জমা</th>
                         <th class="text-end">বাকি</th>
-                        <th class="lg-act"><span class="visually-hidden">Action</span></th>
+                        <th class="lg-act"><span class="visually-hidden">কাজ</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -520,31 +520,31 @@
                 <div class="modal-header bg-success text-white py-3">
                     <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="collectLedgerPaymentModalLabel">
                         
-                        <span>Record Payment</span>
+                        <span>টাকা জমা লিখুন</span>
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Customer: <span class="text-danger">*</span></label>
-                            <input type="text" name="customer_name" id="modalCustomerName" class="form-control" required placeholder="Customer name" value="{{ $activeCustomer ? $activeCustomer['name'] : '' }}">
+                            <label class="form-label small fw-bold text-dark">গ্রাহক: <span class="text-danger">*</span></label>
+                            <input type="text" name="customer_name" id="modalCustomerName" class="form-control" required placeholder="গ্রাহকের নাম" value="{{ $activeCustomer ? $activeCustomer['name'] : '' }}">
                         </div>
 
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Phone:</label>
+                            <label class="form-label small fw-bold text-dark">ফোন:</label>
                             <input type="text" name="customer_phone" id="modalCustomerPhone" class="form-control" placeholder="017XXXXXXXX" value="{{ $activeCustomer && $activeCustomer['phone'] !== '—' ? $activeCustomer['phone'] : '' }}">
                         </div>
                     </div>
 
                     @if($statement && count($statement['due_invoices']) > 0)
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-dark">Invoice (Optional):</label>
+                            <label class="form-label small fw-bold text-dark">বিল (ঐচ্ছিক):</label>
                             <select name="invoice_id" id="ledgerInvoiceSelect" class="form-select" onchange="onLedgerInvoiceChange(this)">
                                 <option value="" data-due="{{ $statement['net_due'] }}">— Auto FIFO settlement (Total Due: ৳{{ number_format($statement['net_due'], 2) }}) —</option>
                                 @foreach($statement['due_invoices'] as $di)
                                     <option value="{{ $di->id }}" data-due="{{ $di->due_amount }}">
-                                        Invoice #{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})
+                                        বিল নম্বর{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})
                                     </option>
                                 @endforeach
                             </select>
@@ -557,7 +557,7 @@
                             <div class="form-check form-switch m-0">
                                 <input class="form-check-input" type="checkbox" role="switch" id="toggleLedgerVatTax" onchange="toggleLedgerVatTaxSection(this.checked)">
                                 <label class="form-check-label fw-bold text-dark small" for="toggleLedgerVatTax">
-                                    <i class="fa-solid fa-calculator text-warning-emphasis me-1"></i> TDS & VDS Adjustment Calculator
+                                    <i class="fa-solid fa-calculator text-warning-emphasis me-1"></i> TDS ও VDS হিসাব
                                 </label>
                             </div>
                             <span class="badge bg-warning text-dark border font-monospace" style="font-size: 11px;">TDS / VDS</span>
@@ -565,7 +565,7 @@
                         
                         <div id="ledgerVatTaxCalculatorPanel" class="mt-3 pt-3 border-top border-warning-subtle d-none">
                             <div class="d-flex align-items-center justify-content-between mb-2.5 flex-wrap gap-2">
-                                <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>Calculation Mode:</span>
+                                <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>হিসাবের ধরন:</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <input type="radio" class="btn-check" name="ledger_calc_mode" id="ledgerCalcModeGross" value="gross" checked onchange="switchLedgerCalcMode('gross')">
                                     <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeGross" style="font-size: 11.5px;">1. Gross (From Due)</label>
@@ -580,7 +580,7 @@
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-bold text-dark mb-0">VDS (VAT):</label>
+                                            <label class="form-label small fw-bold text-dark mb-0">VDS (ভ্যাট):</label>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerVatRate(0)">0%</button>
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerVatRate(5)">5%</button>
@@ -589,9 +589,9 @@
                                             </div>
                                         </div>
                                         <div class="input-group input-group-sm mb-1">
-                                            <input type="number" step="0.01" min="0" max="100" name="vat_deduction_rate" id="ledgerVatDeductionRate" class="form-control font-monospace" placeholder="Rate %" value="" oninput="calculateLedgerVatTaxDeductions()">
+                                            <input type="number" step="0.01" min="0" max="100" name="vat_deduction_rate" id="ledgerVatDeductionRate" class="form-control font-monospace" placeholder="হার %" value="" oninput="calculateLedgerVatTaxDeductions()">
                                             <span class="input-group-text">%</span>
-                                            <input type="number" step="0.01" min="0" name="vat_deduction_amount" id="ledgerVatDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="Amount" value="" oninput="onLedgerDirectDeductionChange()">
+                                            <input type="number" step="0.01" min="0" name="vat_deduction_amount" id="ledgerVatDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="টাকা" value="" oninput="onLedgerDirectDeductionChange()">
                                             <span class="input-group-text">৳</span>
                                         </div>
                                     </div>
@@ -601,7 +601,7 @@
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-bold text-dark mb-0">TDS (Tax):</label>
+                                            <label class="form-label small fw-bold text-dark mb-0">TDS (কর):</label>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerTaxRate(0)">0%</button>
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerTaxRate(2)">2%</button>
@@ -611,9 +611,9 @@
                                             </div>
                                         </div>
                                         <div class="input-group input-group-sm mb-1">
-                                            <input type="number" step="0.01" min="0" max="100" name="tax_deduction_rate" id="ledgerTaxDeductionRate" class="form-control font-monospace" placeholder="Rate %" value="" oninput="calculateLedgerVatTaxDeductions()">
+                                            <input type="number" step="0.01" min="0" max="100" name="tax_deduction_rate" id="ledgerTaxDeductionRate" class="form-control font-monospace" placeholder="হার %" value="" oninput="calculateLedgerVatTaxDeductions()">
                                             <span class="input-group-text">%</span>
-                                            <input type="number" step="0.01" min="0" name="tax_deduction_amount" id="ledgerTaxDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="Amount" value="" oninput="onLedgerDirectDeductionChange()">
+                                            <input type="number" step="0.01" min="0" name="tax_deduction_amount" id="ledgerTaxDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="টাকা" value="" oninput="onLedgerDirectDeductionChange()">
                                             <span class="input-group-text">৳</span>
                                         </div>
                                     </div>
@@ -625,7 +625,7 @@
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <label class="form-label small fw-bold text-dark mb-1">
-                                            <i class="fa-solid fa-money-bill-wave text-success me-1"></i>Net Received:
+                                            <i class="fa-solid fa-money-bill-wave text-success me-1"></i>নিট পাওয়া:
                                         </label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">৳</span>
@@ -637,7 +637,7 @@
                                 {{-- Other Deductions / Security --}}
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
-                                        <label class="form-label small fw-bold text-dark mb-1">Other Deduction:</label>
+                                        <label class="form-label small fw-bold text-dark mb-1">অন্য কর্তন:</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">৳</span>
                                             <input type="number" step="0.01" min="0" name="other_deduction_amount" id="ledgerOtherDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="0.00" oninput="calculateLedgerVatTaxDeductions()">
@@ -649,12 +649,12 @@
                             {{-- Deduction Challan & Certificate Info --}}
                             <div class="row g-2.5 mb-2.5">
                                 <div class="col-md-6 col-12">
-                                    <label class="form-label small fw-semibold text-dark mb-1">Challan / Mushak Ref:</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">চালান / মূসক নম্বর:</label>
                                     <input type="text" name="deduction_challan_no" id="ledgerDeductionChallanNo" class="form-control form-control-sm font-monospace">
                                 </div>
                                 <div class="col-md-6 col-12">
-                                    <label class="form-label small fw-semibold text-dark mb-1">Deduction Note:</label>
-                                    <input type="text" name="deduction_notes" id="ledgerDeductionNotes" class="form-control form-control-sm" placeholder="Notes on TDS/VDS deductions">
+                                    <label class="form-label small fw-semibold text-dark mb-1">কর্তনের কারণ:</label>
+                                    <input type="text" name="deduction_notes" id="ledgerDeductionNotes" class="form-control form-control-sm" placeholder="TDS/VDS কর্তনের নোট">
                                 </div>
                             </div>
 
@@ -662,15 +662,15 @@
                             <div class="p-2.5 bg-success-subtle bg-opacity-25 rounded-3 border border-success-subtle">
                                 <div class="row g-2 text-center" style="font-size: 12px;">
                                     <div class="col-4 border-end border-success-subtle">
-                                        <span class="text-muted d-block" style="font-size: 11px;">Net Received</span>
+                                        <span class="text-muted d-block" style="font-size: 11px;">নিট পাওয়া</span>
                                         <strong class="text-success font-monospace fs-7" id="displayLedgerCalcNet">৳0.00</strong>
                                     </div>
                                     <div class="col-4 border-end border-success-subtle">
-                                        <span class="text-muted d-block" style="font-size: 11px;">Total Deductions</span>
+                                        <span class="text-muted d-block" style="font-size: 11px;">মোট কর্তন</span>
                                         <strong class="text-danger font-monospace fs-7" id="displayLedgerCalcDeductions">৳0.00</strong>
                                     </div>
                                     <div class="col-4">
-                                        <span class="text-muted d-block" style="font-size: 11px;">Total Credit</span>
+                                        <span class="text-muted d-block" style="font-size: 11px;">মোট জমা</span>
                                         <strong class="text-primary font-monospace fs-7" id="displayLedgerCalcGross">৳0.00</strong>
                                     </div>
                                 </div>
@@ -680,11 +680,11 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Date: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">তারিখ: <span class="text-danger">*</span></label>
                             <input type="date" name="payment_date" class="form-control" required value="{{ date('Y-m-d') }}">
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Amount: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">টাকা: <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text">৳</span>
                                 <input type="number" step="0.01" min="0.01" name="amount" id="ledgerPaymentAmountInput" class="form-control fw-bold font-monospace text-success fs-5" required placeholder="0.00" value="{{ $statement && $statement['net_due'] > 0 ? $statement['net_due'] : '' }}" oninput="onLedgerGrossChange()">
@@ -694,7 +694,7 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Method: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">মাধ্যম: <span class="text-danger">*</span></label>
                             <select name="payment_method" class="form-select" required>
                                 @foreach($paymentMethods as $code => $lbl)
                                     <option value="{{ $code }}" {{ $code === 'cheque' ? 'selected' : ($code === 'cash' ? 'selected' : '') }}>{{ $lbl }}</option>
@@ -702,26 +702,26 @@
                             </select>
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Trx / Ref:</label>
-                            <input type="text" name="transaction_ref" class="form-control font-monospace" placeholder="Ref / Cheque number">
+                            <label class="form-label small fw-bold text-dark">লেনদেন / সূত্র:</label>
+                            <input type="text" name="transaction_ref" class="form-control font-monospace" placeholder="সূত্র বা চেক নম্বর">
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Next Due:</label>
+                            <label class="form-label small fw-bold text-dark">পরের তারিখ:</label>
                             <input type="date" name="due_date" class="form-control">
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Note:</label>
-                            <input type="text" name="note" class="form-control" placeholder="Installment / settlement note">
+                            <label class="form-label small fw-bold text-dark">নোট:</label>
+                            <input type="text" name="note" class="form-control" placeholder="কিস্তি বা নিষ্পত্তির নোট">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light p-3">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">
-                        <i class="fa-solid fa-check me-1.5"></i> Confirm Payment
+                        <i class="fa-solid fa-check me-1.5"></i> টাকা নিশ্চিত করুন
                     </button>
                 </div>
             </form>

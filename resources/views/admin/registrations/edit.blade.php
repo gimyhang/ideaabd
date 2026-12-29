@@ -1,12 +1,12 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Registration — ' . $user->name)
+@section('title', 'নিবন্ধন সম্পাদনা — ' . $user->name)
 @section('heading', 'নিবন্ধন সম্পাদনা')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.registrations.index') }}" class="text-decoration-none">Registrations</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.registrations.index') }}" class="text-decoration-none">নিবন্ধন</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.registrations.show', $user) }}" class="text-decoration-none">{{ $user->name }}</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Edit</li>
+    <li class="breadcrumb-item active" aria-current="page">সম্পাদনা</li>
 @endsection
 
 @section('actions')
@@ -16,19 +16,19 @@
                 $authorRec = $user->getAuthorRecord();
             @endphp
             <button type="button" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-bold shadow-xs" id="btnHeaderSyncAuthor" onclick="syncThisAuthor()">
-                <i class="fa-solid fa-arrows-rotate me-1"></i> Sync to Directory
+                <i class="fa-solid fa-arrows-rotate me-1"></i> তালিকায় যোগ করুন
             </button>
             @if($authorRec && $authorRec->slug)
                 <a href="{{ route('authors.show', $authorRec->slug) }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
-                    Directory View
+                    তালিকা দেখুন
                 </a>
             @endif
         @endif
         <a href="{{ route('admin.registrations.show', $user) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            Back
+            ফিরুন
         </a>
         <a href="{{ route('admin.registrations.index') }}" class="btn btn-light border btn-sm rounded-pill px-3">
-            <i class="fa-solid fa-list me-1"></i> All Requests
+            <i class="fa-solid fa-list me-1"></i> সব অনুরোধ
         </a>
     </div>
 @endsection
@@ -39,9 +39,9 @@
         <div class="card-header bg-light border-0 py-3.5 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div>
                 <h5 class="fw-bold mb-0 text-dark">
-                    Edit Applicant & Profile Information
+                    আবেদনকারীর তথ্য সম্পাদনা
                 </h5>
-                <small class="text-muted">User ID: #{{ $user->id }} • Submitted: {{ $user->created_at ? $user->created_at->format('d M, Y') : 'N/A' }}</small>
+                <small class="text-muted">ব্যবহারকারী আইডি: #{{ $user->id }} • Submitted: {{ $user->created_at ? $user->created_at->format('d M, Y') : 'N/A' }}</small>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="badge {{ $user->reg_status === 'approved' ? 'bg-success' : ($user->reg_status === 'pending' ? 'bg-warning text-dark' : 'bg-danger') }} rounded-pill px-3 py-1.5 shadow-xs">
@@ -58,7 +58,7 @@
                 <div class="alert alert-danger rounded-4 mb-4 border-0 shadow-xs">
                     <div class="fw-bold mb-1 d-flex align-items-center gap-1.5">
                         <i class="fa-solid fa-circle-exclamation text-danger"></i>
-                        <span>Please fix the following errors:</span>
+                        <span>নিচের ভুলগুলো ঠিক করুন:</span>
                     </div>
                     <ul class="mb-0 ps-3 small mt-2">
                         @foreach($errors->all() as $e)
@@ -99,7 +99,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-center gap-3.5">
                         
                         {{-- Avatar Live Preview Frame with Click-to-Studio --}}
-                        <div class="position-relative flex-shrink-0 cursor-pointer" onclick="openAdminPhotoStudio()" title="Click to change or edit photo" style="cursor: pointer;">
+                        <div class="position-relative flex-shrink-0 cursor-pointer" onclick="openAdminPhotoStudio()" title="চাপ দিয়ে ছবি বদলান" style="cursor: pointer;">
                             <div class="rounded-circle overflow-hidden shadow-sm border border-3 border-white position-relative bg-white" 
                                  style="width: 100px; height: 100px; min-width: 100px; min-height: 100px; aspect-ratio: 1 / 1;" id="avatarPreviewBox">
                                 @if($currAvatar)
@@ -120,24 +120,24 @@
                             <label class="form-label fw-bold text-dark mb-1.5 d-flex align-items-center justify-content-between">
                                 <span class="d-flex align-items-center gap-1.5">
                                     <i class="fa-solid fa-camera text-primary"></i>
-                                    <span>User Photo / Avatar</span>
+                                    <span>ব্যবহারকারীর ছবি</span>
                                 </span>
                                 <span class="badge bg-white text-success border small" id="avatarSelectedStatus" style="display: none;">
-                                    <i class="fa-solid fa-circle-check me-1"></i>New Photo Ready
+                                    <i class="fa-solid fa-circle-check me-1"></i>নতুন ছবি তৈরি
                                 </span>
                             </label>
                             
                             {{-- Buttons for Studio & Direct File Pick --}}
                             <div class="d-flex flex-wrap gap-2 mb-1.5">
                                 <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold shadow-xs" onclick="openAdminPhotoStudio()">
-                                    <i class="fa-solid fa-crop-simple me-1"></i> Photo Studio & Cropper
+                                    <i class="fa-solid fa-crop-simple me-1"></i> ছবি ছাঁটুন
                                 </button>
                                 <label class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1.5 fw-semibold mb-0" style="cursor: pointer;">
-                                    <i class="fa-solid fa-camera me-1"></i> Camera
+                                    <i class="fa-solid fa-camera me-1"></i> ক্যামেরা
                                     <input type="file" accept="image/*" capture="user" class="d-none" onchange="handleDirectFilePick(this)">
                                 </label>
                                 <label class="btn btn-light border btn-sm rounded-pill px-3 py-1.5 fw-semibold mb-0" style="cursor: pointer;">
-                                    <i class="fa-solid fa-images me-1"></i> Browse Files
+                                    <i class="fa-solid fa-images me-1"></i> ফাইল বাছুন
                                     <input type="file" name="avatar" id="avatarInput" accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif" class="d-none" onchange="handleDirectFilePick(this)">
                                 </label>
                             </div>
@@ -146,7 +146,7 @@
                             <input type="hidden" name="avatar_cropped" id="regAvatarCroppedInput">
 
                             <div class="text-muted small" style="font-size: 0.76rem;">
-                                Uploaded photos are automatically optimized and compressed (JPG, PNG, WebP).
+                                ছবি নিজে নিজে হালকা করা হয় (JPG, PNG, WebP)।
                             </div>
                         </div>
                     </div>
@@ -158,14 +158,14 @@
                 <div class="mb-4">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
-                        <span>Account</span>
+                        <span>অ্যাকাউন্ট</span>
                     </h6>
 
                     <div class="row g-3">
                         {{-- Row 1: Author Name (Bangla) & Author Name (English) --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Author Name (Bengali) <span class="text-danger">*</span>
+                                লেখকের নাম (বাংলা) <span class="text-danger">*</span>
                             </label>
                             <input type="text" name="name_bn" class="form-control rounded-3" 
                                    value="{{ old('name_bn', $regData['name_bn'] ?? ($regData['name_bangla'] ?? (preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}" 
@@ -175,7 +175,7 @@
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Author Name (english) <span class="text-danger">*</span>
+                                লেখকের নাম (ইংরেজি) <span class="text-danger">*</span>
                             </label>
                             <input type="text" name="name" class="form-control rounded-3" 
                                    value="{{ old('name', $regData['name_en'] ?? ($regData['name_english'] ?? (!preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}" 
@@ -185,31 +185,31 @@
                         {{-- Row 2: Full Name & Pen Name --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Full Name:
+                                পুরো নাম:
                             </label>
-                            <input type="text" name="full_name" class="form-control rounded-3" value="{{ old('full_name', $regData['full_name'] ?? '') }}" placeholder="Full Name (Official / NID)">
+                            <input type="text" name="full_name" class="form-control rounded-3" value="{{ old('full_name', $regData['full_name'] ?? '') }}" placeholder="পুরো নাম (NID অনুযায়ী)">
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Pen Name:
+                                কলম নাম:
                             </label>
                             <input type="text" name="pen_name" class="form-control rounded-3" 
                                    value="{{ old('pen_name', $regData['pen_name'] ?? '') }}" 
-                                   placeholder="Pseudonym / Literary Alias">
+                                   placeholder="কলম নাম">
                         </div>
 
                         {{-- Row 3: Email & Phone --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Email <span class="text-danger">*</span>:
+                                ই-মেইল <span class="text-danger">*</span>:
                             </label>
                             <input type="email" name="email" class="form-control rounded-3" value="{{ old('email', $user->email) }}" required>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Mobile No (uid) <span class="text-danger">*</span>:
+                                মোবাইল নম্বর (আইডি) <span class="text-danger">*</span>:
                             </label>
                             <input type="text" name="phone" class="form-control rounded-3 font-monospace" value="{{ old('phone', $user->phone) }}" required>
                         </div>
@@ -217,27 +217,27 @@
                         {{-- Row 4: Role & Status --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Role <span class="text-danger">*</span>
+                                ভূমিকা <span class="text-danger">*</span>
                             </label>
                             @php $editType = $user->reg_type ?: $user->role; @endphp
                             <select name="role" class="form-select rounded-3" id="roleSelector">
                                 @if(in_array($editType, ['buyer', 'customer']))
-                                    <option value="buyer" selected>Customer</option>
+                                    <option value="buyer" selected>গ্রাহক</option>
                                 @endif
-                                <option value="author" @selected(old('role', $editType) === 'author')>Author</option>
-                                <option value="seller" @selected(old('role', $editType) === 'seller')>Seller</option>
-                                <option value="publisher" @selected(old('role', $editType) === 'publisher')>Publisher</option>
+                                <option value="author" @selected(old('role', $editType) === 'author')>লেখক</option>
+                                <option value="seller" @selected(old('role', $editType) === 'seller')>বিক্রেতা</option>
+                                <option value="publisher" @selected(old('role', $editType) === 'publisher')>প্রকাশক</option>
                             </select>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Status <span class="text-danger">*</span>
+                                অবস্থা <span class="text-danger">*</span>
                             </label>
                             <select name="reg_status" class="form-select rounded-3">
-                                <option value="pending" @selected(old('reg_status', $user->reg_status) === 'pending')>Pending</option>
-                                <option value="approved" @selected(old('reg_status', $user->reg_status) === 'approved')>Approved</option>
-                                <option value="rejected" @selected(old('reg_status', $user->reg_status) === 'rejected')>Rejected</option>
+                                <option value="pending" @selected(old('reg_status', $user->reg_status) === 'pending')>অপেক্ষমাণ</option>
+                                <option value="approved" @selected(old('reg_status', $user->reg_status) === 'approved')>অনুমোদিত</option>
+                                <option value="rejected" @selected(old('reg_status', $user->reg_status) === 'rejected')>বাতিল হয়েছে</option>
                             </select>
                         </div>
 
@@ -246,7 +246,7 @@
                             <div class="form-check form-switch p-2 bg-light rounded-3 border ps-5">
                                 <input class="form-check-input ms-n4" type="checkbox" name="is_active" id="isActiveSwitch" value="1" @checked(old('is_active', $user->is_active))>
                                 <label class="form-check-label small fw-semibold text-dark" for="isActiveSwitch">
-                                    Active (Account can sign in and manage profile)
+                                    চালু (লগইন ও প্রোফাইল ব্যবহার করতে পারবেন)
                                 </label>
                             </div>
                         </div>
@@ -259,7 +259,7 @@
                 <div id="authorDetailsCard" class="mb-4" style="{{ old('role', $user->role) === 'author' ? '' : 'display:none;' }}">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
-                        <span>Information</span>
+                        <span>তথ্য</span>
                     </h6>
 
                     <div class="row g-3">
@@ -267,17 +267,17 @@
                         {{-- NID No --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Nid No:
+                                এনআইডি নম্বর:
                             </label>
                             <input type="text" name="nid" class="form-control rounded-3 font-monospace" 
                                    value="{{ $currNid }}" 
-                                   placeholder="National ID / Passport Number">
+                                   placeholder="এনআইডি বা পাসপোর্ট নম্বর">
                         </div>
 
                         {{-- NID upload --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
-                                <span>Nid upload:</span>
+                                <span>এনআইডির ছবি:</span>
                                 @if(!empty($regData['nid_file']))
                                     <a href="{{ route('admin.registrations.document-preview', $user) }}" target="_blank" rel="noopener noreferrer" class="badge bg-primary-subtle text-primary border text-decoration-none">
                                         <i class="fa-regular fa-id-card me-1"></i> এনআইডি প্রিভিউ ও প্রিন্ট
@@ -291,11 +291,11 @@
                         {{-- Writing Topics --}}
                         <div class="col-md-12">
                             <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
-                                <span>Writing Topics:</span>
+                                <span>লেখার বিষয়:</span>
                             </label>
                             <input type="text" name="genre" id="adminRegGenreInput" class="form-control rounded-3 mb-1.5" 
                                    value="{{ $currGenre }}" 
-                                   placeholder="Fiction, Poetry, Essays, Research...">
+                                   placeholder="গল্প, কবিতা, প্রবন্ধ, গবেষণা…">
                             <div class="d-flex flex-wrap gap-1 mt-1">
                                 @foreach(['Fiction', 'Poetry', 'Essays', 'Research', 'Novel', 'Non-Fiction', 'Translation', 'Sci-Fi', 'Literature', 'Drama', 'Articles', 'Travelogue'] as $g)
                                     <button type="button" class="btn btn-sm btn-white border rounded-pill px-2 py-0.5 shadow-2xs text-secondary small" 
@@ -309,17 +309,17 @@
                         {{-- Profession --}}
                         <div class="col-md-4">
                             <label class="form-label small fw-bold text-dark">
-                                Profession
+                                পেশা
                             </label>
                             <input type="text" name="profession" class="form-control rounded-3" 
                                    value="{{ old('profession', $regData['profession'] ?? ($regData['designation'] ?? '')) }}" 
-                                   placeholder="Profession / Designation">
+                                   placeholder="পেশা / পদবি">
                         </div>
 
                         {{-- DOB --}}
                         <div class="col-md-4">
                             <label class="form-label small fw-bold text-dark">
-                                DOB
+                                জন্ম তারিখ
                             </label>
                             <input type="date" name="dob" class="form-control rounded-3" 
                                    value="{{ old('dob', $regData['dob'] ?? ($regData['birth_date'] ?? '')) }}">
@@ -328,38 +328,38 @@
                         {{-- Payout --}}
                         <div class="col-md-4">
                             <label class="form-label small fw-bold text-dark">
-                                Payout
+                                টাকা পরিশোধ
                             </label>
                             <input type="text" name="payout_number" class="form-control rounded-3 font-monospace" 
                                    value="{{ $currPayout }}" 
-                                   placeholder="Bkash / Nagad Number">
+                                   placeholder="বিকাশ / নগদ নম্বর">
                         </div>
 
                         {{-- Address --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Address
+                                ঠিকানা
                             </label>
                             <input type="text" name="present_address" class="form-control rounded-3" 
                                    value="{{ $currAddress }}" 
-                                   placeholder="Present Address">
+                                   placeholder="বর্তমান ঠিকানা">
                         </div>
 
                         {{-- PermanentAddress --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                PermanentAddress
+                                স্থায়ী ঠিকানা
                             </label>
                             <input type="text" name="permanent_address" class="form-control rounded-3" 
                                    value="{{ old('permanent_address', $regData['permanent_address'] ?? '') }}" 
-                                   placeholder="Permanent Address">
+                                   placeholder="স্থায়ী ঠিকানা">
                         </div>
 
                         {{-- Bio --}}
                         <div class="col-12">
                             <div class="d-flex justify-content-between align-items-center mb-1.5">
                                 <label class="form-label small fw-bold text-dark mb-0">
-                                    Bio
+                                    পরিচিতি
                                 </label>
                                 <span class="text-muted small fw-semibold" id="bioCounter" style="font-size: 0.75rem;">0 Words • 0 Characters</span>
                             </div>
@@ -377,13 +377,13 @@
                 <div class="mb-4">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
-                        <span>Social</span>
+                        <span>সামাজিক মাধ্যম</span>
                     </h6>
 
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Website / Portfolio URL
+                                ওয়েবসাইট
                             </label>
                             <input type="url" name="website" class="form-control rounded-3" 
                                    value="{{ $currWebsite }}" 
@@ -392,7 +392,7 @@
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Facebook Profile
+                                ফেসবুক প্রোফাইল
                             </label>
                             <input type="url" name="facebook" class="form-control rounded-3" 
                                    value="{{ old('facebook', $regData['facebook'] ?? '') }}" 
@@ -407,49 +407,49 @@
                 <div id="businessDetailsCard" class="mb-4" style="{{ in_array(old('role', $user->reg_type ?: $user->role), ['publisher', 'seller']) ? '' : 'display:none;' }}">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
-                        <span>Business & Commercial Details</span>
+                        <span>ব্যবসার তথ্য</span>
                     </h6>
 
                     <div class="row g-3">
                         <div class="col-md-6" id="shopNameWrap">
                             <label class="form-label small fw-bold text-dark">
-                                Stall / Bookshop Name (Sellers)
+                                স্টল বা দোকানের নাম (বিক্রেতা)
                             </label>
                             <input type="text" name="shop_name" class="form-control rounded-3" 
                                    value="{{ old('shop_name', $regData['shop_name'] ?? '') }}" 
-                                   placeholder="Bookshop or Stall Name">
+                                   placeholder="দোকান বা স্টলের নাম">
                         </div>
 
                         <div class="col-md-6" id="zoneWrap">
                             <label class="form-label small fw-bold text-dark">
-                                Stall Number / Stall Zone
+                                স্টল নম্বর / অঞ্চল
                             </label>
                             <input type="text" name="zone" class="form-control rounded-3" 
                                    value="{{ old('zone', $regData['zone'] ?? '') }}" 
-                                   placeholder="Zone A / Stall 123">
+                                   placeholder="অঞ্চল ক / স্টল ১২৩">
                         </div>
 
                         <div class="col-md-6" id="publisherNameWrap">
                             <label class="form-label small fw-bold text-dark">
-                                Publishing House Name (Publishers)
+                                প্রকাশনীর নাম (প্রকাশক)
                             </label>
                             <input type="text" name="publisher_name" class="form-control rounded-3" 
                                    value="{{ old('publisher_name', $regData['publisher_name'] ?? '') }}" 
-                                   placeholder="Publishing Agency Name">
+                                   placeholder="প্রকাশনীর নাম">
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
-                                Trade License Number
+                                ট্রেড লাইসেন্স নম্বর
                             </label>
                             <input type="text" name="trade_license" class="form-control rounded-3 font-monospace" 
                                    value="{{ old('trade_license', $regData['trade_license'] ?? '') }}" 
-                                   placeholder="Trade License Number">
+                                   placeholder="ট্রেড লাইসেন্স নম্বর">
                         </div>
 
                         <div class="col-12">
                             <label class="form-label small fw-bold text-dark">
-                                Business or Residential Address
+                                ব্যবসা বা বাসার ঠিকানা
                             </label>
                             <textarea name="address" rows="2" class="form-control rounded-3" 
                                       placeholder="Address, Street, City...">{{ old('address', $regData['address'] ?? '') }}</textarea>
@@ -466,10 +466,10 @@
                 {{-- ========================================================= --}}
                 <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top">
                     <a href="{{ route('admin.registrations.show', $user) }}" class="btn btn-light border px-4 rounded-pill">
-                        Cancel
+                        বাতিল
                     </a>
                     <button type="submit" class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm" id="submitBtn">
-                        Save Changes & Photo
+                        ছবি ও বদল সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -486,9 +486,9 @@
             <div class="modal-header border-0 pb-0 pt-3.5 px-4 bg-light">
                 <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="adminAvatarStudioModalLabel">
                     
-                    <span>Photo Editor & Studio</span>
+                    <span>ছবি সম্পাদনা</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <div class="modal-body p-4">
@@ -516,12 +516,12 @@
                         {{-- Initial placeholder when no image uploaded --}}
                         <div id="adminCanvasPlaceholder" class="position-absolute top-0 start-0 w-100 h-100 flex-column align-items-center justify-content-center bg-light text-muted p-3 pointer-events-none text-center" style="display: flex; z-index: 6;">
                             <i class="fa-solid fa-cloud-arrow-up text-primary fs-1 mb-2"></i>
-                            <span class="fw-bold text-dark small mb-1">Select or Drop Photo</span>
-                            <span class="text-muted" style="font-size: 11px;">Supports camera and local device files</span>
+                            <span class="fw-bold text-dark small mb-1">ছবি বাছুন বা এখানে ছাড়ুন</span>
+                            <span class="text-muted" style="font-size: 11px;">ক্যামেরা ও ডিভাইসের ফাইল দুটোই চলবে</span>
                         </div>
                     </div>
                     <div class="text-muted small mt-1.5" style="font-size: 11.5px;">
-                        <i class="fa-solid fa-hand-pointer text-secondary me-1"></i>Drag with mouse or finger to position the photo
+                        <i class="fa-solid fa-hand-pointer text-secondary me-1"></i>মাউস বা আঙুলে টেনে ছবি ঠিক জায়গায় আনুন
                     </div>
                 </div>
 
@@ -529,15 +529,15 @@
                 <div class="mb-3">
                     <div class="d-flex gap-2">
                         <label class="btn btn-outline-primary btn-sm flex-grow-1 rounded-pill fw-semibold py-1.5" style="cursor: pointer;">
-                            <i class="fa-solid fa-images me-1"></i> Choose from Device
+                            <i class="fa-solid fa-images me-1"></i> ডিভাইস থেকে বাছুন
                             <input type="file" id="adminModalAvatarInput" 
                                    accept="image/jpeg,image/png,image/jpg,image/webp,image/heic,image/heif" 
                                    class="d-none"
                                    onclick="this.value=null;"
                                    onchange="loadAdminStudioImage(this)">
                         </label>
-                        <label class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1.5 px-3" style="cursor: pointer;" title="Take photo with camera">
-                            <i class="fa-solid fa-camera me-1"></i> Camera
+                        <label class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1.5 px-3" style="cursor: pointer;" title="ক্যামেরায় ছবি তুলুন">
+                            <i class="fa-solid fa-camera me-1"></i> ক্যামেরা
                             <input type="file" accept="image/*" capture="user" class="d-none" onclick="this.value=null;" onchange="loadAdminStudioImage(this)">
                         </label>
                     </div>
@@ -546,13 +546,13 @@
                 {{-- Interactive Controls: Zoom Slider, Rotate, Reset --}}
                 <div id="adminCropControls" class="p-3 bg-light rounded-3 border mb-3 d-none">
                     <div class="d-flex align-items-center justify-content-between mb-1.5" style="font-size: 11.5px;">
-                        <span class="text-muted fw-semibold"><i class="fa-solid fa-magnifying-glass-plus text-primary me-1"></i>Zoom In / Out:</span>
+                        <span class="text-muted fw-semibold"><i class="fa-solid fa-magnifying-glass-plus text-primary me-1"></i>বড় / ছোট:</span>
                         <span class="badge bg-white text-dark border font-monospace" id="adminZoomValBadge">100%</span>
                     </div>
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(-0.1)" title="Zoom Out"><i class="fa-solid fa-minus" style="font-size:10px;"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(-0.1)" title="ছোট করুন"><i class="fa-solid fa-minus" style="font-size:10px;"></i></button>
                         <input type="range" class="form-range flex-grow-1" id="adminZoomSlider" min="0.01" max="5.0" step="0.01" value="1" oninput="onAdminZoomChange(this.value)">
-                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(0.1)" title="Zoom In"><i class="fa-solid fa-plus" style="font-size:10px;"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(0.1)" title="বড় করুন"><i class="fa-solid fa-plus" style="font-size:10px;"></i></button>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center">
@@ -560,16 +560,16 @@
                             <i class="fa-solid fa-rotate-right me-1 text-primary"></i> Rotate 90°
                         </button>
                         <button type="button" class="btn btn-white btn-sm border rounded-pill px-3 py-1 text-dark small" onclick="resetAdminCrop()">
-                            <i class="fa-solid fa-arrows-to-circle me-1 text-secondary"></i> Reset
+                            <i class="fa-solid fa-arrows-to-circle me-1 text-secondary"></i> মুছে দিন
                         </button>
                     </div>
                 </div>
             </div>
 
             <div class="modal-footer border-0 pt-0 px-4 pb-3.5 d-flex justify-content-between">
-                <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="adminApplyPhotoBtn" onclick="applyCroppedPhotoToForm()" disabled>
-                    Apply Photo
+                    ছবি বসান
                 </button>
             </div>
         </div>

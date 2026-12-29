@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Buyer Registration — IDEA Publication')
+@section('title', 'ক্রেতা নিবন্ধন — আইডিয়া প্রকাশন')
 
 @php
     $siteLogo = \App\Support\SiteSetting::logoUrl() ?: (\App\Support\SiteSetting::loginLogoUrl() ?: asset('images/logo.png'));
@@ -24,8 +24,8 @@
                             @endif
                         </div>
                         <div class="flex-grow-1">
-                            <h4 class="fw-bold mb-0 text-dark" style="color: #c2410c !important; font-size: 1.25rem;">Create Buyer Account</h4>
-                            <small class="text-secondary" style="font-size: 0.84rem;">Instant access, quick checkout & order tracking</small>
+                            <h4 class="fw-bold mb-0 text-dark" style="color: #c2410c !important; font-size: 1.25rem;">ক্রেতার অ্যাকাউন্ট খুলুন</h4>
+                            <small class="text-secondary" style="font-size: 0.84rem;">সঙ্গে সঙ্গে চালু, দ্রুত অর্ডার ও অর্ডারের খোঁজ</small>
                         </div>
                     </div>
                 </div>
@@ -35,13 +35,13 @@
                     @if(session('error'))
                         <div class="alert alert-danger alert-dismissible fade show rounded-3 p-3 mb-3" style="border: 1px solid #fca5a5;" role="alert">
                             <i class="fa-solid fa-circle-exclamation me-1.5"></i> {{ session('error') }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
                         </div>
                     @endif
 
                     @if(isset($errors) && $errors->any())
                         <div class="alert alert-danger rounded-3 p-3 mb-3" style="border: 1px solid #fca5a5;">
-                            <div class="fw-bold mb-1"><i class="fa-solid fa-circle-exclamation me-1"></i> Please fix the following errors:</div>
+                            <div class="fw-bold mb-1"><i class="fa-solid fa-circle-exclamation me-1"></i> নিচের ভুলগুলো ঠিক করুন:</div>
                             <ul class="mb-0 ps-3 small">
                                 @foreach($errors->all() as $e)
                                     <li>{{ $e }}</li>
@@ -56,14 +56,14 @@
                         {{-- Full Name --}}
                         <div class="mb-3">
                             <label class="form-label fw-bold text-dark small mb-1">
-                                Full Name <span class="text-danger">*</span>
+                                পুরো নাম <span class="text-danger">*</span>
                             </label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light text-muted" style="border: 1px solid #cbd5e1; border-right: none;">
                                     <i class="fa-solid fa-user"></i>
                                 </span>
                                 <input type="text" name="name" class="form-control @error('name') is-invalid @enderror"
-                                       value="{{ old('name') }}" required placeholder="Enter your full name"
+                                       value="{{ old('name') }}" required placeholder="আপনার পুরো নাম"
                                        style="border: 1px solid #cbd5e1; font-size: 0.95rem;">
                             </div>
                             @error('name')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -72,9 +72,9 @@
                         {{-- Mobile Number with Worldwide Country Code --}}
                         <div class="mb-3">
                             <label class="form-label fw-bold text-dark small mb-1 d-flex justify-content-between align-items-center">
-                                <span>Mobile No <span class="text-danger">*</span></span>
+                                <span>মোবাইল নম্বর <span class="text-danger">*</span></span>
                                 <span id="otpStatusBadge" class="badge bg-secondary-subtle text-secondary border px-2 py-0.5" style="font-size: 11px; transition: all 0.3s ease;">
-                                    <i class="fa-solid fa-shield-halved me-1"></i> SMS Verification
+                                    <i class="fa-solid fa-shield-halved me-1"></i> এসএমএস যাচাই
                                 </span>
                             </label>
 
@@ -145,7 +145,7 @@
 
                                 <button type="button" class="btn btn-outline-primary fw-semibold px-3" id="sendOtpBtn" onclick="handleSendOtp()" style="border: 1px solid #cbd5e1; border-left: none; font-size: 0.88rem;">
                                     <span class="spinner-border spinner-border-sm d-none" id="otpSpinner" role="status"></span>
-                                    <span id="sendOtpText"><i class="fa-solid fa-paper-plane me-1"></i> Send Code</span>
+                                    <span id="sendOtpText"><i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান</span>
                                 </button>
                             </div>
                             @error('phone')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -158,18 +158,18 @@
                                     </div>
                                     <div class="flex-grow-1">
                                         <div class="d-flex align-items-center justify-content-between mb-0.5">
-                                            <strong class="text-dark fw-bold" style="font-size: 13.5px;">Account Already Registered</strong>
-                                            <button type="button" class="btn-close" style="font-size: 9px;" onclick="resetPhoneExistsAlert()" aria-label="Close"></button>
+                                            <strong class="text-dark fw-bold" style="font-size: 13.5px;">এই নম্বরে অ্যাকাউন্ট আছে</strong>
+                                            <button type="button" class="btn-close" style="font-size: 9px;" onclick="resetPhoneExistsAlert()" aria-label="বন্ধ করুন"></button>
                                         </div>
                                         <p class="text-secondary small mb-2.5" style="font-size: 12.5px; line-height: 1.4;">
-                                            An account is already associated with this mobile number. You can log in directly or reset your password if forgotten.
+                                            এই মোবাইল নম্বরে আগেই অ্যাকাউন্ট খোলা আছে। সরাসরি লগইন করুন, পাসওয়ার্ড ভুলে গেলে নতুন করে বানান।
                                         </p>
                                         <div class="d-flex flex-wrap align-items-center gap-2">
                                             <a href="{{ route('login') }}" id="dynamicLoginBtn" class="btn btn-warning btn-sm fw-bold px-3 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5" style="background: #f59e0b; color: #fff; border: none; font-size: 12.5px; border-radius: 6px;">
-                                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Log In Now
+                                                <i class="fa-solid fa-arrow-right-to-bracket"></i> এখনই লগইন
                                             </a>
                                             <a href="{{ route('password.request') }}" class="btn btn-outline-secondary btn-sm py-1.5 px-2.5 d-inline-flex align-items-center gap-1" style="font-size: 12px; border-color: #cbd5e1; border-radius: 6px;">
-                                                <i class="fa-solid fa-key text-muted"></i> Forgot Password?
+                                                <i class="fa-solid fa-key text-muted"></i> পাসওয়ার্ড ভুলে গেছেন?
                                             </a>
                                         </div>
                                     </div>
@@ -180,7 +180,7 @@
                             <div id="otpInputContainer" class="mt-2.5 p-3 rounded-3 bg-light" style="border: 1px solid #cbd5e1;">
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <label class="form-label small fw-bold mb-0 text-dark">
-                                        <i class="fa-solid fa-key text-warning me-1"></i> Enter 6-digit OTP code sent to your mobile:
+                                        <i class="fa-solid fa-key text-warning me-1"></i> মোবাইলে পাঠানো ৬ সংখ্যার কোড লিখুন:
                                     </label>
                                     <span id="otpCountdownText" class="badge bg-white text-muted border font-monospace" style="font-size: 11px;">120s</span>
                                 </div>
@@ -188,7 +188,7 @@
                                     <input type="text" id="buyerOtpCode" class="form-control font-monospace text-center fw-bold fs-6" maxlength="6" placeholder="______" style="letter-spacing: 4px; border: 1px solid #cbd5e1; background: #fff;">
                                     <button type="button" class="btn btn-success fw-bold px-3" id="verifyOtpBtn" onclick="handleVerifyOtp()">
                                         <span class="spinner-border spinner-border-sm d-none" id="verifySpinner"></span>
-                                        <span id="verifyOtpText"><i class="fa-solid fa-circle-check me-1"></i> Verify</span>
+                                        <span id="verifyOtpText"><i class="fa-solid fa-circle-check me-1"></i> যাচাই করুন</span>
                                     </button>
                                 </div>
                                 <div id="otpFeedback" class="small d-none"></div>
@@ -198,9 +198,9 @@
                         {{-- Email Address with Verification OTP --}}
                         <div class="mb-3">
                             <label class="form-label fw-bold text-dark small mb-1 d-flex justify-content-between align-items-center">
-                                <span>Email Address <span class="text-danger">*</span></span>
+                                <span>ই-মেইল ঠিকানা <span class="text-danger">*</span></span>
                                 <span id="emailOtpStatusBadge" class="badge bg-secondary-subtle text-secondary border px-2 py-0.5" style="font-size: 11px; transition: all 0.3s ease;">
-                                    <i class="fa-solid fa-envelope-circle-check me-1"></i> Email Verification
+                                    <i class="fa-solid fa-envelope-circle-check me-1"></i> ই-মেইল যাচাই
                                 </span>
                             </label>
                             <div class="input-group">
@@ -212,7 +212,7 @@
                                        style="border: 1px solid #cbd5e1; font-size: 0.95rem;">
                                 <button type="button" class="btn btn-outline-primary fw-semibold px-3" id="sendEmailOtpBtn" onclick="handleSendEmailOtp()" style="border: 1px solid #cbd5e1; border-left: none; font-size: 0.88rem;">
                                     <span class="spinner-border spinner-border-sm d-none" id="emailOtpSpinner" role="status"></span>
-                                    <span id="sendEmailOtpText"><i class="fa-solid fa-paper-plane me-1"></i> Send Code</span>
+                                    <span id="sendEmailOtpText"><i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান</span>
                                 </button>
                             </div>
                             @error('email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -221,7 +221,7 @@
                             <div id="emailOtpContainer" class="mt-2.5 p-3 rounded-3 bg-light d-none" style="border: 1px solid #cbd5e1;">
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <label class="form-label small fw-bold mb-0 text-dark">
-                                        <i class="fa-solid fa-key text-warning me-1"></i> Enter 6-digit OTP code sent to your email:
+                                        <i class="fa-solid fa-key text-warning me-1"></i> ই-মেইলে পাঠানো ৬ সংখ্যার কোড লিখুন:
                                     </label>
                                     <span id="emailOtpCountdownText" class="badge bg-white text-muted border font-monospace" style="font-size: 11px;">120s</span>
                                 </div>
@@ -229,7 +229,7 @@
                                     <input type="text" id="buyerEmailOtpCode" class="form-control font-monospace text-center fw-bold fs-6" maxlength="6" placeholder="______" style="letter-spacing: 4px; border: 1px solid #cbd5e1; background: #fff;">
                                     <button type="button" class="btn btn-success fw-bold px-3" id="verifyEmailOtpBtn" onclick="handleVerifyEmailOtp()">
                                         <span class="spinner-border spinner-border-sm d-none" id="verifyEmailSpinner"></span>
-                                        <span id="verifyEmailOtpText"><i class="fa-solid fa-circle-check me-1"></i> Verify</span>
+                                        <span id="verifyEmailOtpText"><i class="fa-solid fa-circle-check me-1"></i> যাচাই করুন</span>
                                     </button>
                                 </div>
                                 <div id="emailOtpFeedback" class="small d-none"></div>
@@ -240,14 +240,14 @@
                         <div class="row g-2">
                             <div class="col-sm-6 mb-2">
                                 <label class="form-label fw-bold text-dark small mb-1">
-                                    Password <span class="text-danger">*</span>
+                                    পাসওয়ার্ড <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <input type="password" name="password" id="buyerRegPassword" class="form-control @error('password') is-invalid @enderror" 
-                                           required minlength="8" maxlength="25" placeholder="Min 8 chars & symbol" 
+                                           required minlength="8" maxlength="25" placeholder="কমপক্ষে ৮টি অক্ষর ও একটি চিহ্ন" 
                                            style="border: 1px solid #cbd5e1;"
                                            oninput="checkPasswordStrength(this.value)">
-                                    <button type="button" class="btn btn-outline-secondary" style="border: 1px solid #cbd5e1; border-left: none;" onclick="togglePasswordVisibility('buyerRegPassword', this)" title="Show/Hide Password">
+                                    <button type="button" class="btn btn-outline-secondary" style="border: 1px solid #cbd5e1; border-left: none;" onclick="togglePasswordVisibility('buyerRegPassword', this)" title="পাসওয়ার্ড দেখুন">
                                         <i class="fa-regular fa-eye"></i>
                                     </button>
                                 </div>
@@ -256,14 +256,14 @@
 
                             <div class="col-sm-6 mb-2">
                                 <label class="form-label fw-bold text-dark small mb-1">
-                                    Confirm Password <span class="text-danger">*</span>
+                                    পাসওয়ার্ড আবার লিখুন <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <input type="password" name="password_confirmation" id="buyerRegPasswordConfirm" class="form-control" 
-                                           required minlength="8" maxlength="25" placeholder="Retype password"
+                                           required minlength="8" maxlength="25" placeholder="আবার লিখুন"
                                            style="border: 1px solid #cbd5e1;"
                                            oninput="checkPasswordMatch()">
-                                    <button type="button" class="btn btn-outline-secondary" style="border: 1px solid #cbd5e1; border-left: none;" onclick="togglePasswordVisibility('buyerRegPasswordConfirm', this)" title="Show/Hide Password">
+                                    <button type="button" class="btn btn-outline-secondary" style="border: 1px solid #cbd5e1; border-left: none;" onclick="togglePasswordVisibility('buyerRegPasswordConfirm', this)" title="পাসওয়ার্ড দেখুন">
                                         <i class="fa-regular fa-eye"></i>
                                     </button>
                                 </div>
@@ -273,8 +273,8 @@
                             <div class="col-12 mb-3">
                                 <div class="p-2.5 rounded-3 bg-light border" style="border: 1px solid #cbd5e1 !important;">
                                     <div class="d-flex align-items-center justify-content-between mb-1.5" style="font-size: 12px;">
-                                        <span class="text-muted fw-semibold">Password Strength:</span>
-                                        <span id="buyerPwdStrengthText" class="fw-bold text-secondary">Use 8+ characters</span>
+                                        <span class="text-muted fw-semibold">পাসওয়ার্ড কতটা শক্ত:</span>
+                                        <span id="buyerPwdStrengthText" class="fw-bold text-secondary">৮টির বেশি অক্ষর দিন</span>
                                     </div>
                                     {{-- 3-Segment Google/Gmail Style Bar --}}
                                     <div class="d-flex gap-1.5" style="height: 5px;">
@@ -289,17 +289,17 @@
                         {{-- Delivery Address (Optional) --}}
                         <div class="mb-3.5">
                             <label class="form-label fw-bold text-dark small mb-1 d-flex justify-content-between">
-                                <span>Delivery Address</span>
-                                <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 10.5px;">Optional</span>
+                                <span>ডেলিভারির ঠিকানা</span>
+                                <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 10.5px;">ঐচ্ছিক</span>
                             </label>
-                            <textarea name="address" rows="2" class="form-control" placeholder="House/Road, Area, City/District" style="border: 1px solid #cbd5e1; font-size: 0.92rem;">{{ old('address') }}</textarea>
+                            <textarea name="address" rows="2" class="form-control" placeholder="বাড়ি, রাস্তা, এলাকা, জেলা" style="border: 1px solid #cbd5e1; font-size: 0.92rem;">{{ old('address') }}</textarea>
                         </div>
 
                         {{-- Quick Perks Alert --}}
                         <div class="alert alert-success small py-2.5 px-3 rounded-3 d-flex align-items-center gap-2 mb-3.5" style="border: 1px solid #86efac; background: #f0fdf4;">
                             <i class="fa-solid fa-circle-check text-success fs-5 flex-shrink-0"></i>
                             <span class="text-success-emphasis" style="font-size: 0.86rem;">
-                                Order books instantly via Cash on Delivery or Online Payment.
+                                হাতে পেয়ে টাকা বা অনলাইনে টাকা দিয়ে এখনই বই অর্ডার করুন।
                             </span>
                         </div>
 
@@ -307,12 +307,12 @@
                         <button type="submit" class="btn w-100 py-3 fw-bold text-white rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2" id="buyerSubmitBtn" style="background: #ea580c; border: 1px solid #c2410c; font-size: 15.5px;">
                             <span class="spinner-border spinner-border-sm d-none" id="buyerSubmitSpinner" role="status"></span>
                             <i class="fa-solid fa-user-plus" id="buyerSubmitIcon"></i>
-                            <span id="buyerSubmitText">Create Account</span>
+                            <span id="buyerSubmitText">অ্যাকাউন্ট খুলুন</span>
                         </button>
                         
                         <p class="text-center mt-3 mb-0">
                             <a href="{{ route('register.choose') }}" class="text-muted small text-decoration-none hover-primary">
-                                <i class="fa-solid fa-arrow-left me-1"></i> Other Accounts (Author / Publisher / Seller)
+                                <i class="fa-solid fa-arrow-left me-1"></i> অন্য অ্যাকাউন্ট (লেখক / প্রকাশক / বিক্রেতা)
                             </a>
                         </p>
                     </form>
@@ -321,7 +321,7 @@
 
             {{-- Login Link Helper --}}
             <div class="text-center mt-3 small text-muted">
-                Already have an account? <a href="{{ route('login') }}" class="fw-bold text-primary text-decoration-none">Log In</a>
+                আগেই অ্যাকাউন্ট আছে? <a href="{{ route('login') }}" class="fw-bold text-primary text-decoration-none">লগইন</a>
             </div>
 
         </div>
@@ -392,7 +392,7 @@ function checkPasswordStrength(password) {
         seg1.style.backgroundColor = '#e2e8f0';
         seg2.style.backgroundColor = '#e2e8f0';
         seg3.style.backgroundColor = '#e2e8f0';
-        text.textContent = 'Use 8+ characters';
+        text.textContent = '৮টির বেশি অক্ষর দিন';
         text.className = 'fw-bold text-secondary';
         return;
     }
@@ -458,7 +458,7 @@ function handleSendOtp() {
 
     const phone = phoneInput.value.trim();
     if (!phone) {
-        alert('Please enter your mobile number first.');
+        alert('আগে মোবাইল নম্বর লিখুন।');
         phoneInput.focus();
         return;
     }
@@ -486,7 +486,7 @@ function handleSendOtp() {
         // Case 1: Account Already Exists -> Show Interactive Dynamic Card
         if (result.status === 422 && (result.body.already_exists || (result.body.message && result.body.message.toLowerCase().includes('already registered')))) {
             sendBtn.disabled = false;
-            sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send Code';
+            sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান';
 
             phoneInput.style.borderColor = '#f59e0b';
             if (phoneExistsAlert) {
@@ -495,7 +495,7 @@ function handleSendOtp() {
             }
             if (statusBadge) {
                 statusBadge.className = 'badge bg-warning text-dark border border-warning px-2 py-0.5';
-                statusBadge.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Already Registered';
+                statusBadge.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> আগেই নিবন্ধিত';
             }
             return;
         }
@@ -516,8 +516,8 @@ function handleSendOtp() {
             document.getElementById('buyerOtpCode').focus();
         } else {
             sendBtn.disabled = false;
-            sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send Code';
-            const errMsg = result.body.message || (result.body.errors ? Object.values(result.body.errors)[0][0] : 'Failed to send verification code.');
+            sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান';
+            const errMsg = result.body.message || (result.body.errors ? Object.values(result.body.errors)[0][0] : 'কোড পাঠানো যায়নি।');
             if (otpFeedback) {
                 otpFeedback.classList.remove('d-none', 'text-success');
                 otpFeedback.classList.add('text-danger');
@@ -528,11 +528,11 @@ function handleSendOtp() {
     .catch(err => {
         spinner.classList.add('d-none');
         sendBtn.disabled = false;
-        sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send Code';
+        sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান';
         if (otpFeedback) {
             otpFeedback.classList.remove('d-none', 'text-success');
             otpFeedback.classList.add('text-danger');
-            otpFeedback.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i> Unable to connect to server. Please check your internet connection.';
+            otpFeedback.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i> সার্ভারে সংযোগ হয়নি। ইন্টারনেট দেখুন।';
         }
     });
 }
@@ -549,12 +549,12 @@ function startOtpCooldown(seconds) {
     otpCooldownTimer = setInterval(() => {
         remaining--;
         if (countdownBadge) countdownBadge.textContent = remaining + 's';
-        sendText.innerHTML = `Resend (${remaining}s)`;
+        sendText.innerHTML = `আবার পাঠান (${remaining} সে.)`;
 
         if (remaining <= 0) {
             clearInterval(otpCooldownTimer);
             sendBtn.disabled = false;
-            sendText.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i> Resend Code';
+            sendText.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i> আবার পাঠান';
             if (countdownBadge) countdownBadge.textContent = '120s';
         }
     }, 1000);
@@ -588,7 +588,7 @@ function handleVerifyOtp() {
         if (otpFeedback) {
             otpFeedback.classList.remove('d-none', 'text-success');
             otpFeedback.classList.add('text-danger');
-            otpFeedback.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Please enter the complete 6-digit OTP code.';
+            otpFeedback.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> ৬ সংখ্যার কোড পুরোটা লিখুন।';
         }
         otpInput.focus();
         return;
@@ -650,7 +650,7 @@ function handleVerifyOtp() {
         if (otpFeedback) {
             otpFeedback.classList.remove('d-none', 'text-success');
             otpFeedback.classList.add('text-danger');
-            otpFeedback.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i> An error occurred during verification.';
+            otpFeedback.innerHTML = '<i class="fa-solid fa-circle-xmark me-1"></i> যাচাইয়ে সমস্যা হয়েছে।';
         }
     });
 }
@@ -665,7 +665,7 @@ if (buyerRegForm) {
         if (submitBtn) submitBtn.disabled = true;
         if (spinner) spinner.classList.remove('d-none');
         if (icon) icon.classList.add('d-none');
-        if (text) text.textContent = 'Creating Account...';
+        if (text) text.textContent = 'অ্যাকাউন্ট খোলা হচ্ছে…';
     });
 }
 
@@ -683,7 +683,7 @@ function handleSendEmailOtp() {
 
     const email = (emailInput.value || '').trim();
     if (!email) {
-        alert('Please enter your email address first.');
+        alert('আগে ই-মেইল লিখুন।');
         emailInput.focus();
         return;
     }
@@ -716,16 +716,16 @@ function handleSendEmailOtp() {
             document.getElementById('buyerEmailOtpCode').focus();
         } else {
             sendBtn.disabled = false;
-            sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send Code';
-            const errMsg = result.body.message || (result.body.errors ? Object.values(result.body.errors)[0][0] : 'Failed to send email verification code.');
+            sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান';
+            const errMsg = result.body.message || (result.body.errors ? Object.values(result.body.errors)[0][0] : 'ইমেইলের কোড পাঠানো যায়নি।');
             alert(errMsg);
         }
     })
     .catch(err => {
         spinner.classList.add('d-none');
         sendBtn.disabled = false;
-        sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send Code';
-        alert('Unable to connect to server. Please check your internet connection.');
+        sendText.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> কোড পাঠান';
+        alert('সার্ভারে সংযোগ হয়নি। ইন্টারনেট দেখুন।');
     });
 }
 
@@ -741,12 +741,12 @@ function startEmailOtpCooldown(seconds) {
     emailOtpCooldownTimer = setInterval(() => {
         remaining--;
         if (countdownBadge) countdownBadge.textContent = remaining + 's';
-        sendText.innerHTML = `Resend (${remaining}s)`;
+        sendText.innerHTML = `আবার পাঠান (${remaining} সে.)`;
 
         if (remaining <= 0) {
             clearInterval(emailOtpCooldownTimer);
             sendBtn.disabled = false;
-            sendText.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i> Resend Code';
+            sendText.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i> আবার পাঠান';
             if (countdownBadge) countdownBadge.textContent = '120s';
         }
     }, 1000);
@@ -764,7 +764,7 @@ function handleVerifyEmailOtp() {
     const statusBadge = document.getElementById('emailOtpStatusBadge');
 
     if (!otp || otp.length !== 6) {
-        alert('Please enter the complete 6-digit email OTP code.');
+        alert('ই-মেইলের ৬ সংখ্যার কোড পুরোটা লিখুন।');
         otpInput.focus();
         return;
     }
@@ -812,7 +812,7 @@ function handleVerifyEmailOtp() {
         spinner.classList.add('d-none');
         verifyBtn.disabled = false;
         verifyText.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Verify';
-        alert('An error occurred during email verification.');
+        alert('ই-মেইল যাচাইয়ে সমস্যা হয়েছে।');
     });
 }
 </script>

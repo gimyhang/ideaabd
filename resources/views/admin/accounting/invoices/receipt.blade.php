@@ -30,8 +30,8 @@
 @section('title', $docTitle)
 @section('heading', 'পেমেন্ট রসিদ')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">Invoices</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">বিল</a></li>
     @if($invoice)
         <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.show', $invoice->id) }}">#{{ $invoice->invoice_no }}</a></li>
     @endif
@@ -41,25 +41,25 @@
 @section('actions')
     <div class="d-flex flex-wrap gap-2 align-items-center no-print">
         <button type="button" class="btn btn-warning btn-sm rounded-pill px-3 shadow-xs fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#editReceiptPaymentModal">
-            <i class="fa-solid fa-pen-to-square me-1.5"></i> Edit Payment
+            <i class="fa-solid fa-pen-to-square me-1.5"></i> জমা সম্পাদনা
         </button>
 
         <button type="button" class="btn btn-dark btn-sm rounded-pill px-3 shadow-xs fw-semibold" data-bs-toggle="offcanvas" data-bs-target="#receiptDesignCustomizerOffcanvas" id="btnOpenReceiptCustomizer">
-            <i class="fa-solid fa-palette me-1.5 text-warning"></i> Customize Design
+            <i class="fa-solid fa-palette me-1.5 text-warning"></i> সাজ বদলান
         </button>
 
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3.5 shadow-sm fw-semibold" onclick="window.print()">
-            <i class="fa-solid fa-print me-1.5"></i> Print Receipt
+            <i class="fa-solid fa-print me-1.5"></i> রসিদ প্রিন্ট
         </button>
 
         @if($invoice)
             <a href="{{ route('admin.accounting.invoices.show', $invoice->id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-                <i class="fa-solid fa-arrow-left me-1"></i> Invoice #{{ $invoice->invoice_no }}
+                <i class="fa-solid fa-arrow-left me-1"></i> বিল নম্বর{{ $invoice->invoice_no }}
             </a>
         @endif
 
         <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $payment->party_name, 'customer_phone' => $payment->party_phone]) }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 shadow-xs fw-semibold">
-            <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> Customer Ledger
+            <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> গ্রাহক খতিয়ান
         </a>
     </div>
 @endsection
@@ -118,10 +118,10 @@
             </div>
             <div class="col-4 text-end">
                 <div class="receipt-title-badge mb-0.5">
-                    MONEY RECEIPT
+                    টাকা পাওয়ার রসিদ
                 </div>
                 <div class="fw-bold text-dark fs-6 font-monospace">#{{ $payment->payment_no }}</div>
-                <div class="text-muted small" style="font-size: 11px;">Date: <strong class="text-dark">{{ $payment->payment_date ? $payment->payment_date->format('d M, Y') : date('d M, Y') }}</strong></div>
+                <div class="text-muted small" style="font-size: 11px;">তারিখ: <strong class="text-dark">{{ $payment->payment_date ? $payment->payment_date->format('d M, Y') : date('d M, Y') }}</strong></div>
             </div>
         </div>
 
@@ -177,34 +177,34 @@
             <div class="receipt-meta-grid mb-2">
                 <div class="row g-0">
                     <div class="col-4 receipt-meta-cell">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">Invoice No:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">বিল নম্বর:</span>
                         <span class="fw-bold text-primary font-monospace" style="font-size: 12px;">{{ $invoice ? $invoice->invoice_no : '—' }}</span>
                     </div>
                     <div class="col-4 receipt-meta-cell">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">Bill Date:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">বিলের তারিখ:</span>
                         <span class="fw-bold text-dark" style="font-size: 11.5px;">{{ $invoice && $invoice->invoice_date ? $invoice->invoice_date->format('d M, Y') : '—' }}</span>
                     </div>
                     <div class="col-4 receipt-meta-cell" style="border-right: none;">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">Payment Date:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">পরিশোধের তারিখ:</span>
                         <span class="fw-bold text-dark font-monospace" style="font-size: 11.5px;">{{ $payment->payment_date ? $payment->payment_date->format('d M, Y') : date('d M, Y') }}</span>
                     </div>
                     <div class="col-4 receipt-meta-cell" style="border-bottom: none;">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">Payment Method:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">মাধ্যম:</span>
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 fw-bold" style="font-size: 11px;">
                             {{ ucfirst($payment->payment_method) }}
                         </span>
                     </div>
                     <div class="col-4 receipt-meta-cell" style="border-bottom: none;">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">Instrument / Trx Ref:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">লেনদেন নম্বর:</span>
                         <span class="fw-bold font-monospace text-dark" style="font-size: 11.5px;">{{ $payment->transaction_ref ?: '—' }}</span>
                     </div>
                     <div class="col-4 receipt-meta-cell" style="border-right: none; border-bottom: none;">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">Tracking Ref:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase;">ট্র্যাকিং:</span>
                         <span class="fw-bold text-secondary font-monospace" style="font-size: 11.5px;">#{{ $payment->payment_no }}</span>
                     </div>
                     @if($payment->deduction_challan_no)
                         <div class="col-12 receipt-meta-cell border-top bg-light-subtle" style="border-right: none; border-bottom: none;">
-                            <span class="text-muted fw-semibold me-1" style="font-size: 10px; text-transform: uppercase;">Treasury / Challan Ref:</span>
+                            <span class="text-muted fw-semibold me-1" style="font-size: 10px; text-transform: uppercase;">ট্রেজারি চালান:</span>
                             <span class="fw-bold text-dark font-monospace" style="font-size: 11.5px;">{{ $payment->deduction_challan_no }} (Treasury Deposit / Mushak 6.6)</span>
                         </div>
                     @endif
@@ -214,10 +214,10 @@
             <div class="p-1.5 rounded-2 bg-white border d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <p class="mb-0 text-dark fw-medium" style="font-size: 11px;">
                     <i class="fa-solid fa-shield-halved text-success me-1"></i>
-                    Official Status: <strong class="text-success">{{ $remainingDue <= 0 ? 'Full Settlement Achieved' : 'Partial Installment Acknowledged' }}</strong>.
+                    অবস্থা: <strong class="text-success">{{ $remainingDue <= 0 ? 'পুরো মিটে গেছে' : 'আংশিক কিস্তি পাওয়া গেছে' }}</strong>.
                 </p>
                 <span class="badge {{ $remainingDue <= 0 ? 'bg-success text-white' : 'bg-warning text-dark' }} px-2 py-0.5 rounded-pill fw-bold" style="font-size: 10px;">
-                    {{ $remainingDue <= 0 ? 'Paid in Full' : 'Partial Paid' }}
+                    {{ $remainingDue <= 0 ? 'পুরো পরিশোধ' : 'আংশিক পরিশোধ' }}
                 </span>
             </div>
         </div>
@@ -227,7 +227,7 @@
             <div class="card border border-warning-subtle bg-warning-subtle bg-opacity-10 rounded-2 p-2 mb-2" id="liveReceiptDeductionBox">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <span class="fw-bold text-dark" style="font-size: 11.5px;">
-                        <i class="fa-solid fa-scale-balanced text-warning-emphasis me-1"></i> Statutory Tax & VAT Deduction Breakdown
+                        <i class="fa-solid fa-scale-balanced text-warning-emphasis me-1"></i> কর ও ভ্যাট কর্তনের হিসাব
                     </span>
                     <span class="badge bg-warning text-dark border font-monospace" style="font-size: 9.5px;">TDS / VDS</span>
                 </div>
@@ -235,16 +235,16 @@
                     <table class="table table-sm table-bordered bg-white align-middle mb-0" style="font-size: 11px;">
                         <thead class="table-light">
                             <tr>
-                                <th class="py-1 px-2">Particulars / Head</th>
-                                <th class="text-center py-1 px-2" style="width: 80px;">Rate</th>
-                                <th class="text-end py-1 px-2" style="width: 130px;">Amount (BDT)</th>
-                                <th class="py-1 px-2">Remarks / Note</th>
+                                <th class="py-1 px-2">বিবরণ / খাত</th>
+                                <th class="text-center py-1 px-2" style="width: 80px;">দর</th>
+                                <th class="text-end py-1 px-2" style="width: 130px;">টাকা</th>
+                                <th class="py-1 px-2">মন্তব্য / নোট</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
                                 <td class="py-1 px-2">
-                                    <strong class="text-success"><i class="fa-solid fa-money-check-dollar me-1"></i>Net Realized (Cheque / Cash)</strong>
+                                    <strong class="text-success"><i class="fa-solid fa-money-check-dollar me-1"></i>নিট পাওয়া (চেক / নগদ)</strong>
                                 </td>
                                 <td class="text-center py-1 px-2">—</td>
                                 <td class="text-end font-monospace fw-bold text-success py-1 px-2">৳{{ number_format($payment->effective_net_amount, 2) }}</td>
@@ -252,33 +252,33 @@
                             </tr>
                             {{-- TDS (Tax) Row --}}
                             <tr>
-                                <td class="py-1 px-2">TDS (Tax Deducted at Source)</td>
+                                <td class="py-1 px-2">TDS (উৎসে কর কর্তন)</td>
                                 <td class="text-center font-monospace py-1 px-2">{{ (float)$payment->tax_deduction_rate > 0 ? $payment->tax_deduction_rate . '%' : '—' }}</td>
                                 <td class="text-end font-monospace text-danger fw-bold py-1 px-2">{{ (float)$payment->tax_deduction_amount > 0 ? '৳' . number_format($payment->tax_deduction_amount, 2) : '৳0.00' }}</td>
                                 <td class="text-muted small py-1 px-2">{{ (float)$payment->tax_deduction_amount > 0 ? 'Govt. Treasury Deposit' : '—' }}</td>
                             </tr>
                             {{-- VDS (VAT) Row --}}
                             <tr>
-                                <td class="py-1 px-2">VDS (VAT Deducted at Source)</td>
+                                <td class="py-1 px-2">VDS (উৎসে ভ্যাট কর্তন)</td>
                                 <td class="text-center font-monospace py-1 px-2">{{ (float)$payment->vat_deduction_rate > 0 ? $payment->vat_deduction_rate . '%' : '—' }}</td>
                                 <td class="text-end font-monospace text-danger fw-bold py-1 px-2">{{ (float)$payment->vat_deduction_amount > 0 ? '৳' . number_format($payment->vat_deduction_amount, 2) : '৳0.00' }}</td>
                                 <td class="text-muted small py-1 px-2">{{ (float)$payment->vat_deduction_amount > 0 ? 'Govt. Treasury (Mushak 6.6)' : '—' }}</td>
                             </tr>
                             @if((float)$payment->other_deduction_amount > 0)
                                 <tr>
-                                    <td class="py-1 px-2">Other Statutory / Contractual Deductions</td>
+                                    <td class="py-1 px-2">অন্যান্য কর্তন</td>
                                     <td class="text-center py-1 px-2">—</td>
                                     <td class="text-end font-monospace text-danger fw-bold py-1 px-2">৳{{ number_format($payment->other_deduction_amount, 2) }}</td>
-                                    <td class="text-muted small py-1 px-2">Contractual Adjustment</td>
+                                    <td class="text-muted small py-1 px-2">চুক্তির সমন্বয়</td>
                                 </tr>
                             @endif
                         </tbody>
                         <tfoot class="table-light fw-bold">
                             <tr>
-                                <td class="py-1 px-2">Total Settled Credit</td>
+                                <td class="py-1 px-2">মোট নিষ্পত্তি</td>
                                 <td class="text-center text-muted font-monospace py-1 px-2">—</td>
                                 <td class="text-end font-monospace text-primary py-1 px-2">৳{{ number_format($thisAmount, 2) }}</td>
-                                <td class="text-dark small py-1 px-2">{{ $payment->deduction_challan_no ? 'Challan: ' . $payment->deduction_challan_no . ' (Approved)' : 'Approved' }}</td>
+                                <td class="text-dark small py-1 px-2">{{ $payment->deduction_challan_no ? 'Challan: ' . $payment->deduction_challan_no . ' (Approved)' : 'অনুমোদিত' }}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -306,7 +306,7 @@
                     {{-- Curved Top Text: IDEA PROKASHON along the border --}}
                     <text fill="currentColor" class="stamp-fill" font-size="16" font-weight="900" font-family="'Arial Black', Impact, sans-serif" letter-spacing="3.5">
                         <textPath href="#stampTopPath" xlink:href="#stampTopPath" startOffset="50%" text-anchor="middle">
-                            IDEA PROKASHON
+                            আইডিয়া প্রকাশন
                         </textPath>
                     </text>
 
@@ -323,11 +323,11 @@
                     {{-- Center Big Status: PAID / DUE --}}
                     @if($remainingDue <= 0)
                         <text x="100" y="93" text-anchor="middle" fill="currentColor" class="stamp-fill" font-size="34" font-weight="900" font-family="'Arial Black', Impact, sans-serif" letter-spacing="3">
-                            PAID
+                            পরিশোধিত
                         </text>
                     @else
                         <text x="100" y="93" text-anchor="middle" fill="currentColor" class="stamp-fill" font-size="34" font-weight="900" font-family="'Arial Black', Impact, sans-serif" letter-spacing="3">
-                            DUE
+                            বাকি
                         </text>
                     @endif
 
@@ -344,19 +344,19 @@
             <div class="row g-2 mb-2">
                 <div class="col-4">
                     <div class="p-2 bg-white rounded-2 border shadow-2xs text-start h-100 d-flex flex-column justify-content-center">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">Bill without TAX/VAT:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">কর ও ভ্যাট ছাড়া বিল:</span>
                         <span class="fw-bold font-monospace text-dark mt-0.5" style="font-size: 13px;">৳{{ number_format($payment->effective_net_amount, 2) }}</span>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="p-2 bg-white rounded-2 border shadow-2xs text-start h-100 d-flex flex-column justify-content-center">
-                        <span class="text-danger d-block fw-semibold" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">TAX / VAT:</span>
+                        <span class="text-danger d-block fw-semibold" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">কর / ভ্যাট:</span>
                         <span class="fw-bold font-monospace text-danger mt-0.5" style="font-size: 13px;">{{ $payment->total_deductions > 0 ? '-৳' . number_format($payment->total_deductions, 2) : '৳0.00' }}</span>
                     </div>
                 </div>
                 <div class="col-4">
                     <div class="p-2 bg-white rounded-2 border shadow-2xs text-start h-100 d-flex flex-column justify-content-center">
-                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">Total Bill:</span>
+                        <span class="text-muted d-block fw-semibold" style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">মোট বিল:</span>
                         <span class="fw-bold font-monospace text-dark mt-0.5" style="font-size: 13px;">৳{{ number_format($totalGrand, 2) }}</span>
                     </div>
                 </div>
@@ -368,13 +368,13 @@
                 <div class="col-sm-7">
                     <div class="p-3 rounded-2 bg-white border border-success-subtle shadow-2xs h-100 d-flex flex-column justify-content-center">
                         <div class="text-success small fw-bold text-uppercase mb-1" style="font-size: 11px; letter-spacing: 0.5px;">
-                            <i class="fa-solid fa-money-check-dollar me-1.5"></i> Total Paid to Date:
+                            <i class="fa-solid fa-money-check-dollar me-1.5"></i> এ পর্যন্ত মোট দেওয়া:
                         </div>
                         <div class="fs-3 fw-bold text-success font-monospace mb-1" style="line-height: 1.15;">
                             ৳{{ number_format($payment->effective_net_amount, 2) }}
                         </div>
                         <div class="text-muted small" style="font-size: 11px; line-height: 1.35;">
-                            In Words: <strong class="text-dark">@takaInWordsEn($payment->effective_net_amount)</strong>
+                            কথায়: <strong class="text-dark">@takaInWordsEn($payment->effective_net_amount)</strong>
                         </div>
                     </div>
                 </div>
@@ -383,13 +383,13 @@
                 <div class="col-sm-5">
                     <div class="p-3 rounded-2 bg-white border border-danger-subtle shadow-2xs h-100 d-flex flex-column justify-content-center">
                         <div class="text-danger small fw-bold text-uppercase mb-1" style="font-size: 11px; letter-spacing: 0.5px;">
-                            <i class="fa-solid fa-circle-exclamation me-1.5"></i> Due:
+                            <i class="fa-solid fa-circle-exclamation me-1.5"></i> বাকি:
                         </div>
                         <div class="fs-3 fw-bold text-danger font-monospace mb-1" style="line-height: 1.15;">
                             ৳{{ number_format($remainingDue, 2) }}
                         </div>
                         <div class="text-muted small" style="font-size: 11px; line-height: 1.35;">
-                            Status: <strong class="{{ $remainingDue <= 0 ? 'text-success' : 'text-danger' }}">{{ $remainingDue <= 0 ? 'Full Settled' : 'Payment Pending' }}</strong>
+                            অবস্থা: <strong class="{{ $remainingDue <= 0 ? 'text-success' : 'text-danger' }}">{{ $remainingDue <= 0 ? 'পুরো মিটেছে' : 'টাকা বাকি' }}</strong>
                         </div>
                     </div>
                 </div>
@@ -402,7 +402,7 @@
                 @if(!empty($payment->note))
                     <div class="col-md-8">
                         <div class="p-1.5 bg-light rounded-2 border" style="font-size: 11px;">
-                            <span class="text-muted fw-bold me-1"><i class="fa-solid fa-comment-dots me-1"></i>Remarks:</span>
+                            <span class="text-muted fw-bold me-1"><i class="fa-solid fa-comment-dots me-1"></i>মন্তব্য:</span>
                             <span class="text-dark">{{ $payment->note }}</span>
                         </div>
                     </div>
@@ -411,7 +411,7 @@
                 @if($invoice && $invoice->due_date && $remainingDue > 0)
                     <div class="col-md-4 text-md-end">
                         <div class="p-1.5 bg-danger-subtle rounded-2 border border-danger-subtle text-danger small fw-semibold d-inline-block text-start" style="font-size: 11px;">
-                            <i class="fa-solid fa-calendar-day me-1"></i> Next Due: 
+                            <i class="fa-solid fa-calendar-day me-1"></i> পরের তারিখ: 
                             <strong class="text-danger font-monospace">{{ $invoice->due_date->format('d M, Y') }}</strong>
                         </div>
                     </div>
@@ -426,7 +426,7 @@
                 <div class="col-4 text-start" id="liveReceiptCustomerSigCol">
                     <div class="d-inline-flex flex-column align-items-center justify-content-end text-center" style="min-width: 145px; min-height: 54px;">
                         <div class="border-top border-dark mb-1" style="width: 140px;"></div>
-                        <div class="small fw-bold text-dark" id="liveReceiptCustomerSigLabel" style="font-size: 11px; line-height: 1.3;">Customer Signature</div>
+                        <div class="small fw-bold text-dark" id="liveReceiptCustomerSigLabel" style="font-size: 11px; line-height: 1.3;">গ্রাহকের স্বাক্ষর</div>
                     </div>
                 </div>
 
@@ -437,9 +437,9 @@
                             <img src="{{ $qrCodeUrl }}" alt="Verify QR" style="width: 75px; height: 75px; object-fit: contain; display: block;">
                         </div>
                         <div class="text-start text-muted" style="font-size: 10px; line-height: 1.4;">
-                            <div class="fw-bold text-dark" style="font-size: 11px;"><i class="fa-solid fa-shield-check text-success me-1"></i>Official Verification</div>
-                            <div class="font-monospace text-secondary" style="font-size: 9.5px;">Issued: {{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : date('d/m/Y') }}</div>
-                            <div class="text-muted small" style="font-size: 9px;">Scan to Verify Online</div>
+                            <div class="fw-bold text-dark" style="font-size: 11px;"><i class="fa-solid fa-shield-halved text-success me-1"></i>যাচাই</div>
+                            <div class="font-monospace text-secondary" style="font-size: 9.5px;">ইস্যু: {{ $payment->payment_date ? $payment->payment_date->format('d/m/Y') : date('d/m/Y') }}</div>
+                            <div class="text-muted small" style="font-size: 9px;">স্ক্যান করে যাচাই করুন</div>
                         </div>
                     </div>
                 </div>
@@ -450,14 +450,14 @@
                         <div class="small fw-bold text-dark mb-0.5" id="liveReceiptSignatoryName" style="font-size: 11.5px; line-height: 1.2;">{{ $creatorName ?: 'Shakil Masud' }}</div>
                         <div class="text-muted mb-1" id="liveReceiptSignatoryDesig" style="font-size: 9.5px; line-height: 1.2;">{{ $creatorDesignation ?: 'CEO & Publisher' }}</div>
                         <div class="border-top border-dark mb-1" style="width: 140px;"></div>
-                        <div class="text-muted fw-semibold" id="liveReceiptSignatoryLabel" style="font-size: 9.5px; text-transform: uppercase; line-height: 1.3;">Collected By:</div>
+                        <div class="text-muted fw-semibold" id="liveReceiptSignatoryLabel" style="font-size: 9.5px; text-transform: uppercase; line-height: 1.3;">যিনি নিয়েছেন:</div>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="text-center text-muted mt-2 pt-1.5 border-top" id="liveReceiptFooterBox" style="font-size: 9.5px;">
-            Thank you! This is an official computer-generated receipt from <span id="liveReceiptFooterBizName">{{ $settings['business_name'] ?? 'Idea Publication' }}</span>.
+            ধন্যবাদ! এটি কম্পিউটারে তৈরি রসিদ, দিয়েছে <span id="liveReceiptFooterBizName">{{ $settings['business_name'] ?? 'Idea Publication' }}</span>.
             <span class="ms-1.5 {{ empty($settings['phone']) ? 'd-none' : '' }}" id="liveReceiptFooterPhoneContainer">
                 <i class="fa-solid fa-phone me-1"></i><span id="liveReceiptFooterPhone">{{ $settings['phone'] ?? '' }}</span>
             </span>
@@ -477,10 +477,10 @@
                 <div class="d-flex align-items-center gap-2">
                     <i class="fa-solid fa-pen-to-square text-white"></i>
                     <h5 class="modal-title fw-bold mb-0 text-white fs-6" id="editReceiptPaymentModalLabel">
-                        Edit Payment
+                        জমা সম্পাদনা
                     </h5>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <form action="{{ route('admin.accounting.invoices.payments.update', $payment->id) }}" method="POST" id="editPaymentReceiptForm">
@@ -490,23 +490,23 @@
                     {{-- Financial Overview --}}
                     <div class="bg-light p-3 rounded-3 border mb-3">
                         <div class="d-flex justify-content-between small text-muted mb-1 flex-wrap gap-1">
-                            <span>Customer: <strong class="text-dark">{{ $payment->party_name }}</strong></span>
-                            <span>Total Bill: <strong class="text-dark font-monospace">৳{{ number_format($totalGrand, 2) }}</strong></span>
+                            <span>গ্রাহক: <strong class="text-dark">{{ $payment->party_name }}</strong></span>
+                            <span>মোট বিল: <strong class="text-dark font-monospace">৳{{ number_format($totalGrand, 2) }}</strong></span>
                         </div>
                         <div class="d-flex justify-content-between small text-muted flex-wrap gap-1">
-                            <span>Payment Ref: <strong class="text-dark font-monospace">#{{ $payment->payment_no }}</strong></span>
-                            <span>Remaining Due: <strong class="text-danger fw-bold font-monospace">৳{{ number_format($remainingDue, 2) }}</strong></span>
+                            <span>পরিশোধের সূত্র: <strong class="text-dark font-monospace">#{{ $payment->payment_no }}</strong></span>
+                            <span>বাকি আছে: <strong class="text-danger fw-bold font-monospace">৳{{ number_format($remainingDue, 2) }}</strong></span>
                         </div>
                     </div>
 
                     {{-- Primary Payment Info --}}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Payment Date: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের তারিখ: <span class="text-danger">*</span></label>
                             <input type="date" name="payment_date" class="form-control form-control-sm" required value="{{ $payment->payment_date ? $payment->payment_date->format('Y-m-d') : date('Y-m-d') }}">
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Total Gross Settled Amount: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">মোট নিষ্পত্তি: <span class="text-danger">*</span></label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text">৳</span>
                                 <input type="number" step="0.01" min="0.01" name="amount" id="editGrossAmountInput" class="form-control form-control-sm fw-bold font-monospace text-primary fs-6" required placeholder="0.00" value="{{ $payment->amount }}" oninput="handleEditFieldChange('gross')">
@@ -518,7 +518,7 @@
                     <div class="card border border-warning-subtle bg-warning-subtle bg-opacity-10 rounded-3 p-3 mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="fw-bold text-dark small">
-                                <i class="fa-solid fa-scale-balanced text-warning-emphasis me-1"></i> Statutory Tax & VAT Deduction Breakdown
+                                <i class="fa-solid fa-scale-balanced text-warning-emphasis me-1"></i> কর ও ভ্যাট কর্তনের হিসাব
                             </span>
                             <span class="badge bg-warning text-dark border font-monospace" style="font-size: 11px;">TDS / VDS</span>
                         </div>
@@ -527,7 +527,7 @@
                         <div class="p-2.5 bg-white rounded-3 border mb-2.5">
                             <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
                                 <label class="form-label small fw-bold text-dark mb-0">
-                                    <i class="fa-solid fa-building-columns text-danger me-1"></i>TDS (Tax Deducted at Source):
+                                    <i class="fa-solid fa-building-columns text-danger me-1"></i>TDS (উৎসে কর কর্তন):
                                 </label>
                                 <div class="btn-group btn-group-sm">
                                     <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setEditTaxRate(0)">0%</button>
@@ -538,10 +538,10 @@
                                 </div>
                             </div>
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text">Rate %</span>
-                                <input type="number" step="0.01" min="0" max="100" name="tax_deduction_rate" id="editTaxRateInput" class="form-control font-monospace" placeholder="Rate %" value="{{ $payment->tax_deduction_rate ?: '' }}" oninput="handleEditFieldChange('tax_rate')">
+                                <span class="input-group-text">হার %</span>
+                                <input type="number" step="0.01" min="0" max="100" name="tax_deduction_rate" id="editTaxRateInput" class="form-control font-monospace" placeholder="হার %" value="{{ $payment->tax_deduction_rate ?: '' }}" oninput="handleEditFieldChange('tax_rate')">
                                 <span class="input-group-text">%</span>
-                                <span class="input-group-text">Amount (BDT)</span>
+                                <span class="input-group-text">টাকা</span>
                                 <input type="number" step="0.01" min="0" name="tax_deduction_amount" id="editTaxAmountInput" class="form-control font-monospace text-danger fw-bold" placeholder="0.00" value="{{ (float)$payment->tax_deduction_amount > 0 ? $payment->tax_deduction_amount : '' }}" oninput="handleEditFieldChange('tax_amount')">
                                 <span class="input-group-text">৳</span>
                             </div>
@@ -551,7 +551,7 @@
                         <div class="p-2.5 bg-white rounded-3 border mb-2.5">
                             <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
                                 <label class="form-label small fw-bold text-dark mb-0">
-                                    <i class="fa-solid fa-file-invoice text-primary me-1"></i>VDS (VAT Deducted at Source):
+                                    <i class="fa-solid fa-file-invoice text-primary me-1"></i>VDS (উৎসে ভ্যাট কর্তন):
                                 </label>
                                 <div class="btn-group btn-group-sm">
                                     <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setEditVatRate(0)">0%</button>
@@ -561,10 +561,10 @@
                                 </div>
                             </div>
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text">Rate %</span>
-                                <input type="number" step="0.01" min="0" max="100" name="vat_deduction_rate" id="editVatRateInput" class="form-control font-monospace" placeholder="Rate %" value="{{ $payment->vat_deduction_rate ?: '' }}" oninput="handleEditFieldChange('vat_rate')">
+                                <span class="input-group-text">হার %</span>
+                                <input type="number" step="0.01" min="0" max="100" name="vat_deduction_rate" id="editVatRateInput" class="form-control font-monospace" placeholder="হার %" value="{{ $payment->vat_deduction_rate ?: '' }}" oninput="handleEditFieldChange('vat_rate')">
                                 <span class="input-group-text">%</span>
-                                <span class="input-group-text">Amount (BDT)</span>
+                                <span class="input-group-text">টাকা</span>
                                 <input type="number" step="0.01" min="0" name="vat_deduction_amount" id="editVatAmountInput" class="form-control font-monospace text-danger fw-bold" placeholder="0.00" value="{{ (float)$payment->vat_deduction_amount > 0 ? $payment->vat_deduction_amount : '' }}" oninput="handleEditFieldChange('vat_amount')">
                                 <span class="input-group-text">৳</span>
                             </div>
@@ -575,7 +575,7 @@
                             <div class="col-md-6 col-12">
                                 <div class="p-2.5 bg-white rounded-3 border">
                                     <label class="form-label small fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-money-check-dollar text-success me-1"></i>Net Realized (Cheque / Cash):
+                                        <i class="fa-solid fa-money-check-dollar text-success me-1"></i>নিট পাওয়া (চেক / নগদ):
                                     </label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text">৳</span>
@@ -588,7 +588,7 @@
                             <div class="col-md-6 col-12">
                                 <div class="p-2.5 bg-white rounded-3 border">
                                     <label class="form-label small fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-circle-minus text-secondary me-1"></i>Other Deductions:
+                                        <i class="fa-solid fa-circle-minus text-secondary me-1"></i>অন্য কর্তন:
                                     </label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text">৳</span>
@@ -601,12 +601,12 @@
                         {{-- Challan No & Deduction Notes --}}
                         <div class="row g-2.5 mb-2">
                             <div class="col-md-6 col-12">
-                                <label class="form-label small fw-semibold text-dark mb-1">Challan / Mushak Ref:</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">চালান / মূসক নম্বর:</label>
                                 <input type="text" name="deduction_challan_no" class="form-control form-control-sm font-monospace" value="{{ $payment->deduction_challan_no }}">
                             </div>
                             <div class="col-md-6 col-12">
-                                <label class="form-label small fw-semibold text-dark mb-1">Deduction Notes:</label>
-                                <input type="text" name="deduction_notes" class="form-control form-control-sm" placeholder="Notes on TDS/VDS deductions" value="{{ $payment->deduction_notes }}">
+                                <label class="form-label small fw-semibold text-dark mb-1">কর্তনের নোট:</label>
+                                <input type="text" name="deduction_notes" class="form-control form-control-sm" placeholder="TDS/VDS কর্তনের নোট" value="{{ $payment->deduction_notes }}">
                             </div>
                         </div>
 
@@ -614,15 +614,15 @@
                         <div class="p-2.5 bg-success-subtle bg-opacity-25 rounded-3 border border-success-subtle mt-2">
                             <div class="row g-2 text-center" style="font-size: 11.5px;">
                                 <div class="col-4 border-end border-success-subtle">
-                                    <span class="text-muted d-block" style="font-size: 10.5px;">Net Received</span>
+                                    <span class="text-muted d-block" style="font-size: 10.5px;">নিট পাওয়া</span>
                                     <strong class="text-success font-monospace" id="editDisplayNet">৳{{ number_format($payment->effective_net_amount, 2) }}</strong>
                                 </div>
                                 <div class="col-4 border-end border-success-subtle">
-                                    <span class="text-muted d-block" style="font-size: 10.5px;">Total Deductions</span>
+                                    <span class="text-muted d-block" style="font-size: 10.5px;">মোট কর্তন</span>
                                     <strong class="text-danger font-monospace" id="editDisplayDeductions">৳{{ number_format($payment->total_deductions, 2) }}</strong>
                                 </div>
                                 <div class="col-4">
-                                    <span class="text-muted d-block" style="font-size: 10.5px;">Total Settled Credit</span>
+                                    <span class="text-muted d-block" style="font-size: 10.5px;">মোট নিষ্পত্তি</span>
                                     <strong class="text-primary font-monospace" id="editDisplayGross">৳{{ number_format($payment->amount, 2) }}</strong>
                                 </div>
                             </div>
@@ -632,7 +632,7 @@
                     {{-- Payment Method & Instrument Ref --}}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Payment Method: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">মাধ্যম: <span class="text-danger">*</span></label>
                             <select name="payment_method" class="form-select form-select-sm" required>
                                 @foreach(\App\Models\IdeaInvoicePayment::paymentMethods() as $code => $lbl)
                                     <option value="{{ $code }}" {{ $payment->payment_method === $code ? 'selected' : '' }}>{{ $lbl }}</option>
@@ -640,7 +640,7 @@
                             </select>
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Instrument / Cheque / Trx Ref:</label>
+                            <label class="form-label small fw-bold text-dark">চেক বা লেনদেন নম্বর:</label>
                             <input type="text" name="transaction_ref" class="form-control form-control-sm font-monospace" value="{{ $payment->transaction_ref }}">
                         </div>
                     </div>
@@ -649,21 +649,21 @@
                     <div class="row g-3">
                         @if($invoice)
                             <div class="col-md-6 col-12">
-                                <label class="form-label small fw-bold text-dark">Next Due Date:</label>
+                                <label class="form-label small fw-bold text-dark">পরের তারিখ:</label>
                                 <input type="date" name="due_date" class="form-control form-control-sm" value="{{ $invoice->due_date ? $invoice->due_date->format('Y-m-d') : '' }}">
                             </div>
                         @endif
                         <div class="col-md-{{ $invoice ? '6' : '12' }} col-12">
-                            <label class="form-label small fw-bold text-dark">Remarks / Note:</label>
-                            <input type="text" name="note" class="form-control form-control-sm" placeholder="Settlement remarks" value="{{ $payment->note }}">
+                            <label class="form-label small fw-bold text-dark">মন্তব্য / নোট:</label>
+                            <input type="text" name="note" class="form-control form-control-sm" placeholder="নিষ্পত্তির নোট" value="{{ $payment->note }}">
                         </div>
                     </div>
                 </div>
 
                 <div class="modal-footer bg-light p-3">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="fa-solid fa-check me-1.5"></i> Save & Update Receipt
+                        <i class="fa-solid fa-check me-1.5"></i> রসিদ হালনাগাদ
                     </button>
                 </div>
             </form>
@@ -681,14 +681,14 @@
             <span class="badge bg-warning text-dark rounded-circle p-2 shadow-xs"><i class="fa-solid fa-sliders fs-6"></i></span>
             <div>
                 <h6 class="offcanvas-title fw-bold mb-0 text-white" id="receiptDesignCustomizerLabel" style="font-size: 15px;">
-                    Receipt Design Customizer
+                    রসিদের সাজ
                 </h6>
                 <div class="text-white-50 small" style="font-size: 11px;">
-                    Real-time visual layout & branding editor
+                    সাজ বদলালে সঙ্গে সঙ্গে দেখা যাবে
                 </div>
             </div>
         </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="বন্ধ করুন"></button>
     </div>
 
     {{-- Offcanvas Body with Scrollable Tabbed Content --}}
@@ -697,16 +697,16 @@
         <div class="bg-white border-bottom shadow-2xs">
             <div class="d-flex justify-content-between px-2 pt-1" id="designCustomizerTabs" role="tablist">
                 <button class="customizer-tab-btn active flex-fill text-center" id="tab-colors" data-bs-toggle="tab" data-bs-target="#panel-colors" type="button" role="tab">
-                    <i class="fa-solid fa-droplet text-primary d-block mb-0.5 fs-6"></i>Theme
+                    <i class="fa-solid fa-droplet text-primary d-block mb-0.5 fs-6"></i>সাজ
                 </button>
                 <button class="customizer-tab-btn flex-fill text-center" id="tab-geometry" data-bs-toggle="tab" data-bs-target="#panel-geometry" type="button" role="tab">
-                    <i class="fa-solid fa-stamp text-danger d-block mb-0.5 fs-6"></i>Stamp/Logo
+                    <i class="fa-solid fa-stamp text-danger d-block mb-0.5 fs-6"></i>সিল/লোগো
                 </button>
                 <button class="customizer-tab-btn flex-fill text-center" id="tab-branding" data-bs-toggle="tab" data-bs-target="#panel-branding" type="button" role="tab">
-                    <i class="fa-solid fa-building text-info d-block mb-0.5 fs-6"></i>Branding
+                    <i class="fa-solid fa-building text-info d-block mb-0.5 fs-6"></i>ব্র্যান্ডের সাজ
                 </button>
                 <button class="customizer-tab-btn flex-fill text-center" id="tab-visibility" data-bs-toggle="tab" data-bs-target="#panel-visibility" type="button" role="tab">
-                    <i class="fa-solid fa-sliders text-success d-block mb-0.5 fs-6"></i>Toggles
+                    <i class="fa-solid fa-sliders text-success d-block mb-0.5 fs-6"></i>দেখান / লুকান
                 </button>
             </div>
         </div>
@@ -718,25 +718,25 @@
                 <div class="customizer-card">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label class="form-label small fw-bold text-dark mb-0">
-                            <i class="fa-solid fa-circle-notch text-success me-1.5"></i>Primary Accent Theme:
+                            <i class="fa-solid fa-circle-notch text-success me-1.5"></i>মূল রঙ:
                         </label>
                         <span class="badge bg-light text-dark border font-monospace" id="customThemeHexBadge">{{ $settings['receipt_primary_color'] ?? '#059669' }}</span>
                     </div>
                     
                     {{-- Quick Color Swatches --}}
                     <div class="d-flex align-items-center gap-2 mb-2.5 flex-wrap">
-                        <div class="customizer-color-swatch" style="background: #059669;" title="Emerald" onclick="applyThemeColor('#059669')"></div>
-                        <div class="customizer-color-swatch" style="background: #7e22ce;" title="Royal Purple" onclick="applyThemeColor('#7e22ce')"></div>
-                        <div class="customizer-color-swatch" style="background: #0284c7;" title="Ocean Blue" onclick="applyThemeColor('#0284c7')"></div>
-                        <div class="customizer-color-swatch" style="background: #1d4ed8;" title="Navy Sapphire" onclick="applyThemeColor('#1d4ed8')"></div>
-                        <div class="customizer-color-swatch" style="background: #dc2626;" title="Ruby Red" onclick="applyThemeColor('#dc2626')"></div>
-                        <div class="customizer-color-swatch" style="background: #334155;" title="Slate Onyx" onclick="applyThemeColor('#334155')"></div>
-                        <div class="customizer-color-swatch" style="background: #d97706;" title="Amber Gold" onclick="applyThemeColor('#d97706')"></div>
-                        <div class="customizer-color-swatch" style="background: #0f172a;" title="Midnight Dark" onclick="applyThemeColor('#0f172a')"></div>
+                        <div class="customizer-color-swatch" style="background: #059669;" title="সবুজ" onclick="applyThemeColor('#059669')"></div>
+                        <div class="customizer-color-swatch" style="background: #7e22ce;" title="বেগুনি" onclick="applyThemeColor('#7e22ce')"></div>
+                        <div class="customizer-color-swatch" style="background: #0284c7;" title="সাগর নীল" onclick="applyThemeColor('#0284c7')"></div>
+                        <div class="customizer-color-swatch" style="background: #1d4ed8;" title="নীলা" onclick="applyThemeColor('#1d4ed8')"></div>
+                        <div class="customizer-color-swatch" style="background: #dc2626;" title="লাল" onclick="applyThemeColor('#dc2626')"></div>
+                        <div class="customizer-color-swatch" style="background: #334155;" title="ছাই" onclick="applyThemeColor('#334155')"></div>
+                        <div class="customizer-color-swatch" style="background: #d97706;" title="সোনালি" onclick="applyThemeColor('#d97706')"></div>
+                        <div class="customizer-color-swatch" style="background: #0f172a;" title="গাঢ় রাত" onclick="applyThemeColor('#0f172a')"></div>
                     </div>
 
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-light text-muted">Pick Hex:</span>
+                        <span class="input-group-text bg-light text-muted">রঙ বাছুন:</span>
                         <input type="color" class="form-control form-control-color" id="customThemeColorPicker" value="{{ $settings['receipt_primary_color'] ?? '#059669' }}" oninput="applyThemeColor(this.value)">
                         <input type="text" class="form-control font-monospace" id="customThemeColorHex" value="{{ $settings['receipt_primary_color'] ?? '#059669' }}" placeholder="#059669" oninput="applyThemeColor(this.value)">
                     </div>
@@ -746,23 +746,23 @@
                 <div class="customizer-card">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <label class="form-label small fw-bold text-dark mb-0">
-                            <i class="fa-solid fa-stamp text-purple me-1.5"></i>Rubber Stamp Ink:
+                            <i class="fa-solid fa-stamp text-purple me-1.5"></i>সিলের কালি:
                         </label>
                         <span class="badge bg-light text-dark border font-monospace" id="customStampHexBadge">{{ $settings['receipt_stamp_color'] ?? '#6b21a8' }}</span>
                     </div>
 
                     {{-- Quick Stamp Color Swatches --}}
                     <div class="d-flex align-items-center gap-2 mb-2.5 flex-wrap">
-                        <div class="customizer-color-swatch" style="background: #6b21a8;" title="Royal Purple" onclick="applyStampColor('#6b21a8')"></div>
-                        <div class="customizer-color-swatch" style="background: #b91c1c;" title="Seal Crimson" onclick="applyStampColor('#b91c1c')"></div>
-                        <div class="customizer-color-swatch" style="background: #047857;" title="Deep Emerald" onclick="applyStampColor('#047857')"></div>
-                        <div class="customizer-color-swatch" style="background: #1e3a8a;" title="Royal Navy" onclick="applyStampColor('#1e3a8a')"></div>
-                        <div class="customizer-color-swatch" style="background: #831843;" title="Vintage Maroon" onclick="applyStampColor('#831843')"></div>
-                        <div class="customizer-color-swatch" style="background: #0f172a;" title="Dark Onyx" onclick="applyStampColor('#0f172a')"></div>
+                        <div class="customizer-color-swatch" style="background: #6b21a8;" title="বেগুনি" onclick="applyStampColor('#6b21a8')"></div>
+                        <div class="customizer-color-swatch" style="background: #b91c1c;" title="সিলের লাল" onclick="applyStampColor('#b91c1c')"></div>
+                        <div class="customizer-color-swatch" style="background: #047857;" title="গাঢ় সবুজ" onclick="applyStampColor('#047857')"></div>
+                        <div class="customizer-color-swatch" style="background: #1e3a8a;" title="গাঢ় নীল" onclick="applyStampColor('#1e3a8a')"></div>
+                        <div class="customizer-color-swatch" style="background: #831843;" title="মেরুন" onclick="applyStampColor('#831843')"></div>
+                        <div class="customizer-color-swatch" style="background: #0f172a;" title="কালো" onclick="applyStampColor('#0f172a')"></div>
                     </div>
 
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-light text-muted">Ink Hex:</span>
+                        <span class="input-group-text bg-light text-muted">কালির রঙ:</span>
                         <input type="color" class="form-control form-control-color" id="customStampColorPicker" value="{{ $settings['receipt_stamp_color'] ?? '#6b21a8' }}" oninput="applyStampColor(this.value)">
                         <input type="text" class="form-control font-monospace" id="customStampColorHex" value="{{ $settings['receipt_stamp_color'] ?? '#6b21a8' }}" placeholder="#6b21a8" oninput="applyStampColor(this.value)">
                     </div>
@@ -774,19 +774,19 @@
                 {{-- Logo Geometry & Live Upload --}}
                 <div class="customizer-card">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label small fw-bold text-dark mb-0"><i class="fa-solid fa-image text-primary me-1.5"></i>Header Logo Settings:</label>
+                        <label class="form-label small fw-bold text-dark mb-0"><i class="fa-solid fa-image text-primary me-1.5"></i>উপরের লোগো:</label>
                         <span class="badge bg-light text-dark border font-monospace" id="customLogoHeightVal">{{ $settings['receipt_logo_height'] ?? '58px' }}</span>
                     </div>
 
                     {{-- Live Logo File Switcher --}}
                     <div class="mb-2.5">
-                        <label class="form-label small text-muted mb-1" style="font-size: 11px;">Change Logo Preview:</label>
+                        <label class="form-label small text-muted mb-1" style="font-size: 11px;">লোগো বদলে দেখুন:</label>
                         <input type="file" class="form-control form-control-sm" id="customLogoFileInput" accept="image/*" onchange="handleLogoUpload(event)">
                     </div>
 
                     <div class="mb-2.5">
                         <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Height:</span>
+                            <span>উচ্চতা:</span>
                             <span class="font-monospace fw-bold text-dark" id="logoHDisp">{{ $settings['receipt_logo_height'] ?? '58px' }}</span>
                         </div>
                         <input type="range" class="form-range" id="customLogoHeightSlider" min="30" max="90" step="1" value="{{ (int)($settings['receipt_logo_height'] ?? 58) }}" oninput="updateLogoDimensions()">
@@ -794,7 +794,7 @@
 
                     <div class="mb-2">
                         <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Max Width:</span>
+                            <span>সর্বোচ্চ প্রস্থ:</span>
                             <span class="font-monospace fw-bold text-dark" id="logoWDisp">{{ $settings['receipt_logo_width'] ?? '155px' }}</span>
                         </div>
                         <input type="range" class="form-range" id="customLogoWidthSlider" min="90" max="260" step="5" value="{{ (int)($settings['receipt_logo_width'] ?? 155) }}" oninput="updateLogoDimensions()">
@@ -802,23 +802,23 @@
 
                     <div class="form-check form-switch mt-2">
                         <input class="form-check-input" type="checkbox" id="toggleLogoDivider" checked onchange="toggleLogoDividerBorder(this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleLogoDivider">Show Logo Divider Line</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleLogoDivider">লোগোর নিচে দাগ</label>
                     </div>
                 </div>
 
                 {{-- Rubber Stamp Geometry & Offsets --}}
                 <div class="customizer-card">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <label class="form-label small fw-bold text-dark mb-0"><i class="fa-solid fa-stamp text-danger me-1.5"></i>Rubber Stamp Seal:</label>
+                        <label class="form-label small fw-bold text-dark mb-0"><i class="fa-solid fa-stamp text-danger me-1.5"></i>সিল:</label>
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" id="toggleStampVisibility" checked onchange="toggleStampSeal(this.checked)">
-                            <label class="form-check-label small fw-semibold text-dark" for="toggleStampVisibility">Show</label>
+                            <label class="form-check-label small fw-semibold text-dark" for="toggleStampVisibility">দেখান</label>
                         </div>
                     </div>
 
                     <div class="mb-2.5">
                         <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Size (Diameter):</span>
+                            <span>মাপ (ব্যাস):</span>
                             <span class="font-monospace fw-bold text-dark" id="stampSizeDisp">{{ $settings['receipt_stamp_size'] ?? '135px' }}</span>
                         </div>
                         <input type="range" class="form-range" id="customStampSizeSlider" min="90" max="175" step="2" value="{{ (int)($settings['receipt_stamp_size'] ?? 135) }}" oninput="updateStampDimensions()">
@@ -826,7 +826,7 @@
 
                     <div class="mb-2.5">
                         <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Rotation Angle:</span>
+                            <span>কতটা ঘুরবে:</span>
                             <span class="font-monospace fw-bold text-dark" id="stampRotDisp">{{ ($settings['receipt_stamp_rotation'] ?? '-10') . '°' }}</span>
                         </div>
                         <input type="range" class="form-range" id="customStampRotSlider" min="-35" max="35" step="1" value="{{ (int)($settings['receipt_stamp_rotation'] ?? -10) }}" oninput="updateStampDimensions()">
@@ -834,11 +834,11 @@
 
                     <div class="row g-2">
                         <div class="col-6">
-                            <label class="form-label small text-muted mb-1" style="font-size: 10.5px;">Top Offset (px):</label>
+                            <label class="form-label small text-muted mb-1" style="font-size: 10.5px;">উপর থেকে (px):</label>
                             <input type="number" class="form-control form-control-sm font-monospace" id="customStampTopInput" value="{{ (int)($settings['receipt_stamp_top'] ?? -30) }}" oninput="updateStampDimensions()">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small text-muted mb-1" style="font-size: 10.5px;">Right Offset (px):</label>
+                            <label class="form-label small text-muted mb-1" style="font-size: 10.5px;">ডান থেকে (px):</label>
                             <input type="number" class="form-control form-control-sm font-monospace" id="customStampRightInput" value="{{ (int)($settings['receipt_stamp_right'] ?? 25) }}" oninput="updateStampDimensions()">
                         </div>
                     </div>
@@ -848,26 +848,26 @@
             {{-- Tab 3: Branding & Text Info --}}
             <div class="tab-pane fade" id="panel-branding" role="tabpanel">
                 <div class="customizer-card">
-                    <label class="form-label small fw-bold text-dark mb-2"><i class="fa-solid fa-building text-primary me-1.5"></i>Organization Branding:</label>
+                    <label class="form-label small fw-bold text-dark mb-2"><i class="fa-solid fa-building text-primary me-1.5"></i>প্রতিষ্ঠানের সাজ:</label>
                     <div class="mb-2">
-                        <label class="form-label small text-muted mb-0.5">Business Name:</label>
+                        <label class="form-label small text-muted mb-0.5">প্রতিষ্ঠানের নাম:</label>
                         <input type="text" class="form-control form-control-sm" id="customInputBizName" value="{{ $settings['business_name'] ?? 'Idea Publication' }}" oninput="updateLiveText('liveReceiptBizName', this.value); updateLiveText('liveReceiptFooterBizName', this.value)">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small text-muted mb-0.5">Tagline / Slogan:</label>
+                        <label class="form-label small text-muted mb-0.5">স্লোগান:</label>
                         <input type="text" class="form-control form-control-sm" id="customInputTagline" value="{{ $settings['tagline'] ?? '' }}" oninput="updateLiveTagline(this.value)">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small text-muted mb-0.5">Address:</label>
+                        <label class="form-label small text-muted mb-0.5">ঠিকানা:</label>
                         <input type="text" class="form-control form-control-sm" id="customInputAddress" value="{{ $settings['address'] ?? 'Dhaka, Bangladesh' }}" oninput="updateLiveText('liveReceiptAddress', this.value)">
                     </div>
                     <div class="row g-2 mb-2">
                         <div class="col-6">
-                            <label class="form-label small text-muted mb-0.5">Phone:</label>
+                            <label class="form-label small text-muted mb-0.5">ফোন:</label>
                             <input type="text" class="form-control form-control-sm font-monospace" id="customInputPhone" value="{{ $settings['phone'] ?? '' }}" oninput="updateLivePhone(this.value)">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small text-muted mb-0.5">Email:</label>
+                            <label class="form-label small text-muted mb-0.5">ই-মেইল:</label>
                             <input type="text" class="form-control form-control-sm font-monospace" id="customInputEmail" value="{{ $settings['email'] ?? '' }}" oninput="updateLiveEmail(this.value)">
                         </div>
                     </div>
@@ -875,22 +875,22 @@
 
                 {{-- Signatures & Roles --}}
                 <div class="customizer-card">
-                    <label class="form-label small fw-bold text-dark mb-2"><i class="fa-solid fa-signature text-secondary me-1.5"></i>Signatures & Roles:</label>
+                    <label class="form-label small fw-bold text-dark mb-2"><i class="fa-solid fa-signature text-secondary me-1.5"></i>স্বাক্ষর ও পদ:</label>
                     <div class="mb-2">
-                        <label class="form-label small text-muted mb-0.5">Collector / Signatory Name:</label>
+                        <label class="form-label small text-muted mb-0.5">আদায়কারীর নাম:</label>
                         <input type="text" class="form-control form-control-sm fw-bold" id="customInputSignatoryName" value="{{ $creatorName ?: 'Shakil Masud' }}" oninput="updateLiveText('liveReceiptSignatoryName', this.value)">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small text-muted mb-0.5">Designation:</label>
+                        <label class="form-label small text-muted mb-0.5">পদবি:</label>
                         <input type="text" class="form-control form-control-sm" id="customInputSignatoryDesig" value="{{ $creatorDesignation ?: 'CEO & Publisher' }}" oninput="updateLiveText('liveReceiptSignatoryDesig', this.value)">
                     </div>
                     <div class="row g-2">
                         <div class="col-6">
-                            <label class="form-label small text-muted mb-0.5">Collector Label:</label>
+                            <label class="form-label small text-muted mb-0.5">আদায়কারীর ঘরের নাম:</label>
                             <input type="text" class="form-control form-control-sm" id="customInputSignatoryLabel" value="Collected By:" oninput="updateLiveText('liveReceiptSignatoryLabel', this.value)">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small text-muted mb-0.5">Customer Sig Label:</label>
+                            <label class="form-label small text-muted mb-0.5">গ্রাহকের ঘরের নাম:</label>
                             <input type="text" class="form-control form-control-sm" id="customInputCustomerSigLabel" value="Customer Signature" oninput="updateLiveText('liveReceiptCustomerSigLabel', this.value)">
                         </div>
                     </div>
@@ -900,48 +900,48 @@
             {{-- Tab 4: Component Toggles & Scale --}}
             <div class="tab-pane fade" id="panel-visibility" role="tabpanel">
                 <div class="customizer-card">
-                    <label class="form-label small fw-bold text-dark mb-2.5"><i class="fa-solid fa-sliders text-success me-1.5"></i>Component Visibility:</label>
+                    <label class="form-label small fw-bold text-dark mb-2.5"><i class="fa-solid fa-sliders text-success me-1.5"></i>কী কী দেখাবে:</label>
                     
                     <div class="form-check form-switch mb-2.5">
                         <input class="form-check-input" type="checkbox" id="toggleCertBox" checked onchange="toggleComponent('liveReceiptCertBox', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleCertBox">Official Certificate Box</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleCertBox">প্রত্যয়নের বাক্স</label>
                     </div>
 
                     <div class="form-check form-switch mb-2.5">
                         <input class="form-check-input" type="checkbox" id="toggleDeductionBox" checked onchange="toggleComponent('liveReceiptDeductionBox', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleDeductionBox">Statutory Tax & VAT Table</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleDeductionBox">কর ও ভ্যাটের ছক</label>
                     </div>
 
                     <div class="form-check form-switch mb-2.5">
                         <input class="form-check-input" type="checkbox" id="toggleQrBox" checked onchange="toggleComponent('liveReceiptQrBox', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleQrBox">Online QR Verification Box</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleQrBox">অনলাইন যাচাইয়ের QR</label>
                     </div>
 
                     <div class="form-check form-switch mb-2.5">
                         <input class="form-check-input" type="checkbox" id="toggleCustomerSig" checked onchange="toggleComponent('liveReceiptCustomerSigCol', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleCustomerSig">Customer Signature Column</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleCustomerSig">গ্রাহকের স্বাক্ষর</label>
                     </div>
 
                     <div class="form-check form-switch mb-2.5">
                         <input class="form-check-input" type="checkbox" id="toggleSignatoryCol" checked onchange="toggleComponent('liveReceiptSignatoryCol', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleSignatoryCol">Collector Signature Column</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleSignatoryCol">আদায়কারীর স্বাক্ষর</label>
                     </div>
 
                     <div class="form-check form-switch mb-2.5">
                         <input class="form-check-input" type="checkbox" id="toggleNoteBox" checked onchange="toggleComponent('liveReceiptNoteBox', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleNoteBox">Remarks / Note Box</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleNoteBox">মন্তব্যের বাক্স</label>
                     </div>
 
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" id="toggleFooterBox" checked onchange="toggleComponent('liveReceiptFooterBox', this.checked)">
-                        <label class="form-check-label small fw-semibold text-dark" for="toggleFooterBox">Footer Computer Generated Note</label>
+                        <label class="form-check-label small fw-semibold text-dark" for="toggleFooterBox">নিচে "কম্পিউটারে তৈরি" লেখা</label>
                     </div>
                 </div>
 
                 {{-- Document Font & Print Scale --}}
                 <div class="customizer-card">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label small fw-bold text-dark mb-0"><i class="fa-solid fa-magnifying-glass-plus text-primary me-1.5"></i>Receipt Page Scale / Zoom:</label>
+                        <label class="form-label small fw-bold text-dark mb-0"><i class="fa-solid fa-magnifying-glass-plus text-primary me-1.5"></i>রসিদের মাপ:</label>
                         <span class="badge bg-light text-dark border font-monospace" id="fontScaleVal">{{ round((float)($settings['receipt_font_scale'] ?? 1) * 100) }}%</span>
                     </div>
                     <input type="range" class="form-range mt-2" id="customFontScaleSlider" min="0.85" max="1.15" step="0.01" value="{{ (float)($settings['receipt_font_scale'] ?? 1) }}" oninput="updateFontScale(this.value)">
@@ -952,10 +952,10 @@
         {{-- Offcanvas Sticky Footer Actions --}}
         <div class="offcanvas-footer bg-white p-3 border-top d-flex align-items-center justify-content-between gap-2 shadow-sm">
             <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="resetCustomizerDefaults()">
-                <i class="fa-solid fa-rotate-left me-1"></i> Reset Defaults
+                <i class="fa-solid fa-rotate-left me-1"></i> আগের মতো করুন
             </button>
             <button type="button" class="btn btn-primary btn-sm rounded-pill px-3.5 fw-bold shadow-sm" id="btnSaveReceiptSettings" onclick="saveReceiptCustomizerSettings()">
-                Save as Default
+                সব রসিদের জন্য রাখুন
             </button>
         </div>
     </div>

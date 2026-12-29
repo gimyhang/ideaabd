@@ -66,7 +66,7 @@
     $docTypes = [
         'quotation' => [
             'title'       => $settings['quotation_title_bn'] ?? 'PRICE QUOTATION',
-            'label'       => 'Quotation',
+            'label'       => 'কোটেশন',
             'badge_style' => 'background-color: #fef3c7; color: #b45309; border-color: #fcd34d;',
             'icon'        => 'fa-solid fa-file-invoice-dollar',
             'box_title'   => 'QUOTATION & ESTIMATE DETAILS',
@@ -76,7 +76,7 @@
         ],
         'tender' => [
             'title'       => $settings['tender_title_bn'] ?? 'TENDER PROPOSAL',
-            'label'       => 'Tender',
+            'label'       => 'টেন্ডার',
             'badge_style' => 'background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;',
             'icon'        => 'fa-solid fa-file-signature',
             'box_title'   => 'TENDER & BID DETAILS',
@@ -86,7 +86,7 @@
         ],
         'challan' => [
             'title'       => $settings['challan_title_bn'] ?? 'DELIVERY CHALLAN',
-            'label'       => 'Challan',
+            'label'       => 'চালান',
             'badge_style' => 'background-color: #e0f2fe; color: #0369a1; border-color: #7dd3fc;',
             'icon'        => 'fa-solid fa-truck-fast',
             'box_title'   => 'CHALLAN & DISPATCH DETAILS',
@@ -96,7 +96,7 @@
         ],
         'invoice' => [
             'title'       => $settings['invoice_title_bn'] ?? 'INVOICE / BILL',
-            'label'       => 'Invoice / Bill',
+            'label'       => 'বিল',
             'badge_style' => 'background-color: #dcfce7; color: #15803d; border-color: #86efac;',
             'icon'        => 'fa-solid fa-receipt',
             'box_title'   => 'ORDER & PAYMENT DETAILS',
@@ -111,8 +111,8 @@
 @section('title', $docTitle)
 @section('heading', $docTitle)
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">Invoices & Challans</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.invoices.index') }}">বিল ও চালান</a></li>
     <li class="breadcrumb-item active" aria-current="page">#{{ $invoice->invoice_no }}</li>
 @endsection
 
@@ -134,84 +134,84 @@
                 <form action="{{ route('admin.accounting.invoices.proposal-status', $invoice) }}" method="POST" class="d-inline-flex gap-1">
                     @csrf
                     @method('PATCH')
-                    <select name="proposal_status" class="form-select form-select-sm" aria-label="Quotation status">
-                        @foreach(['draft' => 'Draft', 'sent' => 'Sent', 'accepted' => 'Accepted', 'rejected' => 'Rejected'] as $status => $label)
+                    <select name="proposal_status" class="form-select form-select-sm" aria-label="কোটেশনের অবস্থা">
+                        @foreach(['draft' => 'খসড়া', 'sent' => 'পাঠানো', 'accepted' => 'Accepted', 'rejected' => 'বাতিল হয়েছে'] as $status => $label)
                             <option value="{{ $status }}" @selected($invoice->proposal_status === $status)>{{ $label }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="btn btn-outline-primary btn-sm">Update status</button>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">অবস্থা বদলান</button>
                 </form>
             @endif
         @elseif($invoice->proposal_status === 'converted')
-            <span class="badge bg-info-subtle text-info rounded-pill align-self-center px-3 py-2">Converted from proposal</span>
+            <span class="badge bg-info-subtle text-info rounded-pill align-self-center px-3 py-2">প্রস্তাব থেকে বানানো</span>
         @endif
 
         {{-- Collect Installment Payment Button --}}
         @if(in_array($invoice->type, ['invoice', 'challan']) && $invoice->due_amount > 0)
             <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#recordInvoicePaymentModal">
-                <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> Collect Installment
+                <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> কিস্তি নিন
             </button>
         @endif
 
         {{-- Customer Ledger Link --}}
-        <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm" title="View complete customer ledger">
-            <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> Customer Ledger
+        <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm" title="গ্রাহকের পুরো খতিয়ান দেখুন">
+            <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> গ্রাহক খতিয়ান
         </a>
 
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-            Print / PDF
+            প্রিন্ট / PDF
         </button>
 
         {{-- Send Invoice Link to Customer Email Button --}}
-        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal" title="Send digital invoice link to customer email">
-            <i class="fa-solid fa-paper-plane me-1.5"></i> Send Email
+        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal" title="বিলের লিংক ই-মেইলে পাঠান">
+            <i class="fa-solid fa-paper-plane me-1.5"></i> ই-মেইল পাঠান
             @if($invoice->emailed_at)
-                <span class="badge bg-success text-white ms-1 px-1.5 py-0.5 rounded-pill" title="Email sent">✓</span>
+                <span class="badge bg-success text-white ms-1 px-1.5 py-0.5 rounded-pill" title="ই-মেইল গেছে">✓</span>
             @endif
         </button>
 
         {{-- Copy Customer Public Link --}}
-        <button type="button" class="btn btn-outline-secondary text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm" onclick="copyCustomerShareLink()" id="btnAdminCopyLink" title="Copy public share link for customer">
-            <i class="fa-solid fa-share-nodes me-1 text-primary"></i> Copy Link
+        <button type="button" class="btn btn-outline-secondary text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm" onclick="copyCustomerShareLink()" id="btnAdminCopyLink" title="গ্রাহকের লিংক কপি">
+            <i class="fa-solid fa-share-nodes me-1 text-primary"></i> লিংক কপি
         </button>
 
-        <a href="{{ $invoice->public_url }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" title="Preview public view">
-            Customer View
+        <a href="{{ $invoice->public_url }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" title="সবাই যেমন দেখবেন">
+            গ্রাহক যেমন দেখেন
         </a>
 
         {{-- Edit Document Button --}}
         <a href="{{ route('admin.accounting.invoices.edit', $invoice->id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-            Edit Document
+            কাগজ সম্পাদনা
         </a>
 
         {{-- Customize Memo Header Settings Button --}}
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="Customize invoice branding header">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="বিলের উপরের অংশ সাজান">
+            <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
         </button>
 
         {{-- Convert to Invoice/Challan if currently Quotation or Tender --}}
         @if(in_array($invoice->type, ['quotation', 'tender']))
             <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
-                  data-confirm="Are you sure you want to convert this quotation/tender into a final invoice/bill?" data-confirm-title="Convert to Bill" data-confirm-icon="question">
+                  data-confirm="Are you sure you want to convert this quotation/tender into a final invoice/bill?" data-confirm-title="বিল বানান" data-confirm-icon="question">
                 @csrf
                 <input type="hidden" name="target_type" value="invoice">
                 <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-                    <i class="fa-solid fa-receipt me-1"></i> Convert to Bill
+                    <i class="fa-solid fa-receipt me-1"></i> বিল বানান
                 </button>
             </form>
 
             <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
-                  data-confirm="Are you sure you want to convert this quotation/tender into a delivery challan?" data-confirm-title="Convert to Challan" data-confirm-icon="question">
+                  data-confirm="Are you sure you want to convert this quotation/tender into a delivery challan?" data-confirm-title="চালান বানান" data-confirm-icon="question">
                 @csrf
                 <input type="hidden" name="target_type" value="challan">
                 <button type="submit" class="btn btn-info text-white btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-                    <i class="fa-solid fa-truck me-1"></i> Convert to Challan
+                    <i class="fa-solid fa-truck me-1"></i> চালান বানান
                 </button>
             </form>
         @endif
 
         <a href="{{ route('admin.accounting.invoices.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            Back to List
+            তালিকায় ফিরুন
         </a>
     </div>
 @endsection
@@ -229,33 +229,33 @@
         <div class="nav nav-pills gap-1.5 flex-wrap">
             <a href="{{ route('admin.accounting.index') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-scale-balanced me-1.5"></i> Transactions
+                <i class="fa-solid fa-scale-balanced me-1.5"></i> লেনদেন
             </a>
             <a href="{{ route('admin.accounting.invoices.index') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-file-invoice-dollar me-1.5"></i> Invoices
+                <i class="fa-solid fa-file-invoice-dollar me-1.5"></i> বিল
             </a>
             <a href="{{ route('admin.accounting.customer-ledger.index') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-book-bookmark me-1.5"></i> Ledger
+                <i class="fa-solid fa-book-bookmark me-1.5"></i> খতিয়ান
             </a>
             <a href="{{ route('admin.accounting.invoices.create') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-file-circle-plus me-1.5"></i> New
+                <i class="fa-solid fa-file-circle-plus me-1.5"></i> নতুন
             </a>
         </div>
 
         <div class="btn-group btn-group-sm">
             @if($invoice->type !== 'challan')
                 <button type="button" class="btn btn-outline-primary active" id="btnShowBoth" onclick="setViewMode('both')">
-                    <i class="fa-solid fa-file-lines me-1"></i>Both Pages ({{ $curDoc['page1_name'] }} & Challan)
+                    <i class="fa-solid fa-file-lines me-1"></i>দুই পাতা ({{ $curDoc['page1_name'] }} & Challan)
                 </button>
                 <button type="button" class="btn btn-outline-primary" id="btnShowBill" onclick="setViewMode('bill')">
-                    <i class="{{ $curDoc['icon'] }} me-1"></i>Page 1 ({{ $curDoc['page1_name'] }})
+                    <i class="{{ $curDoc['icon'] }} me-1"></i>পাতা ১ ({{ $curDoc['page1_name'] }})
                 </button>
             @endif
             <button type="button" class="btn btn-outline-primary {{ $invoice->type === 'challan' ? 'active' : '' }}" id="btnShowChallan" onclick="setViewMode('challan')">
-                <i class="fa-solid fa-truck-fast me-1"></i>Page 2 (Challan)
+                <i class="fa-solid fa-truck-fast me-1"></i>পাতা ২ (চালান)
             </button>
         </div>
     </div>
@@ -327,7 +327,7 @@
                         · Date: <strong>{{ $invoice->invoice_date ? $invoice->invoice_date->format('d M, Y') : '—' }}</strong>
                     </div>
                     @if($invoice->valid_until)
-                        <div class="text-danger fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-hourglass-half me-0.5"></i>Valid until: {{ $invoice->valid_until->format('d M, Y') }}</div>
+                        <div class="text-danger fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-hourglass-half me-0.5"></i>মেয়াদ: {{ $invoice->valid_until->format('d M, Y') }}</div>
                     @endif
                 </div>
             </div>
@@ -350,7 +350,7 @@
                         @endif
                         @if($invoice->subject)
                             <tr>
-                                <td class="colon-label text-dark fw-bold" style="width: 105px;">Subject</td>
+                                <td class="colon-label text-dark fw-bold" style="width: 105px;">বিষয়</td>
                                 <td class="colon-sep">:</td>
                                 <td class="fw-bold text-primary" style="line-height: 1.35;">{{ $invoice->subject }}</td>
                             </tr>
@@ -364,32 +364,32 @@
                 <div class="row g-2 align-items-start m-0">
                     {{-- Left Column: Client / Customer Information --}}
                     <div class="col-7 col-print-7 col-client-info border-end">
-                        <div class="fw-bold text-dark mb-1" style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.2px;"><i class="fa-solid fa-user-tag me-1.5 text-primary"></i>Client / Customer Information:</div>
+                        <div class="fw-bold text-dark mb-1" style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.2px;"><i class="fa-solid fa-user-tag me-1.5 text-primary"></i>গ্রাহকের তথ্য:</div>
                         <table class="table-borderless p-0 m-0 w-100 colon-table" style="line-height: 1.45;">
                             @if($invoice->customer_name)
                                 <tr>
-                                    <td class="colon-label" style="width: 95px;">Name</td>
+                                    <td class="colon-label" style="width: 95px;">নাম</td>
                                     <td class="colon-sep">:</td>
                                     <td class="fw-bold text-dark" style="font-size: {{ $recipientNameSize }};">{{ $invoice->customer_name }}</td>
                                 </tr>
                             @endif
                             @if(!empty($invoice->customer_designation))
                                 <tr>
-                                    <td class="colon-label" style="width: 95px;">Designation</td>
+                                    <td class="colon-label" style="width: 95px;">পদবি</td>
                                     <td class="colon-sep">:</td>
                                     <td class="fw-semibold text-dark" style="font-size: {{ $recipientDesigSize }};">{{ $invoice->customer_designation }}</td>
                                 </tr>
                             @endif
                             @if($invoice->customer_org)
                                 <tr>
-                                    <td class="colon-label" style="width: 95px;">Organization</td>
+                                    <td class="colon-label" style="width: 95px;">প্রতিষ্ঠান</td>
                                     <td class="colon-sep">:</td>
                                     <td class="fw-semibold text-primary" style="font-size: {{ $recipientOrgSize }};">{{ $invoice->customer_org }}</td>
                                 </tr>
                             @endif
                             @if($invoice->customer_address)
                                 <tr>
-                                    <td class="colon-label" style="width: 95px;">Address</td>
+                                    <td class="colon-label" style="width: 95px;">ঠিকানা</td>
                                     <td class="colon-sep">:</td>
                                     <td class="text-dark" style="font-size: {{ $recipientAddressSize }}; line-height: 1.35;">{{ $invoice->customer_address }}</td>
                                 </tr>
@@ -402,19 +402,19 @@
                                     }
                                 @endphp
                                 <tr>
-                                    <td class="colon-label" style="width: 95px;">Mobile / WhatsApp</td>
+                                    <td class="colon-label" style="width: 95px;">মোবাইল / হোয়াটসঅ্যাপ</td>
                                     <td class="colon-sep">:</td>
                                     <td class="text-dark fw-bold font-monospace" style="font-size: {{ $recipientPhoneSize }};">
                                         <i class="fa-solid fa-phone text-primary me-1" style="font-size: 10px;"></i>{{ $invoice->customer_phone }}
-                                        <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="WhatsApp Message">
-                                            <i class="fa-brands fa-whatsapp me-0.5"></i>WhatsApp
+                                        <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="হোয়াটসঅ্যাপ বার্তা">
+                                            <i class="fa-brands fa-whatsapp me-0.5"></i>হোয়াটসঅ্যাপ
                                         </a>
                                     </td>
                                 </tr>
                             @endif
                             @if(!empty($invoice->customer_email))
                                 <tr>
-                                    <td class="colon-label" style="width: 95px;">Email</td>
+                                    <td class="colon-label" style="width: 95px;">ই-মেইল</td>
                                     <td class="colon-sep">:</td>
                                     <td class="text-dark font-monospace" style="font-size: 11px;">
                                         <i class="fa-solid fa-envelope text-secondary me-1" style="font-size: 10px;"></i><a href="mailto:{{ $invoice->customer_email }}" class="text-dark text-decoration-none">{{ $invoice->customer_email }}</a>
@@ -428,35 +428,35 @@
                         <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 11px; letter-spacing: 0.2px;"><i class="{{ $curDoc['box_icon'] }} me-1.5 text-primary"></i>{{ $curDoc['box_title'] }}:</div>
                         <table class="table-borderless p-0 m-0 w-100 colon-table" style="line-height: 1.45;">
                             <tr>
-                                <td class="colon-label" style="width: 85px;">Doc Type</td>
+                                <td class="colon-label" style="width: 85px;">কাগজের ধরন</td>
                                 <td class="colon-sep">:</td>
                                 <td class="fw-bold text-dark">{{ ucfirst($invoice->type) }}</td>
                             </tr>
                             <tr>
-                                <td class="colon-label" style="width: 85px;">Payment</td>
+                                <td class="colon-label" style="width: 85px;">পরিশোধ</td>
                                 <td class="colon-sep">:</td>
                                 <td class="fw-semibold text-dark">{{ $invoice->payment_method ?? 'Cash / Bank' }}</td>
                             </tr>
                             <tr>
-                                <td class="colon-label" style="width: 85px;">Status</td>
+                                <td class="colon-label" style="width: 85px;">অবস্থা</td>
                                 <td class="colon-sep">:</td>
                                 <td>
                                     @if(in_array($invoice->type, ['invoice', 'challan']))
                                         @if($invoice->payment_status === 'paid')
-                                             <span class="badge bg-success-subtle text-success border px-2 py-0.5" style="font-size: 10px;">Paid</span>
+                                             <span class="badge bg-success-subtle text-success border px-2 py-0.5" style="font-size: 10px;">পরিশোধিত</span>
                                         @elseif($invoice->payment_status === 'partial')
-                                             <span class="badge bg-warning-subtle text-dark border px-2 py-0.5" style="font-size: 10px;">Partially Paid</span>
+                                             <span class="badge bg-warning-subtle text-dark border px-2 py-0.5" style="font-size: 10px;">আংশিক পরিশোধ</span>
                                         @else
-                                             <span class="badge bg-danger-subtle text-danger border px-2 py-0.5" style="font-size: 10px;">Due</span>
+                                             <span class="badge bg-danger-subtle text-danger border px-2 py-0.5" style="font-size: 10px;">বাকি</span>
                                         @endif
                                     @else
-                                        <span class="badge bg-primary-subtle text-primary border px-2 py-0.5" style="font-size: 10px;">Proposed</span>
+                                        <span class="badge bg-primary-subtle text-primary border px-2 py-0.5" style="font-size: 10px;">প্রস্তাবিত</span>
                                     @endif
                                 </td>
                             </tr>
                             @if($invoice->valid_until)
                                 <tr>
-                                    <td class="colon-label text-danger" style="width: 85px;">Valid Until</td>
+                                    <td class="colon-label text-danger" style="width: 85px;">মেয়াদ</td>
                                     <td class="colon-sep text-danger">:</td>
                                     <td class="text-danger fw-semibold">{{ $invoice->valid_until->format('d M, Y') }}</td>
                                 </tr>
@@ -520,7 +520,7 @@
                                     Author / Spec
                                 @endif
                             </th>
-                            <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">Unit</th>
+                            <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">একক</th>
                             <th class="text-end py-1 px-1" style="width: 1%; white-space: nowrap;">
                                 @if($invoice->sales_category === 'pvc_banner')
                                     স্কয়ারফিট (Sft)
@@ -539,7 +539,7 @@
                                     Price (৳)
                                 @endif
                             </th>
-                            <th class="text-end py-1 px-1" style="width: 1%; white-space: nowrap;">Disc %</th>
+                            <th class="text-end py-1 px-1" style="width: 1%; white-space: nowrap;">ছাড় %</th>
                             <th class="text-end py-1 px-1" style="width: 1%; white-space: nowrap;">
                                 @if($invoice->sales_category === 'pvc_banner')
                                     টাকা / রেট (৳)
@@ -629,7 +629,7 @@
                         <div class="invoice-total-words-box bg-light bg-opacity-50 rounded-2 border h-100 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="text-muted fw-bold mb-1" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px;">
-                                    <i class="fa-solid fa-coins me-1 text-primary"></i>Total in Words:
+                                    <i class="fa-solid fa-coins me-1 text-primary"></i>মোট কথায়:
                                 </div>
                                 <div class="fw-bold text-dark text-wrap" style="font-size: 13px; line-height: 1.45;">
                                     @takaInWordsEn($invoice->grand_total)
@@ -639,11 +639,11 @@
                             @if(in_array($invoice->type, ['invoice', 'challan']))
                                 <div class="mt-2.5 pt-2.5 border-top border-secondary-subtle d-flex align-items-center justify-content-between flex-wrap gap-1" style="font-size: 11.5px;">
                                     <span class="text-muted fw-semibold">
-                                        <i class="fa-solid fa-receipt me-1 text-secondary"></i>Payment Status:
+                                        <i class="fa-solid fa-receipt me-1 text-secondary"></i>পরিশোধের অবস্থা:
                                     </span>
                                     @if($invoice->due_amount <= 0)
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 fw-bold" style="font-size: 9px;">
-                                            <i class="fa-solid fa-circle-check me-1"></i>FULL PAID
+                                            <i class="fa-solid fa-circle-check me-1"></i>পুরো পরিশোধ
                                         </span>
                                     @elseif($invoice->paid_amount > 0)
                                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5 fw-bold" style="font-size: 9px;">
@@ -651,7 +651,7 @@
                                         </span>
                                     @else
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 fw-bold" style="font-size: 9px;">
-                                            <i class="fa-solid fa-circle-exclamation me-1"></i>UNPAID
+                                            <i class="fa-solid fa-circle-exclamation me-1"></i>বাকি
                                         </span>
                                     @endif
                                 </div>
@@ -665,38 +665,38 @@
                             <table class="table table-sm table-borderless align-middle mb-0 summary-table" style="font-size: 10px;">
                                 <tbody>
                                     <tr class="border-bottom border-light">
-                                        <td class="text-muted fw-semibold">Subtotal:</td>
+                                        <td class="text-muted fw-semibold">উপমোট:</td>
                                         <td class="text-end fw-semibold text-dark font-monospace">৳{{ number_format($invoice->subtotal, 2) }}</td>
                                     </tr>
                                     @if($invoice->discount > 0)
                                         <tr class="border-bottom border-light">
                                             <td class="text-danger fw-semibold">
-                                                Special Discount @if($specialCommPercent > 0)<span class="badge bg-danger-subtle text-danger border px-1 py-0" style="font-size: 8.5px;">{{ $specialCommPercent }}%</span>@endif:
+                                                বিশেষ ছাড় @if($specialCommPercent > 0)<span class="badge bg-danger-subtle text-danger border px-1 py-0" style="font-size: 8.5px;">{{ $specialCommPercent }}%</span>@endif:
                                             </td>
                                             <td class="text-end text-danger fw-semibold font-monospace">- ৳{{ number_format($invoice->discount, 2) }}</td>
                                         </tr>
                                     @endif
                                     @if(($invoice->previous_due ?? 0) > 0)
                                         <tr class="border-bottom border-warning-subtle table-warning bg-warning bg-opacity-10">
-                                            <td class="text-dark fw-bold">Previous Due:</td>
+                                            <td class="text-dark fw-bold">আগের বাকি:</td>
                                             <td class="text-end text-dark fw-bold font-monospace">+ ৳{{ number_format($invoice->previous_due, 2) }}</td>
                                         </tr>
                                     @endif
                                     @include('admin.accounting.invoices._tax_lines')
                                     <tr class="bg-primary bg-opacity-10 border-top border-primary-subtle">
-                                        <td class="fw-bold text-dark" style="font-size: 11px;">Grand Total:</td>
+                                        <td class="fw-bold text-dark" style="font-size: 11px;">সর্বমোট:</td>
                                         <td class="text-end fw-bold text-primary font-monospace" style="font-size: 11.5px;">৳{{ number_format($invoice->grand_total, 2) }}</td>
                                     </tr>
                                     @if(in_array($invoice->type, ['invoice', 'challan']))
                                         @if($invoice->paid_amount > 0)
                                             <tr class="border-top border-light">
-                                                <td class="text-success fw-bold">Amount Paid:</td>
+                                                <td class="text-success fw-bold">পরিশোধ:</td>
                                                 <td class="text-end text-success fw-bold font-monospace">৳{{ number_format($invoice->paid_amount, 2) }}</td>
                                             </tr>
                                         @endif
                                         @if($invoice->due_amount > 0)
                                             <tr class="table-danger bg-danger bg-opacity-10 border-top border-danger-subtle">
-                                                <td class="text-danger fw-bold">Due Balance:</td>
+                                                <td class="text-danger fw-bold">বাকি টাকা:</td>
                                                 <td class="text-end text-danger fw-bold font-monospace">৳{{ number_format($invoice->due_amount, 2) }}</td>
                                             </tr>
                                         @endif
@@ -726,7 +726,7 @@
                     <div class="signature-col customer-sign-col text-center">
                         <div class="signature-box">
                             <div class="signature-line border-top border-dark pt-1 fw-semibold text-dark" style="font-size: 9px;">
-                                Customer's Signature
+                                গ্রাহকের স্বাক্ষর
                             </div>
                         </div>
                     </div>
@@ -740,7 +740,7 @@
                                     <img src="{{ $qrCodeUrl }}" alt="Verify QR" style="width: {{ $qrCodeSize }}; height: {{ $qrCodeSize }}; object-fit: contain; display: block;">
                                 </div>
                                 <div class="text-primary fw-bold text-nowrap mt-0.5" style="font-size: 7.5px; line-height: 1.1;">
-                                    Scan: #{{ $invoice->invoice_no }}
+                                    স্ক্যান: #{{ $invoice->invoice_no }}
                                 </div>
                             </a>
 
@@ -782,16 +782,16 @@
                                 {{ $creatorDesignation }}
                             </div>
                             <div class="signature-line border-top border-dark pt-1 mt-1 fw-semibold text-dark" style="font-size: 9px;">
-                                Authorized Signature
+                                অনুমোদিত স্বাক্ষর
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="text-center text-muted mt-2 d-flex justify-content-between align-items-center" style="font-size: 8.5px; line-height: 1;">
-                    <span>Page 1 / {{ $invoice->type === 'invoice' ? '2 (Invoice Copy)' : '1' }}</span>
+                    <span>পাতা ১ / {{ $invoice->type === 'invoice' ? '2 (Invoice Copy)' : '1' }}</span>
                     <span>{{ $settings['business_name'] ?? 'Idea Publication' }} · Computer Generated Document</span>
-                    <span>ID: {{ $invoice->invoice_no }}</span>
+                    <span>আইডি: {{ $invoice->invoice_no }}</span>
                 </div>
             </div>
         </div>
@@ -852,7 +852,7 @@
                         <div class="text-muted fw-semibold" style="font-size: 9.5px; line-height: 1.2;">
                             <i class="fa-solid fa-truck-fast me-1"></i>Computer-generated delivery challan · Date: <strong>{{ $invoice->invoice_date ? $invoice->invoice_date->format('d M, Y') : '—' }}</strong>
                         </div>
-                        <div class="text-muted" style="font-size: 9px;">Linked Bill #: <strong>#{{ $invoice->invoice_no }}</strong></div>
+                        <div class="text-muted" style="font-size: 9px;">বিল নম্বর: <strong>#{{ $invoice->invoice_no }}</strong></div>
                     </div>
                 </div>
 
@@ -861,13 +861,13 @@
                     <div class="subject-reference-box destination-box bg-light rounded-2 border mb-2" style="font-size: 11px;">
                         @if($invoice->reference_no)
                             <div class="text-muted mb-0.5">
-                                <strong class="text-dark">Challan Ref:</strong> 
+                                <strong class="text-dark">চালান নম্বর:</strong> 
                                 <span class="font-monospace fw-bold text-dark">{{ $invoice->reference_no }}</span>
                             </div>
                         @endif
                         @if($invoice->subject)
                             <div>
-                                <strong class="text-dark">Subject:</strong> <span class="fw-bold text-primary">{{ $invoice->subject }}</span>
+                                <strong class="text-dark">বিষয়:</strong> <span class="fw-bold text-primary">{{ $invoice->subject }}</span>
                             </div>
                         @endif
                     </div>
@@ -879,33 +879,33 @@
                         {{-- Left Column: Delivery Destination & Recipient --}}
                         <div class="col-7 col-print-7 col-client-info border-end">
                             <div class="fw-bold text-dark mb-1 d-flex align-items-center justify-content-between" style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.2px;">
-                                <span><i class="fa-solid fa-truck-ramp-box me-1.5 text-primary"></i>Delivery Destination & Recipient:</span>
+                                <span><i class="fa-solid fa-truck-ramp-box me-1.5 text-primary"></i>গন্তব্য ও প্রাপক:</span>
                             </div>
                             <table class="table-borderless p-0 m-0 w-100 colon-table recipient-info-table" style="line-height: 1.45;">
                                 @if($invoice->customer_name)
                                     <tr>
-                                        <td class="colon-label" style="width: 95px;">Recipient</td>
+                                        <td class="colon-label" style="width: 95px;">প্রাপক</td>
                                         <td class="colon-sep">:</td>
                                         <td class="fw-bold text-dark target-recipient-name" id="challanRecipientName" style="font-size: {{ $recipientNameSize }};">{{ $invoice->customer_name }}</td>
                                     </tr>
                                 @endif
                                 @if(!empty($invoice->customer_designation))
                                     <tr>
-                                        <td class="colon-label" style="width: 95px;">Designation</td>
+                                        <td class="colon-label" style="width: 95px;">পদবি</td>
                                         <td class="colon-sep">:</td>
                                         <td class="fw-semibold text-dark target-recipient-desig" id="challanRecipientDesig" style="font-size: {{ $recipientDesigSize }};">{{ $invoice->customer_designation }}</td>
                                     </tr>
                                 @endif
                                 @if($invoice->customer_org)
                                     <tr>
-                                        <td class="colon-label" style="width: 95px;">Organization</td>
+                                        <td class="colon-label" style="width: 95px;">প্রতিষ্ঠান</td>
                                         <td class="colon-sep">:</td>
                                         <td class="fw-semibold text-primary target-recipient-org" id="challanRecipientOrg" style="font-size: {{ $recipientOrgSize }};">{{ $invoice->customer_org }}</td>
                                     </tr>
                                 @endif
                                 @if($invoice->customer_address)
                                     <tr>
-                                        <td class="colon-label" style="width: 95px;">Address</td>
+                                        <td class="colon-label" style="width: 95px;">ঠিকানা</td>
                                         <td class="colon-sep">:</td>
                                         <td class="text-dark target-recipient-address" id="challanRecipientAddr" style="font-size: {{ $recipientAddressSize }}; line-height: 1.35;">{{ $invoice->customer_address }}</td>
                                     </tr>
@@ -918,19 +918,19 @@
                                         }
                                     @endphp
                                     <tr>
-                                        <td class="colon-label" style="width: 95px;">Mobile / WhatsApp</td>
+                                        <td class="colon-label" style="width: 95px;">মোবাইল / হোয়াটসঅ্যাপ</td>
                                         <td class="colon-sep">:</td>
                                         <td class="text-dark fw-bold font-monospace target-recipient-phone" id="challanRecipientPhone" style="font-size: {{ $recipientPhoneSize }};">
                                             <i class="fa-solid fa-phone text-primary me-1" style="font-size: 10px;"></i>{{ $invoice->customer_phone }}
-                                            <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="WhatsApp Message">
-                                                <i class="fa-brands fa-whatsapp me-0.5"></i>WhatsApp
+                                            <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="হোয়াটসঅ্যাপ বার্তা">
+                                                <i class="fa-brands fa-whatsapp me-0.5"></i>হোয়াটসঅ্যাপ
                                             </a>
                                         </td>
                                     </tr>
                                 @endif
                                 @if(!empty($invoice->customer_email))
                                     <tr>
-                                        <td class="colon-label" style="width: 95px;">Email</td>
+                                        <td class="colon-label" style="width: 95px;">ই-মেইল</td>
                                         <td class="colon-sep">:</td>
                                         <td class="text-dark font-monospace" style="font-size: 11px;">
                                             <i class="fa-solid fa-envelope text-secondary me-1" style="font-size: 10px;"></i><a href="mailto:{{ $invoice->customer_email }}" class="text-dark text-decoration-none">{{ $invoice->customer_email }}</a>
@@ -940,25 +940,25 @@
                             </table>
                         </div>
                         <div class="col-5 col-print-5 col-order-info">
-                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 11px; letter-spacing: 0.2px;"><i class="fa-solid fa-truck-fast me-1.5 text-primary"></i>Challan Tracking & Dispatch Info:</div>
+                        <div class="text-muted text-uppercase fw-bold mb-1" style="font-size: 11px; letter-spacing: 0.2px;"><i class="fa-solid fa-truck-fast me-1.5 text-primary"></i>চালান ও পাঠানোর তথ্য:</div>
                             <table class="table-borderless p-0 m-0 w-100 colon-table" style="line-height: 1.45;">
                                 <tr>
-                                    <td class="colon-label" style="width: 90px;">Challan Type</td>
+                                    <td class="colon-label" style="width: 90px;">চালানের ধরন</td>
                                     <td class="colon-sep">:</td>
-                                    <td class="fw-semibold text-dark">Goods Delivery</td>
+                                    <td class="fw-semibold text-dark">মাল দেওয়া</td>
                                 </tr>
                                 <tr>
-                                    <td class="colon-label" style="width: 90px;">Total Items</td>
+                                    <td class="colon-label" style="width: 90px;">মোট পণ্য</td>
                                     <td class="colon-sep">:</td>
                                     <td class="fw-semibold text-dark">{{ count($invoice->items ?? []) }} items</td>
                                 </tr>
                                 <tr>
-                                    <td class="colon-label" style="width: 90px;">Total Qty</td>
+                                    <td class="colon-label" style="width: 90px;">মোট সংখ্যা</td>
                                     <td class="colon-sep">:</td>
                                     <td class="fw-bold text-primary">{{ $totalQuantity }} pcs</td>
                                 </tr>
                                 <tr>
-                                    <td class="colon-label" style="width: 90px;">Dispatcher</td>
+                                    <td class="colon-label" style="width: 90px;">যিনি পাঠিয়েছেন</td>
                                     <td class="colon-sep">:</td>
                                     <td class="fw-semibold text-dark">{{ $creatorName }}</td>
                                 </tr>
@@ -997,8 +997,8 @@
                                         Author / Edition
                                     @endif
                                 </th>
-                                <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">Type</th>
-                                <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">Unit</th>
+                                <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">ধরন</th>
+                                <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">একক</th>
                                 <th class="text-end py-1 px-1" style="width: 1%; white-space: nowrap;">
                                     @if($invoice->sales_category === 'pvc_banner')
                                         স্কয়ারফিট (Sft)
@@ -1006,8 +1006,8 @@
                                         Qty
                                     @endif
                                 </th>
-                                <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">Condition</th>
-                                <th class="py-1 px-1.5" style="width: 1%; white-space: nowrap;">Remarks</th>
+                                <th class="text-center py-1 px-1" style="width: 1%; white-space: nowrap;">অবস্থা</th>
+                                <th class="py-1 px-1.5" style="width: 1%; white-space: nowrap;">মন্তব্য</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1029,16 +1029,16 @@
                                     <td class="text-center py-0.5 px-1" style="white-space: nowrap;"><span class="badge bg-light text-dark border px-1 py-0" style="font-size: 11px;">{{ $item['item_type'] ?? 'Book' }}</span></td>
                                     <td class="text-center py-0.5 px-1 text-muted font-monospace" style="font-size: 11.5px; white-space: nowrap;">{{ $unitName }}</td>
                                     <td class="text-end py-0.5 px-1 fw-bold text-primary" style="white-space: nowrap;">{{ $item['quantity'] ?? 1 }}</td>
-                                    <td class="text-center py-0.5 px-1 text-muted" style="white-space: nowrap;">Brand New</td>
-                                    <td class="py-0.5 px-1.5 text-muted" style="white-space: nowrap;">Verified</td>
+                                    <td class="text-center py-0.5 px-1 text-muted" style="white-space: nowrap;">নতুন</td>
+                                    <td class="py-0.5 px-1.5 text-muted" style="white-space: nowrap;">যাচাই করা</td>
                                 </tr>
                             @endforeach
                         </tbody>
                         <tfoot>
                             <tr class="table-light">
-                                <td colspan="5" class="text-end py-1 px-1.5 fw-bold">Total Delivered Items / Quantity:</td>
+                                <td colspan="5" class="text-end py-1 px-1.5 fw-bold">মোট দেওয়া পণ্য:</td>
                                 <td class="text-end py-1 px-1 fw-bold text-primary" style="font-size: 11px;">{{ $totalQuantity }}</td>
-                                <td colspan="2" class="py-1 px-1.5 text-muted" style="font-size: 9px;">Complete lot dispatched</td>
+                                <td colspan="2" class="py-1 px-1.5 text-muted" style="font-size: 9px;">পুরো লট পাঠানো হয়েছে</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -1059,7 +1059,7 @@
                         <div class="signature-col customer-sign-col text-center">
                             <div class="signature-box">
                                 <div class="signature-line border-top border-dark pt-1 fw-semibold text-dark" style="font-size: 9.5px;">
-                                    Recipient's Signature
+                                    প্রাপকের স্বাক্ষর
                                 </div>
                             </div>
                         </div>
@@ -1069,7 +1069,7 @@
                             <div class="d-inline-flex align-items-center gap-1.5 px-2 py-1 rounded border bg-white shadow-xs">
                                 <img src="{{ $qrCodeUrl }}" alt="QR" style="width: {{ $qrCodeSize }}; height: {{ $qrCodeSize }}; object-fit: contain;">
                                 <div class="text-start" style="line-height: 1.15;">
-                                    <span class="text-muted fw-semibold d-block" style="font-size: 8px;"><i class="fa-solid fa-qrcode me-0.5"></i>Scan to Verify</span>
+                                    <span class="text-muted fw-semibold d-block" style="font-size: 8px;"><i class="fa-solid fa-qrcode me-0.5"></i>স্ক্যান করে যাচাই</span>
                                     <span class="font-monospace text-dark fw-bold" style="font-size: 9px;">#{{ $invoice->invoice_no }}</span>
                                 </div>
                             </div>
@@ -1085,16 +1085,16 @@
                                     {{ $creatorDesignation }}
                                 </div>
                                 <div class="signature-line border-top border-dark pt-1 mt-1 fw-semibold text-dark" style="font-size: 9.5px;">
-                                    Authorized Signature / Bill Creator
+                                    অনুমোদিত স্বাক্ষর
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="text-center text-muted mt-2 d-flex justify-content-between align-items-center" style="font-size: 8.5px; line-height: 1;">
-                        <span>Page 2 / 2 (Delivery Challan Copy)</span>
+                        <span>পাতা ২ / ২ (ডেলিভারি চালান)</span>
                         <span>{{ $settings['business_name'] ?? 'Idea Publication' }} · Delivery Challan</span>
-                        <span>ID: {{ $invoice->invoice_no }}</span>
+                        <span>আইডি: {{ $invoice->invoice_no }}</span>
                     </div>
                 </div>
             </div>
@@ -1115,20 +1115,20 @@
                     </div>
                     <div>
                         <h6 class="fw-bold mb-1 text-dark">
-                            Customer <span class="text-primary">{{ $invoice->customer_name }}</span> has dues across multiple bills
+                            গ্রাহক <span class="text-primary">{{ $invoice->customer_name }}</span> has dues across multiple bills
                         </h6>
                         <div class="text-muted small">
-                            Total Due Invoices: <strong class="text-dark">{{ $customerDueCount }}</strong> | Total Outstanding Due: <strong class="text-danger font-monospace fs-6">৳{{ number_format($customerTotalDue, 2) }}</strong>
+                            মোট বাকি বিল: <strong class="text-dark">{{ $customerDueCount }}</strong> | Total Outstanding Due: <strong class="text-danger font-monospace fs-6">৳{{ number_format($customerTotalDue, 2) }}</strong>
                             (Current Invoice Due: <strong class="text-dark font-monospace">৳{{ number_format($invoice->due_amount, 2) }}</strong>)
                         </div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold shadow-xs">
-                        <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> View Ledger
+                        <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> খতিয়ান দেখুন
                     </a>
                     <button type="button" class="btn btn-warning text-dark btn-sm rounded-pill px-3.5 fw-bold shadow-sm" onclick="openAllDueSettlementModal()">
-                        <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> Settle All Dues Together
+                        <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> সব বাকি একসঙ্গে
                     </button>
                 </div>
             </div>
@@ -1150,17 +1150,17 @@
                         <i class="fa-solid fa-hand-holding-dollar fs-6"></i>
                     </span>
                     <div>
-                        <h5 class="card-title fw-bold mb-0 text-dark">Payment & Installment Tracker</h5>
-                        <div class="text-muted small">Invoice #{{ $invoice->invoice_no }} — {{ $invoice->customer_name }}</div>
+                        <h5 class="card-title fw-bold mb-0 text-dark">পরিশোধ ও কিস্তি</h5>
+                        <div class="text-muted small">বিল নম্বর{{ $invoice->invoice_no }} — {{ $invoice->customer_name }}</div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 fw-semibold shadow-xs">
-                        <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> Full Customer Ledger
+                        <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> গ্রাহকের পুরো খতিয়ান
                     </a>
                     @if($invoice->due_amount > 0 || ($customerTotalDue ?? 0) > 0)
                         <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-xs" data-bs-toggle="modal" data-bs-target="#recordInvoicePaymentModal">
-                            <i class="fa-solid fa-plus me-1"></i> Record New Payment
+                            <i class="fa-solid fa-plus me-1"></i> নতুন টাকা জমা লিখুন
                         </button>
                     @endif
                 </div>
@@ -1174,37 +1174,37 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-3 col-6">
                         <div class="p-3 bg-light rounded-3 border text-center">
-                            <div class="text-muted small fw-semibold">Total Bill Amount</div>
+                            <div class="text-muted small fw-semibold">মোট বিল</div>
                             <div class="fs-5 fw-bold text-dark font-monospace mt-1">৳{{ number_format($invoice->grand_total, 2) }}</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-6">
                         <div class="p-3 bg-success-subtle rounded-3 border border-success-subtle text-center">
-                            <div class="text-success small fw-semibold">Total Paid Amount</div>
+                            <div class="text-success small fw-semibold">মোট পরিশোধ</div>
                             <div class="fs-5 fw-bold text-success font-monospace mt-1">৳{{ number_format($invoice->paid_amount, 2) }}</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-6">
                         <div class="p-3 {{ $invoice->due_amount > 0 ? 'bg-danger-subtle border-danger-subtle' : 'bg-light' }} rounded-3 border text-center">
-                            <div class="{{ $invoice->due_amount > 0 ? 'text-danger' : 'text-muted' }} small fw-semibold">Current Balance Due</div>
+                            <div class="{{ $invoice->due_amount > 0 ? 'text-danger' : 'text-muted' }} small fw-semibold">এখন বাকি</div>
                             <div class="fs-5 fw-bold {{ $invoice->due_amount > 0 ? 'text-danger' : 'text-success' }} font-monospace mt-1">৳{{ number_format($invoice->due_amount, 2) }}</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-6">
                         <div class="p-3 bg-light rounded-3 border text-center">
-                            <div class="text-muted small fw-semibold">Due Date (Optional)</div>
+                            <div class="text-muted small fw-semibold">শেষ তারিখ (ঐচ্ছিক)</div>
                             <div class="fs-6 fw-bold text-dark font-monospace mt-1">
                                 @if($invoice->due_date && $invoice->due_amount > 0)
                                     <span class="{{ $invoice->is_overdue ? 'text-danger' : 'text-primary' }}">
                                         <i class="fa-solid fa-calendar-day me-1"></i>{{ $invoice->due_date->format('d M, Y') }}
                                         @if($invoice->is_overdue)
-                                            <span class="badge bg-danger text-white ms-1" style="font-size: 9px;">Overdue</span>
+                                            <span class="badge bg-danger text-white ms-1" style="font-size: 9px;">সময় পেরিয়েছে</span>
                                         @endif
                                     </span>
                                 @elseif($invoice->due_amount <= 0)
-                                    <span class="text-success small"><i class="fa-solid fa-circle-check me-1"></i>Fully Paid</span>
+                                    <span class="text-success small"><i class="fa-solid fa-circle-check me-1"></i>পুরো পরিশোধ</span>
                                 @else
-                                    <span class="text-muted small">Not set</span>
+                                    <span class="text-muted small">দেওয়া নেই</span>
                                 @endif
                             </div>
                         </div>
@@ -1214,14 +1214,14 @@
                 {{-- Visual Progress Bar --}}
                 <div class="mb-4">
                     <div class="d-flex justify-content-between small text-muted mb-1.5 fw-semibold">
-                        <span>Payment Progress: <strong class="text-dark">{{ $pctPaid }}%</strong></span>
-                        <span>Status: 
+                        <span>পরিশোধের অগ্রগতি: <strong class="text-dark">{{ $pctPaid }}%</strong></span>
+                        <span>অবস্থা: 
                             @if($invoice->payment_status === 'paid')
-                                <span class="badge bg-success">Paid</span>
+                                <span class="badge bg-success">পরিশোধিত</span>
                             @elseif($invoice->payment_status === 'partial')
-                                <span class="badge bg-warning text-dark">Partial</span>
+                                <span class="badge bg-warning text-dark">আংশিক</span>
                             @else
-                                <span class="badge bg-danger">Unpaid</span>
+                                <span class="badge bg-danger">অপরিশোধিত</span>
                             @endif
                         </span>
                     </div>
@@ -1232,7 +1232,7 @@
 
                 {{-- Installment Payments History Table --}}
                 <h6 class="fw-bold text-dark mb-2.5">
-                    Payment History
+                    পরিশোধের ইতিহাস
                 </h6>
 
                 <div class="table-responsive">
@@ -1240,13 +1240,13 @@
                         <thead class="table-light">
                             <tr>
                                 <th class="text-center py-2 px-3" style="width: 45px;">#</th>
-                                <th class="text-center py-2 px-3" style="width: 130px;">Receipt</th>
-                                <th class="text-center py-2 px-3" style="width: 110px;">Date</th>
-                                <th class="text-end py-2 px-3" style="width: 130px;">Amount</th>
-                                <th class="text-center py-2 px-3" style="width: 120px;">Method</th>
-                                <th class="py-2 px-3">Description / Ref</th>
-                                <th class="text-center py-2 px-3" style="width: 130px;">Collector</th>
-                                <th class="text-center py-2 px-3" style="width: 140px;">Action</th>
+                                <th class="text-center py-2 px-3" style="width: 130px;">রসিদ</th>
+                                <th class="text-center py-2 px-3" style="width: 110px;">তারিখ</th>
+                                <th class="text-end py-2 px-3" style="width: 130px;">টাকা</th>
+                                <th class="text-center py-2 px-3" style="width: 120px;">মাধ্যম</th>
+                                <th class="py-2 px-3">বিবরণ / সূত্র</th>
+                                <th class="text-center py-2 px-3" style="width: 130px;">আদায়কারী</th>
+                                <th class="text-center py-2 px-3" style="width: 140px;">কাজ</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1277,10 +1277,10 @@
                                     <td class="py-2 px-3">
                                         <div class="text-dark fw-medium">{{ $pmt->note ?: '—' }}</div>
                                         @if($pmt->transaction_ref)
-                                            <div class="text-muted font-monospace" style="font-size: 11px;">Trx: {{ $pmt->transaction_ref }}</div>
+                                            <div class="text-muted font-monospace" style="font-size: 11px;">লেনদেন: {{ $pmt->transaction_ref }}</div>
                                         @endif
                                         @if($pmt->deduction_challan_no)
-                                            <div class="text-primary font-monospace" style="font-size: 10.5px;"><i class="fa-solid fa-file-lines me-1"></i>Challan: {{ $pmt->deduction_challan_no }}</div>
+                                            <div class="text-primary font-monospace" style="font-size: 10.5px;"><i class="fa-solid fa-file-lines me-1"></i>চালান: {{ $pmt->deduction_challan_no }}</div>
                                         @endif
                                     </td>
                                     <td class="text-center text-muted small py-2 px-3">
@@ -1288,15 +1288,15 @@
                                     </td>
                                     <td class="text-center py-2 px-3">
                                         <div class="d-flex align-items-center justify-content-center gap-1.5">
-                                            <a href="{{ route('admin.accounting.invoices.payments.receipt', $pmt->id) }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold" title="View Receipt">
-                                                <i class="fa-solid fa-file-shield me-1"></i>Receipt
+                                            <a href="{{ route('admin.accounting.invoices.payments.receipt', $pmt->id) }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 fw-semibold" title="রসিদ দেখুন">
+                                                <i class="fa-solid fa-file-shield me-1"></i>রসিদ
                                             </a>
 
                                             <form action="{{ route('admin.accounting.invoices.payments.destroy', $pmt->id) }}" method="POST" class="d-inline"
-                                                  data-confirm="Are you sure you want to delete payment record (#{{ $pmt->payment_no }})?" data-confirm-title="Delete Payment">
+                                                  data-confirm="Are you sure you want to delete payment record (#{{ $pmt->payment_no }})?" data-confirm-title="জমা মুছুন">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle p-1" style="width: 28px; height: 28px; line-height: 1;" title="Delete">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle p-1" style="width: 28px; height: 28px; line-height: 1;" title="মুছুন">
                                                     <i class="fa-solid fa-trash-can" style="font-size: 11px;"></i>
                                                 </button>
                                             </form>
@@ -1307,7 +1307,7 @@
                                 <tr>
                                     <td colspan="8" class="text-center py-4 text-muted">
                                         <i class="fa-solid fa-receipt fs-3 mb-2 d-block text-secondary"></i>
-                                        No payments recorded yet.
+                                        এখনো টাকা জমা হয়নি।
                                     </td>
                                 </tr>
                             @endforelse
@@ -1333,7 +1333,7 @@
                     </div>
                     <div>
                         <h6 class="fw-bold mb-0 text-dark">
-                            Email Dispatch & Delivery Report
+                            ই-মেইল পাঠানো ও প্রতিবেদন
                         </h6>
                     </div>
                 </div>
@@ -1359,16 +1359,16 @@
                     {{-- Section Tabs --}}
                     <div class="btn-group btn-group-sm p-0.5 bg-light rounded-pill border">
                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-semibold shadow-2xs" id="dispatchNavLogsBtn" onclick="switchDispatchTab('logs')">
-                            <i class="fa-solid fa-list-check me-1"></i>Logs ({{ $totalDispatches }})
+                            <i class="fa-solid fa-list-check me-1"></i>রেকর্ড ({{ $totalDispatches }})
                         </button>
                         <button type="button" class="btn btn-sm btn-light rounded-pill px-3 py-1 fw-semibold text-dark" id="dispatchNavMsgBtn" onclick="switchDispatchTab('message')">
-                            <i class="fa-solid fa-comment-dots me-1 text-success"></i>Message Customization
+                            <i class="fa-solid fa-comment-dots me-1 text-success"></i>বার্তা সাজান
                         </button>
                     </div>
 
                     {{-- Copy Link --}}
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs text-dark" onclick="copyCustomerShareLink()" title="Copy public link for customer">
-                        <i class="fa-solid fa-copy me-1 text-primary"></i> Copy Link
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs text-dark" onclick="copyCustomerShareLink()" title="গ্রাহকের লিংক কপি">
+                        <i class="fa-solid fa-copy me-1 text-primary"></i> লিংক কপি
                     </button>
                     
                     {{-- WhatsApp Share --}}
@@ -1385,13 +1385,13 @@
                         );
                     @endphp
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $invoice->customer_phone ?? '') }}?text={{ urlencode($waMsg) }}" target="_blank" id="headerWhatsAppShareBtn" 
-                       class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" title="Send invoice link to customer via WhatsApp">
-                        <i class="fab fa-whatsapp me-1 text-success"></i> WhatsApp
+                       class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" title="বিলের লিংক হোয়াটসঅ্যাপে পাঠান">
+                        <i class="fab fa-whatsapp me-1 text-success"></i> হোয়াটসঅ্যাপ
                     </a>
 
                     {{-- Send Email Modal Trigger --}}
                     <button type="button" class="btn btn-sm btn-success rounded-pill px-3.5 py-1.5 fw-semibold shadow-xs" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal">
-                        <i class="fa-solid fa-paper-plane me-1"></i> Send Email
+                        <i class="fa-solid fa-paper-plane me-1"></i> ই-মেইল পাঠান
                     </button>
                 </div>
             </div>
@@ -1407,7 +1407,7 @@
                         <div class="col-6 col-md-3">
                             <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
                                 <span class="text-muted small fw-semibold d-block mb-1">
-                                    <i class="fa-solid fa-user text-primary me-1"></i>Customer Email
+                                    <i class="fa-solid fa-user text-primary me-1"></i>গ্রাহকের ই-মেইল
                                 </span>
                                 <div class="font-monospace fw-bold text-dark text-truncate" title="{{ $invoice->customer_email ?: 'Not set' }}" style="font-size: 13px;">
                                     {{ $invoice->customer_email ?: '—' }}
@@ -1419,7 +1419,7 @@
                         <div class="col-6 col-md-3">
                             <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
                                 <span class="text-muted small fw-semibold d-block mb-1">
-                                    <i class="fa-solid fa-paper-plane text-info me-1"></i>Total Dispatches
+                                    <i class="fa-solid fa-paper-plane text-info me-1"></i>মোট পাঠানো
                                 </span>
                                 <div class="fs-5 fw-bold text-dark font-monospace">
                                     {{ $totalDispatches }} <span class="fs-6 fw-normal text-muted">times</span>
@@ -1431,7 +1431,7 @@
                         <div class="col-6 col-md-3">
                             <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
                                 <span class="text-muted small fw-semibold d-block mb-1">
-                                    <i class="fa-solid fa-clock text-warning me-1"></i>Latest Dispatch
+                                    <i class="fa-solid fa-clock text-warning me-1"></i>শেষ পাঠানো
                                 </span>
                                 <div class="text-dark fw-bold" style="font-size: 12.5px;">
                                     @if($latestSentAt)
@@ -1448,16 +1448,16 @@
                         <div class="col-6 col-md-3">
                             <div class="p-3 {{ $totalDispatches > 0 ? 'bg-success-subtle border-success-subtle' : 'bg-light' }} rounded-3 border h-100 d-flex flex-column justify-content-between">
                                 <span class="text-muted small fw-semibold d-block mb-1">
-                                    <i class="fa-solid fa-shield-check text-success me-1"></i>Delivery Health
+                                    <i class="fa-solid fa-shield-halved text-success me-1"></i>পৌঁছানোর হার
                                 </span>
                                 <div>
                                     @if($totalDispatches > 0)
                                         <span class="badge bg-success text-white px-2.5 py-1 rounded-pill shadow-2xs">
-                                            <i class="fa-solid fa-circle-check me-1"></i> Active
+                                            <i class="fa-solid fa-circle-check me-1"></i> চালু
                                         </span>
                                     @else
                                         <span class="badge bg-secondary-subtle text-secondary px-2.5 py-1 rounded-pill">
-                                            <i class="fa-regular fa-clock me-1"></i> Pending
+                                            <i class="fa-regular fa-clock me-1"></i> অপেক্ষমাণ
                                         </span>
                                     @endif
                                 </div>
@@ -1470,16 +1470,16 @@
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2.5 mb-3 p-2 bg-light rounded-3 border">
                             {{-- Filter Tabs --}}
                             <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                                <span class="small text-muted fw-semibold me-1"><i class="fa-solid fa-filter me-1 text-secondary"></i>Filter:</span>
+                                <span class="small text-muted fw-semibold me-1"><i class="fa-solid fa-filter me-1 text-secondary"></i>বাছাই:</span>
                                 <button type="button" class="btn btn-sm btn-white border rounded-pill px-3 py-1 active-filter fw-bold shadow-2xs text-dark" id="filterAllBtn" onclick="filterEmailLogs('all', this)">
-                                    All ({{ $totalDispatches }})
+                                    সব ({{ $totalDispatches }})
                                 </button>
                                 <button type="button" class="btn btn-sm btn-white border rounded-pill px-3 py-1 shadow-2xs text-success fw-semibold" id="filterDeliveredBtn" onclick="filterEmailLogs('success', this)">
-                                    <i class="fa-solid fa-circle-check me-1"></i>Delivered ({{ $successCount }})
+                                    <i class="fa-solid fa-circle-check me-1"></i>পৌঁছেছে ({{ $successCount }})
                                 </button>
                                 @if($failedCount > 0)
                                     <button type="button" class="btn btn-sm btn-white border rounded-pill px-3 py-1 shadow-2xs text-danger fw-semibold" id="filterFailedBtn" onclick="filterEmailLogs('failed', this)">
-                                        <i class="fa-solid fa-circle-xmark me-1"></i>Failed ({{ $failedCount }})
+                                        <i class="fa-solid fa-circle-xmark me-1"></i>ব্যর্থ ({{ $failedCount }})
                                     </button>
                                 @endif
                             </div>
@@ -1487,7 +1487,7 @@
                             {{-- Search Input --}}
                             <div class="input-group input-group-sm" style="max-width: 240px;">
                                 <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                                <input type="text" id="emailLogsSearch" class="form-control bg-white border-start-0" placeholder="Search email or message..." oninput="searchEmailLogs(this.value)">
+                                <input type="text" id="emailLogsSearch" class="form-control bg-white border-start-0" placeholder="ই-মেইল বা বার্তা খুঁজুন" oninput="searchEmailLogs(this.value)">
                             </div>
                         </div>
 
@@ -1497,13 +1497,13 @@
                                 <thead class="table-light text-secondary border-bottom">
                                     <tr>
                                         <th class="text-center" style="width: 40px;">#</th>
-                                        <th style="width: 135px;">Date & Time</th>
-                                        <th style="min-width: 200px;">Recipients</th>
-                                        <th style="width: 140px;">Sender</th>
-                                        <th style="min-width: 150px;">Message / Details</th>
-                                        <th style="width: 100px;">Sent By</th>
-                                        <th class="text-center" style="width: 105px;">Status</th>
-                                        <th class="text-center" style="width: 85px;">Action</th>
+                                        <th style="width: 135px;">তারিখ ও সময়</th>
+                                        <th style="min-width: 200px;">প্রাপক</th>
+                                        <th style="width: 140px;">প্রেরক</th>
+                                        <th style="min-width: 150px;">বার্তা / বিবরণ</th>
+                                        <th style="width: 100px;">যিনি পাঠিয়েছেন</th>
+                                        <th class="text-center" style="width: 105px;">অবস্থা</th>
+                                        <th class="text-center" style="width: 85px;">কাজ</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1538,7 +1538,7 @@
                                                     @if(!empty($recipients))
                                                         <div class="d-flex flex-wrap gap-1">
                                                             @foreach($recipients as $recEmail)
-                                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 font-monospace" style="font-size: 11px;" title="Successfully sent">
+                                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 font-monospace" style="font-size: 11px;" title="পাঠানো হয়েছে">
                                                                     <i class="fa-solid fa-circle-check text-success me-1"></i>{{ $recEmail }}
                                                                 </span>
                                                             @endforeach
@@ -1570,7 +1570,7 @@
                                                                 @if($fError)
                                                                     <button type="button" class="btn btn-link p-0 text-danger small text-decoration-none" 
                                                                             data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $fError }}" style="font-size: 11px;">
-                                                                        <i class="fa-solid fa-circle-info"></i> <span style="font-size: 10px;">View Error</span>
+                                                                        <i class="fa-solid fa-circle-info"></i> <span style="font-size: 10px;">ভুলটি দেখুন</span>
                                                                     </button>
                                                                 @endif
                                                             </div>
@@ -1607,15 +1607,15 @@
                                         <td class="text-center text-nowrap">
                                             @if($status === 'success')
                                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 11px;">
-                                                    <i class="fa-solid fa-circle-check me-1"></i> Delivered
+                                                    <i class="fa-solid fa-circle-check me-1"></i> পৌঁছেছে
                                                 </span>
                                             @elseif($status === 'partial')
                                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 11px;">
-                                                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Partial
+                                                    <i class="fa-solid fa-triangle-exclamation me-1"></i> আংশিক
                                                 </span>
                                             @else
                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 11px;">
-                                                    <i class="fa-solid fa-circle-xmark me-1"></i> Failed
+                                                    <i class="fa-solid fa-circle-xmark me-1"></i> ব্যর্থ
                                                 </span>
                                             @endif
                                         </td>
@@ -1626,14 +1626,14 @@
                                                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 shadow-2xs fw-semibold" 
                                                         style="font-size: 11px;" 
                                                         onclick="openResendModal('{{ implode(', ', $allRecipientEmails) }}', '{{ addslashes($log['custom_message'] ?? '') }}')" 
-                                                        title="Resend invoice email to this address">
-                                                    <i class="fa-solid fa-rotate-right me-0.5"></i> Resend
+                                                        title="এই ঠিকানায় আবার পাঠান">
+                                                    <i class="fa-solid fa-rotate-right me-0.5"></i> আবার পাঠান
                                                 </button>
                                                 @if(!empty($log['id']))
                                                     <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0.5 shadow-2xs" 
                                                             style="font-size: 11px;" 
                                                             onclick="deleteEmailLogEntry('{{ $invoice->id }}', '{{ $log['id'] }}', this)" 
-                                                            title="Delete this log">
+                                                            title="এই রেকর্ড মুছুন">
                                                         <i class="fa-solid fa-trash-can"></i>
                                                     </button>
                                                 @endif
@@ -1649,14 +1649,14 @@
                         <div class="d-flex align-items-center gap-3">
                             <i class="fa-solid fa-circle-check fs-3 text-success"></i>
                             <div>
-                                <h6 class="fw-bold mb-0 text-success">Email Successfully Sent</h6>
+                                <h6 class="fw-bold mb-0 text-success">ই-মেইল গেছে</h6>
                                 <small class="text-muted">
-                                    Last emailed: <strong>{{ $invoice->emailed_at->format('d M, Y h:i A') }}</strong> ({{ $invoice->emailed_at->diffForHumans() }}) — Recipient: <strong class="font-monospace text-dark">{{ $invoice->customer_email ?: 'Customer Email' }}</strong>
+                                    শেষ ই-মেইল: <strong>{{ $invoice->emailed_at->format('d M, Y h:i A') }}</strong> ({{ $invoice->emailed_at->diffForHumans() }}) — Recipient: <strong class="font-monospace text-dark">{{ $invoice->customer_email ?: 'Customer Email' }}</strong>
                                 </small>
                             </div>
                         </div>
                         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal">
-                            Resend
+                            আবার পাঠান
                         </button>
                     </div>
                 @else
@@ -1665,12 +1665,12 @@
                         <div class="rounded-circle bg-white shadow-2xs d-inline-flex align-items-center justify-content-center p-3 mb-2">
                             <i class="fa-solid fa-paper-plane fs-2 text-success"></i>
                         </div>
-                        <h6 class="fw-bold text-dark mb-1">No Email Dispatched Yet</h6>
+                        <h6 class="fw-bold text-dark mb-1">এখনো কোনো ই-মেইল যায়নি</h6>
                         <p class="text-muted small mb-3 mx-auto" style="max-width: 500px;">
-                            Click the button below to send the direct live link and PDF copy of the digital bill and delivery challan to the customer.
+                            নিচের বাটনে চাপ দিলে গ্রাহকের কাছে বিল ও চালানের লিংক এবং PDF যাবে।
                         </p>
                         <button type="button" class="btn btn-success btn-sm rounded-pill px-4 py-2 fw-semibold shadow-xs" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal">
-                            <i class="fa-solid fa-paper-plane me-1.5"></i> Send Email to Customer Now
+                            <i class="fa-solid fa-paper-plane me-1.5"></i> গ্রাহককে এখনই ই-মেইল পাঠান
                         </button>
                     </div>
                 @endif
@@ -1724,15 +1724,15 @@
                                         <div class="mb-3">
                                             <div class="d-flex align-items-center justify-content-between mb-1.5 flex-wrap gap-1">
                                                 <label class="form-label small fw-bold text-dark mb-0">
-                                                    <i class="fab fa-whatsapp text-success me-1"></i>WhatsApp / Social Share Message (Auto-fill):
+                                                    <i class="fab fa-whatsapp text-success me-1"></i>হোয়াটসঅ্যাপে শেয়ারের বার্তা:
                                                 </label>
                                                 {{-- Inline Auto-fill Value Insertion Chips --}}
                                                 <div class="d-flex align-items-center gap-1 flex-wrap">
-                                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'customer_name')" title="Insert Customer Name">{{ $invoice->customer_name ?: '{customer_name}' }}</button>
-                                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'business_name')" title="Insert Business Name">{{ $settings['business_name'] ?? 'Idea Publication' }}</button>
-                                                    <button type="button" class="btn btn-xs btn-outline-info py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'doc_type')" title="Insert Document Type">{{ $docTypeEn }}</button>
-                                                    <button type="button" class="btn btn-xs btn-outline-warning text-dark py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'invoice_no')" title="Insert Invoice No">#{{ $invoice->invoice_no }}</button>
-                                                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'invoice_url')" title="Insert Online Link">Link</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'customer_name')" title="গ্রাহকের নাম বসান">{{ $invoice->customer_name ?: '{customer_name}' }}</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-success py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'business_name')" title="প্রতিষ্ঠানের নাম বসান">{{ $settings['business_name'] ?? 'Idea Publication' }}</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-info py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'doc_type')" title="কাগজের ধরন বসান">{{ $docTypeEn }}</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-warning text-dark py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'invoice_no')" title="বিল নম্বর বসান">#{{ $invoice->invoice_no }}</button>
+                                                    <button type="button" class="btn btn-xs btn-outline-danger py-0 px-1.5 rounded-pill" style="font-size: 10px;" onclick="insertAutoFillValue('whatsappMsgTemplateInput', 'invoice_url')" title="লিংক বসান">লিংক</button>
                                                 </div>
                                             </div>
                                             <textarea name="whatsapp_message_template" id="whatsappMsgTemplateInput" class="form-control rounded-2 font-sans" rows="3" 
@@ -1744,7 +1744,7 @@
                                         <div class="row g-2.5">
                                             <div class="col-md-5">
                                                 <label class="form-label small fw-bold text-dark mb-1">
-                                                    <i class="fa-solid fa-envelope text-primary me-1"></i>Email Salutation:
+                                                    <i class="fa-solid fa-envelope text-primary me-1"></i>ই-মেইলের সম্বোধন:
                                                 </label>
                                                 <input type="text" name="email_greeting_salutation" id="emailGreetingInput" class="form-control form-control-sm rounded-2" 
                                                        value="{{ $autoFilledGreeting }}" 
@@ -1754,7 +1754,7 @@
                                             <div class="col-md-7">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">
-                                                        <i class="fa-solid fa-file-lines text-info me-1"></i>Email Intro Message:
+                                                        <i class="fa-solid fa-file-lines text-info me-1"></i>ই-মেইলের শুরুর কথা:
                                                     </label>
                                                     <div class="d-flex gap-1">
                                                         <button type="button" class="btn btn-xs btn-outline-success py-0 px-1 rounded-pill" style="font-size: 9.5px;" onclick="insertAutoFillValue('emailIntroInput', 'business_name')">{{ $settings['business_name'] ?? 'Idea Publication' }}</button>
@@ -1772,11 +1772,11 @@
                                     {{-- Save and Reset Toolbar --}}
                                     <div class="d-flex align-items-center justify-content-between pt-3 mt-3 border-top">
                                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1" style="font-size: 12px;" onclick="resetToAutoFilledMessages()">
-                                            <i class="fa-solid fa-rotate-left me-1"></i>Restore Defaults
+                                            <i class="fa-solid fa-rotate-left me-1"></i>আগের মতো করুন
                                         </button>
                                         <button type="submit" class="btn btn-sm btn-success rounded-pill px-4 py-1.5 fw-bold shadow-xs" id="btnSaveCustomMsg">
                                             <i class="fa-solid fa-save me-1.5" id="btnSaveCustomMsgIcon"></i>
-                                            <span id="btnSaveCustomMsgText">Save Message Settings</span>
+                                            <span id="btnSaveCustomMsgText">বার্তার সেটিংস সংরক্ষণ</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1789,10 +1789,10 @@
                                     <div>
                                         <div class="d-flex align-items-center justify-content-between mb-1.5">
                                             <span class="small fw-bold text-success">
-                                                <i class="fab fa-whatsapp me-1"></i>WhatsApp Preview
+                                                <i class="fab fa-whatsapp me-1"></i>হোয়াটসঅ্যাপে যেমন যাবে
                                             </span>
                                             <a href="#" id="previewWaActionBtn" target="_blank" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5" style="font-size: 11px;">
-                                                <i class="fab fa-whatsapp me-1"></i>Test Link
+                                                <i class="fab fa-whatsapp me-1"></i>লিংক দেখুন
                                             </a>
                                         </div>
                                         <div class="p-2.5 rounded-3 border" style="background-color: #e7f7e4;">
@@ -1807,7 +1807,7 @@
                                     {{-- Email Preview --}}
                                     <div class="border-top pt-2">
                                         <span class="small fw-bold text-primary d-block mb-1">
-                                            <i class="fa-solid fa-envelope me-1"></i>Email Preview
+                                            <i class="fa-solid fa-envelope me-1"></i>ই-মেইল দেখুন
                                         </span>
                                         <div class="p-2 rounded-2 bg-light border small text-dark" style="font-size: 11.5px; line-height: 1.4;">
                                             <div class="fw-bold text-dark" id="liveEmailGreetingText"></div>
@@ -2147,12 +2147,12 @@ function openResendModal(emails, customMsg) {
                         <i class="fa-solid fa-hand-holding-dollar fs-5"></i>
                         <div>
                             <h5 class="modal-title fw-bold mb-0" id="recordInvoicePaymentModalLabel">
-                                Record Payment
+                                টাকা জমা লিখুন
                             </h5>
-                            <small class="text-white-50" style="font-size: 11.5px;">Customer: {{ $invoice->customer_name }} ({{ $invoice->customer_phone ?: 'No phone' }})</small>
+                            <small class="text-white-50" style="font-size: 11.5px;">গ্রাহক: {{ $invoice->customer_name }} ({{ $invoice->customer_phone ?: 'No phone' }})</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 
                 <div class="modal-body p-4">
@@ -2160,7 +2160,7 @@ function openResendModal(emails, customMsg) {
                     @if(($customerDueCount ?? 0) > 1 || (isset($otherDueInvoices) && $otherDueInvoices->isNotEmpty()))
                         <div class="card border border-primary-subtle bg-primary-subtle bg-opacity-10 rounded-3 p-2.5 mb-3">
                             <label class="form-label small fw-bold text-dark mb-1.5 d-block">
-                                <i class="fa-solid fa-sliders text-primary me-1"></i>Payment Scope:
+                                <i class="fa-solid fa-sliders text-primary me-1"></i>কিসের টাকা:
                             </label>
                             <div class="d-flex gap-2 flex-wrap">
                                 <div class="form-check form-check-inline m-0 p-2 bg-white rounded-2 border flex-fill">
@@ -2174,7 +2174,7 @@ function openResendModal(emails, customMsg) {
                                     <input class="form-check-input ms-0 me-2" type="radio" name="payment_scope_selector" id="scopeAllInvoices" value="all" onchange="togglePaymentScope('all')">
                                     <label class="form-check-label fw-bold text-dark small" for="scopeAllInvoices">
                                         2. Settle All Dues (FIFO)
-                                        <span class="d-block text-danger font-monospace fw-normal" style="font-size: 11px;">Total {{ $customerDueCount }} Invoices: ৳{{ number_format($customerTotalDue, 2) }}</span>
+                                        <span class="d-block text-danger font-monospace fw-normal" style="font-size: 11px;">মোট {{ $customerDueCount }} Invoices: ৳{{ number_format($customerTotalDue, 2) }}</span>
                                     </label>
                                 </div>
                             </div>
@@ -2184,12 +2184,12 @@ function openResendModal(emails, customMsg) {
                     {{-- Single Bill Summary Card --}}
                     <div id="singleInvoiceSummaryBox" class="bg-light p-3 rounded-3 border mb-3">
                         <div class="d-flex justify-content-between small text-muted mb-1">
-                            <span>Invoice: <strong class="text-dark font-monospace">#{{ $invoice->invoice_no }}</strong></span>
-                            <span>Total Billed: <strong class="text-dark font-monospace">৳{{ number_format($invoice->grand_total, 2) }}</strong></span>
+                            <span>বিল: <strong class="text-dark font-monospace">#{{ $invoice->invoice_no }}</strong></span>
+                            <span>মোট বিল: <strong class="text-dark font-monospace">৳{{ number_format($invoice->grand_total, 2) }}</strong></span>
                         </div>
                         <div class="d-flex justify-content-between small text-muted">
-                            <span>Customer: <strong class="text-dark">{{ $invoice->customer_name }}</strong></span>
-                            <span>Current Due: <strong class="text-danger fw-bold font-monospace fs-6" id="singleInvoiceDueDisplay">৳{{ number_format($invoice->due_amount, 2) }}</strong></span>
+                            <span>গ্রাহক: <strong class="text-dark">{{ $invoice->customer_name }}</strong></span>
+                            <span>এখন বাকি: <strong class="text-danger fw-bold font-monospace fs-6" id="singleInvoiceDueDisplay">৳{{ number_format($invoice->due_amount, 2) }}</strong></span>
                         </div>
                     </div>
 
@@ -2198,7 +2198,7 @@ function openResendModal(emails, customMsg) {
                         <div id="allInvoicesBreakdownBox" class="mb-3 d-none">
                             <div class="d-flex justify-content-between align-items-center mb-1.5">
                                 <span class="small fw-bold text-dark">
-                                    <i class="fa-solid fa-list-check text-success me-1"></i>Due Invoices (FIFO order):
+                                    <i class="fa-solid fa-list-check text-success me-1"></i>বাকি বিল (আগেরটা আগে):
                                 </span>
                                 <span class="badge bg-danger text-white">Total Due: ৳{{ number_format($customerTotalDue, 2) }}</span>
                             </div>
@@ -2207,11 +2207,11 @@ function openResendModal(emails, customMsg) {
                                     <thead class="table-light sticky-top">
                                         <tr>
                                             <th class="py-1 px-2 text-center" style="width: 40px;">#</th>
-                                            <th class="py-1 px-2">Invoice</th>
-                                            <th class="py-1 px-2 text-center">Date</th>
-                                            <th class="py-1 px-2 text-end">Billed</th>
-                                            <th class="py-1 px-2 text-end">Paid</th>
-                                            <th class="py-1 px-2 text-end">Due</th>
+                                            <th class="py-1 px-2">বিল</th>
+                                            <th class="py-1 px-2 text-center">তারিখ</th>
+                                            <th class="py-1 px-2 text-end">বিল</th>
+                                            <th class="py-1 px-2 text-end">পরিশোধিত</th>
+                                            <th class="py-1 px-2 text-end">বাকি</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -2221,7 +2221,7 @@ function openResendModal(emails, customMsg) {
                                                 <td class="py-1 px-2">
                                                     <span class="font-monospace">#{{ $dInv->invoice_no }}</span>
                                                     @if($dInv->id === $invoice->id)
-                                                        <span class="badge bg-primary text-white ms-1" style="font-size: 9px;">Current</span>
+                                                        <span class="badge bg-primary text-white ms-1" style="font-size: 9px;">এখনকার</span>
                                                     @endif
                                                 </td>
                                                 <td class="py-1 px-2 text-center">{{ $dInv->invoice_date ? $dInv->invoice_date->format('d M, Y') : '—' }}</td>
@@ -2242,7 +2242,7 @@ function openResendModal(emails, customMsg) {
                             <div class="form-check form-switch m-0">
                                 <input class="form-check-input" type="checkbox" role="switch" id="toggleVatTaxDeduction" onchange="toggleVatTaxSection(this.checked)">
                                 <label class="form-check-label fw-bold text-dark small" for="toggleVatTaxDeduction">
-                                    <i class="fa-solid fa-calculator text-warning-emphasis me-1"></i> TDS & VDS Adjustment Calculator
+                                    <i class="fa-solid fa-calculator text-warning-emphasis me-1"></i> TDS ও VDS হিসাব
                                 </label>
                             </div>
                             <span class="badge bg-warning text-dark border font-monospace" style="font-size: 11px;">TDS / VDS</span>
@@ -2250,7 +2250,7 @@ function openResendModal(emails, customMsg) {
                         
                         <div id="vatTaxCalculatorPanel" class="mt-3 pt-3 border-top border-warning-subtle d-none">
                             <div class="d-flex align-items-center justify-content-between mb-2.5 flex-wrap gap-2">
-                                <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>Calculation Mode:</span>
+                                <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>হিসাবের ধরন:</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <input type="radio" class="btn-check" name="calc_mode" id="calcModeGross" value="gross" checked onchange="switchCalcMode('gross')">
                                     <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="calcModeGross" style="font-size: 11.5px;">1. Gross (From Due)</label>
@@ -2265,7 +2265,7 @@ function openResendModal(emails, customMsg) {
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-bold text-dark mb-0">VDS (VAT):</label>
+                                            <label class="form-label small fw-bold text-dark mb-0">VDS (ভ্যাট):</label>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setVatRate(0)">0%</button>
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setVatRate(5)">5%</button>
@@ -2274,9 +2274,9 @@ function openResendModal(emails, customMsg) {
                                             </div>
                                         </div>
                                         <div class="input-group input-group-sm mb-1">
-                                            <input type="number" step="0.01" min="0" max="100" name="vat_deduction_rate" id="vatDeductionRate" class="form-control font-monospace" placeholder="Rate %" value="" oninput="calculateVatTaxDeductions()">
+                                            <input type="number" step="0.01" min="0" max="100" name="vat_deduction_rate" id="vatDeductionRate" class="form-control font-monospace" placeholder="হার %" value="" oninput="calculateVatTaxDeductions()">
                                             <span class="input-group-text">%</span>
-                                            <input type="number" step="0.01" min="0" name="vat_deduction_amount" id="vatDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="Amount" value="" oninput="onDirectDeductionAmountChange()">
+                                            <input type="number" step="0.01" min="0" name="vat_deduction_amount" id="vatDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="টাকা" value="" oninput="onDirectDeductionAmountChange()">
                                             <span class="input-group-text">৳</span>
                                         </div>
                                     </div>
@@ -2286,7 +2286,7 @@ function openResendModal(emails, customMsg) {
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-bold text-dark mb-0">TDS (Tax):</label>
+                                            <label class="form-label small fw-bold text-dark mb-0">TDS (কর):</label>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setTaxRate(0)">0%</button>
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setTaxRate(2)">2%</button>
@@ -2296,9 +2296,9 @@ function openResendModal(emails, customMsg) {
                                             </div>
                                         </div>
                                         <div class="input-group input-group-sm mb-1">
-                                            <input type="number" step="0.01" min="0" max="100" name="tax_deduction_rate" id="taxDeductionRate" class="form-control font-monospace" placeholder="Rate %" value="" oninput="calculateVatTaxDeductions()">
+                                            <input type="number" step="0.01" min="0" max="100" name="tax_deduction_rate" id="taxDeductionRate" class="form-control font-monospace" placeholder="হার %" value="" oninput="calculateVatTaxDeductions()">
                                             <span class="input-group-text">%</span>
-                                            <input type="number" step="0.01" min="0" name="tax_deduction_amount" id="taxDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="Amount" value="" oninput="onDirectDeductionAmountChange()">
+                                            <input type="number" step="0.01" min="0" name="tax_deduction_amount" id="taxDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="টাকা" value="" oninput="onDirectDeductionAmountChange()">
                                             <span class="input-group-text">৳</span>
                                         </div>
                                     </div>
@@ -2310,7 +2310,7 @@ function openResendModal(emails, customMsg) {
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <label class="form-label small fw-bold text-dark mb-1">
-                                            <i class="fa-solid fa-money-bill-wave text-success me-1"></i>Net Received:
+                                            <i class="fa-solid fa-money-bill-wave text-success me-1"></i>নিট পাওয়া:
                                         </label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">৳</span>
@@ -2322,7 +2322,7 @@ function openResendModal(emails, customMsg) {
                                 {{-- Other Deductions / Security --}}
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
-                                        <label class="form-label small fw-bold text-dark mb-1">Other Deduction:</label>
+                                        <label class="form-label small fw-bold text-dark mb-1">অন্য কর্তন:</label>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">৳</span>
                                             <input type="number" step="0.01" min="0" name="other_deduction_amount" id="otherDeductionAmount" class="form-control font-monospace text-danger fw-bold" placeholder="0.00" oninput="calculateVatTaxDeductions()">
@@ -2334,12 +2334,12 @@ function openResendModal(emails, customMsg) {
                             {{-- Deduction Challan & Certificate Info --}}
                             <div class="row g-2.5 mb-2.5">
                                 <div class="col-md-6 col-12">
-                                    <label class="form-label small fw-semibold text-dark mb-1">Challan / Mushak Ref:</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">চালান / মূসক নম্বর:</label>
                                     <input type="text" name="deduction_challan_no" id="deductionChallanNo" class="form-control form-control-sm font-monospace">
                                 </div>
                                 <div class="col-md-6 col-12">
-                                    <label class="form-label small fw-semibold text-dark mb-1">Deduction Note:</label>
-                                    <input type="text" name="deduction_notes" id="deductionNotes" class="form-control form-control-sm" placeholder="Notes on TDS/VDS deductions">
+                                    <label class="form-label small fw-semibold text-dark mb-1">কর্তনের কারণ:</label>
+                                    <input type="text" name="deduction_notes" id="deductionNotes" class="form-control form-control-sm" placeholder="TDS/VDS কর্তনের নোট">
                                 </div>
                             </div>
 
@@ -2347,15 +2347,15 @@ function openResendModal(emails, customMsg) {
                             <div class="p-2.5 bg-success-subtle bg-opacity-25 rounded-3 border border-success-subtle">
                                 <div class="row g-2 text-center" style="font-size: 12px;">
                                     <div class="col-4 border-end border-success-subtle">
-                                        <span class="text-muted d-block" style="font-size: 11px;">Net Received</span>
+                                        <span class="text-muted d-block" style="font-size: 11px;">নিট পাওয়া</span>
                                         <strong class="text-success font-monospace fs-7" id="displayCalcNet">৳0.00</strong>
                                     </div>
                                     <div class="col-4 border-end border-success-subtle">
-                                        <span class="text-muted d-block" style="font-size: 11px;">Total Deductions</span>
+                                        <span class="text-muted d-block" style="font-size: 11px;">মোট কর্তন</span>
                                         <strong class="text-danger font-monospace fs-7" id="displayCalcDeductions">৳0.00</strong>
                                     </div>
                                     <div class="col-4">
-                                        <span class="text-muted d-block" style="font-size: 11px;">Total Credit</span>
+                                        <span class="text-muted d-block" style="font-size: 11px;">মোট জমা</span>
                                         <strong class="text-primary font-monospace fs-7" id="displayCalcGross">৳0.00</strong>
                                     </div>
                                 </div>
@@ -2365,11 +2365,11 @@ function openResendModal(emails, customMsg) {
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Date: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">তারিখ: <span class="text-danger">*</span></label>
                             <input type="date" name="payment_date" class="form-control" required value="{{ date('Y-m-d') }}">
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark" id="paymentAmountLabel">Amount: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark" id="paymentAmountLabel">টাকা: <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text">৳</span>
                                 <input type="number" step="0.01" min="0.01" name="amount" id="paymentAmountInput" class="form-control fw-bold font-monospace text-success fs-5" required placeholder="0.00" value="{{ $invoice->due_amount > 0 ? $invoice->due_amount : ($customerTotalDue ?? '') }}" oninput="onGrossAmountChange()">
@@ -2379,7 +2379,7 @@ function openResendModal(emails, customMsg) {
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Method: <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">মাধ্যম: <span class="text-danger">*</span></label>
                             <select name="payment_method" class="form-select" required>
                                 @foreach(\App\Models\IdeaInvoicePayment::paymentMethods() as $code => $lbl)
                                     <option value="{{ $code }}" {{ $code === 'cheque' ? 'selected' : ($code === 'cash' ? 'selected' : '') }}>{{ $lbl }}</option>
@@ -2387,26 +2387,26 @@ function openResendModal(emails, customMsg) {
                             </select>
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Trx / Ref:</label>
-                            <input type="text" name="transaction_ref" class="form-control font-monospace" placeholder="Ref / Cheque number">
+                            <label class="form-label small fw-bold text-dark">লেনদেন / সূত্র:</label>
+                            <input type="text" name="transaction_ref" class="form-control font-monospace" placeholder="সূত্র বা চেক নম্বর">
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3" id="paymentDueDateContainer">
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Next Due:</label>
+                            <label class="form-label small fw-bold text-dark">পরের তারিখ:</label>
                             <input type="date" name="due_date" class="form-control" value="{{ $invoice->due_date ? $invoice->due_date->format('Y-m-d') : '' }}">
                         </div>
                         <div class="col-md-6 col-12">
-                            <label class="form-label small fw-bold text-dark">Note:</label>
-                            <input type="text" name="note" id="paymentNoteInput" class="form-control" placeholder="Installment / settlement note">
+                            <label class="form-label small fw-bold text-dark">নোট:</label>
+                            <input type="text" name="note" id="paymentNoteInput" class="form-control" placeholder="কিস্তি বা নিষ্পত্তির নোট">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light p-3">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm" id="btnSubmitPayment">
-                        <i class="fa-solid fa-check me-1.5"></i> Confirm Payment
+                        <i class="fa-solid fa-check me-1.5"></i> টাকা নিশ্চিত করুন
                     </button>
                 </div>
             </form>
@@ -2628,12 +2628,12 @@ function updateCalcDisplays(net, deductions, gross) {
                         <i class="fa-solid fa-paper-plane fs-5"></i>
                         <div>
                             <h5 class="modal-title fw-bold mb-0" id="sendInvoiceEmailModalLabel">
-                                Send Invoice Link to Customer
+                                গ্রাহককে বিলের লিংক পাঠান
                             </h5>
-                            <small class="text-white-50" style="font-size: 11.5px;">Send live link of digital invoice & delivery challan via email</small>
+                            <small class="text-white-50" style="font-size: 11.5px;">বিল ও চালানের লিংক ই-মেইলে পাঠান</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-3 rounded-3 border-info-subtle">
@@ -2645,11 +2645,11 @@ function updateCalcDisplays(net, deductions, gross) {
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-muted small mb-1">Customer / Organization</label>
+                            <label class="form-label fw-semibold text-muted small mb-1">গ্রাহক / প্রতিষ্ঠান</label>
                             <input type="text" class="form-control bg-light fw-bold" value="{{ $invoice->customer_name ?? '—' }} {{ $invoice->customer_org ? '(' . $invoice->customer_org . ')' : '' }}" readonly>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-muted small mb-1">Sender Email</label>
+                            <label class="form-label fw-semibold text-muted small mb-1">প্রেরকের ই-মেইল</label>
                             <input type="text" class="form-control bg-light font-monospace" value="{{ config('mail.from.address') ?: 'ad@ideaabd.com' }} ({{ config('mail.from.name') ?: 'Idea Prokashon' }})" readonly>
                         </div>
                     </div>
@@ -2657,7 +2657,7 @@ function updateCalcDisplays(net, deductions, gross) {
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <label class="form-label fw-semibold mb-0">
-                                Recipient Email Address(es) <span class="text-danger">*</span>
+                                যে ই-মেইলে যাবে <span class="text-danger">*</span>
                             </label>
                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5" id="recipientCountBadge" style="font-size: 11px;">
                                 1 Recipient
@@ -2668,21 +2668,21 @@ function updateCalcDisplays(net, deductions, gross) {
                                   required oninput="updateRecipientCount(this)">{{ $invoice->customer_email }}</textarea>
                         <div class="d-flex align-items-center justify-content-between mt-1">
                             <div class="text-muted" style="font-size: 11.5px;">
-                                <i class="fa-solid fa-circle-nodes text-primary me-1"></i>To add multiple emails, separate with comma (<code>,</code>), semicolon (<code>;</code>), or space.
+                                <i class="fa-solid fa-circle-nodes text-primary me-1"></i>একাধিক ই-মেইল কমা দিয়ে লিখুন (<code>,</code>), semicolon (<code>;</code>), or space.
                             </div>
                         </div>
                         <div id="emailPillsContainer" class="d-flex flex-wrap gap-1 mt-2"></div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold mb-1">Custom Message / Note (Optional)</label>
+                        <label class="form-label fw-semibold mb-1">বার্তা বা নোট (ঐচ্ছিক)</label>
                         <textarea name="custom_message" class="form-control rounded-3" rows="3"></textarea>
                     </div>
 
                     @if(!empty($invoice->email_logs))
                         <div class="mt-3 p-3 bg-light rounded-3 border">
                             <span class="small fw-bold text-dark d-block mb-1">
-                                <i class="fa-solid fa-history me-1 text-success"></i> Dispatch History:
+                                <i class="fa-solid fa-history me-1 text-success"></i> পাঠানোর ইতিহাস:
                             </span>
                             <div class="d-flex flex-column gap-1" style="max-height: 120px; overflow-y: auto;">
                                 @foreach(array_slice($invoice->email_logs, 0, 3) as $hLog)
@@ -2692,7 +2692,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                             {{ \Carbon\Carbon::parse($hLog['sent_at'])->format('d M, Y h:i A') }} — 
                                             <strong class="text-dark font-monospace">{{ implode(', ', $hLog['recipients'] ?? []) }}</strong>
                                         </span>
-                                        <span class="badge bg-success-subtle text-success">Sent</span>
+                                        <span class="badge bg-success-subtle text-success">পাঠানো</span>
                                     </div>
                                 @endforeach
                             </div>
@@ -2700,9 +2700,9 @@ function updateCalcDisplays(net, deductions, gross) {
                     @endif
                 </div>
                 <div class="modal-footer border-top py-2.5 bg-light">
-                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success rounded-pill fw-semibold px-4 shadow-sm" id="btnSendInvoiceEmail">
-                        <i class="fa-solid fa-paper-plane me-1.5"></i> Send Email Now
+                        <i class="fa-solid fa-paper-plane me-1.5"></i> এখনই ই-মেইল পাঠান
                     </button>
                 </div>
             </form>
@@ -2722,16 +2722,16 @@ function updateCalcDisplays(net, deductions, gross) {
 
                 <div class="modal-header border-bottom py-3">
                     <h5 class="modal-title fw-bold text-primary" id="invoiceSettingsModalLabel">
-                        Invoice & Memo Settings
+                        বিল ও মেমোর সেটিংস
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     
                     {{-- 1. Live Header Preview --}}
                     <div class="card border rounded-3 p-3 mb-3 bg-light">
                         <span class="small fw-bold text-muted text-uppercase mb-2 d-block">
-                            <i class="fa-solid fa-eye me-1 text-primary"></i>Header Live Preview
+                            <i class="fa-solid fa-eye me-1 text-primary"></i>উপরের অংশ দেখুন
                         </span>
                         <div class="d-flex align-items-center gap-3.5 p-2.5 bg-white rounded border">
                             <img src="{{ $logoSrc }}" id="previewHeaderLogo" alt="Logo Preview" style="height: 48px; width: 96px; aspect-ratio: 2/1; object-fit: contain; flex-shrink: 0; margin-right: 6px;">
@@ -2768,7 +2768,7 @@ function updateCalcDisplays(net, deductions, gross) {
                     <div class="card border border-primary-subtle rounded-3 p-3 mb-3 bg-primary-subtle bg-opacity-10">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold text-primary mb-0">
-                                <i class="fa-solid fa-image me-1"></i>Company Logo (2:1 Ratio)
+                                <i class="fa-solid fa-image me-1"></i>প্রতিষ্ঠানের লোগো (২:১ মাপ)
                             </label>
                             <span class="badge bg-primary text-white">2:1 Aspect Ratio</span>
                         </div>
@@ -2788,16 +2788,16 @@ function updateCalcDisplays(net, deductions, gross) {
                                         <i class="fa-solid fa-magnifying-glass-plus text-muted small"></i>
                                     </div>
                                     <div class="d-flex justify-content-between align-items-center mt-1">
-                                        <small class="text-muted"><i class="fa-solid fa-hand me-1"></i>Drag to position, slider to zoom</small>
-                                        <button type="button" class="btn btn-sm btn-link text-decoration-none p-0" onclick="resetCrop()">Reset</button>
+                                        <small class="text-muted"><i class="fa-solid fa-hand me-1"></i>টেনে সরান, স্লাইডারে বড় করুন</small>
+                                        <button type="button" class="btn btn-sm btn-link text-decoration-none p-0" onclick="resetCrop()">মুছে দিন</button>
                                     </div>
                                 </div>
                                 <div class="col-md-5 text-center">
-                                    <span class="small fw-semibold text-muted d-block mb-1">Cropped Preview:</span>
+                                    <span class="small fw-semibold text-muted d-block mb-1">ছাঁটার পরে:</span>
                                     <div class="p-2 border rounded-3 bg-white d-inline-block shadow-xs mb-1">
                                         <img id="cropperPreviewThumb" src="{{ $logoSrc }}" alt="Live Crop Thumb" style="height: 50px; width: 100px; object-fit: contain;">
                                     </div>
-                                    <div class="small text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>Ready</div>
+                                    <div class="small text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>তৈরি</div>
                                 </div>
                             </div>
                         </div>
@@ -2807,9 +2807,9 @@ function updateCalcDisplays(net, deductions, gross) {
                     <div class="card border border-success-subtle rounded-3 p-3 mb-3 bg-success-subtle bg-opacity-10">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold text-success mb-0">
-                                <i class="fa-solid fa-qrcode me-1"></i>Payment QR Codes
+                                <i class="fa-solid fa-qrcode me-1"></i>টাকা নেওয়ার QR কোড
                             </label>
-                            <span class="badge bg-success text-white">Bill & Invoice</span>
+                            <span class="badge bg-success text-white">বিল</span>
                         </div>
                         
                         <div class="row g-3">
@@ -2821,7 +2821,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                         </div>
                                         <input type="file" name="mfs_qr_file" id="mfsQrFileInput" class="form-control form-control-sm mb-2" accept="image/*" onchange="previewQr(this, 'mfsQrPreviewImg', 'mfsQrStatusText')">
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 11px;">Label Note:</label>
+                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 11px;">নোট:</label>
                                             <input type="text" name="mfs_qr_note" class="form-control form-control-sm font-monospace" 
                                                    value="{{ $settings['mfs_qr_note'] ?? 'bkash/nagad/rocket' }}" 
                                                    placeholder="bkash/nagad/rocket">
@@ -2830,7 +2830,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                             <div class="form-check mb-2">
                                                 <input class="form-check-input" type="checkbox" name="remove_mfs_qr" value="1" id="removeMfsQrCheck">
                                                 <label class="form-check-label small text-danger" for="removeMfsQrCheck" style="font-size: 11px;">
-                                                    Remove QR
+                                                    QR সরান
                                                 </label>
                                             </div>
                                         @endif
@@ -2850,11 +2850,11 @@ function updateCalcDisplays(net, deductions, gross) {
                                 <div class="p-2.5 bg-white rounded-3 border h-100 d-flex flex-column justify-content-between">
                                     <div>
                                         <div class="d-flex align-items-center justify-content-between mb-2">
-                                            <span class="small fw-bold text-dark"><i class="fa-solid fa-building-columns text-success me-1"></i>Bank Account QR</span>
+                                            <span class="small fw-bold text-dark"><i class="fa-solid fa-building-columns text-success me-1"></i>ব্যাংক অ্যাকাউন্টের QR</span>
                                         </div>
                                         <input type="file" name="bank_qr_file" id="bankQrFileInput" class="form-control form-control-sm mb-2" accept="image/*" onchange="previewQr(this, 'bankQrPreviewImg', 'bankQrStatusText')">
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 11px;">Label Note:</label>
+                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 11px;">নোট:</label>
                                             <input type="text" name="bank_qr_note" class="form-control form-control-sm font-monospace" 
                                                    value="{{ $settings['bank_qr_note'] ?? 'bank payment' }}" 
                                                    placeholder="bank payment">
@@ -2863,7 +2863,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                             <div class="form-check mb-2">
                                                 <input class="form-check-input" type="checkbox" name="remove_bank_qr" value="1" id="removeBankQrCheck">
                                                 <label class="form-check-label small text-danger" for="removeBankQrCheck" style="font-size: 11px;">
-                                                    Remove QR
+                                                    QR সরান
                                                 </label>
                                             </div>
                                         @endif
@@ -2883,7 +2883,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                 <div class="row align-items-center">
                                     <div class="col-md-5">
                                         <label class="form-label small fw-bold text-dark mb-0">
-                                            <i class="fa-solid fa-expand me-1 text-success"></i>QR Code Display Size:
+                                            <i class="fa-solid fa-expand me-1 text-success"></i>QR কোডের মাপ:
                                         </label>
                                     </div>
                                     <div class="col-md-7">
@@ -2902,20 +2902,20 @@ function updateCalcDisplays(net, deductions, gross) {
                     <div class="card border border-primary-subtle rounded-3 p-3 mb-3 bg-primary bg-opacity-10">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold text-primary mb-0">
-                                <i class="fa-solid fa-truck-ramp-box me-1"></i>Delivery Challan Typography
+                                <i class="fa-solid fa-truck-ramp-box me-1"></i>চালানের লেখার ধরন
                             </label>
-                            <span class="badge bg-primary text-white">Challan Fonts</span>
+                            <span class="badge bg-primary text-white">চালানের ফন্ট</span>
                         </div>
 
                         {{-- Recipient Live Preview Box --}}
                         <div class="p-2.5 bg-white rounded-2 border mb-3 shadow-xs">
                             <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">
-                                <i class="fa-solid fa-eye me-1 text-primary"></i>Recipient Typography Live Preview:
+                                <i class="fa-solid fa-eye me-1 text-primary"></i>প্রাপকের লেখা কেমন দেখাবে:
                             </div>
                             <div class="p-2 bg-light rounded border" id="previewRecipientBox">
-                                <div class="fw-bold text-dark mb-1" style="font-size: 11px;"><i class="fa-solid fa-truck me-1 text-primary"></i>Delivery Destination & Recipient:</div>
+                                <div class="fw-bold text-dark mb-1" style="font-size: 11px;"><i class="fa-solid fa-truck me-1 text-primary"></i>গন্তব্য ও প্রাপক:</div>
                                 <div id="previewRecipientName" style="font-size: {{ $recipientNameSize }}; font-weight: bold; color: #0f172a;">Mohammad Abdullah / Rahim Book House</div>
-                                <div id="previewRecipientDesig" class="text-muted" style="font-size: {{ $recipientDesigSize }};">Headmaster / Proprietor</div>
+                                <div id="previewRecipientDesig" class="text-muted" style="font-size: {{ $recipientDesigSize }};">প্রধান শিক্ষক / স্বত্বাধিকারী</div>
                                 <div id="previewRecipientOrg" class="text-primary fw-semibold" style="font-size: {{ $recipientOrgSize }};">Idea Academy & Library</div>
                                 <div id="previewRecipientAddr" class="text-dark" style="font-size: {{ $recipientAddressSize }};">38 Banglabazar, Dhaka-1100, Bangladesh</div>
                                 <div id="previewRecipientPhone" class="text-dark fw-bold font-monospace" style="font-size: {{ $recipientPhoneSize }};">01812-345678, 01712-345678</div>
@@ -2924,7 +2924,7 @@ function updateCalcDisplays(net, deductions, gross) {
 
                         <div class="row g-2.5">
                             <div class="col-md-4 col-sm-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Recipient Name</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">প্রাপকের নাম</label>
                                 <select name="challan_recipient_name_size" id="inputNameSize" class="form-select form-select-sm font-monospace" onchange="updateRecipientPreview()">
                                     @foreach(['11px'=>'11px', '12px'=>'12px', '13px'=>'13px (Default)', '14px'=>'14px', '15px'=>'15px', '16px'=>'16px', '18px'=>'18px'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($recipientNameSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
@@ -2933,7 +2933,7 @@ function updateCalcDisplays(net, deductions, gross) {
                             </div>
 
                             <div class="col-md-4 col-sm-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Phone Number</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">ফোন নম্বর</label>
                                 <select name="challan_recipient_phone_size" id="inputPhoneSize" class="form-select form-select-sm font-monospace" onchange="updateRecipientPreview()">
                                     @foreach(['10.5px'=>'10.5px', '11.5px'=>'11.5px', '12px'=>'12px (Default)', '13px'=>'13px', '14px'=>'14px', '15px'=>'15px'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($recipientPhoneSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
@@ -2942,7 +2942,7 @@ function updateCalcDisplays(net, deductions, gross) {
                             </div>
 
                             <div class="col-md-4 col-sm-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Address</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">ঠিকানা</label>
                                 <select name="challan_recipient_address_size" id="inputAddressSize" class="form-select form-select-sm font-monospace" onchange="updateRecipientPreview()">
                                     @foreach(['10px'=>'10px', '11px'=>'11px', '11.5px'=>'11.5px (Default)', '12px'=>'12px', '13px'=>'13px', '14px'=>'14px'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($recipientAddressSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
@@ -2951,7 +2951,7 @@ function updateCalcDisplays(net, deductions, gross) {
                             </div>
 
                             <div class="col-md-6 col-sm-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Designation / Org</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">পদবি বা প্রতিষ্ঠান</label>
                                 <select name="challan_recipient_desig_size" id="inputDesigSize" class="form-select form-select-sm font-monospace" onchange="updateRecipientPreview()">
                                     @foreach(['10px'=>'10px', '11px'=>'11px', '11.5px'=>'11.5px (Default)', '12px'=>'12px', '13px'=>'13px'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($recipientDesigSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
@@ -2960,9 +2960,9 @@ function updateCalcDisplays(net, deductions, gross) {
                             </div>
 
                             <div class="col-md-6 col-sm-12">
-                                <label class="form-label small fw-semibold text-dark mb-1">Signatory Title</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">স্বাক্ষরকারীর পদ</label>
                                 <input type="text" name="default_creator_designation" id="inputDefaultCreatorDesig" class="form-control form-control-sm" 
-                                       value="{{ $settings['default_creator_designation'] ?? '' }}" placeholder="Authorized Signatory / Billing Officer">
+                                       value="{{ $settings['default_creator_designation'] ?? '' }}" placeholder="স্বাক্ষরকারী / বিল কর্মকর্তা">
                             </div>
                         </div>
                     </div>
@@ -2971,28 +2971,28 @@ function updateCalcDisplays(net, deductions, gross) {
                     <div class="card border border-warning-subtle rounded-3 p-3 mb-3 bg-warning-subtle bg-opacity-15">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold text-dark mb-0">
-                                <i class="fa-solid fa-file-contract me-1 text-warning"></i>Quotation & Tender Presets
+                                <i class="fa-solid fa-file-contract me-1 text-warning"></i>কোটেশন ও টেন্ডারের নমুনা
                             </label>
-                            <span class="badge bg-warning text-dark">Quotation / Tender</span>
+                            <span class="badge bg-warning text-dark">কোটেশন বা টেন্ডার</span>
                         </div>
                         
                         <div class="row g-2.5">
                             <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Quotation Document Title</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">কোটেশনের শিরোনাম</label>
                                 <input type="text" name="quotation_title_bn" class="form-control form-control-sm" 
                                        value="{{ $settings['quotation_title_bn'] ?? 'PRICE QUOTATION' }}" 
                                        placeholder="PRICE QUOTATION">
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Tender Document Title</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">টেন্ডারের শিরোনাম</label>
                                 <input type="text" name="tender_title_bn" class="form-control form-control-sm" 
                                        value="{{ $settings['tender_title_bn'] ?? 'TENDER PROPOSAL' }}" 
                                        placeholder="TENDER PROPOSAL">
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold text-dark mb-1">Default Validity</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">সাধারণ মেয়াদ</label>
                                 <select name="quotation_default_validity_days" class="form-select form-select-sm">
                                     @php $qValDays = (int)($settings['quotation_default_validity_days'] ?? 30); @endphp
                                     @foreach([7=>'7 Days', 15=>'15 Days', 30=>'30 Days (Default)', 45=>'45 Days', 60=>'60 Days', 90=>'90 Days'] as $dKey => $dLbl)
@@ -3002,30 +3002,30 @@ function updateCalcDisplays(net, deductions, gross) {
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold text-dark mb-1">Digit & Number Format</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">সংখ্যার ধরন</label>
                                 <select name="digit_language" class="form-select form-select-sm">
                                     @php $dLang = $settings['digit_language'] ?? 'bn'; @endphp
                                     <option value="en" {{ ($dLang === 'en') ? 'selected' : '' }}>English Digits (1, 2, 3, ৳)</option>
-                                    <option value="bn" {{ ($dLang === 'bn') ? 'selected' : '' }}>Bengali Digits</option>
+                                    <option value="bn" {{ ($dLang === 'bn') ? 'selected' : '' }}>বাংলা সংখ্যা</option>
                                 </select>
                             </div>
 
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold text-dark mb-1">Default Subject Line</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">সাধারণ বিষয়</label>
                                 <input type="text" name="quotation_default_subject" class="form-control form-control-sm" 
                                        value="{{ $settings['quotation_default_subject'] ?? 'Book Publishing, Printing & Supply' }}" 
-                                       placeholder="Book Publishing, Printing & Supply">
+                                       placeholder="বই প্রকাশ, ছাপা ও সরবরাহ">
                             </div>
 
                             <div class="col-md-12">
-                                <label class="form-label small fw-semibold text-dark mb-1">Default Quotation Notes</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">কোটেশনের সাধারণ নোট</label>
                                 <input type="text" name="quotation_default_notes" class="form-control form-control-sm" 
                                        value="{{ $settings['quotation_default_notes'] ?? '1. VAT not included. 2. Quotation valid for 30 days.' }}" 
                                        placeholder="1. VAT not included. 2. Quotation valid for 30 days.">
                             </div>
 
                             <div class="col-md-12">
-                                <label class="form-label small fw-semibold text-dark mb-1">Default Terms & Conditions</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">সাধারণ শর্তাবলি</label>
                                 <textarea name="quotation_default_terms" class="form-control form-control-sm rounded-2" rows="2" 
                                           placeholder="Enter default quotation terms...">{{ $settings['quotation_default_terms'] ?? "1. Delivery will be provided within scheduled timeline upon purchase order.\n2. Price is adjustable upon changes in specifications." }}</textarea>
                             </div>
@@ -3036,13 +3036,13 @@ function updateCalcDisplays(net, deductions, gross) {
                     <div class="card border border-danger-subtle rounded-3 p-3 mb-3 bg-danger-subtle bg-opacity-10">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold text-dark mb-0">
-                                <i class="fa-solid fa-percent me-1 text-danger"></i>Tax & VAT Deduction Defaults (TDS & VDS)
+                                <i class="fa-solid fa-percent me-1 text-danger"></i>কর ও ভ্যাট কর্তনের সাধারণ মান (TDS ও VDS)
                             </label>
                             <span class="badge bg-danger text-white font-monospace">TDS & VDS</span>
                         </div>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-dark mb-1">Default VAT Deduction (VDS %)</label>
+                                <label class="form-label small fw-bold text-dark mb-1">সাধারণ ভ্যাট কর্তন (VDS %)</label>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="0.01" name="default_vat_rate" class="form-control font-monospace fw-bold" 
                                            value="{{ $settings['default_vat_rate'] ?? '7.5' }}" placeholder="7.5">
@@ -3050,7 +3050,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-dark mb-1">Default Tax Deduction (TDS %)</label>
+                                <label class="form-label small fw-bold text-dark mb-1">সাধারণ কর কর্তন (TDS %)</label>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="0.01" name="default_tax_rate" class="form-control font-monospace fw-bold" 
                                            value="{{ $settings['default_tax_rate'] ?? '5.0' }}" placeholder="5.0">
@@ -3058,18 +3058,18 @@ function updateCalcDisplays(net, deductions, gross) {
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Custom VAT Presets (%)</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">নিজের ভ্যাটের হার (%)</label>
                                 <input type="text" name="vat_presets" class="form-control form-control-sm font-monospace" 
                                        value="{{ is_array($settings['vat_presets'] ?? null) ? implode(', ', $settings['vat_presets']) : ($settings['vat_presets'] ?? '0, 2.5, 5, 7.5, 10, 15') }}" 
                                        placeholder="0, 2.5, 5, 7.5, 10, 15">
-                                <small class="text-muted d-block mt-0.5" style="font-size: 11px;">Comma separated: 0, 2.5, 5, 7.5, 10, 15</small>
+                                <small class="text-muted d-block mt-0.5" style="font-size: 11px;">কমা দিয়ে লিখুন: 0, 2.5, 5, 7.5, 10, 15</small>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-semibold text-dark mb-1">Custom Tax Presets (%)</label>
+                                <label class="form-label small fw-semibold text-dark mb-1">নিজের করের হার (%)</label>
                                 <input type="text" name="tax_presets" class="form-control form-control-sm font-monospace" 
                                        value="{{ is_array($settings['tax_presets'] ?? null) ? implode(', ', $settings['tax_presets']) : ($settings['tax_presets'] ?? '0, 2, 3, 5, 7, 10') }}" 
                                        placeholder="0, 2, 3, 5, 7, 10">
-                                <small class="text-muted d-block mt-0.5" style="font-size: 11px;">Comma separated: 0, 2, 3, 5, 7, 10</small>
+                                <small class="text-muted d-block mt-0.5" style="font-size: 11px;">কমা দিয়ে লিখুন: 0, 2, 3, 5, 7, 10</small>
                             </div>
                         </div>
                     </div>
@@ -3077,38 +3077,38 @@ function updateCalcDisplays(net, deductions, gross) {
                     {{-- 7. Company Details --}}
                     <div class="card border rounded-3 p-3 mb-2 bg-light">
                         <span class="small fw-bold text-muted text-uppercase mb-2 d-block">
-                            <i class="fa-solid fa-building me-1 text-primary"></i>Company Information
+                            <i class="fa-solid fa-building me-1 text-primary"></i>প্রতিষ্ঠানের তথ্য
                         </span>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Company Name <span class="text-danger">*</span></label>
+                                <label class="form-label fw-semibold">প্রতিষ্ঠানের নাম <span class="text-danger">*</span></label>
                                 <input type="text" name="business_name" id="inputBusinessName" class="form-control" value="{{ $settings['business_name'] ?? 'Idea Publication' }}" required oninput="updateLivePreview()">
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Tagline</label>
-                                <input type="text" name="tagline" id="inputTagline" class="form-control" value="{{ $settings['tagline'] ?? 'Book Publication, Printing & Distribution' }}" placeholder="Book Publication, Printing..." oninput="updateLivePreview()">
+                                <label class="form-label fw-semibold">স্লোগান</label>
+                                <input type="text" name="tagline" id="inputTagline" class="form-control" value="{{ $settings['tagline'] ?? 'Book Publication, Printing & Distribution' }}" placeholder="বই প্রকাশ, ছাপা…" oninput="updateLivePreview()">
                             </div>
 
                             <div class="col-md-12">
-                                <label class="form-label fw-semibold">Address</label>
+                                <label class="form-label fw-semibold">ঠিকানা</label>
                                 <input type="text" name="address" id="inputAddress" class="form-control" value="{{ $settings['address'] ?? 'Dhaka, Bangladesh' }}" oninput="updateLivePreview()">
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Phone</label>
+                                <label class="form-label fw-semibold">ফোন</label>
                                 <input type="text" name="phone" id="inputPhone" class="form-control" value="{{ $settings['phone'] ?? '018XXXXXXXX' }}" placeholder="017XXXXXXXX, 018XXXXXXXX" oninput="updateLivePreview()">
                             </div>
 
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold">Email</label>
+                                <label class="form-label fw-semibold">ই-মেইল</label>
                                 <input type="email" name="email" id="inputEmail" class="form-control" value="{{ $settings['email'] ?? 'info@ideaabd.com' }}" placeholder="info@ideaabd.com" oninput="updateLivePreview()">
                             </div>
 
                             <div class="col-md-12">
                                 <label class="form-label fw-semibold d-flex justify-content-between align-items-center">
-                                    <span><i class="fa-solid fa-file-contract text-primary me-1"></i>Default Terms & Conditions (Policy Text)</span>
-                                    <small class="text-muted">Auto-loads on new invoices & quotations</small>
+                                    <span><i class="fa-solid fa-file-contract text-primary me-1"></i>সাধারণ শর্তাবলি</span>
+                                    <small class="text-muted">নতুন বিল ও কোটেশনে নিজে নিজে বসবে</small>
                                 </label>
                                 <textarea name="terms_and_conditions" id="inputTerms" class="form-control rounded-3" rows="3" placeholder="Enter default commercial terms and conditions...">{{ $settings['terms_and_conditions'] ?? "1. Payment is due within 15 days of invoice date via Cash, Bank Transfer, or MFS (bKash/Nagad).\n2. Goods once sold in good condition are non-returnable without prior written consent.\n3. Quotations and price schedules remain valid for 30 days from date of issuance.\n4. All disputes are subject to the exclusive jurisdiction of competent courts in Bangladesh." }}</textarea>
                             </div>
@@ -3116,9 +3116,9 @@ function updateCalcDisplays(net, deductions, gross) {
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2.5">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary fw-semibold px-4 shadow-sm">
-                        Save Settings
+                        সেটিংস সংরক্ষণ
                     </button>
                 </div>
             </form>

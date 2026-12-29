@@ -13,9 +13,9 @@
 
 @section('actions')
     <div class="ad-actions">
-        <button type="button" class="btn btn-primary" onclick="openAddAuthorModal()">Add author</button>
-        <button type="button" class="btn btn-outline-secondary" onclick="exportAuthorsToCSV()" title="Download the authors that match the current filters">Export</button>
-        <a href="{{ route('authors.index') }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">Public directory ↗</a>
+        <button type="button" class="btn btn-primary" onclick="openAddAuthorModal()">লেখক যোগ করুন</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="exportAuthorsToCSV()" title="এই বাছাইয়ের লেখকদের তালিকা নামান">নামান</button>
+        <a href="{{ route('authors.index') }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">সবার তালিকা ↗</a>
     </div>
 @endsection
 
@@ -47,12 +47,12 @@
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show mb-0" role="alert">
             {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
     {{-- filter cards: number + one tap filter --}}
-    <nav class="ad-filters" aria-label="Author filters">
+    <nav class="ad-filters" aria-label="লেখক বাছাই">
         @foreach ($adFilters as $key => [$label, $count, $params])
             <a href="{{ route('admin.authors', array_merge(request()->only(['search', 'sort', 'per_page']), $params)) }}"
                class="ad-filter {{ $adActive === $key ? 'is-active' : '' }} {{ $key === 'pending' && $count > 0 ? 'has-alert' : '' }}"
@@ -69,36 +69,36 @@
             <input type="hidden" name="{{ $k }}" value="{{ $v }}" data-ad-keep>
         @endforeach
         <div class="ad-search">
-            <input type="search" name="search" id="authorSearchInput" value="{{ $search }}" class="form-control" placeholder="Search name, phone, email…" autocomplete="off" aria-label="Search authors">
+            <input type="search" name="search" id="authorSearchInput" value="{{ $search }}" class="form-control" placeholder="নাম, ফোন বা ই-মেইল…" autocomplete="off" aria-label="লেখক খুঁজুন">
             <span class="ad-search__spin" aria-hidden="true"></span>
         </div>
-        <select name="sort" class="form-select ad-sort" aria-label="Sort">
+        <select name="sort" class="form-select ad-sort" aria-label="সাজান">
             @foreach (['latest' => 'Newest', 'oldest' => 'Oldest', 'name_asc' => 'Name A–Z', 'name_desc' => 'Name Z–A', 'books_desc' => 'Most books', 'books_asc' => 'Fewest books'] as $v => $l)
                 <option value="{{ $v }}" @selected($sort === $v)>{{ $l }}</option>
             @endforeach
         </select>
-        <select name="per_page" class="form-select ad-per" aria-label="Per page">
+        <select name="per_page" class="form-select ad-per" aria-label="প্রতি পাতায়">
             @foreach ([24, 48, 96] as $pp)
                 <option value="{{ $pp }}" @selected($perPage === $pp)>{{ $pp }} / page</option>
             @endforeach
         </select>
-        <div class="ad-view" role="group" aria-label="View">
-            <button type="button" class="ad-view__btn" data-ad-view="grid" aria-pressed="true">Cards</button>
-            <button type="button" class="ad-view__btn" data-ad-view="list" aria-pressed="false">List</button>
+        <div class="ad-view" role="group" aria-label="দেখুন">
+            <button type="button" class="ad-view__btn" data-ad-view="grid" aria-pressed="true">কার্ড</button>
+            <button type="button" class="ad-view__btn" data-ad-view="list" aria-pressed="false">তালিকা</button>
         </div>
-        <noscript><button type="submit" class="btn btn-primary">Search</button></noscript>
+        <noscript><button type="submit" class="btn btn-primary">খুঁজুন</button></noscript>
     </form>
 
     {{-- bulk bar: appears when authors are selected --}}
-    <div class="ad-bulk d-none" id="bulkActionBar" role="region" aria-label="Selected authors">
+    <div class="ad-bulk d-none" id="bulkActionBar" role="region" aria-label="বাছাই করা লেখক">
         <span class="ad-bulk__count" id="selectedCountBadge">0 selected</span>
-        <button type="button" class="btn btn-sm btn-light" onclick="selectAllAuthors(true)">Select page</button>
-        <button type="button" class="btn btn-sm btn-light" onclick="selectAllAuthors(false)">Clear</button>
+        <button type="button" class="btn btn-sm btn-light" onclick="selectAllAuthors(true)">এই পাতার সব বাছুন</button>
+        <button type="button" class="btn btn-sm btn-light" onclick="selectAllAuthors(false)">মুছুন</button>
         <span class="ad-bulk__sep"></span>
-        <button type="button" class="btn btn-sm btn-success" onclick="executeBulkAction('activate')">Approve</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="executeBulkAction('deactivate')">Hide</button>
-        <button type="button" class="btn btn-sm btn-outline-primary" onclick="executeBulkAction('verify')">Verify</button>
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="executeBulkAction('delete')">Delete</button>
+        <button type="button" class="btn btn-sm btn-success" onclick="executeBulkAction('activate')">অনুমোদন</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="executeBulkAction('deactivate')">লুকান</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="executeBulkAction('verify')">যাচাই করুন</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="executeBulkAction('delete')">মুছুন</button>
     </div>
 
     {{-- results: cards or list, swapped in place by live filtering --}}
@@ -120,7 +120,7 @@
                     
                     <span>নতুন লেখক প্রোফাইল তৈরি করুন</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="addAuthorForm" onsubmit="submitAddAuthor(event)" enctype="multipart/form-data">
                 @csrf
@@ -202,7 +202,7 @@
                     
                     <span>লেখকের তথ্য সম্পাদনা করুন</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="editAuthorForm" onsubmit="submitEditAuthor(event)" enctype="multipart/form-data">
                 @csrf
@@ -284,12 +284,12 @@
                 <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2" id="authorDetailsModalLabel">
                     <span>লেখক প্রোফাইল ৩৬০° ভিউ</span>
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="authorDetailsContent">
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
+                        <span class="visually-hidden">আসছে…</span>
                     </div>
                     <p class="text-muted small mt-2">লেখকের সম্পূর্ণ তথ্য লোড হচ্ছে...</p>
                 </div>
@@ -310,7 +310,7 @@
                     
                     <span>লেখক পোর্টাল পাসওয়ার্ড রিসেট</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="authorPasswordResetForm" onsubmit="submitAuthorPasswordReset(event)">
                 @csrf

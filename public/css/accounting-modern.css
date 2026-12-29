@@ -12,7 +12,7 @@ html.acc-ui {
     --ac-line-2: #eef1f7;
     --ac-ink: #0f172a;
     --ac-ink-2: #475569;
-    --ac-mute: #94a3b8;
+    --ac-mute: #586a7e;
     --ac-blue: #2563eb;
     --ac-green: #059669;
     --ac-red: #e11d48;
@@ -512,7 +512,7 @@ html.acc-ui .iv-pick-list[hidden] { display: none; }
 html.acc-ui .iv-pick-item { display: flex; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; padding: .55rem .7rem; border: 0; background: transparent; border-radius: 10px; cursor: pointer; }
 html.acc-ui .iv-pick-item:hover, html.acc-ui .iv-pick-item:focus { background: #eef4ff; outline: 0; }
 html.acc-ui .iv-pick-item small { color: #64748b; white-space: nowrap; }
-html.acc-ui .iv-pick-empty { padding: .7rem; color: #94a3b8; text-align: center; font-size: .9rem; }
+html.acc-ui .iv-pick-empty { padding: .7rem; color: #586a7e; text-align: center; font-size: .9rem; }
 body.dark-mode .iv-pick-item:hover, body.dark-mode .iv-pick-item:focus { background: rgba(59, 130, 246, .15); }
 
 /* ── Document-type pills (hub › invoices stream) ────────────────────────── */

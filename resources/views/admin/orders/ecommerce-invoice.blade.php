@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Invoice #{{ $order->order_number ?? $order->id }} — {{ \App\Support\SiteSetting::name() ?: 'IDEA PROKASHON' }}</title>
+    <title>বিল নম্বর{{ $order->order_number ?? $order->id }} — {{ \App\Support\SiteSetting::name() ?: 'IDEA PROKASHON' }}</title>
     
     <!-- Google Fonts & FontAwesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -626,8 +626,8 @@
                         <img src="{{ $siteLogo }}" alt="IDEA" class="inv-logo" onerror="this.style.display='none';">
                     @endif
                     <div class="inv-brand-details">
-                        <div class="inv-brand-name">IDEA PROKASHON</div>
-                        <div class="inv-brand-address">CENTRAL ROAD, RANGPUR-5400</div>
+                        <div class="inv-brand-name">আইডিয়া প্রকাশন</div>
+                        <div class="inv-brand-address">সেন্ট্রাল রোড, রংপুর-৫৪০০</div>
                     </div>
                 </div>
                 <div class="inv-brand-contact-line">
@@ -639,18 +639,18 @@
 
             <!-- Middle Column: Invoice Title (Top, 50% smaller, inside a shape) -->
             <div class="inv-header-center">
-                <span class="inv-doc-shape">Invoice</span>
+                <span class="inv-doc-shape">বিল</span>
             </div>
 
             <!-- Right Column: Order Meta -->
             <div class="inv-header-right">
                 <div class="inv-number">#{{ $order->order_number ?? $order->id }}</div>
-                <div class="inv-date">Date: {{ $order->created_at ? $order->created_at->format('d M, Y') : date('d M, Y') }}</div>
+                <div class="inv-date">তারিখ: {{ $order->created_at ? $order->created_at->format('d M, Y') : date('d M, Y') }}</div>
                 <div>
                     @if($order->payment_status === 'paid')
-                        <span class="inv-badge-monochrome is-paid">PAID</span>
+                        <span class="inv-badge-monochrome is-paid">পরিশোধিত</span>
                     @else
-                        <span class="inv-badge-monochrome">COD</span>
+                        <span class="inv-badge-monochrome">হাতে পেয়ে টাকা</span>
                     @endif
                 </div>
             </div>
@@ -658,7 +658,7 @@
 
         <!-- Recipient & Delivery Address (English) -->
         <div class="inv-customer-box">
-            <div class="inv-customer-heading">BILL TO / DELIVERY ADDRESS:</div>
+            <div class="inv-customer-heading">যাঁর নামে বিল / ঠিকানা:</div>
             <div class="inv-customer-name">{{ $order->customer_name }}</div>
             <div class="inv-customer-phone">{{ $order->customer_phone }}</div>
             <div class="inv-customer-addr">
@@ -671,15 +671,15 @@
 
             @if($order->is_gift)
                 <div class="inv-customer-meta">
-                    <strong>[Gift Order]</strong> Recipient: {{ $order->gift_recipient_name }} ({{ $order->gift_recipient_phone }})
+                    <strong>[Gift Order]</strong> প্রাপক: {{ $order->gift_recipient_name }} ({{ $order->gift_recipient_phone }})
                     @if($order->gift_message) &mdash; "{{ $order->gift_message }}"@endif
                 </div>
             @endif
 
             @if($order->courier_name || $order->tracking_code)
                 <div class="inv-customer-meta">
-                    @if($order->courier_name)<strong>Courier:</strong> {{ $order->courier_name }}@endif
-                    @if($order->tracking_code) &bull; <strong>Tracking No:</strong> {{ $order->tracking_code }}@endif
+                    @if($order->courier_name)<strong>কুরিয়ার:</strong> {{ $order->courier_name }}@endif
+                    @if($order->tracking_code) &bull; <strong>ট্র্যাকিং নম্বর:</strong> {{ $order->tracking_code }}@endif
                 </div>
             @endif
         </div>
@@ -688,11 +688,11 @@
         <table class="inv-table">
             <thead>
                 <tr>
-                    <th style="width: 6%; text-align: center;">SL</th>
-                    <th style="width: 52%;">Item Description</th>
-                    <th style="width: 15%; text-align: right;">Unit Price</th>
-                    <th style="width: 10%; text-align: center;">Qty</th>
-                    <th style="width: 17%; text-align: right;">Total Amount</th>
+                    <th style="width: 6%; text-align: center;">ক্রম</th>
+                    <th style="width: 52%;">পণ্যের বিবরণ</th>
+                    <th style="width: 15%; text-align: right;">একক দাম</th>
+                    <th style="width: 10%; text-align: center;">সংখ্যা</th>
+                    <th style="width: 17%; text-align: right;">মোট টাকা</th>
                 </tr>
             </thead>
             <tbody>
@@ -701,7 +701,7 @@
                     <td style="text-align: center; color: #444444;">{{ $line['sl'] }}</td>
                     <td>
                         <strong style="color: #000000; font-size: 12.5px;">{{ $line['title'] }}</strong>
-                        @if($line['format'])<span class="inv-format">{{ $line['format'] === 'hardcover' ? 'Hardcover' : 'Paperback' }}</span>@endif
+                        @if($line['format'])<span class="inv-format">{{ $line['format'] === 'hardcover' ? 'হার্ডকভার' : 'পেপারব্যাক' }}</span>@endif
                         @if($line['author'] || $line['code'])
                             <div style="font-size: 10.5px; color: #444444;">
                                 @if($line['author'])Author: {{ $line['author'] }}@endif
@@ -721,12 +721,12 @@
                     <td class="inv-money" style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $fmtTk($line['amount']) }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="5" style="text-align: center; color: #666666;">No items recorded for this order.</td></tr>
+                <tr><td colspan="5" style="text-align: center; color: #666666;">এই অর্ডারে কোনো পণ্য নেই।</td></tr>
                 @endforelse
                 @if($bill['adjustment'] != 0)
                 <tr class="inv-adjust-row">
                     <td></td>
-                    <td colspan="3">Price adjustment <span style="font-size: 10px; color: #555555;">(difference between the listed prices above and the amount charged for this order)</span></td>
+                    <td colspan="3">দামের সমন্বয় <span style="font-size: 10px; color: #555555;">(difference between the listed prices above and the amount charged for this order)</span></td>
                     <td class="inv-money" style="text-align: right; font-weight: 700; font-family: 'Courier New', Courier, monospace;">{{ $bill['adjustment'] < 0 ? '- ' : '' }}{{ $fmtTk(abs($bill['adjustment'])) }}</td>
                 </tr>
                 @endif
@@ -739,11 +739,11 @@
             <!-- Left: Terms & QR -->
             <div>
                 <div class="inv-policy-box">
-                    <div class="inv-policy-title">Terms & Customer Support:</div>
+                    <div class="inv-policy-title">শর্ত ও সহায়তা:</div>
                     <div>{{ $invoiceTerms }}</div>
                     @if($orderNote)
                         <div style="margin-top: 3px; padding-top: 3px; border-top: 1px dashed #000000;">
-                            <strong>Note:</strong> {{ $orderNote }}
+                            <strong>নোট:</strong> {{ $orderNote }}
                         </div>
                     @endif
                     @if($bill['estimated'])
@@ -754,8 +754,8 @@
                 <div class="inv-qr-wrap">
                     <img src="{{ $qrUrl }}" alt="QR" class="inv-qr-img">
                     <div class="inv-qr-info">
-                        <strong>Digital Verification & Tracking</strong>
-                        Scan QR code with smartphone to verify invoice authenticity and track order online.
+                        <strong>যাচাই ও অর্ডারের খোঁজ</strong>
+                        মোবাইলে QR স্ক্যান করলে বিল যাচাই ও অর্ডারের খোঁজ পাবেন।
                     </div>
                 </div>
             </div>
@@ -764,42 +764,42 @@
             <div>
                 <table class="inv-totals-table">
                     <tr>
-                        <td class="inv-totals-label">Items ({{ count($bill['lines']) }} {{ count($bill['lines']) === 1 ? 'title' : 'titles' }}, {{ $bill['pieces'] }} {{ $bill['pieces'] === 1 ? 'pc' : 'pcs' }}):</td>
+                        <td class="inv-totals-label">পণ্য ({{ count($bill['lines']) }} {{ count($bill['lines']) === 1 ? 'title' : 'titles' }}, {{ $bill['pieces'] }} {{ $bill['pieces'] === 1 ? 'pc' : 'pcs' }}):</td>
                         <td class="inv-totals-val">{{ $fmtTk($bill['subtotal'] + $bill['adjustment']) }}</td>
                     </tr>
                     @if($bill['discount'] > 0)
                     <tr>
-                        <td class="inv-totals-label">Discount{{ $bill['discount_notes'] ? '' : '' }}:
+                        <td class="inv-totals-label">ছাড়{{ $bill['discount_notes'] ? '' : '' }}:
                             @foreach($bill['discount_notes'] as $dn)<div style="font-size: 9.5px; font-weight: 400; color: #555555;">{{ $dn }}</div>@endforeach
                         </td>
                         <td class="inv-totals-val">- {{ $fmtTk($bill['discount']) }}</td>
                     </tr>
                     @endif
                     <tr>
-                        <td class="inv-totals-label">Delivery Charge:</td>
+                        <td class="inv-totals-label">ডেলিভারি খরচ:</td>
                         <td class="inv-totals-val">{{ $bill['shipping'] > 0 ? $fmtTk($bill['shipping']) : 'Free' }}</td>
                     </tr>
                     @if($bill['gift'] > 0)
                     <tr>
-                        <td class="inv-totals-label">Gift Wrapping:</td>
+                        <td class="inv-totals-label">উপহারের মোড়ক:</td>
                         <td class="inv-totals-val">{{ $fmtTk($bill['gift']) }}</td>
                     </tr>
                     @endif
                     <tr class="inv-grand-total">
-                        <td>Total Amount:</td>
+                        <td>মোট টাকা:</td>
                         <td class="inv-totals-val">{{ $fmtTk($bill['total']) }}</td>
                     </tr>
                     <tr>
-                        <td class="inv-totals-label">Paid:</td>
+                        <td class="inv-totals-label">পরিশোধ:</td>
                         <td class="inv-totals-val">{{ $fmtTk($bill['paid']) }}</td>
                     </tr>
                     <tr class="inv-due-row">
-                        <td>{{ $order->payment_method === 'cod' || $order->payment_status !== 'paid' ? 'Amount Due (Cash on Delivery):' : 'Amount Due:' }}</td>
+                        <td>{{ $order->payment_method === 'cod' || $order->payment_status !== 'paid' ? 'বাকি (হাতে পেয়ে):' : 'বাকি:' }}</td>
                         <td class="inv-totals-val">{{ $fmtTk($bill['due']) }}</td>
                     </tr>
                 </table>
                 <div class="inv-words">
-                    <strong>In Words:</strong> {{ $bill['words'] }}
+                    <strong>কথায়:</strong> {{ $bill['words'] }}
                 </div>
             </div>
 
@@ -810,7 +810,7 @@
             <div>
                 <div style="font-weight: 700; color: #000000;">{{ $invoiceFooter }}</div>
                 <div style="font-size: 9.5px; color: #555555; margin-top: 1px;">
-                    Computer Generated Digital Invoice
+                    কম্পিউটারে তৈরি বিল
                 </div>
             </div>
 
@@ -820,7 +820,7 @@
                 @else
                     <div style="height: 26px;"></div>
                 @endif
-                <div class="inv-sig-line">Authorized Signature</div>
+                <div class="inv-sig-line">অনুমোদিত স্বাক্ষর</div>
             </div>
         </div>
 
@@ -834,7 +834,7 @@
                     <h6 class="modal-title fw-bold text-dark" id="modalQuickEditLabel">
                         সম্পাদনা — #{{ $order->order_number ?? $order->id }}
                     </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <form id="formQuickEdit" onsubmit="handleQuickEditSubmit(event)">
                     <div class="modal-body p-3.5 space-y-3">
@@ -896,7 +896,7 @@
             <div class="modal-content border-0 shadow-lg rounded-3">
                 <div class="modal-header p-3">
                     <h6 class="modal-title fw-bold" id="modalRepriceLabel">অর্ডারের দাম হালনাগাদ — #{{ $order->order_number }}</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-3">
                     @if($reprice['blocked'])

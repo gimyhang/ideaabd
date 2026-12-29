@@ -8,7 +8,7 @@
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Cache</li>
+    <li class="breadcrumb-item active" aria-current="page">ক্যাশ</li>
 @endsection
 
 @section('actions')
@@ -16,27 +16,27 @@
         <label class="ck-live" title="প্রতি ৩০ সেকেন্ডে নিজে থেকে হালনাগাদ">
             <input type="checkbox" id="ckLive" checked>
             <span class="ck-live-dot" aria-hidden="true"></span>
-            <span>Live</span>
+            <span>চলছে</span>
         </label>
-        <button type="button" class="ck-btn ck-btn--ghost" id="ckRefresh"><i class="fa-solid fa-rotate"></i><span>Refresh</span></button>
+        <button type="button" class="ck-btn ck-btn--ghost" id="ckRefresh"><i class="fa-solid fa-rotate"></i><span>নতুন করে দেখুন</span></button>
     </div>
 @endsection
 
 @section('content')
 @php
     $clearCards = [
-        ['views',  'clear-views',  'fa-file-code',  'is-violet', 'Compiled views', 'ডিজাইন বদলের পর পুরনো চেহারা দেখালে', $stats['view_files_count'] . ' ফাইল · ' . $stats['view_cache_size']],
-        ['app',    'clear-app',    'fa-database',   'is-blue',   'Data cache',     'সেটিংস, মেনু বা দাম বদলালেও পুরনোটা দেখালে', $stats['data_files_count'] . ' ফাইল · ' . $stats['data_cache_size']],
-        ['config', 'clear-config', 'fa-sliders',    'is-amber',  'Config',         '.env ফাইল বদলের পর', $stats['is_config_cached'] ? 'ক্যাশ করা আছে' : 'ক্যাশ নেই'],
-        ['routes', 'clear-routes', 'fa-route',      'is-teal',   'Routes',         'নতুন পেজ বা লিংক কাজ না করলে', $stats['is_route_cached'] ? 'ক্যাশ করা আছে' : 'ক্যাশ নেই'],
-        ['events', 'clear-events', 'fa-bolt',       'is-pink',   'Events',         'কোড আপডেটের পর ইভেন্ট না চললে', $stats['is_events_cached'] ? 'ক্যাশ করা আছে' : 'ক্যাশ নেই'],
+        ['views',  'clear-views',  'fa-file-code',  'is-violet', 'তৈরি ভিউ', 'ডিজাইন বদলের পর পুরনো চেহারা দেখালে', $stats['view_files_count'] . ' ফাইল · ' . $stats['view_cache_size']],
+        ['app',    'clear-app',    'fa-database',   'is-blue',   'তথ্যের ক্যাশ',     'সেটিংস, মেনু বা দাম বদলালেও পুরনোটা দেখালে', $stats['data_files_count'] . ' ফাইল · ' . $stats['data_cache_size']],
+        ['config', 'clear-config', 'fa-sliders',    'is-amber',  'কনফিগ',         '.env ফাইল বদলের পর', $stats['is_config_cached'] ? 'ক্যাশ করা আছে' : 'ক্যাশ নেই'],
+        ['routes', 'clear-routes', 'fa-route',      'is-teal',   'রাউট',         'নতুন পেজ বা লিংক কাজ না করলে', $stats['is_route_cached'] ? 'ক্যাশ করা আছে' : 'ক্যাশ নেই'],
+        ['events', 'clear-events', 'fa-bolt',       'is-pink',   'ইভেন্ট',         'কোড আপডেটের পর ইভেন্ট না চললে', $stats['is_events_cached'] ? 'ক্যাশ করা আছে' : 'ক্যাশ নেই'],
         ['opcache','clear-opcache','fa-microchip',  'is-slate',  'PHP OPcache',    'নতুন কোড আপলোডের পর পুরনো কোড চললে', $stats['opcache_enabled'] ? ($stats['opcache_scripts'] . ' স্ক্রিপ্ট') : 'চালু নেই'],
     ];
     $flags = [
-        ['is_route_cached', 'Routes', $stats['is_route_cached'], false],
-        ['view_files_count', 'Views', $stats['view_files_count'] > 0, false],
-        ['is_events_cached', 'Events', $stats['is_events_cached'], false],
-        ['is_config_cached', 'Config', $stats['is_config_cached'], true],
+        ['is_route_cached', 'রাউট', $stats['is_route_cached'], false],
+        ['view_files_count', 'বার দেখা হয়েছে', $stats['view_files_count'] > 0, false],
+        ['is_events_cached', 'ইভেন্ট', $stats['is_events_cached'], false],
+        ['is_config_cached', 'কনফিগ', $stats['is_config_cached'], true],
     ];
 @endphp
 
@@ -56,12 +56,12 @@
     <section class="ck-store" id="ckStore" data-measure="{{ route('admin.cache.storage') }}" data-clean="{{ route('admin.cache.storage-clean') }}" aria-labelledby="ckStoreTitle">
         <div class="ck-store-hero">
             <div class="ck-store-intro">
-                <span class="ck-eyebrow"><i class="fa-solid fa-hard-drive"></i> Disk space</span>
-                <h2 id="ckStoreTitle">Storage</h2>
+                <span class="ck-eyebrow"><i class="fa-solid fa-hard-drive"></i> ডিস্কের জায়গা</span>
+                <h2 id="ckStoreTitle">জায়গা</h2>
                 <p>জায়গা ভরে গেলে সাইট বন্ধ হয়। নিরাপদ অংশ মুছলে কিছু হারায় না।</p>
             </div>
             <div class="ck-store-free">
-                <span>Can free now</span>
+                <span>এখন খালি করা যায়</span>
                 <strong data-store-free><span class="ck-skel"></span></strong>
                 <small data-store-total>মাপা হচ্ছে…</small>
             </div>
@@ -80,22 +80,22 @@
     </section>
 
     {{-- ② Live status --}}
-    <section class="ck-tiles" aria-label="Status">
+    <section class="ck-tiles" aria-label="অবস্থা">
         <div class="ck-tile">
             <span class="ck-tile-icon is-blue"><i class="fa-solid fa-database"></i></span>
-            <span class="ck-tile-label">Data cache</span>
+            <span class="ck-tile-label">তথ্যের ক্যাশ</span>
             <strong data-stat="data_cache_size">{{ $stats['data_cache_size'] }}</strong>
             <small><span data-stat="data_files_count">{{ $stats['data_files_count'] }}</span> ফাইল · {{ $stats['cache_driver'] }}</small>
         </div>
         <div class="ck-tile">
             <span class="ck-tile-icon is-violet"><i class="fa-solid fa-file-code"></i></span>
-            <span class="ck-tile-label">Compiled views</span>
+            <span class="ck-tile-label">তৈরি ভিউ</span>
             <strong data-stat="view_cache_size">{{ $stats['view_cache_size'] }}</strong>
             <small><span data-stat="view_files_count">{{ $stats['view_files_count'] }}</span> ফাইল</small>
         </div>
         <div class="ck-tile">
             <span class="ck-tile-icon is-green"><i class="fa-solid fa-gauge-high"></i></span>
-            <span class="ck-tile-label">Fast mode</span>
+            <span class="ck-tile-label">দ্রুত মোড</span>
             <div class="ck-pills">
                 @foreach ($flags as [$flag, $label, $on, $warn])
                     <span class="ck-pill {{ $warn ? 'warn' : '' }} {{ $on ? 'on' : '' }}" data-flag="{{ $flag }}" @if($warn) title="কনফিগ ক্যাশ চালু থাকলে .env সরাসরি পড়া কোড (পেমেন্ট, SMS) খালি মান পায়" @endif>{{ $label }}</span>
@@ -111,25 +111,25 @@
                 <div class="ck-bar" title="মেমোরি ব্যবহার"><i style="width: {{ $stats['opcache_memory_percent'] }}%" data-bar="opcache_memory_percent"></i></div>
                 <small>হিট রেট · মেমোরি {{ $stats['opcache_memory_used'] }}</small>
             @else
-                <strong class="ck-muted">Off</strong>
+                <strong class="ck-muted">বন্ধ</strong>
                 <small>এই সার্ভারে OPcache চালু নেই</small>
             @endif
         </div>
         <div class="ck-tile">
             <span class="ck-tile-icon is-amber"><i class="fa-solid fa-box-archive"></i></span>
-            <span class="ck-tile-label">Image quarantine</span>
+            <span class="ck-tile-label">আলাদা রাখা ছবি</span>
             <strong data-stat="quarantine_size">{{ $stats['quarantine_size'] }}</strong>
             <small>PHP {{ $stats['php_version'] }} · Laravel {{ $stats['laravel_version'] }}</small>
         </div>
     </section>
-    <div class="ck-updated"><span class="ck-live-dot is-static" aria-hidden="true"></span> Updated <span id="ckUpdated">{{ now()->format('h:i:s A') }}</span></div>
+    <div class="ck-updated"><span class="ck-live-dot is-static" aria-hidden="true"></span> হালনাগাদ <span id="ckUpdated">{{ now()->format('h:i:s A') }}</span></div>
 
     {{-- ③ Main actions --}}
-    <section class="ck-main" aria-label="Main actions">
+    <section class="ck-main" aria-label="মূল কাজ">
         <div class="ck-main-item">
             <span class="ck-main-icon is-blue"><i class="fa-solid fa-rocket"></i></span>
             <div class="ck-main-text">
-                <h3>Speed up</h3>
+                <h3>দ্রুত করুন</h3>
                 <p>রুট, ভিউ ও ইভেন্ট আগেই তৈরি রাখে; কোড আপডেটের পর একবার চাপুন।</p>
             </div>
             <button type="button" class="ck-btn ck-btn--primary" data-ck-action="{{ route('admin.cache.optimize') }}" data-busy="দ্রুত করা হচ্ছে…"><i class="fa-solid fa-bolt"></i><span>দ্রুত করুন</span></button>
@@ -137,7 +137,7 @@
         <div class="ck-main-item">
             <span class="ck-main-icon is-green"><i class="fa-solid fa-fire"></i></span>
             <div class="ck-main-text">
-                <h3>Warm up</h3>
+                <h3>আগে থেকে তৈরি করুন</h3>
                 <p>হোমপেজ, বই ও সাইটম্যাপ আগেই ক্যাশ করে, প্রথম ভিজিটরও দ্রুত পায়।</p>
             </div>
             <button type="button" class="ck-btn ck-btn--success" data-ck-action="{{ route('admin.cache.warmup') }}" data-busy="পেজ লোড হচ্ছে…"><i class="fa-solid fa-temperature-arrow-up"></i><span>ওয়ার্ম-আপ</span></button>
@@ -145,7 +145,7 @@
         <div class="ck-main-item">
             <span class="ck-main-icon is-red"><i class="fa-solid fa-trash-can-arrow-up"></i></span>
             <div class="ck-main-text">
-                <h3>Clear everything</h3>
+                <h3>সব মুছুন</h3>
                 <p>পরিবর্তন না দেখালে শেষ উপায়। পরে “দ্রুত করুন” ও “ওয়ার্ম-আপ” চাপুন।</p>
             </div>
             <button type="button" class="ck-btn ck-btn--danger-soft" data-ck-action="{{ route('admin.cache.clear-all') }}" data-busy="পরিষ্কার হচ্ছে…" data-ck-confirm="সব ক্যাশ পরিষ্কার করবেন? কিছুক্ষণ সাইট একটু ধীরে চলবে।"><i class="fa-solid fa-eraser"></i><span>সব পরিষ্কার</span></button>
@@ -154,7 +154,7 @@
 
     {{-- ④ One cache at a time --}}
     <section class="ck-card">
-        <header class="ck-card-head"><h2><i class="fa-solid fa-layer-group"></i> Clear one</h2><span>যেটি দরকার শুধু সেটি পরিষ্কার করুন</span></header>
+        <header class="ck-card-head"><h2><i class="fa-solid fa-layer-group"></i> একটি মুছুন</h2><span>যেটি দরকার শুধু সেটি পরিষ্কার করুন</span></header>
         <div class="ck-grid">
             @foreach ($clearCards as [$id, $route, $icon, $tone, $title, $when, $state])
                 <div class="ck-item">
@@ -172,18 +172,18 @@
 
     {{-- ⑤ Tools: keys · images · console --}}
     <section class="ck-card ck-tools">
-        <div class="ck-tabs" role="tablist" aria-label="Tools">
-            <button type="button" class="ck-tab is-active" role="tab" aria-selected="true" aria-controls="ckPaneKeys" id="ckTabKeys" data-ck-tab="ckPaneKeys"><i class="fa-solid fa-key"></i> Cache keys <span class="ck-count">{{ count($cachedKeys) }}</span></button>
-            <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneImages" id="ckTabImages" data-ck-tab="ckPaneImages"><i class="fa-regular fa-images"></i> Unused images @if(count($batches))<span class="ck-count">{{ count($batches) }}</span>@endif</button>
+        <div class="ck-tabs" role="tablist" aria-label="সরঞ্জাম">
+            <button type="button" class="ck-tab is-active" role="tab" aria-selected="true" aria-controls="ckPaneKeys" id="ckTabKeys" data-ck-tab="ckPaneKeys"><i class="fa-solid fa-key"></i> ক্যাশের তালিকা <span class="ck-count">{{ count($cachedKeys) }}</span></button>
+            <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneImages" id="ckTabImages" data-ck-tab="ckPaneImages"><i class="fa-regular fa-images"></i> অব্যবহৃত ছবি @if(count($batches))<span class="ck-count">{{ count($batches) }}</span>@endif</button>
             @if (!empty($artisanCommands))
-                <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneConsole" id="ckTabConsole" data-ck-tab="ckPaneConsole"><i class="fa-solid fa-terminal"></i> Console</button>
+                <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneConsole" id="ckTabConsole" data-ck-tab="ckPaneConsole"><i class="fa-solid fa-terminal"></i> নির্দেশের ঘর</button>
             @endif
         </div>
 
         {{-- Keys --}}
         <div class="ck-pane is-active" id="ckPaneKeys" role="tabpanel" aria-labelledby="ckTabKeys">
             <div class="ck-pane-bar">
-                <div class="ck-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="ckKeyFind" placeholder="কি খুঁজুন…" aria-label="Find a key" autocomplete="off"></div>
+                <div class="ck-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="ckKeyFind" placeholder="কি খুঁজুন…" aria-label="খুঁজুন" autocomplete="off"></div>
                 <button type="button" class="ck-btn ck-btn--danger-soft ck-btn--sm" id="ckBulkDelete" disabled><i class="fa-regular fa-trash-can"></i><span>নির্বাচিত মুছুন</span></button>
             </div>
             <div class="table-responsive">
@@ -191,9 +191,9 @@
                     <thead>
                         <tr>
                             <th style="width: 34px;"><input type="checkbox" class="form-check-input" id="ckAllKeys" aria-label="সব"></th>
-                            <th>Key</th>
-                            <th>State</th>
-                            <th class="text-end">Actions</th>
+                            <th>কী</th>
+                            <th>অবস্থা</th>
+                            <th class="text-end">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -232,7 +232,7 @@
                     <button type="button" class="ck-btn ck-btn--warning ck-btn--sm" id="ckQuarantine" hidden><i class="fa-solid fa-box-archive"></i><span>কোয়ারেন্টাইনে সরান</span></button>
                 </div>
                 <div id="ckScanResult" class="ck-scan" hidden></div>
-                <h3 class="ck-h3 mt-4">Quarantine</h3>
+                <h3 class="ck-h3 mt-4">আলাদা রাখুন</h3>
                 <div id="ckBatches">
                     @include('admin.partials.cache-batches', ['batches' => $batches])
                 </div>
@@ -263,10 +263,10 @@
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h5 class="modal-title" id="ckKeyTitle">Key</h5>
+                    <h5 class="modal-title" id="ckKeyTitle">কী</h5>
                     <div class="ck-sub" id="ckKeyMeta"></div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-0"><pre class="ck-console m-0" id="ckKeyBody" style="border-radius: 0; max-height: 60vh;"></pre></div>
         </div>

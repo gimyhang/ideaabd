@@ -25,7 +25,7 @@ class LoginRateLimitRecaptchaTest extends TestCase
     {
         $response = $this->get('/login');
         $response->assertStatus(200);
-        $response->assertSee('Sign in');
+        $response->assertSee('লগইন');
     }
 
     public function test_first_two_failed_logins_do_not_require_captcha(): void

@@ -356,7 +356,7 @@
         {{-- Interactive Section Toggles --}}
         <div class="d-flex align-items-center flex-wrap gap-2">
             {{-- Status Filter Switcher --}}
-            <div class="btn-group btn-group-sm" role="group" aria-label="Status filter">
+            <div class="btn-group btn-group-sm" role="group" aria-label="অবস্থা বাছাই">
                 <a href="?{{ http_build_query(array_merge(request()->all(), ['status' => 'approved'])) }}" 
                    class="btn btn-sm {{ in_array(($currentStatus ?? 'approved'), ['approved', 'confirmed']) ? 'btn-success text-white fw-bold shadow-xs' : 'btn-outline-secondary text-white' }}" 
                    style="font-size: 11.5px;" 
@@ -378,7 +378,7 @@
             </div>
 
             {{-- Grouping Switcher (Category vs Division) --}}
-            <div class="btn-group btn-group-sm" role="group" aria-label="Group by switcher">
+            <div class="btn-group btn-group-sm" role="group" aria-label="দল ধরে দেখুন">
                 <a href="?{{ http_build_query(array_merge(request()->all(), ['group_by' => 'division'])) }}" 
                    class="btn btn-sm {{ ($groupBy ?? 'division') === 'division' ? 'btn-primary text-white fw-bold' : 'btn-outline-secondary text-white' }}" 
                    style="font-size: 11.5px;" 
@@ -622,7 +622,7 @@
                                                     <td class="font-mono fw-semibold">৳{{ number_format($reg->amount_paid) }}</td>
                                                     <td>
                                                         <span class="status-pill {{ $reg->payment_status === 'verified' ? 'status-confirmed' : 'status-pending' }}">
-                                                            {{ $reg->payment_status === 'verified' ? 'Verified' : ucfirst($reg->payment_status) }}
+                                                            {{ $reg->payment_status === 'verified' ? 'যাচাই করা' : ucfirst($reg->payment_status) }}
                                                         </span>
                                                         @if($reg->transaction_id)
                                                             <small class="font-mono text-muted d-block" style="font-size: 9.5px;">{{ $reg->transaction_id }}</small>
@@ -631,9 +631,9 @@
                                                 @endif
                                                 <td class="text-center">
                                                     @if(in_array($reg->status, ['confirmed', 'approved', 'selected', 'attended']))
-                                                        <span class="status-pill status-confirmed" style="font-size: 12px; padding: 3px 8px;">Approved</span>
+                                                        <span class="status-pill status-confirmed" style="font-size: 12px; padding: 3px 8px;">অনুমোদিত</span>
                                                     @elseif($reg->status === 'rejected')
-                                                        <span class="status-pill status-rejected" style="font-size: 12px; padding: 3px 8px;">Rejected</span>
+                                                        <span class="status-pill status-rejected" style="font-size: 12px; padding: 3px 8px;">বাতিল হয়েছে</span>
                                                     @else
                                                         <span class="status-pill status-pending" style="font-size: 12px; padding: 3px 8px;">{{ ucfirst($reg->status) }}</span>
                                                     @endif
@@ -721,7 +721,7 @@
                                             <td class="font-mono fw-semibold">৳{{ number_format($reg->amount_paid) }}</td>
                                             <td>
                                                 <span class="status-pill {{ $reg->payment_status === 'verified' ? 'status-confirmed' : 'status-pending' }}">
-                                                    {{ $reg->payment_status === 'verified' ? 'Verified' : ucfirst($reg->payment_status) }}
+                                                    {{ $reg->payment_status === 'verified' ? 'যাচাই করা' : ucfirst($reg->payment_status) }}
                                                 </span>
                                                 @if($reg->transaction_id)
                                                     <small class="font-mono text-muted d-block" style="font-size: 9.5px;">{{ $reg->transaction_id }}</small>
@@ -730,9 +730,9 @@
                                         @endif
                                         <td class="text-center">
                                             @if(in_array($reg->status, ['confirmed', 'approved', 'selected', 'attended']))
-                                                <span class="status-pill status-confirmed" style="font-size: 12px; padding: 3px 8px;">Approved</span>
+                                                <span class="status-pill status-confirmed" style="font-size: 12px; padding: 3px 8px;">অনুমোদিত</span>
                                             @elseif($reg->status === 'rejected')
-                                                <span class="status-pill status-rejected" style="font-size: 12px; padding: 3px 8px;">Rejected</span>
+                                                <span class="status-pill status-rejected" style="font-size: 12px; padding: 3px 8px;">বাতিল হয়েছে</span>
                                             @else
                                                 <span class="status-pill status-pending" style="font-size: 12px; padding: 3px 8px;">{{ ucfirst($reg->status) }}</span>
                                             @endif
@@ -799,7 +799,7 @@
                             <span class="badge bg-dark-subtle text-dark border border-secondary-subtle font-mono px-2 py-0.5" style="font-size: 11px;">
                                 <i class="fa-solid fa-feather-pointed text-warning me-1"></i> ক্যাটাগরি: <strong>{{ $authorCat }}</strong> &bull; <i class="fa-solid fa-map-location-dot text-primary me-1"></i> বিভাগ: <strong>{{ $reg->resolved_division }}</strong> &bull; জেলা: <strong>{{ $reg->resolved_district ?: '-' }}</strong>
                             </span>
-                            <span class="text-muted font-mono" style="font-size: 10px;">ID: #{{ $reg->registration_number }}</span>
+                            <span class="text-muted font-mono" style="font-size: 10px;">আইডি: #{{ $reg->registration_number }}</span>
                         </div>
 
                         {{-- Form Header --}}
@@ -828,11 +828,11 @@
                                 </div>
                                 <div class="mt-1">
                                     @if($statusApproved)
-                                        <span class="status-pill status-confirmed px-2.5 py-0.5">Approved</span>
+                                        <span class="status-pill status-confirmed px-2.5 py-0.5">অনুমোদিত</span>
                                     @elseif($reg->status === 'rejected')
-                                        <span class="status-pill status-rejected px-2.5 py-0.5">Rejected</span>
+                                        <span class="status-pill status-rejected px-2.5 py-0.5">বাতিল হয়েছে</span>
                                     @else
-                                        <span class="status-pill status-pending px-2.5 py-0.5">Pending</span>
+                                        <span class="status-pill status-pending px-2.5 py-0.5">অপেক্ষমাণ</span>
                                     @endif
                                 </div>
                             </div>
@@ -853,7 +853,7 @@
                                     @endif
                                 </div>
                                 <div class="mt-1 small fw-bold font-mono text-secondary" style="font-size: 10px;">
-                                    ID: #{{ $reg->registration_number }}
+                                    আইডি: #{{ $reg->registration_number }}
                                 </div>
                             </div>
 

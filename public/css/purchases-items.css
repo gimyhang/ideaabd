@@ -42,6 +42,7 @@
 .pi-empty { text-align: center; padding: 3rem 1rem !important; color: var(--ac-mute, #94a3b8); font-weight: 700; }
 .pi-tag { display: inline-flex; padding: .25rem .7rem; border-radius: 999px; font-size: .74rem; font-weight: 800; background: #e8f0ff; color: #1d4ed8; border: 1px solid #c8dafc; }
 .pi-tag.is-electronics { background: #f1ecff; color: #6d28d9; border-color: #dccffd; }
+.pi-tag.is-grocery { background: #ecfccb; color: #3f6212; border-color: #d9f99d; }
 .pi-qty-chip { display: inline-block; min-width: 2.4rem; padding: .15rem .6rem; border-radius: 999px; text-align: center; font-weight: 800; background: #e7f8f0; color: #047857; font-variant-numeric: tabular-nums; }
 .pi-qty-chip.is-low { background: #ffecef; color: #be123c; }
 
@@ -69,7 +70,7 @@ body.dark-mode .pi-row { background: var(--ac-surface-2); border-color: var(--ac
 .pi-status.is-paid { background: #dcfce7; color: #15803d; }
 .pi-draft { margin-left: auto; margin-right: .75rem; font-size: .82rem; color: #64748b; }
 .iv-pick-item small.is-low { color: #e11d48; font-weight: 700; }
-.iv-pick-item em { font-style: normal; font-size: .75rem; color: #94a3b8; margin-left: .35rem; }
+.iv-pick-item em { font-style: normal; font-size: .75rem; color: #586a7e; margin-left: .35rem; }
 
 .pi-cat { grid-column: 1 / -1; max-width: 320px; }
 .pi-type-row td { background: rgba(100,116,139,.18); padding-top: .55rem !important; padding-bottom: .55rem !important; }
@@ -93,6 +94,7 @@ body.dark-mode .pi-row { background: var(--ac-surface-2); border-color: var(--ac
 .pi-tab.is-active { background: #0f172a; color: #fff; border-color: #0f172a; }
 .pi-tab-type { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: .4rem; background: #1d4ed8; }
 .pi-tab-type.is-electronics { background: #6d28d9; }
+.pi-tab-type.is-grocery { background: #4d7c0f; }
 .pi-dupes { margin: 1rem; padding: .85rem 1rem; border: 1px solid #fcd34d; background: #fffbeb; color: #78350f; border-radius: 10px; }
 .pi-dupe { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .6rem; }
 .pi-dupe-items { display: flex; flex-wrap: wrap; gap: .35rem; }

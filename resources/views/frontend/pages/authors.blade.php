@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Authors')
+@section('title', 'লেখক')
 
 @section('content')
     <section class="px-6 py-10 mx-auto max-w-7xl">

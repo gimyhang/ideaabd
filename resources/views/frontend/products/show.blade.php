@@ -94,23 +94,23 @@
                         
                         <!-- Category & Brand Badge -->
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 11px;">
-                                <i class="{{ $product->type === 'electronics' ? 'fas fa-blender' : 'fas fa-pen-nib' }} me-1"></i>
-                                {{ $product->category?->name ?? ($product->type === 'electronics' ? 'হোম অ্যাপ্লায়েন্স' : 'স্টেশনারি') }}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold" style="font-size: 11px;">
+                                <i class="{{ ['stationery' => 'fas fa-pen-nib', 'grocery' => 'fas fa-basket-shopping'][$product->type] ?? 'fas fa-blender' }} me-1"></i>
+                                {{ $product->category?->name ?? $product->type_label_bn }}
                             </span>
                             @if(!empty($product->brand))
-                                <span class="badge bg-secondary bg-opacity-10 text-dark rounded-pill px-2.5 py-1 small fw-semibold">
+                                <span class="badge bg-secondary-subtle text-dark rounded-pill px-2.5 py-1 small fw-semibold">
                                     ব্র্যান্ড: {{ $product->brand }}
                                 </span>
                             @endif
-                            @if($product->stock > 0)
-                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-2.5 py-1 small fw-semibold">
-                                    <i class="fa-solid fa-check-circle me-1"></i>স্টকে আছে ({{ $product->stock }} টি)
-                                </span>
+                            @if($product->isExpired())
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1 small fw-semibold">এখন বিক্রি হচ্ছে না</span>
+                            @elseif($product->stock_status === 'pre_order')
+                                <span class="badge bg-warning-subtle text-dark rounded-pill px-2.5 py-1 small fw-semibold">প্রি-অর্ডার চলছে</span>
+                            @elseif($product->isBuyable())
+                                <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1 small fw-semibold">স্টকে আছে@if($product->isLow()), মাত্র @bn($product->stock)টি @endif</span>
                             @else
-                                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-2.5 py-1 small fw-semibold">
-                                    <i class="fa-solid fa-circle-xmark me-1"></i>স্টক আউট
-                                </span>
+                                <span class="badge bg-danger-subtle text-danger rounded-pill px-2.5 py-1 small fw-semibold">স্টক শেষ</span>
                             @endif
                         </div>
 
@@ -133,15 +133,10 @@
                             </div>
                         </div>
 
-                        <!-- 3. ***** (শুধু ৫টি গোল্ডেন স্টার - 4.8 ও (৪৯) বাদ) -->
                         <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-3 border-bottom text-muted small">
-                            <div class="d-inline-flex align-items-center text-warning" style="letter-spacing: 2px; font-size: 14px;">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                            </div>
+                            @if($product->reviews_count > 0)
+                                <a href="#pdReviews" class="pd-stars" aria-label="{{ number_format($product->rating, 1) }} / 5">@for($i = 1; $i <= 5; $i++)<i class="fa-solid fa-star {{ $i <= round($product->rating) ? 'on' : '' }}"></i>@endfor <span>@bn($product->reviews_count)টি রিভিউ</span></a>
+                            @endif
                             @if(!empty($product->sku))
                                 <span>SKU: <strong class="text-dark font-monospace">{{ $product->sku }}</strong></span>
                             @endif
@@ -157,35 +152,42 @@
                             </p>
                         @endif
 
-                        <!-- Quantity & Purchase Buttons -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold text-dark small text-uppercase tracking-wider mb-2">পরিমাণ</label>
-                            <div class="d-flex flex-wrap align-items-center gap-3">
-                                <div class="input-group rounded-pill border bg-light p-1 shadow-2xs" style="width: 140px;">
-                                    <button class="btn btn-sm btn-white rounded-circle border shadow-2xs" type="button" 
-                                            onclick="let q=document.getElementById('itemQty'); if(parseInt(q.value)>1) q.value=parseInt(q.value)-1;">
-                                        <i class="fa-solid fa-minus" style="font-size: 10px;"></i>
-                                    </button>
-                                    <input type="text" id="itemQty" value="1" class="form-control form-control-sm text-center border-0 bg-transparent fw-bold" readonly>
-                                    <button class="btn btn-sm btn-white rounded-circle border shadow-2xs" type="button" 
-                                            onclick="let q=document.getElementById('itemQty'); q.value=parseInt(q.value)+1;">
-                                        <i class="fa-solid fa-plus" style="font-size: 10px;"></i>
-                                    </button>
+                        @if($variants->count() > 1)
+                            <div class="mb-4">
+                                <div class="fw-bold small mb-2">কোনটি নেবেন</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach($variants as $v)
+                                        <a href="{{ route('products.show', ['type' => $v->type, 'slug' => $v->slug]) }}" class="pd-variant {{ $v->id === $product->id ? 'is-on' : '' }} {{ $v->isBuyable() ? '' : 'is-out' }}" @if($v->id === $product->id) aria-current="true" @endif><b>{{ $v->variant_label ?: $v->title }}</b><span>৳@bn(round($v->final_price))</span></a>
+                                    @endforeach
                                 </div>
+                            </div>
+                        @endif
 
-                                <button type="button" 
-                                        class="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-xs d-inline-flex align-items-center gap-2 hover-lift"
-                                        onclick="window.addToCartLive(this, {{ $product->id }}, '{{ addslashes($product->title) }}', {{ $product->final_price }}, '{{ $product->image_url }}', parseInt(document.getElementById('itemQty').value), '{{ $product->type }}');">
-                                    <i class="fa-solid fa-cart-shopping"></i>
-                                    <span>কার্টে যোগ করুন</span>
+                        <!-- Quantity & Purchase Buttons -->
+                        @php $can = $product->isBuyable(); $maxQty = $product->stock_status === 'pre_order' ? 99 : max(1, min(99, (int) $product->stock)); @endphp
+                        <div class="mb-4">
+                            @if($can)<label class="form-label fw-bold text-dark small mb-2" for="itemQty">পরিমাণ</label>@endif
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                @if($can)
+                                <div class="pd-qty">
+                                    <button type="button" data-qty="-1" aria-label="একটি কমান">−</button>
+                                    <input type="text" id="itemQty" value="1" data-max="{{ $maxQty }}" readonly>
+                                    <button type="button" data-qty="1" aria-label="একটি বাড়ান">+</button>
+                                </div>
+                                <button type="button" class="btn btn-primary px-4 py-2.5 fw-bold" data-pd-add>
+                                    {{ $product->stock_status === 'pre_order' ? 'প্রি-অর্ডার করুন' : 'কার্টে যোগ করুন' }}
                                 </button>
-
-                                <button type="button" 
-                                        class="btn btn-outline-dark rounded-pill px-4 py-2.5 fw-bold shadow-2xs d-inline-flex align-items-center gap-2 hover-lift"
-                                        onclick="window.addToCartLive(null, {{ $product->id }}, '{{ addslashes($product->title) }}', {{ $product->final_price }}, '{{ $product->image_url }}', parseInt(document.getElementById('itemQty').value), '{{ $product->type }}'); window.location.href='{{ route('cart') }}';">
-                                    <i class="fa-solid fa-bolt text-warning"></i>
-                                    <span>এখনই কিনুন</span>
-                                </button>
+                                <button type="button" class="btn btn-outline-dark px-4 py-2.5 fw-bold" data-pd-add data-go="{{ route('cart') }}">এখনই কিনুন</button>
+                                @else
+                                <form method="POST" action="{{ route('stock.alert') }}" class="pd-notify">
+                                    @csrf
+                                    <input type="hidden" name="item_type" value="product"><input type="hidden" name="item_id" value="{{ $product->id }}">
+                                    <label for="pdPhone">আবার এলে জানাব। মোবাইল নম্বর দিন:</label>
+                                    <div class="d-flex gap-2"><input id="pdPhone" type="tel" name="phone" class="form-control" value="{{ auth()->user()?->phone }}" placeholder="01XXXXXXXXX" required><button class="btn btn-primary fw-bold text-nowrap">জানিয়ে দিন</button></div>
+                                </form>
+                                @endif
+                                <form method="POST" action="{{ route('products.wish', $product->id) }}">@csrf<button class="btn btn-outline-secondary py-2.5" aria-pressed="{{ $wished ? 'true' : 'false' }}"><i class="{{ $wished ? 'fa-solid' : 'fa-regular' }} fa-heart" aria-hidden="true"></i> {{ $wished ? 'পছন্দে আছে' : 'পছন্দে রাখুন' }}</button></form>
+                                <button type="button" class="btn btn-outline-secondary py-2.5" data-pd-compare="{{ $product->id }}">তুলনায় নিন</button>
 
                                 <x-share type="product" :id="$product->id" :url="$productPageUrl" :title="$product->title" :text="$product->title . ($productPriceLine ? ' — ' . $productPriceLine : '') . ' | আইডিয়া প্রকাশন'" :image="$productShareImage" :subtitle="$product->type_label_bn" heading="পণ্যটি শেয়ার করুন" />
                             </div>
@@ -202,7 +204,7 @@
                             <div class="col-sm-6">
                                 <div class="d-flex align-items-center gap-2 p-2 rounded-3 bg-light border small">
                                     <i class="fa-solid fa-shield-halved text-success"></i>
-                                    <span>{{ $product->type === 'stationery' ? '১০০% প্রিমিয়াম কাগজ ও উন্নত বাঁধাই নিশ্চয়তা' : '১০০% আসল প্রোডাক্ট ও রিপ্লেসমেন্ট সুবিধা' }}</span>
+                                    <span>{{ ['stationery' => 'নেওয়ার সময় দেখে নিন, সমস্যা থাকলে বদলে দেব', 'grocery' => 'নেওয়ার সময় প্যাকেট ও মেয়াদ দেখে নিন'][$product->type] ?? 'নেওয়ার সময় দেখে নিন, সমস্যা থাকলে বদলে দেব' }}</span>
                                 </div>
                             </div>
                         </div>
@@ -219,7 +221,7 @@
                 @if(!empty($product->specifications) && count($product->specifications) > 0)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active rounded-pill fw-bold px-4" id="specs-tab" data-bs-toggle="pill" data-bs-target="#specs-pane" type="button" role="tab">
-                            <i class="fa-solid fa-list-check me-1"></i>টেকনিক্যাল স্পেসিফিকেশন
+                            <i class="fa-solid fa-list-check me-1"></i>পণ্যের তথ্য
                         </button>
                     </li>
                 @endif
@@ -237,7 +239,7 @@
                                 <tbody>
                                     @foreach($product->specifications as $key => $val)
                                         <tr>
-                                            <th class="bg-light text-dark fw-bold w-25 py-2.5 px-3">{{ $key }}</th>
+                                            <th class="bg-light text-dark fw-bold w-25 py-2.5 px-3">{{ \App\Models\Product::specLabel((string) $key) }}</th>
                                             <td class="text-secondary py-2.5 px-3">{{ $val }}</td>
                                         </tr>
                                     @endforeach
@@ -254,13 +256,36 @@
             </div>
         </div>
 
+        <!-- ═══ REVIEWS ═══ -->
+        <section class="bg-white rounded-4 border shadow-sm p-3 p-md-4 mb-4" id="pdReviews">
+            <h2 class="h5 fw-bold mb-3">ক্রেতাদের মতামত @if($reviews->isNotEmpty())<small class="text-muted">(@bn($product->reviews_count))</small>@endif</h2>
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    @forelse($reviews as $r)
+                        <article class="pd-review"><b>{{ $r->user?->name ?: ($r->reviewer_name ?: 'ক্রেতা') }}</b> <span class="pd-stars" aria-label="{{ $r->rating }} / 5">@for($i = 1; $i <= 5; $i++)<i class="fa-solid fa-star {{ $i <= $r->rating ? 'on' : '' }}"></i>@endfor</span><p>{{ $r->comment }}</p><small class="text-muted">@bnDate($r->created_at)</small></article>
+                    @empty
+                        <p class="text-muted mb-0">এখনো কেউ মতামত দেননি। ব্যবহার করে থাকলে প্রথমটি আপনিই লিখুন।</p>
+                    @endforelse
+                </div>
+                <form class="col-lg-5" method="POST" action="{{ route('reviews.store') }}">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product->id }}"><input type="text" name="review_hp_field" tabindex="-1" autocomplete="off" class="d-none" aria-hidden="true">
+                    <label class="form-label fw-bold small" for="pdRate">কত তারা দেবেন</label>
+                    <select id="pdRate" name="rating" class="form-select mb-2" required><option value="">বাছুন</option>@foreach([5 => 'খুব ভালো', 4 => 'ভালো', 3 => 'চলে', 2 => 'ভালো না', 1 => 'খারাপ'] as $n => $w)<option value="{{ $n }}">@bn($n) — {{ $w }}</option>@endforeach</select>
+                    @guest<label class="form-label fw-bold small" for="pdName">আপনার নাম</label><input id="pdName" name="reviewer_name" class="form-control mb-2" maxlength="100" required>@endguest
+                    <label class="form-label fw-bold small" for="pdText">কেমন লাগল</label><textarea id="pdText" name="comment" rows="3" class="form-control mb-2" minlength="3" maxlength="2000" required></textarea>
+                    <button class="btn btn-primary fw-bold">মতামত দিন</button><small class="text-muted d-block mt-1">দেখে নিয়ে সাইটে দেখানো হবে।</small>
+                </form>
+            </div>
+        </section>
+
         <!-- ═══ RELATED PRODUCTS ═══ -->
         @if($relatedProducts->count() > 0)
             <div class="mt-5">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                         
-                        <span>সম্পর্কিত অন্যান্য আকর্ষণীয় পণ্য</span>
+                        <span>একই ধরনের আরও পণ্য</span>
                     </h4>
                     <a href="{{ route($product->shop_route) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
                         সব দেখুন →
@@ -288,11 +313,30 @@
             <div class="fw-black text-primary small">৳@bn(round($product->final_price))</div>
         </div>
     </div>
-    <button type="button" 
-            class="btn btn-primary rounded-pill px-3 py-2 fw-bold text-nowrap shadow-xs d-inline-flex align-items-center gap-1.5" 
-            onclick="window.addToCartLive(this, {{ $product->id }}, '{{ addslashes($product->title) }}', {{ $product->final_price }}, '{{ $product->image_url }}', 1, '{{ $product->type }}');">
-        <i class="fa-solid fa-cart-shopping"></i>
-        <span>অর্ডার করুন</span>
-    </button>
+    @if($product->isBuyable())<button type="button" class="btn btn-primary px-3 py-2 fw-bold text-nowrap" data-pd-add>কার্টে নিন</button>@else<span class="fw-bold text-danger small">স্টক শেষ</span>@endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    var item = {!! json_encode(['id' => $product->id, 'title' => $product->title, 'price' => (float) $product->final_price, 'image' => $product->image_url, 'type' => $product->type], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!};
+    var qty = document.getElementById('itemQty');
+    document.addEventListener('click', function (e) {
+        var step = e.target.closest('[data-qty]'), add = e.target.closest('[data-pd-add]'), cmp = e.target.closest('[data-pd-compare]');
+        if (step && qty) qty.value = Math.min(+qty.dataset.max, Math.max(1, (parseInt(qty.value, 10) || 1) + (+step.dataset.qty)));
+        if (add) {
+            window.addToCartLive(add, item.id, item.title, item.price, item.image, qty ? parseInt(qty.value, 10) || 1 : 1, item.type);
+            if (add.dataset.go) location.href = add.dataset.go;
+        }
+        if (cmp) {
+            var list = [];
+            try { list = JSON.parse(localStorage.getItem('idea_compare') || '[]'); } catch (x) {}
+            list = list.filter(function (i) { return i !== item.id; }).slice(-3).concat(item.id);
+            try { localStorage.setItem('idea_compare', JSON.stringify(list)); } catch (x) {}
+            location.href = @json(route('products.compare')) + '?ids=' + list.join(',');
+        }
+    });
+})();
+</script>
+@endpush

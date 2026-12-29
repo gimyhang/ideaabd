@@ -1,7 +1,7 @@
 @extends('author.layout')
 
-@section('title', 'Author Dashboard — IDEA')
-@section('heading', 'Welcome, ' . auth()->user()->name)
+@section('title', 'লেখক ড্যাশবোর্ড — আইডিয়া')
+@section('heading', 'স্বাগতম, ' . auth()->user()->name)
 
 @section('content')
 <div class="d-flex flex-column gap-3.5">
@@ -59,7 +59,7 @@
                             </span>
                         @endif
                         <span class="badge bg-success bg-opacity-75 text-white rounded-pill px-2.5 py-1 small">
-                            <i class="fas fa-circle-check me-1"></i>Author
+                            <i class="fas fa-circle-check me-1"></i>লেখক
                         </span>
                     </div>
 
@@ -110,7 +110,7 @@
                                 @endif
                                 @if($presentAddress)
                                     <div class="col-12 col-md-6">
-                                        <span class="text-white fw-semibold">Address:</span> {{ $presentAddress }}
+                                        <span class="text-white fw-semibold">ঠিকানা:</span> {{ $presentAddress }}
                                     </div>
                                 @endif
                                 @if($payoutMethod && $payoutNumber)
@@ -218,7 +218,7 @@
                             @if($author && $author->slug)
                                 <a href="{{ route('authors.show', $author->slug) }}" target="_blank" class="btn btn-outline-info btn-sm w-100 rounded-pill py-1.5 px-1 px-md-2 fw-semibold text-white d-flex align-items-center justify-content-center gap-1 text-truncate">
                                     <i class="fas fa-arrow-up-right-from-square"></i>
-                                    <span>Profile</span>
+                                    <span>প্রোফাইল</span>
                                 </a>
                             @else
                                 <a href="{{ route('home') }}" target="_blank" class="btn btn-outline-info btn-sm w-100 rounded-pill py-1.5 px-1 px-md-2 fw-semibold text-white d-flex align-items-center justify-content-center gap-1 text-truncate">
@@ -271,15 +271,15 @@
         <div class="col-6 col-lg-3">
             <div class="author-card p-3 h-100 border-start border-4 border-warning d-flex flex-column justify-content-between">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small fw-semibold text-truncate">Posts</span>
+                    <span class="text-muted small fw-semibold text-truncate">লেখা</span>
                     <span class="p-1.5 px-2 bg-warning-subtle text-warning-emphasis rounded-3"><i class="fas fa-pen-nib small"></i></span>
                 </div>
                 <div>
                     <h3 class="fw-bold mb-1 text-dark fs-4 font-monospace">{{ $totalPosts }}</h3>
                     <div class="small text-muted d-flex flex-wrap align-items-center gap-1">
-                        <span class="badge bg-success-subtle text-success" style="font-size: 10px;">{{ $publishedPosts }} Live</span>
+                        <span class="badge bg-success-subtle text-success" style="font-size: 10px;">{{ $publishedPosts }} চলছে</span>
                         @if($pendingPosts > 0)
-                            <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 10px;">{{ $pendingPosts }} Pending</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 10px;">{{ $pendingPosts }} অপেক্ষমাণ</span>
                         @endif
                     </div>
                 </div>
@@ -297,7 +297,7 @@
                     <h3 class="fw-bold mb-1 text-dark fs-4 font-monospace">{{ $totalEbooks }}</h3>
                     <div class="small text-muted d-flex flex-wrap align-items-center gap-1">
                         <span class="badge bg-primary-subtle text-primary" style="font-size: 10px;">{{ $totalCopiesSold }} Sold</span>
-                        <span class="badge bg-success-subtle text-success" style="font-size: 10px;">{{ $publishedEbooks }} Live</span>
+                        <span class="badge bg-success-subtle text-success" style="font-size: 10px;">{{ $publishedEbooks }} চলছে</span>
                     </div>
                 </div>
             </div>
@@ -352,7 +352,7 @@
                     <i class="fas fa-hand-holding-dollar me-1"></i> Withdraw
                 </a>
                 <a href="{{ route('author.honorariums') }}" class="btn btn-outline-light btn-sm rounded-pill px-3 py-2 fw-semibold flex-grow-1 flex-md-grow-0 text-center">
-                    <i class="fas fa-receipt me-1"></i> Ledger
+                    <i class="fas fa-receipt me-1"></i> খতিয়ান
                 </a>
             </div>
         </div>
@@ -428,11 +428,11 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light small fw-bold text-secondary">
                             <tr>
-                                <th>Date</th>
+                                <th>তারিখ</th>
                                 <th>E-Book Title</th>
-                                <th>Price</th>
+                                <th>দাম</th>
                                 <th>Royalty Share</th>
-                                <th>Status</th>
+                                <th>অবস্থা</th>
                             </tr>
                         </thead>
                         <tbody class="small">
@@ -441,7 +441,7 @@
                                     <td class="text-muted">{{ $royalty->created_at->format('d M, Y') }}</td>
                                     <td>
                                         <strong class="text-dark">{{ $royalty->ebook?->title ?? 'E-Book' }}</strong>
-                                        <small class="d-block text-muted">Order #{{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
+                                        <small class="d-block text-muted">অর্ডার নম্বর{{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
                                     </td>
                                     <td class="font-monospace">৳{{ number_format($royalty->sale_price, 2) }}</td>
                                     <td>
@@ -481,7 +481,7 @@
                             <div class="d-flex align-items-start justify-content-between gap-2 mb-1.5">
                                 <div class="overflow-hidden">
                                     <h6 class="small fw-bold mb-0 text-dark text-truncate">{{ $royalty->ebook?->title ?? 'E-Book' }}</h6>
-                                    <small class="text-muted" style="font-size: 10.5px;">Order #{{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
+                                    <small class="text-muted" style="font-size: 10.5px;">অর্ডার নম্বর{{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
                                 </div>
                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">Earned</span>
                             </div>
@@ -514,7 +514,7 @@
                         My E-Books
                     </h6>
                     <a href="{{ route('author.ebooks.index') }}" class="small text-primary text-decoration-none fw-semibold">
-                        Manage
+                        দেখাশোনা
                     </a>
                 </div>
 
@@ -528,11 +528,11 @@
                                 <div class="font-monospace small text-primary fw-semibold" style="font-size: 11px;">৳{{ number_format($eb->price, 2) }}</div>
                                 <div class="mt-0.5 d-flex align-items-center gap-1">
                                     @if($eb->mod_status === 'approved')
-                                        <span class="badge bg-success-subtle text-success" style="font-size: 9.5px;">Live</span>
+                                        <span class="badge bg-success-subtle text-success" style="font-size: 9.5px;">চলছে</span>
                                     @elseif($eb->mod_status === 'rejected')
                                         <span class="badge bg-danger-subtle text-danger" style="font-size: 9.5px;">Revision</span>
                                     @else
-                                        <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 9.5px;">Pending</span>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis" style="font-size: 9.5px;">অপেক্ষমাণ</span>
                                     @endif
 
                                     @if($eb->isRoyaltyFree())
@@ -542,7 +542,7 @@
                                     @endif
                                 </div>
                             </div>
-                            <a href="{{ route('author.ebooks.edit', $eb->id) }}" class="btn btn-xs btn-outline-secondary rounded-pill p-1 px-2" title="Edit">
+                            <a href="{{ route('author.ebooks.edit', $eb->id) }}" class="btn btn-xs btn-outline-secondary rounded-pill p-1 px-2" title="সম্পাদনা">
                                 <i class="fas fa-pen small"></i>
                             </a>
                         </div>
@@ -633,12 +633,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light small fw-bold text-secondary">
                     <tr>
-                        <th style="width: 50px;">Cover</th>
-                        <th>Title</th>
-                        <th>Date</th>
+                        <th style="width: 50px;">প্রচ্ছদ</th>
+                        <th>শিরোনাম</th>
+                        <th>তারিখ</th>
                         <th>Views</th>
-                        <th>Status</th>
-                        <th class="text-end">Action</th>
+                        <th>অবস্থা</th>
+                        <th class="text-end">কাজ</th>
                     </tr>
                 </thead>
                 <tbody class="small">
@@ -662,11 +662,11 @@
                             </td>
                             <td>
                                 @if($post->status === 'published')
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5">Live</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5">চলছে</span>
                                 @elseif($post->status === 'pending')
-                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5">Pending</span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5">অপেক্ষমাণ</span>
                                 @else
-                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-0.5">Draft</span>
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-0.5">খসড়া</span>
                                 @endif
 
                                 @if($post->isRoyaltyFree())
@@ -677,11 +677,11 @@
                             </td>
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm">
-                                    <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-outline-primary" title="View">
+                                    <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-outline-primary" title="দেখুন">
                                         <i class="fas fa-eye me-1"></i> Read
                                     </a>
                                     @if($post->status !== 'published' && $post->mod_status !== 'approved')
-                                        <a href="{{ route('author.posts.edit', $post->id) }}" class="btn btn-outline-secondary" title="Edit">
+                                        <a href="{{ route('author.posts.edit', $post->id) }}" class="btn btn-outline-secondary" title="সম্পাদনা">
                                             <i class="fas fa-pen"></i>
                                         </a>
                                     @endif
@@ -720,11 +720,11 @@
                     <div class="d-flex align-items-center justify-content-between pt-1 border-top border-light-subtle">
                         <div>
                             @if($post->status === 'published')
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">Live</span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">চলছে</span>
                             @elseif($post->status === 'pending')
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">Pending</span>
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">অপেক্ষমাণ</span>
                             @else
-                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">Draft</span>
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">খসড়া</span>
                             @endif
                         </div>
                         <div class="d-flex gap-1.5">
@@ -771,7 +771,7 @@
         </a>
     </div>
 
-    <button type="button" class="btn btn-warning author-fab-main-btn rounded-circle shadow-lg d-flex align-items-center justify-content-center" id="authorFabMainBtn" onclick="toggleAuthorFab()" title="Quick Actions">
+    <button type="button" class="btn btn-warning author-fab-main-btn rounded-circle shadow-lg d-flex align-items-center justify-content-center" id="authorFabMainBtn" onclick="toggleAuthorFab()" title="দ্রুত কাজ">
         <i class="fas fa-plus fs-4 text-dark" id="authorFabIcon"></i>
     </button>
 </div>
@@ -787,7 +787,7 @@
                     
                     <span>Photo Studio</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <div class="modal-body p-4">
@@ -836,7 +836,7 @@
                                    onchange="loadModalAuthorImage(this)">
                         </label>
                         <label class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold py-1.5 px-3" style="cursor: pointer;" title="Take Photo">
-                            <i class="fas fa-camera me-1"></i> Camera
+                            <i class="fas fa-camera me-1"></i> ক্যামেরা
                             <input type="file" accept="image/*" capture="user" class="d-none" onclick="this.value=null;" onchange="loadModalAuthorImage(this)">
                         </label>
                     </div>
@@ -849,9 +849,9 @@
                         <span class="badge bg-white text-dark border font-monospace" id="modalZoomValBadge">100%</span>
                     </div>
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustModalZoom(-0.1)" title="Zoom Out"><i class="fa-solid fa-minus" style="font-size:10px;"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustModalZoom(-0.1)" title="ছোট করুন"><i class="fa-solid fa-minus" style="font-size:10px;"></i></button>
                         <input type="range" class="form-range flex-grow-1" id="modalZoomSlider" min="0.01" max="5.0" step="0.01" value="1" oninput="onModalZoomChange(this.value)">
-                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustModalZoom(0.1)" title="Zoom In"><i class="fa-solid fa-plus" style="font-size:10px;"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustModalZoom(0.1)" title="বড় করুন"><i class="fa-solid fa-plus" style="font-size:10px;"></i></button>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center">
@@ -859,7 +859,7 @@
                             <i class="fas fa-rotate-right me-1 text-primary"></i> Rotate 90°
                         </button>
                         <button type="button" class="btn btn-white btn-sm border rounded-pill px-3 py-1 text-dark small" onclick="resetModalCrop()">
-                            <i class="fas fa-arrows-to-circle me-1 text-secondary"></i> Reset
+                            <i class="fas fa-arrows-to-circle me-1 text-secondary"></i> মুছে দিন
                         </button>
                     </div>
                 </div>
@@ -869,7 +869,7 @@
             </div>
 
             <div class="modal-footer border-0 pt-0 px-4 pb-3.5 d-flex justify-content-between">
-                <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="modalSavePhotoBtn" onclick="submitDynamicAuthorPhoto()" disabled>
                     <span class="spinner-border spinner-border-sm d-none me-1" id="modalPhotoSpinner" role="status"></span>
                     <i class="fas fa-save me-1" id="modalPhotoSaveIcon"></i> Save Photo
@@ -890,7 +890,7 @@
                     
                     <span>Edit Profile</span>
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <form id="authorBioEditForm" onsubmit="submitAuthorBio(event)">
@@ -919,8 +919,8 @@
                         <div class="tab-pane fade show active" id="tab-basic" role="tabpanel">
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-dark">Full Name <span class="text-danger">*</span></label>
-                                    <input type="text" id="editAuthorNameInput" class="form-control rounded-3" value="{{ auth()->user()->name }}" required placeholder="Full Name">
+                                    <label class="form-label small fw-bold text-dark">পুরো নাম <span class="text-danger">*</span></label>
+                                    <input type="text" id="editAuthorNameInput" class="form-control rounded-3" value="{{ auth()->user()->name }}" required placeholder="পুরো নাম">
                                 </div>
 
                                 <div class="col-md-6">
@@ -929,12 +929,12 @@
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-dark">Phone Number</label>
+                                    <label class="form-label small fw-bold text-dark">ফোন নম্বর</label>
                                     <input type="text" id="editAuthorPhoneInput" class="form-control rounded-3" value="{{ auth()->user()->phone ?? ($author?->phone ?? '') }}" placeholder="017XXXXXXXX">
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-dark">Email <span class="text-muted small">(Login ID)</span></label>
+                                    <label class="form-label small fw-bold text-dark">ই-মেইল <span class="text-muted small">(Login ID)</span></label>
                                     <input type="email" class="form-control rounded-3 bg-light" value="{{ auth()->user()->email }}" readonly disabled>
                                 </div>
                             </div>
@@ -991,8 +991,8 @@
                                     <select id="editAuthorPayoutMethodSelect" class="form-select rounded-3">
                                         <option value="">Select Method</option>
                                         <option value="bkash" {{ strtolower($payoutMethod ?? '') === 'bkash' ? 'selected' : '' }}>bKash</option>
-                                        <option value="nagad" {{ strtolower($payoutMethod ?? '') === 'nagad' ? 'selected' : '' }}>Nagad</option>
-                                        <option value="rocket" {{ strtolower($payoutMethod ?? '') === 'rocket' ? 'selected' : '' }}>Rocket</option>
+                                        <option value="nagad" {{ strtolower($payoutMethod ?? '') === 'nagad' ? 'selected' : '' }}>নগদ</option>
+                                        <option value="rocket" {{ strtolower($payoutMethod ?? '') === 'rocket' ? 'selected' : '' }}>রকেট</option>
                                         <option value="bank" {{ strtolower($payoutMethod ?? '') === 'bank' ? 'selected' : '' }}>Bank Account</option>
                                     </select>
                                 </div>
@@ -1009,10 +1009,10 @@
                 </div>
 
                 <div class="modal-footer border-0 pt-0 px-4 pb-3.5 d-flex justify-content-between">
-                    <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-3.5" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" id="saveBioSubmitBtn">
                         <span class="spinner-border spinner-border-sm d-none me-1" id="saveBioSpinner"></span>
-                        <i class="fas fa-save me-1" id="saveBioIcon"></i> Save Changes
+                        <i class="fas fa-save me-1" id="saveBioIcon"></i> সংরক্ষণ করুন
                     </button>
                 </div>
             </form>

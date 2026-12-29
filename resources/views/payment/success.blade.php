@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Payment Successful')
+@section('title', 'টাকা পাওয়া গেছে')
 
 @section('content')
 <div class="container py-5 my-md-4">

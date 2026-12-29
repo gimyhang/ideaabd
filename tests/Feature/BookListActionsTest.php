@@ -39,7 +39,7 @@ class BookListActionsTest extends TestCase
 
         $this->assertStringContainsString('id="bookActionBtns_' . $book->id . '"', $html);
         $this->assertStringNotContainsString('bk-btn-more', $html);
-        foreach (['Quick edit', 'Full edit', 'View in shop', 'Copy share link', 'Delete', 'Download QR (PNG)', 'Download barcode (PNG)', 'Print label'] as $tip) {
+        foreach (['দ্রুত সম্পাদনা', 'পুরো সম্পাদনা', 'দোকানে দেখুন', 'শেয়ারের লিংক কপি', 'মুছুন', 'QR নামান (PNG)', 'বারকোড নামান (PNG)', 'লেবেল প্রিন্ট'] as $tip) {
             $this->assertStringContainsString('data-tip="' . $tip . '"', $html, $tip);
         }
         foreach (['bki-pen', 'bki-doc', 'bki-open', 'bki-link', 'bki-trash', 'bki-qr', 'bki-qr-down', 'bki-bar-down', 'bki-print'] as $icon) {

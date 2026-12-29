@@ -238,20 +238,6 @@
 
                 </div>
 
-                {{-- 2. Google AdSense / Advertisement Sidebar Unit --}}
-                <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white p-3 text-center ad-container">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="badge bg-light text-muted border px-2 py-0.5 font-monospace" style="font-size: 9px; letter-spacing: 0.5px;">বিজ্ঞাপন / SPONSORED</span>
-                        <i class="fa-solid fa-rectangle-ad text-muted opacity-50" style="font-size: 12px;"></i>
-                    </div>
-                    {{-- Responsive Ad Placement Slot --}}
-                    <div class="bg-light rounded-3 p-3 d-flex flex-column align-items-center justify-content-center border border-dashed text-muted" style="min-height: 250px;">
-                        <i class="fa-brands fa-google text-muted opacity-30 fs-1 mb-2"></i>
-                        <span class="small fw-semibold text-secondary">Google AdSense Space</span>
-                        <small class="text-muted" style="font-size: 11px;">বিজ্ঞাপনের স্থান (৩০০x২৫০ / রেসপন্সিভ)</small>
-                    </div>
-                </div>
-
                 {{-- 3. Other Popular Authors Widget --}}
                 @if(isset($relatedAuthors) && $relatedAuthors->isNotEmpty())
                     <div class="card p-3.5 border-0 shadow-sm rounded-4 bg-white">
@@ -309,7 +295,7 @@
                         @if($hasSubstantialBio)
                             {!! nl2br(e($cleanBio)) !!}
                         @else
-                            {{ $authorName }} আইডিয়া প্রকাশন প্ল্যাটফর্মের সম্মানিত লেখক ও গবেষক। সাহিত্য ও মুক্তচিন্তার ডিজিটাল প্রকাশনায় যুক্ত হয়ে আইডিয়া প্রকাশনকে সমৃদ্ধ করেছেন।
+                            এই লেখকের পরিচিতি এখনো যোগ হয়নি।
                         @endif
                     </div>
                 </div>
@@ -400,18 +386,6 @@
                             </div>
                         </div>
                     @endif
-
-                    {{-- 4. GOOGLE ADVERTISEMENT BANNER (MID-BODY) --}}
-                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white p-3 text-center ad-container">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge bg-light text-muted border px-2 py-0.5 font-monospace" style="font-size: 9px;">বিজ্ঞাপন / SPONSORED BANNER</span>
-                            <i class="fa-solid fa-rectangle-ad text-muted opacity-50" style="font-size: 12px;"></i>
-                        </div>
-                        <div class="bg-light rounded-3 p-3 d-flex flex-column align-items-center justify-content-center border border-dashed text-muted" style="min-height: 120px;">
-                            <span class="small fw-semibold text-secondary"><i class="fa-brands fa-google me-1"></i>Google AdSense Responsive Banner</span>
-                            <small class="text-muted" style="font-size: 11px;">৭২৮x৯০ / ৯৭০x২৫০ রেসপন্সিভ বিজ্ঞাপন প্লেসমেন্ট</small>
-                        </div>
-                    </div>
 
                     {{-- 5. IDEAPATRA / BLOG ARTICLES SECTION (3 COLUMNS GRID, BLOG STYLE) --}}
                     @if($postsCount > 0)
@@ -554,18 +528,6 @@
                             </div>
                         </div>
                     @endif
-
-                    {{-- GOOGLE ADVERTISEMENT BANNER --}}
-                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white p-3 text-center ad-container">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge bg-light text-muted border px-2 py-0.5 font-monospace" style="font-size: 9px;">বিজ্ঞাপন / SPONSORED BANNER</span>
-                            <i class="fa-solid fa-rectangle-ad text-muted opacity-50" style="font-size: 12px;"></i>
-                        </div>
-                        <div class="bg-light rounded-3 p-3 d-flex flex-column align-items-center justify-content-center border border-dashed text-muted" style="min-height: 120px;">
-                            <span class="small fw-semibold text-secondary"><i class="fa-brands fa-google me-1"></i>Google AdSense Responsive Banner</span>
-                            <small class="text-muted" style="font-size: 11px;">৭২৮x৯০ / ৯৭০x২৫০ রেসপন্সিভ বিজ্ঞাপন প্লেসমেন্ট</small>
-                        </div>
-                    </div>
 
                     {{-- DIGITAL E-BOOKS (IF ANY) --}}
                     @if($ebooksCount > 0)

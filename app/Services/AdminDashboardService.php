@@ -346,16 +346,16 @@ class AdminDashboardService
 
             $orderAgg = $this->safe(fn () => (clone $orderQuery)->selectRaw("
                 COUNT(*) as filtered_orders_count,
-                COALESCE(SUM(total_amount), 0) as filtered_revenue,
-                COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END), 0) as paid_revenue,
+                COALESCE(SUM(CASE WHEN status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as filtered_revenue,
+                COALESCE(SUM(CASE WHEN payment_status = 'paid' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as paid_revenue,
                 SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_orders,
                 SUM(CASE WHEN status IN ('processing', 'shipped') THEN 1 ELSE 0 END) as processing_orders,
                 SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders,
-                COALESCE(SUM(CASE WHEN payment_method = 'bkash' THEN total_amount ELSE 0 END), 0) as bkash_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'nagad' THEN total_amount ELSE 0 END), 0) as nagad_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'rocket' THEN total_amount ELSE 0 END), 0) as rocket_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'cod' THEN total_amount ELSE 0 END), 0) as cod_rev,
-                COALESCE(SUM(CASE WHEN payment_method = 'bank' THEN total_amount ELSE 0 END), 0) as bank_rev
+                COALESCE(SUM(CASE WHEN payment_method = 'bkash' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as bkash_rev,
+                COALESCE(SUM(CASE WHEN payment_method = 'nagad' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as nagad_rev,
+                COALESCE(SUM(CASE WHEN payment_method = 'rocket' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as rocket_rev,
+                COALESCE(SUM(CASE WHEN payment_method = 'cod' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as cod_rev,
+                COALESCE(SUM(CASE WHEN payment_method = 'bank' AND status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as bank_rev
             ")->first(), null);
 
             $filteredOrdersCount = (int) ($orderAgg->filtered_orders_count ?? 0);
@@ -368,7 +368,7 @@ class AdminDashboardService
             // 2. Today's Pulse (Combined into 1 query instead of 3)
             $yesterdayStart = now()->subDay()->startOfDay();
             $yesterdayEnd = now()->subDay()->endOfDay();
-            $pulseAgg = $this->safe(fn () => Order::where('created_at', '>=', $yesterdayStart)->selectRaw("
+            $pulseAgg = $this->safe(fn () => Order::where('created_at', '>=', $yesterdayStart)->whereNotIn('status', ['cancelled', 'returned'])->selectRaw("
                 SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as today_orders,
                 COALESCE(SUM(CASE WHEN created_at >= ? THEN total_amount ELSE 0 END), 0) as today_revenue,
                 COALESCE(SUM(CASE WHEN created_at BETWEEN ? AND ? THEN total_amount ELSE 0 END), 0) as yesterday_revenue

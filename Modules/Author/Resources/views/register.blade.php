@@ -492,13 +492,13 @@
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4 p-3" style="background: #ecfdf5; color: #065f46; border-left: 5px solid #10b981 !important;">
                 <i class="fas fa-check-circle me-2 text-success fs-5"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
         @if(session('error'))
             <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4 p-3" style="background: #fef2f2; color: #991b1b; border-left: 5px solid #ef4444 !important;">
                 <i class="fas fa-exclamation-triangle me-2 text-danger fs-5"></i> {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
         @if(isset($errors) && $errors->any())
@@ -509,7 +509,7 @@
                         <li>{{ $err }}</li>
                     @endforeach
                 </ul>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
 
@@ -880,7 +880,7 @@
                 <h5 class="modal-title fw-bold text-dark" id="termsModalLabel">
                     আইডিয়া প্রকাশন লেখক নীতিমালা ও রয়্যালটি চুক্তি
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4 text-secondary" style="line-height: 1.85; font-size: 0.96rem;">
                 <h6 class="text-dark fw-bold mb-2">১. স্বত্বাধিকার ও মৌলিকত্ব</h6>

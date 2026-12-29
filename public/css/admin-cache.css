@@ -1,7 +1,7 @@
 /* Cache & Storage page (resources/views/admin/cache-manage.blade.php) */
 .ck {
     --ck-bg: #ffffff; --ck-soft: #f8fafc; --ck-line: #e6eaf2; --ck-line2: #eef1f7;
-    --ck-ink: #0f172a; --ck-ink2: #475569; --ck-mute: #94a3b8;
+    --ck-ink: #0f172a; --ck-ink2: #475569; --ck-mute: #586a7e;
     --ck-blue: #2563eb; --ck-green: #059669; --ck-red: #e11d48; --ck-amber: #d97706; --ck-violet: #7c3aed; --ck-teal: #0d9488; --ck-pink: #db2777; --ck-slate: #475569;
     --ck-radius: 18px; --ck-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .12);
     color: var(--ck-ink);

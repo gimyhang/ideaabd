@@ -4,7 +4,7 @@
 @section('heading', 'আইডিয়াপত্র লেখক সম্মানি ও পাঠক শুভেচ্ছা লেজার')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.blog') }}">Ideapatra / Blog</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.blog') }}">আইডিয়াপত্র / ব্লগ</a></li>
     <li class="breadcrumb-item active">লেখক সম্মানি (Honorariums)</li>
 @endsection
 
@@ -16,7 +16,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-xs rounded-4" role="alert">
             <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
             <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -117,7 +117,7 @@
             <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                 
                 <span>পাঠক সম্মানি লেনদেন লগ (Author Honorariums Ledger)</span>
-                <span class="badge bg-danger text-white rounded-pill">Total: {{ $honorariums->total() }}</span>
+                <span class="badge bg-danger text-white rounded-pill">মোট: {{ $honorariums->total() }}</span>
             </h6>
         </div>
 
@@ -310,7 +310,7 @@
                         <small class="text-dark-50 fw-semibold" id="resetModalAuthorName">লেখক নাম</small>
                     </div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4 bg-light">
                 <form id="authorPasswordResetForm" onsubmit="submitAuthorPasswordReset(event)">

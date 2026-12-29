@@ -167,7 +167,7 @@ class SellerPayController extends Controller
                 ->withSum(['collections as confirmed_sum' => fn ($q) => $q->whereNotNull('confirmed_at')], 'amount')
                 ->orderByDesc('bill_date')->orderByDesc('id')->get(),
             'payouts'  => SellerPayout::where('user_id', $user->id)->latest('id')->limit(100)->get(),
-            'requests' => SellerRequest::where('user_id', $user->id)->latest('id')->limit(20)->get(),
+            'requests' => SellerRequest::where('user_id', $user->id)->whereIn('type', SellerRequest::PAY)->latest('id')->limit(20)->get(),
             'closed'   => (bool) SellerLedger::closed($month),
         ];
     }

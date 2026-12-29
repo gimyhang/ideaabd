@@ -20,7 +20,8 @@
             . (\App\Support\SchemaCache::has('author_payout_requests') ? "(SELECT COUNT(*) FROM `author_payout_requests` WHERE `status` = 'pending')" : '0') . ' AS `payouts`, '
             . (\App\Support\SchemaCache::has('author_honorariums') ? "(SELECT COUNT(*) FROM `author_honorariums` WHERE `payment_status` = 'pending')" : '0') . ' AS `honorariums`, '
             . (\App\Support\SchemaCache::has('password_reset_requests') ? "(SELECT COUNT(*) FROM `password_reset_requests` WHERE `status` = 'pending')" : '0') . ' AS `pw_reqs`, '
-            . (\App\Support\SchemaCache::has('contact_inquiries') ? "(SELECT COUNT(*) FROM `contact_inquiries` WHERE `status` = 'new' AND `deleted_at` IS NULL)" : '0') . ' AS `inquiries`'
+            . (\App\Support\SchemaCache::has('contact_inquiries') ? "(SELECT COUNT(*) FROM `contact_inquiries` WHERE `status` = 'new' AND `deleted_at` IS NULL)" : '0') . ' AS `inquiries`, '
+            . (\App\Support\SchemaCache::has('reviews') ? "(SELECT COUNT(*) FROM `reviews` WHERE `is_approved` = 0)" : '0') . ' AS `reviews`'
         );
         return [
             'pending' => $adminPendingRegistrations ?? (int) ($userStats->total_pending ?? 0),
@@ -31,6 +32,7 @@
             'honorariums' => (int) ($otherPending->honorariums ?? 0),
             'password_requests' => (int) ($otherPending->pw_reqs ?? 0),
             'inquiries' => (int) ($otherPending->inquiries ?? 0),
+            'reviews' => (int) ($otherPending->reviews ?? 0),
         ];
     });
 
@@ -49,10 +51,10 @@
                 <span class="adm-brand__sub text-truncate">{{ config('brand.tagline') }}</span>
             </span>
         </a>
-        <button type="button" class="adm-side__close d-lg-none btn btn-sm text-white" data-side-close aria-label="Close sidebar">
+        <button type="button" class="adm-side__close d-lg-none btn btn-sm text-white" data-side-close aria-label="মেনু বন্ধ করুন">
             <i class="fa-solid fa-xmark fs-5"></i>
         </button>
-        <button type="button" class="adm-side__desktop-toggle d-none d-lg-flex btn btn-sm text-white-50 p-1 border-0" data-side-toggle title="Menu" aria-label="Menu">
+        <button type="button" class="adm-side__desktop-toggle d-none d-lg-flex btn btn-sm text-white-50 p-1 border-0" data-side-toggle title="মেনু" aria-label="মেনু">
             <i class="fa-solid fa-bars-staggered"></i>
         </button>
     </div>
@@ -170,7 +172,7 @@
     </nav>
 
     <div class="adm-side__foot adm-brand__text d-flex justify-content-between align-items-center">
-        <button type="button" class="btn btn-xs p-0 text-white-50 text-decoration-none" onclick="toggleAllNavGroups()" id="admToggleGroups">
+        <button type="button" class="adm-foldall" onclick="toggleAllNavGroups()" id="admToggleGroups">
             সব বিভাগ গুটিয়ে নিন
         </button>
     </div>
@@ -180,12 +182,12 @@
 <script>
 (function() {
     // 1. Accordion Group State & LocalStorage Management
-    const STORAGE_KEY = 'adm_nav_collapsed_groups';
-    let collapsedGroups = [];
+    const STORAGE_KEY = 'adm_nav_folded';   // null = never touched: only the group in use is open
+    let collapsedGroups = null;
     try {
-        collapsedGroups = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        collapsedGroups = JSON.parse(localStorage.getItem(STORAGE_KEY));
     } catch(e) {
-        collapsedGroups = [];
+        collapsedGroups = null;
     }
 
     // Recently opened menu pages: the current one is remembered, the others become quick chips
@@ -222,7 +224,7 @@
     const shortcutBadge = document.getElementById('admSidebarShortcut');
     const matchBadge = document.getElementById('admSidebarMatchCounter');
     const toggleAll = document.getElementById('admToggleGroups');
-    const folded = new Set(Array.isArray(collapsedGroups) ? collapsedGroups : []);
+    const folded = new Set(Array.isArray(collapsedGroups) ? collapsedGroups : groups.map(group => group.dataset.groupId));
     groups.filter(group => group.classList.contains('is-active-group'))
         .forEach(group => folded.delete(group.dataset.groupId));
 

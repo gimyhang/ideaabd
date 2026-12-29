@@ -320,7 +320,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                         <div class="small opacity-75" id="modalUserRoleBadge"></div>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="modalDetailsBody">
                 <div class="text-center py-5">
@@ -345,7 +345,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     
                     <span>আবেদন বাতিল করুন</span>
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="rejectReasonForm" onsubmit="submitAjaxReject(event)">
                 @csrf

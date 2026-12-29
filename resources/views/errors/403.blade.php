@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Access Denied')
+@section('title', 'প্রবেশের অনুমতি নেই')
 
 @section('content')
 <div class="container py-5 my-md-5">

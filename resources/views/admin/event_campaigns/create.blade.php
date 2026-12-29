@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 
+@section('heading', 'নতুন ক্যাম্পেইন')
 @section('title', 'নতুন ক্যাম্পেইন')
 
 @section('content')
@@ -10,21 +11,21 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1 small">
-                    <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">Campaigns</a></li>
-                    <li class="breadcrumb-item active text-primary" aria-current="page">New</li>
+                    <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">ক্যাম্পেইন</a></li>
+                    <li class="breadcrumb-item active text-primary" aria-current="page">নতুন</li>
                 </ol>
             </nav>
-            <h1 class="h3 fw-bold mb-0 text-gray-900">New Campaign</h1>
+            <h1 class="h3 fw-bold mb-0 text-gray-900">নতুন ক্যাম্পেইন</h1>
         </div>
         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 small">
-            Back
+            ফিরুন
         </a>
     </div>
 
     {{-- Errors --}}
     @if($errors->any())
         <div class="alert alert-danger rounded-4 p-3 mb-4">
-            <div class="fw-bold mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i> Errors:</div>
+            <div class="fw-bold mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i> ভুল:</div>
             <ul class="mb-0 ps-3 small">
                 @foreach($errors->all() as $err)
                     <li>{{ $err }}</li>
@@ -45,60 +46,60 @@
                 {{-- Basics --}}
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                        Basics
+                        মূল তথ্য
                     </h5>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Title <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold text-dark small">শিরোনাম <span class="text-danger">*</span></label>
                         <input type="text" name="title" id="campaignTitle" class="form-control" value="{{ old('title') }}" required oninput="autoGenerateSlug(this.value)">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">URL Slug <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold text-dark small">পাতার ঠিকানা (slug) <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light text-muted fw-monospace small">{{ url('/') }}/</span>
                             <input type="text" name="slug" id="campaignSlug" class="form-control font-monospace" placeholder="rsutshab" value="{{ old('slug') }}" required style="font-size: 14px;">
                         </div>
                         <div class="d-flex align-items-center justify-content-between mt-1">
-                            <small class="text-muted" style="font-size: 11.5px;">Browser direct URL: English letters, numbers, hyphens.</small>
-                            <span id="slugPreview" class="badge bg-light text-dark border font-monospace" style="font-size: 11px;">Preview: {{ url('/') }}/...</span>
+                            <small class="text-muted" style="font-size: 11.5px;">ঠিকানা: ইংরেজি অক্ষর, সংখ্যা ও হাইফেন।</small>
+                            <span id="slugPreview" class="badge bg-light text-dark border font-monospace" style="font-size: 11px;">দেখুন: {{ url('/') }}/...</span>
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-dark small">Type <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold text-dark small">ধরন <span class="text-danger">*</span></label>
                             <select name="type" class="form-select" required>
                                 <option value="writer" {{ old('type') == 'writer' ? 'selected' : '' }}>Writer / Conference (লেখক ও সাহিত্য সম্মেলন)</option>
                                 <option value="event" {{ old('type', 'event') == 'event' ? 'selected' : '' }}>Event (সাধারণ ইভেন্ট নিবন্ধন)</option>
                                 <option value="library" {{ old('type') == 'library' ? 'selected' : '' }}>Library / Book Grant (পাঠাগার বই অনুদান)</option>
-                                <option value="scholarship" {{ old('type') == 'scholarship' ? 'selected' : '' }}>Scholarship</option>
-                                <option value="donation" {{ old('type') == 'donation' ? 'selected' : '' }}>Donation</option>
-                                <option value="competition" {{ old('type') == 'competition' ? 'selected' : '' }}>Competition</option>
-                                <option value="workshop" {{ old('type') == 'workshop' ? 'selected' : '' }}>Workshop</option>
-                                <option value="writer" {{ old('type') == 'writer' ? 'selected' : '' }}>Writer / Literary Festival</option>
+                                <option value="scholarship" {{ old('type') == 'scholarship' ? 'selected' : '' }}>বৃত্তি</option>
+                                <option value="donation" {{ old('type') == 'donation' ? 'selected' : '' }}>অনুদান</option>
+                                <option value="competition" {{ old('type') == 'competition' ? 'selected' : '' }}>প্রতিযোগিতা</option>
+                                <option value="workshop" {{ old('type') == 'workshop' ? 'selected' : '' }}>কর্মশালা</option>
+                                <option value="writer" {{ old('type') == 'writer' ? 'selected' : '' }}>সাহিত্য উৎসব</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-dark small">Badge</label>
+                            <label class="form-label fw-semibold text-dark small">ব্যাজ</label>
                             <input type="text" name="badge_text" class="form-control" value="{{ old('badge_text') }}">
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Short Summary</label>
+                        <label class="form-label fw-semibold text-dark small">ছোট বিবরণ</label>
                         <textarea name="short_description" rows="2" class="form-control" placeholder="Teaser summary displayed below header...">{{ old('short_description') }}</textarea>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Full Description & Rules</label>
+                        <label class="form-label fw-semibold text-dark small">পুরো বিবরণ ও নিয়ম</label>
                         <textarea name="description" rows="6" class="form-control" placeholder="Detailed instructions, terms, and guidelines...">{{ old('description') }}</textarea>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Banner Image</label>
+                        <label class="form-label fw-semibold text-dark small">ব্যানারের ছবি</label>
                         <input type="file" name="banner_image" id="bannerInput" class="form-control" accept="image/*" onchange="previewBanner(this)">
-                        <small class="text-muted" style="font-size: 11px;">Recommended: 1200x500px (JPG, PNG, WebP, max 2MB).</small>
+                        <small class="text-muted" style="font-size: 11px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP, সর্বোচ্চ 2MB)।</small>
                         <div id="bannerPreviewContainer" class="mt-2 d-none">
                             <img id="bannerPreviewImg" src="" alt="Preview" class="rounded-3 img-fluid border" style="max-height: 160px; object-fit: cover;">
                         </div>
@@ -109,44 +110,44 @@
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                            Standard Fields Settings
+                            সাধারণ ঘরগুলো
                         </h5>
-                        <span class="badge bg-light text-muted border">Title & Visibility</span>
+                        <span class="badge bg-light text-muted border">নাম ও দেখানো</span>
                     </div>
                     <p class="text-muted small mb-3">
-                        Change titles/labels of default registration fields or disable unneeded fields for this event.
+                        ফরমের সাধারণ ঘরের নাম বদলান বা যেটি লাগবে না বন্ধ করুন।
                     </p>
 
                     <div class="table-responsive border rounded-3 overflow-hidden mb-1">
                         <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                             <thead class="table-light text-secondary text-uppercase" style="font-size: 11px;">
                                 <tr>
-                                    <th class="ps-3 py-2">Field</th>
+                                    <th class="ps-3 py-2">ঘর</th>
                                     <th class="py-2">Display Title / Label (টাইটেল চেঞ্জ)</th>
-                                    <th class="pe-3 py-2 text-end" style="width: 100px;">Active</th>
+                                    <th class="pe-3 py-2 text-end" style="width: 100px;">চালু</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="ps-3 fw-semibold">Name</td>
+                                    <td class="ps-3 fw-semibold">নাম</td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm std-field-label" data-key="name" value="পূর্ণ নাম (Full Name)" placeholder="পূর্ণ নাম">
                                     </td>
                                     <td class="pe-3 text-end">
-                                        <span class="badge bg-success-subtle text-success">Required</span>
+                                        <span class="badge bg-success-subtle text-success">আবশ্যক</span>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="ps-3 fw-semibold">Phone</td>
+                                    <td class="ps-3 fw-semibold">ফোন</td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm std-field-label" data-key="phone" value="মোবাইল নম্বর (Phone)" placeholder="মোবাইল নম্বর">
                                     </td>
                                     <td class="pe-3 text-end">
-                                        <span class="badge bg-success-subtle text-success">Required</span>
+                                        <span class="badge bg-success-subtle text-success">আবশ্যক</span>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="ps-3 fw-semibold">Email</td>
+                                    <td class="ps-3 fw-semibold">ই-মেইল</td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm std-field-label" data-key="email" value="ইমেইল ঠিকানা (Email)" placeholder="ইমেইল">
                                     </td>
@@ -157,7 +158,7 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="ps-3 fw-semibold">Institution / Org</td>
+                                    <td class="ps-3 fw-semibold">প্রতিষ্ঠান</td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm std-field-label" data-key="institution" value="প্রতিষ্ঠান / পেশা (Institution / Org)" placeholder="প্রতিষ্ঠান / পেশা">
                                     </td>
@@ -168,7 +169,7 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="ps-3 fw-semibold">District & Thana</td>
+                                    <td class="ps-3 fw-semibold">জেলা ও থানা</td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm std-field-label" data-key="location" value="জেলা ও থানা (District & Thana)" placeholder="জেলা ও থানা">
                                     </td>
@@ -179,7 +180,7 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="ps-3 fw-semibold">Full Address</td>
+                                    <td class="ps-3 fw-semibold">পুরো ঠিকানা</td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm std-field-label" data-key="address" value="পূর্ণ ঠিকানা (Full Address)" placeholder="পূর্ণ ঠিকানা">
                                     </td>
@@ -205,7 +206,7 @@
                         </button>
                     </div>
                     <p class="text-muted small mb-3">
-                        Add, remove, reorder, or rename custom questions/fields.
+                        নিজের প্রশ্ন যোগ করুন, সরান, আগে-পরে করুন বা নাম বদলান।
                     </p>
 
                     <div id="customFieldsContainer" class="d-flex flex-column gap-2 mb-2">
@@ -219,13 +220,13 @@
                 {{-- Fee & Donation Settings --}}
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                        Fee & Donation
+                        ফি ও অনুদান
                     </h5>
 
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" name="has_fee_or_donation" value="1" id="feeSwitch" onchange="toggleFeeSection(this.checked)" {{ old('has_fee_or_donation') ? 'checked' : '' }}>
                         <label class="form-check-label fw-semibold text-dark" for="feeSwitch">
-                            Enable Fee or Donation
+                            ফি বা অনুদান চালু করুন
                         </label>
                     </div>
 
@@ -239,7 +240,7 @@
                                 <div class="form-check form-switch mt-4 pt-2">
                                     <input class="form-check-input" type="checkbox" name="is_donation_flexible" value="1" id="flexibleDonationSwitch" {{ old('is_donation_flexible') ? 'checked' : '' }}>
                                     <label class="form-check-label fw-semibold text-dark small" for="flexibleDonationSwitch">
-                                        Flexible Donation (User chooses amount)
+                                        যার যত ইচ্ছা অনুদান
                                     </label>
                                 </div>
                             </div>
@@ -251,13 +252,13 @@
                                 <input type="number" step="0.01" name="min_donation" class="form-control" placeholder="10.00" value="{{ old('min_donation', '10.00') }}">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">Payment Channels</label>
+                                <label class="form-label fw-semibold text-dark small">টাকা নেওয়ার মাধ্যম</label>
                                 <input type="text" name="payment_methods" class="form-control" placeholder="bKash, Nagad, Rocket, Bank" value="{{ old('payment_methods', 'bKash, Nagad, Rocket') }}">
                             </div>
                         </div>
 
                         <div class="mb-2">
-                            <label class="form-label fw-semibold text-dark small">Payment Instructions</label>
+                            <label class="form-label fw-semibold text-dark small">টাকা দেওয়ার নিয়ম</label>
                             <textarea name="payment_instructions" rows="2" class="form-control">{{ old('payment_instructions') }}</textarea>
                         </div>
                     </div>
@@ -271,66 +272,66 @@
                 {{-- Visual Theme & Colors --}}
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                        Theme & Color
+                        সাজ ও রঙ
                     </h5>
 
-                    <label class="form-label fw-semibold text-dark small mb-2">Accent Color</label>
+                    <label class="form-label fw-semibold text-dark small mb-2">মূল রঙ</label>
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <input type="color" name="theme_color" id="themeColorInput" class="form-control form-control-color border-0 rounded-3 p-1" value="{{ old('theme_color', '#0284c7') }}" title="Choose accent color" style="width: 48px; height: 38px;">
+                        <input type="color" name="theme_color" id="themeColorInput" class="form-control form-control-color border-0 rounded-3 p-1" value="{{ old('theme_color', '#0284c7') }}" title="মূল রঙ বাছুন" style="width: 48px; height: 38px;">
                         <input type="text" id="themeColorHex" class="form-control font-monospace" value="{{ old('theme_color', '#0284c7') }}" oninput="syncColor(this.value)">
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0284c7;" onclick="pickColor('#0284c7')"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #10b981;" onclick="pickColor('#10b981')"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #8b5cf6;" onclick="pickColor('#8b5cf6')"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #f43f5e;" onclick="pickColor('#f43f5e')"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #d97706;" onclick="pickColor('#d97706')"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #4f46e5;" onclick="pickColor('#4f46e5')"></button>
-                        <button type="button" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0f172a;" onclick="pickColor('#0f172a')"></button>
+                        <button type="button" aria-label="রং #0284c7" title="#0284c7" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0284c7;" onclick="pickColor('#0284c7')"></button>
+                        <button type="button" aria-label="রং #10b981" title="#10b981" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #10b981;" onclick="pickColor('#10b981')"></button>
+                        <button type="button" aria-label="রং #8b5cf6" title="#8b5cf6" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #8b5cf6;" onclick="pickColor('#8b5cf6')"></button>
+                        <button type="button" aria-label="রং #f43f5e" title="#f43f5e" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #f43f5e;" onclick="pickColor('#f43f5e')"></button>
+                        <button type="button" aria-label="রং #d97706" title="#d97706" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #d97706;" onclick="pickColor('#d97706')"></button>
+                        <button type="button" aria-label="রং #4f46e5" title="#4f46e5" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #4f46e5;" onclick="pickColor('#4f46e5')"></button>
+                        <button type="button" aria-label="রং #0f172a" title="#0f172a" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0f172a;" onclick="pickColor('#0f172a')"></button>
                     </div>
                 </div>
 
                 {{-- Scheduling & Limits --}}
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                        Schedule & Limits
+                        সময় ও সীমা
                     </h5>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Starts At</label>
+                        <label class="form-label fw-semibold text-dark small">শুরু</label>
                         <input type="datetime-local" name="starts_at" class="form-control" value="{{ old('starts_at') }}">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Ends At</label>
+                        <label class="form-label fw-semibold text-dark small">শেষ</label>
                         <input type="datetime-local" name="ends_at" class="form-control" value="{{ old('ends_at') }}">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Max Quota</label>
-                        <input type="number" name="max_participants" class="form-control" placeholder="Leave blank for unlimited" value="{{ old('max_participants') }}">
+                        <label class="form-label fw-semibold text-dark small">সর্বোচ্চ কতজন</label>
+                        <input type="number" name="max_participants" class="form-control" placeholder="সীমা না থাকলে খালি রাখুন" value="{{ old('max_participants') }}">
                     </div>
 
                     <div class="form-check form-switch mb-1">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="activeSwitch" checked>
-                        <label class="form-check-label fw-semibold text-dark" for="activeSwitch">Form Active</label>
+                        <label class="form-check-label fw-semibold text-dark" for="activeSwitch">ফরম চালু</label>
                     </div>
                 </div>
 
                 {{-- Contact & Support --}}
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                        Contact & Support
+                        যোগাযোগ ও সহায়তা
                     </h5>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Contact Phone</label>
+                        <label class="form-label fw-semibold text-dark small">যোগাযোগের ফোন</label>
                         <input type="text" name="contact_phone" class="form-control" placeholder="01558712810" value="{{ old('contact_phone', '01558712810') }}">
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label fw-semibold text-dark small">Contact Email</label>
+                        <label class="form-label fw-semibold text-dark small">যোগাযোগের ই-মেইল</label>
                         <input type="email" name="contact_email" class="form-control" placeholder="support@ideaabd.com" value="{{ old('contact_email') }}">
                     </div>
                 </div>
@@ -338,21 +339,21 @@
                 {{-- Post Submission & Actions --}}
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <h5 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                        Completion
+                        জমা দেওয়ার পর
                     </h5>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Success Notice</label>
+                        <label class="form-label fw-semibold text-dark small">সফল হলে যা দেখাবে</label>
                         <textarea name="success_message" rows="2" class="form-control" placeholder="Registration successful!">{{ old('success_message') }}</textarea>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold text-dark small">Redirect URL</label>
+                        <label class="form-label fw-semibold text-dark small">পরে যে পাতায় যাবে</label>
                         <input type="url" name="redirect_url" class="form-control" placeholder="https://..." value="{{ old('redirect_url') }}">
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Publish Campaign
+                        <i class="fa-solid fa-cloud-arrow-up"></i> ক্যাম্পেইন প্রকাশ করুন
                     </button>
                 </div>
 

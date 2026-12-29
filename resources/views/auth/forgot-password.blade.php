@@ -5,7 +5,7 @@
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Forgot Password — ideaabd</title>
+    <title>পাসওয়ার্ড ভুলে গেছেন — ideaabd</title>
 
     {{-- Favicon --}}
     @php $siteFaviconUrl = \App\Support\SiteSetting::faviconUrl(); @endphp
@@ -284,7 +284,7 @@
     
     {{-- Header Logo --}}
     <div class="auth-header">
-        <a href="{{ url('/') }}" class="brand-link" title="Idea Publication">
+        <a href="{{ url('/') }}" class="brand-link" title="আইডিয়া প্রকাশন">
             @php $siteLogoUrl = \App\Support\SiteSetting::loginLogoUrl() ?: \App\Support\SiteSetting::logoUrl(); @endphp
             @if ($siteLogoUrl)
                 <img src="{{ $siteLogoUrl }}" alt="Idea Logo" class="brand-logo-img">
@@ -296,8 +296,8 @@
 
     {{-- Main Box --}}
     <div class="auth-box">
-        <h1 class="auth-heading">Password assistance</h1>
-        <p class="auth-subtext">Enter the email address or mobile phone number associated with your account.</p>
+        <h1 class="auth-heading">পাসওয়ার্ড ফিরে পান</h1>
+        <p class="auth-subtext">যে ই-মেইল বা মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলেছেন, সেটি লিখুন।</p>
 
         @if(session('status'))
             <div class="alert alert-success py-2 px-3 small rounded-2 mb-3 border-0 bg-success bg-opacity-10 text-success fw-medium">
@@ -319,7 +319,7 @@
             @csrf <x-bot-trap />
 
             <div class="form-group-item">
-                <label for="identity" class="form-label-custom">Email or mobile phone number</label>
+                <label for="identity" class="form-label-custom">ই-মেইল বা মোবাইল নম্বর</label>
                 <input type="text" 
                        id="identity" 
                        name="identity" 
@@ -334,17 +334,17 @@
             </div>
 
             <button type="submit" class="btn-action-primary">
-                Continue
+                এগিয়ে যান
             </button>
         </form>
 
         <div class="auth-divider">
-            <span>Already have OTP?</span>
+            <span>কোড হাতে আছে?</span>
         </div>
 
         <div class="text-center">
             <a href="{{ route('password.reset-otp') }}" class="custom-link fw-semibold">
-                Enter 6-digit OTP code & reset password
+                ৬ সংখ্যার কোড দিয়ে পাসওয়ার্ড বদলান
             </a>
         </div>
     </div>
@@ -352,16 +352,16 @@
     {{-- Back to sign-in --}}
     <div class="text-center mb-3">
         <a href="{{ route('login') }}" class="custom-link">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Sign In
+            <i class="fa-solid fa-arrow-left me-1"></i> লগইনে ফিরুন
         </a>
     </div>
 
     {{-- Footer --}}
     <footer class="auth-footer">
         <div class="footer-links">
-            <a href="{{ url('/pages/terms') }}" class="footer-link-item">Conditions of Use</a>
-            <a href="{{ url('/pages/privacy') }}" class="footer-link-item">Privacy Notice</a>
-            <a href="{{ url('/pages/help') }}" class="footer-link-item">Help</a>
+            <a href="{{ url('/pages/terms') }}" class="footer-link-item">ব্যবহারের শর্ত</a>
+            <a href="{{ url('/pages/privacy') }}" class="footer-link-item">গোপনীয়তা</a>
+            <a href="{{ url('/pages/help') }}" class="footer-link-item">সাহায্য</a>
         </div>
         <p class="footer-copy">&copy; 2020-26, Shakil Masud, idea prokashon</p>
     </footer>

@@ -46,6 +46,7 @@ Route::get('/sitemaps/books.xml', [\App\Http\Controllers\SitemapController::clas
 Route::get('/sitemaps/ebooks.xml', [\App\Http\Controllers\SitemapController::class, 'ebooksSitemap'])->name('sitemap.ebooks');
 Route::get('/sitemaps/magazines.xml', [\App\Http\Controllers\SitemapController::class, 'magazinesSitemap'])->name('sitemap.magazines');
 Route::get('/sitemaps/webzines.xml', [\App\Http\Controllers\SitemapController::class, 'magazinesSitemap'])->name('sitemap.webzines');
+Route::get('/sitemaps/products.xml', [\App\Http\Controllers\SitemapController::class, 'productsSitemap'])->name('sitemap.products');
 Route::get('/sitemaps/authors.xml', [\App\Http\Controllers\SitemapController::class, 'authorsSitemap'])->name('sitemap.authors');
 Route::get('/sitemaps/publishers.xml', [\App\Http\Controllers\SitemapController::class, 'publishersSitemap'])->name('sitemap.publishers');
 Route::get('/sitemaps/categories.xml', [\App\Http\Controllers\SitemapController::class, 'categoriesSitemap'])->name('sitemap.categories');
@@ -94,10 +95,16 @@ Route::get('/search/suggest', [BookController::class, 'suggest'])->name('search.
 Route::get('/electronics', [ProductController::class, 'electronics'])->name('products.electronics');
 Route::get('/stationery', [ProductController::class, 'stationery'])->name('products.stationery');
 Route::get('/appliances', [ProductController::class, 'appliance'])->name('products.appliance');
+Route::get('/grocery', [ProductController::class, 'grocery'])->name('products.grocery');
+Route::post('/products/{id}/wish', [\App\Http\Controllers\BuyerServiceController::class, 'wishProduct'])->whereNumber('id')->middleware(['auth', 'throttle:60,1'])->name('products.wish');
+Route::post('/stock-alert', [\App\Http\Controllers\BuyerServiceController::class, 'stockAlert'])->middleware('throttle:10,1')->name('stock.alert');
 Route::get('/products/quick-view/{id}', [ProductController::class, 'quickView'])->name('products.quick-view');
+Route::get('/products/compare', [ProductController::class, 'compare'])->name('products.compare');
+Route::get('/packages', [ProductController::class, 'bundles'])->name('bundles.index');
 Route::get('/products/{type}/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/electronics/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'redirectElectronics']);
 Route::get('/stationery/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'redirectStationery']);
+Route::get('/grocery/{slug}', [\App\Http\Controllers\WebUtilityController::class, 'redirectGrocery']);
 
 // --- Wishlist / Cart / Checkout ----------------------------------------------
 // The wishlist lives in the account page; this used to send people to the book list instead.
@@ -106,13 +113,22 @@ Route::get('/cart', [CartController::class, 'index'])->name('cart');
 Route::get('/checkout', [CartController::class, 'index'])->name('checkout');
 Route::match(['get', 'post'], '/cart/checkout', [\App\Http\Controllers\WebUtilityController::class, 'cartCheckout'])->name('cart.checkout');
 Route::post('/cart/validate-coupon', [CartController::class, 'validateCoupon'])->middleware('throttle:30,1')->name('cart.validate-coupon');
+Route::post('/cart/quote', [CartController::class, 'quote'])->middleware('throttle:120,1')->name('cart.quote');
+Route::get('/cart/saved', [CartController::class, 'saved'])->middleware(['auth', 'throttle:60,1'])->name('cart.saved');
+Route::post('/cart/saved', [CartController::class, 'sync'])->middleware(['auth', 'throttle:120,1'])->name('cart.sync');
 Route::post('/cart/add', [\App\Http\Controllers\WebUtilityController::class, 'cartAddFallback'])->middleware('throttle:30,1')->name('cart.add');
 // Short share links: /p/12 (product), /e/ (e-book), /w/ (webzine), /a/ (author), /l/ (blog post)
 Route::get('/{prefix}/{id}', [\App\Http\Controllers\ShortLinkController::class, 'go'])->where(['prefix' => 'p|e|w|a|l', 'id' => '[0-9]{1,9}'])->name('short');
 Route::get('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'show'])->name('order.track');
 Route::post('/track-order', [\App\Http\Controllers\OrderTrackingController::class, 'lookup'])->middleware('throttle:20,1,order.track.lookup-d5f954')->name('order.track.lookup');
 Route::post('/track-order/payment', [\App\Http\Controllers\OrderTrackingController::class, 'reportPayment'])->middleware('throttle:6,1,order.track.payment')->name('order.track.payment');
-Route::post('/newsletter/subscribe', [\App\Http\Controllers\WebUtilityController::class, 'newsletterSubscribe'])->middleware('throttle:20,1')->name('newsletter.subscribe');
+Route::controller(\App\Http\Controllers\BuyerOrderController::class)->group(function () {
+    Route::get('/order-placed/{number}', 'placed')->name('order.placed');
+    Route::post('/my-order/{number}/cancel', 'cancel')->middleware('throttle:10,1')->name('order.cancel');
+    Route::post('/my-order/{number}/return', 'askReturn')->middleware('throttle:10,1')->name('order.return');
+});
+Route::get('/newsletter/stop/{token}', [\App\Http\Controllers\BuyerServiceController::class, 'unsubscribe'])->name('newsletter.stop');
+Route::post('/newsletter/subscribe', [\App\Http\Controllers\BuyerServiceController::class, 'subscribe'])->middleware('throttle:20,1')->name('newsletter.subscribe');
 
 // --- Reviews & Comments (Dynamic, Registered & Guest Safe) -------------------
 Route::post('/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->middleware('throttle:20,1')->name('reviews.store');
@@ -257,7 +273,13 @@ Route::view('/terms-and-conditions', 'frontend.pages.terms')->name('terms.condit
 Route::view('/privacy', 'frontend.pages.privacy')->name('privacy');
 Route::view('/privacy-policy', 'frontend.pages.privacy')->name('privacy.policy');
 Route::view('/refund-policy', 'frontend.pages.refund')->name('refund.policy');
-Route::view('/shipping-policy', 'frontend.pages.terms')->name('shipping.policy');
+Route::get('/shipping-policy', [\App\Http\Controllers\ShopPagesController::class, 'shipping'])->name('shipping.policy');
+Route::get('/club', [\App\Http\Controllers\ShopPagesController::class, 'club'])->name('club');
+Route::post('/club', [\App\Http\Controllers\ShopPagesController::class, 'joinClub'])->middleware(['auth', 'throttle:6,10'])->name('club.join');
+Route::view('/book-request', 'frontend.pages.book-request')->name('book-request');
+Route::get('/wholesale', [\App\Http\Controllers\ShopPagesController::class, 'wholesale'])->name('wholesale');
+Route::get('/kids', [\App\Http\Controllers\ShopPagesController::class, 'kids'])->name('kids');
+Route::post('/blog-like/{id}', [\Modules\Blog\Http\Controllers\Frontend\BlogController::class, 'like'])->whereNumber('id')->middleware('throttle:30,1')->name('blog.like');
 Route::view('/documents', 'frontend.pages.documents')->name('documents');
 Route::view('/contact', 'frontend.pages.contact')->name('contact');
 Route::post('/contact/submit', [\App\Http\Controllers\ContactController::class, 'submit'])->middleware('throttle:6,10,contact.submit-3fa27a')->name('contact.submit');
@@ -287,6 +309,14 @@ Route::get('/pending-approval', [RegistrationController::class, 'pendingApproval
 Route::get('/s/{code}', [\App\Http\Controllers\Seller\SellerDeskController::class, 'shopLink'])
     ->where('code', '\d+-[a-f0-9]{8}')->middleware('throttle:30,1,seller-link')->name('seller.link');
 
+// The seller's own page on the site, and a bill as its customer sees it
+Route::get('/seller-shop/{code}', [\App\Http\Controllers\Seller\ShopController::class, 'page'])->where('code', '\d+-[a-f0-9]{8}')->middleware('throttle:60,1,seller-shop-page')->name('seller.shop');
+Route::prefix('b/{token}')->where(['token' => '[A-Za-z0-9]{40}'])->controller(\App\Http\Controllers\PublicBillController::class)->name('bill.public')->group(function () {
+    Route::get('/', 'show')->middleware('throttle:60,1,bill-public');
+    Route::post('/paid', 'claim')->middleware('throttle:5,1,bill-claim')->name('.claim');
+    Route::post('/opinion', 'feedback')->middleware('throttle:5,1,bill-feedback')->name('.feedback');
+});
+
 // The QR on a signed appointment letter
 Route::match(['get', 'post'], '/appointment-verify/{token}', [\App\Http\Controllers\Admin\AppointmentLetterController::class, 'verify'])
     ->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1,appointment-verify')->name('appointment.verify');
@@ -313,6 +343,9 @@ Route::prefix('my-account')->middleware('auth')->group(function () {
     Route::post('/password', [\App\Http\Controllers\UserController::class, 'updatePassword'])->middleware('throttle:10,1')->name('my-account.password.update');
     Route::post('/kyc', [\App\Http\Controllers\UserController::class, 'updateKyc'])->middleware('throttle:15,1')->name('my-account.kyc.update');
     Route::get('/orders/{id}', [\App\Http\Controllers\UserController::class, 'orderDetails'])->name('my-account.orders.details');
+    Route::post('/tickets', [\App\Http\Controllers\BuyerServiceController::class, 'openTicket'])->middleware('throttle:6,1')->name('my-account.tickets.store');
+    Route::post('/tickets/{id}/reply', [\App\Http\Controllers\BuyerServiceController::class, 'replyTicket'])->middleware('throttle:15,1')->name('my-account.tickets.reply');
+    Route::post('/affiliate/withdraw', [\App\Http\Controllers\BuyerServiceController::class, 'withdraw'])->middleware('throttle:4,1')->name('my-account.affiliate.withdraw');
     Route::post('/wishlist/remove/{id}', [\App\Http\Controllers\UserController::class, 'removeFromWishlist'])->middleware('throttle:60,1')->name('my-account.wishlist.remove');
 });
 
@@ -474,7 +507,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Electronics & Stationery Product Catalog Management
     Route::prefix('products')->name('products.')->controller(\App\Http\Controllers\Admin\ProductAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        foreach (['electronics', 'stationery', 'appliance'] as $productType) {
+        foreach (array_keys(\App\Models\Product::TYPES) as $productType) {
             Route::get('/' . $productType, 'type')->defaults('type', $productType)->name($productType);
         }
         Route::get('/create', 'create')->name('create');
@@ -483,6 +516,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::put('/{id}', 'update')->name('update');
         Route::delete('/{id}', 'destroy')->name('destroy');
         Route::post('/{id}/toggle-status', 'toggleStatus')->name('toggle-status');
+        Route::post('/bulk', 'bulk')->name('bulk');
+        Route::get('/export', 'export')->name('export');
+        Route::post('/import', 'import')->name('import');
+        Route::post('/{id}/restore', 'restore')->whereNumber('id')->name('restore');
+        Route::delete('/{id}/forever', 'destroyForever')->whereNumber('id')->name('forever');
+        Route::get('/{id}/stock', 'stock')->whereNumber('id')->name('stock');
+        Route::post('/{id}/stock', 'moveStock')->whereNumber('id')->name('stock.move');
         Route::post('/categories', 'storeCategory')->name('categories.store');
         Route::put('/categories/{id}', 'updateCategory')->name('categories.update');
         Route::delete('/categories/{id}', 'destroyCategory')->name('categories.destroy');
@@ -512,6 +552,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         // Stationery / electronics purchases (static paths must stay above /{purchase})
         Route::get('/stationery', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'stationery'])->name('stationery');
         Route::get('/electronics', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'electronics'])->name('electronics');
+        Route::get('/appliance', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'appliance'])->name('appliance');
+        Route::get('/grocery', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'grocery'])->name('grocery');
         Route::post('/items', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'store'])->name('items.store');
         Route::get('/items/products', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'products'])->name('items.products');
         Route::get('/items-stock', [\App\Http\Controllers\Admin\ItemPurchaseController::class, 'stock'])->name('items.stock');
@@ -608,6 +650,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders');
     Route::get('/ecommerce-orders', [AdminController::class, 'ecommerceOrders'])->name('ecommerce-orders');
     Route::get('/ecommerce-orders/pulse', [AdminController::class, 'ecommerceOrdersPulse'])->name('ecommerce-orders.pulse');
+    Route::prefix('ecommerce-orders')->name('ecommerce-orders.')->controller(\App\Http\Controllers\Admin\OrderToolsController::class)->group(function () {
+        Route::get('/create', 'create')->name('create');
+        Route::post('/create', 'store')->name('store');
+        Route::get('/items', 'items')->name('items');
+        Route::get('/export', 'export')->name('export');
+        Route::post('/bulk', 'bulk')->name('bulk');
+        Route::post('/{order}/return', 'answerReturn')->name('return');
+        Route::post('/{id}/restore', 'restore')->whereNumber('id')->name('restore');
+        Route::delete('/{id}/forever', 'destroyForever')->whereNumber('id')->name('forever');
+    });
     Route::get('/ecommerce-orders/{order}', [AdminController::class, 'showEcommerceOrder'])->name('ecommerce-orders.show');
     Route::put('/ecommerce-orders/{order}', [AdminController::class, 'updateEcommerceOrder'])->name('ecommerce-orders.update');
     Route::patch('/ecommerce-orders/{order}/status', [AdminController::class, 'updateEcommerceOrderStatus'])->name('ecommerce-orders.status');
@@ -640,7 +692,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/books/quick-update', [AdminController::class, 'quickUpdateBook'])->name('books.quick-update');
     Route::post('/books/quick-store', [AdminController::class, 'quickStoreBook'])->name('books.quick-store');
     Route::get('/customers', [AdminController::class, 'customers'])->name('customers');
-    Route::get('/customer-registrations', [AdminController::class, 'customers'])->name('customer-registrations');
+    Route::redirect('/customer-registrations', '/admin/customers')->name('customer-registrations');
     Route::post('/customers/{user}/toggle-verification', [AdminController::class, 'toggleCustomerVerification'])->name('customers.toggle-verification');
     Route::post('/customers/broadcast-message', [AdminController::class, 'broadcastMessage'])->name('customers.broadcast');
 
@@ -678,6 +730,24 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/{user}/stock', 'stock')->middleware('throttle:120,1,ledger-stock')->name('stock');
         Route::post('/{user}/stock/{stockEntry}/void', 'voidStock')->middleware('throttle:60,1,ledger-stock-void')->name('stock-void');
         Route::post('/{user}/attendance', 'attendance')->middleware('throttle:120,1,ledger-attendance')->name('attendance');
+    });
+    // Answers, limits, races, messages and the last account of the sellers
+    Route::prefix('seller-control')->name('seller-control.')->controller(\App\Http\Controllers\Admin\SellerControlController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/common', 'saveCommon')->name('common');
+        Route::post('/broadcast', 'broadcast')->middleware('throttle:10,1,seller-broadcast')->name('broadcast');
+        Route::post('/contests', 'contest')->name('contest');
+        Route::delete('/contests/{contest}', 'contestDelete')->name('contest-delete');
+        Route::post('/guides', 'guide')->name('guide');
+        Route::delete('/guides/{guide}', 'guideDelete')->name('guide-delete');
+        Route::post('/assistants/{assistant}', 'assistant')->name('assistant');
+        Route::delete('/badges/{badge}', 'badgeDelete')->name('badge-delete');
+        Route::get('/compare', 'compare')->name('compare');
+        Route::get('/clearance/{clearance}', 'clearance')->name('clearance');
+        Route::get('/{user}', 'show')->whereNumber('user')->name('show');
+        Route::post('/{user}', 'save')->whereNumber('user')->name('save');
+        Route::post('/{user}/badge', 'badge')->whereNumber('user')->name('badge');
+        Route::post('/{user}/clear', 'clear')->whereNumber('user')->middleware('throttle:10,1,seller-clear')->name('clear');
     });
     Route::prefix('sub-admins')->name('sub-admins.')->controller(SubAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -954,6 +1024,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::put('/{currency}', 'update')->name('update');
+        Route::delete('/{currency}', 'destroy')->name('destroy');
         Route::post('/sync', 'syncRates')->name('sync');
     });
 
@@ -966,6 +1037,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::delete('/plans/{plan}', 'destroyPlan')->name('plans.destroy');
         Route::post('/grant', 'grantSubscription')->name('grant');
         Route::post('/cancel/{subscription}', 'cancelSubscription')->name('cancel');
+        Route::post('/approve/{subscription}', 'approveSubscription')->name('approve');
     });
 
     // Amar Ekushey Boi Mela Stall POS
@@ -993,6 +1065,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::prefix('price-tiers')->name('price-tiers.')->controller(\App\Http\Controllers\Admin\PriceTierController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
+        Route::post('/buyers', 'assign')->name('assign');
         Route::put('/{tier}', 'update')->name('update');
         Route::delete('/{tier}', 'destroy')->name('destroy');
     });
@@ -1002,6 +1075,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/', 'index')->name('index');
         Route::post('/settings', 'settings')->name('settings');
         Route::put('/books/{book}', 'level')->whereNumber('book')->name('level');
+        Route::put('/products/{product}', 'productLevel')->whereNumber('product')->name('product-level');
     });
 
     // Consignment: books left with a shop that pays for what it sells
@@ -1020,12 +1094,28 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::post('/{affiliate}/payout', 'recordPayout')->name('payout');
+        Route::put('/{affiliate}', 'update')->name('update');
     });
+
+    Route::prefix('coupons')->name('coupons.')->controller(\App\Http\Controllers\Admin\CouponController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{coupon}', 'update')->name('update');
+        Route::delete('/{coupon}', 'destroy')->name('destroy');
+    });
+    Route::get('/reviews', [\App\Http\Controllers\Admin\ReviewAdminController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews', [\App\Http\Controllers\Admin\ReviewAdminController::class, 'decide'])->name('reviews.decide');
+    Route::get('/subscribers', [\App\Http\Controllers\Admin\SubscriberController::class, 'index'])->name('subscribers.index');
+    Route::get('/subscribers/export', [\App\Http\Controllers\Admin\SubscriberController::class, 'export'])->name('subscribers.export');
+    Route::delete('/subscribers/{subscriber}', [\App\Http\Controllers\Admin\SubscriberController::class, 'destroy'])->name('subscribers.destroy');
 
     // Combos, Book Bundles & Pre-Orders
     Route::prefix('bundles')->name('bundles.')->controller(\App\Http\Controllers\Admin\BundleAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'storeBundle')->name('store');
+        Route::put('/{bundle}', 'updateBundle')->whereNumber('bundle')->name('update');
+        Route::post('/{bundle}/toggle', 'toggleBundle')->whereNumber('bundle')->name('toggle');
+        Route::delete('/{bundle}', 'destroyBundle')->whereNumber('bundle')->name('destroy');
         Route::patch('/pre-orders/{preOrder}/status', 'updatePreOrderStatus')->name('pre-orders.status');
     });
 
@@ -1080,7 +1170,84 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 });
 
 // --- Sub-admin / Seller panel ---------------------------------------------
-Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'portal.approved', 'role:sub_admin,seller,admin'])->group(function () {
+Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'seller.desk', 'portal.approved', 'role:sub_admin,seller,admin'])->group(function () {
+    // selling: quick page, offline bills, drafts, one press from quotation to bill
+    Route::controller(\App\Http\Controllers\Seller\BillExtrasController::class)->group(function () {
+        Route::get('/quick', 'quick')->name('quick');
+        Route::get('/api/token', 'token')->name('token');
+        Route::get('/api/books/all', 'offlineBooks')->middleware('throttle:20,1,seller-books')->name('books.offline');
+        Route::post('/bills/estimate', 'estimate')->middleware('throttle:120,1,seller-estimate')->name('bills.estimate');
+        Route::post('/bills/drafts', 'saveDraft')->middleware('throttle:60,1,seller-draft')->name('drafts.store');
+        Route::delete('/bills/drafts/{draft}', 'destroyDraft')->name('drafts.destroy');
+        Route::post('/bills/ask-discount', 'askDiscount')->middleware('throttle:10,1,seller-discount')->name('bills.ask-discount');
+        Route::post('/bills/{bill}/convert', 'convert')->middleware('throttle:30,1,bill-convert')->name('bills.convert');
+        Route::post('/bills/{bill}/exchange', 'exchange')->middleware('throttle:30,1,bill-exchange')->name('bills.exchange');
+        Route::post('/bills/{bill}/sms', 'sms')->middleware('throttle:10,1,bill-sms')->name('bills.sms');
+    });
+    Route::controller(\App\Http\Controllers\Seller\CustomerController::class)->prefix('customers')->name('customers')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'save')->middleware('throttle:60,1,seller-customer')->name('.save');
+        Route::post('/merge', 'merge')->middleware('throttle:20,1,seller-merge')->name('.merge');
+        Route::post('/import', 'import')->middleware('throttle:6,1,seller-import')->name('.import');
+        Route::post('/sms', 'sms')->middleware('throttle:6,1,seller-sms')->name('.sms');
+        Route::get('/statement', 'statement')->name('.statement');
+    });
+    Route::controller(\App\Http\Controllers\Seller\StockController::class)->prefix('stock')->name('stock')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/ask', 'ask')->middleware('throttle:30,1,seller-stock')->name('.ask');
+        Route::post('/count', 'count')->middleware('throttle:10,1,seller-count')->name('.count');
+        Route::post('/{entry}/receive', 'receive')->middleware('throttle:60,1,seller-receive')->name('.receive');
+    });
+    Route::controller(\App\Http\Controllers\Seller\MoneyController::class)->prefix('money')->name('money')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/advance', 'advance')->middleware('throttle:10,1,seller-advance')->name('.advance');
+        Route::post('/account', 'account')->middleware('throttle:10,1,seller-account')->name('.account');
+        Route::post('/close-day', 'closeDay')->middleware('throttle:20,1,seller-close-day')->name('.close-day');
+        Route::get('/slip', 'slip')->name('.slip');
+        Route::get('/certificate', 'certificate')->name('.certificate');
+    });
+    Route::controller(\App\Http\Controllers\Seller\ShopController::class)->prefix('shop')->name('shop')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'save')->middleware('throttle:30,1,seller-shop')->name('.save');
+        Route::get('/poster', 'poster')->name('.poster');
+        Route::post('/coupon', 'coupon')->middleware('throttle:10,1,seller-coupon')->name('.coupon');
+        Route::post('/order', 'order')->middleware('throttle:20,1,seller-order')->name('.order');
+    });
+    Route::controller(\App\Http\Controllers\Seller\GoalController::class)->prefix('goals')->name('goals')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store')->middleware('throttle:30,1,seller-goal')->name('.store');
+        Route::delete('/{goal}', 'destroy')->name('.destroy');
+        Route::get('/certificate/{badge}', 'certificate')->name('.certificate');
+    });
+    Route::controller(\App\Http\Controllers\Seller\ReportController::class)->prefix('reports')->name('reports')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/month', 'printMonth')->name('.month');
+        Route::post('/mail', 'mail')->middleware('throttle:10,1,seller-mail')->name('.mail');
+    });
+    Route::controller(\App\Http\Controllers\Seller\FieldController::class)->prefix('field')->name('field')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/check-in', 'checkIn')->middleware('throttle:10,1,seller-checkin')->name('.check-in');
+        Route::post('/leave', 'leave')->middleware('throttle:10,1,seller-leave')->name('.leave');
+        Route::post('/visits', 'visit')->middleware('throttle:60,1,seller-visit')->name('.visit');
+        Route::post('/visits/{visit}', 'visitUpdate')->middleware('throttle:60,1,seller-visit-up')->name('.visit-update');
+        Route::get('/visits/{visit}/photo', 'photo')->middleware('throttle:60,1,seller-visit-photo')->name('.photo');
+        Route::post('/tasks', 'task')->middleware('throttle:60,1,seller-task')->name('.task');
+        Route::post('/tasks/{task}', 'taskUpdate')->middleware('throttle:60,1,seller-task-up')->name('.task-update');
+        Route::post('/fairs', 'fair')->middleware('throttle:20,1,seller-fair')->name('.fair');
+        Route::post('/fairs/{fair}/expense', 'fairExpense')->middleware('throttle:30,1,seller-fair-cost')->name('.fair-expense');
+    });
+    Route::controller(\App\Http\Controllers\Seller\OfficeController::class)->prefix('office')->name('office')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/message', 'message')->middleware('throttle:20,1,seller-message')->name('.message');
+        Route::post('/documents', 'document')->middleware('throttle:20,1,seller-document')->name('.document');
+        Route::delete('/documents/{document}', 'documentDelete')->name('.document-delete');
+        Route::post('/assistants', 'assistant')->middleware('throttle:6,1,seller-assistant')->name('.assistant');
+        Route::post('/assistants/{assistant}', 'assistantUpdate')->middleware('throttle:20,1,seller-assistant-up')->name('.assistant-update');
+        Route::post('/devices/{device}/end', 'endDevice')->middleware('throttle:20,1,seller-device')->name('.device-end');
+        Route::post('/push', 'push')->middleware('throttle:10,1,seller-push')->name('.push');
+        Route::get('/latest', 'latest')->middleware('throttle:60,1,seller-latest')->name('.latest');
+    });
+
     Route::get('/dashboard', [\App\Http\Controllers\Seller\SellerDashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/bills', [BillingController::class, 'index'])->name('bills.index');
     Route::get('/bills/export', [BillingController::class, 'exportCsv'])->name('bills.export');
@@ -1096,7 +1263,6 @@ Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'portal.approved
     Route::put('/bills/{bill}', [BillingController::class, 'update'])->name('bills.update');
     Route::delete('/bills/{bill}', [BillingController::class, 'destroy'])->name('bills.destroy');
     Route::get('/accounts', [BillingController::class, 'sellerAccounts'])->name('accounts');
-    Route::get('/customers', [BillingController::class, 'customers'])->name('customers');
     Route::post('/requests', [\App\Http\Controllers\Seller\SellerDeskController::class, 'ask'])->middleware('throttle:10,1,seller-request')->name('requests.store');
     Route::post('/notices/read', [\App\Http\Controllers\Seller\SellerDeskController::class, 'readNotices'])->name('notices.read');
     Route::get('/pay', [\App\Http\Controllers\SellerPayController::class, 'mine'])->name('pay');

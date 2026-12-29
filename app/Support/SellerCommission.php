@@ -165,6 +165,52 @@ class SellerCommission
         return $sum / $worth;
     }
 
+    /** What a sale of these books would earn now, before it is made. @param array<int, array{0:int,1:float}> $items [book id, money] */
+    public static function estimate(int $sellerId, array $items): ?array
+    {
+        $month = now()->format('Y-m');
+        $plan = SellerPayPlan::forMonth($sellerId, $month);
+        if (!$plan?->hasCommission()) {
+            return null;
+        }
+        $worker = new self($sellerId, [$month => $plan]);
+        $percent = $worker->month($month)['summary']['percent'];
+        if (!empty($plan->rates['categories'])) {
+            $worker->categories = Book::withoutGlobalScopes()->whereIn('id', array_column($items, 0) ?: [0])->pluck('category_id', 'id')->all();
+        }
+        $worth = array_sum(array_column($items, 1));
+        $bill = new Bill(['items' => array_map(fn ($i) => ['book_id' => $i[0], 'line_total' => $i[1]], $items)]);
+
+        return ['percent' => $rate = round($worker->rate($plan, $percent, $bill), 2), 'amount' => round($worth * $rate / 100, 2)];
+    }
+
+    /** What one bill has brought its seller, and what still waits for the office. @return array{earned: float, waiting: float}|null */
+    public static function ofBill(Bill $bill): ?array
+    {
+        if (!$bill->isSale() || !$bill->seller_id || !SellerMoney::ready()) {
+            return null;
+        }
+        $now = now()->format('Y-m');
+        $home = fn (string $m) => SellerLedger::closed($m) ? $now : $m;
+        $months = $bill->collections()->get()->toBase()->map(fn ($c) => $c->commission_month ?: $home($c->paid_on->format('Y-m')))
+            ->push($bill->commission_month ?: $home($bill->bill_date->format('Y-m')))->unique();
+        $plans = $months->mapWithKeys(fn ($m) => [$m => SellerPayPlan::forMonth($bill->seller_id, $m)])->filter(fn ($p) => $p?->hasCommission())->all();
+        if (!$plans) {
+            return null;
+        }
+        $worker = new self($bill->seller_id, $plans);
+        $out = ['earned' => 0.0, 'waiting' => 0.0];
+        foreach (array_keys($plans) as $m) {
+            foreach ($worker->month($m)['lines'] as $line) {
+                if ($line['bill']?->id === $bill->id) {
+                    $out[$line['confirmed'] ? 'earned' : 'waiting'] += $line['commission'];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /** [the month's salary, the part of it for the days gone by]. Joined during the month: from that day. */
     private function salary(SellerPayPlan $plan, string $month): array
     {

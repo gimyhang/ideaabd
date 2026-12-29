@@ -1,0 +1,12 @@
+{{-- The limits. $own: what is written here, $rules: what counts now, $common: true for everybody's row --}}
+@php $hint = fn ($k) => $common ? 'সীমা নেই' : (($rules[$k] ?? '') !== '' && $rules[$k] !== null ? 'সবার মতো: ' . $rules[$k] : 'সীমা নেই'); @endphp
+@unless($common)<label>সর্বোচ্চ ছাড় (%)<input type="number" name="max_discount" min="0" max="100" step="0.1" class="form-control" value="{{ old('max_discount', $own['max_discount'] ?? '') }}" placeholder="সবার মতো"></label>@endunless
+<label>একজন ক্রেতার সর্বোচ্চ বাকি (৳)<input type="number" name="credit_limit" min="0" class="form-control" value="{{ old('credit_limit', $own['credit_limit'] ?? '') }}" placeholder="{{ $hint('credit_limit') }}"></label>
+<label>হাতে নগদের সীমা (৳)<input type="number" name="cash_limit" min="0" class="form-control" value="{{ old('cash_limit', $own['cash_limit'] ?? '') }}" placeholder="{{ $hint('cash_limit') }}"></label>
+<label>মাসে খরচের সীমা (৳)<input type="number" name="expense_limit" min="0" class="form-control" value="{{ old('expense_limit', $own['expense_limit'] ?? '') }}" placeholder="{{ $hint('expense_limit') }}"></label>
+<label>কত কপিতে স্টকের সতর্কতা<input type="number" name="low_stock" min="0" class="form-control" value="{{ old('low_stock', $own['low_stock'] ?? '') }}" placeholder="{{ $rules['low_stock'] }}"></label>
+<label>দিনে কত SMS<input type="number" name="sms_daily" min="0" max="1000" class="form-control" value="{{ old('sms_daily', $own['sms_daily'] ?? '') }}" placeholder="{{ $rules['sms_daily'] }}"></label>
+<label>মাসের কোন তারিখে টাকা দেওয়া হয়<input name="payout_days" maxlength="40" class="form-control" value="{{ old('payout_days', $own['payout_days'] ?? '') }}" placeholder="{{ $rules['payout_days'] ?: 'যেমন ৫, ২০' }}"></label>
+<label>কয়টার পরে হাজিরা দেরি<input type="time" name="late_after" class="form-control" value="{{ old('late_after', $own['late_after'] ?? '') }}"></label>
+<label>বিলের QR-এ টাকা কোথায় যাবে<select name="pay_method" class="form-select"><option value="">{{ $common ? 'দোকানের নিজের নম্বর' : 'সবার মতো' }}</option>@foreach(['bkash' => 'বিকাশ', 'nagad' => 'নগদ', 'bank' => 'ব্যাংক'] as $k => $w)<option value="{{ $k }}" @selected(old('pay_method', $own['pay_method'] ?? '') === $k)>{{ $w }}</option>@endforeach</select></label>
+<label>সেই নম্বর<input name="pay_number" maxlength="40" class="form-control" value="{{ old('pay_number', $own['pay_number'] ?? '') }}"></label>

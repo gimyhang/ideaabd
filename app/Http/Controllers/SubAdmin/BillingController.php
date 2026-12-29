@@ -7,11 +7,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Bill;
 use App\Models\BillLog;
 use App\Models\BillReturn;
+use App\Models\Coupon;
+use App\Models\SellerDraft;
 use App\Models\SellerCollection;
 use App\Models\SellerNotice;
 use App\Models\User;
 use App\Support\Bn;
 use App\Support\ContactInbox;
+use App\Support\SellerAsk;
+use App\Support\SellerCustomers;
+use App\Support\SellerRules;
 use App\Support\SellerLedger;
 use App\Support\SellerMoney;
 use Illuminate\Http\JsonResponse;
@@ -27,8 +32,11 @@ class BillingController extends Controller
     /** Everyone whose bills can be made or seen here. */
     private const SELLER_ROLES = [User::ROLE_ADMIN, User::ROLE_SUB_ADMIN, User::ROLE_SELLER];
 
+    /** Set by checkRules when the bill goes beyond the usual discount on the administrator's word. */
+    protected ?\App\Models\SellerRequest $grant = null;
+
     /** The bills this person may see, narrowed by the filters in the address. */
-    private function filtered(Request $request)
+    protected function filtered(Request $request)
     {
         $isAdmin = auth()->user()->isAdmin();
         $value = fn (string $key) => is_string($request->input($key)) ? trim($request->input($key)) : '';
@@ -119,17 +127,17 @@ class BillingController extends Controller
         ]);
         $got = $this->receive($bill, $data);
 
-        return $got ? back()->with('success', "Bill #{$bill->bill_no}: ৳" . number_format($got, 2) . ' received.')
-            : back()->with('error', "Bill #{$bill->bill_no} has nothing due.");
+        return $got ? back()->with('success', "বিল #{$bill->bill_no}: ৳" . number_format($got, 2) . ' পাওয়া গেছে।')
+            : back()->with('error', "বিল #{$bill->bill_no}-এ কিছু বাকি নেই।");
     }
 
     /** @return float what was added; zero when nothing was due */
-    private function receive(Bill $bill, array $data = []): float
+    protected function receive(Bill $bill, array $data = []): float
     {
         return DB::transaction(function () use ($bill, $data) {
             $bill = Bill::lockForUpdate()->findOrFail($bill->id);   // two clicks must not record it twice
             if (!$bill->isSale()) {
-                throw ValidationException::withMessages(['amount' => "{$bill->type_label} #{$bill->bill_no} is not an invoice, so it takes no payment."]);
+                throw ValidationException::withMessages(['amount' => "{$bill->type_label} #{$bill->bill_no} বিল নয়, তাই এতে পেমেন্ট নেওয়া যায় না।"]);
             }
             $due = round((float) $bill->total - (float) $bill->paid_amount, 2);
             if ($due <= 0) {
@@ -137,20 +145,20 @@ class BillingController extends Controller
             }
             $amount = round((float) ($data['amount'] ?? $due), 2);
             if ($amount > $due) {
-                throw ValidationException::withMessages(['amount' => 'Only ৳' . number_format($due, 2) . ' is due.']);
+                throw ValidationException::withMessages(['amount' => 'বাকি আছে মাত্র ৳' . number_format($due, 2) . '।']);
             }
             $day = Carbon::parse($data['paid_on'] ?? now())->startOfDay();
             if ($bill->bill_date && $day->lt($bill->bill_date->copy()->startOfDay())) {
-                throw ValidationException::withMessages(['paid_on' => 'The payment cannot be older than the bill.']);
+                throw ValidationException::withMessages(['paid_on' => 'পেমেন্টের তারিখ বিলের আগের হতে পারে না।']);
             }
             if (SellerLedger::closed($day->format('Y-m'))) {
-                throw ValidationException::withMessages(['paid_on' => 'The accounts of this month are closed.']);
+                throw ValidationException::withMessages(['paid_on' => 'এই মাসের হিসাব বন্ধ।']);
             }
             $method = $data['method'] ?? ($bill->payment_method ?: 'cash');
             $bill->payment = ['method' => $method, 'paid_on' => $day, 'note' => $data['note'] ?? null];
             $paid = round((float) $bill->paid_amount + $amount, 2);
             $bill->update(['paid_amount' => $paid] + self::settled($paid, (float) $bill->total));
-            BillLog::add($bill, 'paid', '৳' . number_format($amount, 2) . ' · ' . SellerCollection::METHODS[$method] . ' · ' . $day->format('d M Y'));
+            BillLog::add($bill, 'paid', '৳' . number_format($amount, 2) . ' · ' . SellerCollection::METHODS[$method] . ' · ' . $day->format('d M Y') . $this->helper());
 
             return $amount;
         });
@@ -165,13 +173,13 @@ class BillingController extends Controller
             $bill = Bill::lockForUpdate()->findOrFail($bill->id);
             $row = SellerCollection::lockForUpdate()->find($collection->id);
             if (!$row || $row->confirmed_at || $row->amount <= 0) {
-                return 'The office has confirmed this payment. It cannot be undone.';
+                return 'অফিস এই পেমেন্ট নিশ্চিত করেছে, আর ফেরানো যাবে না।';
             }
             if (SellerLedger::closed($row->paid_on->format('Y-m'))) {
-                return 'The accounts of this month are closed.';
+                return 'এই মাসের হিসাব বন্ধ।';
             }
             if (!auth()->user()->isAdmin() && !$row->created_at?->isToday()) {
-                return 'A payment can be undone on the day it was entered. Ask the admin.';
+                return 'যেদিন লেখা হয় সেদিনই পেমেন্ট ফেরানো যায়। অ্যাডমিনকে জানান।';
             }
             $row->delete();
             $paid = max(0.0, round((float) $bill->paid_amount - $row->amount, 2));
@@ -181,13 +189,14 @@ class BillingController extends Controller
             return null;
         });
 
-        return $error ? back()->with('error', $error) : back()->with('success', 'The payment was undone.');
+        return $error ? back()->with('error', $error) : back()->with('success', 'পেমেন্ট ফেরানো হয়েছে।');
     }
 
     /** Books came back: the bill becomes smaller, the stock grows, and what was overpaid goes back to the customer. */
     public function returnBooks(Request $request, Bill $bill)
     {
         $this->own($bill);
+        SellerRules::need($request->user(), 'returns');
         $data = $request->validate([
             'qty'    => ['required', 'array'],
             'qty.*'  => ['nullable', 'integer', 'min:0'],
@@ -198,7 +207,7 @@ class BillingController extends Controller
             $bill = Bill::lockForUpdate()->findOrFail($bill->id);
             $admin = auth()->user()->isAdmin();
             if (!$bill->isSale()) {
-                throw ValidationException::withMessages(['qty' => 'Books are returned on an invoice only.']);
+                throw ValidationException::withMessages(['qty' => 'শুধু বিলের বই ফেরত নেওয়া যায়।']);
             }
             if (!$admin && $lock = $bill->lockedFor(auth()->user())) {
                 throw ValidationException::withMessages(['qty' => $lock]);
@@ -211,7 +220,7 @@ class BillingController extends Controller
                 $net = (float) ($item['line_total'] ?? $qty * (float) ($item['price'] ?? 0));
                 $take = (int) ($data['qty'][$i] ?? 0);
                 if ($take > $qty) {
-                    throw ValidationException::withMessages(['qty' => "\"{$item['title']}\": only {$qty} on this bill."]);
+                    throw ValidationException::withMessages(['qty' => "“{$item['title']}” এই বিলে আছে মাত্র " . Bn::num($qty) . 'টি।']);
                 }
                 $before += $net;
                 if ($take > 0) {
@@ -230,7 +239,7 @@ class BillingController extends Controller
                 $subtotal += (int) ($items[$i]['qty'] ?? $items[$i]['quantity'] ?? 1) * (float) ($item['price'] ?? 0);
             }
             if (!$back) {
-                throw ValidationException::withMessages(['qty' => 'Enter how many copies came back.']);
+                throw ValidationException::withMessages(['qty' => 'কত কপি ফেরত এসেছে লিখুন।']);
             }
             // the discount on the whole bill, and VAT, shrink with it
             $share = $before > 0 ? $after / $before : 0.0;
@@ -241,7 +250,7 @@ class BillingController extends Controller
             $refund = round((float) $bill->paid_amount - $paid, 2);
             if ($refund > 0 && !$admin) {
                 // money going out of the seller's hands is the office's decision
-                throw ValidationException::withMessages(['qty' => 'The customer has to get ৳' . number_format($refund, 2) . ' back. Ask the admin to enter this return.']);
+                throw ValidationException::withMessages(['qty' => 'ক্রেতাকে ৳' . number_format($refund, 2) . ' ফেরত দিতে হবে। এই ফেরতটি অ্যাডমিনকে লিখতে বলুন।']);
             }
             $bill->update([
                 'items' => $items, 'subtotal' => $subtotal, 'tax' => $tax, 'discount' => max(0.0, round($subtotal + $tax - $total, 2)), 'total' => $total,
@@ -257,22 +266,22 @@ class BillingController extends Controller
             return $refund;
         });
 
-        return back()->with('success', 'The return was saved.' . ($done > 0 ? ' Give the customer ৳' . number_format($done, 2) . ' back.' : ''));
+        return back()->with('success', 'ফেরত লেখা হয়েছে।' . ($done > 0 ? ' ক্রেতাকে ৳' . number_format($done, 2) . ' ফেরত দিন।' : ''));
     }
 
-    private function own(Bill $bill): void
+    protected function own(Bill $bill): void
     {
         $this->needReady();
         abort_unless(auth()->user()->isAdmin() || $bill->seller_id === auth()->id(), 403);
     }
 
-    private function needReady(): void
+    protected function needReady(): void
     {
         abort_unless(SellerLedger::ready(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
     }
 
     /** What is due and the word for it. */
-    private static function settled(float $paid, float $total): array
+    protected static function settled(float $paid, float $total): array
     {
         $due = max(0.0, round($total - $paid, 2));
 
@@ -344,7 +353,7 @@ class BillingController extends Controller
             'bulk_action' => ['required', 'in:mark_paid,delete'],
             'bill_ids'    => ['required', 'array', 'max:200'],
             'bill_ids.*'  => ['integer'],
-        ], ['bill_ids.required' => 'No bills selected.']);
+        ], ['bill_ids.required' => 'কোনো বিল বাছা হয়নি।']);
 
         $bills = Bill::whereIn('id', $data['bill_ids'])->when(! auth()->user()->isAdmin(), fn ($q) => $q->where('seller_id', auth()->id()))->get();
         $done = 0;
@@ -354,16 +363,16 @@ class BillingController extends Controller
                 $lock = $this->remove($bill);
             } else {
                 try {
-                    $lock = $this->receive($bill) > 0 ? null : 'Nothing due.';
+                    $lock = $this->receive($bill) > 0 ? null : 'কিছু বাকি নেই।';
                 } catch (ValidationException $e) {
                     $lock = $e->validator->errors()->first();
                 }
             }
             $lock === null ? $done++ : $why[$lock] = ($why[$lock] ?? 0) + 1;
         }
-        $message = "{$done} bill(s) " . ($data['bulk_action'] === 'delete' ? 'deleted.' : 'marked as paid.');
+        $message = Bn::num($done) . 'টি বিল ' . ($data['bulk_action'] === 'delete' ? 'মোছা হয়েছে।' : 'পরিশোধিত করা হয়েছে।');
         foreach ($why as $reason => $count) {
-            $message .= " {$count} skipped: {$reason}";
+            $message .= ' বাদ গেছে ' . Bn::num($count) . "টি: {$reason}";
         }
 
         return back()->with($done ? 'success' : 'error', $message);
@@ -375,7 +384,7 @@ class BillingController extends Controller
         return DB::transaction(function () use ($bill) {
             $bill = Bill::lockForUpdate()->find($bill->id);
             if (!$bill) {
-                return 'Already deleted.';
+                return 'আগেই মোছা হয়েছে।';
             }
             if ($lock = $bill->lockedFor(auth()->user(), true)) {
                 return $lock;
@@ -387,7 +396,7 @@ class BillingController extends Controller
         });
     }
 
-    private function brief(Bill $bill): string
+    protected function brief(Bill $bill): string
     {
         return "{$bill->customer_name} · total ৳" . number_format((float) $bill->total, 2) . ' · paid ৳' . number_format((float) $bill->paid_amount, 2)
             . ' · discount ৳' . number_format((float) $bill->discount, 2) . ' · ' . $bill->bill_date?->format('d M Y');
@@ -397,53 +406,142 @@ class BillingController extends Controller
     {
         $this->needReady();
         $type = in_array($request->query('type'), ['challan', 'quotation'], true) ? $request->query('type') : 'invoice';
+        if ($type !== 'invoice') {
+            SellerRules::need(auth()->user(), 'papers');
+        }
         $prefix = ['challan' => 'CH', 'quotation' => 'QUO', 'invoice' => 'BILL'][$type];
+        // a draft, or an older bill to copy, fills the form the same way typed lines come back after an error
+        if (!$request->session()->hasOldInput()) {
+            $fill = null;
+            if ($id = $request->integer('draft')) {
+                $fill = SellerDraft::when(!auth()->user()->isAdmin(), fn ($q) => $q->where('seller_id', auth()->id()))->findOrFail($id)->data;
+            } elseif ($id = $request->integer('copy')) {
+                $from = Bill::findOrFail($id);
+                $this->own($from);
+                $fill = $this->asInput($from) + ['type' => $from->type ?: 'invoice', 'payment_status' => 'unpaid', 'paid_amount' => 0] + ($from->seller_id ? ['seller_id' => $from->seller_id] : []);
+            } elseif (is_string($request->query('phone')) || is_string($request->query('name'))) {
+                $fill = array_filter(['type' => $type, 'customer_name' => mb_substr((string) $request->query('name'), 0, 255), 'customer_phone' => mb_substr((string) $request->query('phone'), 0, 20)]);
+            }
+            if ($fill) {
+                $request->session()->now('_old_input', $fill);
+            }
+        }
 
         return $this->form(null, ['selectedType' => $type, 'suggestedNo' => $prefix . '-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(6))]);
+    }
+
+    /** A saved bill as the fields of the form. */
+    protected function asInput(Bill $bill): array
+    {
+        $items = [];
+        foreach ((array) $bill->items as $i) {
+            if ((int) ($i['qty'] ?? $i['quantity'] ?? 1) > 0) {
+                $items[] = ['book_id' => $i['book_id'] ?? null, 'title' => $i['title'] ?? 'বই', 'author' => $i['author'] ?? null, 'qty' => (int) ($i['qty'] ?? $i['quantity'] ?? 1),
+                    'price' => (float) ($i['price'] ?? 0), 'discount_pct' => (float) ($i['discount_pct'] ?? 0)];
+            }
+        }
+        $own = collect($bill->items)->sum(fn ($i) => (float) ($i['discount_amount'] ?? 0));
+
+        return array_filter($bill->only(['subject', 'customer_name', 'customer_org', 'customer_designation', 'customer_phone', 'customer_email', 'customer_address', 'notes', 'terms_conditions']))
+            + ['items' => $items, 'tax' => (float) $bill->tax, 'payment_method' => $bill->payment_method ?: 'cash',
+                'special_discount_type' => $bill->special_discount_type ?? 'fixed',
+                // a coupon or points used once are not given again
+                'special_discount_value' => max(0, round((float) ($bill->special_discount_value ?? max(0, (float) $bill->discount - $own)) - ($bill->special_discount_type === 'percent' ? 0 : $bill->allowed_off), 2))];
     }
 
     private function form(?Bill $bill, array $more = [])
     {
         $isAdmin = auth()->user()->isAdmin();
+        $sellerId = $bill?->seller_id ?: ($isAdmin ? (request()->integer('seller_id') ?: auth()->id()) : auth()->id());
+        $more += [
+            'rules'   => SellerRules::of((int) $sellerId),
+            'drafts'  => $bill || !SellerRules::ready() ? collect() : SellerDraft::where('seller_id', $sellerId)->latest('id')->limit(10)->get(['id', 'title', 'created_at']),
+            'fairs'   => SellerRules::ready() ? \App\Models\SellerFair::where('user_id', $sellerId)->where('to_on', '>=', today()->subDays(7))->where('from_on', '<=', today()->addDay())->get() : collect(),
+            'bundles' => $this->bundles(),
+            'grant'   => $isAdmin ? null : SellerAsk::discountGrant((int) $sellerId),
+        ];
 
         return view('subadmin.billing.form', $more + [
             'bill'        => $bill,
             'isAdmin'     => $isAdmin,
             'sellers'     => $isAdmin && !$bill ? User::whereIn('role', self::SELLER_ROLES)->orderBy('name')->pluck('name', 'id')->all() : [],
-            'maxDiscount' => $isAdmin ? null : SellerMoney::maxDiscount(),
+            'maxDiscount' => $isAdmin ? null : max(SellerMoney::maxDiscount(auth()->id()), (float) ($more['grant']?->data['percent'] ?? 0)),
         ]);
+    }
+
+    /** Sets of books sold together: each book at its list price, with the discount that brings the set to its own price. */
+    private function bundles(): array
+    {
+        return \App\Models\BookBundle::with('items.book')->where('is_active', true)->latest('id')->limit(100)->get()->map(function ($set) {
+            $books = $set->items->pluck('book')->filter()->values();
+            $list = (float) $books->sum(fn ($b) => (float) ($b->price ?: $b->hardcover_price));
+            $off = $list > 0 ? max(0, round((1 - (float) $set->bundle_price / $list) * 100, 2)) : 0;
+
+            return ['title' => $set->title, 'price' => (float) $set->bundle_price, 'books' => $books->map(fn ($b) => ['id' => $b->id, 'title' => $b->title, 'author_name' => (string) $b->author_name,
+                'regular_price' => (float) ($b->price ?: $b->hardcover_price), 'discount_pct' => $off])->all()];
+        })->filter(fn ($s) => count($s['books']) > 0)->values()->all();
     }
 
     public function store(Request $request)
     {
         $this->needReady();
+        // a bill written without internet is sent again until an answer arrives: it is saved once
+        $uid = is_string($request->input('client_uid')) && preg_match('/^[\w-]{8,64}$/', $request->input('client_uid')) ? $request->input('client_uid') : null;
+        if ($uid && ($done = Bill::withTrashed()->where('client_uid', $uid)->first())) {
+            $this->own($done);
+
+            return $request->expectsJson() ? response()->json(['ok' => true, 'bill_no' => $done->bill_no, 'url' => route('subadmin.bills.show', $done)]) : redirect()->route('subadmin.bills.show', $done);
+        }
         // a number typed by hand must not already be on another bill (deleted ones keep theirs too)
-        $request->validate(['bill_no' => 'nullable|string|max:60|unique:bills,bill_no'], ['bill_no.unique' => 'This bill number is already used.']);
+        $request->validate(['bill_no' => 'nullable|string|max:60|unique:bills,bill_no'], ['bill_no.unique' => 'এই বিল নম্বর আগেই আছে।']);
         $data = $this->validateBill($request);
+        $split = $this->split($request, $data);
         $billData = $this->calculateBillTotals($data);
-        $this->checkRules($data, $billData);
 
         // the administrator can write a bill for a seller; a seller only their own
         $sellerId = auth()->id();
         if (auth()->user()->isAdmin() && $request->filled('seller_id')) {
             $sellerId = (int) $request->validate(['seller_id' => [Rule::exists('users', 'id')->whereIn('role', self::SELLER_ROLES)->whereNull('deleted_at')]])['seller_id'];
         }
-        $billData += ['seller_id' => $sellerId, 'created_by' => auth()->id()];
+        $this->extras($request, $data, $billData, $sellerId);
+        $this->checkRules($data, $billData, $sellerId);
+        if ($split && array_sum($split) > $billData['total'] + 0.004) {
+            throw ValidationException::withMessages(['split' => 'কয়েক মাধ্যমের টাকা মিলিয়ে বিলের ৳' . number_format($billData['total'], 2) . '-এর বেশি হয়েছে।']);
+        }
+        $billData += ['seller_id' => $sellerId, 'created_by' => auth()->id(), 'client_uid' => $uid];
+        if ($request->filled('fair_id') && SellerRules::ready()) {
+            $billData['fair_id'] = \App\Models\SellerFair::where('user_id', $sellerId)->whereKey($request->integer('fair_id'))->value('id');
+        }
         if ($request->filled('bill_no')) {
             $billData['bill_no'] = $request->bill_no;
         }
 
-        $bill = DB::transaction(function () use ($billData) {
+        $bill = DB::transaction(function () use ($billData, $split, $request) {
             $bill = Bill::create($billData);
-            BillLog::add($bill, 'created', $this->brief($bill));
+            BillLog::add($bill, 'created', $this->brief($bill) . $this->helper());
+            // the first way of paying went in with the bill; the others are payments of the same day
+            foreach (array_slice($split, 1, null, true) as $method => $amount) {
+                $this->receive($bill, ['amount' => $amount, 'method' => $method, 'paid_on' => $bill->bill_date->toDateString()]);
+            }
+            if ($this->grant) {
+                $this->grant->update(['data' => ['used_bill_id' => $bill->id] + (array) $this->grant->data]);
+            }
+            if ($request->filled('draft_id') && SellerRules::ready()) {
+                SellerDraft::where('seller_id', $bill->seller_id)->whereKey($request->integer('draft_id'))->delete();
+            }
 
-            return $bill;
+            return $bill->refresh();
         });
         SellerNotice::tell($sellerId, "আপনার নামে একটি বিল করা হয়েছে: {$bill->bill_no}।", '/seller/bills/' . $bill->id);
-        $change = round((float) ($data['paid_amount'] ?? 0) - (float) $bill->total, 2);
+        $change = round((float) ($data['paid_amount'] ?? 0) - (float) $bill->total - ($data['payment_status'] === 'paid' ? (float) $bill->allowed_off : 0), 2);
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'bill_no' => $bill->bill_no, 'total' => (float) $bill->total, 'due' => (float) $bill->due_amount, 'change' => max(0, $change), 'url' => route('subadmin.bills.show', $bill)]);
+        }
+
+        $word = ['challan' => 'চালান', 'quotation' => 'কোটেশন'][$bill->type] ?? 'বিল';
 
         return redirect()->route('subadmin.bills.show', $bill)
-            ->with('success', "{$bill->type_label} #{$bill->bill_no} created." . ($bill->isSale() && $change > 0 ? ' Give ৳' . number_format($change, 2) . ' change back.' : ''));
+            ->with('success', "{$word} {$bill->bill_no} তৈরি হয়েছে।" . ($bill->isSale() && $change > 0 ? ' ৳' . number_format($change, 2) . ' ফেরত দিন।' : ''));
     }
 
     public function show(Bill $bill)
@@ -456,9 +554,9 @@ class BillingController extends Controller
     }
 
     /** Why the bill cannot be edited, or null. */
-    private function editLock(Bill $bill): ?string
+    protected function editLock(Bill $bill): ?string
     {
-        return $bill->lockedFor(auth()->user()) ?? ($bill->returns()->exists() ? 'Books were returned on this bill, so it can no longer be edited.' : null);
+        return $bill->lockedFor(auth()->user()) ?? ($bill->returns()->exists() ? 'এই বিলের বই ফেরত নেওয়া হয়েছে, তাই আর বদলানো যাবে না।' : null);
     }
 
     public function edit(Bill $bill)
@@ -478,7 +576,7 @@ class BillingController extends Controller
         // money already received stays as it is: it is changed from the payment list, not from this form
         $received = (float) $bill->paid_amount;
         $billData = $this->calculateBillTotals($received > 0 ? ['paid_amount' => $received] + $data : $data);
-        $this->checkRules($data, $billData);
+        $this->checkRules($data, $billData, (int) $bill->seller_id, $bill);
 
         $error = DB::transaction(function () use ($bill, $billData, $received) {
             $bill = Bill::lockForUpdate()->findOrFail($bill->id);
@@ -486,13 +584,13 @@ class BillingController extends Controller
                 return $lock;
             }
             if ((float) $bill->paid_amount !== $received) {
-                return 'A payment was entered in the meantime. Please open the bill again.';
+                return 'এর মধ্যে একটি পেমেন্ট লেখা হয়েছে। বিলটি আবার খুলুন।';
             }
             if ($received > 0 && $billData['type'] !== 'invoice') {
-                return 'Money was received on this bill, so it stays an invoice.';
+                return 'এই বিলে টাকা পাওয়া গেছে, তাই ধরন বদলানো যাবে না।';
             }
             if (!auth()->user()->isAdmin() && $received - $billData['total'] > 0.004) {
-                return 'The customer has already paid ৳' . number_format($received, 2) . '. Ask the admin to lower the bill below that.';
+                return 'ক্রেতা ইতিমধ্যে ৳' . number_format($received, 2) . ' দিয়েছেন। এর নিচে নামাতে অ্যাডমিনকে বলুন।';
             }
             if ($received > 0) {
                 unset($billData['payment_method']);
@@ -503,6 +601,9 @@ class BillingController extends Controller
                 $bill->forceFill(['verified_total' => $bill->total])->saveQuietly();   // the one who verifies changed it
             }
             BillLog::add($bill, 'edited', $before . '  →  ' . $this->brief($bill));
+            if ($this->grant) {
+                $this->grant->update(['data' => ['used_bill_id' => $bill->id] + (array) $this->grant->data]);
+            }
 
             return null;
         });
@@ -510,7 +611,7 @@ class BillingController extends Controller
             return back()->withInput()->with('error', $error);
         }
 
-        return redirect()->route('subadmin.bills.show', $bill)->with('success', "{$bill->type_label} #{$bill->bill_no} updated.");
+        return redirect()->route('subadmin.bills.show', $bill)->with('success', "{$bill->type_label} #{$bill->bill_no} হালনাগাদ হয়েছে।");
     }
 
     public function destroy(Bill $bill)
@@ -520,7 +621,7 @@ class BillingController extends Controller
             return back()->with('error', $lock);
         }
 
-        return redirect()->route('subadmin.bills.index')->with('success', "Bill #{$bill->bill_no} deleted.");
+        return redirect()->route('subadmin.bills.index')->with('success', "বিল #{$bill->bill_no} মোছা হয়েছে।");
     }
 
     public function searchBooks(Request $request): JsonResponse
@@ -564,7 +665,7 @@ class BillingController extends Controller
                 }
             }))
             ->limit($ids ? 200 : 20)
-            ->get(['id', 'title', 'author_name', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'stock_quantity', 'cover_type', 'isbn', 'cover_image'])
+            ->get(['id', 'title', 'author_name', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'stock_quantity', 'cover_type', 'isbn', 'cover_image', 'slug'])
             ->map(function ($book) {
                 // Always today's price of the book's own binding (a hardcover-only book keeps it in the hardcover columns);
                 // an offer at or above the MRP is no offer.
@@ -580,6 +681,7 @@ class BillingController extends Controller
 
                 return [
                     'id'             => $book->id,
+                    'slug'           => $book->slug,
                     'title'          => $book->title,
                     'author_name'    => $book->author_name ?? $book->authors->pluck('name')->first() ?? '',
                     'regular_price'  => $regularPrice,
@@ -596,7 +698,7 @@ class BillingController extends Controller
         return response()->json($books);
     }
 
-    private function validateBill(Request $request): array
+    protected function validateBill(Request $request): array
     {
         return $request->validate([
             'type'                   => 'nullable|string|in:invoice,challan,quotation',
@@ -625,29 +727,116 @@ class BillingController extends Controller
             'payment_status'         => 'required|in:unpaid,paid,partial',
             'notes'                  => 'nullable|string|max:2000',
             'terms_conditions'       => 'nullable|string|max:2000',
-        ], ['bill_date.before_or_equal' => 'The bill date cannot be in the future.']);
+        ], ['bill_date.before_or_equal' => 'বিলের তারিখ ভবিষ্যতের হতে পারে না।']);
     }
 
-    /** What a bill may not be: worthless, in a closed month, or sold for less than the administrator allows. */
-    private function checkRules(array $data, array $bill): void
+    /** Money that came in more than one way: [method => amount], or nothing. */
+    private function split(Request $request, array &$data): array
     {
+        $parts = $request->validate(['split' => 'nullable|array', 'split.*' => 'nullable|numeric|min:0|max:99999999'])['split'] ?? [];
+        $parts = array_filter(array_map('floatval', array_intersect_key($parts, SellerCollection::METHODS)), fn ($v) => $v > 0);
+        if (($data['type'] ?? 'invoice') !== 'invoice' || !$parts) {
+            return [];
+        }
+        $data['payment_method'] = array_key_first($parts);
+        $data['paid_amount'] = reset($parts);
+        $data['payment_status'] = 'partial';
+
+        return $parts;
+    }
+
+    /** Coupon and points: money off that is not the seller's own discount. */
+    protected function extras(Request $request, array $data, array &$bill, int $sellerId): void
+    {
+        $code = Coupon::clean(is_string($request->input('coupon_code')) ? $request->input('coupon_code') : '');
+        if ($bill['type'] !== 'invoice' || !SellerRules::ready() || ($code === '' && !$request->boolean('use_points'))) {
+            return;
+        }
+        $goods = max(0.0, round($bill['total'] - $bill['tax'], 2));
+        $off = 0.0;
+        if ($code !== '') {
+            $answer = self::couponFor($code, $bill['items'], $goods, $bill['customer_phone'], $sellerId);
+            if (!$answer['ok']) {
+                throw ValidationException::withMessages(['coupon_code' => $answer['message']]);
+            }
+            $off = (float) $answer['discount'];
+            $bill['coupon_code'] = $code;
+        }
+        if ($request->boolean('use_points')) {
+            $points = SellerCustomers::points($sellerId, SellerCustomers::key($bill['customer_phone'], $bill['customer_name']));
+            if ($points['value'] > 0 && $points['left'] > 0) {
+                $bill['points_used'] = (int) min($points['left'], floor(($goods - $off) / $points['value']));
+                $off += $bill['points_used'] * $points['value'];
+            }
+        }
+        $off = min($goods, round($off, 2));
+        $own = round(array_sum(array_column($bill['items'], 'line_total')) - $goods, 2);
+        $paid = min((float) $bill['paid_amount'], round($bill['total'] - $off, 2));
+        $bill = ['allowed_off' => $off, 'special_discount_type' => 'fixed', 'special_discount_value' => round($own + $off, 2), 'discount' => round($bill['discount'] + $off, 2),
+            'total' => round($bill['total'] - $off, 2), 'paid_amount' => $paid] + self::settled($paid, round($bill['total'] - $off, 2)) + $bill;
+    }
+
+    public static function couponFor(string $code, array $items, float $goods, ?string $phone, int $sellerId): array
+    {
+        $coupon = Coupon::where('code', $code)->first();
+        if (!$coupon || ($coupon->seller_id && (int) $coupon->seller_id !== $sellerId)) {
+            return ['ok' => false, 'message' => 'কুপনটি পাওয়া যায়নি।'];
+        }
+        if (($coupon->per_customer || $coupon->customer_phone) && !$phone) {
+            return ['ok' => false, 'message' => 'এই কুপনের জন্য ক্রেতার ফোন নম্বর লাগবে।'];
+        }
+
+        return $coupon->check(array_map(fn ($i) => ['kind' => 'book', 'id' => (int) ($i['book_id'] ?? 0), 'total' => (float) $i['line_total']], $items), $goods, $phone);
+    }
+
+    /** Whose hands wrote it, when that was the seller's assistant. */
+    protected function helper(): string
+    {
+        $helper = request()->attributes->get('seller_assistant');
+
+        return $helper ? ' · সহকারী: ' . $helper->name : '';
+    }
+
+    /** What a bill may not be: worthless, in a closed month, beyond the customer's limit, or sold for less than the administrator allows. */
+    protected function checkRules(array $data, array $bill, ?int $sellerId = null, ?Bill $old = null): void
+    {
+        $sellerId ??= auth()->id();
+        $free = auth()->user()->isAdmin();
         $month = Carbon::parse($bill['bill_date'])->format('Y-m');
         if (SellerLedger::closed($month)) {
-            throw ValidationException::withMessages(['bill_date' => 'The accounts of this month are closed.']);
+            throw ValidationException::withMessages(['bill_date' => 'এই মাসের হিসাব বন্ধ।']);
+        }
+        if (!$free && !$old && Carbon::parse($bill['bill_date'])->lt(today()->subDay()) && !SellerRules::may(auth()->user(), 'backdate')) {
+            throw ValidationException::withMessages(['bill_date' => 'আগের তারিখে বিল করার অনুমতি অ্যাডমিন আপনার জন্য বন্ধ রেখেছেন।']);
         }
         if ($bill['type'] !== 'invoice') {
+            SellerRules::need(auth()->user(), 'papers');
+
             return;
         }
         if ($bill['total'] <= 0) {
-            throw ValidationException::withMessages(['items' => 'An invoice cannot be ৳0. For free copies make a challan.']);
+            throw ValidationException::withMessages(['items' => 'বিল ৳০ হতে পারে না। বিনামূল্যের কপির জন্য চালান করুন।']);
         }
-        if (auth()->user()->isAdmin()) {
+        if ($free) {
             return;
         }
 
-        $max = SellerMoney::maxDiscount();
+        $owes = round($bill['total'] - $bill['paid_amount'], 2);
+        $key = SellerCustomers::key($bill['customer_phone'], $bill['customer_name']);
+        // an edit that does not raise the debt is always possible
+        if ($owes > max(0, (float) $old?->due_amount) + 0.004 && ($limit = SellerCustomers::limit($sellerId, $key)) !== null) {
+            $before = SellerCustomers::due($sellerId, $key, $old?->id);
+            if ($before + $owes > $limit + 0.004) {
+                throw ValidationException::withMessages(['paid_amount' => 'এই ক্রেতার বাকির সীমা ৳' . Bn::num($limit) . '। আগের বাকি ৳' . Bn::num($before) . ', এই বিলে ৳' . Bn::num($owes) . '।']);
+            }
+        }
+
+        $max = SellerMoney::maxDiscount($sellerId);
+        $grant = SellerAsk::discountGrant($sellerId);
+        $more = max($max, (float) ($grant?->data['percent'] ?? 0));
         $net = array_sum(array_column($bill['items'], 'line_total'));
-        $special = $net > 0 ? 1 - ($bill['total'] - $bill['tax']) / $net : 0.0;   // share taken off the whole bill
+        // share the seller took off the whole bill; a coupon or points are not theirs
+        $special = $net > 0 ? 1 - ($bill['total'] + (float) ($bill['allowed_off'] ?? $old?->allowed_off ?? 0) - $bill['tax']) / $net : 0.0;
         $books = Book::withoutGlobalScopes()->whereIn('id', array_filter(array_column($bill['items'], 'book_id')) ?: [0])
             ->get(['id', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price'])->keyBy('id');
         foreach ($bill['items'] as $i => $item) {
@@ -656,18 +845,21 @@ class BillingController extends Controller
             $prices = $book ? array_filter([(float) $book->price, (float) $book->hardcover_price]) : [];
             $offers = $book ? array_filter([(float) $book->discount_price, (float) $book->hardcover_discount_price]) : [];
             if ($prices && $item['price'] > max($prices) + 0.01) {
-                throw ValidationException::withMessages(["items.{$i}.price" => "\"{$item['title']}\": the printed price is ৳" . number_format(max($prices), 2) . '.']);
+                throw ValidationException::withMessages(["items.{$i}.price" => "“{$item['title']}”-এর গায়ের দাম ৳" . number_format(max($prices), 2) . '।']);
             }
             // the shop's own offer is always allowed
-            $least = min([($prices ? min($prices) : $item['price']) * (1 - $max / 100), ...$offers]);
-            if ($sold < $least - 0.05) {
-                throw ValidationException::withMessages(["items.{$i}.price" => "\"{$item['title']}\": the discount may be " . rtrim(rtrim(number_format($max, 2), '0'), '.') . '% at most (not below ৳' . number_format($least, 2) . ' a copy).']);
+            $list = $prices ? min($prices) : $item['price'];
+            $least = min([$list * (1 - $max / 100), ...$offers]);
+            if ($sold < $least - 0.05 && $sold >= $list * (1 - $more / 100) - 0.05) {
+                $this->grant = $grant;   // allowed this once
+            } elseif ($sold < $least - 0.05) {
+                throw ValidationException::withMessages(["items.{$i}.price" => "“{$item['title']}”-এ সর্বোচ্চ " . rtrim(rtrim(number_format($more, 2), '0'), '.') . '% ছাড় দেওয়া যায় (প্রতি কপি ৳' . number_format($list * (1 - $more / 100), 2) . '-এর কম নয়)। বেশি লাগলে নিচে “বেশি ছাড়ের অনুমতি চান” চাপুন।']);
             }
         }
     }
 
 
-    private function calculateBillTotals(array $data): array
+    protected function calculateBillTotals(array $data): array
     {
         $processedItems = [];
         $rawSubtotal = 0.0;
@@ -756,16 +948,17 @@ class BillingController extends Controller
         $this->needReady();
         $request->validate(['seller_id' => 'nullable|integer', 'start_date' => 'nullable|date', 'end_date' => 'nullable|date']);
         $isAdmin = auth()->user()->isAdmin();
-        $targetSellerId = $isAdmin && $request->filled('seller_id') ? (int) $request->seller_id : auth()->id();
-        $seller = User::find($targetSellerId) ?? auth()->user();
-        $targetSellerId = $seller->id;
+        // the administrator without a chosen seller sees all of them together
+        $seller = $isAdmin ? ($request->filled('seller_id') ? User::findOrFail((int) $request->seller_id) : null) : auth()->user();
+        $targetSellerId = $seller?->id;
+        $own = fn ($q) => $q->where('seller_id', $targetSellerId);
 
         $from = $request->filled('start_date') ? Carbon::parse($request->start_date)->toDateString() : '2000-01-01';
         $to = $request->filled('end_date') ? Carbon::parse($request->end_date)->toDateString() : now()->toDateString();
-        $bills = Bill::where('seller_id', $targetSellerId)->dated($from, $to);
+        $bills = Bill::query()->with('seller:id,name')->when($targetSellerId, $own)->dated($from, $to);
         $sales = (clone $bills)->sales()->toBase()->selectRaw('COALESCE(SUM(total), 0) AS total, COALESCE(SUM(due_amount), 0) AS due')->first();
         // money by the day it came in and the way it came, not by the bill it belongs to
-        $byMethod = SellerCollection::payments()->where('seller_id', $targetSellerId)->between($from, $to)
+        $byMethod = SellerCollection::payments()->when($targetSellerId, $own)->between($from, $to)
             ->toBase()->selectRaw("COALESCE(method, 'cash') AS way, SUM(amount) AS total")->groupByRaw("COALESCE(method, 'cash')")->pluck('total', 'way')->map(fn ($v) => (float) $v);
 
         return view('subadmin.billing.accounts', [

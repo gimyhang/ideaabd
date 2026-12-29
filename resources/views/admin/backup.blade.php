@@ -62,7 +62,7 @@
 
     {{-- Overview --}}
     <section class="bk-hero">
-        <div class="bk-ring {{ $tone }}" style="--p: {{ $health['score'] }}" title="Backup health">
+        <div class="bk-ring {{ $tone }}" style="--p: {{ $health['score'] }}" title="ব্যাকআপের অবস্থা">
             <svg viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="bk-ring-track" cx="60" cy="60" r="52"/>
                 <circle class="bk-ring-value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ $health['score'] }} 100"/>
@@ -100,7 +100,7 @@
     </section>
 
     {{-- Tools --}}
-    <nav class="bk-tools" aria-label="Tools">
+    <nav class="bk-tools" aria-label="সরঞ্জাম">
         <button type="button" class="bk-tool" data-bs-toggle="modal" data-bs-target="#settingsModal"><i class="fa-solid fa-gear is-blue"></i><span><b>সেটিংস</b><small>সময়সূচি, টেলিগ্রাম</small></span></button>
         <button type="button" class="bk-tool" data-act="integrity"><i class="fa-solid fa-stethoscope is-green"></i><span><b>চেক</b><small>টেবিল পরীক্ষা</small></span></button>
         <button type="button" class="bk-tool" data-act="optimize"><i class="fa-solid fa-wand-magic-sparkles is-violet"></i><span><b>অপটিমাইজ</b><small>জায়গা খালি করুন</small></span></button>
@@ -123,7 +123,7 @@
             <strong>{{ $latest ? $latest['created_at']->format('d M, h:i A') : '—' }}</strong>
             <small>{{ $latest ? $catInfo[$latest['category']][0] . ' · ' . $latest['size'] : 'কোনো ফাইল নেই' }}</small>
             @if(!empty($last['at']))
-                <small class="{{ ($last['status'] ?? '') === 'ok' ? '' : 'text-danger' }}">Auto: {{ \Illuminate\Support\Carbon::parse($last['at'])->format('d M, h:i A') }} · {{ ($last['status'] ?? '') === 'ok' ? 'সফল' : 'ব্যর্থ' }}</small>
+                <small class="{{ ($last['status'] ?? '') === 'ok' ? '' : 'text-danger' }}">নিজে নিজে: {{ \Illuminate\Support\Carbon::parse($last['at'])->format('d M, h:i A') }} · {{ ($last['status'] ?? '') === 'ok' ? 'সফল' : 'ব্যর্থ' }}</small>
             @endif
             <small class="{{ empty($lastDownload['at']) || \Illuminate\Support\Carbon::parse($lastDownload['at'])->lt(now()->subDays((int) config('backup.download_reminder_days', 7))) ? 'text-danger' : '' }}">
                 <i class="fa-solid fa-download"></i> কম্পিউটারে কপি: {{ !empty($lastDownload['at']) ? \Illuminate\Support\Carbon::parse($lastDownload['at'])->locale('bn')->diffForHumans() : 'এখনো নেওয়া হয়নি' }}
@@ -234,8 +234,8 @@
                             </td>
                             <td class="text-end text-nowrap">
                                 <div class="bk-acts">
-                                    <button type="button" class="bk-icon" data-act="verify" data-file="{{ $f }}" title="Verify — লাইভ ডাটাবেজ না ছুঁয়ে যাচাই" aria-label="Verify"><i class="fa-solid fa-circle-check"></i></button>
-                                    <a href="{{ route('admin.backup.download', $f) }}" class="bk-icon" title="Download" aria-label="Download"><i class="fa-solid fa-download"></i></a>
+                                    <button type="button" class="bk-icon" data-act="verify" data-file="{{ $f }}" title="যাচাই — লাইভ ডাটাবেজ না ছুঁয়ে" aria-label="যাচাই করুন"><i class="fa-solid fa-circle-check"></i></button>
+                                    <a href="{{ route('admin.backup.download', $f) }}" class="bk-icon" title="নামান" aria-label="নামান"><i class="fa-solid fa-download"></i></a>
                                     @if($b['category'] !== 'masked')
                                         <button type="button" class="bk-btn is-sm is-danger-soft" data-act="restore" data-file="{{ $f }}"><i class="fa-solid fa-rotate-left"></i><span>রিস্টোর</span></button>
                                     @endif

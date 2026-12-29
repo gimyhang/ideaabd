@@ -214,7 +214,7 @@
                     <h5 class="modal-title">সরাসরি স্টক ইন</h5>
                     <div class="lc-sub">প্রোডাকশন খাতার বাইরে আসা কপি (পুরনো স্টক, ক্রয় ইত্যাদি)</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3">

@@ -13,6 +13,8 @@
 @endsection
 
 @section('actions')
+    <a href="{{ route('admin.ecommerce-orders.create') }}" class="btn btn-primary btn-sm rounded-pill px-3">নতুন অর্ডার লিখুন</a>
+    <a href="{{ route('admin.ecommerce-orders.export', request()->except('page')) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">এক্সেলে নামান</a>
     <a href="{{ route('admin.system-settings') }}#tab-invoice" class="btn btn-outline-secondary btn-sm rounded-pill px-3">ইনভয়েস সেটিংস</a>
 @endsection
 
@@ -60,12 +62,18 @@
                 </a>
                 @endif
             @endforeach
+            @if($stats['returns'] || $status === 'return')
+                <a href="{{ $link(['status' => 'return']) }}" class="op-tab {{ $status === 'return' ? 'is-active' : '' }}">ফেরতের আবেদন <span>{{ $num($stats['returns']) }}</span></a>
+            @endif
+            @if($stats['trash'] || $status === 'trash')
+                <a href="{{ $link(['status' => 'trash']) }}" class="op-tab {{ $status === 'trash' ? 'is-active' : '' }}">ট্র্যাশ <span>{{ $num($stats['trash']) }}</span></a>
+            @endif
         </nav>
 
         {{-- Search & filters --}}
         <form method="GET" action="{{ route('admin.ecommerce-orders') }}" class="op-filters" id="orderFilterForm">
             @if($status !== 'all')<input type="hidden" name="status" value="{{ $status }}">@endif
-            <input type="search" name="search" value="{{ $search }}" class="form-control" placeholder="অর্ডার নম্বর, নাম, ফোন, TrxID, বই…" aria-label="খুঁজুন">
+            <input type="search" name="search" value="{{ $search }}" class="form-control" placeholder="অর্ডার নম্বর, নাম, ফোন, TrxID, পণ্য…" aria-label="খুঁজুন">
             <select name="payment" class="form-select" aria-label="পেমেন্ট" data-autosubmit>
                 <option value="">সব পেমেন্ট</option>
                 @foreach(\App\Support\OrderPayment::STATES as $key => $word)
@@ -78,21 +86,53 @@
                 <option value="this_week" @selected($dateFilter === 'this_week')>এই সপ্তাহ</option>
                 <option value="this_month" @selected($dateFilter === 'this_month')>এই মাস</option>
             </select>
+            <select name="kind" class="form-select" aria-label="কী পণ্য" data-autosubmit>
+                <option value="">সব পণ্য</option>
+                @foreach(\App\Support\OrderFilters::KINDS as $key => $word)<option value="{{ $key }}" @selected(request('kind') === $key)>{{ $word }}</option>@endforeach
+            </select>
+            <select name="area" class="form-select" aria-label="এলাকা" data-autosubmit>
+                <option value="">সব এলাকা</option>
+                @foreach(\App\Support\OrderFilters::AREAS as $key => $word)<option value="{{ $key }}" @selected(request('area') === $key)>{{ $word }}</option>@endforeach
+            </select>
+            <span class="op-range">
+                <input type="date" name="from" value="{{ request('from') }}" class="form-control" aria-label="যে তারিখ থেকে">
+                <span>থেকে</span>
+                <input type="date" name="to" value="{{ request('to') }}" class="form-control" aria-label="যে তারিখ পর্যন্ত">
+            </span>
             <button type="submit" class="btn btn-primary">খুঁজুন</button>
-            @if($search || $payment || $dateFilter || $status !== 'all')
+            @if(\App\Support\OrderFilters::active(request()) || $status !== 'all')
                 <a href="{{ route('admin.ecommerce-orders') }}" class="btn btn-link text-decoration-none px-1">মুছুন</a>
             @endif
             <label class="op-sms form-check form-switch" title="অবস্থা বদলালে গ্রাহক SMS পাবেন (প্রতিটি ধাপে একবার)">
                 <input class="form-check-input" type="checkbox" role="switch" id="notifyCustomerToggle" checked>
                 <span class="form-check-label">গ্রাহককে SMS</span>
             </label>
+            <label class="op-sms ms-0 form-check form-switch" title="ক্যাশ অন ডেলিভারির অর্ডার ডেলিভারড করলে টাকা পাওয়া গেছে ধরা হবে। বন্ধ রাখলে টাকা আলাদা করে লিখতে হবে।">
+                <input class="form-check-input" type="checkbox" role="switch" id="codReceivedToggle" checked>
+                <span class="form-check-label">COD ডেলিভারি = টাকা পেয়েছি</span>
+            </label>
         </form>
+
+        @if($status !== 'trash')
+        <form method="POST" action="{{ route('admin.ecommerce-orders.bulk') }}" class="op-bulk" id="orderBulkForm" hidden>
+            @csrf
+            <strong><span data-bulk-count>০</span>টি বাছা হয়েছে</strong>
+            <select name="status" class="form-select" aria-label="নতুন অবস্থা" required>
+                <option value="">অবস্থা বাছুন</option>
+                @foreach(['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as $s)<option value="{{ $s }}">{{ \App\Support\OrderPayment::STATUS_WORDS[$s] }}</option>@endforeach
+            </select>
+            <input name="cancel_reason" class="form-control" maxlength="300" placeholder="বাতিলের কারণ" aria-label="বাতিলের কারণ" hidden>
+            <input type="hidden" name="notify_customer" value="1">
+            <button class="btn btn-primary">সবগুলো বদলান</button>
+        </form>
+        @endif
 
         {{-- List --}}
         <div class="table-responsive">
             <table class="op-table">
                 <thead>
                     <tr>
+                        <th class="op-tick">@if($status !== 'trash')<input type="checkbox" class="form-check-input" id="orderTickAll" aria-label="এই পাতার সব বাছুন">@endif</th>
                         <th>অর্ডার</th>
                         <th>গ্রাহক</th>
                         <th class="text-end">টাকা</th>
@@ -103,11 +143,23 @@
                 </thead>
                 <tbody id="orderRows">
                     @forelse($orders as $order)
-                        @include('admin.orders.partials.order-row', ['order' => $order])
+                        @if($status === 'trash')
+                            <tr><td></td>
+                                <td><strong class="op-no">#{{ $order->order_number }}</strong><div class="op-sub">{{ \App\Services\OrderAlertService::itemsLine($order, 2) }}</div></td>
+                                <td>{{ $order->customer_name }}<div class="op-sub">{{ $order->customer_phone }}</div></td>
+                                <td class="op-money"><strong>{{ $taka($order->total_amount) }}</strong></td>
+                                <td class="op-sub">মোছা হয়েছে<br>@bn($order->deleted_at?->format('d/m/Y'))</td>
+                                <td colspan="2"><div class="d-flex gap-2 justify-content-end">
+                                    <form method="POST" action="{{ route('admin.ecommerce-orders.restore', $order->id) }}">@csrf<button class="btn btn-sm btn-success">ফিরিয়ে আনুন</button></form>
+                                    @if(auth()->user()->isAdmin())<form method="POST" action="{{ route('admin.ecommerce-orders.forever', $order->id) }}" data-confirm="#{{ $order->order_number }} স্থায়ীভাবে মুছে যাবে, আর ফেরানো যাবে না।">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">স্থায়ীভাবে মুছুন</button></form>@endif
+                                </div></td></tr>
+                        @else
+                            @include('admin.orders.partials.order-row', ['order' => $order])
+                        @endif
                     @empty
-                        <tr class="op-empty"><td colspan="6">
+                        <tr class="op-empty"><td colspan="7">
                             <strong>কোনো অর্ডার পাওয়া যায়নি</strong>
-                            @if($search || $payment || $dateFilter || $status !== 'all')
+                            @if(\App\Support\OrderFilters::active(request()) || $status !== 'all')
                                 <a href="{{ route('admin.ecommerce-orders') }}">সব অর্ডার দেখুন</a>
                             @endif
                         </td></tr>
@@ -193,6 +245,27 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button>
                 <button type="submit" class="btn btn-primary px-4">পাঠানো হয়েছে</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Reason of a cancellation: the customer's SMS carries it --}}
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form class="modal-content op-modal" id="cancelForm">
+            <div class="modal-header">
+                <h2 class="modal-title" id="cancelModalTitle">বাতিল <span class="op-mono" data-f="no"></span></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
+            </div>
+            <div class="modal-body">
+                <label class="op-label" for="cancelReason">কারণ (গ্রাহকের এসএমএসে যাবে)</label>
+                <input id="cancelReason" name="cancel_reason" class="form-control" maxlength="300" list="cancelReasons">
+                <datalist id="cancelReasons"><option value="পণ্যটি স্টকে নেই"><option value="ফোনে পাওয়া যায়নি"><option value="গ্রাহক বাতিল করেছেন"><option value="ঠিকানা অসম্পূর্ণ"></datalist>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">না</button>
+                <button type="submit" class="btn btn-danger px-4">বাতিল করুন</button>
             </div>
         </form>
     </div>

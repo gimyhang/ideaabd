@@ -56,11 +56,11 @@ class SubscriptionAdminController extends Controller
 
         if ($request->filled('search')) {
             $term = trim($request->search);
-            $query->whereHas('user', function ($q) use ($term) {
+            $query->where(fn ($w) => $w->where('transaction_id', 'like', "%{$term}%")->orWhereHas('user', function ($q) use ($term) {
                 $q->where('name', 'like', "%{$term}%")
                   ->orWhere('email', 'like', "%{$term}%")
                   ->orWhere('phone', 'like', "%{$term}%");
-            })->orWhere('transaction_id', 'like', "%{$term}%");
+            }));
         }
 
         if ($request->filled('plan_id')) {
@@ -74,8 +74,8 @@ class SubscriptionAdminController extends Controller
                 $query->where(function ($q) {
                     $q->where('status', 'expired')->orWhere('expires_at', '<', now());
                 });
-            } elseif ($request->status === 'cancelled') {
-                $query->where('status', 'cancelled');
+            } elseif (in_array($request->status, ['cancelled', 'pending'], true)) {
+                $query->where('status', $request->status);
             }
         }
 
@@ -209,6 +209,24 @@ class SubscriptionAdminController extends Controller
         ]);
 
         return redirect()->route('admin.subscriptions.index')->with('success', 'ব্যবহারকারীকে সফলভাবে সাবস্ক্রিপশন প্রদান করা হয়েছে।');
+    }
+
+    /** The money has arrived: the days start now, or after the membership the reader still has. */
+    public function approveSubscription(UserSubscription $subscription): RedirectResponse
+    {
+        $done = \Illuminate\Support\Facades\DB::transaction(function () use ($subscription) {
+            $row = UserSubscription::with('plan')->lockForUpdate()->find($subscription->id);
+            if (! $row || $row->status !== 'pending' || ! $row->plan) {
+                return false;
+            }
+            $last = UserSubscription::where('user_id', $row->user_id)->where('status', 'active')->max('expires_at');
+            $from = $last && \Carbon\Carbon::parse($last)->isFuture() ? \Carbon\Carbon::parse($last) : now();
+            $row->update(['status' => 'active', 'starts_at' => $from, 'expires_at' => $from->copy()->addDays($row->plan->duration_days)]);
+
+            return true;
+        });
+
+        return back()->with($done ? 'success' : 'error', $done ? 'সদস্যপদ চালু হয়েছে।' : 'আবেদনটি আগেই দেখা হয়েছে।');
     }
 
     public function cancelSubscription(UserSubscription $subscription): RedirectResponse

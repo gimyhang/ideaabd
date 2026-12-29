@@ -159,8 +159,8 @@
                             @if($campaign->has_fee_or_donation)
                                 <div class="fw-bold text-dark">৳{{ number_format($lm->amount_paid) }}</div>
                                 @if($lm->transaction_id)
-                                    <small class="text-muted font-monospace d-block copy-btn" data-copy="{{ $lm->transaction_id }}" role="button" title="Copy TrxID">
-                                        Trx: {{ $lm->transaction_id }}
+                                    <small class="text-muted font-monospace d-block copy-btn" data-copy="{{ $lm->transaction_id }}" role="button" title="TrxID কপি">
+                                        লেনদেন: {{ $lm->transaction_id }}
                                     </small>
                                 @endif
                             @else
@@ -172,7 +172,7 @@
                         <td>
                             @if($campaign->has_fee_or_donation)
                                 <span class="badge {{ $lm->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-0.5" style="font-size: 10.5px;">
-                                    {{ $lm->payment_status === 'verified' ? 'Verified' : ucfirst($lm->payment_status) }}
+                                    {{ $lm->payment_status === 'verified' ? 'যাচাই করা' : ucfirst($lm->payment_status) }}
                                 </span>
                             @else
                                 <span class="badge bg-light text-muted">-</span>
@@ -183,19 +183,19 @@
                         <td class="text-center" id="statusBadgeWrapLm_{{ $lm->id }}">
                             @if($lm->status === 'confirmed' || $lm->status === 'approved')
                                 <span class="badge badge-status-confirmed px-2 py-1">
-                                    <i class="fa-solid fa-circle-check me-1"></i> Approved
+                                    <i class="fa-solid fa-circle-check me-1"></i> অনুমোদিত
                                 </span>
                             @elseif($lm->status === 'selected')
                                 <span class="badge badge-status-selected px-2 py-1">
-                                    <i class="fa-solid fa-award me-1"></i> Selected
+                                    <i class="fa-solid fa-award me-1"></i> বাছাই করা
                                 </span>
                             @elseif($lm->status === 'pending')
                                 <span class="badge badge-status-pending px-2 py-1">
-                                    <i class="fa-solid fa-clock me-1"></i> Pending
+                                    <i class="fa-solid fa-clock me-1"></i> অপেক্ষমাণ
                                 </span>
                             @elseif($lm->status === 'attended')
                                 <span class="badge badge-status-attended px-2 py-1">
-                                    <i class="fa-solid fa-signature me-1"></i> Attended
+                                    <i class="fa-solid fa-signature me-1"></i> উপস্থিত
                                 </span>
                             @else
                                 <span class="badge badge-status-rejected px-2 py-1">
@@ -218,7 +218,7 @@
                                     @csrf
                                     <input type="hidden" name="status" value="{{ in_array($lm->status, ['confirmed', 'approved', 'selected']) ? 'pending' : 'confirmed' }}">
                                     @if(in_array($lm->status, ['confirmed', 'approved', 'selected']))
-                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="Approved (ক্লিক করে পেন্ডিং করুন)">
+                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="অনুমোদিত (চাপ দিলে অপেক্ষমাণ হবে)">
                                             <i class="fa-solid fa-circle-check"></i>
                                         </button>
                                     @else
@@ -233,7 +233,7 @@
                                     @csrf
                                     <input type="hidden" name="status" value="{{ $lm->status === 'rejected' ? 'pending' : 'rejected' }}">
                                     @if($lm->status === 'rejected')
-                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="Rejected (ক্লিক করে পেন্ডিং করুন)">
+                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="বাতিল (চাপ দিলে অপেক্ষমাণ হবে)">
                                             <i class="fa-solid fa-circle-xmark"></i>
                                         </button>
                                     @else
@@ -296,11 +296,11 @@
                                                     <h5 class="modal-title fw-bold mb-0 text-white">{{ $lm->name }}</h5>
                                                     <div class="d-flex align-items-center gap-2 mt-1">
                                                         <span class="badge bg-warning text-dark font-monospace"><i class="fa-solid fa-newspaper me-1"></i> {{ $magName }}</span>
-                                                        <span class="badge bg-info text-dark font-monospace">Reg #: {{ $lm->registration_number }}</span>
+                                                        <span class="badge bg-info text-dark font-monospace">নিবন্ধন নম্বর: {{ $lm->registration_number }}</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                         </div>
                                         <div class="modal-body p-4 bg-light">
                                             <div class="row g-3">
@@ -367,10 +367,10 @@
                                                     </div>
                                                     <div>
                                                         <h6 class="modal-title fw-bold mb-0">সম্পাদক / লেখক তথ্য সম্পাদনা (Edit Participant)</h6>
-                                                        <small class="text-muted font-monospace">Reg #: {{ $lm->registration_number }} &bull; {{ $lm->name }}</small>
+                                                        <small class="text-muted font-monospace">নিবন্ধন নম্বর: {{ $lm->registration_number }} &bull; {{ $lm->name }}</small>
                                                     </div>
                                                 </div>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                             </div>
                                             <div class="modal-body p-4">
                                                 <div class="row g-3">
@@ -473,8 +473,8 @@
                                                         <select name="status" class="form-select form-select-sm fw-bold">
                                                             <option value="confirmed" {{ $lm->status === 'confirmed' ? 'selected' : '' }}>✓ Approved / Confirmed</option>
                                                             <option value="selected" {{ $lm->status === 'selected' ? 'selected' : '' }}>★ Selected</option>
-                                                            <option value="attended" {{ $lm->status === 'attended' ? 'selected' : '' }}>Attended</option>
-                                                            <option value="pending" {{ $lm->status === 'pending' ? 'selected' : '' }}>Pending</option>
+                                                            <option value="attended" {{ $lm->status === 'attended' ? 'selected' : '' }}>উপস্থিত</option>
+                                                            <option value="pending" {{ $lm->status === 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
                                                             <option value="rejected" {{ $lm->status === 'rejected' ? 'selected' : '' }}>✕ Rejected</option>
                                                         </select>
                                                     </div>
@@ -485,14 +485,14 @@
                                                     <div class="col-12 col-sm-4">
                                                         <label class="form-label small fw-bold text-dark mb-1">পেমেন্ট স্ট্যাটাস</label>
                                                         <select name="payment_status" class="form-select form-select-sm">
-                                                            <option value="verified" {{ $lm->payment_status === 'verified' ? 'selected' : '' }}>Verified Paid</option>
-                                                            <option value="pending" {{ $lm->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
-                                                            <option value="free" {{ $lm->payment_status === 'free' ? 'selected' : '' }}>Free</option>
+                                                            <option value="verified" {{ $lm->payment_status === 'verified' ? 'selected' : '' }}>টাকা যাচাই হয়েছে</option>
+                                                            <option value="pending" {{ $lm->payment_status === 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
+                                                            <option value="free" {{ $lm->payment_status === 'free' ? 'selected' : '' }}>বিনামূল্যে</option>
                                                         </select>
                                                     </div>
                                                     <div class="col-12 col-sm-6">
                                                         <label class="form-label small fw-bold text-dark mb-1">TrxID</label>
-                                                        <input type="text" name="transaction_id" class="form-control form-control-sm font-monospace" value="{{ $lm->transaction_id }}" placeholder="Bkash/Nagad TrxID">
+                                                        <input type="text" name="transaction_id" class="form-control form-control-sm font-monospace" value="{{ $lm->transaction_id }}" placeholder="বিকাশ/নগদ TrxID">
                                                     </div>
                                                     <div class="col-12 col-sm-6">
                                                         <label class="form-label small fw-bold text-dark mb-1">এডমিন নোট</label>

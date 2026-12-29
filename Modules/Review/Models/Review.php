@@ -11,6 +11,7 @@ class Review extends Model
         'book_id',
         'ebook_id',
         'blog_post_id',
+        'product_id',
         'reviewer_name',      // guests: without these three a guest's review was kept with no name
         'reviewer_email',
         'reviewer_phone',

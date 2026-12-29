@@ -29,7 +29,7 @@
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>তারিখ</th><th>বই</th><th>লোকেশন</th><th>ধরন</th><th class="text-end">পরিবর্তন</th><th class="text-end">আগে</th><th class="text-end">পরে</th><th>By</th></tr></thead>
+            <thead><tr><th>তারিখ</th><th>বই</th><th>লোকেশন</th><th>ধরন</th><th class="text-end">পরিবর্তন</th><th class="text-end">আগে</th><th class="text-end">পরে</th><th>কার মাধ্যমে</th></tr></thead>
             <tbody>
                 @forelse ($logs as $log)
                     <tr>

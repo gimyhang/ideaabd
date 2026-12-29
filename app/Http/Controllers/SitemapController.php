@@ -111,6 +111,7 @@ class SitemapController extends Controller
                 file_put_contents($sitemapsDir . '/posts.xml', $controller->postsSitemap()->getContent());
                 file_put_contents($sitemapsDir . '/books.xml', $controller->booksSitemap()->getContent());
                 file_put_contents($sitemapsDir . '/ebooks.xml', $controller->ebooksSitemap()->getContent());
+                file_put_contents($sitemapsDir . '/products.xml', $controller->productsSitemap()->getContent());
                 file_put_contents($sitemapsDir . '/authors.xml', $controller->authorsSitemap()->getContent());
                 file_put_contents($sitemapsDir . '/publishers.xml', $controller->publishersSitemap()->getContent());
                 file_put_contents($sitemapsDir . '/categories.xml', $controller->categoriesSitemap()->getContent());
@@ -135,6 +136,7 @@ class SitemapController extends Controller
             $baseUrl . '/sitemaps/posts.xml',
             $baseUrl . '/sitemaps/books.xml',
             $baseUrl . '/sitemaps/ebooks.xml',
+            $baseUrl . '/sitemaps/products.xml',
             $baseUrl . '/sitemaps/magazines.xml',
             $baseUrl . '/sitemaps/authors.xml',
             $baseUrl . '/sitemaps/publishers.xml',
@@ -321,12 +323,11 @@ class SitemapController extends Controller
         $bookshopMenus = [
             ['url' => '/books', 'prio' => '0.98', 'freq' => 'hourly'],
             ['url' => '/books?sort=bestselling', 'prio' => '0.92', 'freq' => 'daily'],
-            ['url' => '/books?sort=newest', 'prio' => '0.92', 'freq' => 'daily'],
-            ['url' => '/books?sort=popular', 'prio' => '0.90', 'freq' => 'daily'],
-            ['url' => '/books?filter=boimela-2026', 'prio' => '0.95', 'freq' => 'daily'],
-            ['url' => '/books?filter=mega-discount', 'prio' => '0.93', 'freq' => 'daily'],
-            ['url' => '/books?category=pshcimbnger-bi', 'prio' => '0.90', 'freq' => 'daily'],
+            ['url' => '/books?sort=latest', 'prio' => '0.92', 'freq' => 'daily'],
         ];
+        foreach (\App\Support\SiteMenu::data()['offers'] as $offer) {
+            $bookshopMenus[] = ['url' => '/books?filter=' . $offer['filter'], 'prio' => '0.92', 'freq' => 'daily'];
+        }
 
         foreach ($bookshopMenus as $bm) {
             $bmLoc = htmlspecialchars($baseUrl . $bm['url'], ENT_XML1, 'UTF-8');
@@ -341,7 +342,9 @@ class SitemapController extends Controller
         // 2. All Book Categories & Subcategories (Submenus)
         if (Schema::hasTable('categories')) {
             try {
-                $bookCats = Category::where('is_active', true)->get();
+                $allCats = \App\Support\SiteMenu::all();
+                // a subject entered twice has one address
+                $bookCats = Category::where('is_active', true)->get()->filter(fn ($c) => \App\Support\SiteMenu::mainOf($c, $allCats)->id === $c->id);
                 foreach ($bookCats as $bCat) {
                     $lastMod = $bCat->updated_at ? $bCat->updated_at->format('Y-m-d') : $now;
                     
@@ -476,7 +479,7 @@ class SitemapController extends Controller
 
         if (Schema::hasTable('webzines')) {
             try {
-                $webzines = Webzine::where('is_active', true)->latest('id')->take(1000)->get();
+                $webzines = Webzine::where('is_published', true)->latest('id')->take(1000)->get();
                 foreach ($webzines as $wz) {
                     $lastMod = $wz->updated_at ? $wz->updated_at->format('Y-m-d') : $now;
                     $slug = $wz->slug ?: $wz->id;
@@ -660,7 +663,9 @@ class SitemapController extends Controller
         // 3. Bookshop Categories & Subcategories
         if (Schema::hasTable('categories')) {
             try {
-                $bookCats = Category::where('is_active', true)->get();
+                $allCats = \App\Support\SiteMenu::all();
+                // a subject entered twice has one address
+                $bookCats = Category::where('is_active', true)->get()->filter(fn ($c) => \App\Support\SiteMenu::mainOf($c, $allCats)->id === $c->id);
                 foreach ($bookCats as $bCat) {
                     $lastMod = $bCat->updated_at ? $bCat->updated_at->format('Y-m-d') : $now;
                     $loc = htmlspecialchars($baseUrl . '/books?category=' . $bCat->slug, ENT_XML1, 'UTF-8');
@@ -782,6 +787,15 @@ class SitemapController extends Controller
             ['url' => '/publishers', 'priority' => '0.88', 'freq' => 'daily'],
             ['url' => '/webzines', 'priority' => '0.88', 'freq' => 'daily'],
             ['url' => '/research', 'priority' => '0.88', 'freq' => 'weekly'],
+            ['url' => '/products/electronics', 'priority' => '0.88', 'freq' => 'daily'],
+            ['url' => '/products/stationery', 'priority' => '0.88', 'freq' => 'daily'],
+            ['url' => '/products/appliance', 'priority' => '0.86', 'freq' => 'daily'],
+            ['url' => '/grocery', 'priority' => '0.88', 'freq' => 'daily'],
+            ['url' => '/packages', 'priority' => '0.84', 'freq' => 'weekly'],
+            ['url' => '/club', 'priority' => '0.80', 'freq' => 'monthly'],
+            ['url' => '/wholesale', 'priority' => '0.78', 'freq' => 'monthly'],
+            ['url' => '/book-request', 'priority' => '0.75', 'freq' => 'monthly'],
+            ['url' => '/shipping-policy', 'priority' => '0.60', 'freq' => 'monthly'],
             ['url' => '/hub', 'priority' => '0.82', 'freq' => 'weekly'],
             ['url' => '/about', 'priority' => '0.75', 'freq' => 'monthly'],
             ['url' => '/contact', 'priority' => '0.75', 'freq' => 'monthly'],
@@ -790,11 +804,8 @@ class SitemapController extends Controller
 
             // Bookshop Submenus & Filter Pages
             ['url' => '/books?sort=bestselling', 'priority' => '0.92', 'freq' => 'daily'],
-            ['url' => '/books?sort=newest', 'priority' => '0.92', 'freq' => 'daily'],
-            ['url' => '/books?sort=popular', 'priority' => '0.90', 'freq' => 'daily'],
-            ['url' => '/books?filter=boimela-2026', 'priority' => '0.95', 'freq' => 'daily'],
-            ['url' => '/books?filter=mega-discount', 'priority' => '0.93', 'freq' => 'daily'],
-            ['url' => '/books?category=pshcimbnger-bi', 'priority' => '0.90', 'freq' => 'daily'],
+            ['url' => '/books?sort=latest', 'priority' => '0.92', 'freq' => 'daily'],
+            ...array_map(fn ($o) => ['url' => '/books?filter=' . $o['filter'], 'priority' => '0.92', 'freq' => 'daily'], \App\Support\SiteMenu::data()['offers']),
 
             // Ebook Submenus
             ['url' => '/ebooks?price=free', 'priority' => '0.88', 'freq' => 'weekly'],
@@ -972,7 +983,9 @@ class SitemapController extends Controller
         // 5. Book Categories (Submenus)
         if (Schema::hasTable('categories')) {
             try {
-                $bookCats = Category::where('is_active', true)->get();
+                $allCats = \App\Support\SiteMenu::all();
+                // a subject entered twice has one address
+                $bookCats = Category::where('is_active', true)->get()->filter(fn ($c) => \App\Support\SiteMenu::mainOf($c, $allCats)->id === $c->id);
                 foreach ($bookCats as $bCat) {
                     $lastMod = $bCat->updated_at ? $bCat->updated_at->format('Y-m-d') : $now;
                     $loc = htmlspecialchars($baseUrl . '/books?category=' . $bCat->slug, ENT_XML1, 'UTF-8');
@@ -1113,7 +1126,7 @@ class SitemapController extends Controller
         // 10. Webzines
         if (Schema::hasTable('webzines')) {
             try {
-                $webzines = Webzine::where('is_active', true)->latest('id')->take(1000)->get();
+                $webzines = Webzine::where('is_published', true)->latest('id')->take(1000)->get();
                 foreach ($webzines as $wz) {
                     $lastMod = $wz->updated_at ? $wz->updated_at->format('Y-m-d') : $now;
                     $slug = $wz->slug ?: $wz->id;
@@ -1155,8 +1168,32 @@ class SitemapController extends Controller
             } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
         }
 
-        $xml .= '</urlset>';
+        $xml .= $this->productEntries() . '</urlset>';
         return $xml;
+    }
+
+    /** Sub-sitemap for shop products */
+    public function productsSitemap(): Response
+    {
+        return response($this->startUrlsetXml() . $this->productEntries() . '</urlset>', 200, ['Content-Type' => 'application/xml; charset=utf-8']);
+    }
+
+    private function productEntries(): string
+    {
+        $baseUrl = $this->getBaseUrl();
+        $out = '';
+        rescue(function () use ($baseUrl, &$out) {
+            foreach (\App\Models\Product::where('is_active', true)->latest('id')->take(5000)->get() as $p) {
+                $loc = htmlspecialchars($baseUrl . '/products/' . $p->type . '/' . ($p->slug ?: $p->id), ENT_XML1, 'UTF-8');
+                $out .= "  <url>\n    <loc>{$loc}</loc>\n    <lastmod>" . ($p->updated_at?->format('Y-m-d') ?? date('Y-m-d')) . "</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.80</priority>\n";
+                if ($p->cover_image && ($img = $this->normalizeImageUrl($p->cover_image))) {
+                    $out .= '    <image:image><image:loc>' . htmlspecialchars($img, ENT_XML1, 'UTF-8') . '</image:loc><image:title>' . htmlspecialchars($p->title, ENT_XML1, 'UTF-8') . "</image:title></image:image>\n";
+                }
+                $out .= "  </url>\n";
+            }
+        });
+
+        return $out;
     }
 
     /**

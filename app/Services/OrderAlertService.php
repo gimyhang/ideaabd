@@ -45,6 +45,16 @@ class OrderAlertService
         ))), fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
     }
 
+    /** A short note to the shop's own e-mail addresses, after the visitor has got the page. */
+    public static function tellShop(string $subject, string $body, string $url): void
+    {
+        dispatch(function () use ($subject, $body, $url) {
+            foreach (self::adminEmails() as $email) {
+                rescue(fn () => EmailService::sendSingle($email, $subject, $body, 'খুলে দেখুন', $url));
+            }
+        })->afterResponse();
+    }
+
     /**
      * Tell the shop about a new order. Runs after the customer's response has been sent.
      * Email goes to the helpline email (Ecommerce settings) plus `order_alert_emails`;
@@ -121,6 +131,49 @@ class OrderAlertService
         ];
     }
 
+    public static function returnAnswered(Order $order): void
+    {
+        $text = $order->return_status === 'approved' ? 'ফেরতের আবেদন মেনে নিয়েছি। পণ্য কীভাবে ফেরত দেবেন ফোনে জানাব।' : 'ফেরতের আবেদন মানা যায়নি। জানতে ' . SiteSetting::helplinePhone() . ' নম্বরে ফোন করুন।';
+        rescue(fn () => SmsService::send($order->customer_phone, "আইডিয়া প্রকাশন: অর্ডার #{$order->order_number}: {$text}", [
+            'purpose' => 'order', 'once_key' => 'order-return:' . $order->order_number . ':' . $order->return_status,
+        ]));
+    }
+
+    public static function returnAsked(Order $order): void
+    {
+        foreach (self::adminEmails() as $email) {
+            dispatch(fn () => rescue(fn () => EmailService::sendSingle($email, "ফেরতের আবেদন: #{$order->order_number}",
+                "গ্রাহক: {$order->customer_name} ({$order->customer_phone})\nকারণ: {$order->return_reason}", 'অর্ডার দেখুন',
+                route('admin.ecommerce-orders', ['search' => $order->order_number]), 'Admin')))->afterResponse();
+        }
+    }
+
+    /** The buyer's own copy of a new order: SMS now, e-mail (when an address is known) after the page has been sent. */
+    public static function orderPlaced(Order $order): void
+    {
+        if ($order->customer_phone) {
+            rescue(fn () => SmsService::sendOrderPlacementSms($order->customer_phone, (string) $order->order_number, $order->customer_name, (float) $order->total_amount));
+        }
+        if (filter_var($order->customer_email, FILTER_VALIDATE_EMAIL) && ! preg_match('/@(buyer|customer)\.ideaabd\.com$/i', $order->customer_email)) {
+            $id = $order->id;
+            dispatch(fn () => self::emailBuyer($id))->afterResponse();
+        }
+    }
+
+    public static function emailBuyer(int $orderId): void
+    {
+        if (! ($order = Order::find($orderId))) {
+            return;
+        }
+        $tk = fn ($n) => '৳' . \App\Support\Bn::num(number_format((float) $n));
+        $lines = array_map(fn ($l) => '• ' . $l['title'] . ' × ' . \App\Support\Bn::num($l['qty']) . ($l['price'] !== null ? ' = ' . $tk($l['price'] * $l['qty']) : ''), $order->lineItems());
+        $body = "আপনার অর্ডার পেয়েছি। ধন্যবাদ!\n\nঅর্ডার নম্বর: #{$order->order_number}\n" . implode("\n", $lines) . "\n\n"
+            . ($order->discount_amount > 0 ? 'ছাড়: ' . $tk($order->discount_amount) . "\n" : '')
+            . ($order->shipping_cost > 0 ? 'ডেলিভারি: ' . $tk($order->shipping_cost) . "\n" : '')
+            . 'মোট: ' . $tk($order->total_amount) . "\nঠিকানা: {$order->full_address}\n\nঅর্ডার কোথায় আছে তা নিচের বাটনে চাপলে দেখতে পাবেন।";
+        rescue(fn () => EmailService::sendSingle($order->customer_email, "অর্ডার #{$order->order_number} পেয়েছি", $body, 'অর্ডার দেখুন', route('order.track', ['order_number' => $order->order_number]), $order->customer_name));
+    }
+
     /**
      * SMS the customer that their order moved on. Each status is sent at most once per order (once_key).
      * Returns true when an SMS was attempted.
@@ -136,6 +189,9 @@ class OrderAlertService
         $msg = "{$site}: আপনার অর্ডার #{$order->order_number} {$text}।";
         if ($order->status === 'shipped' && ($order->courier_name || $order->tracking_code)) {
             $msg .= ' কুরিয়ার: ' . trim($order->courier_name . ' ' . ($order->tracking_code ? "ট্র্যাকিং {$order->tracking_code}" : ''));
+        }
+        if ($order->status === 'cancelled' && $order->cancel_reason) {
+            $msg .= ' কারণ: ' . mb_substr($order->cancel_reason, 0, 80) . '।';
         }
         if ($order->status === 'confirmed') {
             $msg .= ' মোট ৳' . number_format((float) $order->total_amount) . '।';

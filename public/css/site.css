@@ -564,25 +564,6 @@ img, svg, video, canvas, audio, iframe {
         pointer-events: auto !important;
     }
 
-    .site-nav__item.has-mega > .dropdown-menu.site-mega {
-        left: 0 !important;
-        right: auto !important;
-        transform: translateY(6px);
-        z-index: 2500 !important;
-    }
-
-    .site-nav__item.has-mega:hover > .dropdown-menu.site-mega,
-    .site-nav__item.has-mega .dropdown-menu.site-mega:hover,
-    .site-nav__item.has-mega.show > .dropdown-menu.site-mega,
-    .site-nav__item.has-mega > .dropdown-menu.site-mega.show,
-    .site-nav__item.has-mega > [data-bs-toggle="dropdown"][aria-expanded="true"] ~ .dropdown-menu.site-mega,
-    .site-nav__item.has-mega > .dropdown-toggle[aria-expanded="true"] + .dropdown-menu.site-mega {
-        opacity: 1 !important;
-        visibility: visible !important;
-        transform: translateY(0) !important;
-        pointer-events: auto !important;
-    }
-
     /* Quick Subnav Pill Dropdowns Hover & Animation */
     .quick-pill-dropdown .dropdown-menu {
         display: block;

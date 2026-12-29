@@ -28,19 +28,19 @@
     $canEdit = auth()->user()?->hasPermission('accounting.ledger_manage') ?? false;
 @endphp
 
-@section('title', 'TDS & VDS Register — ' . $periodLabel)
+@section('title', 'TDS ও VDS খাতা — ' . $periodLabel)
 @section('heading', 'উৎসে কর ও ভ্যাট')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
     <li class="breadcrumb-item active" aria-current="page">TDS & VDS</li>
 @endsection
 
 @section('actions')
     <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#txSettingsModal">Settings</button>
-        <a class="btn btn-outline-secondary btn-sm rounded-pill px-3" href="{{ route('admin.accounting.tax-vat-deductions.export', $q) }}">Export CSV</a>
-        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="window.print()">Print</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#txSettingsModal">সেটিংস</button>
+        <a class="btn btn-outline-secondary btn-sm rounded-pill px-3" href="{{ route('admin.accounting.tax-vat-deductions.export', $q) }}">CSV নামান</a>
+        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="window.print()">প্রিন্ট</button>
     </div>
 @endsection
 
@@ -56,7 +56,7 @@
         <h4 style="margin:0">{{ $settings['business_name'] ?? '' }}</h4>
         <div style="font-size:11px">{{ $settings['address'] ?? '' }}@if(!empty($settings['own_bin'])) · BIN {{ $settings['own_bin'] }}@endif @if(!empty($settings['own_tin'])) · TIN {{ $settings['own_tin'] }}@endif</div>
         <h5 style="margin:8px 0 2px">উৎসে মূসক (VDS) ও উৎসে আয়কর (TDS) কর্তন রেজিস্টার — {{ $periodLabel }}</h5>
-        <div style="font-size:11px">Printed {{ now()->format('d/m/Y h:i A') }}</div>
+        <div style="font-size:11px">ছাপা হয়েছে {{ now()->format('d/m/Y h:i A') }}</div>
     </div>
 
     {{-- needs attention: all time --}}
@@ -67,17 +67,17 @@
             <span class="tx-alert__hint">{{ $alerts['vds_cert_due'][0] }}টি কর্তনে মূসক-৬.৬ সনদ বাকি</span>
         </a>
         <a class="tx-alert {{ $alerts['vds_to_adjust'][0] ? 'is-info' : '' }}" href="{{ route('admin.accounting.tax-vat-deductions.index', ['status' => 'vds:to_adjust']) }}" title="সনদ আছে, এখনো ৯.১ রিটার্নে সমন্বয় নেওয়া হয়নি।">
-            <span class="tx-alert__label">To adjust</span>
+            <span class="tx-alert__label">সমন্বয় বাকি</span>
             <span class="tx-alert__val">{{ $tk($alerts['vds_to_adjust'][1]) }}</span>
             <span class="tx-alert__hint">{{ $alerts['vds_to_adjust'][0] }}টি সনদ ৯.১-এ সমন্বয়যোগ্য</span>
         </a>
         <a class="tx-alert {{ $alerts['vds_expiring'][0] ? 'is-bad' : '' }}" href="{{ route('admin.accounting.tax-vat-deductions.index', ['status' => 'vds:to_adjust']) }}" title="আগামী ২০ দিনের মধ্যে সমন্বয়ের শেষ রিটার্নের তারিখ।">
-            <span class="tx-alert__label">Expiring</span>
+            <span class="tx-alert__label">মেয়াদ ফুরাচ্ছে</span>
             <span class="tx-alert__val">{{ $tk($alerts['vds_expiring'][1]) }}</span>
             <span class="tx-alert__hint">{{ $alerts['vds_expiring'][0] }}টির সময় ২০ দিনের কম</span>
         </a>
         <a class="tx-alert {{ $alerts['tds_cert_due'][0] ? 'is-warn' : '' }}" href="{{ route('admin.accounting.tax-vat-deductions.index', ['status' => 'tds:cert_due']) }}" title="আয়কর কর্তন হয়েছে কিন্তু সনদ আসেনি। সনদ ছাড়া রিটার্নে কর ক্রেডিট দাবি করা যায় না।">
-            <span class="tx-alert__label">TDS cert due</span>
+            <span class="tx-alert__label">TDS সনদ বাকি</span>
             <span class="tx-alert__val">{{ $tk($alerts['tds_cert_due'][1]) }}</span>
             <span class="tx-alert__hint">{{ $alerts['tds_cert_due'][0] }}টি কর্তনে সনদ বাকি</span>
         </a>
@@ -88,11 +88,11 @@
         <div class="tx-box__body">
             <form method="GET" action="{{ route('admin.accounting.tax-vat-deductions.index') }}" class="tx-filters" id="txFilters">
                 <div class="tx-f">
-                    <label class="form-label" for="txMonth">Month</label>
+                    <label class="form-label" for="txMonth">মাস</label>
                     <input type="month" id="txMonth" name="month" class="form-control form-control-sm" value="{{ $f['month'] }}" onchange="this.form.fy.value='';this.form.submit()">
                 </div>
                 <div class="tx-f">
-                    <label class="form-label" for="txFy">Income year</label>
+                    <label class="form-label" for="txFy">আয়বর্ষ</label>
                     <select id="txFy" name="fy" class="form-select form-select-sm" onchange="this.form.month.value='';this.form.submit()">
                         <option value="">—</option>
                         @foreach($years as $y)
@@ -101,17 +101,17 @@
                     </select>
                 </div>
                 <div class="tx-f">
-                    <label class="form-label" for="txType">Type</label>
+                    <label class="form-label" for="txType">ধরন</label>
                     <select id="txType" name="type" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="all">All</option>
-                        <option value="vat_only" @selected($f['type'] === 'vat_only')>VDS (VAT)</option>
-                        <option value="tax_only" @selected($f['type'] === 'tax_only')>TDS (Tax)</option>
+                        <option value="all">সব</option>
+                        <option value="vat_only" @selected($f['type'] === 'vat_only')>VDS (ভ্যাট)</option>
+                        <option value="tax_only" @selected($f['type'] === 'tax_only')>TDS (কর)</option>
                     </select>
                 </div>
                 <div class="tx-f">
-                    <label class="form-label" for="txStatus">Status</label>
+                    <label class="form-label" for="txStatus">অবস্থা</label>
                     <select id="txStatus" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">All</option>
+                        <option value="">সব</option>
                         <optgroup label="VDS">
                             @foreach($labels['vds'] as $k => $l)<option value="vds:{{ $k }}" @selected($f['status'] === "vds:$k")>VDS · {{ $l[0] }}</option>@endforeach
                         </optgroup>
@@ -121,16 +121,16 @@
                     </select>
                 </div>
                 <div class="tx-f tx-f--grow">
-                    <label class="form-label" for="txSearch">Search</label>
+                    <label class="form-label" for="txSearch">খুঁজুন</label>
                     <div class="input-group input-group-sm">
-                        <input type="search" id="txSearch" name="search" class="form-control" value="{{ $f['search'] }}" placeholder="Client, invoice, 6.6 / challan / cert no, BIN, TIN">
-                        <button class="btn btn-primary" type="submit">Go</button>
+                        <input type="search" id="txSearch" name="search" class="form-control" value="{{ $f['search'] }}" placeholder="গ্রাহক, বিল, 6.6 / চালান / সনদ নম্বর, BIN, TIN">
+                        <button class="btn btn-primary" type="submit">যান</button>
                     </div>
                 </div>
                 <div class="d-flex gap-1 flex-wrap">
-                    <a class="btn btn-sm btn-outline-secondary rounded-pill" href="{{ route('admin.accounting.tax-vat-deductions.index', ['month' => now()->format('Y-m')]) }}">This month</a>
-                    <a class="btn btn-sm btn-outline-secondary rounded-pill" href="{{ route('admin.accounting.tax-vat-deductions.index', ['fy' => $currentFy]) }}">This year</a>
-                    <a class="btn btn-sm btn-outline-secondary rounded-pill" href="{{ route('admin.accounting.tax-vat-deductions.index', ['all_time' => 1]) }}">All time</a>
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill" href="{{ route('admin.accounting.tax-vat-deductions.index', ['month' => now()->format('Y-m')]) }}">এ মাস</a>
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill" href="{{ route('admin.accounting.tax-vat-deductions.index', ['fy' => $currentFy]) }}">এ বছর</a>
+                    <a class="btn btn-sm btn-outline-secondary rounded-pill" href="{{ route('admin.accounting.tax-vat-deductions.index', ['all_time' => 1]) }}">সব সময়</a>
                 </div>
             </form>
             @if($months->isNotEmpty())
@@ -148,37 +148,37 @@
     {{-- period totals --}}
     <div class="tx-stats">
         <div class="tx-stat">
-            <div class="tx-stat__label">Settled</div>
+            <div class="tx-stat__label">মিটে গেছে</div>
             <div class="tx-stat__val">{{ $tk($totals['settled']) }}</div>
             <div class="tx-stat__sub">{{ $totals['count'] }} receipts · {{ $totals['clients'] }} clients · net {{ $tk($totals['net']) }}</div>
         </div>
         <div class="tx-stat">
-            <div class="tx-stat__label">VDS withheld</div>
+            <div class="tx-stat__label">VDS কাটা হয়েছে</div>
             <div class="tx-stat__val">{{ $tk($totals['vds']) }}</div>
             @php $v = max($totals['vds'], 0.01); @endphp
-            <div class="tx-bar" title="Adjusted / to adjust / 6.6 due / expired">
+            <div class="tx-bar" title="সমন্বিত / বাকি / 6.6 বাকি / মেয়াদ শেষ">
                 <span style="width:{{ $totals['vds_adjusted'] / $v * 100 }}%;background:#10b981"></span>
                 <span style="width:{{ $totals['vds_to_adjust'] / $v * 100 }}%;background:#3b82f6"></span>
                 <span style="width:{{ $totals['vds_cert_due'] / $v * 100 }}%;background:#f59e0b"></span>
                 <span style="width:{{ $totals['vds_expired'] / $v * 100 }}%;background:#ef4444"></span>
             </div>
-            <div class="tx-stat__sub">Adjusted {{ $tk($totals['vds_adjusted']) }} · open {{ $tk($totals['vds_to_adjust'] + $totals['vds_cert_due']) }}@if($totals['vds_expired'] > 0) · <span class="text-danger">lost {{ $tk($totals['vds_expired']) }}</span>@endif</div>
+            <div class="tx-stat__sub">সমন্বিত {{ $tk($totals['vds_adjusted']) }} · open {{ $tk($totals['vds_to_adjust'] + $totals['vds_cert_due']) }}@if($totals['vds_expired'] > 0) · <span class="text-danger">lost {{ $tk($totals['vds_expired']) }}</span>@endif</div>
         </div>
         <div class="tx-stat">
-            <div class="tx-stat__label">TDS withheld</div>
+            <div class="tx-stat__label">TDS কাটা হয়েছে</div>
             <div class="tx-stat__val">{{ $tk($totals['tds']) }}</div>
             @php $t = max($totals['tds'], 0.01); @endphp
-            <div class="tx-bar" title="Claimed / to claim / cert due">
+            <div class="tx-bar" title="দাবি করা / বাকি / সনদ বাকি">
                 <span style="width:{{ $totals['tds_claimed'] / $t * 100 }}%;background:#10b981"></span>
                 <span style="width:{{ $totals['tds_to_claim'] / $t * 100 }}%;background:#3b82f6"></span>
                 <span style="width:{{ $totals['tds_cert_due'] / $t * 100 }}%;background:#f59e0b"></span>
             </div>
-            <div class="tx-stat__sub">With certificate {{ $tk($totals['tds_to_claim'] + $totals['tds_claimed']) }} · cert due {{ $tk($totals['tds_cert_due']) }}</div>
+            <div class="tx-stat__sub">সনদসহ {{ $tk($totals['tds_to_claim'] + $totals['tds_claimed']) }} · cert due {{ $tk($totals['tds_cert_due']) }}</div>
         </div>
         <div class="tx-stat">
-            <div class="tx-stat__label">Other</div>
+            <div class="tx-stat__label">অন্যান্য</div>
             <div class="tx-stat__val">{{ $tk($totals['other']) }}</div>
-            <div class="tx-stat__sub">Total withheld {{ $tk($totals['vds'] + $totals['tds'] + $totals['other']) }}</div>
+            <div class="tx-stat__sub">মোট কাটা হয়েছে {{ $tk($totals['vds'] + $totals['tds'] + $totals['other']) }}</div>
         </div>
     </div>
 
@@ -186,7 +186,7 @@
     <div class="tx-box">
         <div class="tx-box__head">
             <div>
-                <h2 class="tx-box__title">Register</h2>
+                <h2 class="tx-box__title">খাতা</h2>
                 <div class="tx-box__sub">{{ $periodLabel }} · {{ $totals['count'] }} rows @if($f['status'] !== '') · filtered by status @endif</div>
             </div>
         </div>
@@ -194,14 +194,14 @@
             <table class="tx-table" id="txTable">
                 <thead>
                     <tr>
-                        <th>Date</th>
-                        <th>Client</th>
-                        <th>Invoice / Receipt</th>
-                        <th class="tx-num">Settled</th>
-                        <th class="tx-num">Net</th>
-                        <th>VDS (VAT)</th>
-                        <th>TDS (Tax)</th>
-                        <th class="tx-num">Other</th>
+                        <th>তারিখ</th>
+                        <th>গ্রাহক</th>
+                        <th>বিল / রসিদ</th>
+                        <th class="tx-num">মিটে গেছে</th>
+                        <th class="tx-num">নিট</th>
+                        <th>VDS (ভ্যাট)</th>
+                        <th>TDS (কর)</th>
+                        <th class="tx-num">অন্যান্য</th>
                         <th class="no-print"></th>
                     </tr>
                 </thead>
@@ -238,7 +238,7 @@
                                 @if($inv)
                                     <a class="tx-mono" href="{{ route('admin.accounting.invoices.show', $inv->id) }}" target="_blank">#{{ $inv->invoice_no }}</a>
                                 @else
-                                    <span class="tx-mute">Running ledger</span>
+                                    <span class="tx-mute">চলতি খতিয়ান</span>
                                 @endif
                                 <a class="tx-mute tx-mono" href="{{ route('admin.accounting.invoices.payments.receipt', $p->id) }}" target="_blank">{{ $p->payment_no }}</a>
                             </div>
@@ -252,7 +252,7 @@
                                     <span class="tx-mute tx-mono">{{ $p->vds_certificate_no ? '6.6: ' . $p->vds_certificate_no : 'No 6.6' }}@if($p->deduction_challan_no) · Ch {{ $p->deduction_challan_no }}@endif</span>
                                     {!! $chip('vds', $p->vds_state) !!}
                                     @if((float) $p->vat_deduction_rate > 0 && abs($calc['exclusive'] - (float) $p->vat_deduction_amount) > 1 && abs($calc['inclusive'] - (float) $p->vat_deduction_amount) > 1)
-                                        <span class="tx-chip tx-chip--muted" title="এই হারে প্রত্যাশিত: ভ্যাট ছাড়া বিলে {{ $tk($calc['exclusive']) }}, ভ্যাটসহ বিলে {{ $tk($calc['inclusive']) }}। মূসক-৬.৬ সনদের অঙ্কের সাথে মিলিয়ে নিন।">Check amount</span>
+                                        <span class="tx-chip tx-chip--muted" title="এই হারে প্রত্যাশিত: ভ্যাট ছাড়া বিলে {{ $tk($calc['exclusive']) }}, ভ্যাটসহ বিলে {{ $tk($calc['inclusive']) }}। মূসক-৬.৬ সনদের অঙ্কের সাথে মিলিয়ে নিন।">টাকা মিলিয়ে দেখুন</span>
                                     @endif
                                 </div>
                             @else
@@ -273,7 +273,7 @@
                         <td class="tx-num">{{ (float) $p->other_deduction_amount > 0 ? $tk($p->other_deduction_amount) : '—' }}</td>
                         <td class="no-print text-end">
                             @if($canEdit)
-                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-tx-edit='@json($payload)'>Papers</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-tx-edit='@json($payload)'>কাগজ</button>
                             @endif
                         </td>
                     </tr>
@@ -284,7 +284,7 @@
                 @if($rows->isNotEmpty())
                     <tfoot>
                         <tr>
-                            <td colspan="3">Total</td>
+                            <td colspan="3">মোট</td>
                             <td class="tx-num">{{ $tk($totals['settled']) }}</td>
                             <td class="tx-num">{{ $tk($totals['net']) }}</td>
                             <td class="tx-num" style="text-align:left">{{ $tk($totals['vds']) }}</td>
@@ -306,19 +306,19 @@
                 <div class="tx-box__sub">মূসক-৯.১ রিটার্নের হ্রাসকারী সমন্বয়ে যে মূসক-৬.৬ সনদগুলো নেওয়া যাবে</div>
             </div>
             <form method="GET" action="{{ route('admin.accounting.tax-vat-deductions.index') }}#adjust" class="d-flex align-items-center gap-2">
-                <label for="txReturnMonth" class="tx-mute">Return month</label>
+                <label for="txReturnMonth" class="tx-mute">রিটার্নের মাস</label>
                 <input type="month" id="txReturnMonth" name="month" value="{{ $returnPeriod }}" class="form-control form-control-sm" style="width:auto" onchange="this.form.submit()">
             </form>
         </div>
         <div class="tx-box__body">
             <div class="d-flex flex-wrap gap-4 align-items-end mb-3">
                 <div>
-                    <div class="tx-mute">Return due</div>
+                    <div class="tx-mute">রিটার্ন বাকি</div>
                     <strong>{{ $returnDue->format('d M Y') }}</strong>
                     @if($returnDue->isPast())<span class="tx-chip tx-chip--muted ms-1">passed</span>@endif
                 </div>
                 <div>
-                    <div class="tx-mute">Selected to adjust</div>
+                    <div class="tx-mute">সমন্বয়ের জন্য বাছাই</div>
                     <div class="tx-adjust-total" id="txAdjTotal">৳0.00</div>
                 </div>
                 <div class="tx-mute" style="max-width:520px">
@@ -335,8 +335,8 @@
                         <table class="tx-table" style="min-width:760px">
                             <thead>
                                 <tr>
-                                    <th style="width:36px"><input type="checkbox" class="form-check-input" id="txAdjAll" aria-label="Select all"></th>
-                                    <th>6.6 no</th><th>6.6 date</th><th>Buyer</th><th>Buyer BIN</th><th>Challan</th><th class="tx-num">VDS</th><th>Last period</th>
+                                    <th style="width:36px"><input type="checkbox" class="form-check-input" id="txAdjAll" aria-label="সব বাছুন"></th>
+                                    <th>6.6 no</th><th>6.6 date</th><th>ক্রেতা</th><th>ক্রেতার BIN</th><th>চালান</th><th class="tx-num">VDS</th><th>আগের সময়</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -357,7 +357,7 @@
                         </table>
                     </div>
                     <div class="d-flex justify-content-end mt-3">
-                        <button type="submit" class="btn btn-success rounded-pill px-4" data-confirm="নির্বাচিত সনদগুলো {{ Carbon::parse($returnPeriod . '-01')->format('F Y') }} মাসের ৯.১ রিটার্নে সমন্বয় করা হয়েছে হিসেবে চিহ্নিত হবে।">Mark adjusted in {{ Carbon::parse($returnPeriod . '-01')->format('M Y') }}</button>
+                        <button type="submit" class="btn btn-success rounded-pill px-4" data-confirm="নির্বাচিত সনদগুলো {{ Carbon::parse($returnPeriod . '-01')->format('F Y') }} মাসের ৯.১ রিটার্নে সমন্বয় করা হয়েছে হিসেবে চিহ্নিত হবে।">সমন্বয় হয়েছে যে মাসে {{ Carbon::parse($returnPeriod . '-01')->format('M Y') }}</button>
                     </div>
                 </form>
             @endif
@@ -367,8 +367,8 @@
     {{-- rules --}}
     <div class="tx-box no-print">
         <div class="tx-box__head">
-            <h2 class="tx-box__title">Rules</h2>
-            <button class="btn btn-sm btn-link" type="button" data-bs-toggle="collapse" data-bs-target="#txRules" aria-expanded="false">Show</button>
+            <h2 class="tx-box__title">নিয়ম</h2>
+            <button class="btn btn-sm btn-link" type="button" data-bs-toggle="collapse" data-bs-target="#txRules" aria-expanded="false">দেখান</button>
         </div>
         <div class="collapse" id="txRules">
             <div class="tx-box__body">
@@ -388,9 +388,9 @@
     {{-- print signatures --}}
     <div class="tx-print-only" style="margin-top:50px">
         <table style="width:100%;text-align:center;font-size:11px"><tr>
-            <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">Prepared by</div></td>
-            <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">Checked by</div></td>
-            <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">Authorized signatory</div></td>
+            <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">যিনি তৈরি করেছেন</div></td>
+            <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">যিনি যাচাই করেছেন</div></td>
+            <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">অনুমোদিত স্বাক্ষরকারী</div></td>
         </tr></table>
     </div>
 </div>
@@ -403,17 +403,17 @@
             @method('PUT')
             <div class="modal-header">
                 <div>
-                    <h5 class="modal-title" id="txEditTitle">Papers</h5>
+                    <h5 class="modal-title" id="txEditTitle">কাগজ</h5>
                     <div class="tx-mute" id="txEditSub"></div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body">
                 @if($errors->any() && session('tvc_open'))
                     <div class="alert alert-danger py-2"><ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
                 @endif
                 <fieldset>
-                    <legend>Buyer</legend>
+                    <legend>ক্রেতা</legend>
                     <div class="row g-2 mb-2">
                         <div class="col-sm-6"><label class="form-label" for="txBin">BIN</label><input id="txBin" name="deductor_bin" class="form-control form-control-sm tx-mono" inputmode="numeric" maxlength="20" placeholder="৯ বা ১৩ অঙ্ক"></div>
                         <div class="col-sm-6"><label class="form-label" for="txTin">TIN</label><input id="txTin" name="deductor_tin" class="form-control form-control-sm tx-mono" inputmode="numeric" maxlength="20" placeholder="১২ অঙ্ক"></div>
@@ -422,33 +422,33 @@
                 <fieldset id="txVdsSet">
                     <legend>VDS · <span id="txVdsAmt"></span></legend>
                     <div class="row g-2 mb-2">
-                        <div class="col-sm-4"><label class="form-label" for="txVdsNo">Mushak-6.6 no</label><input id="txVdsNo" name="vds_certificate_no" class="form-control form-control-sm tx-mono" maxlength="100"></div>
+                        <div class="col-sm-4"><label class="form-label" for="txVdsNo">মূসক-6.6 নম্বর</label><input id="txVdsNo" name="vds_certificate_no" class="form-control form-control-sm tx-mono" maxlength="100"></div>
                         <div class="col-sm-4"><label class="form-label" for="txVdsDate">6.6 date</label><input id="txVdsDate" type="date" name="vds_certificate_date" class="form-control form-control-sm" max="{{ now()->toDateString() }}"></div>
-                        <div class="col-sm-4"><label class="form-label" for="txChallan">Treasury challan</label><input id="txChallan" name="deduction_challan_no" class="form-control form-control-sm tx-mono" maxlength="100"></div>
-                        <div class="col-sm-6"><label class="form-label" for="txAdjPeriod">Adjusted in 9.1 of</label><input id="txAdjPeriod" type="month" name="vds_adjusted_period" class="form-control form-control-sm"></div>
+                        <div class="col-sm-4"><label class="form-label" for="txChallan">ট্রেজারি চালান</label><input id="txChallan" name="deduction_challan_no" class="form-control form-control-sm tx-mono" maxlength="100"></div>
+                        <div class="col-sm-6"><label class="form-label" for="txAdjPeriod">সমন্বিত (৯.১):</label><input id="txAdjPeriod" type="month" name="vds_adjusted_period" class="form-control form-control-sm"></div>
                         <div class="col-sm-6 d-flex align-items-end"><span class="tx-mute">ফাঁকা রাখুন যতক্ষণ রিটার্নে সমন্বয় নেওয়া হয়নি।</span></div>
                     </div>
                 </fieldset>
                 <fieldset id="txTdsSet">
                     <legend>TDS · <span id="txTdsAmt"></span></legend>
                     <div class="row g-2 mb-2">
-                        <div class="col-sm-4"><label class="form-label" for="txTdsNo">Certificate no</label><input id="txTdsNo" name="tds_certificate_no" class="form-control form-control-sm tx-mono" maxlength="100"></div>
-                        <div class="col-sm-4"><label class="form-label" for="txTdsDate">Certificate date</label><input id="txTdsDate" type="date" name="tds_certificate_date" class="form-control form-control-sm" max="{{ now()->toDateString() }}"></div>
+                        <div class="col-sm-4"><label class="form-label" for="txTdsNo">সনদ নম্বর</label><input id="txTdsNo" name="tds_certificate_no" class="form-control form-control-sm tx-mono" maxlength="100"></div>
+                        <div class="col-sm-4"><label class="form-label" for="txTdsDate">সনদের তারিখ</label><input id="txTdsDate" type="date" name="tds_certificate_date" class="form-control form-control-sm" max="{{ now()->toDateString() }}"></div>
                         <div class="col-sm-4">
-                            <label class="form-label" for="txClaimYear">Claimed in return</label>
+                            <label class="form-label" for="txClaimYear">রিটার্নে দাবি করা</label>
                             <select id="txClaimYear" name="tds_claimed_year" class="form-select form-select-sm">
-                                <option value="">Not yet</option>
+                                <option value="">এখনো হয়নি</option>
                                 @foreach($years as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach
                             </select>
                         </div>
                     </div>
                 </fieldset>
-                <label class="form-label" for="txNotes">Notes</label>
+                <label class="form-label" for="txNotes">নোট</label>
                 <textarea id="txNotes" name="deduction_notes" rows="2" class="form-control form-control-sm" maxlength="1000"></textarea>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4">Save</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">সংরক্ষণ</button>
             </div>
         </form>
     </div>
@@ -460,19 +460,19 @@
         <form method="POST" action="{{ route('admin.accounting.tax-vat-deductions.settings') }}" class="modal-content">
             @csrf
             <div class="modal-header">
-                <h5 class="modal-title" id="txSettingsTitle">Settings</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="txSettingsTitle">সেটিংস</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-2 mb-2">
-                    <div class="col-6"><label class="form-label" for="sBin">Our BIN</label><input id="sBin" name="own_bin" class="form-control form-control-sm tx-mono" value="{{ $settings['own_bin'] ?? '' }}" placeholder="৯ বা ১৩ অঙ্ক"></div>
-                    <div class="col-6"><label class="form-label" for="sTin">Our TIN</label><input id="sTin" name="own_tin" class="form-control form-control-sm tx-mono" value="{{ $settings['own_tin'] ?? '' }}" placeholder="১২ অঙ্ক"></div>
-                    <div class="col-6"><label class="form-label" for="sVat">Default VDS %</label><input id="sVat" type="number" step="0.01" min="0" max="100" name="default_vat_rate" class="form-control form-control-sm" value="{{ $settings['default_vat_rate'] ?? '7.5' }}" required></div>
-                    <div class="col-6"><label class="form-label" for="sTax">Default TDS %</label><input id="sTax" type="number" step="0.01" min="0" max="100" name="default_tax_rate" class="form-control form-control-sm" value="{{ $settings['default_tax_rate'] ?? '5' }}" required></div>
-                    <div class="col-6"><label class="form-label" for="sVatP">VDS presets</label><input id="sVatP" name="vat_presets" class="form-control form-control-sm tx-mono" value="{{ $settings['vat_presets'] ?? '0, 5, 7.5, 10, 15' }}"></div>
-                    <div class="col-6"><label class="form-label" for="sTaxP">TDS presets</label><input id="sTaxP" name="tax_presets" class="form-control form-control-sm tx-mono" value="{{ $settings['tax_presets'] ?? '0, 2, 3, 5, 7, 10' }}"></div>
+                    <div class="col-6"><label class="form-label" for="sBin">আমাদের BIN</label><input id="sBin" name="own_bin" class="form-control form-control-sm tx-mono" value="{{ $settings['own_bin'] ?? '' }}" placeholder="৯ বা ১৩ অঙ্ক"></div>
+                    <div class="col-6"><label class="form-label" for="sTin">আমাদের TIN</label><input id="sTin" name="own_tin" class="form-control form-control-sm tx-mono" value="{{ $settings['own_tin'] ?? '' }}" placeholder="১২ অঙ্ক"></div>
+                    <div class="col-6"><label class="form-label" for="sVat">সাধারণ VDS %</label><input id="sVat" type="number" step="0.01" min="0" max="100" name="default_vat_rate" class="form-control form-control-sm" value="{{ $settings['default_vat_rate'] ?? '7.5' }}" required></div>
+                    <div class="col-6"><label class="form-label" for="sTax">সাধারণ TDS %</label><input id="sTax" type="number" step="0.01" min="0" max="100" name="default_tax_rate" class="form-control form-control-sm" value="{{ $settings['default_tax_rate'] ?? '5' }}" required></div>
+                    <div class="col-6"><label class="form-label" for="sVatP">VDS তৈরি হার</label><input id="sVatP" name="vat_presets" class="form-control form-control-sm tx-mono" value="{{ $settings['vat_presets'] ?? '0, 5, 7.5, 10, 15' }}"></div>
+                    <div class="col-6"><label class="form-label" for="sTaxP">TDS তৈরি হার</label><input id="sTaxP" name="tax_presets" class="form-control form-control-sm tx-mono" value="{{ $settings['tax_presets'] ?? '0, 2, 3, 5, 7, 10' }}"></div>
                     <div class="col-12">
-                        <label class="form-label" for="sWin">VDS adjust window (tax periods)</label>
+                        <label class="form-label" for="sWin">VDS সমন্বয়ের সময় (কর মেয়াদ)</label>
                         <input id="sWin" type="number" min="0" max="12" name="vds_adjust_periods" class="form-control form-control-sm" value="{{ $window }}" required>
                         <div class="tx-mute mt-1">কর্তনের (বা সনদের) মাসের পর কয়টি কর মেয়াদের মধ্যে ৯.১ রিটার্নে সমন্বয় নিতে হবে। আইনের সর্বশেষ বিধান মিলিয়ে নিন।</div>
                     </div>
@@ -480,8 +480,8 @@
                 <div class="tx-mute">Presets হলো পেমেন্ট নেওয়ার ফর্মে দ্রুত বাছাইয়ের হার। শুধু এই সেটিংসগুলো বদলাবে; বিলের অন্য তথ্য অপরিবর্তিত থাকবে।</div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4">Save</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4">সংরক্ষণ</button>
             </div>
         </form>
     </div>

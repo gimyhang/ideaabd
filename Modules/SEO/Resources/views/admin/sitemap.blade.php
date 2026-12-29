@@ -12,7 +12,7 @@
     <div class="d-flex align-items-center gap-2 flex-wrap">
         <a href="{{ route('admin.seo.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> SEO</a>
         <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold" id="smPing"><i class="fa-solid fa-bolt me-1"></i> Ping</button>
-        <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" id="smRebuild"><i class="fa-solid fa-rotate me-1"></i> Rebuild</button>
+        <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" id="smRebuild"><i class="fa-solid fa-rotate me-1"></i> নতুন করে বানান</button>
     </div>
 @endsection
 
@@ -60,8 +60,8 @@
                 <div class="lbl">Health</div>
                 <div class="num" data-sm="health">
                     @if($stats['invalid'] > 0)<span class="text-danger">{{ $stats['invalid'] }} broken</span>
-                    @elseif($stats['files'] === 0)<span class="text-warning">Empty</span>
-                    @else<span class="text-success">Valid</span>@endif
+                    @elseif($stats['files'] === 0)<span class="text-warning">খালি</span>
+                    @else<span class="text-success">সঠিক</span>@endif
                 </div>
             </div>
         </div>
@@ -70,15 +70,15 @@
     {{-- Files --}}
     <div class="sm-card mb-4 overflow-hidden">
         <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
-            <h6 class="fw-bold mb-0">Files</h6>
+            <h6 class="fw-bold mb-0">ফাইল</h6>
             <div class="d-flex gap-2 align-items-center">
-                <a href="{{ $sitemapUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open</a>
-                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-copy="{{ $sitemapUrl }}"><i class="fa-solid fa-copy me-1"></i> Copy URL</button>
+                <a href="{{ $sitemapUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> খুলুন</a>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-copy="{{ $sitemapUrl }}"><i class="fa-solid fa-copy me-1"></i> লিংক কপি</button>
             </div>
         </div>
         <div class="table-responsive" id="smFiles">
             <table class="table table-hover align-middle mb-0 sm-table">
-                <thead><tr><th class="ps-4">File</th><th>Kind</th><th class="text-end">URLs</th><th class="text-end">Size</th><th>Updated</th><th>Status</th><th class="text-end pe-4"></th></tr></thead>
+                <thead><tr><th class="ps-4">ফাইল</th><th>ধরন</th><th class="text-end">URLs</th><th class="text-end">মাপ</th><th>হালনাগাদ</th><th>অবস্থা</th><th class="text-end pe-4"></th></tr></thead>
                 <tbody id="smRows">
                     @forelse($snapshot['files'] as $f)
                         <tr>
@@ -87,14 +87,14 @@
                             <td class="text-end fw-bold">{{ number_format($f['count']) }}</td>
                             <td class="text-end text-muted">{{ $f['size'] }} KB</td>
                             <td class="text-muted">{{ $f['modified'] }}</td>
-                            <td>@if($f['valid'])<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Valid</span>@else<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Broken</span>@endif</td>
+                            <td>@if($f['valid'])<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">সঠিক</span>@else<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Broken</span>@endif</td>
                             <td class="text-end pe-4">
-                                <a href="{{ $f['url'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-light border" title="Open"><i class="fa-solid fa-eye"></i></a>
-                                <button type="button" class="btn btn-sm btn-light border" data-copy="{{ $f['url'] }}" title="Copy URL"><i class="fa-solid fa-copy"></i></button>
+                                <a href="{{ $f['url'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-light border" title="খুলুন"><i class="fa-solid fa-eye"></i></a>
+                                <button type="button" class="btn btn-sm btn-light border" data-copy="{{ $f['url'] }}" title="লিংক কপি"><i class="fa-solid fa-copy"></i></button>
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center py-5 text-muted">No sitemap files yet. Press <strong>Rebuild</strong>.</td></tr>
+                        <tr><td colspan="7" class="text-center py-5 text-muted">No sitemap files yet. Press <strong>নতুন করে বানান</strong>.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -109,10 +109,10 @@
                 <p class="text-muted small mb-3">Tell search engines the sitemap changed.</p>
                 <div id="smPingResult" class="d-flex flex-wrap gap-2"><span class="text-muted small">No ping sent in this session.</span></div>
 
-                <h6 class="fw-bold mt-4 mb-2">Submit</h6>
+                <h6 class="fw-bold mt-4 mb-2">জমা দিন</h6>
                 <ol class="small text-muted ps-3 mb-0" style="line-height: 1.8;">
-                    <li>Open <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="fw-semibold text-decoration-none">Search Console</a> → <strong>Sitemaps</strong>.</li>
-                    <li>Add <code>sitemap.xml</code> and press <strong>Submit</strong>.</li>
+                    <li>খুলুন <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="fw-semibold text-decoration-none">Search Console</a> → <strong>Sitemaps</strong>.</li>
+                    <li>যোগ করুন <code>sitemap.xml</code> and press <strong>জমা দিন</strong>.</li>
                     <li>Repeat in <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener" class="fw-semibold text-decoration-none">Bing Webmaster</a>.</li>
                 </ol>
             </div>
@@ -124,8 +124,8 @@
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h6 class="fw-bold mb-0">Robots</h6>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-copy-target="#smRobots"><i class="fa-solid fa-copy me-1"></i> Copy</button>
-                        <a href="{{ $robotsUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open</a>
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-copy-target="#smRobots"><i class="fa-solid fa-copy me-1"></i> কপি</button>
+                        <a href="{{ $robotsUrl }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> খুলুন</a>
                     </div>
                 </div>
                 <pre class="sm-robots" id="smRobots">{{ $robotsContent }}</pre>

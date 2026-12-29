@@ -12,30 +12,36 @@
         <div class="dropdown">
             <button class="btn btn-primary btn-sm rounded-pill px-3.5 shadow-xs fw-semibold dropdown-toggle d-inline-flex align-items-center gap-1.5" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="fa-solid fa-plus"></i>
-                <span>New</span>
+                <span>নতুন</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-3 border-0 p-1.5" style="min-width: 200px;">
-                <li><h6 class="dropdown-header small text-uppercase fw-bold text-muted px-2.5 py-1">Type:</h6></li>
+                <li><h6 class="dropdown-header small text-uppercase fw-bold text-muted px-2.5 py-1">ধরন:</h6></li>
                 <li>
                     <a class="dropdown-item rounded-2 py-2 fw-semibold d-flex align-items-center gap-2" href="{{ route('admin.purchases.create', ['type' => 'books']) }}">
-                        <i class="fa-solid fa-book text-primary"></i> Books
+                        <i class="fa-solid fa-book text-primary"></i> বই
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item rounded-2 py-2 fw-semibold d-flex align-items-center gap-2" href="{{ route('admin.purchases.create', ['type' => 'raw_materials']) }}">
-                        <i class="fa-solid fa-boxes-stacked text-warning"></i> Materials
+                        <i class="fa-solid fa-boxes-stacked text-warning"></i> উপকরণ
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item rounded-2 py-2 fw-semibold d-flex align-items-center gap-2" href="{{ route('admin.purchases.create', ['type' => 'other']) }}">
-                        <i class="fa-solid fa-cart-shopping text-info"></i> Others
+                        <i class="fa-solid fa-cart-shopping text-info"></i> অন্যান্য
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{{ route('admin.purchases.stationery') }}">Stationery</a>
+                    <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{{ route('admin.purchases.stationery') }}">স্টেশনারি</a>
                 </li>
                 <li>
-                    <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{{ route('admin.purchases.electronics') }}">Electronics</a>
+                    <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{{ route('admin.purchases.electronics') }}">ইলেকট্রনিক্স</a>
+                </li>
+                <li>
+                    <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{{ route('admin.purchases.grocery') }}">গ্রোসারি</a>
+                </li>
+                <li>
+                    <a class="dropdown-item rounded-2 py-2 fw-semibold" href="{{ route('admin.purchases.appliance') }}">যন্ত্রপাতি</a>
                 </li>
             </ul>
         </div>
@@ -43,38 +49,38 @@
         {{-- Export / Print Tools --}}
         <a href="{{ request()->fullUrlWithQuery(['export' => 'csv', 'page' => null]) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5" title="ফিল্টার করা সব ক্রয় CSV (Excel) ফাইলে">
             <i class="fa-solid fa-file-csv text-success"></i>
-            <span>Export</span>
+            <span>নামান</span>
         </a>
 
         {{-- Branding / Memo Settings --}}
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="Memo branding settings">
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="মেমোর সাজ">
             <i class="fa-solid fa-palette text-primary"></i>
-            <span>Branding</span>
+            <span>ব্র্যান্ডের সাজ</span>
         </button>
 
         {{-- Payments --}}
         <a href="{{ route('admin.purchases.payments') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5">
             <i class="fa-solid fa-hand-holding-dollar"></i>
-            <span>Payments</span>
+            <span>পরিশোধ</span>
         </a>
 
         {{-- Ledgers --}}
         <a href="{{ route('admin.purchases.ledger') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5">
             <i class="fa-solid fa-book-bookmark"></i>
-            <span>Ledgers</span>
+            <span>খতিয়ান</span>
         </a>
 
         <a href="{{ route('admin.purchases.raw.index') }}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-xs fw-bold text-dark d-inline-flex align-items-center gap-1.5" title="কাঁচামাল মজুদ ও ব্যবহার হিসাব">
             <i class="fa-solid fa-warehouse"></i>
-            <span>Raw Stock</span>
+            <span>কাঁচামালের স্টক</span>
         </a>
-        <a href="{{ route('admin.purchases.items.stock') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold">Items</a>
-        <a href="{{ route('admin.production.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold">Production</a>
+        <a href="{{ route('admin.purchases.items.stock') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold">পণ্য</a>
+        <a href="{{ route('admin.production.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold">উৎপাদন</a>
 
         {{-- Reports --}}
         <a href="{{ route('admin.purchases.monthly-report') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5">
             <i class="fa-solid fa-chart-pie"></i>
-            <span>Reports</span>
+            <span>প্রতিবেদন</span>
         </a>
     </div>
 @endsection
@@ -88,29 +94,33 @@
             <div class="btn-group shadow-2xs rounded-pill p-1 bg-light border" role="group">
                 <a href="{{ route('admin.purchases.index') }}" 
                    class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ empty($category) ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">
-                    <i class="fa-solid fa-layer-group me-1"></i> All ({{ $stats['all_invoices'] }})
+                    <i class="fa-solid fa-layer-group me-1"></i> সব ({{ $stats['all_invoices'] }})
                 </a>
                 <a href="{{ route('admin.purchases.index', ['category' => 'books']) }}" 
                    class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'books' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">
-                    <i class="fa-solid fa-book-open me-1"></i> Books ({{ $stats['books_count'] }})
+                    <i class="fa-solid fa-book-open me-1"></i> বই ({{ $stats['books_count'] }})
                 </a>
                 <a href="{{ route('admin.purchases.index', ['category' => 'raw_materials']) }}" 
                    class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'raw_materials' ? 'btn-white text-warning text-dark shadow-xs' : 'btn-light text-muted' }}">
-                    <i class="fa-solid fa-boxes-stacked me-1"></i> Materials ({{ $stats['raw_count'] }})
+                    <i class="fa-solid fa-boxes-stacked me-1"></i> উপকরণ ({{ $stats['raw_count'] }})
                 </a>
                 <a href="{{ route('admin.purchases.index', ['category' => 'other']) }}" 
                    class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'other' ? 'btn-white text-info text-dark shadow-xs' : 'btn-light text-muted' }}">
-                    <i class="fa-solid fa-cart-shopping me-1"></i> Others ({{ $stats['other_count'] }})
+                    <i class="fa-solid fa-cart-shopping me-1"></i> অন্যান্য ({{ $stats['other_count'] }})
                 </a>
                 <a href="{{ route('admin.purchases.index', ['category' => 'stationery']) }}"
-                   class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'stationery' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">Stationery ({{ $stats['stationery_count'] }})</a>
+                   class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'stationery' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">স্টেশনারি ({{ $stats['stationery_count'] }})</a>
                 <a href="{{ route('admin.purchases.index', ['category' => 'electronics']) }}"
-                   class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'electronics' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">Electronics ({{ $stats['electronics_count'] }})</a>
+                   class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'electronics' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">ইলেকট্রনিক্স ({{ $stats['electronics_count'] }})</a>
+                <a href="{{ route('admin.purchases.index', ['category' => 'appliance']) }}"
+                   class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'appliance' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">যন্ত্রপাতি ({{ $stats['appliance_count'] }})</a>
+                <a href="{{ route('admin.purchases.index', ['category' => 'grocery']) }}"
+                   class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $category === 'grocery' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">গ্রোসারি ({{ $stats['grocery_count'] }})</a>
             </div>
 
             <div class="d-flex align-items-center gap-3">
                 <div class="text-muted small fw-semibold">
-                    Total: <strong class="text-dark font-monospace" id="statHeaderTotal">৳{{ number_format($stats['total_purchase'], 2) }}</strong>
+                    মোট: <strong class="text-dark font-monospace" id="statHeaderTotal">৳{{ number_format($stats['total_purchase'], 2) }}</strong>
                 </div>
             </div>
         </div>
@@ -123,7 +133,7 @@
         <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-primary stat-card hover-lift">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Invoices</span>
+                    <span class="text-muted small fw-semibold">বিল</span>
                     <h3 class="fw-bold mb-0 text-primary mt-1" id="metricTotalInvoices">{{ number_format($stats['total_invoices']) }}</h3>
                     <div class="kpi-sub">{{ $stats['due_count'] }} বকেয়া · <span class="{{ $stats['overdue_count'] ? 'text-danger fw-bold' : '' }}">{{ $stats['overdue_count'] }} মেয়াদোত্তীর্ণ</span></div>
                 </div>
@@ -135,7 +145,7 @@
         <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-dark stat-card hover-lift">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Purchases</span>
+                    <span class="text-muted small fw-semibold">ক্রয়</span>
                     <h3 class="fw-bold mb-0 text-dark mt-1 font-monospace" id="metricTotalPurchases">৳{{ number_format($stats['total_purchase'], 2) }}</h3>
                     <div class="kpi-sub">ছাড় ৳{{ number_format($stats['total_discount'], 2) }}</div>
                 </div>
@@ -147,7 +157,7 @@
         <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-success stat-card hover-lift">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Paid</span>
+                    <span class="text-muted small fw-semibold">পরিশোধিত</span>
                     <h3 class="fw-bold mb-0 text-success mt-1 font-monospace" id="metricTotalPaid">৳{{ number_format($stats['total_paid'], 2) }}</h3>
                     <div class="kpi-bar" title="পরিশোধিত {{ $stats['paid_ratio'] }}%"><span style="width: {{ min(100, $stats['paid_ratio']) }}%"></span></div>
                     <div class="kpi-sub">{{ $stats['paid_ratio'] }}% পরিশোধিত</div>
@@ -160,7 +170,7 @@
         <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-danger stat-card hover-lift">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Due</span>
+                    <span class="text-muted small fw-semibold">বাকি</span>
                     <h3 class="fw-bold mb-0 text-danger mt-1 font-monospace" id="metricTotalDue">৳{{ number_format($stats['total_due'], 2) }}</h3>
                     <div class="kpi-sub">মেয়াদোত্তীর্ণ ৳{{ number_format($stats['overdue_due'], 2) }}</div>
                 </div>
@@ -214,12 +224,12 @@
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
                     <input type="search" name="search" id="liveSearchInput" class="form-control border-start-0" 
-                           placeholder="Live search invoice, vendor, book..." value="{{ request('search') }}" onkeyup="filterPurchasesTableLive()">
+                           placeholder="বিল, সরবরাহকারী বা বই খুঁজুন" value="{{ request('search') }}" onkeyup="filterPurchasesTableLive()">
                 </div>
             </div>
             <div class="col-md-2 col-sm-6">
                 <select name="publisher_id" class="form-select" onchange="this.form.submit()">
-                    <option value="">All Vendors</option>
+                    <option value="">সব সরবরাহকারী</option>
                     @foreach($publishers as $id => $name)
                         <option value="{{ $id }}" @selected(request('publisher_id') == $id)>{{ $name }}</option>
                     @endforeach
@@ -227,35 +237,35 @@
             </div>
             <div class="col-md-2 col-sm-6">
                 <select name="payment_status" id="paymentStatusSelect" class="form-select" onchange="this.form.submit()">
-                    <option value="all">All Status</option>
-                    <option value="paid" @selected(request('payment_status') === 'paid')>Paid</option>
-                    <option value="partial" @selected(request('payment_status') === 'partial')>Partial</option>
-                    <option value="due" @selected(request('payment_status') === 'due')>Due</option>
-                    <option value="overdue" @selected(request('payment_status') === 'overdue')>Overdue</option>
+                    <option value="all">সব অবস্থা</option>
+                    <option value="paid" @selected(request('payment_status') === 'paid')>পরিশোধিত</option>
+                    <option value="partial" @selected(request('payment_status') === 'partial')>আংশিক</option>
+                    <option value="due" @selected(request('payment_status') === 'due')>বাকি</option>
+                    <option value="overdue" @selected(request('payment_status') === 'overdue')>সময় পেরিয়েছে</option>
                 </select>
             </div>
             <div class="col-md-3 col-sm-12">
                 <div class="input-group">
-                    <input type="date" name="date_from" class="form-control" value="{{ $period ? '' : $dateFrom }}" title="From" aria-label="From">
+                    <input type="date" name="date_from" class="form-control" value="{{ $period ? '' : $dateFrom }}" title="থেকে" aria-label="থেকে">
                     <span class="input-group-text bg-light px-2">–</span>
-                    <input type="date" name="date_to" class="form-control" value="{{ $period ? '' : $dateTo }}" title="To" aria-label="To">
+                    <input type="date" name="date_to" class="form-control" value="{{ $period ? '' : $dateTo }}" title="পর্যন্ত" aria-label="পর্যন্ত">
                 </div>
             </div>
             <div class="col-md-2 col-sm-12 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100 fw-semibold rounded-pill">Filter</button>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold rounded-pill">বাছাই</button>
                 @if(request()->hasAny(['search', 'publisher_id', 'payment_status', 'date_from', 'date_to', 'period']))
-                    <a href="{{ route('admin.purchases.index', $category ? ['category' => $category] : []) }}" class="btn btn-light border rounded-pill px-3" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+                    <a href="{{ route('admin.purchases.index', $category ? ['category' => $category] : []) }}" class="btn btn-light border rounded-pill px-3" title="মুছে দিন"><i class="fa-solid fa-rotate-left"></i></a>
                 @endif
             </div>
         </form>
 
         {{-- Quick Client-Side Status Filter Chips --}}
         <div class="d-flex align-items-center gap-1.5 mt-2.5 pt-2 border-top flex-wrap">
-            <select class="form-select form-select-sm w-auto quick-status-chip" id="quickStatus" aria-label="Status" onchange="filterPurchasesTableLive()">
-                <option value="all">All</option>
-                <option value="due">Due</option>
-                <option value="partial">Partial</option>
-                <option value="paid">Paid</option>
+            <select class="form-select form-select-sm w-auto quick-status-chip" id="quickStatus" aria-label="অবস্থা" onchange="filterPurchasesTableLive()">
+                <option value="all">সব</option>
+                <option value="due">বাকি</option>
+                <option value="partial">আংশিক</option>
+                <option value="paid">পরিশোধিত</option>
             </select>
             <span class="text-muted ms-auto small" id="liveVisibleCount"></span>
         </div>
@@ -269,17 +279,17 @@
             <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3 text-muted" style="width: 72px; height: 72px;">
                 <i class="fa-solid fa-receipt fs-2 opacity-50"></i>
             </div>
-            <h5 class="fw-bold text-dark mb-1">No purchases found</h5>
-            <p class="text-muted small mb-4">Record a new purchase entry to get started.</p>
+            <h5 class="fw-bold text-dark mb-1">কোনো ক্রয় পাওয়া যায়নি</h5>
+            <p class="text-muted small mb-4">নতুন ক্রয় লিখে শুরু করুন।</p>
             <div class="d-flex justify-content-center flex-wrap gap-2">
                 <a href="{{ route('admin.purchases.create', ['type' => 'books']) }}" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
-                    <i class="fa-solid fa-book me-1"></i> Books
+                    <i class="fa-solid fa-book me-1"></i> বই
                 </a>
                 <a href="{{ route('admin.purchases.create', ['type' => 'raw_materials']) }}" class="btn btn-warning btn-sm rounded-pill px-4 text-dark fw-bold">
-                    <i class="fa-solid fa-boxes-stacked me-1"></i> Materials
+                    <i class="fa-solid fa-boxes-stacked me-1"></i> উপকরণ
                 </a>
                 <a href="{{ route('admin.purchases.create', ['type' => 'other']) }}" class="btn btn-info btn-sm rounded-pill px-4 text-dark fw-semibold">
-                    <i class="fa-solid fa-cart-shopping me-1"></i> Others
+                    <i class="fa-solid fa-cart-shopping me-1"></i> অন্যান্য
                 </a>
             </div>
         </div>
@@ -288,16 +298,16 @@
             <table class="table table-hover align-middle mb-0" id="purchasesMainTable">
                 <thead class="bg-light table-light small text-muted">
                     <tr>
-                        <th class="ps-3.5">Invoice</th>
-                        <th>Type</th>
-                        <th>Vendor</th>
-                        <th>Date</th>
-                        <th class="text-center">Items</th>
-                        <th class="text-end">Total</th>
-                        <th class="text-end">Paid</th>
-                        <th class="text-end">Due</th>
-                        <th class="text-center">Status</th>
-                        <th class="text-end pe-3.5">Action</th>
+                        <th class="ps-3.5">বিল</th>
+                        <th>ধরন</th>
+                        <th>বিক্রেতা প্রতিষ্ঠান</th>
+                        <th>তারিখ</th>
+                        <th class="text-center">পণ্য</th>
+                        <th class="text-end">মোট</th>
+                        <th class="text-end">পরিশোধিত</th>
+                        <th class="text-end">বাকি</th>
+                        <th class="text-center">অবস্থা</th>
+                        <th class="text-end pe-3.5">কাজ</th>
                     </tr>
                 </thead>
                 <tbody id="purchasesTableBody">
@@ -318,24 +328,24 @@
                             <td>
                                 @if($catType === 'raw_materials')
                                     <span class="badge bg-warning-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 11px;">
-                                        <i class="fa-solid fa-boxes-stacked me-1 text-warning"></i>Materials
+                                        <i class="fa-solid fa-boxes-stacked me-1 text-warning"></i>উপকরণ
                                     </span>
-                                @elseif(in_array($catType, ['stationery', 'electronics'], true))
+                                @elseif(in_array($catType, ['stationery', 'electronics', 'appliance', 'grocery'], true))
                                     <span class="badge bg-success-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 11px;">{{ ucfirst($catType) }}</span>
                                 @elseif($catType === 'other')
                                     <span class="badge bg-info-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 11px;">
-                                        <i class="fa-solid fa-cart-shopping me-1 text-info"></i>Others
+                                        <i class="fa-solid fa-cart-shopping me-1 text-info"></i>অন্যান্য
                                     </span>
                                 @else
                                     <span class="badge bg-primary-subtle text-primary border px-2 py-0.5 rounded-pill" style="font-size: 11px;">
-                                        <i class="fa-solid fa-book me-1"></i>Books
+                                        <i class="fa-solid fa-book me-1"></i>বই
                                     </span>
                                 @endif
                             </td>
                             <td>
                                 <div class="d-flex align-items-center gap-1.5 flex-wrap">
                                     <a href="{{ route('admin.purchases.ledger', ['party' => $purchase->publisher_id ? 'pub_' . $purchase->publisher_id : 'vendor_' . ($purchase->vendor_name ?: $purchase->supplier_name)]) }}" 
-                                       class="fw-bold text-dark text-decoration-none hover-primary" title="View party ledger">
+                                       class="fw-bold text-dark text-decoration-none hover-primary" title="খতিয়ান দেখুন">
                                         {{ $partyName }}
                                     </a>
                                 </div>
@@ -347,7 +357,7 @@
                                     </div>
                                 @endif
                                 @if($purchase->publisher_memo_no)
-                                    <div class="small text-muted font-monospace" style="font-size: 10px;">Memo: {{ $purchase->publisher_memo_no }}</div>
+                                    <div class="small text-muted font-monospace" style="font-size: 10px;">মেমো: {{ $purchase->publisher_memo_no }}</div>
                                 @endif
                             </td>
                             <td class="small text-muted text-nowrap">
@@ -374,18 +384,18 @@
                             </td>
                             <td class="text-center" id="rowStatus-{{ $purchase->id }}">
                                 @if($purchase->payment_status === 'paid')
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5 small">Paid</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5 small">পরিশোধিত</span>
                                 @elseif($purchase->payment_status === 'partial')
-                                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-0.5 small">Partial</span>
+                                    <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-0.5 small">আংশিক</span>
                                 @else
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-0.5 small">Due</span>
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-0.5 small">বাকি</span>
                                 @endif
                             </td>
                             <td class="text-end pe-3.5">
                                 <div class="d-flex align-items-center justify-content-end gap-1">
                                     {{-- Quick Preview Icon --}}
-                                    <button type="button" class="btn btn-light btn-xs border rounded-pill px-2 py-1 text-primary shadow-2xs" 
-                                            onclick="openQuickInvoicePreview({{ $purchase->id }})" title="Quick Preview">
+                                    <button type="button" title="দেখুন" class="btn btn-light btn-xs border rounded-pill px-2 py-1 text-primary shadow-2xs" 
+                                            onclick="openQuickInvoicePreview({{ $purchase->id }})" title="দেখুন">
                                         <i class="fa-solid fa-eye"></i>
                                     </button>
 
@@ -393,7 +403,7 @@
                                     @if($purchase->due_amount > 0)
                                         <button type="button" class="btn btn-success btn-xs rounded-pill px-2 py-1 fw-bold shadow-2xs btn-quick-pay-{{ $purchase->id }}" 
                                                 onclick="openQuickPayModal({{ $purchase->id }}, '{{ $purchase->purchase_no }}', '{{ addslashes($partyName) }}', {{ (float)$purchase->grand_total }}, {{ (float)$purchase->paid_amount }}, {{ (float)$purchase->due_amount }})" 
-                                                title="Quick Payment">
+                                                title="দ্রুত জমা">
                                             <i class="fa-solid fa-hand-holding-dollar"></i>
                                         </button>
                                     @endif
@@ -406,17 +416,17 @@
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-3 py-1 border-0">
                                             <li>
                                                 <a class="dropdown-item py-1.5 small fw-semibold" href="{{ route('admin.purchases.show', $purchase->id) }}">
-                                                    <i class="fa-solid fa-file-invoice text-primary me-2"></i> Full Invoice
+                                                    <i class="fa-solid fa-file-invoice text-primary me-2"></i> পুরো বিল
                                                 </a>
                                             </li>
                                             <li>
                                                 <a class="dropdown-item py-1.5 small fw-semibold" href="{{ route('admin.purchases.edit', $purchase->id) }}">
-                                                    Edit
+                                                    সম্পাদনা
                                                 </a>
                                             </li>
                                             <li>
                                                 <a class="dropdown-item py-1.5 small fw-semibold" href="{{ route('admin.purchases.ledger', ['party' => $purchase->publisher_id ? 'pub_' . $purchase->publisher_id : 'vendor_' . ($purchase->vendor_name ?: $purchase->supplier_name)]) }}">
-                                                    <i class="fa-solid fa-book-bookmark text-info me-2"></i> Party Ledger
+                                                    <i class="fa-solid fa-book-bookmark text-info me-2"></i> খতিয়ান
                                                 </a>
                                             </li>
                                             <li><hr class="dropdown-divider my-1"></li>
@@ -425,7 +435,7 @@
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="dropdown-item py-1.5 small text-danger fw-semibold">
-                                                        Delete
+                                                        মুছুন
                                                     </button>
                                                 </form>
                                             </li>
@@ -438,7 +448,7 @@
                     <tr id="noPurchasesMatchingRow" style="display: none;">
                         <td colspan="10" class="text-center py-4 text-muted">
                             <i class="fa-solid fa-magnifying-glass fs-3 mb-2 d-block opacity-50"></i>
-                            No matching purchases found for the current search/filter.
+                            এই বাছাইয়ে কোনো ক্রয় নেই।
                         </td>
                     </tr>
                 </tbody>
@@ -466,7 +476,7 @@
         @if ($purchases->hasPages())
             <div class="adm-card__foot d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 bg-white border-top">
                 <span class="text-muted small">
-                    Showing {{ $purchases->firstItem() }}–{{ $purchases->lastItem() }} of {{ number_format($purchases->total()) }} invoices
+                    দেখানো হচ্ছে {{ $purchases->firstItem() }}–{{ $purchases->lastItem() }} of {{ number_format($purchases->total()) }} invoices
                 </span>
                 {{ $purchases->links() }}
             </div>
@@ -482,9 +492,9 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-success text-white py-3 px-4">
                 <h6 class="modal-title fw-bold mb-0" id="quickPayModalLabel">
-                    Record Purchase Payment
+                    ক্রয়ের টাকা দিন
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickPayForm" onsubmit="handleQuickPaySubmit(event)">
                 <input type="hidden" name="purchase_id" id="qp_purchase_id">
@@ -492,34 +502,34 @@
                     {{-- Summary Card --}}
                     <div class="p-3 bg-light rounded-3 mb-3 border">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted small">Invoice:</span>
+                            <span class="text-muted small">বিল:</span>
                             <span class="fw-bold font-monospace text-primary" id="qp_purchase_no">—</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted small">Vendor:</span>
+                            <span class="text-muted small">সরবরাহকারী:</span>
                             <span class="fw-semibold text-dark" id="qp_vendor_name">—</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted small">Grand Total:</span>
+                            <span class="text-muted small">সর্বমোট:</span>
                             <span class="fw-bold text-dark font-monospace" id="qp_grand_total">৳0.00</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-muted small">Already Paid:</span>
+                            <span class="text-muted small">আগে দেওয়া:</span>
                             <span class="fw-semibold text-success font-monospace" id="qp_paid_amount">৳0.00</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center pt-1 border-top">
-                            <span class="fw-bold text-danger">Due Balance:</span>
+                            <span class="fw-bold text-danger">বাকি টাকা:</span>
                             <span class="fw-bold text-danger font-monospace fs-6" id="qp_due_amount">৳0.00</span>
                         </div>
                     </div>
 
                     <div class="row g-2.5">
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-dark mb-1">Payment Date <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-semibold text-dark mb-1">পরিশোধের তারিখ <span class="text-danger">*</span></label>
                             <input type="date" name="payment_date" id="qp_payment_date" class="form-control form-control-sm rounded-3" value="{{ date('Y-m-d') }}" required>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-dark mb-1">Payment Method <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-semibold text-dark mb-1">পরিশোধের মাধ্যম <span class="text-danger">*</span></label>
                             <select name="payment_method" id="qp_payment_method" class="form-select form-select-sm rounded-3" required>
                                 <option value="cash">Cash (নগদ)</option>
                                 <option value="bank">Bank Transfer (ব্যাংক)</option>
@@ -527,7 +537,7 @@
                                 <option value="nagad">Nagad (নগদ)</option>
                                 <option value="rocket">Rocket (রকেট)</option>
                                 <option value="cheque">Cheque (চেক)</option>
-                                <option value="other">Other</option>
+                                <option value="other">অন্যান্য</option>
                             </select>
                         </div>
                         <div class="col-12">
@@ -538,23 +548,23 @@
                             </div>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-dark mb-1">Trx ID / Ref (Optional)</label>
+                            <label class="form-label small fw-semibold text-dark mb-1">লেনদেন বা সূত্র নম্বর (ঐচ্ছিক)</label>
                             <input type="text" name="transaction_ref" id="qp_transaction_ref" class="form-control form-control-sm rounded-3">
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold text-dark mb-1">Next Due Date (Optional)</label>
+                            <label class="form-label small fw-semibold text-dark mb-1">পরের তারিখ (ঐচ্ছিক)</label>
                             <input type="date" name="due_date" id="qp_due_date" class="form-control form-control-sm rounded-3">
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold text-dark mb-1">Note (Optional)</label>
+                            <label class="form-label small fw-semibold text-dark mb-1">নোট (ঐচ্ছিক)</label>
                             <input type="text" name="note" id="qp_note" class="form-control form-control-sm rounded-3">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="qp_submit_btn" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-circle-check me-1"></i> Save Payment
+                        <i class="fa-solid fa-circle-check me-1"></i> জমা সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -572,20 +582,20 @@
                 <div class="d-flex align-items-center gap-2">
                     <i class="fa-solid fa-receipt text-primary fs-5"></i>
                     <div>
-                        <h6 class="modal-title fw-bold text-white mb-0" id="qi_modal_title">Invoice Details</h6>
+                        <h6 class="modal-title fw-bold text-white mb-0" id="qi_modal_title">বিলের বিবরণ</h6>
                         <small class="text-white-50 font-monospace" id="qi_modal_subtitle">—</small>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="quickInvoiceModalBody">
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary" role="status"></div>
-                    <div class="mt-2 text-muted small">Loading invoice data...</div>
+                    <div class="mt-2 text-muted small">বিলের তথ্য আসছে…</div>
                 </div>
             </div>
             <div class="modal-footer bg-light py-2.5 px-4 d-flex justify-content-between align-items-center" id="quickInvoiceModalFooter">
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                 <div class="d-flex align-items-center gap-2" id="quickInvoiceActionLinks"></div>
             </div>
         </div>

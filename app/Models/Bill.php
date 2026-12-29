@@ -38,6 +38,12 @@ class Bill extends Model
         'special_discount_type',
         'special_discount_value',
         'created_by',
+        'client_uid',
+        'source_bill_id',
+        'fair_id',
+        'coupon_code',
+        'points_used',
+        'allowed_off',
     ];
 
     /** How the money being recorded by the next save came in: method, paid_on, note. Not a column. */
@@ -53,6 +59,8 @@ class Bill extends Model
         'total'       => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'due_amount'  => 'decimal:2',
+        'allowed_off' => 'float',
+        'points_used' => 'integer',
         'stock_taken' => 'array',
         'verified_at' => 'datetime',
     ];
@@ -110,19 +118,33 @@ class Bill extends Model
     public function lockedFor(User $user, bool $delete = false): ?string
     {
         if (\App\Support\SellerLedger::closed((string) $this->bill_date?->format('Y-m')) || ($this->commission_month && \App\Support\SellerLedger::closed($this->commission_month))) {
-            return 'The accounts of this month are closed.';
+            return 'এই মাসের হিসাব বন্ধ করা হয়েছে।';
         }
         if ($user->isAdmin() || !$this->isSale()) {
             return null;
         }
         if ($this->verified_at || (\App\Support\SellerMoney::ready() && $this->collections()->whereNotNull('confirmed_at')->exists())) {
-            return 'The office has verified this bill. Only the admin can change it.';
+            return 'অফিস এই বিল যাচাই করেছে। এখন শুধু অ্যাডমিন বদলাতে পারেন।';
         }
         if ($delete && (float) $this->paid_amount > 0) {
-            return 'Money was received on this bill. Undo the payment first, or ask the admin.';
+            return 'এই বিলে টাকা নেওয়া হয়েছে। আগে পেমেন্ট বাতিল করুন, অথবা অ্যাডমিনকে জানান।';
+        }
+
+        if (!\App\Support\SellerRules::may($user, $delete ? 'delete' : 'edit')) {
+            return $delete ? 'বিল মোছার অনুমতি অ্যাডমিন আপনার জন্য বন্ধ রেখেছেন।' : 'বিল বদলানোর অনুমতি অ্যাডমিন আপনার জন্য বন্ধ রেখেছেন।';
         }
 
         return null;
+    }
+
+    /** The page the customer opens without an account. The address cannot be guessed. */
+    public function publicUrl(): string
+    {
+        if (!$this->public_token) {
+            $this->forceFill(['public_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+        }
+
+        return route('bill.public', $this->public_token);
     }
 
     public function seller(): BelongsTo

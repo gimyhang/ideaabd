@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Server Error')
+@section('title', 'সার্ভারে সমস্যা')
 
 @section('content')
 <div class="container py-5 my-md-5">

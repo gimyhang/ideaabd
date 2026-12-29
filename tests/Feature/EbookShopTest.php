@@ -240,7 +240,7 @@ class EbookShopTest extends TestCase
     {
         $e = $this->ebook('Buy Me', ['discount_price' => 70]);
         $res = $this->actingAs($this->user())->buy([$e->id, $e->id])->assertOk();
-        $this->assertStringContainsString('digitalServices', $res->json('redirect'));
+        $this->get($res->json('redirect'))->assertOk()->assertSee('tab=digitalServices', false);
 
         $o = Order::sole();
         $this->assertSame([1, 70.0], [(int) $o->quantity, (float) $o->total_amount]);

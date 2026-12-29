@@ -1,0 +1,131 @@
+/* One raised look for every admin page. Page files keep their own colours and layout; this file only adds the edge, the
+   shadow and the press, the readable sizes, and the few shared pieces of the menu, the search and the filter bar. Loaded last. */
+@media screen {
+    :root {
+        --dp-key: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -2px 0 rgba(15, 32, 52, .10), 0 1px 2px rgba(15, 32, 52, .12), 0 5px 10px -5px rgba(15, 32, 52, .28);
+        --dp-key-up: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 -2px 0 rgba(15, 32, 52, .12), 0 3px 5px rgba(15, 32, 52, .13), 0 10px 18px -7px rgba(15, 32, 52, .34);
+        --dp-key-down: inset 0 2px 5px rgba(15, 32, 52, .26);
+        --dp-card: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(15, 32, 52, .07), 0 12px 24px -16px rgba(15, 32, 52, .30);
+        --dp-well: inset 0 1px 3px rgba(15, 32, 52, .13), 0 1px 0 rgba(255, 255, 255, .8);
+    }
+
+    /* buttons, tabs and pills that open or change something */
+    .adm-main :is(.btn:not(.btn-link):not(.btn-close), .bk-btn-main, .bk-bulkbar__btn, .bk-chip, .bk-state, .op-tab, .op-btn, .ps-btn, .md-btn, .ck-btn, .ck-tab,
+        .aec-tab-btn, .aec-action-btn, .aec-btn-hero, .action-pill-btn, .vr-btn, .vr-icbtn, .vr-chip, .tr-btn, .tr-icon-btn, .ib-btn, .ib-chip, .sec-btn, .sec-chip,
+        .mr-btn, .inv-btn, .pr-btn, .pr-chip, .pr-view__btn, .ad-view__btn, .reg-btn, .iam-btn, .iam-chip-s, .tx-chip, .rm-btn, .cg-btn, .pc-btn, .dord-btn, .qa-theme-btn,
+        .theme-preset-btn, .theme-color-chip, .category-chip, .shortcode-chip, .copy-btn, .copy-slug-btn, .quick-status-btn, .staff-filter-btn, .stream-tab-btn, .segment-tab-card,
+        .filter-preset-pill, .format-pill, .logo-preset-btn, .crop-ratio-btn, .customizer-tab-btn, .a4-nav-tab, .adm-action-btn, .adm-iconbtn, .page-link, .div-stat-pill) {
+        box-shadow: var(--dp-key);
+        transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+    }
+    .adm-main :is(.btn:not(.btn-link):not(.btn-close), .bk-btn-main, .bk-bulkbar__btn, .bk-chip, .op-tab, .op-btn, .ps-btn, .md-btn, .ck-btn, .ck-tab, .aec-tab-btn, .aec-action-btn,
+        .action-pill-btn, .vr-btn, .vr-icbtn, .tr-btn, .tr-icon-btn, .ib-btn, .sec-btn, .mr-btn, .inv-btn, .pr-btn, .pr-chip, .reg-btn, .iam-btn, .rm-btn, .cg-btn, .pc-btn, .dord-btn,
+        .theme-preset-btn, .category-chip, .copy-btn, .staff-filter-btn, .segment-tab-card, .filter-preset-pill, .adm-action-btn, .page-link, .div-stat-pill):hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: var(--dp-key-up);
+    }
+    .adm-main :is(.btn:not(.btn-link):not(.btn-close), [class*="-btn"], .page-link, .op-tab, .bk-chip, .pr-chip, .ck-tab, .div-stat-pill):active:not(:disabled) {
+        transform: translateY(1px);
+        box-shadow: var(--dp-key-down);
+    }
+    .adm-main :is(.op-tab, .aec-tab-btn, .ck-tab, .stream-tab-btn, .customizer-tab-btn, .pr-view__btn, .ad-view__btn, .staff-filter-btn, .bk-chip, .pr-chip):is(.active, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
+        box-shadow: var(--dp-key-down);
+        font-weight: 700;
+    }
+    .adm-main :is(.btn, [class*="-btn"]):disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+    /* a white label on a pale key was unreadable on a few pages */
+    .adm-main .btn.btn-light:not([class*="text-"]), .adm-main .btn.btn-white:not([class*="text-"]) { color: #22364a; }
+
+    /* bootstrap tabs become keys in a tray, and slide sideways on a phone */
+    .adm-main .nav-tabs, .adm-main .nav-pills {
+        gap: .35rem; padding: .35rem; border: 1px solid #dbe4ec; border-radius: .9rem;
+        background: #eaf0f5; box-shadow: var(--dp-well); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
+    }
+    .adm-main :is(.nav-tabs, .nav-pills) .nav-link { border: 0; border-radius: .65rem; white-space: nowrap; color: #33485d; font-weight: 600; margin: 0; }
+    .adm-main :is(.nav-tabs, .nav-pills) .nav-link.active { background: linear-gradient(170deg, #fff, #f0f5f9); color: var(--brand, #17375f); box-shadow: var(--dp-key); }
+
+    /* things you type in sit a little below the page */
+    .adm-main :is(.form-control, .form-select, .bk-search input, .md-field, .tr-field, .mr-field input, .mr-field select, .iam-input, .contributor-input, .pf-field input, .pf-field select, .pf-field textarea, .pc-sum-input):not(:disabled):not([type="range"]):not([type="color"]) {
+        box-shadow: var(--dp-well);
+        border-color: #c6d2de;
+    }
+    .adm-main :is(.form-control, .form-select):focus { box-shadow: var(--dp-well), 0 0 0 3px rgba(48, 118, 190, .20); border-color: #4c8fd0; }
+    .adm-main input[type="file"].form-control::file-selector-button { background: linear-gradient(180deg, #fff, #e6edf4); font-weight: 600; }
+
+    /* surfaces */
+    .adm-main :is(.card, .adm-card, .kpi, .bk-card, .bk-tile, .op-card, .op-stat, .ps-stat, .pr-kpi, .pr-card, .pf-card, .ad-card, .sm-card, .cg-card, .md-card, .md-kpi, .rm-card, .rm-kpi, .tr-kpi,
+        .tx-stat, .pc-card, .pc-stat, .pi-card, .sec-card, .vr-card, .vr-kpi, .mr-kpi, .ap-card, .acc-card, .aec-stat-card, .aec-kpi-card, .bento-stat-card, .stat-card, .stat-card-clean, .pay-gw-card,
+        .pay-kpi-card, .customizer-card, .studio-preset-card, .shape-card-item, .ck-tile, .s3d-card):not(.shadow-none) {
+        box-shadow: var(--dp-card);
+        border-radius: .9rem;
+    }
+    .adm-main .modal-content { border: 0; border-radius: 1rem; box-shadow: 0 30px 60px -20px rgba(9, 24, 42, .55); }
+
+    /* sizes a finger and an eye can use */
+    .adm-main :is(.btn-sm, .bk-table .btn, .table .btn, .vr-icbtn, .tr-icon-btn, .action-pill-btn, .quick-status-btn, .copy-btn, .copy-slug-btn, .md-linkbtn, .iam-btn, .ck-btn--icon, .vr-btn--xs) {
+        min-height: 34px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+    }
+    .adm-main :is(.d-none, [hidden]) { display: none !important; }
+    .adm-main :is(small, .small, .text-xs, .form-text, .badge, .kpi__foot, .kpi__label, .stat-label, .pc-stat-label, .pc-stat-sub, .tx-stat__label, .tx-stat__sub, .rm-kpi__lb, .ck-tile-label) { font-size: max(.75rem, 12px) !important; }
+    .adm-main .text-muted, .adm-main .form-text { color: #54667a !important; }
+    .adm-main .text-warning:not(i) { color: #8a5a00 !important; }
+    .adm-top :is(.breadcrumb, .adm-crumbs) a { color: #1d5c94; }
+
+    /* a wide table slides inside its own frame, and its action column stays in sight */
+    .adm-main .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .adm-main .table-responsive > .table > :is(thead, tbody) > tr > :is(th, td).adm-sticky-end { position: sticky; right: 0; z-index: 2; background: #fbfdfe; box-shadow: -8px 0 10px -9px rgba(15, 32, 52, .35); }
+
+    /* the shared filter bar */
+    .adm-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .7rem; align-items: end; padding: 1rem; margin-bottom: 1rem; border: 1px solid #dbe4ec; border-radius: .9rem; background: linear-gradient(180deg, #fff, #f3f7fa); box-shadow: var(--dp-card); }
+    .adm-filter label { display: block; font-size: .8rem; font-weight: 600; color: #3b5067; margin-bottom: .25rem; }
+    .adm-filter__wide { grid-column: span 2; }
+    .adm-filter__go { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+    /* the menu: fold all, and the kind of search in the top bar */
+    .adm-foldall { display: flex; align-items: center; justify-content: center; gap: .4rem; width: calc(100% - 1.5rem); margin: .25rem .75rem .5rem; padding: .45rem; border: 1px solid rgba(255, 255, 255, .16); border-radius: .6rem; background: rgba(255, 255, 255, .08); color: #d5e2ee; font-size: .8rem; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 3px 8px -4px rgba(0, 0, 0, .5); }
+    .adm-foldall:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+    .sidebar-minimal-light .adm-foldall { background: #fff; color: #33485d; border-color: #d5dfe8; box-shadow: var(--dp-key); }
+    .adm-search__kind { border: 0; border-right: 1px solid #d5dfe8; background: transparent; color: #33485d; font-size: .82rem; font-weight: 600; max-width: 7.5rem; padding: 0 .4rem; height: 100%; }
+}
+
+@media screen and (max-width: 767.98px) {
+    .adm-filter__wide { grid-column: auto; }
+    .adm-main .btn { min-height: 40px; }
+    .adm-main :is(.op-tabs, .aec-tabs, .ck-tabs, .adm-tabs, .sms-nav, .aec-filter-pills-bar) { flex-wrap: nowrap; overflow-x: auto; }
+    .adm-main :is(.op-tabs, .aec-tabs, .ck-tabs, .adm-tabs, .sms-nav, .aec-filter-pills-bar) > * { flex: 0 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .adm-main :is(.btn, [class*="-btn"]) { transition: none; transform: none !important; }
+}
+
+.dark-mode {
+    --dp-key: inset 0 1px 0 rgba(255, 255, 255, .10), inset 0 -2px 0 rgba(0, 0, 0, .25), 0 4px 10px -4px rgba(0, 0, 0, .6);
+    --dp-key-up: inset 0 1px 0 rgba(255, 255, 255, .14), 0 9px 16px -6px rgba(0, 0, 0, .7);
+    --dp-card: inset 0 1px 0 rgba(255, 255, 255, .06), 0 12px 24px -14px rgba(0, 0, 0, .7);
+    --dp-well: inset 0 1px 3px rgba(0, 0, 0, .45);
+}
+.dark-mode .adm-main :is(.nav-tabs, .nav-pills), .dark-mode .adm-filter { background: #1b2633; border-color: #2c3a4a; }
+.dark-mode .adm-main :is(.nav-tabs, .nav-pills) .nav-link { color: #c3d0dd; }
+.dark-mode .adm-main :is(.nav-tabs, .nav-pills) .nav-link.active { background: #2b3a4c; color: #fff; }
+.dark-mode .adm-main :is(.text-muted, .form-text), .dark-mode .adm-filter label { color: #a9b8c7 !important; }
+.dark-mode .adm-main .text-warning:not(i) { color: #f2c668 !important; }
+.dark-mode .adm-main .adm-sticky-end { background: #1d2633 !important; }
+
+@media screen {
+    /* the rest of the keys that were flat */
+    .adm-main :is(.bk-ic, .bk-price, .bk-stock, .op-next, .op-pay, .op-icon, .ps-search__cam, .ps-chip, .ib-folder, .md-folder, .pi-tab, .mr-action, .mr-icon, .seo-btn-light, .view-pill-btn, .cat-action-circle, .feature-directory__toggle, .cs-shoot, .tr-seg button, .bk-sort):not(:disabled) { box-shadow: var(--dp-key); transition: transform .14s ease, box-shadow .14s ease; }
+    .adm-main :is(.bk-ic, .bk-price, .bk-stock, .op-next, .op-pay, .op-icon, .ps-search__cam, .ps-chip, .ib-folder, .md-folder, .pi-tab, .mr-action, .mr-icon, .view-pill-btn, .cat-action-circle, .cs-shoot):hover { transform: translateY(-1px); box-shadow: var(--dp-key-up); }
+    .adm-main .ps-book { box-shadow: var(--dp-card); }
+    .adm-main :is(.ps-chip, .pi-tab, .ib-folder, .md-folder, .tr-seg button):is(.is-active, .is-on) { box-shadow: var(--dp-key-down); }
+    .adm-main :is(.bk-ic, .cat-action-circle, .mr-icon, .op-icon) { min-width: 34px; min-height: 34px; }
+    .adm-main :is(.bk-price, .bk-stock, .bk-review button, .op-next, .op-pay, .pi-tab, .ps-chip, .op-act, .btn-xs) { min-height: 34px; }
+    .bkr .bkr-x { background: #fff; box-shadow: var(--dp-key); width: 34px; height: 34px; }
+    .adm-main .breadcrumb a, .adm-main .breadcrumb .text-primary { color: #17558c !important; }
+    .adm-main .badge.text-info, .adm-main .badge.text-warning { color: #0b5063 !important; }
+    .adm-main .badge.text-warning { color: #7a4d00 !important; }
+}
+.dark-mode .adm-main .breadcrumb a { color: #8fc3f3 !important; }
+.adm-main .bg-success-subtle.text-success { color: #0a5c3a !important; }
+.dark-mode .adm-main .bg-success-subtle.text-success { color: #86efac !important; }

@@ -4,25 +4,25 @@
 @section('heading', $publisher->name)
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.publishers') }}" class="text-decoration-none">Publishers</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.publishers') }}" class="text-decoration-none">প্রকাশক</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ $publisher->name }}</li>
 @endsection
 
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         <a href="{{ route('admin.publishers') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            All Publishers
+            সব প্রকাশক
         </a>
         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs" onclick="openMakePaymentModal()">
-            <i class="fa-solid fa-hand-holding-dollar me-1"></i> Record Payment
+            <i class="fa-solid fa-hand-holding-dollar me-1"></i> টাকা জমা লিখুন
         </button>
         <a href="{{ route('admin.content.create', 'books') }}?publisher_id={{ $publisher->id }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border:none;">
             <i class="fa-solid fa-circle-plus"></i>
-            <span>Add New Book</span>
+            <span>নতুন বই</span>
         </a>
         @if($publisher->slug)
             <a href="{{ route('publishers.show', $publisher->slug) }}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-xs">
-                View Storefront
+                দোকানের পাতা দেখুন
             </a>
         @endif
     </div>
@@ -36,7 +36,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-xs rounded-4 border-0 bg-success bg-opacity-10 text-success-emphasis" role="alert">
             <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
             <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -74,16 +74,16 @@
                         <h3 class="fw-bold text-dark mb-0">{{ $publisher->name }}</h3>
                         @if($publisher->is_active)
                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1" style="font-size: 11px;">
-                                <i class="fa-solid fa-circle-check me-1"></i>Active Publisher
+                                <i class="fa-solid fa-circle-check me-1"></i>চালু প্রকাশক
                             </span>
                         @else
                             <span class="badge bg-secondary-subtle text-secondary border rounded-pill px-2.5 py-1" style="font-size: 11px;">
-                                <i class="fa-solid fa-pause-circle me-1"></i>Inactive
+                                <i class="fa-solid fa-pause-circle me-1"></i>বন্ধ
                             </span>
                         @endif
                         @if($publisher->is_verified)
                             <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1" style="font-size: 11px;">
-                                <i class="fa-solid fa-certificate text-info me-1"></i>Verified
+                                <i class="fa-solid fa-certificate text-info me-1"></i>যাচাই করা
                             </span>
                         @endif
                     </div>
@@ -94,7 +94,7 @@
                             <a href="tel:{{ $publisher->phone }}" class="badge bg-light text-dark border text-decoration-none rounded-pill px-2.5 py-1.5 fw-normal hover-primary">
                                 <i class="fa-solid fa-phone me-1 text-primary"></i>{{ $publisher->phone }}
                             </a>
-                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $publisher->phone) }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none rounded-pill px-2 py-1.5 hover-success" title="Chat on WhatsApp">
+                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $publisher->phone) }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none rounded-pill px-2 py-1.5 hover-success" title="হোয়াটসঅ্যাপে লিখুন">
                                 <i class="fab fa-whatsapp"></i>
                             </a>
                         @endif
@@ -124,22 +124,22 @@
                 <div class="col-12 col-md-auto">
                     <div class="p-3 bg-light rounded-4 border d-flex flex-column gap-2" style="min-width: 240px;">
                         <div class="d-flex align-items-center justify-content-between">
-                            <span class="text-muted small font-sans">Total Purchases:</span>
+                            <span class="text-muted small font-sans">মোট ক্রয়:</span>
                             <span class="fw-bold font-monospace text-dark">৳{{ number_format($purchaseTotal, 0) }}</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between">
-                            <span class="text-muted small font-sans">Paid to Publisher:</span>
+                            <span class="text-muted small font-sans">প্রকাশককে দেওয়া:</span>
                             <span class="fw-bold font-monospace text-success">৳{{ number_format($paidAmount, 0) }}</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between border-top pt-1.5">
-                            <span class="small font-sans fw-bold {{ $dueAmount > 0 ? 'text-danger' : 'text-success' }}">Payable Due:</span>
+                            <span class="small font-sans fw-bold {{ $dueAmount > 0 ? 'text-danger' : 'text-success' }}">দিতে হবে:</span>
                             <span class="fw-bold font-monospace fs-5 {{ $dueAmount > 0 ? 'text-danger' : 'text-success' }}">
                                 ৳{{ number_format($dueAmount, 0) }}
                             </span>
                         </div>
                         @if($dueAmount > 0)
                             <button type="button" class="btn btn-sm btn-danger rounded-pill w-100 fw-bold shadow-xs mt-1" onclick="openMakePaymentModal()">
-                                <i class="fa-solid fa-money-bill-wave me-1"></i> Pay Due Settlement
+                                <i class="fa-solid fa-money-bill-wave me-1"></i> বাকি পরিশোধ
                             </button>
                         @endif
                     </div>
@@ -155,9 +155,9 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
-                    <span class="text-muted small d-block mb-1">Catalog Books</span>
+                    <span class="text-muted small d-block mb-1">তালিকার বই</span>
                     <h3 class="fw-bold text-dark mb-0 font-monospace">{{ number_format($stats['total_books'] ?? 0) }}</h3>
-                    <small class="text-success" style="font-size: 11px;">{{ $stats['in_stock'] ?? 0 }} In Stock</small>
+                    <small class="text-success" style="font-size: 11px;">{{ $stats['in_stock'] ?? 0 }} স্টকে আছে</small>
                 </div>
                 <div class="p-3 bg-primary-subtle text-primary rounded-4 fs-4">
                     <i class="fa-solid fa-book-open"></i>
@@ -167,9 +167,9 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
-                    <span class="text-muted small d-block mb-1">Total Sold Copies</span>
+                    <span class="text-muted small d-block mb-1">মোট বিক্রি (কপি)</span>
                     <h3 class="fw-bold text-success mb-0 font-monospace">{{ number_format($stats['total_sold_copies'] ?? 0) }}</h3>
-                    <small class="text-muted" style="font-size: 11px;">Units Delivered</small>
+                    <small class="text-muted" style="font-size: 11px;">টি দেওয়া হয়েছে</small>
                 </div>
                 <div class="p-3 bg-success-subtle text-success rounded-4 fs-4">
                     <i class="fa-solid fa-cart-shopping"></i>
@@ -179,9 +179,9 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
-                    <span class="text-muted small d-block mb-1">Purchase Orders</span>
+                    <span class="text-muted small d-block mb-1">ক্রয়াদেশ</span>
                     <h3 class="fw-bold text-info-emphasis mb-0 font-monospace">{{ number_format($stats['total_po'] ?? 0) }}</h3>
-                    <small class="text-muted" style="font-size: 11px;">Stock Invoices</small>
+                    <small class="text-muted" style="font-size: 11px;">স্টকের বিল</small>
                 </div>
                 <div class="p-3 bg-info-subtle text-info rounded-4 fs-4">
                     <i class="fa-solid fa-file-invoice-dollar"></i>
@@ -191,9 +191,9 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
-                    <span class="text-muted small d-block mb-1">Payment Vouchers</span>
+                    <span class="text-muted small d-block mb-1">ভাউচার</span>
                     <h3 class="fw-bold text-warning-emphasis mb-0 font-monospace">{{ number_format($stats['total_payments'] ?? 0) }}</h3>
-                    <small class="text-muted" style="font-size: 11px;">Receipts Recorded</small>
+                    <small class="text-muted" style="font-size: 11px;">টি রসিদ</small>
                 </div>
                 <div class="p-3 bg-warning-subtle text-warning rounded-4 fs-4">
                     <i class="fa-solid fa-receipt"></i>
@@ -210,14 +210,14 @@
         $tabMeta = [
             'books' => [
                 'title' => 'Books Catalog & Purchase Orders (PO)',
-                'short' => 'Books Catalog',
+                'short' => 'বইয়ের তালিকা',
                 'icon' => 'fa-solid fa-book',
                 'color' => 'primary',
                 'count' => $stats['total_books'] ?? 0,
                 'desc' => 'Manage inventory books, live prices, commission and send Purchase Orders'
             ],
             'purchases' => [
-                'title' => 'Purchase Invoices & History',
+                'title' => 'ক্রয় বিল ও ইতিহাস',
                 'short' => 'Purchase Invoices',
                 'icon' => 'fa-solid fa-file-invoice-dollar',
                 'color' => 'success',
@@ -270,7 +270,7 @@
                      id="publisherViewDropdownMenu" 
                      style="display: none; top: 100%; left: 0; min-width: 320px; z-index: 1050;">
                     <div class="dropdown-header text-uppercase small fw-bold text-muted px-2 py-1">
-                        <i class="fa-solid fa-layer-group me-1"></i> Switch Module View
+                        <i class="fa-solid fa-layer-group me-1"></i> অন্যভাবে দেখুন
                     </div>
                     @foreach($tabMeta as $tKey => $tVal)
                         <a class="dropdown-item rounded-3 p-2.5 d-flex align-items-center justify-content-between mb-1 {{ $activeTab === $tKey ? 'bg-primary-subtle text-primary fw-bold' : 'text-dark hover-bg-light' }}" 
@@ -314,13 +314,13 @@
             <div class="d-flex align-items-center gap-1.5">
                 <a href="{{ route('admin.content.create', 'books') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-bold shadow-xs d-inline-flex align-items-center gap-1" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border:none; font-size: 12px;">
                     <i class="fa-solid fa-circle-plus"></i>
-                    <span>Add Book</span>
+                    <span>বই যোগ করুন</span>
                 </a>
                 <a href="{{ route('admin.purchases.create') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-bold shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 12px;">
                     <i class="fa-solid fa-cart-plus"></i>
-                    <span>New PO</span>
+                    <span>নতুন ক্রয়াদেশ</span>
                 </a>
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1.5 shadow-xs" onclick="openEditPublisherModal({{ $publisher->id }})" title="Edit Publisher Profile">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1.5 shadow-xs" onclick="openEditPublisherModal({{ $publisher->id }})" title="প্রকাশকের প্রোফাইল সম্পাদনা">
                     <i class="fa-solid fa-pen-to-square"></i>
                 </button>
             </div>
@@ -344,13 +344,13 @@
                         <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
                         <input type="text" name="search" id="pubBookSearchInput" value="{{ request('search') }}" 
                                class="form-control border-start-0 border-end-0 ps-0" 
-                               placeholder="Search title, author, ISBN, SKU..." autocomplete="off">
+                               placeholder="নাম, লেখক, ISBN বা SKU" autocomplete="off">
                         @if(request('search'))
-                            <a href="{{ route('admin.publishers.show', array_merge(['id' => $publisher->id], request()->except('search'))) }}" class="input-group-text bg-white border-start-0 text-muted hover-danger" title="Clear search">
+                            <a href="{{ route('admin.publishers.show', array_merge(['id' => $publisher->id], request()->except('search'))) }}" class="input-group-text bg-white border-start-0 text-muted hover-danger" title="খোঁজা মুছুন">
                                 <i class="fa-solid fa-times"></i>
                             </a>
                         @endif
-                        <button type="submit" class="btn btn-primary px-3 fw-bold">Search</button>
+                        <button type="submit" class="btn btn-primary px-3 fw-bold">খুঁজুন</button>
                     </div>
                 </div>
 
@@ -368,27 +368,27 @@
                 <div class="col-6 col-md-2">
                     <select name="stock" class="form-select form-select-sm rounded-3" onchange="this.form.submit()">
                         <option value="">— Stock Status —</option>
-                        <option value="in_stock" @selected(request('stock') === 'in_stock')>In Stock</option>
-                        <option value="low" @selected(request('stock') === 'low')>Low Stock</option>
-                        <option value="out" @selected(request('stock') === 'out')>Out of Stock</option>
+                        <option value="in_stock" @selected(request('stock') === 'in_stock')>স্টকে আছে</option>
+                        <option value="low" @selected(request('stock') === 'low')>স্টক কম</option>
+                        <option value="out" @selected(request('stock') === 'out')>স্টকে নেই</option>
                     </select>
                 </div>
 
                 {{-- Sort Filter --}}
                 <div class="col-6 col-md-2">
                     <select name="sort" class="form-select form-select-sm rounded-3" onchange="this.form.submit()">
-                        <option value="latest" @selected(request('sort') === 'latest' || !request('sort'))>Newest First</option>
-                        <option value="title_asc" @selected(request('sort') === 'title_asc')>Name (A-Z)</option>
-                        <option value="sales_high" @selected(request('sort') === 'sales_high')>Top Selling</option>
-                        <option value="price_low" @selected(request('sort') === 'price_low')>Price: Low to High</option>
-                        <option value="price_high" @selected(request('sort') === 'price_high')>Price: High to Low</option>
-                        <option value="stock_low" @selected(request('sort') === 'stock_low')>Stock: Low to High</option>
+                        <option value="latest" @selected(request('sort') === 'latest' || !request('sort'))>নতুন আগে</option>
+                        <option value="title_asc" @selected(request('sort') === 'title_asc')>নাম অনুযায়ী</option>
+                        <option value="sales_high" @selected(request('sort') === 'sales_high')>বেশি বিক্রি</option>
+                        <option value="price_low" @selected(request('sort') === 'price_low')>দাম: কম আগে</option>
+                        <option value="price_high" @selected(request('sort') === 'price_high')>দাম: বেশি আগে</option>
+                        <option value="stock_low" @selected(request('sort') === 'stock_low')>স্টক: কম আগে</option>
                     </select>
                 </div>
 
                 {{-- Reset Button --}}
                 <div class="col-6 col-md-1 d-flex gap-1">
-                    <a href="{{ route('admin.publishers.show', ['id' => $publisher->id, 'tab' => 'books']) }}" class="btn btn-sm btn-outline-secondary w-100 rounded-3" title="Reset Filters">
+                    <a href="{{ route('admin.publishers.show', ['id' => $publisher->id, 'tab' => 'books']) }}" class="btn btn-sm btn-outline-secondary w-100 rounded-3" title="বাছাই মুছুন">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 </div>
@@ -404,7 +404,7 @@
                     <div class="form-check mb-0">
                         <input class="form-check-input" type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)">
                         <label class="form-check-label fw-bold text-dark small cursor-pointer" for="selectAllCheckbox">
-                            Select All Books
+                            সব বই বাছুন
                         </label>
                     </div>
                     <span class="badge bg-primary text-white rounded-pill px-2.5 py-1" id="selectedCountBadge" style="display:none; font-size: 11px;">0 selected</span>
@@ -413,17 +413,17 @@
                 {{-- Bulk Commission & PO Send Controls --}}
                 <div class="d-flex align-items-center gap-2">
                     <div class="input-group input-group-sm" style="max-width: 220px;">
-                        <span class="input-group-text bg-white small">Commission:</span>
+                        <span class="input-group-text bg-white small">কমিশন:</span>
                         <input type="number" id="bulkCommissionInput" class="form-control text-center" placeholder="40" min="0" max="100" step="0.5">
-                        <button type="button" class="btn btn-outline-primary" onclick="applyBulkCommission()" title="Apply commission to all selected books">
-                            Apply
+                        <button type="button" class="btn btn-outline-primary" onclick="applyBulkCommission()" title="বাছাই করা সব বইয়ে কমিশন বসান">
+                            প্রয়োগ করুন
                         </button>
                     </div>
                     <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-xs" onclick="openPurchaseOrderModal()" id="sendPoBtn" disabled>
-                        <i class="fa-solid fa-paper-plane me-1"></i> Send PO via Email
+                        <i class="fa-solid fa-paper-plane me-1"></i> ই-মেইলে ক্রয়াদেশ পাঠান
                     </button>
                     <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 shadow-xs" onclick="printPurchaseOrderSlip()" id="printPoBtn" disabled>
-                        Print PO Slip
+                        ক্রয়াদেশ প্রিন্ট
                     </button>
                 </div>
             </div>
@@ -435,14 +435,14 @@
                             <th class="ps-3" style="width: 40px;">
                                 
                             </th>
-                            <th style="min-width: 250px;">Book Info & Cover</th>
-                            <th style="min-width: 130px;">Edition / Category</th>
-                            <th class="text-center" style="min-width: 100px;">Stock</th>
-                            <th class="text-center" style="min-width: 140px;">Printed MRP</th>
+                            <th style="min-width: 250px;">বই ও প্রচ্ছদ</th>
+                            <th style="min-width: 130px;">সংস্করণ / বিভাগ</th>
+                            <th class="text-center" style="min-width: 100px;">মজুদ</th>
+                            <th class="text-center" style="min-width: 140px;">মুদ্রিত মূল্য</th>
                             <th class="text-center" style="min-width: 130px;">Buy Rate (৳)</th>
-                            <th class="text-center" style="min-width: 100px;">PO Qty</th>
-                            <th class="text-end" style="min-width: 120px;">Line Total</th>
-                            <th class="text-end pe-3" style="min-width: 110px;">Actions</th>
+                            <th class="text-center" style="min-width: 100px;">ক্রয়াদেশের সংখ্যা</th>
+                            <th class="text-end" style="min-width: 120px;">লাইনের মোট</th>
+                            <th class="text-end pe-3" style="min-width: 110px;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -549,12 +549,12 @@
                                             {{ $book->stock_quantity }}
                                         </span>
                                     @elseif($book->stock_quantity > 0)
-                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 font-monospace fw-bold" title="Low stock warning">
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 font-monospace fw-bold" title="স্টক কমার সতর্কতা">
                                             {{ $book->stock_quantity }}
                                         </span>
                                     @else
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 font-monospace fw-bold">
-                                            Out (0)
+                                            নেই (0)
                                         </span>
                                     @endif
                                 </td>
@@ -569,11 +569,11 @@
                                                class="form-control form-control-sm text-center fw-bold row-mrp-input" 
                                                placeholder="0"
                                                oninput="recalcRowTotal({{ $book->id }})"
-                                               title="Printed MRP">
+                                               title="মুদ্রিত মূল্য">
                                     </div>
                                     @if($discount > 0 && $discount < $effectivePrice)
                                         <div class="small text-muted text-truncate mt-0.5" style="font-size: 10px;">
-                                            Sale: <strong class="text-primary font-monospace">৳{{ number_format($discount, 0) }}</strong>
+                                            বিক্রি: <strong class="text-primary font-monospace">৳{{ number_format($discount, 0) }}</strong>
                                         </div>
                                     @endif
                                 </td>
@@ -617,20 +617,20 @@
                                     <div class="d-inline-flex align-items-center gap-1">
                                         <button type="button" class="btn btn-sm btn-light border text-primary rounded-circle shadow-xs" 
                                                 style="width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                                onclick="openQuickBookEditModal({{ $book->id }})" title="Quick Edit Book">
+                                                onclick="openQuickBookEditModal({{ $book->id }})" title="বই দ্রুত সম্পাদনা">
                                             <i class="fa-solid fa-bolt" style="font-size: 11px;"></i>
                                         </button>
                                         <a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}" target="_blank"
                                            class="btn btn-sm btn-light border text-secondary rounded-circle shadow-xs" 
                                            style="width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                           title="Full CMS Edit">
+                                           title="পুরো সম্পাদনা">
                                             <i class="fa-solid fa-pen" style="font-size: 10px;"></i>
                                         </a>
                                         @if($book->slug)
                                             <a href="{{ route('book.show', $book->slug) }}" target="_blank"
                                                class="btn btn-sm btn-light border text-info rounded-circle shadow-xs" 
                                                style="width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                               title="View in Live Shop">
+                                               title="দোকানে দেখুন">
                                                 <i class="fa-solid fa-eye" style="font-size: 10px;"></i>
                                             </a>
                                         @endif
@@ -643,10 +643,10 @@
                                 <td colspan="9">
                                     <div class="empty-state py-5 text-center">
                                         <i class="fa-solid fa-book-open fs-1 text-muted opacity-50 mb-2"></i>
-                                        <h6 class="fw-bold text-dark mb-1">No books found in this publisher catalog</h6>
-                                        <p class="text-muted small mb-3">Add books to this publisher or reset your search filters.</p>
+                                        <h6 class="fw-bold text-dark mb-1">এই প্রকাশকের কোনো বই নেই</h6>
+                                        <p class="text-muted small mb-3">এই প্রকাশকের বই যোগ করুন বা বাছাই মুছুন।</p>
                                         <a href="{{ route('admin.content.create', 'books') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                                            Add First Book
+                                            প্রথম বই যোগ করুন
                                         </a>
                                     </div>
                                 </td>
@@ -660,7 +660,7 @@
             @if ($books->hasPages())
                 <div class="p-3 border-top d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 bg-light bg-opacity-50">
                     <div class="small text-muted font-sans">
-                        Showing {{ $books->firstItem() }} to {{ $books->lastItem() }} of {{ $books->total() }} books
+                        দেখানো হচ্ছে {{ $books->firstItem() }} to {{ $books->lastItem() }} of {{ $books->total() }} books
                     </div>
                     <div>{{ $books->links() }}</div>
                 </div>
@@ -674,9 +674,9 @@
     @if($activeTab === 'purchases')
         <div class="adm-card p-0 overflow-hidden shadow-sm border-0 rounded-4 bg-white">
             <div class="p-3 bg-light bg-opacity-75 border-bottom d-flex align-items-center justify-content-between">
-                <h6 class="fw-bold text-dark mb-0">Purchase Invoices & History</h6>
+                <h6 class="fw-bold text-dark mb-0">ক্রয় বিল ও ইতিহাস</h6>
                 <a href="{{ route('admin.purchases.create') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                    Create New Purchase Invoice
+                    নতুন ক্রয় বিল
                 </a>
             </div>
 
@@ -684,15 +684,15 @@
                 <table class="table adm-table align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-3">Invoice / PO No.</th>
-                            <th>Date</th>
-                            <th>Supplier Memo</th>
-                            <th class="text-center">Items</th>
-                            <th class="text-end">Total Amount</th>
-                            <th class="text-end">Paid Amount</th>
-                            <th class="text-end">Due Balance</th>
-                            <th class="text-center">Payment Status</th>
-                            <th class="text-end pe-3">Action</th>
+                            <th class="ps-3">বিল / ক্রয়াদেশ নম্বর</th>
+                            <th>তারিখ</th>
+                            <th>সরবরাহকারীর মেমো</th>
+                            <th class="text-center">পণ্য</th>
+                            <th class="text-end">মোট টাকা</th>
+                            <th class="text-end">পরিশোধ করা টাকা</th>
+                            <th class="text-end">বাকি টাকা</th>
+                            <th class="text-center">পরিশোধের অবস্থা</th>
+                            <th class="text-end pe-3">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -709,16 +709,16 @@
                                 <td class="text-end font-monospace text-danger fw-bold">৳{{ number_format($purchase->due_amount, 2) }}</td>
                                 <td class="text-center">
                                     @if($purchase->payment_status === 'paid')
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5">Paid</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5">পরিশোধিত</span>
                                     @elseif($purchase->payment_status === 'partial')
-                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-0.5">Partial</span>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-0.5">আংশিক</span>
                                     @else
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-0.5">Due</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-0.5">বাকি</span>
                                     @endif
                                 </td>
                                 <td class="text-end pe-3">
                                     <a href="{{ route('admin.purchases.show', $purchase->id) }}" class="btn btn-xs btn-outline-primary rounded-pill px-2.5">
-                                        View Invoice
+                                        বিল দেখুন
                                     </a>
                                 </td>
                             </tr>
@@ -726,9 +726,9 @@
                             <tr>
                                 <td colspan="9" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-receipt fs-2 opacity-50 mb-2"></i>
-                                    <h6>No purchase invoices recorded yet</h6>
+                                    <h6>এখনো ক্রয় বিল নেই</h6>
                                     <a href="{{ route('admin.purchases.create') }}?publisher_id={{ $publisher->id }}" class="btn btn-sm btn-primary rounded-pill px-3 mt-2">
-                                        Create First Invoice
+                                        প্রথম বিল বানান
                                     </a>
                                 </td>
                             </tr>
@@ -751,9 +751,9 @@
     @if($activeTab === 'payments')
         <div class="adm-card p-0 overflow-hidden shadow-sm border-0 rounded-4 bg-white">
             <div class="p-3 bg-light bg-opacity-75 border-bottom d-flex align-items-center justify-content-between">
-                <h6 class="fw-bold text-dark mb-0">Payment Receipts & Financial Statement</h6>
+                <h6 class="fw-bold text-dark mb-0">রসিদ ও টাকার বিবরণী</h6>
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold" onclick="openMakePaymentModal()">
-                    <i class="fa-solid fa-plus me-1"></i> Record New Payment
+                    <i class="fa-solid fa-plus me-1"></i> নতুন টাকা জমা লিখুন
                 </button>
             </div>
 
@@ -761,13 +761,13 @@
                 <table class="table adm-table align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-3">Voucher No.</th>
-                            <th>Payment Date</th>
-                            <th>Invoice Reference</th>
-                            <th>Payment Method</th>
-                            <th>Trx / Cheque No.</th>
-                            <th class="text-end">Paid Amount</th>
-                            <th>Notes</th>
+                            <th class="ps-3">ভাউচার নম্বর</th>
+                            <th>পরিশোধের তারিখ</th>
+                            <th>বিলের সূত্র</th>
+                            <th>পরিশোধের মাধ্যম</th>
+                            <th>লেনদেন / চেক নম্বর</th>
+                            <th class="text-end">পরিশোধ করা টাকা</th>
+                            <th>নোট</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -783,7 +783,7 @@
                                             {{ $payment->purchase->purchase_no }}
                                         </a>
                                     @else
-                                        <span class="text-muted">General Ledger</span>
+                                        <span class="text-muted">সাধারণ খতিয়ান</span>
                                     @endif
                                 </td>
                                 <td>
@@ -801,7 +801,7 @@
                             <tr>
                                 <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-hand-holding-dollar fs-2 opacity-50 mb-2"></i>
-                                    <h6>No payment vouchers found</h6>
+                                    <h6>কোনো ভাউচার নেই</h6>
                                 </td>
                             </tr>
                         @endforelse
@@ -822,17 +822,17 @@
     {{-- ========================================================================= --}}
     @if($activeTab === 'analytics')
         <div class="adm-card p-4 shadow-sm border-0 rounded-4 bg-white">
-            <h5 class="fw-bold text-dark mb-3">Top Performing & Bestselling Books</h5>
+            <h5 class="fw-bold text-dark mb-3">সবচেয়ে বেশি বিক্রির বই</h5>
             
             <div class="table-responsive">
                 <table class="table adm-table align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-3" style="width: 50px;">Rank</th>
-                            <th>Book Title</th>
-                            <th class="text-center">Units Sold</th>
-                            <th class="text-end">MRP Price</th>
-                            <th class="text-end pe-3">Est. Total Revenue</th>
+                            <th class="ps-3" style="width: 50px;">ক্রম</th>
+                            <th>বইয়ের নাম</th>
+                            <th class="text-center">টি বিক্রি</th>
+                            <th class="text-end">মুদ্রিত মূল্য</th>
+                            <th class="text-end pe-3">আনুমানিক মোট আয়</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -866,7 +866,7 @@
                             <tr>
                                 <td colspan="5" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-chart-pie fs-2 opacity-50 mb-2"></i>
-                                    <h6>No sales records accumulated yet for this publisher</h6>
+                                    <h6>এই প্রকাশকের এখনো বিক্রি নেই</h6>
                                 </td>
                             </tr>
                         @endforelse
@@ -886,19 +886,19 @@
         <div class="d-flex align-items-center gap-3">
             <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill font-monospace" id="floatSelectedBadge">0 books selected</span>
             <div class="text-light small">
-                Total Copies: <strong class="text-warning fs-6 font-monospace" id="floatTotalQty">0</strong> | 
+                মোট কপি: <strong class="text-warning fs-6 font-monospace" id="floatTotalQty">0</strong> | 
                 Estimated PO Total: <strong class="text-success fs-5 font-monospace" id="floatGrandTotal">৳0</strong>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
             <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="clearAllSelections()">
-                <i class="fa-solid fa-times me-1"></i> Clear
+                <i class="fa-solid fa-times me-1"></i> মুছুন
             </button>
             <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3" onclick="printPurchaseOrderSlip()">
-                Print PO Slip
+                ক্রয়াদেশ প্রিন্ট
             </button>
             <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow" onclick="openPurchaseOrderModal()">
-                <i class="fa-solid fa-paper-plane me-1.5"></i> Send PO via Email
+                <i class="fa-solid fa-paper-plane me-1.5"></i> ই-মেইলে ক্রয়াদেশ পাঠান
             </button>
         </div>
     </div>
@@ -912,9 +912,9 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fw-bold text-white mb-0" id="purchaseOrderModalLabel">
-                    Send Purchase Order (PO) to Publisher
+                    প্রকাশককে ক্রয়াদেশ পাঠান
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <form id="purchaseOrderForm" onsubmit="handleSendPOSubmit(event)">
@@ -924,14 +924,14 @@
                     {{-- Recipient & Subject --}}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Publisher Email Address <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">প্রকাশকের ই-মেইল <span class="text-danger">*</span></label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text bg-light"><i class="fa-solid fa-envelope text-muted"></i></span>
                                 <input type="email" id="poRecipientEmail" name="recipient_email" value="{{ $publisher->email }}" class="form-control" required placeholder="example@publisher.com">
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Email Subject</label>
+                            <label class="form-label small fw-bold text-dark">ই-মেইলের বিষয়</label>
                             <input type="text" id="poSubject" name="subject" value="Book Purchase Order (PO) — IDEA Publication" class="form-control form-control-sm" required>
                         </div>
                     </div>
@@ -939,52 +939,52 @@
                     {{-- Delivery & Memo --}}
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Requested Delivery Date</label>
+                            <label class="form-label small fw-bold text-dark">কবে লাগবে</label>
                             <input type="date" id="poDeliveryDate" name="delivery_date" class="form-control form-control-sm" value="{{ date('Y-m-d', strtotime('+3 days')) }}">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Special Instructions / Memo Note</label>
+                            <label class="form-label small fw-bold text-dark">বিশেষ নির্দেশনা বা নোট</label>
                             <input type="text" id="poNotes" name="notes" class="form-control form-control-sm">
                         </div>
                     </div>
 
                     {{-- Selected Books Preview --}}
                     <div class="card rounded-3 border-0 bg-light p-3 mb-3">
-                        <h6 class="fw-bold text-dark mb-2">Order Items Summary (<span id="modalItemCount">0</span> books)</h6>
+                        <h6 class="fw-bold text-dark mb-2">অর্ডারের পণ্য (<span id="modalItemCount">0</span> books)</h6>
                         <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
                             <table class="table table-sm table-bordered bg-white align-middle mb-0" style="font-size: 12px;">
                                 <thead class="table-light">
                                     <tr>
                                         <th>#</th>
-                                        <th>Title</th>
-                                        <th class="text-center">Qty</th>
-                                        <th class="text-end">MRP</th>
-                                        <th class="text-center">Comm.</th>
-                                        <th class="text-end">Rate</th>
-                                        <th class="text-end">Total</th>
+                                        <th>শিরোনাম</th>
+                                        <th class="text-center">সংখ্যা</th>
+                                        <th class="text-end">মুদ্রিত মূল্য</th>
+                                        <th class="text-center">কমিশন</th>
+                                        <th class="text-end">দর</th>
+                                        <th class="text-end">মোট</th>
                                     </tr>
                                 </thead>
                                 <tbody id="modalSelectedItemsBody"></tbody>
                             </table>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                            <span class="text-muted small">Total Quantity: <strong id="modalTotalQty" class="text-dark">0</strong> copies</span>
-                            <span class="fw-bold text-dark">Grand Total: <strong id="modalGrandTotal" class="text-primary font-monospace fs-5">৳0</strong></span>
+                            <span class="text-muted small">মোট সংখ্যা: <strong id="modalTotalQty" class="text-dark">0</strong> copies</span>
+                            <span class="fw-bold text-dark">সর্বমোট: <strong id="modalGrandTotal" class="text-primary font-monospace fs-5">৳0</strong></span>
                         </div>
                     </div>
 
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" id="createPurchaseInvoiceSwitch" checked>
                         <label class="form-check-label small fw-bold text-dark" for="createPurchaseInvoiceSwitch">
-                            Automatically record as a Purchase Invoice in the accounting ledger
+                            হিসাবের খতিয়ানে ক্রয় বিল হিসেবে উঠবে
                         </label>
                     </div>
 
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" id="sendPoSubmitBtn">
-                        <i class="fa-solid fa-paper-plane me-1.5"></i> Send Purchase Order Email
+                        <i class="fa-solid fa-paper-plane me-1.5"></i> ক্রয়াদেশ ই-মেইল করুন
                     </button>
                 </div>
             </form>
@@ -1000,16 +1000,16 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-success text-white py-3">
                 <h5 class="modal-title fw-bold text-white mb-0" id="makePaymentModalLabel">
-                    Record Payment to Publisher
+                    প্রকাশককে টাকা দেওয়া লিখুন
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="makePaymentForm" onsubmit="handleMakePaymentSubmit(event)">
                 <div class="modal-body p-4">
                     <div id="paymentAlertBox"></div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Publisher Name</label>
+                        <label class="form-label small fw-bold text-dark">প্রকাশকের নাম</label>
                         <input type="text" class="form-control form-control-sm bg-light" value="{{ $publisher->name }}" readonly>
                     </div>
 
@@ -1019,14 +1019,14 @@
                             <input type="number" step="0.01" min="1" id="payAmount" name="amount" value="{{ $dueAmount > 0 ? $dueAmount : '' }}" class="form-control form-control-sm fw-bold font-monospace text-success" required placeholder="0.00">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Payment Date <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের তারিখ <span class="text-danger">*</span></label>
                             <input type="date" id="payDate" name="payment_date" value="{{ date('Y-m-d') }}" class="form-control form-control-sm" required>
                         </div>
                     </div>
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Payment Method <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের মাধ্যম <span class="text-danger">*</span></label>
                             <select id="payMethod" name="payment_method" class="form-select form-select-sm" required>
                                 <option value="cash">Cash (নগদ)</option>
                                 <option value="bank">Bank Transfer (ব্যাংক)</option>
@@ -1037,21 +1037,21 @@
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Trx ID / Cheque Ref</label>
+                            <label class="form-label small fw-bold text-dark">লেনদেন বা চেক নম্বর</label>
                             <input type="text" id="payTrxRef" name="transaction_ref" class="form-control form-control-sm">
                         </div>
                     </div>
 
                     <div class="mb-0">
-                        <label class="form-label small fw-bold text-dark">Notes / Description</label>
+                        <label class="form-label small fw-bold text-dark">নোট / বিবরণ</label>
                         <textarea id="payNote" name="note" rows="2" class="form-control form-control-sm"></textarea>
                     </div>
 
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" id="savePaymentBtn">
-                        <i class="fa-solid fa-circle-check me-1"></i> Save Payment Voucher
+                        <i class="fa-solid fa-circle-check me-1"></i> ভাউচার সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1067,57 +1067,57 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-3">
                 <h5 class="modal-title fw-bold text-white mb-0" id="editPublisherModalLabel">
-                    Edit Publisher Information
+                    প্রকাশকের তথ্য সম্পাদনা
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="editPublisherForm" onsubmit="handleEditPublisherSubmit(event)" enctype="multipart/form-data">
                 <div class="modal-body p-4">
                     <div id="editPubAlertBox"></div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Publisher Name <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold text-dark">প্রকাশকের নাম <span class="text-danger">*</span></label>
                         <input type="text" id="editPubName" name="name" value="{{ $publisher->name }}" class="form-control form-control-sm" required>
                     </div>
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Phone Number</label>
+                            <label class="form-label small fw-bold text-dark">ফোন নম্বর</label>
                             <input type="text" id="editPubPhone" name="phone" value="{{ $publisher->phone }}" class="form-control form-control-sm" placeholder="017xxxxxxxx">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Email Address</label>
+                            <label class="form-label small fw-bold text-dark">ই-মেইল ঠিকানা</label>
                             <input type="email" id="editPubEmail" name="email" value="{{ $publisher->email }}" class="form-control form-control-sm">
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Office Address</label>
+                        <label class="form-label small fw-bold text-dark">অফিসের ঠিকানা</label>
                         <input type="text" id="editPubAddress" name="address" value="{{ $publisher->address }}" class="form-control form-control-sm">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Website URL</label>
+                        <label class="form-label small fw-bold text-dark">ওয়েবসাইট</label>
                         <input type="url" id="editPubWebsite" name="website" value="{{ $publisher->website }}" class="form-control form-control-sm" placeholder="https://...">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Update Logo</label>
+                        <label class="form-label small fw-bold text-dark">লোগো বদলান</label>
                         <input type="file" name="logo_file" class="form-control form-control-sm" accept="image/*">
                     </div>
 
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" id="editPubActive" name="is_active" value="1" @checked($publisher->is_active)>
                         <label class="form-check-label small fw-bold text-dark" for="editPubActive">
-                            Publisher is Active in Bookshop
+                            প্রকাশক দোকানে চালু
                         </label>
                     </div>
 
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" id="savePublisherBtn">
-                        Save Changes
+                        সংরক্ষণ করুন
                     </button>
                 </div>
             </form>

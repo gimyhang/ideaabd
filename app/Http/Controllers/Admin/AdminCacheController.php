@@ -31,7 +31,7 @@ class AdminCacheController extends Controller
     private const KEYS = [
         'site_global_settings_cache'      => ['সাইট সেটিংস', 'লোগো, যোগাযোগ, পেমেন্ট ও সব সেটিং', 'Settings', 'settings'],
         'home_page_shared_data_v3'        => ['হোমপেজের ডেটা', 'হোমপেজের বই, ক্যাটাগরি ও ব্যানার', 'Homepage', '/'],
-        'site_header_categories_v3'       => ['হেডারের ক্যাটাগরি মেনু', 'সাইটের উপরের মেনুর ক্যাটাগরি', 'Menu', '/'],
+        'site_menu_v1'                    => ['বিষয় মেনু', 'মেনুর বইয়ের বিষয়, প্রোডাক্ট ক্যাটাগরি ও অফার', 'Menu', '/'],
         'site_header_authors_v3'          => ['হেডারের লেখক মেনু', 'মেনুতে দেখানো লেখক', 'Menu', '/'],
         'site_header_blog_cats_v3'        => ['হেডারের ব্লগ মেনু', 'মেনুতে দেখানো ব্লগ ক্যাটাগরি', 'Menu', '/'],
         'master_sitemap_xml_v2'           => ['সাইটম্যাপ', 'গুগলের জন্য sitemap.xml', 'SEO', '/sitemap.xml'],

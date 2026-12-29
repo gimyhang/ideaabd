@@ -304,23 +304,42 @@ class AdminAccessController extends Controller
     /**
      * View audit activity logs.
      */
-    public function activityLogs(Request $request): View
+    public function activityLogs(Request $request): View|RedirectResponse|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $logs = Schema::hasTable('admin_activity_logs')
-            ? AdminActivityLog::with('user')
-                ->when($request->filled('search'), function ($q) use ($request) {
-                    $term = '%' . $request->string('search')->trim() . '%';
-                    $q->where('description', 'like', $term)
-                      ->orWhere('action_type', 'like', $term)
-                      ->orWhere('ip_address', 'like', $term);
-                })
-                ->when($request->filled('action'), fn ($q) => $q->where('action_type', $request->string('action')))
-                ->latest()
-                ->paginate(25)
-                ->withQueryString()
-            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25);
+        if ($request->routeIs('admin.audit-logs.index')) {
+            return redirect()->route('admin.activity-logs', $request->query());      // one page, one address
+        }
+        $request->validate(['from' => 'nullable|date', 'to' => 'nullable|date', 'staff' => 'nullable|integer']);
+        $rows = AdminActivityLog::with('user')
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%' . $request->string('search')->trim() . '%';
+                $q->where(fn ($w) => $w->where('description', 'like', $term)->orWhere('action_type', 'like', $term)->orWhere('ip_address', 'like', $term));
+            })
+            ->when($request->filled('action'), fn ($q) => $q->where('action_type', (string) $request->string('action')))
+            ->when($request->filled('staff'), fn ($q) => $q->where('user_id', $request->integer('staff')))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->input('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('created_at', '<=', $request->input('to')))
+            ->latest('id');
 
-        return view('admin.activity-logs', compact('logs'));
+        if ($request->boolean('export')) {
+            return response()->streamDownload(function () use ($rows) {
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                fputcsv($out, ['সময়', 'কে', 'ই-মেইল', 'ধরন', 'কী করেছেন', 'আইপি']);
+                foreach ($rows->limit(20000)->lazyByIdDesc(500) as $l) {
+                    // a cell that begins like a formula must stay text in a spreadsheet
+                    fputcsv($out, array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v,
+                        [$l->created_at?->format('Y-m-d H:i'), $l->user?->name, $l->user?->email, $l->action_type, $l->description, $l->ip_address]));
+                }
+                fclose($out);
+            }, 'activity-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        return view('admin.activity-logs', [
+            'logs' => $rows->paginate(25)->withQueryString(),
+            'types' => AdminActivityLog::query()->distinct()->orderBy('action_type')->pluck('action_type'),
+            'staff' => User::withTrashed()->whereIn('id', AdminActivityLog::query()->select('user_id')->distinct())->orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     /**
@@ -850,6 +869,10 @@ class AdminAccessController extends Controller
                         'delivery_outside'        => $request->filled('delivery_outside') ? $request->float('delivery_outside') : (float) $shop['delivery_outside'],
                         'gift_wrap_fee'           => $request->filled('gift_wrap_fee') ? $request->float('gift_wrap_fee') : (float) $shop['gift_wrap_fee'],
                         'free_delivery_threshold' => $request->filled('free_delivery_threshold') ? $request->float('free_delivery_threshold') : (float) $shop['free_delivery_threshold'],
+                        'weight_free_kg'          => $request->filled('weight_free_kg') ? max(0, $request->float('weight_free_kg')) : (float) $shop['weight_free_kg'],
+                        'weight_fee_per_kg'       => $request->filled('weight_fee_per_kg') ? max(0, $request->float('weight_fee_per_kg')) : (float) $shop['weight_fee_per_kg'],
+                        'points_value'            => $request->filled('points_value') ? min(100, max(0, $request->float('points_value'))) : (float) $shop['points_value'],
+                        'grocery_slots'           => $request->has('grocery_slots') ? mb_substr(trim((string) $request->input('grocery_slots')), 0, 600) : (string) $shop['grocery_slots'],
                         'helpline_phone'          => $request->input('helpline_phone', $shop['helpline_phone'] ?? '01726976982'),
                         'helpline_email'          => $request->input('helpline_email', $shop['helpline_email'] ?? 'ideapbd@gmail.com'),
                         'whatsapp_number'         => $request->input('whatsapp_number', $shop['whatsapp_number'] ?? '01726976982'),

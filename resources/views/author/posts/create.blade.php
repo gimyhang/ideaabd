@@ -34,7 +34,7 @@
                     {{-- Title --}}
                     <div class="mb-3">
                         <label for="postTitle" class="form-label fw-bold text-dark mb-1">
-                            Title <span class="text-danger">*</span>
+                            শিরোনাম <span class="text-danger">*</span>
                         </label>
                         <input type="text" name="title" id="postTitle" 
                                value="{{ old('title') }}" 
@@ -49,7 +49,7 @@
                     {{-- Subtitle & Category Row --}}
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-md-7">
-                            <label for="postSubtitle" class="form-label small fw-semibold text-dark mb-1">Subtitle</label>
+                            <label for="postSubtitle" class="form-label small fw-semibold text-dark mb-1">উপশিরোনাম</label>
                             <input type="text" name="subtitle" id="postSubtitle" 
                                    value="{{ old('subtitle') }}" 
                                    class="form-control form-control-sm @error('subtitle') is-invalid @enderror" 
@@ -59,7 +59,7 @@
                             @enderror
                         </div>
                         <div class="col-12 col-md-5">
-                            <label for="postCategory" class="form-label small fw-semibold text-dark mb-1">Category <span class="text-danger">*</span></label>
+                            <label for="postCategory" class="form-label small fw-semibold text-dark mb-1">বিভাগ <span class="text-danger">*</span></label>
                             <select name="category_id" id="postCategory" class="form-select form-select-sm @error('category_id') is-invalid @enderror" required>
                                 <option value="">Select Category</option>
                                 @foreach(($blogCategories ?? ($categories ?? [])) as $cat)
@@ -77,7 +77,7 @@
                     {{-- Excerpt / Short Summary --}}
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <label for="postExcerpt" class="form-label small fw-semibold text-dark mb-0">Excerpt</label>
+                            <label for="postExcerpt" class="form-label small fw-semibold text-dark mb-0">সারাংশ</label>
                             <span class="text-muted small" style="font-size: 11px;" id="excerptCounter">0 / 200</span>
                         </div>
                         <textarea name="excerpt" id="postExcerpt" rows="2" 
@@ -94,7 +94,7 @@
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <label class="form-label fw-bold text-dark mb-0">
-                                Content <span class="text-danger">*</span>
+                                লেখা <span class="text-danger">*</span>
                             </label>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="badge bg-light text-dark border small fw-normal" id="contentWordStats">Words: 0 | Lines: 0</span>
@@ -148,7 +148,7 @@
                                     <i class="fas fa-align-left me-1"></i> Prose
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-info border py-1 px-2.5 fw-semibold" onclick="formatCleanSpacing()" title="Clean Spacing">
-                                    <i class="fas fa-wand-magic-sparkles me-1"></i> Format
+                                    <i class="fas fa-wand-magic-sparkles me-1"></i> ধরন
                                 </button>
 
                                 <div class="vr mx-1"></div>
@@ -180,7 +180,7 @@
                 <div class="author-card p-3 mb-4">
                     <h6 class="fw-bold mb-2 text-dark d-flex align-items-center gap-1.5">
                         
-                        <span>Cover Image</span>
+                        <span>প্রচ্ছদের ছবি</span>
                     </h6>
 
                     {{-- Live Cover Preview Box --}}
@@ -191,7 +191,7 @@
                         <div id="coverPlaceholder" class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3 text-white">
                             <i class="fas fa-feather-pointed text-warning fs-3 mb-1"></i>
                             <div id="previewCardTitle" class="fw-bold small text-truncate w-100 px-2" style="font-size: 13px;">
-                                Title
+                                শিরোনাম
                             </div>
                             <small class="text-white-50" style="font-size: 10.5px;">{{ $author?->name ?? $user->name }}</small>
                         </div>

@@ -15,46 +15,46 @@
         <div class="a4-doc-header">
             <div class="d-flex align-items-center gap-2">
                 <div>
-                    <h6 class="fw-bold mb-0 text-dark">Book</h6>
+                    <h6 class="fw-bold mb-0 text-dark">বই</h6>
                 </div>
             </div>
         </div>
 
         {{-- QUICK JUMP SECTION NAVIGATION TABS --}}
         <div class="a4-section-nav" id="a4FormNav">
-            <a href="#sec-general" class="a4-nav-tab active">General</a>
-            <a href="#sec-authorship" class="a4-nav-tab">Authors</a>
-            <a href="#sec-format" class="a4-nav-tab">Format</a>
-            <a href="#sec-pricing" class="a4-nav-tab">Pricing</a>
-            <a href="#sec-classification" class="a4-nav-tab">Classification</a>
-            <a href="#sec-barcode" class="a4-nav-tab">Barcode</a>
-            <a href="#sec-summary" class="a4-nav-tab">Summary</a>
+            <a href="#sec-general" class="a4-nav-tab active">সাধারণ</a>
+            <a href="#sec-authorship" class="a4-nav-tab">লেখক</a>
+            <a href="#sec-format" class="a4-nav-tab">ধরন</a>
+            <a href="#sec-pricing" class="a4-nav-tab">দাম</a>
+            <a href="#sec-classification" class="a4-nav-tab">শ্রেণি</a>
+            <a href="#sec-barcode" class="a4-nav-tab">বারকোড</a>
+            <a href="#sec-summary" class="a4-nav-tab">সারসংক্ষেপ</a>
         </div>
 
         {{-- SECTION 1: GENERAL SPECIFICATIONS --}}
         <div class="a4-doc-section" id="sec-general">
             <div class="a4-doc-section-title">
-                General
+                সাধারণ
             </div>
 
             <div class="row g-2.5">
                 {{-- Product Type * & Order Status * --}}
                 <div class="col-12 col-md-6">
                     <label for="f-product_type" class="a4-field-label">
-                        <span>Product <span class="text-danger">*</span></span>
+                        <span>পণ্য <span class="text-danger">*</span></span>
                     </label>
                     <select id="f-product_type" name="product_type" class="form-select form-select-sm fw-semibold @error('product_type') is-invalid @enderror">
-                        <option value="book" @selected($val('product_type', 'book') === 'book')>Book</option>
-                        <option value="stationery" @selected($val('product_type') === 'stationery')>Stationery</option>
-                        <option value="islamic_gift" @selected($val('product_type') === 'islamic_gift')>Gift</option>
-                        <option value="other" @selected($val('product_type') === 'other')>Other</option>
+                        <option value="book" @selected($val('product_type', 'book') === 'book')>বই</option>
+                        <option value="stationery" @selected($val('product_type') === 'stationery')>স্টেশনারি</option>
+                        <option value="islamic_gift" @selected($val('product_type') === 'islamic_gift')>উপহার</option>
+                        <option value="other" @selected($val('product_type') === 'other')>অন্যান্য</option>
                     </select>
                     @error('product_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="col-6 col-md-3">
                     <label for="f-stock_status" class="a4-field-label">
-                        <span>Stock <span class="text-danger">*</span></span>
+                        <span>মজুদ <span class="text-danger">*</span></span>
                     </label>
                     @php $rawStock = (string) $val('stock_status', 'in_stock'); $currentStock = \Modules\Book\Models\Book::STOCK_STATUS_ALIASES[$rawStock] ?? $rawStock; @endphp
                     <select id="f-stock_status" name="stock_status" class="form-select form-select-sm fw-semibold @error('stock_status') is-invalid @enderror" onchange="toggleAdminPreOrderFields(this.value)">
@@ -67,7 +67,7 @@
 
                 <div class="col-6 col-md-3">
                     <label for="f-stock_quantity" class="a4-field-label">
-                        <span>Quantity</span>
+                        <span>সংখ্যা</span>
                     </label>
                     <input type="number" min="0" step="1" id="f-stock_quantity" name="stock_quantity" inputmode="numeric"
                            value="{{ $val('stock_quantity', $record ? null : 0) }}"
@@ -80,14 +80,14 @@
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <label for="f-pre_order_release_date" class="a4-field-label">
-                                    <span>Delivery</span>
+                                    <span>ডেলিভারি</span>
                                 </label>
                                 <input type="date" id="f-pre_order_release_date" name="pre_order_release_date" 
                                        value="{{ $val('pre_order_release_date') }}" class="form-control form-control-sm">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label for="f-pre_order_note" class="a4-field-label">
-                                    <span>Offer</span>
+                                    <span>অফার</span>
                                 </label>
                                 <input type="text" id="f-pre_order_note" name="pre_order_note" 
                                        value="{{ $val('pre_order_note') }}" class="form-control form-control-sm">
@@ -99,7 +99,7 @@
                 {{-- Title (BN) * & Title (EN) --}}
                 <div class="col-12 col-md-6">
                     <label for="f-title" class="a4-field-label">
-                        <span>Title <span class="text-danger">*</span></span>
+                        <span>শিরোনাম <span class="text-danger">*</span></span>
                     </label>
                     <input type="text" id="f-title" name="title" value="{{ $val('title') }}" required
                            class="form-control form-control-sm fw-semibold @error('title') is-invalid @enderror"
@@ -109,7 +109,7 @@
 
                 <div class="col-12 col-md-6">
                     <label for="f-title_en" class="a4-field-label">
-                        <span>English</span>
+                        <span>ইংরেজি</span>
                     </label>
                     <input type="text" id="f-title_en" name="title_en" value="{{ old('title_en', $record->title_en ?? '') }}"
                            class="form-control form-control-sm @error('title_en') is-invalid @enderror"
@@ -120,7 +120,7 @@
                 {{-- Subtitle / Tagline --}}
                 <div class="col-12">
                     <label for="f-subtitle" class="a4-field-label">
-                        <span>Subtitle</span>
+                        <span>উপশিরোনাম</span>
                     </label>
                     <input type="text" id="f-subtitle" name="subtitle" value="{{ $val('subtitle') }}"
                            class="form-control form-control-sm @error('subtitle') is-invalid @enderror"
@@ -135,11 +135,11 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2.5">
                 <div class="d-flex align-items-center gap-2">
                     <div class="a4-doc-section-title mb-0">
-                        Authors
+                        লেখক
                     </div>
                     <span id="contributorLiveCountBadge">
                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill small px-3 py-1 fw-bold">
-                            Required
+                            আবশ্যক
                         </span>
                     </span>
                 </div>
@@ -189,10 +189,10 @@
             <div class="p-3 bg-light rounded-3 border mb-3">
                 <div class="d-flex align-items-center justify-content-between mb-1.5">
                     <label for="f-author_link_id" class="a4-field-label mb-0">
-                        <span class="text-dark fw-bold">Main author <span class="text-danger">*</span></span>
+                        <span class="text-dark fw-bold">মূল লেখক <span class="text-danger">*</span></span>
                     </label>
-                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-bold shadow-2xs" data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" title="Add author into directory">
-                        + New Author
+                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-bold shadow-2xs" data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" title="তালিকায় লেখক যোগ করুন">
+                        + নতুন লেখক
                     </button>
                 </div>
                 <div class="row g-2">
@@ -229,20 +229,20 @@
             {{-- Contributor Action Toolbar --}}
             <div class="contributor-toolbar">
                 <div class="d-flex flex-wrap align-items-center gap-1.5 contributor-role-btns">
-                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addAuthorField()" title="Add co-author">
-                        + Co-Author
+                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addAuthorField()" title="সহ-লেখক যোগ করুন">
+                        + সহ-লেখক
                     </button>
-                    <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addTranslatorField()" title="Add translator">
-                        + Translator
+                    <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addTranslatorField()" title="অনুবাদক যোগ করুন">
+                        + অনুবাদক
                     </button>
-                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addEditorField()" title="Add editor">
-                        + Editor
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addEditorField()" title="সম্পাদক যোগ করুন">
+                        + সম্পাদক
                     </button>
-                    <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addRewriterField()" title="Add adapter">
-                        + Adapter
+                    <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addRewriterField()" title="রূপান্তরকারী যোগ করুন">
+                        + রূপান্তরকারী
                     </button>
-                    <button type="button" class="btn btn-xs btn-outline-purple rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addCoverArtistField()" title="Add cover artist" style="color: #7e22ce; border-color: #d8b4fe;">
-                        + Artist
+                    <button type="button" class="btn btn-xs btn-outline-purple rounded-pill px-3 py-1 fw-semibold shadow-2xs" onclick="addCoverArtistField()" title="প্রচ্ছদশিল্পী যোগ করুন" style="color: #7e22ce; border-color: #d8b4fe;">
+                        + শিল্পী
                     </button>
                 </div>
             </div>
@@ -252,11 +252,11 @@
                 <table class="table align-middle mb-0" id="authorshipCreditsTable">
                     <thead>
                         <tr>
-                            <th style="width: 14%; min-width: 110px;" class="ps-3">Role</th>
-                            <th style="width: 28%; min-width: 160px;">Directory</th>
-                            <th style="width: 28%; min-width: 180px;">Name <span class="text-danger">*</span></th>
-                            <th style="width: 25%; min-width: 160px;">English</th>
-                            <th style="width: 5%; min-width: 44px;" class="text-center pe-3">Action</th>
+                            <th style="width: 14%; min-width: 110px;" class="ps-3">ভূমিকা</th>
+                            <th style="width: 28%; min-width: 160px;">তালিকা</th>
+                            <th style="width: 28%; min-width: 180px;">নাম <span class="text-danger">*</span></th>
+                            <th style="width: 25%; min-width: 160px;">ইংরেজি</th>
+                            <th style="width: 5%; min-width: 44px;" class="text-center pe-3">কাজ</th>
                         </tr>
                     </thead>
                     <tbody id="authorshipCreditsTableBody">
@@ -271,11 +271,11 @@
                                 <tr class="author-field-row contributor-matrix-row">
                                     <td class="contributor-col-role ps-3 align-middle">
                                         <span class="badge role-badge-author px-2 py-1 rounded-pill small fw-semibold">
-                                            Co-Author
+                                            সহ-লেখক
                                         </span>
                                     </td>
                                     <td class="contributor-col-dir align-middle">
-                                        <label class="d-md-none small text-muted fw-bold mb-1">Directory</label>
+                                        <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                         <select name="author_ids[]" class="form-select form-select-sm contributor-select author-directory-select" onchange="onAuthorSelectRowChange(this)">
                                             <option value="">— Directory —</option>
                                             @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
@@ -289,17 +289,17 @@
                                         </select>
                                     </td>
                                     <td class="contributor-col-bn align-middle">
-                                        <label class="d-md-none small text-muted fw-bold mb-1">Name <span class="text-danger">*</span></label>
+                                        <label class="d-md-none small text-muted fw-bold mb-1">নাম <span class="text-danger">*</span></label>
                                         <input type="text" name="author_names[]" class="form-control form-control-sm contributor-input author-name-input" 
                                                value="{{ $aName }}" placeholder="" oninput="onAuthorNameTyped(this)">
                                     </td>
                                     <td class="contributor-col-en align-middle">
-                                        <label class="d-md-none small text-muted fw-bold mb-1">English</label>
+                                        <label class="d-md-none small text-muted fw-bold mb-1">ইংরেজি</label>
                                         <input type="text" name="author_names_en[]" class="form-control form-control-sm contributor-input author-name-en-input" 
                                                value="{{ $aNameEn }}" placeholder="" oninput="onAuthorNameTyped(this)">
                                     </td>
                                     <td class="contributor-col-action text-center align-middle pe-3">
-                                        <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this); updateLiveMockupCard();" title="Remove">
+                                        <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this); updateLiveMockupCard();" title="সরান">
                                             &times;
                                         </button>
                                     </td>
@@ -323,11 +323,11 @@
                             <tr class="translator-field-row contributor-matrix-row">
                                 <td class="contributor-col-role ps-3 align-middle">
                                     <span class="badge role-badge-translator px-2 py-1 rounded-pill small fw-semibold">
-                                        Translator
+                                        অনুবাদক
                                     </span>
                                 </td>
                                 <td class="contributor-col-dir align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Directory</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
                                         <option value="">— Directory —</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
@@ -336,17 +336,17 @@
                                     </select>
                                 </td>
                                 <td class="contributor-col-bn align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Name <span class="text-danger">*</span></label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">নাম <span class="text-danger">*</span></label>
                                     <input type="text" name="translator_names[]" class="form-control form-control-sm contributor-input contributor-name-input" 
                                            value="{{ $tName }}" placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-en align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">English</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">ইংরেজি</label>
                                     <input type="text" class="form-control form-control-sm contributor-input contributor-name-en-input" 
                                            placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-action text-center align-middle pe-3">
-                                    <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                                    <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                                         &times;
                                     </button>
                                 </td>
@@ -369,11 +369,11 @@
                             <tr class="editor-field-row contributor-matrix-row">
                                 <td class="contributor-col-role ps-3 align-middle">
                                     <span class="badge role-badge-editor px-2 py-1 rounded-pill small fw-semibold">
-                                        Editor
+                                        সম্পাদক
                                     </span>
                                 </td>
                                 <td class="contributor-col-dir align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Directory</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
                                         <option value="">— Directory —</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
@@ -382,17 +382,17 @@
                                     </select>
                                 </td>
                                 <td class="contributor-col-bn align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Name <span class="text-danger">*</span></label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">নাম <span class="text-danger">*</span></label>
                                     <input type="text" name="editor_names[]" class="form-control form-control-sm contributor-input contributor-name-input" 
                                            value="{{ $eName }}" placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-en align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">English</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">ইংরেজি</label>
                                     <input type="text" class="form-control form-control-sm contributor-input contributor-name-en-input" 
                                            placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-action text-center align-middle pe-3">
-                                    <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                                    <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                                         &times;
                                     </button>
                                 </td>
@@ -415,11 +415,11 @@
                             <tr class="rewriter-field-row contributor-matrix-row">
                                 <td class="contributor-col-role ps-3 align-middle">
                                     <span class="badge role-badge-rewriter px-2 py-1 rounded-pill small fw-semibold">
-                                        Adapter
+                                        রূপান্তরকারী
                                     </span>
                                 </td>
                                 <td class="contributor-col-dir align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Directory</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
                                         <option value="">— Directory —</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
@@ -428,17 +428,17 @@
                                     </select>
                                 </td>
                                 <td class="contributor-col-bn align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Name <span class="text-danger">*</span></label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">নাম <span class="text-danger">*</span></label>
                                     <input type="text" name="rewriter_names[]" class="form-control form-control-sm contributor-input contributor-name-input" 
                                            value="{{ $rName }}" placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-en align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">English</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">ইংরেজি</label>
                                     <input type="text" class="form-control form-control-sm contributor-input contributor-name-en-input" 
                                            placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-action text-center align-middle pe-3">
-                                    <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                                    <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                                         &times;
                                     </button>
                                 </td>
@@ -461,11 +461,11 @@
                             <tr class="cover-artist-field-row contributor-matrix-row">
                                 <td class="contributor-col-role ps-3 align-middle">
                                     <span class="badge role-badge-cover px-2 py-1 rounded-pill small fw-semibold">
-                                        Artist
+                                        শিল্পী
                                     </span>
                                 </td>
                                 <td class="contributor-col-dir align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Directory</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
                                         <option value="">— Directory —</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
@@ -474,12 +474,12 @@
                                     </select>
                                 </td>
                                 <td class="contributor-col-bn align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">Name <span class="text-danger">*</span></label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">নাম <span class="text-danger">*</span></label>
                                     <input type="text" name="cover_artists[]" class="form-control form-control-sm contributor-input contributor-name-input" 
                                            value="{{ $cName }}" placeholder="" oninput="updateContributorSummary()">
                                 </td>
                                 <td class="contributor-col-en align-middle">
-                                    <label class="d-md-none small text-muted fw-bold mb-1">English</label>
+                                    <label class="d-md-none small text-muted fw-bold mb-1">ইংরেজি</label>
                                     <input type="text" class="form-control form-control-sm contributor-input contributor-name-en-input" 
                                            placeholder="" oninput="updateContributorSummary()">
                                 </td>
@@ -507,14 +507,14 @@
         {{-- SECTION 3: FORMAT, BINDING & EDITION --}}
         <div class="a4-doc-section" id="sec-format">
             <div class="a4-doc-section-title">
-                Format
+                ধরন
             </div>
 
             <div class="row g-2.5">
                 {{-- Language * & Country --}}
                 <div class="col-12 col-md-6">
                     <label for="f-language" class="a4-field-label">
-                        <span>Language <span class="text-danger">*</span></span>
+                        <span>ভাষা <span class="text-danger">*</span></span>
                     </label>
                     <select id="f-language" name="language" class="form-select form-select-sm @error('language') is-invalid @enderror">
                         @foreach (['Bengali' => 'Bengali', 'English' => 'English', 'Arabic' => 'Arabic', 'Urdu' => 'Urdu', 'Hindi' => 'Hindi', 'Persian' => 'Persian', 'Other' => 'Other'] as $langKey => $langLabel)
@@ -526,7 +526,7 @@
 
                 <div class="col-12 col-md-6">
                     <label for="f-country" class="a4-field-label">
-                        <span>Country</span>
+                        <span>দেশ</span>
                     </label>
                     <select id="f-country" name="country" class="form-select form-select-sm @error('country') is-invalid @enderror">
                         @foreach (['Bangladesh' => 'Bangladesh', 'India' => 'India', 'Saudi Arabia' => 'Saudi Arabia', 'Egypt' => 'Egypt', 'United Kingdom' => 'United Kingdom', 'United States' => 'United States', 'Other' => 'Other'] as $cKey => $cLabel)
@@ -539,21 +539,21 @@
                 {{-- Binding * / Paper Quality / Edition * --}}
                 <div class="col-12 col-md-4">
                     <label for="f-cover_type" class="a4-field-label">
-                        <span>Binding <span class="text-danger">*</span></span>
+                        <span>বাঁধাই <span class="text-danger">*</span></span>
                     </label>
                     <select id="f-cover_type" name="cover_type" class="form-select form-select-sm @error('cover_type') is-invalid @enderror" onchange="onCoverTypeDropdownChange(this.value)">
-                        <option value="hardcover" @selected($val('cover_type', 'hardcover') === 'hardcover')>Hardcover</option>
-                        <option value="paperback" @selected($val('cover_type', 'hardcover') === 'paperback')>Paperback</option>
-                        <option value="board_book" @selected($val('cover_type', 'hardcover') === 'board_book')>Board Book</option>
-                        <option value="spiral" @selected($val('cover_type', 'hardcover') === 'spiral')>Spiral</option>
-                        <option value="both" @selected($val('cover_type', 'hardcover') === 'both')>Both</option>
+                        <option value="hardcover" @selected($val('cover_type', 'hardcover') === 'hardcover')>হার্ডকভার</option>
+                        <option value="paperback" @selected($val('cover_type', 'hardcover') === 'paperback')>পেপারব্যাক</option>
+                        <option value="board_book" @selected($val('cover_type', 'hardcover') === 'board_book')>বোর্ড বই</option>
+                        <option value="spiral" @selected($val('cover_type', 'hardcover') === 'spiral')>স্পাইরাল</option>
+                        <option value="both" @selected($val('cover_type', 'hardcover') === 'both')>দুটোই</option>
                     </select>
                     @error('cover_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
 
                 <div class="col-12 col-md-4">
                     <label for="f-paper_type" class="a4-field-label">
-                        <span>Paper</span>
+                        <span>কাগজ</span>
                     </label>
                     @php
                         $paperNow = trim((string) $val('paper_type', ''));
@@ -597,7 +597,7 @@
                         </optgroup>
                         <optgroup label="── Other ──">
                             <option value="100 GSM Cream Paper" @selected($val('paper_type') === '100 GSM Cream Paper')>100 GSM Cream Paper</option>
-                            <option value="Other" @selected($val('paper_type') === 'Other')>Other</option>
+                            <option value="Other" @selected($val('paper_type') === 'Other')>অন্যান্য</option>
                         </optgroup>
                     </select>
                     @error('paper_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -605,14 +605,14 @@
 
                 <div class="col-12 col-md-4">
                     <label for="f-edition" class="a4-field-label">
-                        <span>Edition</span>
+                        <span>সংস্করণ</span>
                     </label>
                     <input type="text" id="f-edition" name="edition" value="{{ $val('edition', '1st Edition ' . date('Y')) }}"
                            class="form-control form-control-sm @error('edition') is-invalid @enderror">
                     <div class="d-flex gap-1 mt-1">
                         <button type="button" class="btn btn-xs btn-light border py-0 px-2 rounded-pill small text-muted" onclick="document.getElementById('f-edition').value = '1st Edition {{ date('Y') }}'">1st</button>
                         <button type="button" class="btn btn-xs btn-light border py-0 px-2 rounded-pill small text-muted" onclick="document.getElementById('f-edition').value = '2nd Edition {{ date('Y') }}'">2nd</button>
-                        <button type="button" class="btn btn-xs btn-light border py-0 px-2 rounded-pill small text-muted" onclick="document.getElementById('f-edition').value = 'Revised {{ date('Y') }}'">Revised</button>
+                        <button type="button" class="btn btn-xs btn-light border py-0 px-2 rounded-pill small text-muted" onclick="document.getElementById('f-edition').value = 'Revised {{ date('Y') }}'">সংশোধিত</button>
                     </div>
                     @error('edition')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
@@ -647,7 +647,7 @@
             ];
         @endphp
         <div class="a4-doc-section" id="sec-pricing">
-            <div class="a4-doc-section-title">Pricing</div>
+            <div class="a4-doc-section-title">দাম</div>
             @include('admin.books.partials.price-grid', ['grid' => $pricingGrid])
         </div>
 
@@ -664,7 +664,7 @@
         {{-- SECTION 5: CLASSIFICATION & IDENTIFIERS --}}
         <div class="a4-doc-section" id="sec-classification">
             <div class="a4-doc-section-title">
-                Classification
+                শ্রেণি
             </div>
 
             <div class="row g-2.5">
@@ -672,11 +672,11 @@
                 <div class="col-12 col-md-6">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <label for="f-category_id" class="a4-field-label mb-0">
-                            <span>Category <span class="text-danger">*</span></span>
+                            <span>বিভাগ <span class="text-danger">*</span></span>
                         </label>
                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill fw-semibold shadow-2xs" 
                                 data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal" style="font-size: 11px;">
-                            + Category
+                            + বিভাগ
                         </button>
                     </div>
                     <select id="f-category_id" name="category_id" required 
@@ -692,11 +692,11 @@
 
                 <div class="col-12 col-md-6">
                     <label for="f-sub_category_name" class="a4-field-label mb-1">
-                        <span>Subcategory</span>
+                        <span>উপবিভাগ</span>
                     </label>
                     <input type="text" id="f-sub_category_name" name="sub_category_name" 
                            value="{{ old('sub_category_name', $record->sub_category_name ?? '') }}"
-                           placeholder="Subcategory"
+                           placeholder="উপবিভাগ"
                            class="form-control form-control-sm"
                            oninput="syncSubCategory(this.value)">
                 </div>
@@ -705,9 +705,9 @@
                 <div class="col-12 col-md-4">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <label for="f-genre_category" class="a4-field-label mb-0">
-                            <span>Genre</span>
+                            <span>জনরা</span>
                         </label>
-                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold" style="font-size: 10px;" onclick="toggleNewGenre()" aria-controls="newGenreBox" aria-expanded="false" id="newGenreToggle">New</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold" style="font-size: 10px;" onclick="toggleNewGenre()" aria-controls="newGenreBox" aria-expanded="false" id="newGenreToggle">নতুন</button>
                     </div>
                     <select id="f-genre_category" name="genre_category" class="form-select form-select-sm" onchange="syncGenre(this.value)">
                         <option value="">— Genre —</option>
@@ -715,8 +715,8 @@
                     </select>
                     <div id="newGenreBox" class="mt-1" hidden data-url="{{ route('admin.genres.store') }}">
                         <div class="input-group input-group-sm">
-                            <input type="text" id="newGenreName" class="form-control" maxlength="150" placeholder="New genre name (Bangla or English)" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveNewGenre(); }">
-                            <button type="button" class="btn btn-primary" id="newGenreSave" onclick="saveNewGenre()">Add</button>
+                            <input type="text" id="newGenreName" class="form-control" maxlength="150" placeholder="নতুন জনরার নাম" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveNewGenre(); }">
+                            <button type="button" class="btn btn-primary" id="newGenreSave" onclick="saveNewGenre()">যোগ করুন</button>
                         </div>
                         <div class="small mt-1" id="newGenreMsg" role="status" aria-live="polite"></div>
                     </div>
@@ -724,7 +724,7 @@
 
                 <div class="col-12 col-md-4">
                     <label for="f-ekushey_category" class="a4-field-label mb-1">
-                        <span>Event</span>
+                        <span>অনুষ্ঠান</span>
                     </label>
                     <select id="f-ekushey_category" name="ekushey_category" class="form-select form-select-sm">
                         <option value="">— Event —</option>
@@ -734,19 +734,19 @@
                         @endif
                         <optgroup label="── Boimela ──">
                             @foreach($boimelaYears as $bYear)
-                                <option value="boimela_{{ $bYear }}" @selected($currentBoimelaVal === "boimela_{$bYear}")>Boimela {{ $bYear }}</option>
+                                <option value="boimela_{{ $bYear }}" @selected($currentBoimelaVal === "boimela_{$bYear}")>বইমেলা {{ $bYear }}</option>
                             @endforeach
                         </optgroup>
                         <optgroup label="── Special ──">
-                            <option value="boimela_pavilion" @selected($currentBoimelaVal === 'boimela_pavilion')>Pavilion</option>
-                            <option value="boimela_previous" @selected($currentBoimelaVal === 'boimela_previous')>Previous</option>
+                            <option value="boimela_pavilion" @selected($currentBoimelaVal === 'boimela_pavilion')>প্যাভিলিয়ন</option>
+                            <option value="boimela_previous" @selected($currentBoimelaVal === 'boimela_previous')>আগের</option>
                         </optgroup>
                     </select>
                 </div>
 
                 <div class="col-12 col-md-4">
                     <label for="f-audience_category" class="a4-field-label mb-1">
-                        <span>Audience</span>
+                        <span>কার জন্য</span>
                     </label>
                     <select id="f-audience_category" name="audience_category" class="form-select form-select-sm" onchange="syncAudience(this.value)">
                         @php
@@ -769,7 +769,7 @@
                 <div class="col-12 col-md-12">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <label for="f-publisher_id" class="a4-field-label mb-0">
-                            <span>Publisher <span class="text-danger">*</span></span>
+                            <span>প্রকাশক <span class="text-danger">*</span></span>
                         </label>
                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill fw-semibold shadow-2xs" 
                                 data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal" style="font-size: 11px;">
@@ -788,7 +788,7 @@
                 {{-- Pages, Weight, Dimensions, Serial --}}
                 <div class="col-6 col-md-3">
                     <label for="f-page_count" class="a4-field-label">
-                        <span>Pages</span>
+                        <span>পৃষ্ঠা</span>
                     </label>
                     <input type="number" id="f-page_count" name="page_count" value="{{ $val('page_count') }}" min="0"
                            class="form-control form-control-sm @error('page_count') is-invalid @enderror">
@@ -797,7 +797,7 @@
 
                 <div class="col-6 col-md-3">
                     <label for="f-weight" class="a4-field-label">
-                        <span>Weight</span>
+                        <span>ওজন</span>
                     </label>
                     <div class="input-group input-group-sm">
                         <input type="number" id="f-weight" name="weight" value="{{ $val('weight') }}" min="0"
@@ -809,14 +809,14 @@
 
                 <div class="col-6 col-md-3">
                     <label class="a4-field-label">
-                        <span>Dimensions</span>
+                        <span>মাপ</span>
                     </label>
                     <div class="input-group input-group-sm">
                         <input type="number" step="0.1" min="0" id="f-book_height_cm" name="book_height_cm" 
-                               value="{{ $val('book_height_cm') }}" class="form-control text-center" title="Height (cm)" oninput="syncBookSizeCombined()">
+                               value="{{ $val('book_height_cm') }}" class="form-control text-center" title="উচ্চতা (সেমি)" oninput="syncBookSizeCombined()">
                         <span class="input-group-text bg-light px-1.5 text-muted">&times;</span>
                         <input type="number" step="0.1" min="0" id="f-book_width_cm" name="book_width_cm" 
-                               value="{{ $val('book_width_cm') }}" class="form-control text-center" title="Width (cm)" oninput="syncBookSizeCombined()">
+                               value="{{ $val('book_width_cm') }}" class="form-control text-center" title="প্রস্থ (সেমি)" oninput="syncBookSizeCombined()">
                         <span class="input-group-text bg-white px-1.5 text-muted">cm</span>
                     </div>
                     <input type="hidden" id="f-book_size" name="book_size" value="{{ $val('book_size') }}">
@@ -825,10 +825,10 @@
                 <div class="col-6 col-md-3">
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <label for="f-idea_serial_no" class="a4-field-label mb-0">
-                            <span>Serial</span>
+                            <span>ক্রমিক</span>
                         </label>
-                        <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-0 fw-bold shadow-2xs" onclick="generateAutoIdeaSerialForForm()" style="font-size: 10px;" title="Auto generate Idea serial">
-                            Auto
+                        <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-0 fw-bold shadow-2xs" onclick="generateAutoIdeaSerialForForm()" style="font-size: 10px;" title="ক্রমিক নিজে নিজে বানান">
+                            নিজে নিজে
                         </button>
                     </div>
                     <input type="text" id="f-idea_serial_no" name="idea_serial_no" value="{{ $val('idea_serial_no') }}" 
@@ -843,8 +843,8 @@
                         <label for="f-sku" class="a4-field-label mb-0">
                             <span>SKU</span>
                         </label>
-                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold shadow-2xs" onclick="generateAutoGeneralSkuForForm()" style="font-size: 10px;" title="Auto generate SKU">
-                            Auto
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold shadow-2xs" onclick="generateAutoGeneralSkuForForm()" style="font-size: 10px;" title="SKU নিজে নিজে বানান">
+                            নিজে নিজে
                         </button>
                     </div>
                     <input type="text" id="f-sku" name="sku" value="{{ $val('sku') }}" 
@@ -866,7 +866,7 @@
 
                 <div class="col-6 col-md-4">
                     <label for="f-published_at" class="a4-field-label">
-                        <span>Date</span>
+                        <span>তারিখ</span>
                     </label>
                     <input type="date" id="f-published_at" name="published_at" value="{{ $val('published_at') ? date('Y-m-d', strtotime((string)$val('published_at'))) : '' }}"
                            class="form-control form-control-sm @error('published_at') is-invalid @enderror">
@@ -892,7 +892,7 @@
              data-codes-url="{{ route('admin.books.code-preview') }}"
              data-book-id="{{ $record->id ?? '' }}">
             <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="a4-doc-section-title mb-0">Barcode &amp; QR</div>
+                <div class="a4-doc-section-title mb-0">বারকোড ও QR</div>
                 <span class="bc-status" id="bcStatus" role="status" aria-live="polite"></span>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="bcRetry" onclick="refreshBookCodes(true)" hidden>আবার চেষ্টা করুন</button>
             </div>
@@ -901,16 +901,16 @@
                 {{-- 1. Barcode (Code 128, or EAN-13 when the ISBN is chosen) --}}
                 <div class="bc-card" id="bcBarcodeCard" data-value="{{ $bc['barcode']['value'] }}" data-format="{{ $bc['barcode']['format'] }}">
                     <div class="bc-head">
-                        <span class="bc-title">Barcode</span>
+                        <span class="bc-title">বারকোড</span>
                         <span class="bc-pill" id="bcFormatPill">{{ $bcFormatNames[$bc['barcode']['format']] ?? '' }}</span>
                     </div>
                     <div class="bc-controls">
-                        <label for="bc-source">Encode</label>
+                        <label for="bc-source">কী লেখা থাকবে</label>
                         <select id="bc-source" class="form-select form-select-sm" onchange="refreshBookCodes(true)">
-                            <option value="auto">Auto (SKU, ISBN, Serial)</option>
+                            <option value="auto">নিজে নিজে (SKU, ISBN, ক্রমিক)</option>
                             <option value="sku">SKU</option>
                             <option value="isbn">ISBN (EAN-13)</option>
-                            <option value="serial">Serial</option>
+                            <option value="serial">ক্রমিক</option>
                         </select>
                     </div>
                     <div class="bc-stage" id="barcodeSvgContainer">{!! $bc['barcode']['svg'] !!}</div>
@@ -919,30 +919,30 @@
                         @foreach ($bc['barcode']['warnings'] as $w)<li>{{ $w }}</li>@endforeach
                     </ul>
                     <div class="bc-actions">
-                        <button type="button" class="btn btn-sm btn-dark" id="bcBarcodeSvg" onclick="downloadBookCode('barcode', 'svg')" @disabled(!$bc['barcode']['svg'])>Download SVG</button>
-                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcBarcodePng" onclick="downloadBookCode('barcode', 'png')" @disabled(!$bc['barcode']['svg'])>Download PNG</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="bcBarcodeCopy" onclick="copyBookCode('barcode', this)" @disabled(!$bc['barcode']['svg'])>Copy value</button>
+                        <button type="button" class="btn btn-sm btn-dark" id="bcBarcodeSvg" onclick="downloadBookCode('barcode', 'svg')" @disabled(!$bc['barcode']['svg'])>SVG নামান</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcBarcodePng" onclick="downloadBookCode('barcode', 'png')" @disabled(!$bc['barcode']['svg'])>PNG নামান</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="bcBarcodeCopy" onclick="copyBookCode('barcode', this)" @disabled(!$bc['barcode']['svg'])>কপি করুন</button>
                     </div>
                 </div>
 
                 {{-- 2. QR code (always a real, scannable symbol rendered on the server) --}}
                 <div class="bc-card" id="bcQrCard" data-payload="{{ $bc['qr']['payload'] }}">
                     <div class="bc-head">
-                        <span class="bc-title">QR Code</span>
+                        <span class="bc-title">QR কোড</span>
                         <span class="bc-pill" id="bcQrPill">{{ $bc['qr']['modules'] ? $bc['qr']['modules'] . '×' . $bc['qr']['modules'] : '' }}</span>
                     </div>
                     <div class="bc-controls">
-                        <label for="bc-ecc">Error correction</label>
+                        <label for="bc-ecc">ভুল সামলানোর ক্ষমতা</label>
                         <select id="bc-ecc" class="form-select form-select-sm" onchange="refreshBookCodes(true)">
-                            <option value="L">Low (7%)</option>
-                            <option value="M" selected>Medium (15%)</option>
-                            <option value="Q">Quartile (25%)</option>
-                            <option value="H">High (30%)</option>
+                            <option value="L">কম (৭%)</option>
+                            <option value="M" selected>মাঝারি (১৫%)</option>
+                            <option value="Q">ভালো (২৫%)</option>
+                            <option value="H">বেশি (৩০%)</option>
                         </select>
                     </div>
                     <div class="bc-stage is-qr" id="qrSvgContainer">{!! $bc['qr']['svg'] !!}</div>
                     <div>
-                        <div class="bc-value" id="qrCodeLabel">{{ $bc['qr']['provisional'] ? 'Expected Book No. ' : 'Book No. ' }}{{ $bc['qr']['number'] }}</div>
+                        <div class="bc-value" id="qrCodeLabel">{{ $bc['qr']['provisional'] ? 'সম্ভাব্য বই নম্বর ' : 'বই নম্বর ' }}{{ $bc['qr']['number'] }}</div>
                         <div class="bc-sub" id="qrIsbnLabel">ISBN: {{ trim((string) $val('isbn')) ?: '—' }}</div>
                         <div class="bc-sub" id="qrTargetUrlText" title="{{ $bc['qr']['payload'] }}">{{ $bc['qr']['payload'] }}</div>
                     </div>
@@ -950,10 +950,10 @@
                         @foreach ($bc['qr']['warnings'] as $w)<li>{{ $w }}</li>@endforeach
                     </ul>
                     <div class="bc-actions">
-                        <button type="button" class="btn btn-sm btn-dark" id="bcQrSvg" onclick="downloadBookCode('qr', 'svg')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>Download SVG</button>
-                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcQrPng" onclick="downloadBookCode('qr', 'png')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>Download PNG</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="bcQrCopy" onclick="copyBookCode('qr', this)">Copy link</button>
-                        <a id="qrTestLink" href="{{ $bc['qr']['payload'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary{{ $bc['qr']['provisional'] ? ' disabled' : '' }}" @if($bc['qr']['provisional']) aria-disabled="true" tabindex="-1" @endif>Open link</a>
+                        <button type="button" class="btn btn-sm btn-dark" id="bcQrSvg" onclick="downloadBookCode('qr', 'svg')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>SVG নামান</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="bcQrPng" onclick="downloadBookCode('qr', 'png')" @disabled(!$bc['qr']['svg'] || $bc['qr']['provisional'])>PNG নামান</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="bcQrCopy" onclick="copyBookCode('qr', this)">লিংক কপি</button>
+                        <a id="qrTestLink" href="{{ $bc['qr']['payload'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary{{ $bc['qr']['provisional'] ? ' disabled' : '' }}" @if($bc['qr']['provisional']) aria-disabled="true" tabindex="-1" @endif>লিংক খুলুন</a>
                     </div>
                 </div>
             </div>
@@ -963,10 +963,10 @@
         <div class="a4-doc-section" id="sec-summary">
             <div class="d-flex align-items-center justify-content-between mb-1.5">
                 <div class="a4-doc-section-title mb-0">
-                    Summary
+                    সারসংক্ষেপ
                 </div>
                 <div class="word-counter-badge safe" id="summaryWordBadge">
-                    Words: <span id="summaryWordCount">0</span> / 1000
+                    কথায়: <span id="summaryWordCount">0</span> / 1000
                 </div>
             </div>
             <textarea id="f-summary" name="summary" rows="3"
@@ -985,10 +985,10 @@
             <div class="mt-3 pt-2.5 border-top">
                 <div class="d-flex align-items-center justify-content-between mb-1.5">
                     <label for="f-description" class="a4-field-label mb-0">
-                        <span>Description</span>
+                        <span>বিবরণ</span>
                     </label>
                     <div class="word-counter-badge safe" id="descWordBadge">
-                        Words: <span id="descWordCount">0</span> / 5000
+                        কথায়: <span id="descWordCount">0</span> / 5000
                     </div>
                 </div>
                 <textarea id="f-description" name="description" rows="6"
@@ -1010,7 +1010,7 @@
         <div class="form-check mb-0">
             <input class="form-check-input" type="checkbox" id="adminComplianceCheck" name="compliance_agreed" value="1" checked>
             <label class="form-check-label small text-dark fw-bold" for="adminComplianceCheck">
-                Confirmed
+                নিশ্চিত
             </label>
         </div>
     </div>
@@ -1023,10 +1023,10 @@
         {{-- 1. COVER IMAGE & 3D MOCKUP --}}
         <div class="a4-doc-sheet p-3 mb-3 border rounded-3 shadow-xs">
             <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom border-light-subtle">
-                <span class="fw-bold text-dark small">Cover</span>
+                <span class="fw-bold text-dark small">প্রচ্ছদ</span>
                 <div class="d-flex align-items-center gap-1">
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle small px-2 py-0.5 rounded-pill" style="font-size: 10px;">2:3</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle small px-2 py-0.5 rounded-pill" style="font-size: 10px;">Auto</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle small px-2 py-0.5 rounded-pill" style="font-size: 10px;">নিজে নিজে</span>
                 </div>
             </div>
             
@@ -1042,7 +1042,7 @@
                         <img id="mockupCoverImg" src="{{ $currCoverUrl }}" 
                              alt="Cover" class="w-100 h-100 object-fit-cover {{ empty($currCoverUrl) ? 'd-none' : '' }}">
                         <div id="mockupCoverPlaceholder" class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-muted {{ !empty($currCoverUrl) ? 'd-none' : '' }}" style="background: #f1f5f9;">
-                            <span class="small fw-semibold" style="font-size: 11px;">Preview</span>
+                            <span class="small fw-semibold" style="font-size: 11px;">আগে দেখুন</span>
                         </div>
                         <span id="mockupDiscountBadge" class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-xs d-none" style="font-size: 10px;">
                             -0%
@@ -1066,7 +1066,7 @@
                         onclick="openBookCoverStudioModal()" 
                         style="background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border: none;">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span>Cover Studio</span>
+                    <span>প্রচ্ছদ বানান</span>
                 </button>
                 
                 <input type="hidden" name="generated_cover_data" id="f-generated_cover_data">
@@ -1089,7 +1089,7 @@
                     <div class="rounded-circle bg-primary-subtle text-primary p-2 d-inline-flex align-items-center justify-content-center shadow-2xs" style="width: 38px; height: 38px;">
                         <i class="fa-solid fa-cloud-arrow-up fs-6"></i>
                     </div>
-                    <div class="fw-bold text-dark small mt-1">Upload Cover</div>
+                    <div class="fw-bold text-dark small mt-1">প্রচ্ছদ তুলুন</div>
                     <div class="text-muted small" style="font-size: 10.5px;">JPG, PNG, WebP · বড় ছবি আপলোডের আগে ছোট করা হবে</div>
                 </div>
             </div>
@@ -1101,13 +1101,13 @@
                     <img id="preview-img-cover_image" src="" class="rounded border shadow-xs" style="width: 42px; height: 58px; object-fit: cover;">
                     <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                         <div class="d-flex align-items-center gap-1 mb-0.5">
-                            <span class="badge bg-success text-white py-0.5 px-1.5" style="font-size: 9.5px;">Ready</span>
+                            <span class="badge bg-success text-white py-0.5 px-1.5" style="font-size: 9.5px;">তৈরি</span>
                             <span id="preview-filesize-cover_image" class="text-muted small fw-semibold" style="font-size: 10.5px;"></span>
                         </div>
                         <div id="preview-filename-cover_image" class="text-dark small fw-bold text-truncate" style="font-size: 11.5px;"></div>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 rounded-pill shadow-xs" onclick="clearAdminFileInput('f-cover_image', 'preview-container-cover_image', 'mockupCoverImg')" title="Remove">
-                        Remove
+                    <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 rounded-pill shadow-xs" onclick="clearAdminFileInput('f-cover_image', 'preview-container-cover_image', 'mockupCoverImg')" title="সরান">
+                        সরান
                     </button>
                 </div>
             </div>
@@ -1117,18 +1117,18 @@
         {{-- 3. LOOK INSIDE PREVIEW & SAMPLE READER --}}
         <div class="a4-doc-sheet p-3 mb-3 border-start border-4 border-info shadow-xs">
             <div class="d-flex align-items-center justify-content-between mb-2 pb-1.5 border-bottom border-light-subtle">
-                <span class="fw-bold text-dark small">Sample</span>
-                <span class="badge bg-info-subtle text-info small">Reader</span>
+                <span class="fw-bold text-dark small">নমুনা</span>
+                <span class="badge bg-info-subtle text-info small">পাঠক</span>
             </div>
 
             {{-- Format Selector --}}
             <div class="mb-2.5">
                 <label for="f-look_inside_type" class="a4-field-label mb-1">
-                    <span>Format</span>
+                    <span>ধরন</span>
                 </label>
                 <select id="f-look_inside_type" name="look_inside_type" class="form-select form-select-sm" onchange="toggleLookInsideFormat(this.value)">
                     <option value="pdf" @selected(old('look_inside_type', $record->look_inside_type ?? 'pdf') === 'pdf')>PDF</option>
-                    <option value="images" @selected(old('look_inside_type', $record->look_inside_type ?? '') === 'images')>Images</option>
+                    <option value="images" @selected(old('look_inside_type', $record->look_inside_type ?? '') === 'images')>ছবি</option>
                 </select>
             </div>
 
@@ -1161,8 +1161,8 @@
                            onchange="previewAdminPdfInput(this)">
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 py-1">
                         <i class="fa-solid fa-file-pdf text-danger fs-4"></i>
-                        <div class="fw-bold text-dark small mt-0.5">Upload PDF</div>
-                        <div class="text-muted small" style="font-size: 10.5px;">Sample PDF File</div>
+                        <div class="fw-bold text-dark small mt-0.5">PDF তুলুন</div>
+                        <div class="text-muted small" style="font-size: 10.5px;">নমুনা PDF</div>
                     </div>
                 </div>
 
@@ -1171,10 +1171,10 @@
                     <div id="saved-pdf-notice" class="p-2 mb-2 bg-info-subtle border border-info-subtle rounded-3 d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2 overflow-hidden" style="min-width: 0;">
                             <i class="fa-solid fa-file-circle-check text-info"></i>
-                            <div class="small fw-semibold text-dark text-truncate" style="font-size: 11px;">Saved PDF Available</div>
+                            <div class="small fw-semibold text-dark text-truncate" style="font-size: 11px;">PDF তোলা আছে</div>
                         </div>
                         <a href="{{ $savedPdfUrl }}" target="_blank" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0 fw-semibold" style="font-size: 10px;">
-                            Download
+                            নামান
                         </a>
                     </div>
                 @endif
@@ -1184,13 +1184,13 @@
                     <div class="d-flex align-items-center gap-2">
                         <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                             <div class="d-flex align-items-center gap-1 mb-0.5">
-                                <span class="badge bg-danger text-white py-0.5 px-1.5" style="font-size: 9.5px;">Ready</span>
+                                <span class="badge bg-danger text-white py-0.5 px-1.5" style="font-size: 9.5px;">তৈরি</span>
                                 <span id="preview-filesize-sample_pdf_path" class="text-muted small fw-semibold" style="font-size: 10.5px;"></span>
                             </div>
                             <div id="preview-filename-sample_pdf_path" class="text-dark small fw-bold text-truncate" style="font-size: 11.5px;"></div>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 rounded-pill shadow-xs" onclick="clearAdminFileInput('f-sample_pdf_path', 'preview-container-sample_pdf_path', null)" title="Remove">
-                            Remove
+                        <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 rounded-pill shadow-xs" onclick="clearAdminFileInput('f-sample_pdf_path', 'preview-container-sample_pdf_path', null)" title="সরান">
+                            সরান
                         </button>
                     </div>
                 </div>
@@ -1208,8 +1208,8 @@
                            aria-describedby="sampleUploadStatus" onchange="prepareBookImages(this, previewAdminMultiImages)">
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 py-1">
                         <i class="fa-solid fa-images text-primary fs-4"></i>
-                        <div class="fw-bold text-dark small mt-0.5">Upload Sample Pages</div>
-                        <div class="text-muted small" style="font-size: 10.5px;">Multiple Image Pages</div>
+                        <div class="fw-bold text-dark small mt-0.5">নমুনা পাতা তুলুন</div>
+                        <div class="text-muted small" style="font-size: 10.5px;">একাধিক পাতার ছবি</div>
                     </div>
                 </div>
 
@@ -1217,7 +1217,7 @@
                 {{-- Existing Saved Images Gallery --}}
                 @if(!empty($savedImages))
                     <div class="mb-2 p-2 bg-light rounded-3 border">
-                        <div class="small text-muted fw-bold mb-1.5" style="font-size: 10.5px;">Saved Pages ({{ count($savedImages) }}):</div>
+                        <div class="small text-muted fw-bold mb-1.5" style="font-size: 10.5px;">তোলা পাতা ({{ count($savedImages) }}):</div>
                         <div class="d-flex flex-wrap gap-1.5">
                             @foreach($savedImages as $idx => $sImg)
                                 <div class="position-relative rounded overflow-hidden border shadow-2xs" style="width: 44px; height: 58px;">
@@ -1231,9 +1231,9 @@
 
                 <div id="multiImagesSummaryReport" class="p-2 bg-light rounded-3 border mb-2 d-none">
                     <div class="d-flex align-items-center justify-content-between">
-                        <span class="small fw-bold text-dark"><span id="multiImagesCountText">0</span> Pages Ready</span>
+                        <span class="small fw-bold text-dark"><span id="multiImagesCountText">0</span> টি পাতা তৈরি</span>
                         <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 rounded-pill" onclick="clearAdminMultiImages()" style="font-size: 11px;">
-                            Clear
+                            মুছুন
                         </button>
                     </div>
                 </div>
@@ -1248,7 +1248,7 @@
                         data-saved-images='@json($savedImages)'
                         id="btnOpenSamplePreview">
                     <i class="fa-solid fa-book-open-reader"></i>
-                    <span>Sample Preview</span>
+                    <span>নমুনা দেখুন</span>
                 </button>
                 
             </div>
@@ -1256,19 +1256,19 @@
 
         {{-- 4. MODERATION & VISIBILITY --}}
         <div class="a4-doc-sheet p-3 mb-3 border-start border-4 border-secondary shadow-xs">
-            <h2 class="h6 fw-bold mb-2 text-dark">Status</h2>
+            <h2 class="h6 fw-bold mb-2 text-dark">অবস্থা</h2>
             <div class="mb-2.5 p-2 bg-success-subtle rounded-3 border border-success-subtle">
                 <div class="form-check form-switch mb-0">
                     <input class="form-check-input" type="checkbox" role="switch" id="f-is_active" name="is_active" value="1" 
                            @checked(old('is_active', $record->is_active ?? true))>
                     <label class="form-check-label small fw-bold text-success" for="f-is_active">
-                        Live
+                        চলছে
                     </label>
                 </div>
             </div>
             <div class="mb-2.5">
                 <label for="f-mod_status" class="a4-field-label mb-1">
-                    <span>Moderation</span>
+                    <span>অনুমোদন</span>
                 </label>
                 <select id="f-mod_status" name="mod_status" class="form-select form-select-sm">
                     @foreach (['approved' => 'Approved', 'pending' => 'Pending', 'rejected' => 'Rejected'] as $value => $text)
@@ -1278,12 +1278,12 @@
             </div>
             <div>
                 <label for="f-slug" class="a4-field-label mb-1">
-                    <span>Slug</span>
+                    <span>পাতার ঠিকানা (slug)</span>
                 </label>
                 <div class="input-group input-group-sm">
                     <input type="text" id="f-slug" name="slug" value="{{ $val('slug') }}" class="form-control form-control-sm">
-                    <button type="button" class="btn btn-outline-secondary" onclick="autoGenerateSlugFromTitle()" title="Auto">
-                        Auto
+                    <button type="button" class="btn btn-outline-secondary" onclick="autoGenerateSlugFromTitle()" title="নিজে নিজে">
+                        নিজে নিজে
                     </button>
                 </div>
             </div>
@@ -1294,10 +1294,10 @@
 {{-- ONE save bar instead of a second and third Save button. On phones it is always at the bottom; on wider
      screens it slides in once the Save / Back buttons at the top have scrolled away. It also says whether
      there are unsaved changes. --}}
-<div class="bf-savebar" id="bfSaveBar" data-state="clean" role="region" aria-label="Save">
+<div class="bf-savebar" id="bfSaveBar" data-state="clean" role="region" aria-label="সংরক্ষণ">
     <span class="bf-savebar__state" aria-live="polite"><span class="bf-savebar__dot" aria-hidden="true"></span><span id="bfSaveState">{{ $editing ? 'সব পরিবর্তন সংরক্ষিত' : 'নতুন বই' }}</span></span>
-    <a href="{{ route($spec['listRoute']) }}" class="bf-savebar__back">Back</a>
-    <button type="submit" form="contentMainForm" class="bf-savebar__save" id="bfSaveBtn">{{ $editing ? 'Save' : 'Publish' }}</button>
+    <a href="{{ route($spec['listRoute']) }}" class="bf-savebar__back">ফিরুন</a>
+    <button type="submit" form="contentMainForm" class="bf-savebar__save" id="bfSaveBtn">{{ $editing ? 'সংরক্ষণ' : 'প্রকাশ করুন' }}</button>
 </div>
 
 @include('admin.content.book_cover_studio_modal')
@@ -2212,7 +2212,7 @@
             if ($id('qrTargetUrlText')) { $id('qrTargetUrlText').textContent = qr.payload || ''; $id('qrTargetUrlText').title = qr.payload || ''; }
             if ($id('qrTestLink')) $id('qrTestLink').href = qr.payload || '#';
             const inp = readInputs();
-            if ($id('qrCodeLabel')) $id('qrCodeLabel').textContent = (qr.provisional ? 'Expected Book No. ' : 'Book No. ') + (qr.number || '');
+            if ($id('qrCodeLabel')) $id('qrCodeLabel').textContent = (qr.provisional ? 'সম্ভাব্য বই নম্বর ' : 'বই নম্বর ') + (qr.number || '');
             if ($id('qrTestLink')) { $id('qrTestLink').classList.toggle('disabled', !!qr.provisional); if (qr.provisional) { $id('qrTestLink').setAttribute('aria-disabled', 'true'); $id('qrTestLink').tabIndex = -1; } else { $id('qrTestLink').removeAttribute('aria-disabled'); $id('qrTestLink').removeAttribute('tabindex'); } }
             if ($id('qrIsbnLabel')) $id('qrIsbnLabel').textContent = 'ISBN: ' + (inp.isbn || '—');
             fillWarnings('bcQrWarnings', qr.warnings);

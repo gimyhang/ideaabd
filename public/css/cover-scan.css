@@ -38,7 +38,7 @@
 .cs-by { font-size: 13px; color: #6b7280; }
 .cs-price { margin-top: 6px; font-size: 15px; }
 .cs-price b { font-size: 20px; color: #111827; font-variant-numeric: tabular-nums; }
-.cs-price s { color: #9ca3af; font-size: 13px; }
+.cs-price s { color: #586a7e; font-size: 13px; }
 .cs-hc { font-size: 12px; color: #6b7280; }
 .cs-stock { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; }
 .cs-stock.is-ok { color: #15803d; }
@@ -46,6 +46,6 @@
 .cs-stock.is-out { color: #b91c1c; }
 .cs-places { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #6b7280; margin-top: 2px; }
 .cs-places b { color: #111827; }
-.cs-meta { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+.cs-meta { font-size: 11px; color: #586a7e; margin-top: 4px; }
 .cs-act { margin-top: 8px; }
 @media (max-width: 576px) { .cs-cam { aspect-ratio: 3 / 4.4; } .cs-cover, .cs-cover img { width: 70px; } }

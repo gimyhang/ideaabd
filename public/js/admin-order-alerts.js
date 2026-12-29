@@ -62,7 +62,7 @@
             }
             badge.textContent = n;
             bell.classList.add('text-primary');
-            btn.title = n + ' pending orders';
+            btn.title = bn(n) + " টি অর্ডার অপেক্ষায়";
         }
     }
 
@@ -74,7 +74,7 @@
             box.id = 'orderAlertToasts';
             box.setAttribute('role', 'status');
             box.setAttribute('aria-live', 'polite');
-            box.style.cssText = 'position:fixed;right:16px;z-index:2000;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 32px));';
+            box.style.cssText = 'position:fixed;right:12px;pointer-events:none;z-index:2000;display:flex;flex-direction:column;gap:10px;max-width:min(360px,calc(100vw - 32px));';
             document.body.appendChild(box);
         }
         return box;
@@ -83,7 +83,7 @@
     function toast(o) {
         var el = document.createElement('a');
         el.href = o.url;
-        el.style.cssText = 'display:block;text-decoration:none;color:#0f172a;background:#fff;border:1px solid #e2e8f0;border-left:5px solid #16a34a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.35);font-size:13px;line-height:1.45;';
+        el.style.cssText = 'pointer-events:auto;display:block;text-decoration:none;color:#0f172a;background:#fff;border:1px solid #e2e8f0;border-left:5px solid #16a34a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.35);font-size:13px;line-height:1.45;';
         el.innerHTML =
             '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">' +
                 '<strong style="color:#16a34a;">নতুন অর্ডার #' + esc(o.number) + '</strong>' +
@@ -113,8 +113,8 @@
         if (!('Notification' in window) || Notification.permission !== 'default' || store('ideaabd.orderAlertAsked') === '1') return;
         var b = document.createElement('button');
         b.type = 'button';
-        b.textContent = 'নতুন অর্ডারের নোটিফিকেশন চালু করুন';
-        b.style.cssText = 'border:0;border-radius:999px;padding:10px 16px;background:#0f172a;color:#fff;font-weight:700;font-size:13px;box-shadow:0 10px 24px -10px rgba(15,23,42,.6);cursor:pointer;';
+        b.textContent = 'অর্ডারের খবর চালু';
+        b.style.cssText = 'border:0;border-radius:999px;pointer-events:auto;align-self:flex-end;min-height:36px;padding:7px 14px;background:linear-gradient(180deg,#2b415c,#16273c);color:#fff;font-weight:600;font-size:12px;box-shadow:0 10px 24px -10px rgba(15,23,42,.6);cursor:pointer;';
         b.onclick = function () {
             unlockAudio();
             store('ideaabd.orderAlertAsked', '1');

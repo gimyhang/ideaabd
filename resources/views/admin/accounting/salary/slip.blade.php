@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Salary & Wage Slip — {{ $salary->slip_no }}</title>
+    <title>বেতন ও মজুরির স্লিপ — {{ $salary->slip_no }}</title>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -16,10 +16,10 @@
     <!-- Action Bar -->
     <div class="d-flex justify-content-between align-items-center mb-3 no-print max-w-820 mx-auto" style="max-width: 820px;">
         <a href="{{ route('admin.accounting.salary.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            Back to Register
+            খাতায় ফিরুন
         </a>
         <button onclick="window.print()" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
-            <i class="fa-solid fa-print me-1"></i> Print Pay Slip
+            <i class="fa-solid fa-print me-1"></i> স্লিপ প্রিন্ট
         </button>
     </div>
 
@@ -36,7 +36,7 @@
                     @endif
                 </div>
                 <p class="text-muted small mb-0">{{ $invoiceSettings['company_address'] ?? 'Dhaka, Bangladesh' }}</p>
-                <p class="text-muted small mb-0">Phone: {{ $invoiceSettings['company_phone'] ?? '01558712870' }} | Email: {{ $invoiceSettings['company_email'] ?? 'ideapbd@gmail.com' }}</p>
+                <p class="text-muted small mb-0">ফোন: {{ $invoiceSettings['company_phone'] ?? '01558712870' }} | Email: {{ $invoiceSettings['company_email'] ?? 'ideapbd@gmail.com' }}</p>
             </div>
             <div class="text-end">
                 @php
@@ -45,22 +45,22 @@
                 <span class="badge border rounded-pill px-3 py-1 fw-bold fs-6 mb-1.5 d-inline-block" 
                       style="background-color: {{ $empType === 'contract_piece' ? '#f3e8ff' : ($empType === 'daily' ? '#fef3c7' : '#e0f2fe') }}; color: {{ $empType === 'contract_piece' ? '#7e22ce' : ($empType === 'daily' ? '#b45309' : '#0369a1') }}; border-color: {{ $empType === 'contract_piece' ? '#d8b4fe' : ($empType === 'daily' ? '#fde68a' : '#bae6fd') }};">
                     @if($empType === 'contract_piece')
-                        <i class="fa-solid fa-book-bookmark me-1"></i> Press Contract & Piece-rate Slip
+                        <i class="fa-solid fa-book-bookmark me-1"></i> কাজ অনুযায়ী মজুরির স্লিপ
                     @elseif($empType === 'daily')
-                        <i class="fa-solid fa-business-time me-1"></i> Daily Wage Slip
+                        <i class="fa-solid fa-business-time me-1"></i> দৈনিক মজুরির স্লিপ
                     @else
-                        <i class="fa-solid fa-receipt me-1"></i> Official Pay Slip
+                        <i class="fa-solid fa-receipt me-1"></i> বেতন স্লিপ
                     @endif
                 </span>
-                <div class="fw-bold text-dark font-monospace" style="font-size: 13px;">Voucher #: {{ $salary->slip_no }}</div>
-                <div class="small text-muted">Disbursement Date: <strong>{{ $salary->payment_date ? $salary->payment_date->format('d M, Y') : '' }}</strong></div>
+                <div class="fw-bold text-dark font-monospace" style="font-size: 13px;">ভাউচার নম্বর: {{ $salary->slip_no }}</div>
+                <div class="small text-muted">দেওয়ার তারিখ: <strong>{{ $salary->payment_date ? $salary->payment_date->format('d M, Y') : '' }}</strong></div>
             </div>
         </div>
 
         <!-- Employee Info Grid -->
         <div class="row g-3 mb-3 p-3 bg-light rounded-4 border">
             <div class="col-sm-5">
-                <div class="small text-muted fw-semibold">Staff / Artisan Name:</div>
+                <div class="small text-muted fw-semibold">কর্মীর নাম:</div>
                 <div class="fw-bold text-dark fs-6">{{ $salary->employee->name ?? '—' }}</div>
                 <div class="small text-muted">{{ $salary->employee->designation ?? '' }} 
                     @if($salary->employee && $salary->employee->skill_category)
@@ -69,14 +69,14 @@
                 </div>
             </div>
             <div class="col-sm-4">
-                <div class="small text-muted fw-semibold">Department & Basis:</div>
+                <div class="small text-muted fw-semibold">বিভাগ ও ধরন:</div>
                 <div class="fw-bold text-dark">{{ $salary->employee->department ?? 'General' }}</div>
                 <span class="badge bg-white text-dark border px-2 py-0.5" style="font-size: 10px;">
                     {{ $salary->employee ? $salary->employee->formatted_rate : 'Monthly' }}
                 </span>
             </div>
             <div class="col-sm-3 text-end">
-                <div class="small text-muted fw-semibold">Salary Period:</div>
+                <div class="small text-muted fw-semibold">বেতনের মাস:</div>
                 <div class="fw-bold text-primary fs-6">{{ \Carbon\Carbon::createFromFormat('Y-m', $salary->salary_month)->format('F Y') }}</div>
             </div>
         </div>
@@ -87,7 +87,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <span class="badge" style="background-color: #7e22ce; color: white; font-size: 10px;">
-                            <i class="fa-solid fa-circle-check me-1"></i> Work Log Details
+                            <i class="fa-solid fa-circle-check me-1"></i> কাজের বিবরণ
                         </span>
                         <div class="fw-bold text-dark mt-1" style="font-size: 13.5px;">
                             {{ $salary->work_details ?: 'Press & Book Binding Services' }}
@@ -95,7 +95,7 @@
                     </div>
                     @if($salary->job_quantity && $salary->rate_per_unit)
                         <div class="text-end">
-                            <span class="small text-muted">Quantity & Rate:</span>
+                            <span class="small text-muted">সংখ্যা ও দর:</span>
                             <div class="fw-bold font-monospace" style="color: #7e22ce; font-size: 14px;">
                                 {{ (float)$salary->job_quantity }} {{ $salary->rate_unit_name ?: 'Unit' }} × ৳{{ number_format($salary->rate_per_unit, 2) }}
                             </div>
@@ -111,7 +111,7 @@
             <div class="col-sm-6">
                 <div class="card h-100 border rounded-3 p-3">
                     <h6 class="fw-bold text-success border-bottom pb-2 mb-2 d-flex justify-content-between">
-                        <span>Earnings</span>
+                        <span>আয়</span>
                         <span>Amount (৳)</span>
                     </h6>
                     <div class="d-flex justify-content-between small py-1.5 text-muted">
@@ -128,18 +128,18 @@
                     </div>
                     @if($salary->bonus_amount > 0)
                         <div class="d-flex justify-content-between small py-1 text-muted">
-                            <span>Bonus / Allowances</span>
+                            <span>বোনাস / ভাতা</span>
                             <span class="fw-bold text-success font-monospace">+৳{{ number_format($salary->bonus_amount, 2) }}</span>
                         </div>
                     @endif
                     @if($salary->overtime_amount > 0)
                         <div class="d-flex justify-content-between small py-1 text-muted">
-                            <span>Overtime Charges</span>
+                            <span>বাড়তি সময়ের মজুরি</span>
                             <span class="fw-bold text-success font-monospace">+৳{{ number_format($salary->overtime_amount, 2) }}</span>
                         </div>
                     @endif
                     <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-auto text-dark">
-                        <span>Total Gross</span>
+                        <span>মোট বেতন</span>
                         <span class="font-monospace">৳{{ number_format($salary->basic_amount + $salary->bonus_amount + $salary->overtime_amount, 2) }}</span>
                     </div>
                 </div>
@@ -149,15 +149,15 @@
             <div class="col-sm-6">
                 <div class="card h-100 border rounded-3 p-3">
                     <h6 class="fw-bold text-danger border-bottom pb-2 mb-2 d-flex justify-content-between">
-                        <span>Deductions</span>
+                        <span>কর্তন</span>
                         <span>Amount (৳)</span>
                     </h6>
                     <div class="d-flex justify-content-between small py-1.5 text-muted">
-                        <span>Advance / Adjustments</span>
+                        <span>অগ্রিম / সমন্বয়</span>
                         <span class="fw-bold text-danger font-monospace">-৳{{ number_format($salary->deduction_amount, 2) }}</span>
                     </div>
                     <div class="d-flex justify-content-between fw-bold border-top pt-2 mt-auto text-dark">
-                        <span>Total Deductions</span>
+                        <span>মোট কর্তন</span>
                         <span class="font-monospace text-danger">৳{{ number_format($salary->deduction_amount, 2) }}</span>
                     </div>
                 </div>
@@ -167,17 +167,17 @@
         <!-- Net Paid Box -->
         <div class="p-3 bg-light rounded-4 border d-flex justify-content-between align-items-center mb-4">
             <div>
-                <span class="text-muted small fw-semibold">Payment Method:</span>
+                <span class="text-muted small fw-semibold">মাধ্যম:</span>
                 <span class="badge bg-white text-dark border ms-1 px-2.5 py-1">{{ strtoupper($salary->payment_method) }}</span>
                 @if($salary->trx_reference)
-                    <span class="text-muted small ms-2">Reference: <strong>{{ $salary->trx_reference }}</strong></span>
+                    <span class="text-muted small ms-2">সূত্র: <strong>{{ $salary->trx_reference }}</strong></span>
                 @endif
                 @if($salary->notes)
                     <div class="small text-muted mt-1"><i class="fa-solid fa-circle-info text-primary me-1"></i>{{ $salary->notes }}</div>
                 @endif
             </div>
             <div class="text-end">
-                <span class="small text-muted fw-bold text-uppercase d-block">Net Paid</span>
+                <span class="small text-muted fw-bold text-uppercase d-block">নিট পরিশোধ</span>
                 <h3 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($salary->net_paid, 2) }}</h3>
             </div>
         </div>
@@ -185,13 +185,13 @@
         <!-- Signature Zone -->
         <div class="row pt-4 mt-4 text-center small text-muted">
             <div class="col-4">
-                <div class="border-top pt-2 mx-3">Recipient Signature</div>
+                <div class="border-top pt-2 mx-3">গ্রহীতার স্বাক্ষর</div>
             </div>
             <div class="col-4">
-                <div class="border-top pt-2 mx-3">Accountant</div>
+                <div class="border-top pt-2 mx-3">হিসাবরক্ষক</div>
             </div>
             <div class="col-4">
-                <div class="border-top pt-2 mx-3">Authorized Signatory</div>
+                <div class="border-top pt-2 mx-3">অনুমোদিত স্বাক্ষরকারী</div>
             </div>
         </div>
     </div>

@@ -4,16 +4,18 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'order_number',
         'user_id',
         'customer_name',
         'customer_phone',
+        'customer_email',
         'customer_address',
         'district',
         'thana',
@@ -47,6 +49,12 @@ class Order extends Model
         'affiliate_id',
         'commission_amount',
         'seller_id',
+        'cancel_reason',
+        'coupon_code',
+        'return_reason',
+        'return_requested_at',
+        'return_status',
+        'delivery_slot',
     ];
 
     protected $casts = [
@@ -62,6 +70,7 @@ class Order extends Model
         'points_earned' => 'integer',
         'points_used' => 'integer',
         'commission_amount' => 'float',
+        'return_requested_at' => 'datetime',
     ];
 
     protected static function booted()
@@ -69,6 +78,7 @@ class Order extends Model
         static::creating(function ($order) {
             try {
                 \App\Support\SellerMoney::attachSeller($order);
+                \App\Support\SellerMoney::attachByCoupon($order);
             } catch (\Throwable $e) {
                 report($e);   // a seller's commission must never stop a customer's order
             }
@@ -102,10 +112,17 @@ class Order extends Model
             }
         });
 
-        static::saved(function (Order $order) {
-            if ($order->payment_status === 'paid' || ((float) $order->total_amount <= 0 && $order->status === 'confirmed')) {
-                \App\Services\RoyaltyService::processOrderRoyalties($order);
+        // stock, points, commission, royalty and e-book access follow the order (App\Support\OrderEffects)
+        static::saved(fn (Order $order) => \App\Support\OrderEffects::sync($order));
+        static::deleted(function (Order $order) {
+            if (! $order->isForceDeleting()) {
+                \App\Support\OrderEffects::sync($order);
+                \App\Support\SellerMoney::releaseOrder($order);
             }
+        });
+        static::restored(function (Order $order) {
+            \App\Support\OrderEffects::sync($order);
+            \App\Support\SellerMoney::syncOrder($order);
         });
 
         static::saved(function (Order $order) {
@@ -123,7 +140,7 @@ class Order extends Model
         $prefix = "IDP-{$year}-";
         $len = strlen($prefix) + 1;
 
-        $maxSeq = (int) static::where('order_number', 'like', "{$prefix}%")
+        $maxSeq = (int) static::withTrashed()->where('order_number', 'like', "{$prefix}%")
             ->selectRaw("MAX(CAST(SUBSTRING(order_number, {$len}) AS UNSIGNED)) as max_seq")
             ->value('max_seq');
 
@@ -170,6 +187,29 @@ class Order extends Model
         return $this->book
             ? [['title' => $this->book->title, 'format' => null, 'qty' => (int) ($this->quantity ?: 1), 'price' => (float) $this->unit_price, 'type' => 'book', 'id' => $this->book_id]]
             : [];
+    }
+
+    /** A buyer's orders: placed while signed in, or as a guest from the phone number they have since verified. */
+    public function scopeOwnedBy($q, User $user)
+    {
+        $phone = $user->phone_verified_at ? \App\Support\PhoneNormalizer::toLocal($user->phone) : '';
+
+        return $q->where(fn ($w) => $w->where('user_id', $user->id)
+            ->when($phone !== '', fn ($x) => $x->orWhere(fn ($g) => $g->whereNull('user_id')->where('customer_phone', $phone))));
+    }
+
+    /** The buyer may call it off until the shop has started on it, as long as no money has been taken. */
+    public function canBeCancelledByBuyer(): bool
+    {
+        return $this->status === 'pending' && in_array($this->payment_status, ['pending', 'unpaid'], true)
+            && (float) $this->paid_amount <= 0 && ! $this->transaction_id;
+    }
+
+    /** Seven days after it arrived, for things that travel in a parcel. */
+    public function canAskForReturn(): bool
+    {
+        return $this->status === 'delivered' && ! $this->return_status && $this->updated_at?->gt(now()->subDays(7))
+            && collect($this->lineItems())->contains(fn ($l) => $l['type'] !== 'ebook');
     }
 
     public function book()

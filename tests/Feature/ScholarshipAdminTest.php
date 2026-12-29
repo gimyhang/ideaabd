@@ -59,7 +59,7 @@ class ScholarshipAdminTest extends TestCase
         $c = $this->campaign();
         $admin = $this->actingAs($this->admin());
 
-        $this->get(route('admin.event-campaigns.edit', $c->id))->assertOk()->assertSee('Header')->assertSee('name="number_prefix"', false);
+        $this->get(route('admin.event-campaigns.edit', $c->id))->assertOk()->assertSee('উপরের অংশ')->assertSee('name="number_prefix"', false);
 
         $admin->put(route('admin.event-campaigns.update', $c->id), [
             'title' => 'Sch', 'slug' => 'jshikkhabritti', 'type' => 'scholarship', 'form_settings_json' => json_encode(['is_scholarship_form' => true]),

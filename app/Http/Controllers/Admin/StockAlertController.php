@@ -32,6 +32,7 @@ class StockAlertController extends Controller
             'state'    => $state,
             'q'        => $q,
             'hasLevel' => Schema::hasColumn('books', 'reorder_level'),
+            'products' => StockAlerts::products()->when($q !== '', fn ($c) => $c->filter(fn ($p) => mb_stripos($p->title, $q) !== false)),
         ]);
     }
 
@@ -41,6 +42,17 @@ class StockAlertController extends Controller
         StockAlerts::saveSettings((int) $data['level'], (int) $data['cover_days'], $request->user()?->id);
 
         return back()->with('success', 'সতর্কতার নিয়ম হালনাগাদ হয়েছে।');
+    }
+
+    /** One product's own level; empty = use the shop default. */
+    public function productLevel(Request $request, int $product): RedirectResponse
+    {
+        $data = $request->validate(['reorder_level' => 'nullable|integer|min:0|max:100000']);
+        $p = \App\Models\Product::findOrFail($product);
+        $p->update(['reorder_level' => $data['reorder_level'] ?? null]);
+        StockAlerts::forget();
+
+        return back()->with('success', '“' . $p->title . '”-এর সতর্কতার সীমা হালনাগাদ হয়েছে।');
     }
 
     /** One book's own level; empty = use the shop default. */

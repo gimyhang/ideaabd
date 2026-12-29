@@ -8,7 +8,8 @@
     $reviewsCount = (int) ($product->reviews_count ?? 0);
     $imgUrl = $product->image_url;
     $productUrl = route('products.show', ['type' => $product->type, 'slug' => $product->slug]);
-    $isInStock = (int) $product->stock > 0 && $product->stock_status !== 'out_of_stock';
+    $isInStock = $product->isBuyable();
+    $isPre = $product->stock_status === 'pre_order';
 @endphp
 
 {{-- Marketplace-style card: image · name · offer price + small old price · ★★★★★ --}}
@@ -16,7 +17,7 @@
     <a href="{{ $productUrl }}" class="dz-card__media" aria-label="{{ $product->title }}">
         <img src="{{ $imgUrl }}" alt="{{ $product->title }}" width="400" height="400" loading="lazy" decoding="async"
              onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'300\' height=\'300\'><rect width=\'300\' height=\'300\' fill=\'%23f1f5f9\'/></svg>';">
-        @if(!$isInStock)<span class="dz-card__sold">স্টক শেষ</span>@endif
+        @if(!$isInStock)<span class="dz-card__sold">স্টক শেষ</span>@elseif($isPre)<span class="dz-card__sold dz-card__sold--pre">প্রি-অর্ডার</span>@endif
     </a>
 
     <div class="dz-card__body">

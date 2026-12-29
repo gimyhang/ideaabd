@@ -119,7 +119,7 @@ class GoogleMerchantController extends Controller
             $xml .= "      <g:shipping>\n";
             $xml .= "        <g:country>BD</g:country>\n";
             $xml .= "        <g:service>Standard Delivery</g:service>\n";
-            $xml .= "        <g:price>60.00 BDT</g:price>\n";
+            $xml .= "        <g:price>{$this->deliveryFee()}</g:price>\n";
             $xml .= "      </g:shipping>\n";
 
             $xml .= "    </item>\n";
@@ -157,6 +157,17 @@ class GoogleMerchantController extends Controller
             $xml .= "    </item>\n";
         }
 
+        // 3. Shop products
+        foreach ($this->products() as $p) {
+            $xml .= "    <item>\n";
+            foreach ($p as $k => $v) {
+                if ($v !== '') {
+                    $xml .= "      <g:{$k}>" . htmlspecialchars($v, ENT_XML1, 'UTF-8') . "</g:{$k}>\n";
+                }
+            }
+            $xml .= "      <g:shipping><g:country>BD</g:country><g:service>Standard Delivery</g:service><g:price>{$this->deliveryFee()}</g:price></g:shipping>\n    </item>\n";
+        }
+
         $xml .= "  </channel>\n";
         $xml .= '</rss>';
 
@@ -168,6 +179,35 @@ class GoogleMerchantController extends Controller
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=utf-8',
         ]);
+    }
+
+    /** What the checkout charges for a parcel outside the city. */
+    private function deliveryFee(): string
+    {
+        return number_format(\App\Support\CartPricing::deliveryFee('outside', \App\Support\CartPricing::settings()), 2, '.', '') . ' BDT';
+    }
+
+    /** @return array<int, array<string, string>> active shop products with a price and a picture (Google refuses the others) */
+    private function products(): array
+    {
+        $base = $this->getBaseUrl();
+
+        return rescue(fn () => \App\Models\Product::where('is_active', true)->with('category')->latest('id')->get()
+            ->filter(fn ($p) => $p->final_price > 0 && $p->cover_image)->map(function ($p) use ($base) {
+                $list = (float) $p->price;
+
+                return [
+                    'id' => 'PRODUCT-' . $p->id, 'title' => (string) $p->title,
+                    'description' => Str::limit(trim(strip_tags((string) ($p->summary ?: $p->description ?: $p->title))), 4500),
+                    'link' => $base . '/products/' . $p->type . '/' . ($p->slug ?: $p->id),
+                    'image_link' => str_starts_with($p->image_url, 'http') ? $p->image_url : $base . '/' . ltrim($p->image_url, '/'),
+                    'availability' => $p->stock_status === 'pre_order' ? 'preorder' : ($p->isBuyable() ? 'in_stock' : 'out_of_stock'),
+                    'price' => number_format(max($list, $p->final_price), 2, '.', '') . ' BDT',
+                    'sale_price' => $p->final_price < $list ? number_format($p->final_price, 2, '.', '') . ' BDT' : '',
+                    'brand' => (string) $p->brand, 'product_type' => $p->type_label_bn . ($p->category ? ' > ' . $p->category->name : ''),
+                    'condition' => 'new', 'identifier_exists' => 'no',
+                ];
+            })->values()->all(), []);
     }
 
     /**
@@ -242,10 +282,15 @@ class GoogleMerchantController extends Controller
                 'new',
                 $identifierExists,
                 $isbn,
-                'BD:60.00 BDT',
+                'BD:' . $this->deliveryFee(),
             ];
 
             $tsv .= implode("\t", $row) . "\n";
+        }
+
+        foreach ($this->products() as $p) {
+            $tsv .= implode("\t", array_map(fn ($v) => str_replace(["\t", "\r", "\n"], ' ', $v), [$p['id'], $p['title'], $p['description'], $p['link'], $p['image_link'], $p['availability'], $p['price'],
+                $p['sale_price'], $p['brand'], '', $p['product_type'], 'new', 'no', '', 'BD:' . $this->deliveryFee()])) . "\n";
         }
 
         return response($tsv, 200, [

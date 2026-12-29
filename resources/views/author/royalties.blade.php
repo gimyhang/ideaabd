@@ -1,7 +1,7 @@
 @extends('author.layout')
 
-@section('title', 'Royalties — Author Portal')
-@section('heading', 'Royalties')
+@section('title', 'রয়্যালটি — লেখক প্যানেল')
+@section('heading', 'রয়্যালটি')
 
 @section('content')
 <div class="d-flex flex-column gap-4">
@@ -44,7 +44,7 @@
             </div>
             <div class="col-6 col-md-4">
                 <select name="status" class="form-select form-select-sm rounded-3">
-                    <option value="">All Statuses</option>
+                    <option value="">সব অবস্থা</option>
                     <option value="earned" @selected(request('status') === 'earned')>Earned</option>
                     <option value="withdrawn" @selected(request('status') === 'withdrawn')>Withdrawn</option>
                     <option value="refunded" @selected(request('status') === 'refunded')>Refunded</option>
@@ -52,7 +52,7 @@
             </div>
             <div class="col-6 col-md-2">
                 <button type="submit" class="btn btn-sm btn-outline-secondary w-100 rounded-pill fw-semibold">
-                    <i class="fas fa-filter me-1"></i> Filter
+                    <i class="fas fa-filter me-1"></i> বাছাই
                 </button>
             </div>
         </form>
@@ -64,14 +64,14 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light small fw-bold text-secondary">
                     <tr>
-                        <th>Date & Time</th>
-                        <th>Order #</th>
-                        <th>Book Title</th>
-                        <th>Price</th>
+                        <th>তারিখ ও সময়</th>
+                        <th>অর্ডার নম্বর</th>
+                        <th>বইয়ের নাম</th>
+                        <th>দাম</th>
                         <th>Royalty %</th>
                         <th>Author Share</th>
                         <th>Platform Fee</th>
-                        <th>Status</th>
+                        <th>অবস্থা</th>
                     </tr>
                 </thead>
                 <tbody class="small">

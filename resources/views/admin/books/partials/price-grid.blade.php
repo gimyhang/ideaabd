@@ -27,13 +27,13 @@
     <table class="bf-table bpg" data-bpg-grid data-binding-select="{{ $grid['select'] }}" @if(!empty($grid['required'])) data-required="1" @endif>
         <thead>
             <tr>
-                <th class="bpg-col-bind">Binding</th>
-                <th>MRP <span class="text-danger">*</span></th>
-                <th>Discount %</th>
-                <th>Price</th>
-                <th>Buy %</th>
-                <th>Cost</th>
-                <th class="text-end">Margin</th>
+                <th class="bpg-col-bind">বাঁধাই</th>
+                <th>মুদ্রিত মূল্য <span class="text-danger">*</span></th>
+                <th>ছাড় %</th>
+                <th>দাম</th>
+                <th>কেনা %</th>
+                <th>খরচ</th>
+                <th class="text-end">লাভ</th>
             </tr>
         </thead>
         <tbody>
@@ -41,12 +41,12 @@
                 @continue(!isset($bpgRows[$row]))
                 <tr data-bpg-row="{{ $row }}" @unless($bpgShow($row)) hidden @endunless>
                     <th scope="row" class="bpg-col-bind">{{ $rowLabel }}</th>
-                    <td data-label="MRP"><div class="bpg-money">{!! $bpgInput($row, 'mrp', 'placeholder="0"') !!}</div></td>
-                    <td data-label="Discount %"><div class="bpg-pct">{!! $bpgInput($row, 'pct', 'max="100" placeholder="0"') !!}</div></td>
-                    <td data-label="Price"><div class="bpg-money">{!! $bpgInput($row, 'sale', 'placeholder="= MRP"') !!}</div></td>
-                    <td data-label="Buy %"><div class="bpg-pct">{!! $bpgInput($row, 'buy', 'max="100" placeholder="0"') !!}</div></td>
-                    <td data-label="Cost"><div class="bpg-money">{!! $bpgInput($row, 'cost', 'placeholder="0"') !!}</div></td>
-                    <td data-label="Margin" class="text-end"><span class="bpg-margin" data-bpg-out="margin">—</span></td>
+                    <td data-label="মুদ্রিত মূল্য"><div class="bpg-money">{!! $bpgInput($row, 'mrp', 'placeholder="0"') !!}</div></td>
+                    <td data-label="ছাড় %"><div class="bpg-pct">{!! $bpgInput($row, 'pct', 'max="100" placeholder="0"') !!}</div></td>
+                    <td data-label="দাম"><div class="bpg-money">{!! $bpgInput($row, 'sale', 'placeholder="= MRP"') !!}</div></td>
+                    <td data-label="কেনা %"><div class="bpg-pct">{!! $bpgInput($row, 'buy', 'max="100" placeholder="0"') !!}</div></td>
+                    <td data-label="খরচ"><div class="bpg-money">{!! $bpgInput($row, 'cost', 'placeholder="0"') !!}</div></td>
+                    <td data-label="লাভ" class="text-end"><span class="bpg-margin" data-bpg-out="margin">—</span></td>
                 </tr>
             @endforeach
         </tbody>

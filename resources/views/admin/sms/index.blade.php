@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Messaging')
-@section('heading', 'SMS ও ইমেইল')
+@section('title', 'বার্তা')
+@section('heading', 'এসএমএস ও ই-মেইল')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/admin-sms.css') }}?v={{ @filemtime(public_path('css/admin-sms.css')) ?: 1 }}">
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Messaging</li>
+    <li class="breadcrumb-item active" aria-current="page">বার্তা</li>
 @endsection
 
 
@@ -20,7 +20,7 @@
     {{-- Bulk SMS campaigns: live progress (filled and refreshed by admin-sms.js) --}}
     <div id="smsCampaigns" class="sms-campaigns mb-4" data-tick-url="{{ route('admin.sms.campaigns.tick') }}" data-action-url="{{ url('admin/sms/campaigns/__ID__/action') }}" @if(empty($liveCampaigns)) hidden @endif>
         <div class="sms-campaigns-head">
-            <strong><i class="fa-solid fa-satellite-dish me-1"></i> Campaigns</strong>
+            <strong><i class="fa-solid fa-satellite-dish me-1"></i> ক্যাম্পেইন</strong>
             <small class="text-muted">১০০ জন করে পাঠানো হয়; পেজ খোলা থাকলে দ্রুত চলে। বন্ধ করলেও পরে বাকি অংশ থেকে চলবে।</small>
         </div>
         <div class="sms-campaigns-list" data-campaign-list></div>
@@ -29,13 +29,13 @@
     {{-- Main tabs: one word each --}}
     @php
         $hubTabs = [
-            ['send',      'fa-paper-plane',       'Send'],
-            ['test',      'fa-vial',              'Test'],
-            ['logs',      'fa-clock-rotate-left', 'History'],
-            ['balance',   'fa-wallet',            'Balance'],
-            ['templates', 'fa-bookmark',          'Templates'],
-            ['guard',     'fa-shield-halved',     'Guard'],
-            ['settings',  'fa-gear',              'Settings'],
+            ['send',      'fa-paper-plane',       'পাঠান'],
+            ['test',      'fa-vial',              'পরীক্ষা'],
+            ['logs',      'fa-clock-rotate-left', 'আগের কাজ'],
+            ['balance',   'fa-wallet',            'স্থিতি'],
+            ['templates', 'fa-bookmark',          'নমুনা'],
+            ['guard',     'fa-shield-halved',     'সুরক্ষা'],
+            ['settings',  'fa-gear',              'সেটিংস'],
         ];
         $groupsUi = [
             'customers'  => ['গ্রাহক', 'fa-users'],
@@ -78,7 +78,7 @@
                         <div class="sms-step">
                             <div class="sms-step__label"><span>১</span> মাধ্যম</div>
                             <div class="sms-seg" role="radiogroup" aria-label="মাধ্যম">
-                                @foreach(['sms' => ['SMS', 'fa-comment-sms'], 'email' => ['ইমেইল', 'fa-envelope'], 'both' => ['দুটোই', 'fa-layer-group']] as $ck => [$cl, $ci])
+                                @foreach(['sms' => ['এসএমএস', 'fa-comment-sms'], 'email' => ['ইমেইল', 'fa-envelope'], 'both' => ['দুটোই', 'fa-layer-group']] as $ck => [$cl, $ci])
                                     <input type="radio" class="btn-check" name="channel" id="ch-{{ $ck }}" value="{{ $ck }}" @checked($oldChannel === $ck)>
                                     <label for="ch-{{ $ck }}"><i class="fa-solid {{ $ci }}"></i> {{ $cl }}</label>
                                 @endforeach
@@ -179,9 +179,9 @@
                 <div class="col-12 col-lg-7">
                     <div class="sms-panel p-4">
                         <div class="sms-seg mb-4" role="tablist" aria-label="টেস্টের ধরন">
-                            <input type="radio" class="btn-check" name="test_kind" id="tk-sms" value="sms" checked><label for="tk-sms"><i class="fa-solid fa-comment-sms"></i> SMS</label>
+                            <input type="radio" class="btn-check" name="test_kind" id="tk-sms" value="sms" checked><label for="tk-sms"><i class="fa-solid fa-comment-sms"></i> এসএমএস</label>
                             <input type="radio" class="btn-check" name="test_kind" id="tk-email" value="email"><label for="tk-email"><i class="fa-solid fa-envelope"></i> ইমেইল</label>
-                            <input type="radio" class="btn-check" name="test_kind" id="tk-otp" value="otp"><label for="tk-otp"><i class="fa-solid fa-key"></i> OTP</label>
+                            <input type="radio" class="btn-check" name="test_kind" id="tk-otp" value="otp"><label for="tk-otp"><i class="fa-solid fa-key"></i> ওটিপি</label>
                         </div>
 
                         <form id="quickTestSmsForm" data-test="sms" action="{{ route('admin.sms.send-test') }}" method="POST">
@@ -219,7 +219,7 @@
                                 <div class="col-12 col-md-6">
                                     <label class="form-label small fw-semibold">মাধ্যম</label>
                                     <select name="channel" class="form-select sms-form-control" required>
-                                        <option value="sms">SMS</option>
+                                        <option value="sms">এসএমএস</option>
                                         <option value="email">ইমেইল</option>
                                         <option value="both">দুটোই</option>
                                     </select>
@@ -237,7 +237,7 @@
                     <div class="sms-panel p-4 h-100">
                         <div class="fw-bold mb-2"><i class="fa-solid fa-circle-info text-primary me-1"></i> টেস্ট কেন</div>
                         <ul class="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
-                            <li><b>SMS:</b> গেটওয়ে, API key ও সেন্ডার আইডি ঠিক আছে কিনা দেখায়; ভুল হলে কারণসহ জানায়।</li>
+                            <li><b>এসএমএস:</b> গেটওয়ে, API key ও সেন্ডার আইডি ঠিক আছে কিনা দেখায়; ভুল হলে কারণসহ জানায়।</li>
                             <li><b>ইমেইল:</b> SMTP সেটিংস ঠিক আছে কিনা দেখায়।</li>
                             <li><b>OTP:</b> নিবন্ধন / লগিন / পাসওয়ার্ড রিসেটে গ্রাহক যে বার্তা পান, ঠিক সেটিই পাঠায়।</li>
                             <li>প্রতিটি টেস্ট "History" ও "Balance" ট্যাবে রেকর্ড হয়।</li>
@@ -270,7 +270,7 @@
                         <input type="search" id="campaignLogSearch" class="form-control form-control-sm" style="width: 200px;" placeholder="খুঁজুন…" aria-label="খুঁজুন">
                         <select id="campaignLogChannel" class="form-select form-select-sm" style="width: 120px;" aria-label="মাধ্যম">
                             <option value="all">সব</option>
-                            <option value="sms">SMS</option>
+                            <option value="sms">এসএমএস</option>
                             <option value="email">ইমেইল</option>
                             <option value="both">দুটোই</option>
                         </select>
@@ -291,7 +291,7 @@
                                 @php $ch = strtolower($log['channel'] ?? 'sms'); $ch = in_array($ch, ['sms', 'email'], true) ? $ch : 'both'; @endphp
                                 <tr class="log-row" data-channel="{{ $ch }}">
                                     <td class="small text-muted text-nowrap" data-l="সময়">{{ $log['created_at'] ?? '' }}</td>
-                                    <td data-l="মাধ্যম"><span class="sms-ch sms-ch--{{ $ch }}">{{ ['sms' => 'SMS', 'email' => 'ইমেইল', 'both' => 'দুটোই'][$ch] }}</span></td>
+                                    <td data-l="মাধ্যম"><span class="sms-ch sms-ch--{{ $ch }}">{{ ['sms' => 'এসএমএস', 'email' => 'ইমেইল', 'both' => 'দুটোই'][$ch] }}</span></td>
                                     <td class="sms-msg-cell">
                                         <div class="fw-semibold text-truncate">{{ $log['title'] ?? 'ক্যাম্পেইন' }}</div>
                                         <div class="small text-muted text-truncate">{{ $log['preview'] ?? '' }}</div>
@@ -337,7 +337,7 @@
                                 <div class="template-item-card h-100 d-flex flex-column">
                                     <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
                                         <h6 class="fw-bold text-dark mb-0 text-truncate">{{ $tpl['title'] }}</h6>
-                                        <span class="sms-ch sms-ch--{{ in_array($tpl['channel'] ?? 'both', ['sms', 'email'], true) ? $tpl['channel'] : 'both' }}">{{ ['sms' => 'SMS', 'email' => 'ইমেইল'][$tpl['channel'] ?? ''] ?? 'দুটোই' }}</span>
+                                        <span class="sms-ch sms-ch--{{ in_array($tpl['channel'] ?? 'both', ['sms', 'email'], true) ? $tpl['channel'] : 'both' }}">{{ ['sms' => 'এসএমএস', 'email' => 'ইমেইল'][$tpl['channel'] ?? ''] ?? 'দুটোই' }}</span>
                                     </div>
                                     @if(!empty($tpl['subject']))<div class="small text-muted mb-1"><b>বিষয়:</b> {{ $tpl['subject'] }}</div>@endif
                                     <div class="sms-tpl-body mb-3">{{ $tpl['body'] }}</div>
@@ -433,7 +433,7 @@
                                     <input type="text" name="host" class="form-control sms-form-control font-monospace" value="{{ $smtpSettings['host'] ?? '' }}" required>
                                 </div>
                                 <div class="col-4">
-                                    <label class="form-label fw-semibold small">Port</label>
+                                    <label class="form-label fw-semibold small">পোর্ট</label>
                                     <input type="number" name="port" class="form-control sms-form-control font-monospace" value="{{ $smtpSettings['port'] ?? 587 }}" required>
                                 </div>
                                 <div class="col-12 col-md-6">
@@ -457,7 +457,7 @@
                                             </div>
                                             <div class="col-6">
                                                 <select name="encryption" class="form-select sms-form-control" required aria-label="এনক্রিপশন">
-                                                    @foreach(['tls' => 'TLS (587)', 'ssl' => 'SSL (465)', 'none' => 'None'] as $ev => $el)
+                                                    @foreach(['tls' => 'TLS (587)', 'ssl' => 'SSL (465)', 'none' => 'কিছু না'] as $ev => $el)
                                                         <option value="{{ $ev }}" @selected(($smtpSettings['encryption'] ?? 'tls') === $ev)>{{ $el }}</option>
                                                     @endforeach
                                                 </select>
@@ -487,7 +487,7 @@
 
                 <div class="modal-header border-bottom px-4 py-3">
                     <h5 class="modal-title fw-bold text-dark">মেসেজ ও ইমেইল টেমপ্লেট</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 <div class="modal-body p-4">
@@ -557,7 +557,7 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom px-4 py-3">
                 <h5 class="modal-title fw-bold text-dark">ক্যাম্পেইন বিস্তারিত রেকর্ড</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="d-flex flex-column gap-2.5">

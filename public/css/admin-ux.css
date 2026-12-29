@@ -62,11 +62,11 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible, summary:focus-v
 
 #admOffline {
     position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 4000;
-    transform: translate(-50%, 140%); transition: transform .3s;
+    transform: translate(-50%, 140%); visibility: hidden; transition: transform .3s, visibility .3s;
     background: #b91c1c; color: #fff; padding: .6rem 1.1rem; border-radius: 999px;
     font-weight: 600; font-size: .9rem; box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
 }
-#admOffline.show { transform: translate(-50%, 0); }
+#admOffline.show { transform: translate(-50%, 0); visibility: visible; }
 
 /* ── Tablet ── */
 @media (max-width: 991.98px) {

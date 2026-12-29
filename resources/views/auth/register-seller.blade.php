@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Seller Registration — IDEA Publication')
+@section('title', 'বিক্রেতা নিবন্ধন — আইডিয়া প্রকাশন')
 
 @section('content')
 <div class="container py-5">
@@ -12,8 +12,8 @@
                             <i class="fas fa-store fs-4"></i>
                         </div>
                         <div>
-                            <h4 class="fw-bold mb-0 text-white fs-4">Seller & Vendor Registration</h4>
-                            <small class="text-white-50">Join as a bookstore partner or dealer on IDEA Platform</small>
+                            <h4 class="fw-bold mb-0 text-white fs-4">বিক্রেতা নিবন্ধন</h4>
+                            <small class="text-white-50">বইয়ের দোকান বা ডিলার হিসেবে আইডিয়ায় যোগ দিন</small>
                         </div>
                     </div>
                 </div>
@@ -29,30 +29,30 @@
                         {{-- Shop / Business Information --}}
                         <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
                             
-                            <span>Business Information</span>
+                            <span>ব্যবসার তথ্য</span>
                         </h6>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-dark">Shop / Store Name <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">দোকানের নাম <span class="text-danger">*</span></label>
                             <input type="text" name="shop_name" class="form-control rounded-3 @error('shop_name') is-invalid @enderror"
-                                   value="{{ old('shop_name') }}" placeholder="Bookstore or business name" required>
+                                   value="{{ old('shop_name') }}" placeholder="বইয়ের দোকান বা ব্যবসার নাম" required>
                             @error('shop_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-dark">Store Address <span class="text-danger">*</span></label>
-                            <textarea name="address" rows="2" class="form-control rounded-3 @error('address') is-invalid @enderror" placeholder="Full physical address of shop" required>{{ old('address') }}</textarea>
+                            <label class="form-label small fw-bold text-dark">দোকানের ঠিকানা <span class="text-danger">*</span></label>
+                            <textarea name="address" rows="2" class="form-control rounded-3 @error('address') is-invalid @enderror" placeholder="দোকানের পুরো ঠিকানা" required>{{ old('address') }}</textarea>
                             @error('address')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
                         <div class="row g-2 mb-3">
                             <div class="col-sm-6">
-                                <label class="form-label small fw-bold text-dark">Trade License <span class="text-muted small">(Optional)</span></label>
-                                <input type="text" name="trade_license" class="form-control rounded-3" value="{{ old('trade_license') }}" placeholder="Trade license number">
+                                <label class="form-label small fw-bold text-dark">ট্রেড লাইসেন্স <span class="text-muted small">(Optional)</span></label>
+                                <input type="text" name="trade_license" class="form-control rounded-3" value="{{ old('trade_license') }}" placeholder="ট্রেড লাইসেন্স নম্বর">
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label small fw-bold text-dark">National ID (NID) <span class="text-muted small">(Optional)</span></label>
-                                <input type="text" name="nid" class="form-control rounded-3" value="{{ old('nid') }}" placeholder="NID number">
+                                <label class="form-label small fw-bold text-dark">জাতীয় পরিচয়পত্র (NID) <span class="text-muted small">(Optional)</span></label>
+                                <input type="text" name="nid" class="form-control rounded-3" value="{{ old('nid') }}" placeholder="এনআইডি নম্বর">
                             </div>
                         </div>
 
@@ -61,25 +61,25 @@
                         {{-- Contact Person & Account Information --}}
                         <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
                             
-                            <span>Account Details</span>
+                            <span>অ্যাকাউন্টের তথ্য</span>
                         </h6>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-dark">Contact Person <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">যোগাযোগের ব্যক্তি <span class="text-danger">*</span></label>
                             <input type="text" name="name" class="form-control rounded-3 @error('name') is-invalid @enderror"
-                                   value="{{ old('name') }}" required placeholder="Contact person full name">
+                                   value="{{ old('name') }}" required placeholder="যোগাযোগের ব্যক্তির পুরো নাম">
                             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
                         <div class="row g-2 mb-3">
                             <div class="col-sm-6">
-                                <label class="form-label small fw-bold text-dark">Email <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold text-dark">ই-মেইল <span class="text-danger">*</span></label>
                                 <input type="email" name="email" class="form-control rounded-3 @error('email') is-invalid @enderror"
                                        value="{{ old('email') }}" required placeholder="seller@example.com">
                                 @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label small fw-bold text-dark">Mobile No <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold text-dark">মোবাইল নম্বর <span class="text-danger">*</span></label>
                                 <input type="tel" name="phone" class="form-control rounded-3 @error('phone') is-invalid @enderror"
                                        value="{{ old('phone') }}" required placeholder="01XXXXXXXXX">
                                 @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -88,32 +88,32 @@
 
                         <div class="row g-2 mb-3">
                             <div class="col-sm-6">
-                                <label class="form-label small fw-bold text-dark">Password <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold text-dark">পাসওয়ার্ড <span class="text-danger">*</span></label>
                                 <input type="password" name="password" class="form-control rounded-3 @error('password') is-invalid @enderror" required minlength="8" maxlength="25" placeholder="8-25 characters & symbol">
                                 @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label small fw-bold text-dark">Confirm Password <span class="text-danger">*</span></label>
-                                <input type="password" name="password_confirmation" class="form-control rounded-3" required minlength="8" maxlength="25" placeholder="Retype password">
+                                <label class="form-label small fw-bold text-dark">পাসওয়ার্ড আবার লিখুন <span class="text-danger">*</span></label>
+                                <input type="password" name="password_confirmation" class="form-control rounded-3" required minlength="8" maxlength="25" placeholder="আবার লিখুন">
                             </div>
                         </div>
 
                         <div class="alert alert-info bg-info-subtle border-info-subtle text-info-emphasis small py-2.5 px-3 rounded-3 d-flex align-items-center gap-2 mb-3">
                             <i class="fas fa-circle-info fs-5 text-info"></i>
                             <span class="fw-semibold">
-                                Registration will be verified and activated within 24 hours.
+                                ২৪ ঘণ্টার মধ্যে যাচাই করে অ্যাকাউন্ট চালু করা হবে।
                             </span>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 py-3 fw-bold rounded-pill shadow-xs d-flex align-items-center justify-content-center gap-2" id="sellerSubmitBtn" style="font-size: 15px;">
                             <span class="spinner-border spinner-border-sm d-none" id="sellerSubmitSpinner" role="status"></span>
                             <i class="fas fa-paper-plane" id="sellerSubmitIcon"></i>
-                            <span id="sellerSubmitText">Submit Registration</span>
+                            <span id="sellerSubmitText">নিবন্ধন জমা দিন</span>
                         </button>
                         
                         <p class="text-center mt-3.5 mb-0">
                             <a href="{{ route('register.choose') }}" class="text-muted small text-decoration-none">
-                                <i class="fas fa-arrow-left me-1"></i> Other Accounts (Buyer / Author / Publisher)
+                                <i class="fas fa-arrow-left me-1"></i> অন্য অ্যাকাউন্ট (ক্রেতা / লেখক / প্রকাশক)
                             </a>
                         </p>
                     </form>

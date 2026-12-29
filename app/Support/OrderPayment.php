@@ -111,12 +111,19 @@ class OrderPayment
         return $order;
     }
 
-    /** Applies a status change's money side: a delivered COD parcel means the cash was collected. */
-    public static function settleOnDelivery(Order $order): void
+    /**
+     * A delivered cash-on-delivery parcel means the cash was collected, unless the admin says it was not ($received
+     * false). Money promised any other way is never assumed: it counts when it is recorded, or when $received is true.
+     *
+     * @return array{payment_status?: string} what to save along with the new status
+     */
+    public static function paidOnDelivery(Order $order, string $to, ?bool $received): array
     {
-        if ($order->status === 'delivered' && $order->payment_status !== 'paid') {
-            $order->payment_status = 'paid';
+        if ($to !== 'delivered' || $order->payment_status === 'paid') {
+            return [];
         }
+
+        return $received ?? (($order->payment_method ?: 'cod') === 'cod') ? ['payment_status' => 'paid'] : [];
     }
 
     private static function clean(?string $value, bool $upper = false): ?string

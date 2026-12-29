@@ -33,6 +33,7 @@
     ];
 @endphp
 <tr class="op-row" id="order-{{ $order->id }}" data-order="{{ json_encode($data, JSON_UNESCAPED_UNICODE) }}">
+    <td class="op-tick"><input type="checkbox" class="form-check-input" data-tick value="{{ $order->id }}" aria-label="অর্ডার {{ $no }} বাছুন"></td>
     <td data-label="অর্ডার">
         <a href="{{ route('admin.ecommerce-orders.invoice', $order) }}" target="_blank" rel="noopener" class="op-no">#{{ $no }}</a>
         <div class="op-sub">{{ $order->created_at?->format('d M, h:i A') }}</div>
@@ -44,6 +45,8 @@
             </div>
         @endif
         @if($order->is_gift)<span class="op-tag">উপহার</span>@endif
+        @if($order->coupon_code)<span class="op-tag">কুপন {{ $order->coupon_code }}</span>@endif
+        @if($order->delivery_slot)<div class="op-sub">সময়: {{ $order->delivery_slot }}</div>@endif
     </td>
 
     <td data-label="গ্রাহক">
@@ -80,6 +83,20 @@
         </div>
         @if($order->courier_name || $order->tracking_code)
             <div class="op-sub">{{ $order->courier_name }}@if($order->tracking_code) · <span class="op-mono">{{ $order->tracking_code }}</span>@endif</div>
+        @endif
+        @if($order->status === 'cancelled' && $order->cancel_reason)<div class="op-sub">{{ $order->cancel_reason }}</div>@endif
+        @if(in_array($order->return_status, ['asked', 'approved'], true) && $order->status !== 'returned')
+            <div class="op-return">
+                <b>{{ $order->return_status === 'asked' ? 'ফেরত দিতে চান' : 'পণ্য আসার অপেক্ষা' }}</b> {{ $order->return_reason }}
+                <form method="POST" action="{{ route('admin.ecommerce-orders.return', $order) }}">@csrf
+                    @if($order->return_status === 'asked')
+                        <button name="answer" value="approved" class="btn btn-sm btn-success">মেনে নিন</button>
+                        <button name="answer" value="refused" class="btn btn-sm btn-danger">না</button>
+                    @else
+                        <button name="answer" value="received" class="btn btn-sm btn-success">ফেরত পেয়েছি</button>
+                    @endif
+                </form>
+            </div>
         @endif
     </td>
 

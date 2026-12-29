@@ -114,6 +114,7 @@
     @stack('styles')
     {{-- Shared admin controls and surfaces --}}
     <link rel="stylesheet" href="{{ asset('css/admin-modern.css') }}?v={{ @filemtime(public_path('css/admin-modern.css')) ?: 1 }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-depth.css') }}?v={{ @filemtime(public_path('css/admin-depth.css')) ?: 1 }}">
 </head>
 <body class="{{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
 
@@ -153,7 +154,7 @@
 
         @if (isset($errors) && $errors->any())
             <div class="alert alert-danger alert-dismissible adm-errors" role="alert">
-                <strong>Please fix the following errors:</strong>
+                <strong>এগুলো ঠিক করে আবার সংরক্ষণ করুন:</strong>
                 <ul class="mb-0 mt-2 ps-3">
                     @foreach ($errors->getMessages() as $errField => $errMessages)
                         @foreach ($errMessages as $error)

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Payout Voucher #{{ $payout->id }} — আইডিয়া প্রকাশন</title>
+    <title>ভাউচার নম্বর{{ $payout->id }} — আইডিয়া প্রকাশন</title>
     <link href="{{ asset('css/kalpurush-font.css') }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
@@ -84,7 +84,7 @@
 
         {{-- Trx & Audit Details --}}
         <div class="p-3 bg-light rounded-3 border mb-4 small font-monospace">
-            <div><strong>Transaction Reference / TrxID:</strong> {{ $payout->transaction_ref ?: 'N/A' }}</div>
+            <div><strong>লেনদেন / TrxID:</strong> {{ $payout->transaction_ref ?: 'N/A' }}</div>
             @if($payout->admin_notes)
                 <div class="mt-1"><strong>নোট:</strong> {{ $payout->admin_notes }}</div>
             @endif

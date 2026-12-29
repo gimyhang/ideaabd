@@ -35,7 +35,7 @@
                             <small class="text-white-50 font-monospace">#{{ $item->registration_number }} &bull; {{ $item->name }}</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 <div class="modal-body p-4 bg-light">
@@ -73,7 +73,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label small fw-bold text-dark mb-0">মেসেজ কন্টেন্ট <span class="text-danger">*</span></label>
                             <small class="text-muted font-monospace" id="smsCounter_{{ $modalId }}">
-                                <span class="sms-char-count">0</span> অক্ষর &bull; <span class="sms-msg-count">1</span> SMS
+                                <span class="sms-char-count">0</span> অক্ষর &bull; <span class="sms-msg-count">1</span> এসএমএস
                             </small>
                         </div>
                         <textarea name="message" id="smsTextarea_{{ $modalId }}" rows="4" class="form-control text-dark font-monospace sms-textarea" style="font-size: 13px; line-height: 1.5;" required oninput="updateSmsCharCount(this, 'smsCounter_{{ $modalId }}')">{{ $welcomeApproveSms }}</textarea>

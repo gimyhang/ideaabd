@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Invoice {{ $invoice->invoice_number }} — IdeaABD</title>
+    <title>বিল {{ $invoice->invoice_number }} — IdeaABD</title>
     <style>
         @page {
             size: A4 portrait;
@@ -222,7 +222,7 @@
                 <td style="width: 50%;" class="invoice-title">
                     INVOICE
                     <div style="font-size: 12px; font-weight: 700; color: #0284c7; margin-top: 4px;">{{ $invoice->invoice_number }}</div>
-                    <div style="font-size: 11px; font-weight: 500; color: #64748b;">Date: {{ $invoice->created_at ? \Carbon\Carbon::parse($invoice->created_at)->format('d M Y, h:i A') : now()->format('d M Y, h:i A') }}</div>
+                    <div style="font-size: 11px; font-weight: 500; color: #64748b;">তারিখ: {{ $invoice->created_at ? \Carbon\Carbon::parse($invoice->created_at)->format('d M Y, h:i A') : now()->format('d M Y, h:i A') }}</div>
                 </td>
             </tr>
         </table>
@@ -233,20 +233,20 @@
                 <td class="meta-box" style="width: 48%;">
                     <div class="meta-label">Billed / Shipped To</div>
                     <div style="font-weight: 800; font-size: 14px; color: #0f172a;">{{ $order->shipping_name }}</div>
-                    <div>Phone: {{ $order->shipping_phone }}</div>
+                    <div>ফোন: {{ $order->shipping_phone }}</div>
                     @if($order->shipping_email)
-                        <div>Email: {{ $order->shipping_email }}</div>
+                        <div>ই-মেইল: {{ $order->shipping_email }}</div>
                     @endif
                     <div style="margin-top: 4px; font-size: 11px; color: #475569;">
-                        Address: {{ $order->delivery_address_string }}
+                        ঠিকানা: {{ $order->delivery_address_string }}
                     </div>
                 </td>
                 <td style="width: 4%;"></td>
                 <td class="meta-box" style="width: 48%;">
                     <div class="meta-label">Order Reference Details</div>
                     <div><strong>Order Number:</strong> {{ $order->order_number }}</div>
-                    <div><strong>Payment Method:</strong> {{ $order->payment_method->label() }}</div>
-                    <div><strong>Payment Status:</strong> <span class="badge">{{ $order->payment_status->label() }}</span></div>
+                    <div><strong>মাধ্যম:</strong> {{ $order->payment_method->label() }}</div>
+                    <div><strong>পরিশোধের অবস্থা:</strong> <span class="badge">{{ $order->payment_status->label() }}</span></div>
                     <div><strong>Transaction ID:</strong> {{ $order->transaction_id ?? 'N/A' }}</div>
                 </td>
             </tr>
@@ -256,11 +256,11 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 45%;">Book Title</th>
+                    <th style="width: 45%;">বইয়ের নাম</th>
                     <th style="width: 20%;">SKU / Format</th>
                     <th style="width: 12%; text-align: right;">Unit Price</th>
-                    <th style="width: 8%; text-align: center;">Qty</th>
-                    <th style="width: 15%; text-align: right;">Subtotal</th>
+                    <th style="width: 8%; text-align: center;">সংখ্যা</th>
+                    <th style="width: 15%; text-align: right;">উপমোট</th>
                 </tr>
             </thead>
             <tbody>
@@ -279,7 +279,7 @@
         <!-- Summary Breakdown -->
         <table class="summary-table">
             <tr>
-                <td style="color: #64748b;">Subtotal:</td>
+                <td style="color: #64748b;">উপমোট:</td>
                 <td style="text-align: right; font-weight: 700;">৳{{ number_format($order->subtotal, 2) }}</td>
             </tr>
             <tr>
@@ -293,7 +293,7 @@
                 </tr>
             @endif
             <tr class="grand-total">
-                <td>Grand Total:</td>
+                <td>সর্বমোট:</td>
                 <td style="text-align: right;">৳{{ number_format($order->total_amount, 2) }}</td>
             </tr>
         </table>

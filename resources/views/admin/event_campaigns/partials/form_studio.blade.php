@@ -684,7 +684,7 @@
                                 <div class="row g-2 mb-2">
                                     <div class="col-6">
                                         <label class="form-label small fw-semibold text-dark mb-1">সর্বোচ্চ আবেদন সীমা</label>
-                                        <input type="number" name="max_participants" id="studioMaxParticipantsInput" class="form-control form-control-sm" placeholder="Unlimited" value="{{ $campaign->max_participants }}">
+                                        <input type="number" name="max_participants" id="studioMaxParticipantsInput" class="form-control form-control-sm" placeholder="সীমা নেই" value="{{ $campaign->max_participants }}">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label small fw-semibold text-dark mb-1">সমাপ্তির সময় (Deadline)</label>

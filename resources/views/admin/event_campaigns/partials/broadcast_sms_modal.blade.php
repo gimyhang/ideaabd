@@ -28,7 +28,7 @@
                             <small class="text-white-50">{{ $campaign->title }} &bull; বাল্ক এসএমএস ব্রডকাস্টার</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 {{-- Modal Body --}}

@@ -60,8 +60,8 @@
                                             <i class="fas fa-box text-primary me-1"></i> Product Type <span class="text-danger">*</span>
                                         </label>
                                         <select name="product_type" id="pubProductType" class="form-select pub-form-select" required onchange="onProductTypeChange()">
-                                            <option value="book" @selected(old('product_type', $editBook->product_type ?? 'book') === 'book')>Book</option>
-                                            <option value="stationery" @selected(old('product_type', $editBook->product_type ?? '') === 'stationery')>Stationery</option>
+                                            <option value="book" @selected(old('product_type', $editBook->product_type ?? 'book') === 'book')>বই</option>
+                                            <option value="stationery" @selected(old('product_type', $editBook->product_type ?? '') === 'stationery')>স্টেশনারি</option>
                                             <option value="islamic_gift" @selected(old('product_type', $editBook->product_type ?? '') === 'islamic_gift')>Islamic Gift</option>
                                             <option value="other" @selected(old('product_type', $editBook->product_type ?? '') === 'other')>Other Item</option>
                                         </select>
@@ -72,10 +72,10 @@
                                             <i class="fas fa-dolly text-success me-1"></i> Stock / Order Type <span class="text-danger">*</span>
                                         </label>
                                         <select name="stock_status" id="pubStockStatus" class="form-select pub-form-select" required onchange="onOrderTypeChange()">
-                                            <option value="in_stock" @selected(old('stock_status', $editBook->stock_status ?? 'in_stock') === 'in_stock')>In Stock</option>
+                                            <option value="in_stock" @selected(old('stock_status', $editBook->stock_status ?? 'in_stock') === 'in_stock')>স্টকে আছে</option>
                                             <option value="pre_order" @selected(old('stock_status', $editBook->stock_status ?? '') === 'pre_order')>Pre-Order</option>
-                                            <option value="low" @selected(old('stock_status', $editBook->stock_status ?? '') === 'low')>Low Stock</option>
-                                            <option value="out" @selected(old('stock_status', $editBook->stock_status ?? '') === 'out')>Out of Stock</option>
+                                            <option value="low" @selected(old('stock_status', $editBook->stock_status ?? '') === 'low')>স্টক কম</option>
+                                            <option value="out" @selected(old('stock_status', $editBook->stock_status ?? '') === 'out')>স্টকে নেই</option>
                                             <option value="upcoming" @selected(old('stock_status', $editBook->stock_status ?? '') === 'upcoming')>Upcoming</option>
                                         </select>
                                     </div>
@@ -119,7 +119,7 @@
                                     <div class="col-12 col-md-6">
                                         <div class="d-flex align-items-center justify-content-between mb-1.5">
                                             <label class="pub-form-label mb-0">
-                                                <i class="fas fa-pen-nib text-primary me-1"></i> Author Name <span class="text-danger">*</span>
+                                                <i class="fas fa-pen-nib text-primary me-1"></i> লেখকের নাম <span class="text-danger">*</span>
                                             </label>
                                             <div class="d-flex align-items-center gap-1.5">
                                                 <button type="button" class="btn btn-sm btn-outline-success py-1 px-2.5 rounded-pill fw-semibold shadow-xs" 
@@ -128,7 +128,7 @@
                                                 </button>
                                                 <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 rounded-pill fw-semibold shadow-xs" 
                                                         data-bs-toggle="modal" data-bs-target="#pubQuickAuthorModal" style="font-size: 11px;">
-                                                    <i class="fas fa-user-plus me-0.5"></i>New
+                                                    <i class="fas fa-user-plus me-0.5"></i>নতুন
                                                 </button>
                                             </div>
                                         </div>
@@ -158,7 +158,7 @@
                                                     @if($aIdx === 0)
                                                         <button type="button" class="btn btn-outline-secondary px-3" onclick="addPubAuthorField()" title="Add another author"><i class="fas fa-plus text-success"></i></button>
                                                     @else
-                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-author-field-row').remove(); updatePubMockup();" title="Remove"><i class="fas fa-times"></i></button>
+                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-author-field-row').remove(); updatePubMockup();" title="সরান"><i class="fas fa-times"></i></button>
                                                     @endif
                                                 </div>
                                             @endforeach
@@ -193,7 +193,7 @@
                                                     @if($tIdx === 0)
                                                         <button type="button" class="btn btn-outline-secondary px-3" onclick="addPubTranslatorField()" title="Add another translator"><i class="fas fa-plus text-success"></i></button>
                                                     @else
-                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-translator-field-row').remove()" title="Remove"><i class="fas fa-times"></i></button>
+                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-translator-field-row').remove()" title="সরান"><i class="fas fa-times"></i></button>
                                                     @endif
                                                 </div>
                                             @endforeach
@@ -229,7 +229,7 @@
                                                     @if($eIdx === 0)
                                                         <button type="button" class="btn btn-outline-secondary px-3" onclick="addPubEditorField()" title="Add another editor"><i class="fas fa-plus text-success"></i></button>
                                                     @else
-                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-editor-field-row').remove()" title="Remove"><i class="fas fa-times"></i></button>
+                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-editor-field-row').remove()" title="সরান"><i class="fas fa-times"></i></button>
                                                     @endif
                                                 </div>
                                             @endforeach
@@ -264,7 +264,7 @@
                                                     @if($rIdx === 0)
                                                         <button type="button" class="btn btn-outline-secondary px-3" onclick="addPubRewriterField()" title="Add another rewriter"><i class="fas fa-plus text-success"></i></button>
                                                     @else
-                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-rewriter-field-row').remove()" title="Remove"><i class="fas fa-times"></i></button>
+                                                        <button type="button" class="btn btn-outline-danger px-3" onclick="this.closest('.pub-rewriter-field-row').remove()" title="সরান"><i class="fas fa-times"></i></button>
                                                     @endif
                                                 </div>
                                             @endforeach
@@ -274,16 +274,16 @@
                                     {{-- ROW 5: Language * & Country (2 columns in 1 row - Dropdowns) --}}
                                     <div class="col-12 col-md-6">
                                         <label for="pubLanguageSelect" class="pub-form-label">
-                                            <i class="fas fa-globe text-primary me-1"></i> Language <span class="text-danger">*</span>
+                                            <i class="fas fa-globe text-primary me-1"></i> ভাষা <span class="text-danger">*</span>
                                         </label>
                                         <select name="language" id="pubLanguageSelect" class="form-select pub-form-select" required>
                                             <option value="Bengali" @selected(old('language', $editBook->language ?? 'Bengali') === 'Bengali')>Bengali</option>
-                                            <option value="English" @selected(old('language', $editBook->language ?? '') === 'English')>English</option>
+                                            <option value="English" @selected(old('language', $editBook->language ?? '') === 'English')>ইংরেজি</option>
                                             <option value="Arabic" @selected(old('language', $editBook->language ?? '') === 'Arabic')>Arabic</option>
                                             <option value="Urdu" @selected(old('language', $editBook->language ?? '') === 'Urdu')>Urdu</option>
                                             <option value="Hindi" @selected(old('language', $editBook->language ?? '') === 'Hindi')>Hindi</option>
                                             <option value="Persian" @selected(old('language', $editBook->language ?? '') === 'Persian')>Persian</option>
-                                            <option value="Other" @selected(old('language', $editBook->language ?? '') === 'Other')>Other</option>
+                                            <option value="Other" @selected(old('language', $editBook->language ?? '') === 'Other')>অন্যান্য</option>
                                         </select>
                                     </div>
 
@@ -298,18 +298,18 @@
                                             <option value="Egypt" @selected(old('country', $editBook->country ?? '') === 'Egypt')>Egypt</option>
                                             <option value="United Kingdom" @selected(old('country', $editBook->country ?? '') === 'United Kingdom')>UK</option>
                                             <option value="United States" @selected(old('country', $editBook->country ?? '') === 'United States')>USA</option>
-                                            <option value="Other" @selected(old('country', $editBook->country ?? '') === 'Other')>Other</option>
+                                            <option value="Other" @selected(old('country', $editBook->country ?? '') === 'Other')>অন্যান্য</option>
                                         </select>
                                     </div>
 
                                     {{-- ROW 6: Binding * / Paper Quality / Edition * (3 columns in 1 row) --}}
                                     <div class="col-12 col-md-4">
                                         <label for="pubCoverType" class="pub-form-label">
-                                            <i class="fas fa-book-bookmark text-primary me-1"></i> Binding <span class="text-danger">*</span>
+                                            <i class="fas fa-book-bookmark text-primary me-1"></i> বাঁধাই <span class="text-danger">*</span>
                                         </label>
                                         <select name="cover_type" id="pubCoverType" class="form-select pub-form-select" required onchange="toggleCoverPricing()">
-                                            <option value="paperback" @selected(old('cover_type', $editBook->cover_type ?? 'paperback') === 'paperback')>Paperback</option>
-                                            <option value="hardcover" @selected(old('cover_type', $editBook->cover_type ?? '') === 'hardcover')>Hardcover</option>
+                                            <option value="paperback" @selected(old('cover_type', $editBook->cover_type ?? 'paperback') === 'paperback')>পেপারব্যাক</option>
+                                            <option value="hardcover" @selected(old('cover_type', $editBook->cover_type ?? '') === 'hardcover')>হার্ডকভার</option>
                                             <option value="board_book" @selected(old('cover_type', $editBook->cover_type ?? '') === 'board_book')>Board Book</option>
                                             <option value="spiral" @selected(old('cover_type', $editBook->cover_type ?? '') === 'spiral')>Spiral Bound</option>
                                             <option value="both" @selected(old('cover_type', $editBook->cover_type ?? '') === 'both')>Both (Hard & Paperback)</option>
@@ -356,7 +356,7 @@
 
                                     <div class="col-12 col-md-4">
                                         <label for="pubEditionInput" class="pub-form-label">
-                                            <i class="fas fa-tag text-info me-1"></i> Edition <span class="text-danger">*</span>
+                                            <i class="fas fa-tag text-info me-1"></i> সংস্করণ <span class="text-danger">*</span>
                                         </label>
                                         <input type="text" name="edition" id="pubEditionInput" class="form-control pub-form-control" 
                                                value="{{ old('edition', $editBook->edition ?? ('1st Edition ' . date('Y'))) }}" required placeholder="e.g. 1st Edition 2026">
@@ -373,7 +373,7 @@
 
                                     <div class="col-12 col-sm-6 col-md-3">
                                         <label for="pubPageCount" class="pub-form-label">
-                                            <i class="fas fa-file-lines text-secondary me-1"></i> Pages <span class="text-danger">*</span>
+                                            <i class="fas fa-file-lines text-secondary me-1"></i> পৃষ্ঠা <span class="text-danger">*</span>
                                         </label>
                                         <input type="number" name="page_count" id="pubPageCount" class="form-control pub-form-control" min="1" required
                                                value="{{ old('page_count', $editBook->page_count ?? ($editBook->number_of_pages ?? 0)) }}" placeholder="e.g. 250">
@@ -470,7 +470,7 @@
                                     {{-- ROW 9: Publication/Edition Start Date & ISBN (2 columns in 1 row) --}}
                                     <div class="col-12 col-md-6">
                                         <label for="pubPublishedAt" class="pub-form-label">
-                                            <i class="fas fa-calendar-check text-warning me-1"></i> Publication Date
+                                            <i class="fas fa-calendar-check text-warning me-1"></i> প্রকাশের তারিখ
                                         </label>
                                         <input type="date" name="published_at" id="pubPublishedAt" class="form-control pub-form-control" 
                                                value="{{ old('published_at', ($editBook && $editBook->published_at ? $editBook->published_at->format('Y-m-d') : '')) }}">
@@ -491,7 +491,7 @@
                                                 <i class="fas fa-align-left text-primary me-1"></i> Product Summary (Max 1000 words)
                                             </label>
                                             <div class="word-counter-badge safe" id="pubSummaryWordBadge">
-                                                <i class="fas fa-font me-1"></i> Words: <span id="pubSummaryWordCount">0</span> / 1000
+                                                <i class="fas fa-font me-1"></i> কথায়: <span id="pubSummaryWordCount">0</span> / 1000
                                             </div>
                                         </div>
                                         <textarea name="summary" id="pubSummaryInput" rows="4" class="form-control pub-form-control p-3" 
@@ -522,7 +522,7 @@
                                     </div>
                                     <div class="d-flex flex-wrap align-items-center gap-2.5">
                                         <button type="button" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold small shadow-xs" onclick="switchPublisherTab('books')">
-                                            <i class="fas fa-times me-1"></i> Cancel
+                                            <i class="fas fa-times me-1"></i> বাতিল
                                         </button>
                                         <button type="submit" id="pubSubmitBookBtn" class="btn btn-success btn-lg rounded-pill px-4 py-2.5 fw-bold shadow-sm d-flex align-items-center gap-2" style="font-size: 0.95rem;">
                                             <i class="fas fa-circle-check fs-5"></i>
@@ -697,7 +697,7 @@
                             <div class="card border-0 shadow-sm rounded-4 bg-white p-3 p-md-3.5 mb-3 border-start border-4 border-info shadow-xs">
                                 <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                                     <span class="fw-bold text-dark small"><i class="fas fa-book-open text-info me-1.5"></i> Upload Look Inside (লুক ইনসাইড)</span>
-                                    <span class="badge bg-info-subtle text-info rounded-pill small px-2.5 py-1">Preview</span>
+                                    <span class="badge bg-info-subtle text-info rounded-pill small px-2.5 py-1">আগে দেখুন</span>
                                 </div>
 
                                 {{-- Format Selector Dropdown --}}

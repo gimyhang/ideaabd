@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Webzines & Periodicals')
+@section('title', 'ওয়েবজিন')
 @section('heading', 'ওয়েবজিন')
 @section('breadcrumb')
     <li class="breadcrumb-item active" aria-current="page">ওয়েবজিন</li>
@@ -8,10 +8,10 @@
 
 @section('actions')
     <a href="{{ route('admin.content.create', 'webzines') }}" class="btn btn-primary rounded-pill px-3 shadow-xs">
-        Add New Webzine
+        নতুন ওয়েবজিন
     </a>
     <a href="{{ route('webzine.index') }}" target="_blank" rel="noopener" class="btn btn-outline-secondary rounded-pill px-3">
-        View on Website
+        সাইটে দেখুন
     </a>
 @endsection
 
@@ -29,12 +29,12 @@
     'emptyIcon' => 'newspaper',
     'columns'   => [
         ['key' => 'id',               'label' => '#',             'type' => 'index'],
-        ['key' => 'title',            'label' => 'Title',         'type' => 'strong', 'sub' => 'slug'],
-        ['key' => 'issue_number',     'label' => 'Issue No.',     'type' => 'muted'],
-        ['key' => 'category',         'label' => 'Section',       'type' => 'muted'],
-        ['key' => 'is_published',     'label' => 'Status',        'type' => 'bool', 'on' => 'Published', 'off' => 'Draft'],
-        ['key' => 'view_count',       'label' => 'Views',         'type' => 'muted', 'align' => 'text-end'],
-        ['key' => 'publication_date', 'label' => 'Publish Date',  'type' => 'date'],
+        ['key' => 'title',            'label' => 'শিরোনাম',         'type' => 'strong', 'sub' => 'slug'],
+        ['key' => 'issue_number',     'label' => 'সংখ্যা নম্বর',     'type' => 'muted'],
+        ['key' => 'category',         'label' => 'বিভাগ',       'type' => 'muted'],
+        ['key' => 'is_published',     'label' => 'অবস্থা',        'type' => 'bool', 'on' => 'প্রকাশিত', 'off' => 'খসড়া'],
+        ['key' => 'view_count',       'label' => 'বার দেখা হয়েছে',         'type' => 'muted', 'align' => 'text-end'],
+        ['key' => 'publication_date', 'label' => 'প্রকাশের তারিখ',  'type' => 'date'],
     ],
 ])
 

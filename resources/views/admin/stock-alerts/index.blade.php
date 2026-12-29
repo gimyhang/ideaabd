@@ -106,6 +106,24 @@
             </div>
         @endif
     </section>
+    @if($products->isNotEmpty() && $state === '')
+        <h2 class="h6 fw-bold mt-4 mb-2">দোকানের অন্য পণ্য (@bn($products->count()))</h2>
+        <section class="cg-card"><div class="table-responsive"><table class="table cg-table">
+            <thead><tr><th>পণ্য</th><th class="cg-num">স্টক</th><th class="cg-num">এ পর্যন্ত বিক্রি</th><th class="cg-num">মেয়াদ</th><th class="no-print">সীমা</th></tr></thead>
+            <tbody>
+                @foreach($products as $p)
+                    <tr class="{{ $p->stock <= 0 || $p->isExpired() ? 'cg-edge-bad' : 'cg-edge-warn' }}">
+                        <td><a class="cg-name" href="{{ route('admin.products.stock', $p->id) }}">{{ $p->title }}</a><div class="cg-sub">{{ $p->type_label_bn }} · {{ $p->sku }}</div></td>
+                        <td class="cg-num">@if($p->stock <= 0)<span class="cg-pill bad">শেষ</span>@else<b>@bn($p->stock)</b>@endif</td>
+                        <td class="cg-num">@bn($p->sales_count)</td>
+                        <td class="cg-num">@if($p->expires_on)<span class="cg-pill {{ $p->isExpired() ? 'bad' : 'warn' }}">{{ $p->isExpired() ? 'মেয়াদ শেষ: ' : '' }}@bnDate($p->expires_on)</span>@else<span class="cg-sub">—</span>@endif</td>
+                        <td class="no-print"><form method="POST" action="{{ route('admin.stock-alerts.product-level', $p->id) }}" class="cg-inline">@csrf @method('PUT')
+                            <input type="number" name="reorder_level" min="0" class="form-control form-control-sm" value="{{ $p->reorder_level }}" placeholder="{{ $settings['level'] }}" aria-label="সতর্কতার সীমা"><button class="btn btn-sm btn-light border">সেভ</button></form></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table></div></section>
+    @endif
     <p class="cg-sub mt-2 no-print">গতি আসে POS, বিল/চালান ও কনসাইনমেন্ট থেকে। লোকেশনের সীমা: <a href="{{ route('admin.inventory.alerts') }}">লোকেশনভিত্তিক সতর্কতা</a>।</p>
 </div>
 @endsection

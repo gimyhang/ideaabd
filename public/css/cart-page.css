@@ -101,3 +101,15 @@
 .ct legend { float: none; width: auto; padding: 0; }
 .ct-opt--wide { grid-column: 1 / -1; }
 .ct-opt__brand { background: var(--brand, var(--ct-muted)); }
+
+.ct-points { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: .92rem; cursor: pointer; }
+
+/* order placed */
+.op-top { border-top: 4px solid #16a34a; }
+.op-top h1 { font-size: 1.4rem; font-weight: 700; margin: 0 0 8px; }
+.op-more summary { cursor: pointer; color: var(--ct-muted); font-size: .92rem; }
+
+/* what the shop answered about a line */
+.ct-item__note { color: #b91c1c; font-size: .85rem; margin: 6px 0 0; }
+.ct-item.is-stopped { background: #fef2f2; }
+.ct-item__was { text-decoration: line-through; margin-left: 6px; }

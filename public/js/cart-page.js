@@ -17,6 +17,7 @@
     const mfs = config.mfs || {};
     const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
 
+    let quote = null;          // the shop's last answer (IdeaCart.quote)
     let appliedCoupon = null; // { code, amount, type, rate, min_order }
 
     /* ---------------------------------------------------------------- helpers */
@@ -73,6 +74,7 @@
                 <div>
                     <p class="ct-item__title" title="${title}">${title}</p>
                     <div class="ct-item__meta">${format}${taka(item.price)}</div>
+                    <p class="ct-item__note d-none" data-note="${index}"></p>
                     <div class="ct-item__row">
                         <div class="ct-qty ${isEbook(item) ? 'd-none' : ''}">
                             <button type="button" data-qty="-1" data-index="${index}" aria-label="কমান">−</button>
@@ -109,6 +111,8 @@
     function fitFormToCart(cart) {
         const ebooks = cart.filter(isEbook), digital = ebooks.length > 0 && ebooks.length === cart.length;
         document.querySelectorAll('.ct-side [data-needs-delivery]').forEach(el => el.classList.toggle('d-none', digital));
+        const grocery = cart.some(i => i.type === 'grocery');
+        document.querySelectorAll('[data-needs-grocery]').forEach(el => el.classList.toggle('d-none', !grocery));
         const address = $('ctAddress'), who = $('ctWhoTitle'), offer = $('cartOfferBannerContainer');
         if (address) address.required = !digital;
         if (who) who.textContent = digital ? 'আপনার তথ্য' : 'ডেলিভারি';
@@ -159,7 +163,7 @@
 
         let fee = area ? parseFloat(area.dataset.fee) || 0 : 0;
         const digitalOnly = cart.length > 0 && cart.every(isEbook);
-        let freeDelivery = digitalOnly || (freeDeliveryLimit > 0 && subtotal >= freeDeliveryLimit);
+        let freeDelivery = digitalOnly || (freeDeliveryLimit > 0 && subtotal - (appliedCoupon ? appliedCoupon.amount : 0) >= freeDeliveryLimit);
 
         let offerDiscount = 0;
         if (offer.enabled && subtotal >= offer.amount) {
@@ -186,9 +190,7 @@
         let couponDiscount = 0;
         if (appliedCoupon) {
             if (subtotal >= appliedCoupon.min_order) {
-                couponDiscount = appliedCoupon.type === 'percent'
-                    ? Math.round(subtotal * appliedCoupon.rate / 100)
-                    : Math.min(subtotal, appliedCoupon.amount);
+                couponDiscount = Math.min(subtotal, appliedCoupon.amount);   // the shop's answer follows and corrects it
             } else {
                 const min = appliedCoupon.min_order;
                 removeCoupon(true);
@@ -197,7 +199,18 @@
         }
 
         const gift = $('fullCartGiftToggle')?.checked ? giftWrapCharge : 0;
-        const total = Math.max(0, subtotal - couponDiscount - offerDiscount) + fee + gift;
+        let total = Math.max(0, subtotal - couponDiscount - offerDiscount) + fee + gift;
+        let pointsDiscount = 0;
+
+        // the shop's own answer for this very cart replaces the sums made here
+        if (quote && quote.for === quoteKey()) {
+            fee = quote.shipping; total = quote.total; pointsDiscount = quote.points.discount;
+            offerDiscount = quote.offer; couponDiscount = quote.coupon && quote.coupon.ok ? quote.coupon.discount : couponDiscount;
+        } else {
+            askShop(cart);
+        }
+        const pointsRow = $('fullCartPointsRow');
+        if (pointsRow) { pointsRow.classList.toggle('d-none', pointsDiscount <= 0); setText('fullCartPointsValue', '−' + taka(pointsDiscount)); }
 
         setText('fullCartSubtotal', taka(subtotal));
         setText('fullCartDeliveryFee', fee === 0 ? 'ফ্রি' : taka(fee));
@@ -220,6 +233,44 @@
         }
     }
 
+    /* ---------------------------------------------------------------- the shop's answer */
+
+    const ask = () => ({
+        area: document.querySelector('input[name="area_radio"]:checked')?.value || 'outside',
+        coupon_code: appliedCoupon ? appliedCoupon.code : null,
+        gift: !!$('fullCartGiftToggle')?.checked,
+        points: !!$('ctUsePoints')?.checked,
+        phone: $('ctPhone')?.value || null,
+    });
+    const quoteKey = () => JSON.stringify([getCart(), ask()]);
+
+    function askShop(cart) {
+        if (!window.IdeaCart || !cart.length) return;
+        const key = quoteKey();
+        window.IdeaCart.quote(cart, ask(), a => {
+            if (key !== quoteKey()) return;
+            quote = a;
+            if (window.IdeaCart.applyPrices(a.changed)) {
+                notice('কিছু পণ্যের দাম বদলেছে, নতুন দাম দেখানো হলো।');
+                quote.for = quoteKey();
+                render();
+            } else {
+                quote.for = key;
+                calculate();
+            }
+            document.querySelectorAll('[data-note]').forEach(el => { el.classList.add('d-none'); el.closest('.ct-item').classList.remove('is-stopped'); });
+            let fixed = false;
+            const now = getCart();
+            a.problems.forEach(p => {
+                const el = document.querySelector('[data-note="' + p.index + '"]');
+                if (el && !p.login) { el.textContent = p.message; el.classList.remove('d-none'); el.closest('.ct-item').classList.add('is-stopped'); }
+                if (p.max > 0 && now[p.index] && now[p.index].quantity > p.max) { now[p.index].quantity = p.max; notice(p.message, 'error'); fixed = true; }
+            });
+            if (fixed) { saveCart(now); return; }
+            if (a.coupon && !a.coupon.ok && appliedCoupon) { removeCoupon(); notice(a.coupon.message, 'error'); }
+        });
+    }
+
     /* ---------------------------------------------------------------- coupon */
 
     async function applyCoupon() {
@@ -237,13 +288,13 @@
             const res = await fetch(config.couponUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify({ coupon_code: code, subtotal }),
+                body: JSON.stringify({ coupon_code: code, subtotal, items: getCart(), phone: $('ctPhone')?.value || null }),
                 credentials: 'same-origin',
             });
             const body = await res.json().catch(() => ({}));
             if (!res.ok || !body.valid) { fail(body.message || 'কুপনটি সঠিক নয়।'); return; }
 
-            appliedCoupon = { code: body.code, amount: body.discount_amount, type: body.discount_type, rate: body.discount_rate, min_order: Number(config.couponMin) || 0 };
+            appliedCoupon = { code: body.code, amount: body.discount_amount, type: body.discount_type, rate: body.discount_rate, min_order: 0 };
             const hidden = $('fullCartCouponHidden');
             if (hidden) hidden.value = body.code;
             feedback?.classList.add('d-none');
@@ -324,12 +375,13 @@
         document.querySelectorAll('input[name="area_radio"]').forEach(r => r.addEventListener('change', calculate));
         document.querySelectorAll('input[name="payment_method"]').forEach(r => r.addEventListener('change', () => selectPayment(r.value)));
         $('fullCartGiftToggle')?.addEventListener('change', e => toggleGift(e.target.checked));
+        $('ctUsePoints')?.addEventListener('change', calculate);
         $('btnApplyCoupon')?.addEventListener('click', applyCoupon);
         $('couponCodeInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } });
         $('btnRemoveCoupon')?.addEventListener('click', () => removeCoupon());
         $('btnCopyMfs')?.addEventListener('click', copyNumber);
         $('btnClearCart')?.addEventListener('click', () => {
-            if (!confirm('কার্টের সব বই মুছে ফেলবেন?')) return;
+            if (!confirm('কার্টের সব পণ্য মুছে ফেলবেন?')) return;
             removeCoupon(true);
             saveCart([]);
         });

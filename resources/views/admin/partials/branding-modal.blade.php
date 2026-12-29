@@ -19,7 +19,7 @@
                             লেজার, বিল ও স্টেটমেন্টের লোগো এবং অফিসিয়াল তথ্য কাস্টমাইজেশন
                         </h5>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 <div class="modal-body p-4">

@@ -4,7 +4,7 @@
 @section('heading', 'বই চিনুন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.books') }}">Books</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.books') }}">বই</a></li>
     <li class="breadcrumb-item active" aria-current="page">বই চিনুন</li>
 @endsection
 

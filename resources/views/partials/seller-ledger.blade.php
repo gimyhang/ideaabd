@@ -111,7 +111,7 @@
                         @foreach($entries as $e)
                             <tr>
                                 <td class="text-nowrap">{{ Bn::date($e->entry_date) }}</td>
-                                <td>{{ SellerEntry::KINDS[$e->kind] }}@if($e->category_label)<div class="small text-muted">{{ $e->category_label }}</div>@endif</td>
+                                <td>{{ SellerEntry::KINDS[$e->kind] ?? $e->kind }}@if($e->category_label)<div class="small text-muted">{{ $e->category_label }}</div>@endif</td>
                                 <td>{{ $e->note }}
                                     <div class="small text-muted">{{ collect([SellerEntry::SOURCES[$e->source] ?? null, SellerEntry::METHODS[$e->method] ?? null])->filter()->implode(' · ') }}</div>
                                     @if($e->receipt_path)<a class="small" target="_blank" rel="noopener" href="{{ $admin ? route('admin.seller-ledger.receipt', [$seller, $e]) : route('subadmin.ledger.receipt', $e) }}">রসিদ দেখুন</a>@endif

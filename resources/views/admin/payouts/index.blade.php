@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Author Royalty Payouts')
+@section('title', 'লেখকের রয়্যালটি দেওয়া')
 @section('heading', 'লেখকের উত্তোলন')
 
 @section('breadcrumb')
@@ -23,7 +23,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center rounded-4 mb-0 shadow-xs" role="alert">
             <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
             <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -32,7 +32,7 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: var(--warn);">
                 <div class="kpi__icon bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
-                <p class="kpi__label small text-muted fw-semibold mb-1">Pending Payout Requests</p>
+                <p class="kpi__label small text-muted fw-semibold mb-1">অপেক্ষমাণ টাকার আবেদন</p>
                 <h3 class="kpi__value text-dark fs-4 fw-bold mb-1">{{ number_format($stats['pending_count']) }}</h3>
                 <p class="kpi__foot text-muted small mb-0 font-monospace">৳{{ number_format($stats['pending_sum'], 2) }}</p>
             </div>
@@ -41,7 +41,7 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: var(--ok);">
                 <div class="kpi__icon bg-success-subtle text-success"><i class="fa-solid fa-circle-check"></i></div>
-                <p class="kpi__label small text-muted fw-semibold mb-1">Paid Out to Authors</p>
+                <p class="kpi__label small text-muted fw-semibold mb-1">লেখকদের দেওয়া হয়েছে</p>
                 <h3 class="kpi__value text-dark fs-4 fw-bold mb-1">{{ number_format($stats['paid_count']) }}</h3>
                 <p class="kpi__foot text-muted small mb-0 font-monospace">৳{{ number_format($stats['paid_sum'], 2) }}</p>
             </div>
@@ -50,9 +50,9 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: var(--danger);">
                 <div class="kpi__icon bg-danger-subtle text-danger"><i class="fa-solid fa-file-invoice-dollar"></i></div>
-                <p class="kpi__label small text-muted fw-semibold mb-1">TDS / Tax Deducted</p>
+                <p class="kpi__label small text-muted fw-semibold mb-1">TDS / কর কর্তন</p>
                 <h3 class="kpi__value text-dark fs-4 fw-bold mb-1 font-monospace">৳{{ number_format($stats['total_tax'], 2) }}</h3>
-                <p class="kpi__foot text-muted small mb-0">Government tax withholding</p>
+                <p class="kpi__foot text-muted small mb-0">সরকারি কর কর্তন</p>
             </div>
         </div>
     </div>
@@ -68,17 +68,17 @@
             {{-- Filter --}}
             <form method="GET" action="{{ route('admin.author-payouts.index') }}" class="d-flex align-items-center gap-2">
                 <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
-                    <option value="">All Statuses</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Pending (Review)</option>
-                    <option value="paid" @selected(request('status') === 'paid')>Paid (Completed)</option>
-                    <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+                    <option value="">সব অবস্থা</option>
+                    <option value="pending" @selected(request('status') === 'pending')>দেখা বাকি</option>
+                    <option value="paid" @selected(request('status') === 'paid')>পরিশোধিত</option>
+                    <option value="rejected" @selected(request('status') === 'rejected')>বাতিল হয়েছে</option>
                 </select>
                 <select name="method" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
-                    <option value="">All Methods</option>
+                    <option value="">সব মাধ্যম</option>
                     <option value="bkash" @selected(request('method') === 'bkash')>bKash</option>
-                    <option value="nagad" @selected(request('method') === 'nagad')>Nagad</option>
-                    <option value="rocket" @selected(request('method') === 'rocket')>Rocket</option>
-                    <option value="bank" @selected(request('method') === 'bank')>Bank</option>
+                    <option value="nagad" @selected(request('method') === 'nagad')>নগদ</option>
+                    <option value="rocket" @selected(request('method') === 'rocket')>রকেট</option>
+                    <option value="bank" @selected(request('method') === 'bank')>ব্যাংক</option>
                 </select>
             </form>
         </div>
@@ -88,14 +88,14 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light small fw-bold text-secondary">
                         <tr>
-                            <th class="ps-4">Req #</th>
-                            <th>Author Name & Contact</th>
+                            <th class="ps-4">আবেদন নম্বর</th>
+                            <th>লেখকের নাম ও যোগাযোগ</th>
                             <th>Amount (৳)</th>
-                            <th>Payment Method & Details</th>
-                            <th>TDS Tax</th>
-                            <th>Net Paid</th>
-                            <th>Status</th>
-                            <th class="text-end pe-4">Action</th>
+                            <th>মাধ্যম ও বিবরণ</th>
+                            <th>TDS কর</th>
+                            <th>নিট পরিশোধ</th>
+                            <th>অবস্থা</th>
+                            <th class="text-end pe-4">কাজ</th>
                         </tr>
                     </thead>
                     <tbody class="small">
@@ -118,30 +118,30 @@
                                 <td>
                                     @if($payout->status === 'paid')
                                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                            <i class="fa-solid fa-circle-check me-1"></i> Paid
+                                            <i class="fa-solid fa-circle-check me-1"></i> পরিশোধিত
                                         </span>
                                         @if($payout->transaction_ref)
-                                            <small class="d-block text-muted font-monospace" style="font-size: 10px;">Trx: {{ $payout->transaction_ref }}</small>
+                                            <small class="d-block text-muted font-monospace" style="font-size: 10px;">লেনদেন: {{ $payout->transaction_ref }}</small>
                                         @endif
                                     @elseif($payout->status === 'rejected')
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">Rejected</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">বাতিল হয়েছে</span>
                                     @else
-                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">Pending Review</span>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">দেখা বাকি</span>
                                     @endif
                                 </td>
                                 <td class="text-end pe-4">
                                     @if($payout->status === 'pending')
                                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-xs" 
                                                 data-bs-toggle="modal" data-bs-target="#processPayoutModal{{ $payout->id }}">
-                                            <i class="fa-solid fa-hand-holding-dollar me-1"></i> Process
+                                            <i class="fa-solid fa-hand-holding-dollar me-1"></i> কাজ করুন
                                         </button>
                                     @elseif($payout->status === 'paid')
                                         <a href="{{ route('admin.author-payouts.receipt', $payout->id) }}" target="_blank" 
-                                           class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-0.5 fw-semibold" title="Print Payout Voucher / Receipt">
-                                            <i class="fa-solid fa-receipt me-1"></i> Receipt
+                                           class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-0.5 fw-semibold" title="ভাউচার প্রিন্ট">
+                                            <i class="fa-solid fa-receipt me-1"></i> রসিদ
                                         </a>
                                     @else
-                                        <span class="text-muted small">Rejected</span>
+                                        <span class="text-muted small">বাতিল হয়েছে</span>
                                     @endif
 
                                     {{-- Process Modal --}}
@@ -152,22 +152,22 @@
                                                     @csrf
                                                     <div class="modal-header border-bottom">
                                                         <h6 class="modal-title fw-bold text-dark">
-                                                            Process Payout Request #{{ $payout->id }}
+                                                            টাকার আবেদন #{{ $payout->id }}
                                                         </h6>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                                     </div>
                                                     <div class="modal-body p-4">
                                                         <div class="p-3 bg-light rounded-3 border mb-3">
                                                             <div class="d-flex justify-content-between mb-1">
-                                                                <span class="text-muted">Author:</span>
+                                                                <span class="text-muted">লেখক:</span>
                                                                 <strong class="text-dark">{{ $payout->author?->name ?? $payout->user?->name }}</strong>
                                                             </div>
                                                             <div class="d-flex justify-content-between mb-1">
-                                                                <span class="text-muted">Requested Amount:</span>
+                                                                <span class="text-muted">চাওয়া টাকা:</span>
                                                                 <strong class="text-primary font-monospace fs-6">৳{{ number_format($payout->amount, 2) }}</strong>
                                                             </div>
                                                             <div class="d-flex justify-content-between">
-                                                                <span class="text-muted">Payment Destination:</span>
+                                                                <span class="text-muted">টাকা যাবে যেখানে:</span>
                                                                 <span class="badge bg-dark font-monospace text-uppercase">{{ $payout->payment_method }}</span>
                                                             </div>
                                                             <div class="mt-2 pt-2 border-top small text-muted font-monospace">
@@ -176,7 +176,7 @@
                                                         </div>
 
                                                         <div class="mb-3">
-                                                            <label class="form-label small fw-bold text-dark">Action</label>
+                                                            <label class="form-label small fw-bold text-dark">কাজ</label>
                                                             <select name="action" class="form-select form-select-sm rounded-3" id="payout_action_{{ $payout->id }}" onchange="togglePayoutAction({{ $payout->id }}, this.value)">
                                                                 <option value="pay">Approve & Mark as Paid (পেমেন্ট সম্পন্ন)</option>
                                                                 <option value="reject">Reject Request (আবেদন বাতিল)</option>
@@ -208,7 +208,7 @@
                                                             </div>
 
                                                             <div class="mb-3" id="trx_ref_group_{{ $payout->id }}">
-                                                                <label class="form-label small fw-semibold text-muted">Transaction ID / Bank Ref <span class="text-danger">*</span></label>
+                                                                <label class="form-label small fw-semibold text-muted">লেনদেন বা ব্যাংকের সূত্র <span class="text-danger">*</span></label>
                                                                 <input type="text" name="transaction_ref" id="trx_input_{{ $payout->id }}" class="form-control form-control-sm rounded-3 font-monospace">
                                                             </div>
 
@@ -226,19 +226,19 @@
                                                         {{-- Reject Fields --}}
                                                         <div id="reject_fields_{{ $payout->id }}" class="d-none">
                                                             <div class="mb-3">
-                                                                <label class="form-label small fw-semibold text-danger">Rejection Reason <span class="text-danger">*</span></label>
+                                                                <label class="form-label small fw-semibold text-danger">বাতিলের কারণ <span class="text-danger">*</span></label>
                                                                 <textarea name="rejection_reason" class="form-control form-control-sm rounded-3" rows="3" placeholder="বাতিলের কারণ লিখুন (লেখকের কাছে যাবে)..."></textarea>
                                                             </div>
                                                         </div>
 
                                                         <div>
-                                                            <label class="form-label small fw-semibold text-muted">Internal Admin Note</label>
-                                                            <input type="text" name="admin_notes" class="form-control form-control-sm rounded-3" placeholder="Optional audit memo...">
+                                                            <label class="form-label small fw-semibold text-muted">অফিসের নোট</label>
+                                                            <input type="text" name="admin_notes" class="form-control form-control-sm rounded-3" placeholder="নোট (ঐচ্ছিক)">
                                                         </div>
                                                     </div>
                                                     <div class="modal-footer bg-light">
-                                                        <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">Close</button>
-                                                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs">Confirm & Save</button>
+                                                        <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
+                                                        <button type="submit" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs">নিশ্চিত করে সংরক্ষণ</button>
                                                     </div>
                                                 </form>
                                             </div>

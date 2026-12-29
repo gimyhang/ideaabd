@@ -234,7 +234,7 @@ class InventoryAdminTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $res = $this->get(route('admin.purchases.monthly-report'));
-        $res->assertOk()->assertSee('purchases-report.css', false)->assertSee('PUR-M-1')->assertSee('Balance')->assertSee('Materials');
+        $res->assertOk()->assertSee('purchases-report.css', false)->assertSee('PUR-M-1')->assertSee('বাকি')->assertSee('উপকরণ');
         $this->get(route('admin.purchases.monthly-report', ['month' => 1, 'year' => 2020]))->assertOk()->assertSee('January 2020');
     }
 

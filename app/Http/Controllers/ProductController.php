@@ -34,8 +34,14 @@ class ProductController extends Controller
         return $this->renderCatalog($request, 'appliance');
     }
 
+    /** Grocery shop page: daily needs, organic, seasonal and imported food. */
+    public function grocery(Request $request)
+    {
+        return $this->renderCatalog($request, 'grocery');
+    }
+
     /**
-     * Common catalog renderer for electronics, stationery and appliances.
+     * Common catalog renderer for electronics, stationery, appliances and grocery.
      */
     protected function renderCatalog(Request $request, string $type)
     {
@@ -52,25 +58,20 @@ class ProductController extends Controller
         // Uncategorised products get their own "Others" row/chip so nothing is hidden
         $uncategorised = Product::where('type', $type)->active()->whereNull('category_id')->count();
         if ($uncategorised > 0) {
-            $others = new ProductCategory(['type' => $type, 'name' => 'Others', 'slug' => 'others']);
+            $others = new ProductCategory(['type' => $type, 'name' => 'অন্যান্য', 'slug' => 'others']);
             $others->id = 0;
             $others->products_count = $uncategorised;
             $categories->push($others);
         }
 
-        // One query for all rows, capped per category so big catalogues stay fast
-        $perRow = 16;
-        $byCategory = Product::where('type', $type)
-            ->active()
-            ->orderBy('sort_order')
-            ->orderByDesc('id')
-            ->get()
-            ->groupBy(fn ($p) => (int) ($p->category_id ?? 0));
+        // Sliding rows are only for the plain page; each row reads just the 16 products it shows
+        $rows = ! $request->anyFilled(['category', 'q', 'min_price', 'max_price', 'brand', 'in_stock', 'discount', 'sort', 'feature', 'warranty', 'rating']) && $request->query('view') !== 'grid';
+        $categoriesWithProducts = ($rows ? $categories : collect())
+            ->map(function ($cat) use ($type) {
+                $cat->setRelation('products', Product::where('type', $type)->active()
+                    ->when($cat->id, fn ($q) => $q->where('category_id', $cat->id), fn ($q) => $q->whereNull('category_id'))
+                    ->orderBy('sort_order')->orderByDesc('id')->take(16)->get());
 
-        $categoriesWithProducts = $categories
-            ->map(function ($cat) use ($byCategory, $perRow) {
-                $items = $byCategory->get((int) $cat->id, collect());
-                $cat->setRelation('products', $items->take($perRow)->values());
                 return $cat;
             })
             ->filter(fn ($cat) => $cat->products->isNotEmpty())
@@ -98,6 +99,8 @@ class ProductController extends Controller
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('brand', 'like', "%{$search}%")
                   ->orWhere('model', 'like', "%{$search}%")
+                  ->orWhere('sku', $search)
+                  ->orWhereHas('category', fn ($c) => $c->where('name', 'like', "%{$search}%"))
                   ->orWhere('summary', 'like', "%{$search}%");
             });
         }
@@ -144,10 +147,8 @@ class ProductController extends Controller
             $wVal = $request->input('warranty');
             if ($wVal === '1year') {
                 $query->where(function ($q) {
-                    $q->where('warranty', 'like', '%১ বছর%')
-                      ->orWhere('warranty', 'like', '%২ বছর%')
-                      ->orWhere('warranty', 'like', '%1 year%')
-                      ->orWhere('warranty', 'like', '%2 year%');
+                    // a year or more, however many years it is
+                    $q->where('warranty', 'like', '%বছর%')->orWhere('warranty', 'like', '%year%');
                 });
             } elseif ($wVal === 'replacement') {
                 $query->where(function ($q) {
@@ -179,20 +180,14 @@ class ProductController extends Controller
             if ($feat === 'featured') {
                 $query->where('is_featured', true);
             } elseif ($feat === 'bestseller') {
-                $query->where(function ($q) {
-                    $q->where('badge', 'like', '%বেস্টসেলার%')
-                      ->orWhere('badge', 'like', '%সেরা%');
-                });
+                $query->where('sales_count', '>', 0)->orderByDesc('sales_count');   // really sold, not a badge typed in
             } elseif ($feat === 'hot_deal') {
                 $query->where(function ($q) {
                     $q->where('badge', 'like', '%হট ডিল%')
                       ->orWhere('badge', 'like', '%hot deal%');
                 });
             } elseif ($feat === 'new_arrival') {
-                $query->where(function ($q) {
-                    $q->where('badge', 'like', '%নতুন%')
-                      ->orWhere('badge', 'like', '%new%');
-                });
+                $query->where('created_at', '>=', now()->subDays(45));
             }
         }
 
@@ -206,7 +201,7 @@ class ProductController extends Controller
                 $query->orderByRaw('(CASE WHEN discount_price > 0 AND discount_price < price THEN discount_price ELSE price END) DESC');
                 break;
             case 'popular':
-                $query->orderByDesc('reviews_count')->orderByDesc('rating')->orderByDesc('id');
+                $query->orderByDesc('sales_count')->orderByDesc('reviews_count')->orderByDesc('id');
                 break;
             case 'discount':
                 $query->orderByRaw('((price - COALESCE(NULLIF(discount_price, 0), price)) / NULLIF(price, 0)) DESC')->orderByDesc('id');
@@ -219,13 +214,6 @@ class ProductController extends Controller
 
         $products = $query->paginate(16)->withQueryString();
 
-        $availableBrands = Product::where('type', $type)
-            ->active()
-            ->whereNotNull('brand')
-            ->where('brand', '!=', '')
-            ->distinct()
-            ->pluck('brand');
-
         $brandsWithCount = Product::where('type', $type)
             ->active()
             ->whereNotNull('brand')
@@ -235,58 +223,10 @@ class ProductController extends Controller
             ->orderByDesc('products_count')
             ->get();
 
-        $ratingCounts = [
-            '5' => Product::where('type', $type)->active()->where('rating', '>=', 4.8)->count(),
-            '4' => Product::where('type', $type)->active()->where('rating', '>=', 4.0)->count(),
-            '3' => Product::where('type', $type)->active()->where('rating', '>=', 3.0)->count(),
-        ];
-
-        $warrantyCounts = [
-            'all' => Product::where('type', $type)->active()->whereNotNull('warranty')->where('warranty', '!=', '')->count(),
-            'official' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('warranty', 'like', '%অফিসিয়াল%')
-                  ->orWhere('warranty', 'like', '%ব্র্যান্ড%')
-                  ->orWhere('warranty', 'like', '%official%');
-            })->count(),
-            'replacement' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('warranty', 'like', '%রিপ্লেসমেন্ট%')
-                  ->orWhere('warranty', 'like', '%replacement%');
-            })->count(),
-            '1year' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('warranty', 'like', '%১ বছর%')
-                  ->orWhere('warranty', 'like', '%২ বছর%')
-                  ->orWhere('warranty', 'like', '%1 year%')
-                  ->orWhere('warranty', 'like', '%2 year%');
-            })->count(),
-            'guarantee' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('warranty', 'like', '%গ্যারান্টি%')
-                  ->orWhere('warranty', 'like', '%লাইফটাইম%');
-            })->count(),
-        ];
-
-        $featureCounts = [
-            'featured' => Product::where('type', $type)->active()->where('is_featured', true)->count(),
-            'bestseller' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('badge', 'like', '%বেস্টসেলার%')->orWhere('badge', 'like', '%সেরা%');
-            })->count(),
-            'hot_deal' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('badge', 'like', '%হট ডিল%')->orWhere('badge', 'like', '%hot deal%');
-            })->count(),
-            'new_arrival' => Product::where('type', $type)->active()->where(function ($q) {
-                $q->where('badge', 'like', '%নতুন%')->orWhere('badge', 'like', '%new%');
-            })->count(),
-        ];
-
         $priceStats = [
             'min' => (float) (Product::where('type', $type)->active()->min('price') ?? 0),
             'max' => (float) (Product::where('type', $type)->active()->max('price') ?? 5000),
         ];
-
-        $featuredProducts = Product::where('type', $type)
-            ->active()
-            ->featured()
-            ->take(5)
-            ->get();
 
         $selectedCategory = $request->filled('category')
             ? $categories->first(function ($c) use ($request) {
@@ -334,6 +274,14 @@ class ProductController extends Controller
                 'guarantee_desc' => 'জেনুইন পণ্য ও বিক্রয়োত্তর সেবা',
                 'quick_view_summary' => 'নির্ভরযোগ্য হোম অ্যাপ্লায়েন্স।',
             ],
+            'grocery' => [
+                'title' => 'গ্রোসারি',
+                'subtitle' => 'চাল, ডাল, তেল, মসলাসহ নিত্যপ্রয়োজনীয় বাজার, অর্গানিক, সিজনাল ও বিদেশি খাবার',
+                'slug' => 'grocery',
+                'icon' => 'fas fa-basket-shopping',
+                'theme_color' => '#15803d',
+                'theme_color_dark' => '#166534',
+            ],
             'stationery' => [
                 'title' => 'স্টেশনারি ও অফিস',
                 'subtitle' => 'খাতা, স্ট্যাম্প, ক্যালেন্ডার, ভিজিটিং কার্ড, মেমো ও অফিসিয়াল সামগ্রী',
@@ -363,16 +311,11 @@ class ProductController extends Controller
             'products',
             'categories',
             'categoriesWithProducts',
-            'featuredProducts',
             'selectedCategory',
             'type',
             'currentMeta',
-            'availableBrands',
             'brandsWithCount',
-            'priceStats',
-            'ratingCounts',
-            'warrantyCounts',
-            'featureCounts'
+            'priceStats'
         ));
     }
 
@@ -400,7 +343,30 @@ class ProductController extends Controller
             ->take(6)
             ->get();
 
-        return view('frontend.products.show', compact('product', 'relatedProducts', 'type'));
+        return view('frontend.products.show', compact('product', 'relatedProducts', 'type') + [
+            'variants' => $product->variants(),
+            'reviews' => $product->reviews()->with('user:id,name')->latest('id')->take(30)->get(),
+            'wished' => auth()->check() && \Illuminate\Support\Facades\DB::table('product_wishlists')->where(['user_id' => auth()->id(), 'product_id' => $product->id])->exists(),
+        ]);
+    }
+
+    /** Up to four products side by side: /products/compare?ids=3,8,12 */
+    public function compare(Request $request)
+    {
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', (string) $request->query('ids')))))), 0, 4);
+        $products = Product::active()->with('category')->whereIn('id', $ids)->get()->sortBy(fn ($p) => array_search($p->id, $ids, true))->values();
+        $specs = $products->flatMap(fn ($p) => array_keys((array) $p->specifications))->unique()->values();
+
+        return view('frontend.products.compare', compact('products', 'specs'));
+    }
+
+    /** Book packages at one price. */
+    public function bundles()
+    {
+        $bundles = \App\Models\BookBundle::with('items.book')->where('is_active', true)->orderByDesc('is_featured')->latest('id')->get()
+            ->filter(fn ($b) => $b->items->count() >= 2 && $b->items->every(fn ($i) => $i->book && $i->book->is_active));
+
+        return view('frontend.products.bundles', compact('bundles'));
     }
 
     /**
@@ -409,7 +375,7 @@ class ProductController extends Controller
     public function quickView(int|string $id)
     {
         abort_unless(ctype_digit((string) $id), 404);
-        $product = Product::with('category')->findOrFail($id);
+        $product = Product::active()->with('category')->findOrFail($id);
         return response()->json([
             'id' => $product->id,
             'title' => $product->title,
@@ -424,14 +390,14 @@ class ProductController extends Controller
             'discount_percent' => (int) $product->discount_percent,
             'stock' => (int) $product->stock,
             'stock_status' => $product->stock_status,
-            'is_in_stock' => (int) $product->stock > 0 && $product->stock_status !== 'out_of_stock',
+            'is_in_stock' => $product->isBuyable(),
             'summary' => $product->summary,
             'warranty' => $product->warranty,
             'badge' => $product->badge,
             // real numbers only: these used to default to an invented 4.9 from 15 reviews
             'rating' => (float) ($product->rating ?? 0),
             'reviews_count' => (int) ($product->reviews_count ?? 0),
-            'specifications' => $product->specifications ?? [],
+            'specifications' => collect($product->specifications ?? [])->mapWithKeys(fn ($v, $k) => [Product::specLabel((string) $k) => $v])->all(),
             'image_url' => $product->image_url,
             'url' => route('products.show', ['type' => $product->type, 'slug' => $product->slug]),
             'category_name' => $product->category?->name,

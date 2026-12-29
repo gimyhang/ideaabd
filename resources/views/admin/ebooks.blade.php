@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'E-Books Management & Search')
+@section('title', 'ই-বুক')
 @section('heading', 'ই-বুক')
 
 @section('breadcrumb')
@@ -13,18 +13,18 @@
 
 @section('actions')
     <div class="bk-actions">
-        <a href="{{ route('admin.content.create', 'ebooks') }}" class="btn btn-primary bk-btn-main">Add</a>
+        <a href="{{ route('admin.content.create', 'ebooks') }}" class="btn btn-primary bk-btn-main">যোগ করুন</a>
         <a href="{{ route('admin.ebooks', ['mod_status' => 'pending']) }}" class="btn btn-warning bk-btn-main text-dark">
-            Review
+            পর্যালোচনা
             @if(($stats['pending'] ?? 0) > 0)<span class="badge bg-danger rounded-pill ms-1">{{ $stats['pending'] }}</span>@endif
         </a>
         <div class="dropdown">
-            <button type="button" class="btn btn-outline-secondary bk-btn-main dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+            <button type="button" class="btn btn-outline-secondary bk-btn-main dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">আরও</button>
             <ul class="dropdown-menu dropdown-menu-end shadow border-0 bk-more-menu">
-                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ebookSettingsModal">Settings</button></li>
-                <li><button type="button" class="dropdown-item" onclick="exportEbooksToCSV()">Export</button></li>
+                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ebookSettingsModal">সেটিংস</button></li>
+                <li><button type="button" class="dropdown-item" onclick="exportEbooksToCSV()">নামান</button></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="{{ route('ebook.index') }}" target="_blank" rel="noopener">Library</a></li>
+                <li><a class="dropdown-item" href="{{ route('ebook.index') }}" target="_blank" rel="noopener">লাইব্রেরি</a></li>
             </ul>
         </div>
     </div>
@@ -38,7 +38,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-xs rounded-4" role="alert">
             <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
             <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -99,20 +99,20 @@
         <form action="{{ route('admin.ebooks') }}" method="GET" id="ebooksFilterForm" class="d-flex flex-column gap-2" role="search">
             <div class="bk-searchrow">
                 <div class="bk-search">
-                    <input type="search" name="search" id="ebookSearchInput" value="{{ request('search') }}" class="form-control bk-search__input" autocomplete="off" enterkeyhint="search" aria-label="Search">
-                    <button type="submit" class="btn btn-primary bk-search__go">Search</button>
+                    <input type="search" name="search" id="ebookSearchInput" value="{{ request('search') }}" class="form-control bk-search__input" autocomplete="off" enterkeyhint="search" aria-label="খুঁজুন">
+                    <button type="submit" class="btn btn-primary bk-search__go">খুঁজুন</button>
                 </div>
                 <button type="button" class="btn btn-outline-secondary bk-filter-toggle" data-bs-toggle="collapse" data-bs-target="#ebAdmFilters" aria-expanded="{{ $advCount ? 'true' : 'false' }}">
-                    Filters @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ $advCount }}</span>@endif
+                    বাছাই @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ $advCount }}</span>@endif
                 </button>
-                <select name="sort" class="form-select bk-sort" onchange="this.form.submit()" aria-label="Sort">
+                <select name="sort" class="form-select bk-sort" onchange="this.form.submit()" aria-label="সাজান">
                     @foreach(['latest' => 'Newest', 'oldest' => 'Oldest', 'title_asc' => 'A → Z', 'price_low' => 'Price ↑', 'price_high' => 'Price ↓', 'sales_high' => 'Bestseller'] as $v => $l)
                         <option value="{{ $v }}" @selected(request('sort', 'latest') === $v)>{{ $l }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="bk-chips" role="group" aria-label="Quick filters">
+            <div class="bk-chips" role="group" aria-label="দ্রুত বাছাই">
                 @foreach([['All', []], ['Live', ['is_active' => '1']], ['Draft', ['is_active' => '0']], ['Pending', ['mod_status' => 'pending']], ['Free', ['price_type' => 'free']], ['Paid', ['price_type' => 'paid']]] as [$cl, $cp])
                     @php $on = $cp ? collect($cp)->every(fn ($v, $k) => (string) request($k) === (string) $v) : $noFilter; @endphp
                     <a href="{{ route('admin.ebooks', array_merge(request()->only(['search', 'sort', 'per_page']), $cp)) }}" class="bk-chip {{ $on ? 'is-active' : '' }}">{{ $cl }}</a>
@@ -123,40 +123,40 @@
             <div class="collapse {{ $advCount ? 'show' : '' }}" id="ebAdmFilters">
                 <div class="row g-2 pt-2 border-top">
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="efReview">Review</label>
+                        <label class="bk-label" for="efReview">পর্যালোচনা</label>
                         <select name="mod_status" id="efReview" class="form-select" onchange="this.form.submit()">
-                            <option value="">All</option>
-                            <option value="approved" @selected(request('mod_status') === 'approved')>Approved</option>
-                            <option value="pending" @selected(request('mod_status') === 'pending')>Pending</option>
-                            <option value="rejected" @selected(request('mod_status') === 'rejected')>Rejected</option>
+                            <option value="">সব</option>
+                            <option value="approved" @selected(request('mod_status') === 'approved')>অনুমোদিত</option>
+                            <option value="pending" @selected(request('mod_status') === 'pending')>অপেক্ষমাণ</option>
+                            <option value="rejected" @selected(request('mod_status') === 'rejected')>বাতিল হয়েছে</option>
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="efCat">Category</label>
+                        <label class="bk-label" for="efCat">বিভাগ</label>
                         <select name="category_id" id="efCat" class="form-select" onchange="this.form.submit()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             @foreach ($categories as $catId => $catName)
                                 <option value="{{ $catId }}" @selected((string) request('category_id') === (string) $catId)>{{ $catName }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="efAuthor">Author</label>
+                        <label class="bk-label" for="efAuthor">লেখক</label>
                         <select name="author_id" id="efAuthor" class="form-select" onchange="this.form.submit()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             @foreach ($authors as $aId => $aName)
                                 <option value="{{ $aId }}" @selected((string) request('author_id') === (string) $aId)>{{ $aName }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="efPer">Rows</label>
+                        <label class="bk-label" for="efPer">সারি</label>
                         <select name="per_page" id="efPer" class="form-select" onchange="this.form.submit()">
                             @foreach([10, 20, 50, 100] as $pp)<option value="{{ $pp }}" @selected((int) request('per_page', 20) === $pp)>{{ $pp }}</option>@endforeach
                         </select>
                     </div>
                     @if(request()->hasAny(['search', 'author_id', 'category_id', 'price_type', 'is_active', 'mod_status']))
-                        <div class="col-12"><a href="{{ route('admin.ebooks') }}" class="btn btn-outline-secondary">Reset</a></div>
+                        <div class="col-12"><a href="{{ route('admin.ebooks') }}" class="btn btn-outline-secondary">মুছে দিন</a></div>
                     @endif
                 </div>
             </div>
@@ -172,14 +172,14 @@
                 <thead class="table-light small fw-bold text-secondary">
                     <tr>
                         <th class="ps-3" style="width: 45px;">#</th>
-                        <th style="min-width: 250px;">Book</th>
-                        <th style="min-width: 170px;">Author</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th>Sales</th>
-                        <th class="text-center" style="min-width: 110px;">Review</th>
-                        <th class="text-center" style="min-width: 90px;">Live</th>
-                        <th class="text-end pe-3" style="min-width: 160px;">Actions</th>
+                        <th style="min-width: 250px;">বই</th>
+                        <th style="min-width: 170px;">লেখক</th>
+                        <th>বিভাগ</th>
+                        <th>দাম</th>
+                        <th>বিক্রি</th>
+                        <th class="text-center" style="min-width: 110px;">পর্যালোচনা</th>
+                        <th class="text-center" style="min-width: 90px;">চলছে</th>
+                        <th class="text-end pe-3" style="min-width: 160px;">কাজ</th>
                     </tr>
                 </thead>
                 <tbody class="small">
@@ -221,7 +221,7 @@
                                                 <span><i class="fa-solid fa-file-lines me-0.5"></i>{{ $ebook->pages }}p</span>
                                             @endif
                                             @if(\App\Support\EbookShop::hasSample($ebook))
-                                                <span class="badge bg-info-subtle text-info" style="font-size: 9.5px;">Sample Preview</span>
+                                                <span class="badge bg-info-subtle text-info" style="font-size: 9.5px;">নমুনা দেখুন</span>
                                             @endif
                                         </div>
                                     </div>
@@ -246,7 +246,7 @@
                                 <div>
                                     @if($isAuthorKdp)
                                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10px;">
-                                            <i class="fa-solid fa-feather-pointed me-0.5"></i> Author Self-Published
+                                            <i class="fa-solid fa-feather-pointed me-0.5"></i> লেখক নিজে তুলেছেন
                                         </span>
                                     @else
                                         <span class="small text-muted" style="font-size: 11px;">
@@ -272,7 +272,7 @@
                             {{-- Pricing & Royalty --}}
                             <td>
                                 @if($isFree)
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold">Free</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold">বিনামূল্যে</span>
                                 @elseif($hasDiscount)
                                     <div class="fw-bold text-primary font-monospace">৳{{ number_format($discount, 2) }}</div>
                                     <div class="small text-muted text-decoration-line-through font-monospace">৳{{ number_format($price, 2) }}</div>
@@ -280,7 +280,7 @@
                                     <div class="fw-bold text-dark font-monospace">৳{{ number_format($price, 2) }}</div>
                                 @endif
                                 <div class="small text-success fw-semibold font-monospace mt-0.5" style="font-size: 10.5px;">
-                                    Royalty: {{ $ebook->royalty_percentage ?: '50' }}%
+                                    রয়্যালটি: {{ $ebook->royalty_percentage ?: '50' }}%
                                 </div>
                             </td>
 
@@ -297,16 +297,16 @@
                                 @endif
                                 @if($ebook->mod_status === 'approved')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                        <i class="fa-solid fa-circle-check me-1"></i> Approved
+                                        <i class="fa-solid fa-circle-check me-1"></i> অনুমোদিত
                                     </span>
                                 @elseif($ebook->mod_status === 'rejected')
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1" 
                                           title="{{ $ebook->rejection_reason ?? 'Needs Revision' }}" data-bs-toggle="tooltip">
-                                        <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
+                                        <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল হয়েছে
                                     </span>
                                 @else
                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">
-                                        <i class="fa-solid fa-hourglass-half me-1"></i> Pending
+                                        <i class="fa-solid fa-hourglass-half me-1"></i> অপেক্ষমাণ
                                     </span>
                                 @endif
                             </td>
@@ -325,38 +325,38 @@
                                     {{-- If Pending: Show 1-Click Approve & Reject buttons --}}
                                     @if($ebook->mod_status === 'pending')
                                         <button type="button" class="btn btn-sm btn-success rounded-pill px-2.5 py-0.5 fw-semibold shadow-xs" 
-                                                onclick="ajaxApproveEbook({{ $ebook->id }})" title="Approve & Publish to Live Store">
-                                            Approve
+                                                onclick="ajaxApproveEbook({{ $ebook->id }})" title="অনুমোদন করে দোকানে তুলুন">
+                                            অনুমোদন
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0.5" 
-                                                data-bs-toggle="modal" data-bs-target="#rejectModal{{ $ebook->id }}" title="Reject / Request Revision">
+                                                data-bs-toggle="modal" data-bs-target="#rejectModal{{ $ebook->id }}" title="ফেরত দিন বা বদলাতে বলুন">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     @elseif($ebook->mod_status === 'rejected')
                                         <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0.5 fw-semibold" 
-                                                onclick="ajaxApproveEbook({{ $ebook->id }})" title="Re-approve E-Book">
-                                            Approve
+                                                onclick="ajaxApproveEbook({{ $ebook->id }})" title="আবার অনুমোদন">
+                                            অনুমোদন
                                         </button>
                                     @endif
 
                                     {{-- DRM Reader Preview --}}
                                     <a href="{{ route('ebook.read', $ebook->slug ?? $ebook->id) }}" target="_blank" 
-                                       class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5" title="Open DRM Reader">
+                                       class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5" title="পড়ার পাতায় খুলুন">
                                         <i class="fa-solid fa-book-open"></i>
                                     </a>
 
                                     {{-- Edit --}}
                                     <a href="{{ route('admin.content.edit', ['type' => 'ebooks', 'id' => $ebook->id]) }}" 
-                                       class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0.5" title="Edit Form">
+                                       class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0.5" title="সম্পাদনা">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </a>
 
                                     {{-- Delete --}}
                                     <form action="{{ route('admin.content.destroy', ['type' => 'ebooks', 'id' => $ebook->id]) }}" method="POST" class="d-inline"
-                                          data-confirm="Delete this e-book?" data-confirm-title="Delete">
+                                          data-confirm="Delete this e-book?" data-confirm-title="মুছুন">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0.5" title="Delete">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0.5" title="মুছুন">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                     </form>
@@ -371,19 +371,19 @@
                                                 @csrf
                                                 <div class="modal-header border-bottom">
                                                     <h6 class="modal-title fw-bold text-dark">
-                                                        Reject
+                                                        বাতিল করুন
                                                     </h6>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                                 </div>
                                                 <div class="modal-body p-4">
                                                     <div class="mb-3">
-                                                        <label class="form-label small fw-bold text-dark">Reason <span class="text-danger">*</span></label>
+                                                        <label class="form-label small fw-bold text-dark">কারণ <span class="text-danger">*</span></label>
                                                         <textarea name="rejection_reason" class="form-control form-control-sm rounded-3" rows="4" required></textarea>
                                                     </div>
                                                 </div>
                                                 <div class="modal-footer bg-light">
-                                                    <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                                                    <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold shadow-xs">Send</button>
+                                                    <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
+                                                    <button type="submit" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold shadow-xs">পাঠান</button>
                                                 </div>
                                             </form>
                                         </div>
@@ -399,10 +399,10 @@
                                     <div class="rounded-circle bg-light d-inline-flex p-4 mb-3">
                                         <i class="fa-solid fa-tablet-screen-button fs-1 text-muted"></i>
                                     </div>
-                                    <h5 class="fw-bold text-dark mb-1">No E-Books Found</h5>
-                                    <p class="text-muted small mb-3">Try adjusting your search filters or upload a new digital e-book.</p>
+                                    <h5 class="fw-bold text-dark mb-1">কোনো ই-বুক পাওয়া যায়নি</h5>
+                                    <p class="text-muted small mb-3">বাছাই বদলান বা নতুন ই-বুক তুলুন।</p>
                                     <a href="{{ route('admin.ebooks') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                        <i class="fa-solid fa-rotate-left me-1"></i> Clear All Filters
+                                        <i class="fa-solid fa-rotate-left me-1"></i> সব বাছাই মুছুন
                                     </a>
                                 </div>
                             </td>
@@ -416,7 +416,7 @@
         @if ($ebooks->hasPages())
             <div class="p-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <small class="text-muted">
-                    Showing {{ $ebooks->firstItem() }} to {{ $ebooks->lastItem() }} of {{ $ebooks->total() }} e-books
+                    দেখানো হচ্ছে {{ $ebooks->firstItem() }} to {{ $ebooks->lastItem() }} of {{ $ebooks->total() }} e-books
                 </small>
                 <div>{{ $ebooks->links() }}</div>
             </div>
@@ -429,22 +429,22 @@
                     <div class="modal-header border-bottom py-3">
                         <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="ebookSettingsModalLabel">
                             
-                            <span>Settings</span>
+                            <span>সেটিংস</span>
                         </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                     </div>
                     <form action="{{ route('admin.ebooks.settings') }}" method="POST">
                         @csrf
                         <div class="modal-body p-4">
                             <div class="mb-3">
                                 <label for="default_preview_pages" class="form-label fw-bold text-dark small mb-1">
-                                    Preview pages
+                                    পাতা দেখুন
                                 </label>
                                 <div class="input-group">
                                     <input type="number" min="1" max="100" class="form-control rounded-start-3 font-monospace fw-bold" 
                                            id="default_preview_pages" name="default_preview_pages" 
                                            value="{{ $defaultPreviewPages ?? 16 }}" required>
-                                    <span class="input-group-text bg-light text-muted small">Pages</span>
+                                    <span class="input-group-text bg-light text-muted small">পৃষ্ঠা</span>
                                 </div>
                                 <div class="d-flex gap-1.5 mt-2">
                                     <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0.5 px-2" onclick="document.getElementById('default_preview_pages').value = 5;">5</button>
@@ -469,9 +469,9 @@
                             <div class="form-text">প্রিন্টের ঘর থেকে ক্রেতা চাইলে “Save as PDF” বেছে নিতে পারেন, ব্রাউজারে সেটা আটকানো যায় না। তাই প্রতি পাতায় ক্রেতার নাম ও নম্বর ছাপা হয়।</div>
                         </div>
                         <div class="modal-footer border-top py-2.5 px-4 bg-light bg-opacity-50">
-                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                             <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">
-                                Save
+                                সংরক্ষণ
                             </button>
                         </div>
                     </form>

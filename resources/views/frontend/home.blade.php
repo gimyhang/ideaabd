@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Home')
+@section('title', 'মূল পাতা')
 
 @section('content')
 
@@ -411,93 +411,11 @@
 </section>
 @endif
 
-{{-- ══ 5.4. SECTION: ইলেক্ট্রনিক্স ও ডিজিটাল গ্যাজেট সামগ্রী স্লাইডার (ELECTRONICS SLIDE ROW: 6-7 COLUMNS) ═════════════ --}}
-@if(isset($electronicsProducts) && $electronicsProducts->isNotEmpty())
-<section class="mb-4">
-    <div class="container">
-        <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
-            
-            {{-- Section Header --}}
-            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                    <div>
-                        <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
-                            <span>ইলেক্ট্রনিক্স ও গ্যাজেট</span>
-                        </h4>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('electronicsSlider', -1)" title="পূর্ববর্তী">
-                        <i class="fa-solid fa-chevron-left text-secondary" style="font-size: 11px;"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('electronicsSlider', 1)" title="পরবর্তী">
-                        <i class="fa-solid fa-chevron-right text-secondary" style="font-size: 11px;"></i>
-                    </button>
-                    <a href="{{ route('products.electronics') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold ms-1" style="font-size: 0.80rem;">
-                        সব দেখুন <i class="fa-solid fa-arrow-right ms-0.5"></i>
-                    </a>
-                </div>
-            </div>
-
-            {{-- Slider Track with Floating Nav Buttons (6-7 Columns) --}}
-            <div class="idea-slider-wrapper position-relative">
-                <div class="idea-book-slider dz-track" id="electronicsSlider">
-                    @foreach($electronicsProducts as $prod)
-                        <div class="idea-slider-item idea-product-slider-item">
-                            @include('frontend.products.partials.product-card', ['product' => $prod])
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-@endif
-
-{{-- ══ 5.5. SECTION: স্টেশনারি ও শিক্ষা সামগ্রী স্লাইডার (STATIONERY SLIDE ROW: 6-7 COLUMNS) ═════════════ --}}
-@if(isset($stationeryProducts) && $stationeryProducts->isNotEmpty())
-<section class="mb-4">
-    <div class="container">
-        <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white position-relative" style="border: 1px solid #f1f5f9 !important;">
-            
-            {{-- Section Header --}}
-            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                    <div>
-                        <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: clamp(1.05rem, 2.5vw, 1.35rem);">
-                            <span>স্টেশনারি ও শিক্ষা সামগ্রী</span>
-                        </h4>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('stationerySlider', -1)" title="পূর্ববর্তী">
-                        <i class="fa-solid fa-chevron-left text-secondary" style="font-size: 11px;"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-light rounded-circle shadow-2xs border d-none d-md-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" onclick="scrollIdeaSlider('stationerySlider', 1)" title="পরবর্তী">
-                        <i class="fa-solid fa-chevron-right text-secondary" style="font-size: 11px;"></i>
-                    </button>
-                    <a href="{{ route('products.stationery') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold ms-1" style="font-size: 0.80rem;">
-                        সব দেখুন <i class="fa-solid fa-arrow-right ms-0.5"></i>
-                    </a>
-                </div>
-            </div>
-
-            {{-- Slider Track with Floating Nav Buttons (6-7 Columns) --}}
-            <div class="idea-slider-wrapper position-relative">
-                <div class="idea-book-slider dz-track" id="stationerySlider">
-                    @foreach($stationeryProducts as $prod)
-                        <div class="idea-slider-item idea-product-slider-item">
-                            @include('frontend.products.partials.product-card', ['product' => $prod])
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-@endif
+{{-- ══ 5.4–5.6 Product families: one sliding row each, only when it has products ═══ --}}
+@include('frontend.partials.product-row', ['products' => $electronicsProducts ?? null, 'id' => 'electronicsSlider', 'title' => 'ইলেক্ট্রনিক্স ও গ্যাজেট', 'route' => 'products.electronics', 'tone' => 'primary'])
+@include('frontend.partials.product-row', ['products' => $groceryProducts ?? null, 'id' => 'grocerySlider', 'title' => 'গ্রোসারি ও খাবার', 'route' => 'products.grocery', 'tone' => 'success'])
+@include('frontend.partials.product-row', ['products' => $applianceProducts ?? null, 'id' => 'applianceSlider', 'title' => 'ঘরের যন্ত্রপাতি', 'route' => 'products.appliance', 'tone' => 'primary'])
+@include('frontend.partials.product-row', ['products' => $stationeryProducts ?? null, 'id' => 'stationerySlider', 'title' => 'স্টেশনারি ও শিক্ষা সামগ্রী', 'route' => 'products.stationery', 'tone' => 'success'])
 
 {{-- ══ 6. SECTION: জনপ্রিয় লেখকগণ (POPULAR AUTHORS CIRCLE AVATARS) ═══════════════ --}}
 @if(isset($sidebarAuthors) && $sidebarAuthors->isNotEmpty())

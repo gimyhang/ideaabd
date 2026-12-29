@@ -10,22 +10,22 @@
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         <a href="{{ route('admin.customers') }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-tag me-1.5"></i> Customers
+            <i class="fa-solid fa-user-tag me-1.5"></i> গ্রাহক
         </a>
         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-calendar-check me-1.5"></i> Events
+            <i class="fa-solid fa-calendar-check me-1.5"></i> অনুষ্ঠান
         </a>
         <a href="{{ route('admin.registrations.index') }}" class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-check me-1.5"></i> Partner Requests
+            <i class="fa-solid fa-user-check me-1.5"></i> অংশীদারের আবেদন
         </a>
         <a href="{{ route('admin.authors') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-pen-nib me-1.5"></i> Authors
+            <i class="fa-solid fa-pen-nib me-1.5"></i> লেখক
         </a>
         <a href="{{ route('admin.sub-admins.create') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-shield me-1.5"></i> Staff
+            <i class="fa-solid fa-user-shield me-1.5"></i> কর্মী
         </a>
         <a href="{{ route('admin.users.security.index') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-shield-halved me-1.5"></i> Security
+            <i class="fa-solid fa-shield-halved me-1.5"></i> নিরাপত্তা
         </a>
     </div>
 @endsection
@@ -40,7 +40,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-xs rounded-4 border-0 bg-success-subtle text-success-emphasis" role="alert">
             <i class="fa-solid fa-circle-check fs-5 me-2.5 text-success"></i>
             <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -56,17 +56,17 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-pen-nib text-warning"></i>
-                            <span>Authors</span>
+                            <span>লেখক</span>
                         </span>
                         @if(($counts['authors_pending'] ?? 0) > 0)
-                            <span class="badge bg-danger rounded-pill px-2 py-0.5 small badge-pulse" title="Pending Approvals">
-                                {{ $counts['authors_pending'] }} Pending
+                            <span class="badge bg-danger rounded-pill px-2 py-0.5 small badge-pulse" title="অনুমোদন বাকি">
+                                {{ $counts['authors_pending'] }} অপেক্ষমাণ
                             </span>
                         @endif
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['authors'] ?? 0) }}</h4>
-                        <small class="text-success fw-semibold" style="font-size: 0.72rem;">{{ number_format($counts['authors_approved'] ?? 0) }} Approved</small>
+                        <small class="text-success fw-semibold" style="font-size: 0.72rem;">{{ number_format($counts['authors_approved'] ?? 0) }} অনুমোদিত</small>
                     </div>
                 </div>
             </a>
@@ -79,13 +79,13 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-cart-shopping text-info"></i>
-                            <span>Customers</span>
+                            <span>গ্রাহক</span>
                         </span>
-                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5" style="font-size: 10px;">Buyers</span>
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5" style="font-size: 10px;">ক্রেতা</span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['customers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">{{ number_format($counts['customers_active'] ?? 0) }} Active</small>
+                        <small class="text-muted" style="font-size: 0.72rem;">{{ number_format($counts['customers_active'] ?? 0) }} চালু</small>
                     </div>
                 </div>
             </a>
@@ -98,12 +98,12 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-building" style="color: #8b5cf6;"></i>
-                            <span>Publishers</span>
+                            <span>প্রকাশক</span>
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['publishers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">Accounts</small>
+                        <small class="text-muted" style="font-size: 0.72rem;">অ্যাকাউন্ট</small>
                     </div>
                 </div>
             </a>
@@ -116,12 +116,12 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-store text-success"></i>
-                            <span>Sellers</span>
+                            <span>বিক্রেতা</span>
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['sellers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">Vendors</small>
+                        <small class="text-muted" style="font-size: 0.72rem;">বিক্রেতা</small>
                     </div>
                 </div>
             </a>
@@ -134,12 +134,12 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-crown text-danger"></i>
-                            <span>Staff</span>
+                            <span>কর্মী</span>
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['staff'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">Admins</small>
+                        <small class="text-muted" style="font-size: 0.72rem;">এডমিন</small>
                     </div>
                 </div>
             </a>
@@ -152,12 +152,12 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-users text-dark"></i>
-                            <span>All</span>
+                            <span>সব</span>
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['total'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">Total</small>
+                        <small class="text-muted" style="font-size: 0.72rem;">মোট</small>
                     </div>
                 </div>
             </a>
@@ -182,7 +182,7 @@
                             <i class="fa-solid fa-magnifying-glass"></i>
                         </span>
                         <input type="search" name="search" id="userLiveSearchInput" class="form-control border-start-0 bg-light" 
-                               placeholder="Search name, email, phone..." 
+                               placeholder="নাম, ই-মেইল বা ফোন" 
                                value="{{ $search }}" autocomplete="off">
                         @if($search)
                             <a href="{{ route('admin.users', request()->except('search')) }}" class="btn btn-outline-secondary border-start-0 bg-light">
@@ -195,29 +195,29 @@
                 {{-- Registration Status Filter (Pending / Approved / Rejected) --}}
                 <div class="col-6 col-md-3 col-lg-2">
                     <select name="reg_status" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="" @selected($regStatus === null || $regStatus === '')>All Status</option>
-                        <option value="pending" @selected($regStatus === 'pending')>Pending</option>
-                        <option value="approved" @selected($regStatus === 'approved')>Approved</option>
-                        <option value="rejected" @selected($regStatus === 'rejected')>Rejected</option>
+                        <option value="" @selected($regStatus === null || $regStatus === '')>সব অবস্থা</option>
+                        <option value="pending" @selected($regStatus === 'pending')>অপেক্ষমাণ</option>
+                        <option value="approved" @selected($regStatus === 'approved')>অনুমোদিত</option>
+                        <option value="rejected" @selected($regStatus === 'rejected')>বাতিল হয়েছে</option>
                     </select>
                 </div>
 
                 {{-- Account Active / Inactive Status --}}
                 <div class="col-6 col-md-3 col-lg-2">
                     <select name="is_active" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="" @selected($isActive === null || $isActive === '')>All Accounts</option>
-                        <option value="1" @selected($isActive === '1')>Active</option>
-                        <option value="0" @selected($isActive === '0')>Inactive</option>
+                        <option value="" @selected($isActive === null || $isActive === '')>সব অ্যাকাউন্ট</option>
+                        <option value="1" @selected($isActive === '1')>চালু</option>
+                        <option value="0" @selected($isActive === '0')>বন্ধ</option>
                     </select>
                 </div>
 
                 {{-- Sort Order --}}
                 <div class="col-6 col-md-3 col-lg-2">
                     <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="latest" @selected($sort === 'latest')>Newest</option>
-                        <option value="pending_first" @selected($sort === 'pending_first')>Pending First</option>
-                        <option value="name_asc" @selected($sort === 'name_asc')>Name (A-Z)</option>
-                        <option value="oldest" @selected($sort === 'oldest')>Oldest</option>
+                        <option value="latest" @selected($sort === 'latest')>নতুন আগে</option>
+                        <option value="pending_first" @selected($sort === 'pending_first')>অপেক্ষমাণ আগে</option>
+                        <option value="name_asc" @selected($sort === 'name_asc')>নাম অনুযায়ী</option>
+                        <option value="oldest" @selected($sort === 'oldest')>পুরোনো আগে</option>
                     </select>
                 </div>
 
@@ -231,7 +231,7 @@
                     </select>
 
                     @if(request()->hasAny(['search', 'reg_status', 'is_active', 'sort', 'per_page']))
-                        <a href="{{ route('admin.users', ['role' => $role]) }}" class="btn btn-sm btn-light border text-danger" title="Reset Filters">
+                        <a href="{{ route('admin.users', ['role' => $role]) }}" class="btn btn-sm btn-light border text-danger" title="বাছাই মুছুন">
                             <i class="fa-solid fa-rotate-left"></i>
                         </a>
                     @endif
@@ -253,37 +253,37 @@
                     <span class="rounded-circle bg-warning-subtle text-warning-emphasis p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-pen-fancy"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">Authors</h6>
+                    <h6 class="fw-bold mb-0 text-dark">লেখক</h6>
                 @elseif(in_array($role, ['buyer', 'customer']))
                     <span class="rounded-circle bg-info-subtle text-info p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-cart-shopping"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">Customers</h6>
+                    <h6 class="fw-bold mb-0 text-dark">গ্রাহক</h6>
                 @elseif($role === 'publisher')
                     <span class="rounded-circle bg-purple-subtle text-purple p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: #ede9fe; color: #8b5cf6;">
                         <i class="fa-solid fa-building"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">Publishers</h6>
+                    <h6 class="fw-bold mb-0 text-dark">প্রকাশক</h6>
                 @elseif($role === 'seller')
                     <span class="rounded-circle bg-success-subtle text-success p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-store"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">Sellers</h6>
+                    <h6 class="fw-bold mb-0 text-dark">বিক্রেতা</h6>
                 @elseif($role === 'staff')
                     <span class="rounded-circle bg-danger-subtle text-danger p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-crown"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">Staff</h6>
+                    <h6 class="fw-bold mb-0 text-dark">কর্মী</h6>
                 @else
                     <span class="rounded-circle bg-primary-subtle text-primary p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-users"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">Users</h6>
+                    <h6 class="fw-bold mb-0 text-dark">ব্যবহারকারী</h6>
                 @endif
             </div>
 
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1.5 fw-bold font-monospace">
-                Total: {{ number_format($users->total()) }}
+                মোট: {{ number_format($users->total()) }}
             </span>
         </div>
 
@@ -304,31 +304,31 @@
                             
                             @if($role === 'author')
                                 {{-- Author Columns (One Word) --}}
-                                <th style="min-width: 220px;">Author</th>
-                                <th style="min-width: 140px;">Contact</th>
-                                <th>Books</th>
-                                <th>Approval</th>
-                                <th>Status</th>
-                                <th>Date</th>
+                                <th style="min-width: 220px;">লেখক</th>
+                                <th style="min-width: 140px;">যোগাযোগ</th>
+                                <th>বই</th>
+                                <th>অনুমোদন</th>
+                                <th>অবস্থা</th>
+                                <th>তারিখ</th>
                             @elseif(in_array($role, ['buyer', 'customer']))
                                 {{-- Customer Columns (One Word) --}}
-                                <th style="min-width: 220px;">Customer</th>
-                                <th style="min-width: 140px;">Contact</th>
-                                <th>Orders</th>
-                                <th>Points</th>
-                                <th>Status</th>
-                                <th>Date</th>
+                                <th style="min-width: 220px;">গ্রাহক</th>
+                                <th style="min-width: 140px;">যোগাযোগ</th>
+                                <th>অর্ডার</th>
+                                <th>পয়েন্ট</th>
+                                <th>অবস্থা</th>
+                                <th>তারিখ</th>
                             @else
                                 {{-- General Columns (One Word) --}}
-                                <th style="min-width: 220px;">User</th>
-                                <th style="min-width: 130px;">Contact</th>
-                                <th>Role</th>
-                                <th>Approval</th>
-                                <th>Status</th>
-                                <th>Date</th>
+                                <th style="min-width: 220px;">ব্যবহারকারী</th>
+                                <th style="min-width: 130px;">যোগাযোগ</th>
+                                <th>ভূমিকা</th>
+                                <th>অনুমোদন</th>
+                                <th>অবস্থা</th>
+                                <th>তারিখ</th>
                             @endif
 
-                            <th class="text-end pe-4" style="min-width: 180px;">Actions</th>
+                            <th class="text-end pe-4" style="min-width: 180px;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -364,15 +364,15 @@
                                             <div class="min-w-0">
                                                 <div class="fw-bold text-dark text-truncate d-flex align-items-center gap-1.5">
                                                     <span>{{ $user->name }}</span>
-                                                    <span class="badge bg-warning text-dark rounded-pill px-1.5 py-0.5" style="font-size: 9.5px;">Author</span>
+                                                    <span class="badge bg-warning text-dark rounded-pill px-1.5 py-0.5" style="font-size: 9.5px;">লেখক</span>
                                                 </div>
                                                 @if($penName && $penName !== $user->name)
                                                     <div class="small text-primary fw-semibold text-truncate">
-                                                        <i class="fa-solid fa-pen-nib me-1 small"></i>Pen Name: {{ $penName }}
+                                                        <i class="fa-solid fa-pen-nib me-1 small"></i>কলম নাম: {{ $penName }}
                                                     </div>
                                                 @endif
                                                 <div class="text-muted small font-monospace" style="font-size: 11px;">
-                                                    ID: #{{ $user->id }}
+                                                    আইডি: #{{ $user->id }}
                                                 </div>
                                             </div>
                                         </div>
@@ -383,7 +383,7 @@
                                         @if($user->phone)
                                             <div class="small fw-semibold text-dark text-nowrap mb-0.5">
                                                 <i class="fa-solid fa-phone text-muted me-1 small"></i>{{ $user->phone }}
-                                                <i class="fa-solid fa-copy text-muted cursor-pointer ms-1 small hover-primary" onclick="copyText('{{ $user->phone }}', 'Copied phone number!')" title="Copy"></i>
+                                                <i class="fa-solid fa-copy text-muted cursor-pointer ms-1 small hover-primary" onclick="copyText('{{ $user->phone }}', 'Copied phone number!')" title="কপি"></i>
                                             </div>
                                         @endif
                                         @if($user->email)
@@ -397,14 +397,14 @@
                                     <td>
                                         @if($authorRecord)
                                             <a href="{{ route('admin.authors', ['search' => $authorRecord->name]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1 mb-1 d-inline-block">
-                                                <i class="fa-solid fa-book me-1"></i>{{ $authorRecord->books_count ?? 0 }} Books
+                                                <i class="fa-solid fa-book me-1"></i>{{ $authorRecord->books_count ?? 0 }} বই
                                             </a>
                                             <div class="small text-muted font-monospace" style="font-size: 10.5px;">
                                                 /{{ Str::limit($authorRecord->slug, 14) }}
                                             </div>
                                         @else
                                             <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5" style="font-size: 10.5px;">
-                                                Unlinked
+                                                যুক্ত নেই
                                             </span>
                                         @endif
                                     </td>
@@ -414,25 +414,25 @@
                                         <div id="approvalCell-{{ $user->id }}">
                                             @if($user->reg_status === 'approved')
                                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                                    <i class="fa-solid fa-circle-check me-1"></i> Approved
+                                                    <i class="fa-solid fa-circle-check me-1"></i> অনুমোদিত
                                                 </span>
                                             @elseif($user->reg_status === 'pending')
                                                 <div class="d-flex flex-column gap-1">
                                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5">
-                                                        <i class="fa-solid fa-clock me-1"></i> Pending
+                                                        <i class="fa-solid fa-clock me-1"></i> অপেক্ষমাণ
                                                     </span>
                                                     <div class="d-flex gap-1 mt-1">
                                                         <button type="button" class="btn btn-xs btn-success rounded-pill px-2 py-0.5 fw-bold" onclick="approveUserAjax({{ $user->id }}, '{{ addslashes($user->name) }}')">
-                                                            Approve
+                                                            অনুমোদন
                                                         </button>
                                                         <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-0.5" onclick="rejectUserModal({{ $user->id }}, '{{ addslashes($user->name) }}')">
-                                                            Reject
+                                                            বাতিল করুন
                                                         </button>
                                                     </div>
                                                 </div>
                                             @else
                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5">
-                                                    <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
+                                                    <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল হয়েছে
                                                 </span>
                                             @endif
                                         </div>
@@ -440,7 +440,7 @@
 
                                     {{-- Status --}}
                                     <td>
-                                        <div class="form-check form-switch m-0" title="Toggle active status">
+                                        <div class="form-check form-switch m-0" title="চালু বা বন্ধ করুন">
                                             <input class="form-check-input cursor-pointer" type="checkbox" id="userStatus-{{ $user->id }}" 
                                                    @checked($user->is_active) 
                                                    onchange="toggleUserStatusAjax({{ $user->id }}, this)">
@@ -461,7 +461,7 @@
                                             <div class="min-w-0">
                                                 <div class="fw-bold text-dark text-truncate">{{ $user->name }}</div>
                                                 <div class="small text-muted text-truncate">{{ $user->email ?? '—' }}</div>
-                                                <span class="badge bg-info-subtle text-info rounded-pill px-1.5" style="font-size: 9.5px;">Customer</span>
+                                                <span class="badge bg-info-subtle text-info rounded-pill px-1.5" style="font-size: 9.5px;">গ্রাহক</span>
                                             </div>
                                         </div>
                                     </td>
@@ -471,7 +471,7 @@
                                         @if($user->phone)
                                             <div class="small fw-semibold text-dark text-nowrap mb-0.5">
                                                 <i class="fa-solid fa-phone text-muted me-1 small"></i>{{ $user->phone }}
-                                                <i class="fa-solid fa-copy text-muted cursor-pointer ms-1 small hover-primary" onclick="copyText('{{ $user->phone }}', 'Copied phone number!')" title="Copy"></i>
+                                                <i class="fa-solid fa-copy text-muted cursor-pointer ms-1 small hover-primary" onclick="copyText('{{ $user->phone }}', 'Copied phone number!')" title="কপি"></i>
                                             </div>
                                         @endif
                                         @if(!empty($user->reg_data['district']) || !empty($user->reg_data['address']))
@@ -484,7 +484,7 @@
                                     {{-- Orders --}}
                                     <td>
                                         <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1">
-                                            <i class="fa-solid fa-box-archive me-1"></i>{{ $ordersCount }} Orders
+                                            <i class="fa-solid fa-box-archive me-1"></i>{{ $ordersCount }} অর্ডার
                                         </a>
                                     </td>
 
@@ -497,7 +497,7 @@
 
                                     {{-- Status --}}
                                     <td>
-                                        <div class="form-check form-switch m-0" title="Toggle active status">
+                                        <div class="form-check form-switch m-0" title="চালু বা বন্ধ করুন">
                                             <input class="form-check-input cursor-pointer" type="checkbox" id="userStatus-{{ $user->id }}" 
                                                    @checked($user->is_active) 
                                                    onchange="toggleUserStatusAjax({{ $user->id }}, this)">
@@ -551,17 +551,17 @@
                                     {{-- Approval --}}
                                     <td>
                                         @if($user->reg_status === 'approved')
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">Approved</span>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">অনুমোদিত</span>
                                         @elseif($user->reg_status === 'pending')
-                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">Pending</span>
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">অপেক্ষমাণ</span>
                                         @else
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">Rejected</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">বাতিল হয়েছে</span>
                                         @endif
                                     </td>
 
                                     {{-- Status --}}
                                     <td>
-                                        <div class="form-check form-switch m-0" title="Toggle active status">
+                                        <div class="form-check form-switch m-0" title="চালু বা বন্ধ করুন">
                                             <input class="form-check-input cursor-pointer" type="checkbox" id="userStatus-{{ $user->id }}" 
                                                    @checked($user->is_active) 
                                                    onchange="toggleUserStatusAjax({{ $user->id }}, this)">
@@ -579,17 +579,17 @@
                                         {{-- 1. Password Reset --}}
                                         <button type="button" class="action-pill-btn bg-light text-primary" 
                                                 onclick="openQuickPasswordResetModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email ?: ($user->phone ?: '')) }}', '{{ $user->role }}')" 
-                                                title="Reset Password">
+                                                title="পাসওয়ার্ড বদলান">
                                             <i class="fa-solid fa-key text-warning"></i>
-                                            <span>Password</span>
+                                            <span>পাসওয়ার্ড</span>
                                         </button>
 
                                         {{-- 1b. View this user's own dashboard (administrator only, read-only) --}}
                                         @if (auth()->user()->isAdmin() && !$user->isAdmin() && $user->id !== auth()->id())
                                             <form method="POST" action="{{ route('admin.users.impersonate', $user->id) }}" class="d-inline m-0">
                                                 @csrf
-                                                <button type="submit" class="action-pill-btn bg-light text-dark" title="Open this user's dashboard (read-only)">
-                                                    <span>Dashboard</span>
+                                                <button type="submit" class="action-pill-btn bg-light text-dark" title="এই ব্যবহারকারীর ড্যাশবোর্ড খুলুন (শুধু দেখা)">
+                                                    <span>ড্যাশবোর্ড</span>
                                                 </button>
                                             </form>
                                         @endif
@@ -597,31 +597,31 @@
                                         {{-- 2. Role Assignment --}}
                                         <button type="button" class="action-pill-btn bg-light text-success" 
                                                 onclick="openAssignRoleModal('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->role }}', '{{ $user->custom_role_id ?? '' }}', '{{ $user->reg_status }}', {{ $user->is_active ? 'true' : 'false' }})" 
-                                                title="Assign Role">
+                                                title="ভূমিকা দিন">
                                             <i class="fa-solid fa-user-gear"></i>
-                                            <span>Role</span>
+                                            <span>ভূমিকা</span>
                                         </button>
 
                                         {{-- 3. Direct Link depending on Role --}}
                                         @if($user->role === 'author' || $user->reg_type === 'author')
-                                            <a href="{{ route('admin.authors', ['search' => $user->name]) }}" class="action-pill-btn bg-light text-dark" title="View Directory">
+                                            <a href="{{ route('admin.authors', ['search' => $user->name]) }}" class="action-pill-btn bg-light text-dark" title="তালিকা দেখুন">
                                                 <i class="fa-solid fa-arrow-up-right-from-square text-muted"></i>
                                             </a>
                                         @elseif($user->role === 'buyer' || $user->role === 'customer')
-                                            <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="action-pill-btn bg-light text-dark" title="View Orders">
+                                            <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="action-pill-btn bg-light text-dark" title="অর্ডার দেখুন">
                                                 <i class="fa-solid fa-bag-shopping text-muted"></i>
                                             </a>
                                         @endif
 
                                         {{-- 4. More Options Dropdown --}}
                                         <div class="dropdown d-inline">
-                                            <button class="btn btn-xs btn-light border rounded-circle p-1 text-muted" style="width: 26px; height: 26px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Options">
+                                            <button class="btn btn-xs btn-light border rounded-circle p-1 text-muted" style="width: 26px; height: 26px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="আরও কাজ">
                                                 <i class="fa-solid fa-ellipsis-vertical small"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 py-2" style="min-width: 170px; font-size: 13px;">
                                                 <li>
                                                     <a href="{{ route('admin.registrations.show', $user->id) }}" class="dropdown-item py-1.5">
-                                                        <i class="fa-solid fa-file-invoice text-info me-2"></i> Details
+                                                        <i class="fa-solid fa-file-invoice text-info me-2"></i> বিস্তারিত
                                                     </a>
                                                 </li>
                                                 <li>
@@ -630,7 +630,7 @@
                                                         @csrf
                                                         <input type="hidden" name="user_id" value="{{ $user->id }}">
                                                         <button type="submit" class="dropdown-item py-1.5 text-warning">
-                                                            <i class="fa-solid fa-shield-halved me-2"></i> OTP
+                                                            <i class="fa-solid fa-shield-halved me-2"></i> ওটিপি
                                                         </button>
                                                     </form>
                                                 </li>
@@ -641,7 +641,7 @@
                                                               data-confirm="Are you sure you want to demote {{ addslashes($user->name) }} to Customer?">
                                                             @csrf
                                                             <button type="submit" class="dropdown-item py-1.5 text-danger">
-                                                                <i class="fa-solid fa-user-xmark me-2"></i> Demote
+                                                                <i class="fa-solid fa-user-xmark me-2"></i> পদ কমান
                                                             </button>
                                                         </form>
                                                     </li>
@@ -658,8 +658,8 @@
                                 <td colspan="8" class="text-center py-5 text-muted">
                                     <div class="py-4">
                                         <i class="fa-solid fa-users-slash fs-1 text-muted opacity-40 mb-2"></i>
-                                        <h6 class="fw-bold text-dark">No Users Found</h6>
-                                        <p class="small text-muted mb-0">No accounts match the current filter criteria.</p>
+                                        <h6 class="fw-bold text-dark">কোনো ব্যবহারকারী নেই</h6>
+                                        <p class="small text-muted mb-0">এই বাছাইয়ে কোনো অ্যাকাউন্ট নেই।</p>
                                     </div>
                                 </td>
                             </tr>
@@ -672,7 +672,7 @@
         @if($users->hasPages())
             <div class="card-footer bg-white border-top p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="small text-muted">
-                    Showing {{ $users->firstItem() }} to {{ $users->lastItem() }} of {{ number_format($users->total()) }} users
+                    দেখানো হচ্ছে {{ $users->firstItem() }} to {{ $users->lastItem() }} of {{ number_format($users->total()) }} users
                 </span>
                 <div>
                     {{ $users->links('pagination::bootstrap-5') }}
@@ -695,25 +695,25 @@
             <div class="modal-header bg-dark text-white border-0 py-3 px-4">
                 <h6 class="modal-title fw-bold text-white d-flex align-items-center gap-2" id="quickPasswordResetModalLabel">
                     
-                    <span>Password Reset</span>
+                    <span>পাসওয়ার্ড বদল</span>
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickPasswordResetForm" onsubmit="submitQuickPasswordReset(event)">
                 @csrf
                 <input type="hidden" id="qResetUserId">
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">User</label>
+                        <label class="form-label small fw-bold text-dark">ব্যবহারকারী</label>
                         <input type="text" id="qResetUserName" class="form-control bg-light" readonly>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">New Password</label>
+                        <label class="form-label small fw-bold text-dark">নতুন পাসওয়ার্ড</label>
                         <div class="input-group">
-                            <input type="text" id="qResetNewPass" class="form-control font-monospace fw-bold text-primary bg-light" placeholder="Enter password...">
-                            <button class="btn btn-outline-secondary" type="button" onclick="generateNewStrongPass()" title="Generate">
-                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate
+                            <input type="text" id="qResetNewPass" class="form-control font-monospace fw-bold text-primary bg-light" placeholder="পাসওয়ার্ড লিখুন">
+                            <button class="btn btn-outline-secondary" type="button" onclick="generateNewStrongPass()" title="তৈরি করুন">
+                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> তৈরি করুন
                             </button>
                         </div>
                     </div>
@@ -721,26 +721,26 @@
                     {{-- Result Area --}}
                     <div id="qResetSuccessBox" class="alert alert-success d-none rounded-3 border-0 p-3 mb-0">
                         <div class="fw-bold mb-1 text-success d-flex align-items-center small">
-                            <i class="fa-solid fa-circle-check me-1.5"></i> Password updated successfully!
+                            <i class="fa-solid fa-circle-check me-1.5"></i> পাসওয়ার্ড বদলেছে!
                         </div>
                         <div class="small text-dark mb-2">
-                            <strong>Login ID:</strong> <span id="qResLoginId" class="font-monospace"></span><br>
-                            <strong>Password:</strong> <span id="qResPassword" class="font-monospace fw-bold text-primary"></span>
+                            <strong>লগইন আইডি:</strong> <span id="qResLoginId" class="font-monospace"></span><br>
+                            <strong>পাসওয়ার্ড:</strong> <span id="qResPassword" class="font-monospace fw-bold text-primary"></span>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-xs btn-outline-dark rounded-pill" onclick="copyLoginCredentials()">
-                                <i class="fa-solid fa-copy me-1"></i> Copy
+                                <i class="fa-solid fa-copy me-1"></i> কপি
                             </button>
                             <a href="#" target="_blank" id="qBtnWhatsappShare" class="btn btn-xs btn-success rounded-pill d-none">
-                                <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+                                <i class="fa-brands fa-whatsapp me-1"></i> হোয়াটসঅ্যাপ
                             </a>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top py-2.5 px-4">
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                     <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold" id="btnSubmitQReset">
-                        <i class="fa-solid fa-key me-1"></i> Save
+                        <i class="fa-solid fa-key me-1"></i> সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -753,7 +753,7 @@
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-danger text-white border-0 py-2.5 px-3">
-                <h6 class="modal-title fw-bold text-white small">Reject Reason</h6>
+                <h6 class="modal-title fw-bold text-white small">বাতিলের কারণ</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form id="rejectUserForm" onsubmit="submitRejectUser(event)">
@@ -761,14 +761,14 @@
                 <input type="hidden" id="rejectUserId">
                 <div class="modal-body p-3">
                     <p class="small text-muted mb-2">
-                        Rejecting registration for <strong id="rejectUserNameTitle" class="text-dark">User</strong>
+                        নিবন্ধন বাতিল হচ্ছে: <strong id="rejectUserNameTitle" class="text-dark">ব্যবহারকারী</strong>
                     </p>
                     <textarea id="rejectUserReason" class="form-control form-control-sm rounded-3" rows="3" placeholder="Enter reason..."></textarea>
                 </div>
                 <div class="modal-footer bg-light border-top py-2 px-3">
-                    <button type="button" class="btn btn-xs btn-light border rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-xs btn-light border rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-xs btn-danger rounded-pill px-3 fw-bold" id="btnSubmitReject">
-                        Reject
+                        বাতিল করুন
                     </button>
                 </div>
             </form>
@@ -783,7 +783,7 @@
             <div class="modal-header py-3 px-4 bg-dark text-white">
                 <h6 class="modal-title fw-bold text-white d-flex align-items-center gap-2">
                     
-                    <span>Assign Role</span>
+                    <span>ভূমিকা দিন</span>
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
@@ -791,13 +791,13 @@
                 @csrf
                 <div class="modal-body p-4">
                     <div class="p-3 bg-light rounded-3 mb-3 border">
-                        <small class="text-muted d-block" style="font-size: 11px;">User:</small>
+                        <small class="text-muted d-block" style="font-size: 11px;">ব্যবহারকারী:</small>
                         <h6 class="fw-bold mb-0 text-dark" id="assignModalUserName"></h6>
                         <small class="text-primary font-monospace fw-semibold" id="assignModalCurrentRole"></small>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Role</label>
+                        <label class="form-label small fw-bold text-dark">ভূমিকা</label>
                         <select name="role" id="assignRoleSelect" class="form-select rounded-3 py-2 fw-semibold" required onchange="handleRoleSelectChange(this)">
                             @foreach($assignableRoles ?? [] as $r)
                                 @php
@@ -819,31 +819,31 @@
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Registration Status</label>
+                            <label class="form-label small fw-bold text-dark">নিবন্ধনের অবস্থা</label>
                             <select name="reg_status" id="assignRegStatus" class="form-select rounded-3">
-                                <option value="approved">Approved</option>
-                                <option value="pending">Pending</option>
-                                <option value="rejected">Rejected</option>
+                                <option value="approved">অনুমোদিত</option>
+                                <option value="pending">অপেক্ষমাণ</option>
+                                <option value="rejected">বাতিল হয়েছে</option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Account Status</label>
+                            <label class="form-label small fw-bold text-dark">অ্যাকাউন্টের অবস্থা</label>
                             <select name="is_active" id="assignIsActive" class="form-select rounded-3">
-                                <option value="1">Active</option>
-                                <option value="0">Inactive</option>
+                                <option value="1">চালু</option>
+                                <option value="0">বন্ধ</option>
                             </select>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Notes (Optional)</label>
+                        <label class="form-label small fw-bold text-dark">নোট (ঐচ্ছিক)</label>
                         <textarea name="notes" class="form-control rounded-3" rows="2" placeholder="Assignment reference..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        Assign
+                        দিন
                     </button>
                 </div>
             </form>
@@ -857,9 +857,9 @@
         <div class="d-flex">
             <div class="toast-body d-flex align-items-center gap-2" id="userToastMessage">
                 <i class="fa-solid fa-circle-check text-success fs-5"></i>
-                <span>Success!</span>
+                <span>হয়েছে!</span>
             </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="বন্ধ করুন"></button>
         </div>
     </div>
 </div>

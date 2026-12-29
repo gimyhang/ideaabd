@@ -41,9 +41,9 @@ class SellerMoney
     }
 
     /** The most a seller may take off the list price, in percent. Set by the administrator. */
-    public static function maxDiscount(): float
+    public static function maxDiscount(?int $sellerId = null): float
     {
-        $value = SiteSetting::get('seller_max_discount', 50);
+        $value = ($sellerId ? SellerRules::get($sellerId, 'max_discount') : null) ?? SiteSetting::get('seller_max_discount', 50);
 
         return is_numeric($value) ? max(0.0, min(100.0, (float) $value)) : 50.0;
     }
@@ -285,6 +285,28 @@ class SellerMoney
         if ($seller && $seller->id !== (int) $order->user_id && $seller->id !== (int) $order->affiliate_id
             && substr(preg_replace('/\D/', '', (string) $seller->phone), -10) !== substr(preg_replace('/\D/', '', Bn::latin((string) $order->customer_phone)), -10)) {
             $order->seller_id = $seller->id;
+        }
+    }
+
+    /** A seller's own coupon on an order makes it their order. */
+    public static function attachByCoupon(Order $order): void
+    {
+        if (!$order->seller_id && $order->coupon_code && self::ready() && SchemaCache::hasColumn('coupons', 'seller_id')) {
+            $seller = User::find((int) \App\Models\Coupon::where('code', $order->coupon_code)->value('seller_id'));
+            if ($seller && self::maySell($seller) && $seller->id !== (int) $order->user_id && $seller->id !== (int) $order->affiliate_id) {
+                $order->seller_id = $seller->id;
+            }
+        }
+    }
+
+    /** A deleted order earns nobody a commission any more. */
+    public static function releaseOrder(Order $order): void
+    {
+        if (self::ready()) {
+            foreach (SellerCollection::where('order_id', $order->id)->distinct()->pluck('seller_id') as $sellerId) {
+                self::match(['order_id' => $order->id, 'seller_id' => (int) $sellerId, 'kind' => 'order'], 0.0,
+                    ['method' => 'online', 'paid_on' => now(), 'confirmed_at' => now(), 'commission_month' => now()->format('Y-m')]);
+            }
         }
     }
 

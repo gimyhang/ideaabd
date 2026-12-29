@@ -101,7 +101,14 @@ class EbookShop
             return false;                                         // pre-order: nobody reads it before its day
         }
 
-        return self::isFree($e) || self::owns($u, $e);
+        return self::isFree($e) || self::owns($u, $e) || ($e->is_active && self::clubMember($u));
+    }
+
+    /** Has a paid-up club membership whose plan opens the e-books (online reading; no offline copy, no print). */
+    public static function clubMember(?User $u): bool
+    {
+        return $u && (bool) rescue(fn () => \App\Models\UserSubscription::where('user_id', $u->id)->where('status', 'active')
+            ->where('starts_at', '<=', now())->where('expires_at', '>', now())->whereHas('plan', fn ($q) => $q->where('unlimited_ebooks', true))->exists(), false, false);
     }
 
     /** Is the book out? A pre-order opens on its release date (with no date: when "pre-order" is switched off). */

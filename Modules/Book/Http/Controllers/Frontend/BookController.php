@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Book\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Support\SiteMenu;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,10 +19,50 @@ use Modules\Publisher\Models\Publisher;
 class BookController extends Controller
 {
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
+
+    /** Books filed under a word that is not a subject itself: sub-subject, genre, book fair or readers' age. */
+    private function bookClass($q, string $word): void
+    {
+        foreach (['sub_category_name', 'genre_category', 'ekushey_category', 'audience_category'] as $column) {
+            $q->orWhere($column, $word);
+        }
+    }
+
+    /**
+     * Title, description and address of a list: every subject, binding and offer is its own page to a search engine.
+     *
+     * @return array{title: string, desc: string, canonical: string, own: bool}
+     */
+    private function listSeo(Request $request, ?Category $subject, ?string $heading, int $total): array
+    {
+        $out = ['title' => 'সকল বিষয় ও অনলাইন বই সম্ভার — আইডিয়া প্রকাশন', 'own' => false, 'canonical' => route('book.index'),
+            'desc' => 'আইডিয়া প্রকাশনের সকল বিষয় ও ক্যাটাগরির বই অনলাইনে অর্ডার করুন। নিশ্চিত ছাড় ও দ্রুত হোম ডেলিভারি।'];
+        // one choice from the menu makes a page of its own; a search or a mix of filters does not
+        $asked = array_keys(array_filter($request->query(), fn ($v, $k) => is_string($v) && $v !== '' && $k !== 'page' && ! str_starts_with((string) $k, 'utm_') && $k !== 'fbclid', ARRAY_FILTER_USE_BOTH));
+        if (count($asked) !== 1 || ! in_array($asked[0], ['category', 'format', 'filter', 'sort'], true) || ! $heading) {
+            return $out;
+        }
+        $main = $subject ? SiteMenu::mainOf($subject) : null;
+        $value = $main ? $main->slug : (string) $request->query($asked[0]);
+        $value = ['popular' => 'bestselling', 'newest' => 'latest', 'live_sale' => 'flash_sale'][$value] ?? $value;
+        $page = max(1, (int) $request->query('page', 1));
+        $name = $main ? SiteMenu::tidy($main->name) : $heading;
+        $count = \App\Support\Bn::num($total);
+
+        return [
+            'title' => ($main?->meta_title ?: ($main ? "{$name} বিষয়ের বই" : $name)) . ($page > 1 ? ' (পৃষ্ঠা ' . \App\Support\Bn::num($page) . ')' : '') . ' — আইডিয়া প্রকাশন',
+            'desc' => $main?->meta_description ?: ($main
+                ? "{$name} বিষয়ের {$count}টি বই এক জায়গায়। দাম, ছাড় ও পাঠকের মতামত দেখে অনলাইনে অর্ডার করুন, সারা দেশে হোম ডেলিভারি।"
+                : "{$name}: {$count}টি বইয়ের তালিকা। দাম ও ছাড় দেখে আইডিয়া প্রকাশন থেকে অনলাইনে অর্ডার করুন।"),
+            'canonical' => route('book.index', [$asked[0] => $value] + ($page > 1 ? ['page' => $page] : [])),
+            'own' => true,
+        ];
+    }
+
     /**
      * আইডিয়া প্রকাশন অ্যাডভান্সড ফিল্টারিং ও সার্চ ক্যাটালগ
      */
-    public function index(Request $request): View|\Illuminate\Http\JsonResponse
+    public function index(Request $request): View|\Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
     {
         if ($request->has('suggest') || $request->wantsJson() || ($request->ajax() && !$request->has('page'))) {
             return $this->suggest($request);
@@ -62,8 +103,26 @@ class BookController extends Controller
         $isSearchMode = $request->anyFilled(['search', 'q', 'category', 'author', 'publisher', 'in_stock', 'min_price', 'max_price', 'rating', 'format', 'discount_min', 'sort', 'letter', 'filter', 'stock_status']) || ($request->has('page') && (int)$request->get('page') > 1);
 
         $activeFilterTitle = null;
+        $subject = null;
+        $subjectIds = [];
 
         if ($canUseBooks) {
+            // a subject or an offer the shop does not have is a missing page, not the whole list under a strange heading
+            if ($request->filled('category')) {
+                $catVal = $request->string('category')->trim()->value();
+                $subject = SiteMenu::find($catVal);
+                if ($subject) {
+                    $subjectIds = SiteMenu::idsFor($subject);
+                } elseif ($catVal === 'pshcimbnger-bi') {
+                    return redirect()->route('book.index', ['filter' => 'west-bengal'], 301);
+                } elseif (! Book::where('is_active', true)->where(fn ($w) => $this->bookClass($w, $catVal))->exists()) {
+                    abort(404, 'এই নামে কোনো বিষয় নেই।');
+                }
+            }
+            if ($request->filled('filter') && SiteMenu::filterTitle($request->string('filter')->trim()->value()) === null) {
+                abort(404, 'এই নামে কোনো অফার নেই।');
+            }
+
             $categories = Category::query()
                 ->where('is_active', true)
                 ->whereNull('parent_id')
@@ -111,12 +170,7 @@ class BookController extends Controller
 
             // Resolve human-readable active filter title
             if ($request->filled('category')) {
-                $catVal = $request->string('category')->trim()->value();
-                $matchedCat = Category::where('slug', $catVal)
-                    ->orWhere('id', is_numeric($catVal) ? (int)$catVal : 0)
-                    ->orWhere('name', $catVal)
-                    ->first();
-                $activeFilterTitle = $matchedCat ? $matchedCat->name : $catVal;
+                $activeFilterTitle = SiteMenu::tidy($subject ? $subject->name : $request->string('category')->value());
             } elseif ($request->filled('author')) {
                 $authVal = $request->string('author')->trim()->value();
                 $matchedAuth = $sidebarAuthors->first(fn($a) => $a->slug === $authVal || (string)$a->id === $authVal || $a->name === $authVal);
@@ -126,23 +180,19 @@ class BookController extends Controller
                 $matchedPub = $sidebarPublishers->first(fn($p) => $p->slug === $pubVal || (string)$p->id === $pubVal || $p->name === $pubVal);
                 $activeFilterTitle = $matchedPub ? $matchedPub->name : $pubVal;
             } elseif ($request->filled('filter')) {
-                $flt = $request->string('filter')->value();
-                if ($flt === 'flash_sale' || $flt === 'live_sale') {
-                    $activeFilterTitle = 'লাইভ সেল ও বিশেষ অফার';
-                } elseif ($flt === 'discounted') {
-                    $activeFilterTitle = 'স্পেশাল ছাড়ের বইসমূহ';
-                } elseif ($flt === 'pre_order') {
-                    $activeFilterTitle = 'প্রি-অর্ডার বইসমূহ';
-                } else {
-                    $activeFilterTitle = 'ফিল্টারকৃত বইসমূহ';
-                }
+                $activeFilterTitle = SiteMenu::filterTitle($request->string('filter')->trim()->value());
             } elseif ($request->filled('stock_status') && $request->get('stock_status') === 'pre_order') {
                 $activeFilterTitle = 'প্রি-অর্ডার বইসমূহ';
             } elseif (!empty($rawSearch)) {
                 $activeFilterTitle = 'অনুসন্ধান: "' . $rawSearch . '"';
             } elseif ($request->has('page') && (int)$request->get('page') > 1) {
-                $activeFilterTitle = 'সকল বই (পৃষ্ঠা ' . $request->get('page') . ')';
+                $activeFilterTitle = 'সকল বই (পৃষ্ঠা ' . \App\Support\Bn::digits((string) (int) $request->get('page')) . ')';
             }
+            // the menu's own lists have their own heading
+            $activeFilterTitle = $activeFilterTitle && ! ($request->has('page') && str_starts_with($activeFilterTitle, 'সকল বই')) ? $activeFilterTitle
+                : (SiteMenu::formatTitle($request->string('format')->value())
+                    ?? ['bestselling' => 'বেস্টসেলার বই', 'popular' => 'বেস্টসেলার বই', 'latest' => 'নতুন বই', 'newest' => 'নতুন বই'][$request->string('sort')->value()]
+                    ?? $activeFilterTitle);
 
             // Base books query with robust filtering
             $booksQuery = Book::query()
@@ -150,36 +200,9 @@ class BookController extends Controller
                 ->withAvg('reviews', 'rating')
                 ->withCount('reviews')
                 ->where('is_active', true)
-                ->when($request->filled('category'), function ($q) use ($request) {
-                    $catVal = $request->string('category')->trim()->value();
-                    $matchedCat = \Modules\Book\Models\Category::where('slug', $catVal)
-                        ->orWhere('id', is_numeric($catVal) ? (int)$catVal : 0)
-                        ->orWhere('name', $catVal)
-                        ->first();
-                    $catIds = [];
-                    if ($matchedCat) {
-                        // categories entered twice under one name are one subject to the reader
-                        $sameIds = \Modules\Book\Models\Category::whereRaw('TRIM(name) = ?', [trim($matchedCat->name)])->pluck('id')->all();
-                        $childIds = \Modules\Book\Models\Category::whereIn('parent_id', $sameIds)->pluck('id')->all();
-                        $catIds = array_values(array_unique(array_merge([$matchedCat->id], $sameIds, $childIds)));
-                    }
-
-                    $q->where(function ($sub) use ($catVal, $catIds) {
-                        if (!empty($catIds)) {
-                            $sub->whereIn('category_id', $catIds);
-                        } else {
-                            $sub->where('category_id', $catVal);
-                        }
-                        $sub->orWhere('sub_category_name', 'LIKE', "%{$catVal}%")
-                            ->orWhere('genre_category', 'LIKE', "%{$catVal}%")
-                            ->orWhere('ekushey_category', 'LIKE', "%{$catVal}%")
-                            ->orWhere('audience_category', 'LIKE', "%{$catVal}%")
-                            ->orWhereHas('category', function ($cat) use ($catVal) {
-                                $cat->where('slug', $catVal)
-                                    ->orWhere('name', 'LIKE', "%{$catVal}%");
-                            });
-                    });
-                })
+                // the same ids the menu counts, so its number is the number of books listed here
+                ->when($subject, fn ($q) => $q->whereIn('category_id', $subjectIds))
+                ->when($request->filled('category') && ! $subject, fn ($q) => $q->where(fn ($w) => $this->bookClass($w, $request->string('category')->trim()->value())))
                 ->when($request->filled('author'), function ($q) use ($request) {
                     $authorVal = $request->string('author')->trim()->value();
                     $q->where(function ($sub) use ($authorVal) {
@@ -204,9 +227,7 @@ class BookController extends Controller
                         $rq->groupBy('book_id')->havingRaw('AVG(rating) >= ?', [$minRating]);
                     });
                 })
-                ->when($request->filled('format'), fn ($q) =>
-                    $q->where('format', $request->string('format'))
-                )
+                ->when($request->filled('format'), fn ($q) => SiteMenu::applyFormat($q, $request->string('format')->value()))
                 ->when($request->filled('discount_min'), function ($q) use ($request) {
                     $minPercent = $request->integer('discount_min');
                     if ($minPercent > 0) {
@@ -214,20 +235,7 @@ class BookController extends Controller
                           ->whereRaw('((price - discount_price) * 100 / price) >= ?', [$minPercent]);
                     }
                 })
-                ->when($request->filled('filter'), function ($q) use ($request) {
-                    $filter = $request->string('filter')->trim()->value();
-                    if ($filter === 'flash_sale' || $filter === 'live_sale') {
-                        $q->whereNotNull('discount_price')
-                          ->where('discount_price', '>', 0)
-                          ->whereColumn('discount_price', '<', 'price');
-                    } elseif ($filter === 'discounted') {
-                        $q->whereNotNull('discount_price')
-                          ->where('discount_price', '>', 0)
-                          ->whereColumn('discount_price', '<', 'price');
-                    } elseif ($filter === 'pre_order') {
-                        $q->where('stock_status', 'pre_order');
-                    }
-                })
+                ->when($request->filled('filter'), fn ($q) => SiteMenu::applyFilter($q, $request->string('filter')->trim()->value()))
                 ->when($request->filled('stock_status'), function ($q) use ($request) {
                     $status = $request->string('stock_status')->trim()->value();
                     if ($status === 'pre_order') {
@@ -312,7 +320,7 @@ class BookController extends Controller
                 'discount_low'  => $booksQuery->orderByRaw('(price - COALESCE(discount_price, price)) asc'),
                 'discount_high' => $booksQuery->orderByRaw('(price - COALESCE(discount_price, price)) desc'),
                 'avg_rating'    => $booksQuery->orderByDesc('reviews_avg_rating'),
-                'bestselling'   => $booksQuery->orderByDesc('sales_count'),
+                'bestselling', 'popular' => $booksQuery->orderByDesc('sales_count'),
                 'oldest'        => $booksQuery->oldest('id'),
                 default         => $booksQuery->latest('id'),
             };
@@ -468,6 +476,7 @@ class BookController extends Controller
             }
         }
 
+        $matchedProducts = collect();
         // extra result boxes: only what the chosen scope asks for, and only on the first page
         if ($rawSearch !== '') {
             $firstPage = (int) $request->input('page', 1) <= 1;
@@ -484,6 +493,9 @@ class BookController extends Controller
                         ->get();
                 } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
             }
+            if ($wants('products')) {
+                $matchedProducts = rescue(fn () => \App\Models\Product::active()->matching($rawSearch)->with('category')->orderByDesc('sales_count')->latest('id')->take(8)->get(), collect());
+            }
             if (!$wants('authors')) { $matchedAuthors = collect(); }
             if (!$wants('categories')) { $matchedCategories = collect(); }
             if (!$wants('all')) {
@@ -496,8 +508,7 @@ class BookController extends Controller
 
         // Resolve Active Filter Title
         if ($request->filled('category')) {
-            $catObj = Category::where('slug', $request->string('category'))->orWhere('id', $request->input('category'))->first();
-            if ($catObj) $activeFilterTitle = $catObj->name . ' — বই সম্ভার';
+            // named above
         } elseif ($request->filled('author')) {
             $authObj = Author::where('slug', $request->string('author'))->orWhere('id', $request->input('author'))->first();
             if ($authObj) $activeFilterTitle = $authObj->name . ' এর বইসমূহ';
@@ -508,17 +519,21 @@ class BookController extends Controller
             $activeFilterTitle = '"' . $request->get('letter') . '" বর্ণ দিয়ে শুরু বইসমূহ';
         } elseif (!empty($rawSearch)) {
             $activeFilterTitle = '"' . $rawSearch . '" সম্পর্কিত ফলাফল';
-        } elseif ($request->string('sort') === 'bestselling') {
-        } elseif ($request->string('filter') === 'flash_sale' || $request->string('filter') === 'live_sale') {
-            $activeFilterTitle = 'লাইভ সেল ও বিশেষ অফার';
-        } elseif ($request->string('filter') === 'discounted') {
-            $activeFilterTitle = 'স্পেশাল ছাড়ের বইসমূহ';
-        } elseif ($request->string('filter') === 'pre_order' || $request->string('stock_status') === 'pre_order') {
-            $activeFilterTitle = 'প্রি-অর্ডার বইসমূহ';
         }
 
+        $seo = $this->listSeo($request, $subject, $activeFilterTitle, $books instanceof \Illuminate\Pagination\LengthAwarePaginator ? $books->total() : 0);
+
+        // one subject entered twice, or in two spellings, is one line in every list, with the number of the menu
+        if ($categories->isNotEmpty()) {
+            $menu = collect(SiteMenu::data()['subjects']);
+            $counts = $menu->pluck('count', 'slug')->union($menu->flatMap(fn ($s) => $s['children'])->pluck('count', 'slug'));
+            $categories = $categories->filter(fn ($c) => isset($counts[$c->slug]) || ($subject && $c->id === $subject->id))
+                ->each(fn ($c) => $c->books_count = $counts[$c->slug] ?? $c->books_count)->values();
+        }
+        $menuSubjects = SiteMenu::data()['subjects'];
+
         return view('book::frontend.index', compact(
-            'books', 'categories', 'isSearchMode', 'recentlySold', 'newArrivals', 'bestSellerEbooks', 'categoryBooks', 'sidebarAuthors', 'sidebarPublishers', 'flashSales', 'recentlyViewedBooks', 'topSeller', 'dynamicCategories', 'activeFilterTitle', 'matchedBlogPosts', 'matchedWebzineArticles', 'matchedResearchPapers', 'matchedAuthors', 'matchedCategories', 'matchedPages', 'matchedPublishers', 'rawSearch', 'searchScope'
+            'seo', 'menuSubjects', 'books', 'categories', 'isSearchMode', 'recentlySold', 'newArrivals', 'bestSellerEbooks', 'categoryBooks', 'sidebarAuthors', 'sidebarPublishers', 'flashSales', 'recentlyViewedBooks', 'topSeller', 'dynamicCategories', 'activeFilterTitle', 'matchedBlogPosts', 'matchedWebzineArticles', 'matchedResearchPapers', 'matchedAuthors', 'matchedCategories', 'matchedPages', 'matchedPublishers', 'matchedProducts', 'rawSearch', 'searchScope'
         ));
     }
 
@@ -1074,10 +1089,10 @@ class BookController extends Controller
             try {
                 if (class_exists(\Modules\Webzine\Models\Webzine::class)) {
                     $webzines = \Modules\Webzine\Models\Webzine::query()
-                        ->where('is_active', true)
+                        ->where('is_published', true)
                         ->where(function ($q) use ($query) {
                             $q->where('title', 'LIKE', "%{$query}%")
-                              ->orWhere('theme', 'LIKE', "%{$query}%")
+                              ->orWhere('category', 'LIKE', "%{$query}%")
                               ->orWhere('slug', 'LIKE', "%{$query}%");
                         })
                         ->take(2)
@@ -1093,6 +1108,14 @@ class BookController extends Controller
             }
         }
 
+        $products = collect();
+        if ($type === 'all' || $type === 'products') {
+            $products = rescue(fn () => \App\Models\Product::active()->matching($query)->orderByDesc('sales_count')->latest('id')->take(5)->get()->map(fn ($p) => [
+                'title' => $p->title, 'url' => route('products.show', [$p->type, $p->slug ?: $p->id]), 'image' => $p->image_url, 'type' => $p->type_label_bn,
+                'price' => '৳' . number_format($p->final_price), 'in_stock' => $p->isBuyable(),
+            ]), collect());
+        }
+
         // 9. Bilingual Dynamic Site Pages & Quick Navigation Match
         $matchedPages = $this->matchSitePages($query);
         $matchedQuickLinks = array_slice($matchedPages, 0, 4);
@@ -1105,6 +1128,9 @@ class BookController extends Controller
             if (!empty($b['author'])) {
                 $keywordSuggestions->push($b['author']);
             }
+        }
+        foreach ($products as $p) {
+            $keywordSuggestions->push($p['title']);
         }
         // Add writing titles
         foreach ($writings as $w) {
@@ -1181,7 +1207,7 @@ class BookController extends Controller
             }
         }
 
-        $totalEntities = $totalBooksCount + $authors->count() + $categories->count() + $writings->count() + $publishers->count() + count($matchedPages);
+        $totalEntities = $totalBooksCount + $authors->count() + $categories->count() + $writings->count() + $publishers->count() + $products->count() + count($matchedPages);
 
         return response()->json([
             'success'             => true,
@@ -1194,6 +1220,7 @@ class BookController extends Controller
             'pages'               => $matchedPages,
             'quick_links'         => $matchedQuickLinks,
             'books'               => $books,
+            'products'            => $products,
             'posts'               => $posts,
             'writings'            => $writings,
             'webzine_articles'    => $webzineArticles,
@@ -1287,6 +1314,9 @@ class BookController extends Controller
      */
     private function getSitePagesList(): array
     {
+        $fair = collect(SiteMenu::data()['offers'])->pluck('filter')->first(fn ($f) => str_starts_with($f, 'boimela-'));
+        $fairYear = $fair ? substr($fair, 8) : date('Y');
+
         return [
             [
                 'id'          => 'ideapatra',
@@ -1510,11 +1540,11 @@ class BookController extends Controller
             ],
             [
                 'id'          => 'boimela',
-                'title'       => 'বইমেলা ২০২৬ বিশেষ কালেকশন',
-                'title_en'    => 'Ekushey Boi Mela 2026 Collection',
+                'title'       => 'বইমেলা ' . \App\Support\Bn::digits($fairYear) . ' বিশেষ কালেকশন',
+                'title_en'    => "Ekushey Boi Mela {$fairYear} Collection",
                 'description' => 'একুশে বইমেলা উপলক্ষে প্রকাশিত সকল নতুন ও সমাদৃত বইয়ের বিশেষ সম্ভার',
                 'category'    => 'বিশেষ আয়োজন',
-                'url'         => route('book.index', ['filter' => 'boimela-2026']),
+                'url'         => route('book.index', ['filter' => 'boimela-' . $fairYear]),
                 'icon'        => 'fa-fire',
                 'keywords'    => ['বইমেলা', 'বইমেলা ২০২৬', 'একুশে বইমেলা', 'মেলা', 'boimela', 'boi mela', 'mela', 'ekushey boimela'],
             ],

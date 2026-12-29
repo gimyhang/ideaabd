@@ -98,6 +98,7 @@ class ReviewController extends Controller
             'book_id'      => 'nullable|integer',
             'ebook_id'     => 'nullable|integer',
             'blog_post_id' => 'nullable|integer',
+            'product_id'   => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('products', 'id')->where('is_active', true)],
         ];
 
         if (!Auth::check()) {
@@ -111,6 +112,10 @@ class ReviewController extends Controller
         if ($isEbook) {
             $rules['rating'] = 'required|integer|min:1|max:5';
             $rules['ebook_id'] = ['integer', \Illuminate\Validation\Rule::exists('ebooks', 'id')->where('is_active', true)];
+        }
+
+        if ($request->filled('product_id')) {
+            $rules['rating'] = 'required|integer|min:1|max:5';
         }
 
         $validated = $request->validate($rules, [
@@ -139,6 +144,10 @@ class ReviewController extends Controller
             }
         }
 
+        if (! empty($validated['product_id']) && Auth::check() && Review::where('product_id', $validated['product_id'])->where('user_id', Auth::id())->exists()) {
+            return back()->with('info', 'এই পণ্যে আপনি আগেই মতামত দিয়েছেন। ধন্যবাদ।');
+        }
+
         // Sanitize comment
         $cleanComment = strip_tags(trim($validated['comment']));
         $rating = (int) ($validated['rating'] ?? 5);
@@ -156,12 +165,13 @@ class ReviewController extends Controller
             'book_id'        => $validated['book_id'] ?? null,
             'ebook_id'       => $validated['ebook_id'] ?? null,
             'blog_post_id'   => $validated['blog_post_id'] ?? null,
+            'product_id'     => $validated['product_id'] ?? null,
             'reviewer_name'  => $reviewerName,
             'reviewer_email' => $reviewerEmail,
             'reviewer_phone' => $reviewerPhone,
             'rating'         => $rating,
             'comment'        => $cleanComment,
-            'is_approved'    => ! $isEbook,   // books and blog posts: shown at once; e-books: after approval (admin/ebooks)
+            'is_approved'    => false,   // shown after someone has read it (admin/reviews)
         ]);
         if ($isEbook && ! Auth::check()) {
             \Illuminate\Support\Facades\Cache::put($onceKey, 1, now()->addDays(30));
@@ -169,8 +179,8 @@ class ReviewController extends Controller
 
         $responsePayload = [
             'success'   => true,
-            'pending'   => $isEbook,
-            'message'   => $isEbook ? 'ধন্যবাদ! রিভিউটি জমা হয়েছে, অনুমোদনের পর এখানে দেখা যাবে।' : 'আপনার মূল্যবান রিভিউ/মন্তব্যটি সফলভাবে জমা হয়েছে! ধন্যবাদ।',
+            'pending'   => true,
+            'message'   => 'ধন্যবাদ! লেখাটি জমা হয়েছে, দেখে নিয়ে এখানে দেখানো হবে।',
             'review'    => [
                 'id'            => $review->id,
                 'reviewer_name' => $reviewerName,
@@ -191,7 +201,7 @@ class ReviewController extends Controller
     /**
      * Get review list for a specific entity
      */
-    public function list(Request $request): JsonResponse
+    public function list(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $this->ensureSchemaExists();
 
@@ -201,8 +211,14 @@ class ReviewController extends Controller
             $query->where('book_id', $request->integer('book_id'));
         } elseif ($request->filled('ebook_id')) {
             $query->where('ebook_id', $request->integer('ebook_id'));
+        } elseif ($request->filled('product_id')) {
+            $query->where('product_id', $request->integer('product_id'));
         } elseif ($request->filled('blog_post_id')) {
             $query->where('blog_post_id', $request->integer('blog_post_id'));
+        }
+
+        if (! $request->expectsJson()) {
+            return redirect()->route('home');                       // opened in a browser this is raw data, not a page
         }
 
         // Public list: the reviewer's name and picture only. Their phone, e-mail and account details never leave the server.

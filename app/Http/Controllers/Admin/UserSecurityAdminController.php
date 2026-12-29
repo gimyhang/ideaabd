@@ -196,24 +196,24 @@ class UserSecurityAdminController extends Controller
         $flagged = $stats['security_issues'] ?? LoginSecurityLog::where('is_blocked', false)->where('is_security_issue', true)->count();
 
         $checks = [
-            ['key' => 'debug', 'label' => 'Debug mode off', 'weight' => 20,
+            ['key' => 'debug', 'label' => 'ডিবাগ বন্ধ', 'weight' => 20,
                 'state' => ! config('app.debug') ? 'ok' : ($isProd ? 'bad' : 'warn'),
-                'detail' => ! config('app.debug') ? 'APP_DEBUG=false' : ($isProd ? 'APP_DEBUG is on in production — turn it off now' : 'On locally (must be off on the live site)')],
-            ['key' => 'https', 'label' => 'HTTPS & secure cookies', 'weight' => 15,
+                'detail' => ! config('app.debug') ? 'APP_DEBUG=false' : ($isProd ? 'লাইভ সাইটে APP_DEBUG চালু আছে — এখনই বন্ধ করুন' : 'লোকালে চালু (লাইভ সাইটে বন্ধ থাকতে হবে)')],
+            ['key' => 'https', 'label' => 'HTTPS ও নিরাপদ কুকি', 'weight' => 15,
                 'state' => $cookieSecure ? 'ok' : ($isProd ? 'bad' : 'warn'),
-                'detail' => $cookieSecure ? 'Connection and cookies are secure' : 'Enable HTTPS and set SESSION_SECURE_COOKIE=true'],
-            ['key' => 'weakpw', 'label' => 'Weak admin passwords', 'weight' => 25,
+                'detail' => $cookieSecure ? 'সংযোগ ও কুকি নিরাপদ' : 'HTTPS চালু করে SESSION_SECURE_COOKIE=true দিন'],
+            ['key' => 'weakpw', 'label' => 'দুর্বল এডমিন পাসওয়ার্ড', 'weight' => 25,
                 'state' => $weakAdmins === 0 ? 'ok' : 'bad',
-                'detail' => $weakAdmins === 0 ? 'No admin uses a default or easy password' : "{$weakAdmins} admin(s) use an easy password — change it now"],
-            ['key' => 'session', 'label' => 'Session lifetime', 'weight' => 10,
+                'detail' => $weakAdmins === 0 ? 'কোনো এডমিনের পাসওয়ার্ড সহজ নয়' : "{$weakAdmins} জন এডমিনের পাসওয়ার্ড সহজ — এখনই বদলান"],
+            ['key' => 'session', 'label' => 'লগইনের মেয়াদ', 'weight' => 10,
                 'state' => $lifetime <= 120 ? 'ok' : 'warn',
-                'detail' => "{$lifetime} minutes" . ($lifetime <= 120 ? '' : ' — keep it at 120 minutes or less')],
-            ['key' => 'whitelist', 'label' => 'Admin IP whitelist', 'weight' => 15,
+                'detail' => "{$lifetime} মিনিট" . ($lifetime <= 120 ? '' : ' — ১২০ মিনিট বা কম রাখুন')],
+            ['key' => 'whitelist', 'label' => 'এডমিনের অনুমোদিত আইপি', 'weight' => 15,
                 'state' => ($admins->count() && $withWhitelist === $admins->count()) ? 'ok' : 'warn',
-                'detail' => "{$withWhitelist}/{$admins->count()} admins have an IP restriction"],
-            ['key' => 'threats', 'label' => 'Active threats', 'weight' => 15,
+                'detail' => "{$withWhitelist}/{$admins->count()} জনের আইপি বাঁধা"],
+            ['key' => 'threats', 'label' => 'চলমান ঝুঁকি', 'weight' => 15,
                 'state' => $flagged > 10 ? 'warn' : 'ok',
-                'detail' => "{$flagged} flagged IP(s) (under 10 is normal)"],
+                'detail' => "{$flagged}টি সন্দেহজনক আইপি (১০-এর কম স্বাভাবিক)"],
         ];
 
         $total = array_sum(array_column($checks, 'weight'));

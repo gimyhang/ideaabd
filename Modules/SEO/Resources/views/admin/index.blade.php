@@ -10,16 +10,16 @@
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-warning btn-sm rounded-pill px-3 py-1.5 fw-bold text-dark" data-seo-scan>
-            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Scan
+            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> স্ক্যান
         </button>
         <form action="{{ route('admin.seo.ping') }}" method="POST" class="d-inline">
             @csrf
             <button type="submit" class="btn btn-outline-info btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-bolt me-1"></i> Ping</button>
         </form>
-        <a href="{{ route('admin.seo.pages') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-file-lines me-1"></i> Pages</a>
-        <a href="{{ route('admin.seo.redirects') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-arrow-right-arrow-left me-1"></i> Redirects</a>
-        <a href="{{ route('admin.seo.broken-links') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-link-slash me-1"></i> Monitor</a>
-        <a href="{{ route('admin.seo.sitemap') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-sitemap me-1"></i> Sitemap</a>
+        <a href="{{ route('admin.seo.pages') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-file-lines me-1"></i> পৃষ্ঠা</a>
+        <a href="{{ route('admin.seo.redirects') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-arrow-right-arrow-left me-1"></i> ঠিকানা বদল</a>
+        <a href="{{ route('admin.seo.broken-links') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-link-slash me-1"></i> নজর</a>
+        <a href="{{ route('admin.seo.sitemap') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-sitemap me-1"></i> সাইটম্যাপ</a>
     </div>
 @endsection
 
@@ -57,7 +57,7 @@
     <section class="seo-hero">
         <div class="seo-hero-text">
             <div class="seo-eyebrow"><i class="fa-solid fa-bolt"></i> Search health</div>
-            <h2>Average SEO score</h2>
+            <h2>গড় SEO নম্বর</h2>
             <p>
                 @if($o['total'] > 0)
                     {{ number_format($o['perfect']) }} of {{ number_format($o['total']) }} pages pass all six checks.
@@ -72,7 +72,7 @@
                 <div class="seo-scan-bar"><span data-scan-fill style="width:0%"></span></div>
             </div>
             <div class="seo-hero-actions" data-scan-actions>
-                <button type="button" class="seo-btn-light" data-seo-scan><i class="fa-solid fa-wand-magic-sparkles"></i> Scan &amp; fix all</button>
+                <button type="button" class="seo-btn-light" data-seo-scan><i class="fa-solid fa-wand-magic-sparkles"></i> সব যাচাই ও ঠিক</button>
                 @if($below > 0)
                     <a href="{{ route('admin.seo.index', ['score_level' => 'below']) }}" class="seo-btn-ghost"><i class="fa-solid fa-filter"></i> {{ number_format($below) }} below 100</a>
                 @endif
@@ -96,8 +96,8 @@
     {{-- ── Distribution ─────────────────────────────────────── --}}
     @if($o['total'] > 0)
         <section class="seo-card seo-dist">
-            <div class="seo-card-head"><h3>Score spread</h3><small>{{ number_format($o['total']) }} pages</small></div>
-            <div class="seo-dist-bar" role="img" aria-label="Score spread">
+            <div class="seo-card-head"><h3>নম্বরের ভাগ</h3><small>{{ number_format($o['total']) }} pages</small></div>
+            <div class="seo-dist-bar" role="img" aria-label="নম্বরের ভাগ">
                 @foreach($o['buckets'] as $label => $n)
                     @if($n > 0)
                         <a href="{{ route('admin.seo.index', ['score_level' => $bucketFilter[$label]]) }}" class="seo-dist-seg seo-bg-{{ $bucketTone[$label] }}" style="flex-grow: {{ $n }}" title="{{ $label }}: {{ $n }}"></a>
@@ -134,7 +134,7 @@
     @if($o['total'] > 0)
         <div class="seo-split">
             <section class="seo-card">
-                <div class="seo-card-head"><h3>Issues</h3><small>six checks · 100 points</small></div>
+                <div class="seo-card-head"><h3>সমস্যা</h3><small>six checks · 100 points</small></div>
                 @php $anyIssue = array_sum($o['issues']) > 0; @endphp
                 @if($anyIssue)
                     <ul class="seo-issues">
@@ -156,7 +156,7 @@
             </section>
 
             <section class="seo-card">
-                <div class="seo-card-head"><h3>By type</h3><small>average score</small></div>
+                <div class="seo-card-head"><h3>ধরন অনুযায়ী</h3><small>average score</small></div>
                 <ul class="seo-types">
                     @foreach($o['types'] as $t)
                         @php $tt = $t['avg'] >= 100 ? 'perfect' : ($t['avg'] >= 80 ? 'good' : ($t['avg'] >= 50 ? 'fair' : 'poor')); @endphp
@@ -177,15 +177,15 @@
     <form action="{{ route('admin.seo.index') }}" method="GET" id="seoFilters" class="seo-filters">
         <div class="seo-search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Title, keyword or URL" autocomplete="off" aria-label="Search">
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="Title, keyword or URL" autocomplete="off" aria-label="খুঁজুন">
         </div>
-        <select name="filter_type" class="form-select" aria-label="Type">
-            <option value="">All types</option>
+        <select name="filter_type" class="form-select" aria-label="ধরন">
+            <option value="">সব ধরন</option>
             @foreach(['Book' => 'Books', 'BlogPost' => 'Posts', 'Author' => 'Authors', 'Publisher' => 'Publishers', 'Ebook' => 'Ebooks', 'Webzine' => 'Webzines', 'ResearchPaper' => 'Research', 'pages' => 'Pages'] as $v => $l)
                 <option value="{{ $v }}" @selected(request('filter_type') === $v)>{{ $l }}</option>
             @endforeach
         </select>
-        <select name="score_level" class="form-select" aria-label="Score">
+        <select name="score_level" class="form-select" aria-label="নম্বর">
             <option value="">All scores</option>
             <option value="perfect" @selected(request('score_level') === 'perfect')>Perfect (100)</option>
             <option value="below" @selected(request('score_level') === 'below')>Below 100</option>
@@ -200,7 +200,7 @@
             @endforeach
         </select>
         @if($filtered)
-            <a href="{{ route('admin.seo.index') }}" class="btn btn-outline-secondary" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+            <a href="{{ route('admin.seo.index') }}" class="btn btn-outline-secondary" title="মুছে দিন"><i class="fa-solid fa-rotate-left"></i></a>
         @endif
     </form>
 
@@ -210,11 +210,11 @@
             <table class="table align-middle mb-0 seo-table">
                 <thead>
                     <tr>
-                        <th style="width: 72px;">Score</th>
-                        <th style="min-width: 280px;">Page</th>
-                        <th>Type</th>
-                        <th>Keyword</th>
-                        <th style="min-width: 240px;">Description</th>
+                        <th style="width: 72px;">নম্বর</th>
+                        <th style="min-width: 280px;">পৃষ্ঠা</th>
+                        <th>ধরন</th>
+                        <th>খোঁজার শব্দ</th>
+                        <th style="min-width: 240px;">বিবরণ</th>
                         <th>Scanned</th>
                         <th class="text-end"></th>
                     </tr>
@@ -229,32 +229,32 @@
                             $link = $item->canonical_url ?: url($item->url_path ?: '/');
                         @endphp
                         <tr data-row="{{ $item->id }}">
-                            <td data-label="Score">
+                            <td data-label="নম্বর">
                                 <span class="seo-mini seo-tone-{{ $st }}" data-cell="score" title="{{ $s }}/100">
                                     <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" stroke-dasharray="{{ round(2 * M_PI * 15, 2) }}" stroke-dashoffset="{{ $ring($s, 15) }}"/></svg>
                                     <b>{{ $s }}</b>
                                 </span>
                             </td>
-                            <td data-label="Page">
+                            <td data-label="পৃষ্ঠা">
                                 <div class="seo-title" data-cell="title" title="{{ $item->meta_title }}">{{ $item->meta_title ?: 'No title' }}</div>
                                 <a href="{{ $link }}" target="_blank" rel="noopener" class="seo-url"><i class="fa-solid fa-arrow-up-right-from-square"></i>{{ $item->url_path ?: $link }}</a>
                             </td>
-                            <td data-label="Type"><span class="seo-chip">{{ $type }}</span>@if(!$item->is_auto_generated)<span class="seo-chip seo-chip-violet" title="Written by hand">Edited</span>@endif</td>
-                            <td data-label="Keyword">
+                            <td data-label="ধরন"><span class="seo-chip">{{ $type }}</span>@if(!$item->is_auto_generated)<span class="seo-chip seo-chip-violet" title="Written by hand">Edited</span>@endif</td>
+                            <td data-label="খোঁজার শব্দ">
                                 @if($item->focus_keyword)
                                     <span class="seo-kw" data-cell="keyword"><i class="fa-solid fa-key"></i>{{ \Illuminate\Support\Str::limit($item->focus_keyword, 34) }}</span>
                                 @else
                                     <span class="text-muted small" data-cell="keyword">—</span>
                                 @endif
                             </td>
-                            <td data-label="Description">
+                            <td data-label="বিবরণ">
                                 <div class="seo-desc" data-cell="desc" title="{{ $item->meta_description }}">{{ $item->meta_description ?: 'No description' }}</div>
                                 <span class="seo-len {{ $dl >= 120 && $dl <= 160 ? 'ok' : 'warn' }}" data-cell="desclen">{{ $dl }} chars</span>
                             </td>
                             <td data-label="Scanned" class="small text-muted">{{ $item->last_scanned_at ? $item->last_scanned_at->locale('en')->diffForHumans() : '—' }}</td>
                             <td class="text-end seo-actions">
                                 <button type="button" class="btn btn-sm seo-btn-fix" data-fix="{{ $item->id }}" @if($s >= 100) hidden @endif title="Rewrite the tags from the page's content"><i class="fa-solid fa-wand-magic-sparkles"></i> Fix</button>
-                                <button type="button" class="btn btn-sm seo-btn-edit" data-edit="{{ $item->id }}"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+                                <button type="button" class="btn btn-sm seo-btn-edit" data-edit="{{ $item->id }}"><i class="fa-solid fa-pen-to-square"></i> সম্পাদনা</button>
                             </td>
                         </tr>
                     @empty
@@ -264,7 +264,7 @@
                                 @if($filtered)
                                     Nothing matches these filters. <a href="{{ route('admin.seo.index') }}">Show all</a>
                                 @else
-                                    No SEO records yet. Press <b>Scan</b> to create them.
+                                    No SEO records yet. Press <b>স্ক্যান</b> to create them.
                                 @endif
                             </td>
                         </tr>
@@ -289,11 +289,11 @@
                         <b data-m="score">0</b>
                     </span>
                     <div class="min-w-0">
-                        <h5 class="modal-title" id="seoEditTitle">Editor <span class="seo-chip" data-m="type"></span></h5>
+                        <h5 class="modal-title" id="seoEditTitle">সম্পাদক <span class="seo-chip" data-m="type"></span></h5>
                         <small class="text-muted text-truncate d-block" data-m="path"></small>
                     </div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <div class="modal-body">
@@ -303,18 +303,18 @@
                     <div class="row g-4">
                         <div class="col-lg-7">
                             <div class="seo-field">
-                                <div class="seo-field-top"><label for="mTitle">Title</label><span class="seo-count" data-count="title">0 / 65</span></div>
+                                <div class="seo-field-top"><label for="mTitle">শিরোনাম</label><span class="seo-count" data-count="title">0 / 65</span></div>
                                 <input type="text" name="meta_title" id="mTitle" class="form-control" maxlength="255" required>
                                 <div class="seo-meter"><span data-meter="title"></span></div>
                             </div>
                             <div class="seo-field">
-                                <div class="seo-field-top"><label for="mDesc">Description</label><span class="seo-count" data-count="desc">0 / 160</span></div>
+                                <div class="seo-field-top"><label for="mDesc">বিবরণ</label><span class="seo-count" data-count="desc">0 / 160</span></div>
                                 <textarea name="meta_description" id="mDesc" class="form-control" rows="3" maxlength="1500"></textarea>
                                 <div class="seo-meter"><span data-meter="desc"></span></div>
                             </div>
                             <div class="row g-3">
                                 <div class="col-md-6 seo-field">
-                                    <label for="mFocus">Keyword</label>
+                                    <label for="mFocus">খোঁজার শব্দ</label>
                                     <input type="text" name="focus_keyword" id="mFocus" class="form-control" maxlength="150">
                                 </div>
                                 <div class="col-md-6 seo-field">
@@ -337,7 +337,7 @@
                                     <input type="text" name="canonical_url" id="mCanonical" class="form-control font-monospace small" maxlength="500">
                                 </div>
                                 <div class="col-md-6 seo-field">
-                                    <label for="mImage">Image</label>
+                                    <label for="mImage">ছবি</label>
                                     <input type="text" name="og_image" id="mImage" class="form-control font-monospace small" maxlength="500" placeholder="https://… or /path">
                                 </div>
                             </div>
@@ -354,17 +354,17 @@
                                         <div class="serp-breadcrumbs text-truncate" data-p="url">https://www.ideaabd.com</div>
                                     </div>
                                 </div>
-                                <div class="serp-title" data-p="title">Page title</div>
-                                <div class="serp-snippet" data-p="desc">Description</div>
+                                <div class="serp-title" data-p="title">পাতার শিরোনাম</div>
+                                <div class="serp-snippet" data-p="desc">বিবরণ</div>
                             </div>
 
-                            <div class="seo-preview-label"><i class="fa-brands fa-facebook"></i> Share</div>
+                            <div class="seo-preview-label"><i class="fa-brands fa-facebook"></i> শেয়ার</div>
                             <div class="seo-social mb-3">
                                 <div class="seo-social-img" data-p="img"><i class="fa-regular fa-image"></i></div>
                                 <div class="seo-social-body">
                                     <small data-p="host">ideaabd.com</small>
-                                    <b data-p="stitle">Page title</b>
-                                    <span data-p="sdesc">Description</span>
+                                    <b data-p="stitle">পাতার শিরোনাম</b>
+                                    <span data-p="sdesc">বিবরণ</span>
                                 </div>
                             </div>
 
@@ -376,9 +376,9 @@
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-outline-warning rounded-pill px-3 me-auto" data-m="regen" title="Rewrite title, description and keywords from the page's content"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> Auto</button>
-                <button type="submit" form="editSeoForm" class="btn btn-primary rounded-pill px-4 fw-bold" data-m="save"><i class="fa-solid fa-floppy-disk me-1"></i> Save</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
+                <button type="button" class="btn btn-outline-warning rounded-pill px-3 me-auto" data-m="regen" title="Rewrite title, description and keywords from the page's content"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> নিজে নিজে</button>
+                <button type="submit" form="editSeoForm" class="btn btn-primary rounded-pill px-4 fw-bold" data-m="save"><i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ</button>
             </div>
         </div>
     </div>

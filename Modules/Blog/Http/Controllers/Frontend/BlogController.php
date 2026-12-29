@@ -170,10 +170,22 @@ class BlogController extends Controller
             'rating'       => (int) ($request->input('rating', 5)),
             'title'        => $request->input('title', 'পাঠক প্রতিক্রিয়া'),
             'comment'      => $request->input('comment'),
-            'is_approved'  => true,
+            'is_approved'  => false,   // shown after someone has read it (admin/reviews)
         ]);
 
-        return redirect()->back()->with('success', 'আপনার সুন্দর মন্তব্য ও প্রতিক্রিয়া সফলভাবে প্রকাশিত হয়েছে। ধন্যবাদ!');
+        return redirect()->back()->with('success', 'ধন্যবাদ! মন্তব্যটি জমা হয়েছে, দেখে নিয়ে এখানে দেখানো হবে।');
+    }
+
+    /** One like per reader and article; the count is written without touching the model, so cached pages stay. */
+    public function like(Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        BlogPost::published()->findOrFail($id);
+        $new = \Illuminate\Support\Facades\Cache::add('post-like:' . $id . ':' . sha1((string) $request->ip()), 1, now()->addDays(60));
+        if ($new) {
+            \Illuminate\Support\Facades\DB::table('blog_posts')->where('id', $id)->increment('like_count');
+        }
+
+        return response()->json(['new' => $new, 'count' => (int) \Illuminate\Support\Facades\DB::table('blog_posts')->where('id', $id)->value('like_count')]);
     }
 
     public function category($slug)

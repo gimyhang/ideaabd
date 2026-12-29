@@ -552,7 +552,7 @@ class AdminController extends Controller
         $book = \Modules\Book\Models\Book::findOrFail($validated['book_id']);
         $book->stock_quantity = $qty;
         if (\App\Support\SchemaCache::hasColumn('books', 'stock_status')) {
-            $book->stock_status = $qty <= 0 ? 'out' : ($qty <= 5 ? 'low' : 'in_stock');
+            $book->stock_status = $qty <= 0 ? 'out' : ($qty <= \App\Support\StockAlerts::settings()['level'] ? 'low' : 'in_stock');
         }
         $book->save();
 
@@ -814,41 +814,11 @@ class AdminController extends Controller
         $payment = $request->string('payment')->trim()->value();
         $search = $request->string('search')->trim()->value();
         $dateFilter = $request->string('date_filter')->trim()->value();
-        $hasPaid = \App\Support\SchemaCache::hasColumn('orders', 'paid_amount');
-        $received = $hasPaid ? 'COALESCE(paid_amount, 0)' : '0';
+        $received = \App\Support\SchemaCache::hasColumn('orders', 'paid_amount') ? 'COALESCE(paid_amount, 0)' : '0';
         $mfs = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
 
-        $query = \App\Models\Order::query()
-            ->with('book:id,title')
-            ->when($search, function ($q, $term) {
-                $tokens = $this->parseSearchKeywords($term)['tokens'];
-                foreach ($tokens as $token) {
-                    $like = '%' . ltrim($token, '#') . '%';
-                    $q->where(function ($w) use ($like) {
-                        $w->where('order_number', 'like', $like)
-                          ->orWhere('customer_name', 'like', $like)
-                          ->orWhere('customer_phone', 'like', $like)
-                          ->orWhere('payment_phone', 'like', $like)
-                          ->orWhere('transaction_id', 'like', $like)
-                          ->orWhere('payment_id', 'like', $like)
-                          ->orWhere('gift_recipient_name', 'like', $like)
-                          ->orWhere('customer_address', 'like', $like)
-                          ->orWhere('tracking_code', 'like', $like)
-                          ->orWhere('items', 'like', $like)
-                          ->orWhereHas('book', fn ($bq) => $bq->where('title', 'like', $like));
-                    });
-                }
-            })
-            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->when($payment === 'paid', fn ($q) => $q->where('payment_status', 'paid'))
-            ->when($payment === 'partial', fn ($q) => $q->where('payment_status', '!=', 'paid')->whereRaw("{$received} > 0"))
-            ->when($payment === 'due', fn ($q) => $q->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")->whereNotIn('status', ['cancelled', 'returned']))
-            ->when($payment === 'verify', fn ($q) => $q->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
-                ->whereIn('payment_method', $mfs)->whereNotNull('transaction_id')->where('transaction_id', '!=', ''))
-            ->when($dateFilter === 'today', fn ($q) => $q->whereDate('created_at', today()))
-            ->when($dateFilter === 'this_week', fn ($q) => $q->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]))
-            ->when($dateFilter === 'this_month', fn ($q) => $q->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]))
-            ->latest('id');
+        $query = \App\Support\OrderFilters::apply(\App\Models\Order::query()->with('book:id,title'), $request,
+            $search ? $this->parseSearchKeywords($search)['tokens'] : [])->latest('id');
 
         $orders = $query->paginate(20)->withQueryString();
 
@@ -866,6 +836,8 @@ class AdminController extends Controller
             'received' => (float) ($money->received ?? 0),
             'due'      => max(0.0, (float) ($money->due ?? 0)),
             'verify'   => $verify,
+            'trash'    => \App\Models\Order::onlyTrashed()->count(),
+            'returns'  => \App\Models\Order::where('return_status', 'asked')->count(),
         ];
 
         return view('admin.ecommerce-orders', [
@@ -932,9 +904,6 @@ class AdminController extends Controller
             unset($validated['seller_id']);   // whose commission it is, only the administrator decides
         }
         $order->update($validated);
-        if (($validated['payment_status'] ?? null) === 'paid') {
-            \App\Services\RoyaltyService::processOrderRoyalties($order);
-        }
         if ($order->status !== $statusBefore && $request->boolean('notify_customer', true)) {
             \App\Services\OrderAlertService::notifyCustomer($order);
         }
@@ -998,9 +967,7 @@ class AdminController extends Controller
             return back()->with('error', $msg);
         }
 
-        if ($validated['status'] === 'delivered' && $order->payment_status !== 'paid') {
-            $validated['payment_status'] = 'paid';
-        }
+        $validated += \App\Support\OrderPayment::paidOnDelivery($order, $validated['status'], $request->has('money_received') ? $request->boolean('money_received') : null);
         // Empty courier / tracking fields from the quick buttons must not wipe what was entered before.
         foreach (['courier_name', 'tracking_code'] as $k) {
             if (($validated[$k] ?? null) === null || $validated[$k] === '') {
@@ -1122,10 +1089,9 @@ class AdminController extends Controller
             }
 
             $changes = ['status' => $to];
-            if ($to === 'delivered' && $order->payment_status !== 'paid') {
-                $changes['payment_status'] = 'paid'; // same rule as the orders page: delivered means the money came in
-            }
+            $changes += \App\Support\OrderPayment::paidOnDelivery($order, $to, null);   // same rule as the orders page
             if ($to === 'cancelled' && trim((string) $reason) !== '') {
+                $changes['cancel_reason'] = mb_substr(trim((string) $reason), 0, 300);
                 $changes['admin_notes'] = trim(trim((string) $order->admin_notes) . "\nবাতিলের কারণ: " . trim((string) $reason));
             }
             $before = $order->status;
@@ -1164,15 +1130,10 @@ class AdminController extends Controller
         ];
     }
 
-    /** Deletes an order with everything hanging off it (royalties, library entries, consignments, items, payments). */
+    /** Puts an order in the bin; what it held (stock, points, commission, royalty) is given back by OrderEffects. */
     private function purgeOrder(\App\Models\Order $order): void
     {
         DB::transaction(function () use ($order) {
-            foreach (['author_royalties', 'user_ebook_library', 'courier_consignments', 'order_items', 'payments'] as $table) {
-                if (\App\Support\SchemaCache::has($table) && Schema::hasColumn($table, 'order_id')) {
-                    DB::table($table)->where('order_id', $order->id)->delete();
-                }
-            }
             $order->delete();
         });
     }
@@ -1189,11 +1150,11 @@ class AdminController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => "অর্ডার {$orderNum} সফলভাবে মুছে ফেলা হয়েছে।",
+                    'message' => "অর্ডার {$orderNum} ট্র্যাশে রাখা হয়েছে।",
                 ]);
             }
 
-            return back()->with('success', "অর্ডার {$orderNum} সফলভাবে মুছে ফেলা হয়েছে।");
+            return back()->with('success', "অর্ডার {$orderNum} ট্র্যাশে রাখা হয়েছে।");
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Order Delete Error: " . $e->getMessage());
 
@@ -2332,7 +2293,7 @@ class AdminController extends Controller
 
         $this->accessService->log('blog_post_delete', "ব্লগ পোস্ট '{$title}' মুছে ফেলা হয়েছে");
 
-        return back()->with('success', "ব্লগ পোস্ট '{$title}' সফলভাবে মুছে ফেলা হয়েছে।");
+        return back()->with('success', "ব্লগ পোস্ট '{$title}' ট্র্যাশে রাখা হয়েছে।");
     }
 
     public function bulkBlogAction(Request $request): \Illuminate\Http\RedirectResponse
@@ -3410,7 +3371,7 @@ class AdminController extends Controller
                 $qty = max(0, (int) $request->input('stock_quantity'));
                 $updates['stock_quantity'] = $qty;
                 if (!$request->filled('stock_status')) {
-                    $updates['stock_status'] = $qty <= 0 ? 'out' : ($qty <= 5 ? 'low' : 'in_stock');
+                    $updates['stock_status'] = $qty <= 0 ? 'out' : ($qty <= \App\Support\StockAlerts::settings()['level'] ? 'low' : 'in_stock');
                 }
             }
             if ($request->filled('stock_status')) {
@@ -3602,7 +3563,7 @@ class AdminController extends Controller
             $hardDisc = $request->filled('hardcover_discount_price') && $request->input('hardcover_discount_price') !== '' ? (float) $request->input('hardcover_discount_price') : null;
 
             $stock = $request->filled('stock_quantity') && $request->input('stock_quantity') !== '' ? max(0, (int) $request->input('stock_quantity')) : 10;
-            $stockStatus = $request->input('stock_status') ?: ($stock <= 0 ? 'out' : ($stock <= 5 ? 'low' : 'in_stock'));
+            $stockStatus = $request->input('stock_status') ?: ($stock <= 0 ? 'out' : ($stock <= \App\Support\StockAlerts::settings()['level'] ? 'low' : 'in_stock'));
 
             $categoryId = $request->filled('category_id') && is_numeric($request->input('category_id')) ? (int) $request->input('category_id') : null;
             if (!$categoryId && $request->filled('category_name')) {

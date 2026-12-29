@@ -31,7 +31,7 @@
 
     <div id="fullCartEmptyState" class="ct-box ct-empty d-none">
         <h2>কার্ট খালি</h2>
-        <p>পছন্দের বই কার্টে যোগ করলে এখানে দেখাবে।</p>
+        <p>পছন্দের বই বা পণ্য কার্টে যোগ করলে এখানে দেখাবে।</p>
         <a href="{{ route('book.index') }}" class="btn btn-primary rounded-3 px-4 fw-semibold">বই দেখুন</a>
     </div>
 
@@ -65,6 +65,7 @@
                 <input type="hidden" name="cart_items" id="fullCartItemsHidden">
                 <input type="hidden" name="district" id="fullCartDistrictHidden" value="{{ $area }}">
                 <input type="hidden" name="coupon_code" id="fullCartCouponHidden" value="">
+                <input type="hidden" name="prices_shown" value="1">
 
                 <div id="ctEbookLogin" class="alert alert-info small mb-3 d-none" role="status">
                     <div class="fw-bold mb-2">ই-বুক কিনতে লগইন করুন। বইটি আপনার অ্যাকাউন্টে থাকবে, কার্টও থেকে যাবে।</div>
@@ -89,6 +90,11 @@
                         <input type="tel" id="ctPhone" name="customer_phone" class="form-control" inputmode="numeric" autocomplete="tel" maxlength="20"
                                value="{{ old('customer_phone', auth()->user()?->phone) }}" placeholder="01XXXXXXXXX" required>
                     </div>
+                    <div class="ct-field">
+                        <label class="ct-label" for="ctEmail">ই-মেইল <span class="fw-normal text-body-secondary">(দিলে অর্ডারের বিবরণ পাঠাব)</span></label>
+                        <input type="email" id="ctEmail" name="customer_email" class="form-control" autocomplete="email" maxlength="255"
+                               value="{{ old('customer_email', $buyerEmail) }}">
+                    </div>
                     <div class="ct-field" data-needs-delivery>
                         <label class="ct-label" for="ctAddress">ঠিকানা</label>
                         <textarea id="ctAddress" name="customer_address" class="form-control" rows="2" autocomplete="street-address" maxlength="1000"
@@ -107,6 +113,15 @@
                             @endforeach
                         </div>
                     </fieldset>
+                    @if($slots)
+                    <div class="ct-field d-none" data-needs-grocery>
+                        <label class="ct-label" for="ctSlot">গ্রোসারি কখন চান</label>
+                        <select id="ctSlot" name="delivery_slot" class="form-select">
+                            <option value="">যেকোনো সময়</option>
+                            @foreach($slots as $slot)<option value="{{ $slot }}" @selected(old('delivery_slot') === $slot)>{{ $slot }}</option>@endforeach
+                        </select>
+                    </div>
+                    @endif
                     <div class="ct-field" data-needs-delivery>
                         <div class="ct-gift form-check form-switch p-0">
                             <label class="ct-label mb-0" for="fullCartGiftToggle">উপহার হিসেবে পাঠান <span class="fw-normal text-body-secondary">(+৳@bn(round($giftFee)))</span></label>
@@ -159,7 +174,13 @@
                 <section class="ct-section">
                     <h2 class="ct-h">হিসাব</h2>
 
-                    @if(!empty($settings['coupon_enabled']))
+                    @if($pointsWorth > 0)
+                    <label class="ct-points mb-3">
+                        <input type="checkbox" class="form-check-input" id="ctUsePoints" name="use_points" value="1" @checked(old('use_points'))>
+                        আমার @bn($points) পয়েন্ট খরচ করুন <span class="text-body-secondary">(৳@bn(rtrim(rtrim(number_format($pointsWorth, 2, '.', ''), '0'), '.')) ছাড়)</span>
+                    </label>
+                    @endif
+                    @if($couponsOn)
                     <div class="mb-3">
                         <div id="couponInputContainer">
                             <div class="ct-coupon">
@@ -176,10 +197,11 @@
                     @endif
 
                     <dl class="ct-rows">
-                        <div><dt>বই <span id="fullCartSummaryItemCount"></span></dt><dd id="fullCartSubtotal">৳০</dd></div>
+                        <div><dt>পণ্য <span id="fullCartSummaryItemCount"></span></dt><dd id="fullCartSubtotal">৳০</dd></div>
                         <div><dt>ডেলিভারি</dt><dd id="fullCartDeliveryFee"></dd></div>
                         <div class="d-none" id="fullCartGiftWrapRow"><dt>উপহার র‍্যাপিং</dt><dd>৳@bn(round($giftFee))</dd></div>
                         <div class="is-save d-none" id="fullCartCouponDiscountRow"><dt>কুপন (<span id="couponDiscountRateLabel"></span>)</dt><dd id="fullCartCouponDiscountValue"></dd></div>
+                        <div class="is-save d-none" id="fullCartPointsRow"><dt>পয়েন্টের ছাড়</dt><dd id="fullCartPointsValue"></dd></div>
                         <div class="is-save d-none" id="fullCartThresholdDiscountRow"><dt>অফার ছাড়</dt><dd id="fullCartThresholdDiscountValue"></dd></div>
                     </dl>
                     <div class="ct-total" aria-live="polite">

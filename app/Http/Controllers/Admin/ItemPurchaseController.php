@@ -17,13 +17,13 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Purchase entry for stationery and electronics. Items are catalogue products and every
+ * Purchase entry for stationery, electronics and grocery. Items are catalogue products and every
  * received unit is added to the product stock.
  */
 class ItemPurchaseController extends Controller
 {
-    public const TYPES = ['stationery' => 'Stationery', 'electronics' => 'Electronics'];
-    private const PREFIX = ['stationery' => 'STN-', 'electronics' => 'ELC-'];
+    public const TYPES = ['stationery' => 'স্টেশনারি', 'electronics' => 'ইলেকট্রনিক্স', 'appliance' => 'যন্ত্রপাতি', 'grocery' => 'গ্রোসারি'];
+    private const PREFIX = ['stationery' => 'STN-', 'electronics' => 'ELC-', 'appliance' => 'APL-', 'grocery' => 'GRC-'];
 
     public function stationery(): View
     {
@@ -35,8 +35,19 @@ class ItemPurchaseController extends Controller
         return $this->form('electronics');
     }
 
+    public function appliance(): View
+    {
+        return $this->form('appliance');
+    }
+
+    public function grocery(): View
+    {
+        return $this->form('grocery');
+    }
+
     private function form(string $type): View
     {
+        Product::ensureStarterCategories($type);
         $purchaseNo = $this->nextNumber($type);
         $vendors = PublisherPurchase::whereIn('purchase_category', array_keys(self::TYPES))
             ->whereNotNull('vendor_name')->select('vendor_name', 'vendor_phone')->distinct()->orderBy('vendor_name')->get();
@@ -76,7 +87,7 @@ class ItemPurchaseController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'type'          => 'required|in:stationery,electronics',
+            'type'          => ['required', \Illuminate\Validation\Rule::in(array_keys(self::TYPES))],
             'purchase_no'   => 'required|string|max:50|unique:publisher_purchases,purchase_no',
             'purchase_date' => 'required|date',
             'due_date'      => 'nullable|date|after_or_equal:purchase_date',
@@ -155,7 +166,7 @@ class ItemPurchaseController extends Controller
                     $slug = Str::slug($title) ?: 'item';
                     $base = $slug;
                     $n = 1;
-                    while (Product::where('slug', $slug)->exists()) {
+                    while (Product::withTrashed()->where('slug', $slug)->exists()) {
                         $slug = $base . '-' . (++$n);
                     }
                     $product = Product::create([
@@ -171,12 +182,14 @@ class ItemPurchaseController extends Controller
                     ]);
                 }
 
-                $product->stock = (int) $product->stock + $qty;
+                $had = (int) $product->stock;
+                $product->stock = $had + $qty;
                 $product->stock_status = 'in_stock';
                 if ($sale !== null) {
                     $product->price = $sale;
                 }
                 $product->save();
+                \App\Support\ProductStock::log($product->id, $had, (int) $product->stock, 'purchase_in', 'Purchase', $purchase->id, $purchase->purchase_no);
 
                 $item = new PublisherPurchaseItem();
                 $item->purchase_id = $purchase->id;
@@ -215,7 +228,7 @@ class ItemPurchaseController extends Controller
 
         return redirect()->route('admin.purchases.show', $purchase->id)->with('success', "Purchase {$purchase->purchase_no} saved.");
     }
-    /** Stock list for stationery and electronics. */
+    /** Stock list for stationery, electronics and grocery. */
     public function stock(Request $request): View
     {
         $type = $request->input('type');
@@ -253,6 +266,7 @@ class ItemPurchaseController extends Controller
                 throw ValidationException::withMessages(['merge_ids' => 'Only items of the same type can be merged.']);
             }
 
+            $had = (int) $keep->stock;
             foreach ($others as $other) {
                 $keep->stock = (int) $keep->stock + (int) $other->stock;
                 $keep->category_id = $keep->category_id ?: $other->category_id;
@@ -262,6 +276,7 @@ class ItemPurchaseController extends Controller
             }
             $keep->stock_status = $keep->stock > 0 ? 'in_stock' : $keep->stock_status;
             $keep->save();
+            \App\Support\ProductStock::log($keep->id, $had, (int) $keep->stock, 'manual', null, null, 'একই পণ্য এক করা হয়েছে');
 
             return $others->count();
         });

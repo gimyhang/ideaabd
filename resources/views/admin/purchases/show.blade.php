@@ -41,7 +41,7 @@
 @section('title', $docTitle)
 @section('heading', $docTitle)
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
     <li class="breadcrumb-item active" aria-current="page">#{{ $purchase->purchase_no }}</li>
 @endsection
 
@@ -61,22 +61,22 @@
 
         {{-- Print / PDF Button --}}
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-            Print / PDF
+            প্রিন্ট / PDF
         </button>
 
         {{-- Edit Document Button --}}
         <a href="{{ route('admin.purchases.edit', $purchase->id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-            Edit Invoice
+            বিল সম্পাদনা
         </a>
 
         {{-- Customize Memo Header Settings Button --}}
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="Customize purchases & memo branding header">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="ক্রয় ও মেমোর উপরের অংশ সাজান">
+            <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
         </button>
 
         {{-- Back to List --}}
         <a href="{{ route('admin.purchases.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            Back to List
+            তালিকায় ফিরুন
         </a>
     </div>
 @endsection
@@ -89,35 +89,35 @@
         <div class="nav nav-pills gap-1.5 flex-wrap">
             <a href="{{ route('admin.purchases.index') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-cart-flatbed me-1.5 text-primary"></i> Purchases
+                <i class="fa-solid fa-cart-flatbed me-1.5 text-primary"></i> ক্রয়
             </a>
             <a href="{{ route('admin.purchases.payments') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-hand-holding-dollar me-1.5 text-success"></i> Payments
+                <i class="fa-solid fa-hand-holding-dollar me-1.5 text-success"></i> পরিশোধ
             </a>
             <a href="{{ route('admin.purchases.ledger') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-book-bookmark me-1.5 text-info"></i> Statements
+                <i class="fa-solid fa-book-bookmark me-1.5 text-info"></i> বিবরণী
             </a>
             <a href="{{ route('admin.purchases.monthly-report') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-chart-pie me-1.5 text-warning"></i> Monthly
+                <i class="fa-solid fa-chart-pie me-1.5 text-warning"></i> মাসিক
             </a>
             <a href="{{ route('admin.purchases.create') }}" 
                class="nav-link rounded-pill px-3.5 py-2 fw-semibold text-dark hover-bg-light">
-                <i class="fa-solid fa-file-circle-plus me-1.5 text-danger"></i> New
+                <i class="fa-solid fa-file-circle-plus me-1.5 text-danger"></i> নতুন
             </a>
         </div>
 
         <div class="btn-group btn-group-sm">
             <button type="button" class="btn btn-outline-primary active" id="btnShowBoth" onclick="setViewMode('both')">
-                <i class="fa-solid fa-file-lines me-1"></i>Both Pages (Bill & Challan)
+                <i class="fa-solid fa-file-lines me-1"></i>দুই পাতা (বিল ও চালান)
             </button>
             <button type="button" class="btn btn-outline-primary" id="btnShowBill" onclick="setViewMode('bill')">
-                <i class="fa-solid fa-receipt me-1"></i>Page 1 (Purchase Bill)
+                <i class="fa-solid fa-receipt me-1"></i>পাতা ১ (ক্রয় বিল)
             </button>
             <button type="button" class="btn btn-outline-primary" id="btnShowChallan" onclick="setViewMode('challan')">
-                <i class="fa-solid fa-truck me-1"></i>Page 2 (Receiving Challan)
+                <i class="fa-solid fa-truck me-1"></i>পাতা ২ (গ্রহণের চালান)
             </button>
         </div>
     </div>
@@ -176,11 +176,11 @@
                     </div>
                     <div class="mt-1">
                         @if($purchase->payment_status === 'paid')
-                            <span class="badge bg-success-subtle text-success border px-2 py-0.5" style="font-size: 9.5px;">Paid in Full</span>
+                            <span class="badge bg-success-subtle text-success border px-2 py-0.5" style="font-size: 9.5px;">পুরো পরিশোধ</span>
                         @elseif($purchase->payment_status === 'partial')
-                            <span class="badge bg-warning-subtle text-dark border px-2 py-0.5" style="font-size: 9.5px;">Partially Paid</span>
+                            <span class="badge bg-warning-subtle text-dark border px-2 py-0.5" style="font-size: 9.5px;">আংশিক পরিশোধ</span>
                         @else
-                            <span class="badge bg-danger-subtle text-danger border px-2 py-0.5" style="font-size: 9.5px;">Due</span>
+                            <span class="badge bg-danger-subtle text-danger border px-2 py-0.5" style="font-size: 9.5px;">বাকি</span>
                         @endif
                     </div>
                 </div>
@@ -203,35 +203,35 @@
                         <table class="table-borderless p-0 m-0 w-100" style="font-size: 12px; line-height: 1.45;">
                             @if($purchase->party_name)
                                 <tr>
-                                    <td class="text-muted pe-1 text-nowrap" style="width: 110px; vertical-align: top; font-size: 11px;">Supplier / Party:</td>
+                                    <td class="text-muted pe-1 text-nowrap" style="width: 110px; vertical-align: top; font-size: 11px;">সরবরাহকারী:</td>
                                     <td class="fw-bold text-dark" style="font-size: {{ $recipientNameSize }};">{{ $purchase->party_name }}</td>
                                 </tr>
                             @endif
                             @if(!empty($partyAddress) && $partyAddress !== '—')
                                 <tr>
-                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">Address:</td>
+                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">ঠিকানা:</td>
                                     <td class="text-dark" style="font-size: {{ $recipientAddressSize }}; line-height: 1.35;">{{ $partyAddress }}</td>
                                 </tr>
                             @endif
                             @if(!empty($partyPhone) && $partyPhone !== '—')
                                 <tr>
-                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">Phone / Mobile:</td>
+                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">ফোন:</td>
                                     <td class="text-dark fw-bold font-monospace" style="font-size: {{ $recipientPhoneSize }};">{{ $partyPhone }}</td>
                                 </tr>
                             @endif
                         </table>
                     </div>
                     <div class="col-5 p-0 ps-2 text-end">
-                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 11px;">Purchase & Payment Terms:</div>
+                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 11px;">ক্রয় ও পরিশোধের শর্ত:</div>
                         <div style="font-size: 12px; line-height: 1.5;">
                             @if($purchase->publisher_memo_no)
-                                <div>Vendor Memo #: <strong class="text-primary font-monospace">{{ $purchase->publisher_memo_no }}</strong></div>
+                                <div>সরবরাহকারীর মেমো নম্বর: <strong class="text-primary font-monospace">{{ $purchase->publisher_memo_no }}</strong></div>
                             @endif
-                            <div>Payment Term: <strong>{{ ['cash' => 'নগদ (Cash)', 'credit' => 'বাকি (Credit)', 'partial' => 'আংশিক (Partial)', 'installment' => 'কিস্তি (Installment)'][$purchase->payment_type] ?? ucfirst($purchase->payment_type) }}</strong></div>
+                            <div>পরিশোধের শর্ত: <strong>{{ ['cash' => 'নগদ (Cash)', 'credit' => 'বাকি (Credit)', 'partial' => 'আংশিক (Partial)', 'installment' => 'কিস্তি (Installment)'][$purchase->payment_type] ?? ucfirst($purchase->payment_type) }}</strong></div>
                             @if($purchase->due_date)
-                                <div class="text-danger fw-semibold" style="font-size: 10.5px;"><i class="fa-solid fa-calendar-day me-0.5"></i>Due Date: {{ $purchase->due_date->format('d M, Y') }}</div>
+                                <div class="text-danger fw-semibold" style="font-size: 10.5px;"><i class="fa-solid fa-calendar-day me-0.5"></i>পরিশোধের শেষ তারিখ: {{ $purchase->due_date->format('d M, Y') }}</div>
                             @endif
-                            <div class="text-muted small">Recorded by: <strong>{{ $purchase->creator->name ?? 'Admin' }}</strong></div>
+                            <div class="text-muted small">লিখেছেন: <strong>{{ $purchase->creator->name ?? 'Admin' }}</strong></div>
                         </div>
                     </div>
                 </div>
@@ -326,7 +326,7 @@
                                         <div class="fw-semibold text-dark">{{ $item->displayName }}</div>
                                         @if($item->book)
                                             <a href="{{ route('shop.show', $item->book->slug) }}" target="_blank" class="text-primary text-decoration-none d-print-none" style="font-size: 8.5px;">
-                                                <i class="fa-solid fa-arrow-up-right-from-square me-0.5"></i>Store (Stock: {{ $item->book->stock_quantity }})
+                                                <i class="fa-solid fa-arrow-up-right-from-square me-0.5"></i>দোকান (স্টক: {{ $item->book->stock_quantity }})
                                             </a>
                                         @endif
                                     </td>
@@ -445,7 +445,7 @@
                     <div class="col-4">
                         <div class="signature-box" style="margin-top: 36px;">
                             <div class="border-top border-dark pt-1 fw-semibold text-dark">
-                                Supplier / Vendor Signature
+                                সরবরাহকারীর স্বাক্ষর
                             </div>
                         </div>
                     </div>
@@ -455,7 +455,7 @@
                         <div class="d-inline-flex align-items-center gap-1.5 px-2 py-1 rounded border bg-white shadow-xs">
                             <img src="{{ $qrCodeUrl }}" alt="QR" style="width: 34px; height: 34px; object-fit: contain;">
                             <div class="text-start" style="line-height: 1.15;">
-                                <span class="text-muted fw-semibold d-block" style="font-size: 8px;"><i class="fa-solid fa-qrcode me-0.5"></i>Scan to Verify</span>
+                                <span class="text-muted fw-semibold d-block" style="font-size: 8px;"><i class="fa-solid fa-qrcode me-0.5"></i>স্ক্যান করে যাচাই</span>
                                 <span class="font-monospace text-dark fw-bold" style="font-size: 9px;">#{{ $purchase->purchase_no }}</span>
                             </div>
                         </div>
@@ -470,16 +470,16 @@
                                 {{ $creatorDesignation }}
                             </div>
                             <div class="border-top border-dark pt-1 mt-1 fw-semibold text-dark" style="font-size: 9.5px;">
-                                Authorized Signature / In-Charge
+                                অনুমোদিত স্বাক্ষর / দায়িত্বপ্রাপ্ত
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="text-center text-muted mt-2 d-flex justify-content-between align-items-center" style="font-size: 8.5px; line-height: 1;">
-                    <span>Page 1 / 2 (Purchase Copy)</span>
+                    <span>পাতা ১ / ২ (ক্রয় কপি)</span>
                     <span>{{ $settings['business_name'] ?? 'Idea Publication' }} · Computer Generated Purchase Order</span>
-                    <span>ID: {{ $purchase->purchase_no }}</span>
+                    <span>আইডি: {{ $purchase->purchase_no }}</span>
                 </div>
             </div>
         </div>
@@ -513,14 +513,14 @@
 
                 <div class="col-5 text-end">
                     <span class="badge border px-2 py-0.5 rounded-pill mb-0.5 d-inline-block fw-bold" style="font-size: 10px; background-color: #dcfce7; color: #15803d; border-color: #86efac;">
-                        GOODS RECEIVED NOTE / STORE CHALLAN
+                        মাল গ্রহণের চালান
                     </span>
                     <div class="fw-bold text-dark mb-0 font-monospace invoice-no-text" style="font-size: 13pt; line-height: 1.2;">#{{ $purchase->purchase_no }}</div>
                     
                     <div class="text-muted fw-semibold" style="font-size: 9.5px; line-height: 1.2;">
                         <i class="fa-solid fa-boxes-packing me-1"></i>Computer-generated inventory receiving memo · Date: <strong>{{ $purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : '—' }}</strong>
                     </div>
-                    <div class="text-muted" style="font-size: 9px;">Linked Purchase Order #: <strong>#{{ $purchase->purchase_no }}</strong></div>
+                    <div class="text-muted" style="font-size: 9px;">ক্রয়াদেশ নম্বর: <strong>#{{ $purchase->purchase_no }}</strong></div>
                 </div>
             </div>
 
@@ -529,35 +529,35 @@
                 <div class="row g-2 align-items-start m-0">
                     <div class="col-7 p-0 pe-2">
                         <div class="fw-bold text-dark mb-1 d-flex align-items-center justify-content-between" style="font-size: 12px;">
-                            <span><i class="fa-solid fa-truck-ramp-box me-1 text-primary"></i>Supplier / Dispatcher Information:</span>
+                            <span><i class="fa-solid fa-truck-ramp-box me-1 text-primary"></i>সরবরাহকারীর তথ্য:</span>
                         </div>
                         <table class="table-borderless p-0 m-0 w-100 recipient-info-table" style="line-height: 1.45;">
                             @if($purchase->party_name)
                                 <tr>
-                                    <td class="text-muted pe-1 text-nowrap" style="width: 115px; vertical-align: top; font-size: 11px;">Supplier / Party:</td>
+                                    <td class="text-muted pe-1 text-nowrap" style="width: 115px; vertical-align: top; font-size: 11px;">সরবরাহকারী:</td>
                                     <td class="fw-bold text-dark target-recipient-name" id="challanRecipientName" style="font-size: {{ $recipientNameSize }};">{{ $purchase->party_name }}</td>
                                 </tr>
                             @endif
                             @if(!empty($partyAddress) && $partyAddress !== '—')
                                 <tr>
-                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">Address:</td>
+                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">ঠিকানা:</td>
                                     <td class="text-dark target-recipient-address" id="challanRecipientAddr" style="font-size: {{ $recipientAddressSize }}; line-height: 1.35;">{{ $partyAddress }}</td>
                                 </tr>
                             @endif
                             @if(!empty($partyPhone) && $partyPhone !== '—')
                                 <tr>
-                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">Phone / Mobile:</td>
+                                    <td class="text-muted pe-1 text-nowrap" style="vertical-align: top; font-size: 11px;">ফোন:</td>
                                     <td class="text-dark fw-bold font-monospace target-recipient-phone" id="challanRecipientPhone" style="font-size: {{ $recipientPhoneSize }};">{{ $partyPhone }}</td>
                                 </tr>
                             @endif
                         </table>
                     </div>
                     <div class="col-5 p-0 ps-2 text-end">
-                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 11px;">Inventory Store & Receiving Info:</div>
+                        <div class="text-muted text-uppercase fw-semibold mb-1" style="font-size: 11px;">গুদাম ও গ্রহণের তথ্য:</div>
                         <div style="font-size: 11.5px; line-height: 1.5;">
-                            <div>Receiving Type: <strong>Inward Goods / Store Stock Entry</strong></div>
-                            <div>Total Items: <strong>{{ count($purchase->items ?? []) }} items</strong> · Total Qty: <strong class="text-primary">{{ $totalQuantity }} pcs</strong></div>
-                            <div class="text-muted">Receiver / In-Charge: <strong>{{ $creatorName }}</strong></div>
+                            <div>গ্রহণের ধরন: <strong>মাল গ্রহণ</strong></div>
+                            <div>মোট পণ্য: <strong>{{ count($purchase->items ?? []) }} items</strong> · Total Qty: <strong class="text-primary">{{ $totalQuantity }} pcs</strong></div>
+                            <div class="text-muted">গ্রহীতা / দায়িত্বপ্রাপ্ত: <strong>{{ $creatorName }}</strong></div>
                         </div>
                     </div>
                 </div>
@@ -609,17 +609,17 @@
                                 <td class="text-center py-0.5 px-1 text-muted font-monospace" style="font-size: 8.5px;">{{ $unitName }}</td>
                                 <td class="text-center py-0.5 px-1 fw-bold text-primary">{{ $item->quantity }}</td>
                                 <td class="text-center py-0.5 px-1 font-monospace text-muted">{{ $item->reams_quantity ? number_format($item->reams_quantity, 2) : '—' }}</td>
-                                <td class="text-center py-0.5 px-1 text-success fw-semibold" style="font-size: 8.5px;"><i class="fa-solid fa-circle-check me-0.5"></i>Stocked In</td>
+                                <td class="text-center py-0.5 px-1 text-success fw-semibold" style="font-size: 8.5px;"><i class="fa-solid fa-circle-check me-0.5"></i>স্টকে উঠেছে</td>
                                 <td class="py-0.5 px-1.5 text-muted" style="font-size: 8.5px;">{{ $item->item_notes ?: 'Verified' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="table-light">
-                            <td colspan="4" class="text-end py-1 px-1.5 fw-bold">Total Received Stock Quantity:</td>
+                            <td colspan="4" class="text-end py-1 px-1.5 fw-bold">মোট পাওয়া স্টক:</td>
                             <td class="text-center py-1 px-1 fw-bold text-primary" style="font-size: 11px;">{{ $totalQuantity }}</td>
                             <td class="text-center py-1 px-1 fw-bold text-primary" style="font-size: 10px;">{{ $totalReams > 0 ? number_format($totalReams, 2) : '—' }}</td>
-                            <td colspan="2" class="py-1 px-1.5 text-muted" style="font-size: 9px;">Stock Updated in System</td>
+                            <td colspan="2" class="py-1 px-1.5 text-muted" style="font-size: 9px;">স্টক হালনাগাদ হয়েছে</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -639,7 +639,7 @@
                     <div class="col-4">
                         <div class="signature-box" style="margin-top: 24px;">
                             <div class="border-top border-dark pt-1 fw-semibold text-dark">
-                                Supplier / Carrier Signature
+                                সরবরাহকারী বা বাহকের স্বাক্ষর
                             </div>
                         </div>
                     </div>
@@ -649,7 +649,7 @@
                         <div class="d-inline-flex align-items-center gap-1.5 px-2 py-1 rounded border bg-white shadow-xs">
                             <img src="{{ $qrCodeUrl }}" alt="QR" style="width: 34px; height: 34px; object-fit: contain;">
                             <div class="text-start" style="line-height: 1.15;">
-                                <span class="text-muted fw-semibold d-block" style="font-size: 8px;"><i class="fa-solid fa-qrcode me-0.5"></i>Scan to Verify</span>
+                                <span class="text-muted fw-semibold d-block" style="font-size: 8px;"><i class="fa-solid fa-qrcode me-0.5"></i>স্ক্যান করে যাচাই</span>
                                 <span class="font-monospace text-dark fw-bold" style="font-size: 9px;">#{{ $purchase->purchase_no }}</span>
                             </div>
                         </div>
@@ -664,16 +664,16 @@
                                 {{ $creatorDesignation }}
                             </div>
                             <div class="border-top border-dark pt-1 mt-1 fw-semibold text-dark" style="font-size: 9.5px;">
-                                Store In-Charge / Receiver
+                                গুদামের দায়িত্বপ্রাপ্ত
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="text-center text-muted mt-2 d-flex justify-content-between align-items-center" style="font-size: 8.5px; line-height: 1;">
-                    <span>Page 2 / 2 (Receiving Challan Copy)</span>
+                    <span>পাতা ২ / ২ (গ্রহণের চালান)</span>
                     <span>{{ $settings['business_name'] ?? 'Idea Publication' }} · Store Inventory Inward Memo</span>
-                    <span>ID: {{ $purchase->purchase_no }}</span>
+                    <span>আইডি: {{ $purchase->purchase_no }}</span>
                 </div>
             </div>
         </div>
@@ -762,7 +762,7 @@
     <div class="modal-dialog">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom py-3 bg-light">
-                <h5 class="modal-title fw-bold text-success">Record Installment / Payment</h5>
+                <h5 class="modal-title fw-bold text-success">কিস্তি বা টাকা জমা লিখুন</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form action="{{ route('admin.purchases.payments.store') }}" method="POST">
@@ -775,7 +775,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Payment Date <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">পরিশোধের তারিখ <span class="text-danger">*</span></label>
                         <input type="date" name="payment_date" class="form-control rounded-3" value="{{ date('Y-m-d') }}" required>
                     </div>
 
@@ -786,7 +786,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold">পরিশোধের মাধ্যম <span class="text-danger">*</span></label>
                         <select name="payment_method" class="form-select rounded-3" required>
                             @foreach($paymentMethods as $key => $label)
                                 <option value="{{ $key }}">{{ $label }}</option>
@@ -795,18 +795,18 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-muted">Check / Transaction Reference Number</label>
-                        <input type="text" name="transaction_ref" class="form-control rounded-3" placeholder="Optional (Bank Trx ID / Check No)">
+                        <label class="form-label small fw-semibold text-muted">চেক বা লেনদেন নম্বর</label>
+                        <input type="text" name="transaction_ref" class="form-control rounded-3" placeholder="ঐচ্ছিক (লেনদেন বা চেক নম্বর)">
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold text-muted">Notes / Remarks</label>
+                        <label class="form-label small fw-semibold text-muted">নোট বা মন্তব্য</label>
                         <textarea name="note" rows="2" class="form-control rounded-3" placeholder="Payment details or installment remarks..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">Confirm Payment</button>
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">টাকা নিশ্চিত করুন</button>
                 </div>
             </form>
         </div>

@@ -22,7 +22,7 @@ class SellerEntry extends Model
 
     protected $fillable = [
         'user_id', 'kind', 'category', 'month', 'entry_date', 'amount', 'source', 'method', 'note', 'receipt_path',
-        'status', 'reviewed_by', 'reviewed_at', 'review_note', 'created_by',
+        'status', 'reviewed_by', 'reviewed_at', 'review_note', 'created_by', 'fair_id',
     ];
 
     protected $casts = ['user_id' => 'integer', 'amount' => 'float', 'entry_date' => 'date', 'reviewed_at' => 'datetime'];

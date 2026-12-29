@@ -30,7 +30,7 @@
     <td colspan="2" class="py-1">
         <div class="inv-tax" id="invTax" data-default-vat="{{ $defaultVat }}" data-default-tax="{{ $defaultTax }}">
             <div class="inv-tax-head">
-                <span class="fw-semibold text-muted">VAT / Tax:</span>
+                <span class="fw-semibold text-muted">ভ্যাট / কর:</span>
                 <div class="inv-tax-modes" role="radiogroup" aria-label="VAT / Tax পদ্ধতি">
                     @foreach ($modes as $key => [$label, $icon])
                         <label class="inv-tax-mode" title="{{ ['none' => 'কোনো ভ্যাট/ট্যাক্স নেই', 'exclusive' => 'মূল্যের উপর ভ্যাট/ট্যাক্স যোগ হবে', 'inclusive' => 'মূল্যের মধ্যেই ভ্যাট/ট্যাক্স ধরা আছে — মোট বদলাবে না', 'manual' => 'নির্দিষ্ট টাকার অংক লিখুন'][$key] }}">
@@ -43,7 +43,7 @@
 
             <div class="inv-tax-rates" data-tax-show="exclusive inclusive">
                 <div class="inv-tax-rate">
-                    <label for="vatRateInput">VAT %</label>
+                    <label for="vatRateInput">ভ্যাট %</label>
                     <div class="input-group input-group-sm">
                         <input type="number" step="0.01" min="0" max="100" name="vat_rate" id="vatRateInput" class="form-control form-control-sm font-monospace text-end" value="{{ $fmt($vatRate) }}" inputmode="decimal">
                         <span class="input-group-text">%</span>
@@ -53,7 +53,7 @@
                     </div>
                 </div>
                 <div class="inv-tax-rate">
-                    <label for="taxRateInput">Tax %</label>
+                    <label for="taxRateInput">কর %</label>
                     <div class="input-group input-group-sm">
                         <input type="number" step="0.01" min="0" max="100" name="tax_rate" id="taxRateInput" class="form-control form-control-sm font-monospace text-end" value="{{ $fmt($taxRate) }}" inputmode="decimal">
                         <span class="input-group-text">%</span>
@@ -88,11 +88,11 @@
     <td class="text-end font-monospace py-1" id="taxNetAmt">৳0.00</td>
 </tr>
 <tr id="taxVatLine" data-tax-show="exclusive inclusive">
-    <td class="text-muted fw-semibold py-1">VAT (<span id="taxVatPct">0</span>%)<span class="inv-tax-incl" data-tax-show="inclusive"> · অন্তর্ভুক্ত</span>:</td>
+    <td class="text-muted fw-semibold py-1">ভ্যাট (<span id="taxVatPct">0</span>%)<span class="inv-tax-incl" data-tax-show="inclusive"> · অন্তর্ভুক্ত</span>:</td>
     <td class="text-end font-monospace py-1" id="taxVatAmt">+৳0.00</td>
 </tr>
 <tr id="taxTaxLine" data-tax-show="exclusive inclusive">
-    <td class="text-muted fw-semibold py-1">Tax (<span id="taxTaxPct">0</span>%)<span class="inv-tax-incl" data-tax-show="inclusive"> · অন্তর্ভুক্ত</span>:</td>
+    <td class="text-muted fw-semibold py-1">কর (<span id="taxTaxPct">0</span>%)<span class="inv-tax-incl" data-tax-show="inclusive"> · অন্তর্ভুক্ত</span>:</td>
     <td class="text-end font-monospace py-1" id="taxTaxAmt">+৳0.00</td>
 </tr>
 

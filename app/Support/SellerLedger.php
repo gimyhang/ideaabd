@@ -154,6 +154,18 @@ class SellerLedger
         return round($cash - $out, 2);
     }
 
+    /** Why this expense goes beyond what the seller may spend in a month, or null. */
+    public static function overExpense(int $userId, string $month, float $amount): ?string
+    {
+        $limit = SellerRules::get($userId, 'expense_limit');
+        if (!is_numeric($limit)) {
+            return null;
+        }
+        $spent = (float) SellerEntry::where('user_id', $userId)->where('kind', 'expense')->where('month', $month)->whereIn('status', ['pending', 'approved'])->sum('amount');
+
+        return $spent + $amount > (float) $limit + 0.004 ? 'মাসে খরচের সীমা ৳' . Bn::num($limit) . '। এ মাসে লেখা হয়েছে ৳' . Bn::num($spent) . '।' : null;
+    }
+
     /** Books in the representative's care. Sales are counted from the day the book was first issued to them. */
     public static function stock(int $userId): array
     {

@@ -7,10 +7,10 @@
 @endphp
 @if($digits !== '')
     <span class="sb-remind align-self-start">
-        <a href="tel:{{ $local ?? $digits }}">Call</a>
+        <a href="tel:{{ $local ?? $digits }}">কল</a>
         @if($local && $due > 0)
-            <a href="https://wa.me/88{{ $local }}?text={{ rawurlencode($text) }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <a href="sms:+88{{ $local }}?body={{ rawurlencode($text) }}">SMS</a>
+            <a href="https://wa.me/88{{ $local }}?text={{ rawurlencode($text) }}" target="_blank" rel="noopener noreferrer">হোয়াটসঅ্যাপ</a>
+            <a href="sms:+88{{ $local }}?body={{ rawurlencode($text) }}">এসএমএস</a>
         @endif
     </span>
 @endif

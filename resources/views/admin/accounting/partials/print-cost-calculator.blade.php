@@ -12,11 +12,11 @@
         <div class="modal-content pc shadow-sm">
             {{-- Modal Header --}}
             <div class="modal-header bg-white border-bottom py-2 px-4">
-                <h5 class="modal-title fw-bold text-dark mb-0 fs-5" id="pcTitle">Calculator</h5>
+                <h5 class="modal-title fw-bold text-dark mb-0 fs-5" id="pcTitle">ক্যালকুলেটর</h5>
                 <div class="pc-head-actions d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-outline-primary btn-sm rounded-2 px-3 fw-semibold" id="pcRatesBtn" title="Rates">Rates</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-2 px-2.5" id="pcReset" title="Reset">Reset</button>
-                    <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-2 px-3 fw-semibold" id="pcRatesBtn" title="দর">দর</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-2 px-2.5" id="pcReset" title="মুছে দিন">মুছে দিন</button>
+                    <button type="button" class="btn-close ms-1" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
             </div>
 
@@ -27,13 +27,13 @@
                         {{-- 1.1 Job Specification Card --}}
                         <section class="pc-card pc-job shadow-xs">
                             <header class="pc-card-head mb-2.5 pb-2 border-bottom">
-                                <h6 class="pc-h m-0 text-dark fw-bold">Specs</h6>
+                                <h6 class="pc-h m-0 text-dark fw-bold">বিবরণ</h6>
                             </header>
 
                             {{-- Product Type Buttons Tab Bar --}}
                             <div class="d-flex align-items-center gap-2.5 mb-3 flex-wrap">
                                 <span class="pc-label text-dark fw-bold mb-0 text-nowrap d-flex align-items-center gap-1.5" style="font-size: 13.5px; letter-spacing: 0.04em;">
-                                    Product
+                                    পণ্য
                                 </span>
                                 <div class="pc-types flex-grow-1" id="pcTypes" role="tablist"></div>
                             </div>
@@ -43,19 +43,19 @@
                             <div class="pc-grid">
                                 {{-- 1. Job Title --}}
                                 <div class="pc-f pc-f-title">
-                                    <label for="pcTitleIn" class="pc-label">Title</label>
+                                    <label for="pcTitleIn" class="pc-label">শিরোনাম</label>
                                     <input id="pcTitleIn" class="form-control form-control-sm" maxlength="150">
                                 </div>
 
                                 {{-- 2. Quantity --}}
                                 <div class="pc-f pc-f-qty">
-                                    <label for="pcQty" class="pc-label">Quantity</label>
+                                    <label for="pcQty" class="pc-label">সংখ্যা</label>
                                     <input id="pcQty" type="number" min="1" step="1" class="form-control form-control-sm text-end font-monospace fw-bold" inputmode="numeric" style="font-size: 14px;">
                                 </div>
 
                                 {{-- 3. Unit --}}
                                 <div class="pc-f pc-f-unit">
-                                    <label for="pcUnit" class="pc-label">Unit</label>
+                                    <label for="pcUnit" class="pc-label">একক</label>
                                     <select id="pcUnit" class="form-select form-select-sm">
                                         @foreach (['Copy' => 'Copy', 'Pcs' => 'Pcs', 'Book' => 'Book', 'Set' => 'Set', 'Sheet' => 'Sheet', 'Ream' => 'Ream', 'Box' => 'Box', 'Lot' => 'Lot'] as $u => $label)
                                             <option value="{{ $u }}">{{ $label }}</option>
@@ -65,13 +65,13 @@
 
                                 {{-- 4. Book Trim Size --}}
                                 <div class="pc-f pc-f-trim">
-                                    <label for="pcSize" class="pc-label">Trim</label>
+                                    <label for="pcSize" class="pc-label">মাপ</label>
                                     <select id="pcSize" class="form-select form-select-sm"></select>
                                 </div>
 
                                 {{-- 5. Paper Sheet Size --}}
                                 <div class="pc-f pc-f-sheet">
-                                    <label for="pcSheet" class="pc-label">Sheet</label>
+                                    <label for="pcSheet" class="pc-label">শিট</label>
                                     <select id="pcSheet" class="form-select form-select-sm">
                                         @foreach (['23x36' => '23×36 (Demy)', '20x30' => '20×30 (Crown)', '25x37' => '25×37 (Royal)', '27x38' => '27×38 (Double Crown)', '31x43' => '31×43 (Jumbo)', '18x23' => '18×23 (Half Demy)', '15x20' => '15×20 (Half Crown)', '18.5x25' => '18.5×25 (Half Royal)'] as $v => $label)
                                             <option value="{{ $v }}">{{ $label }}</option>
@@ -81,17 +81,17 @@
 
                                 {{-- 6. Book Pages (Input comes BEFORE Formas) --}}
                                 <div class="pc-f pc-f-pages" id="pcPagesWrap">
-                                    <label for="pcPages" class="pc-label" id="pcPagesLbl">Pages</label>
+                                    <label for="pcPages" class="pc-label" id="pcPagesLbl">পৃষ্ঠা</label>
                                     <input id="pcPages" type="number" min="0" step="1" class="form-control form-control-sm text-end font-monospace fw-bold" inputmode="numeric" style="font-size: 14px;">
                                 </div>
 
                                 {{-- 7. Formas (Calculated from Pages + Forma Size) --}}
                                 <div class="pc-f pc-f-formas" id="pcFormasField">
-                                    <label for="pcFormasIn" class="pc-label">Formas</label>
+                                    <label for="pcFormasIn" class="pc-label">ফর্মা</label>
                                     <div class="input-group input-group-sm">
-                                        <input id="pcFormasIn" type="number" min="0" step="any" class="form-control form-control-sm text-end font-monospace fw-bold" style="font-size: 14px;" aria-label="Formas">
+                                        <input id="pcFormasIn" type="number" min="0" step="any" class="form-control form-control-sm text-end font-monospace fw-bold" style="font-size: 14px;" aria-label="ফর্মা">
                                         {{-- Pages per forma: 16 or 32 usually, any number for a custom size --}}
-                                        <input id="pcFormaSize" type="number" min="2" max="128" step="1" list="pcFormaList" inputmode="numeric" class="form-control form-control-sm text-end font-monospace fw-semibold bg-light" style="max-width: 76px;" title="Pages per forma (16, 32 or any custom size)" aria-label="Pages per forma">
+                                        <input id="pcFormaSize" type="number" min="2" max="128" step="1" list="pcFormaList" inputmode="numeric" class="form-control form-control-sm text-end font-monospace fw-semibold bg-light" style="max-width: 76px;" title="প্রতি ফর্মায় পৃষ্ঠা (16, 32 বা অন্য)" aria-label="প্রতি ফর্মায় পৃষ্ঠা">
                                         <span class="input-group-text font-monospace">pages</span>
                                         <datalist id="pcFormaList"><option value="16"><option value="32"><option value="8"><option value="4"><option value="12"><option value="24"></datalist>
                                     </div>
@@ -99,7 +99,7 @@
 
                                 {{-- 8. Colors --}}
                                 <div class="pc-f pc-f-colors">
-                                    <label for="pcColors" class="pc-label">Colors</label>
+                                    <label for="pcColors" class="pc-label">রঙ</label>
                                     <select id="pcColors" class="form-select form-select-sm">
                                         <option value="1">1 Color</option>
                                         <option value="2">2 Colors</option>
@@ -111,7 +111,7 @@
                                 {{-- 9. Sides --}}
                                 <div class="pc-f pc-f-sides">
                                     {{-- Label and options are switched by print-cost.js: "Cover" for books, "Sides" for flat work --}}
-                                    <label for="pcSides" class="pc-label" id="pcSidesLbl">Sides</label>
+                                    <label for="pcSides" class="pc-label" id="pcSidesLbl">পিঠ</label>
                                     <select id="pcSides" class="form-select form-select-sm">
                                         <option value="1" selected>1 Side</option>
                                         <option value="2">2 Sides</option>
@@ -120,17 +120,17 @@
 
                                 {{-- 10. Cover make (books / magazines / notebooks): picks the cover lines below --}}
                                 <div class="pc-f pc-f-cover" id="pcCoverWrap" hidden>
-                                    <label for="pcCoverStyle" class="pc-label">Cover</label>
+                                    <label for="pcCoverStyle" class="pc-label">প্রচ্ছদ</label>
                                     <select id="pcCoverStyle" class="form-select form-select-sm">
-                                        <option value="card">Paperback – Board / Card</option>
-                                        <option value="paper">Paperback – Glossy paper</option>
-                                        <option value="hard">Hardcover – Board + wrap</option>
+                                        <option value="card">পেপারব্যাক – বোর্ড / কার্ড</option>
+                                        <option value="paper">পেপারব্যাক – গ্লসি কাগজ</option>
+                                        <option value="hard">হার্ডকভার – বোর্ড ও মোড়ক</option>
                                     </select>
                                 </div>
 
                                 {{-- 11. Cover colours: cover plates (and per-plate press runs) follow --}}
                                 <div class="pc-f pc-f-ccolors" id="pcCoverColorsWrap" hidden>
-                                    <label for="pcCoverColors" class="pc-label">Cover colors</label>
+                                    <label for="pcCoverColors" class="pc-label">প্রচ্ছদের রঙ</label>
                                     <select id="pcCoverColors" class="form-select form-select-sm">
                                         <option value="1">1 Color</option>
                                         <option value="2">2 Colors</option>
@@ -141,7 +141,7 @@
 
                                 {{-- 12. Formas printed in 4 colours (the rest in the Colors above) --}}
                                 <div class="pc-f pc-f-cformas" id="pcColorFormasWrap" hidden>
-                                    <label for="pcColorFormas" class="pc-label" title="How many whole formas print in 4 colors; the rest print in the Colors above">4-color formas</label>
+                                    <label for="pcColorFormas" class="pc-label" title="কত পুরো ফর্মা ৪ রঙে ছাপা হবে; বাকিটা উপরের রঙে">4-color formas</label>
                                     <input id="pcColorFormas" type="number" min="0" step="1" value="0" class="form-control form-control-sm text-end font-monospace fw-bold" inputmode="numeric">
                                 </div>
                             </div>
@@ -149,24 +149,24 @@
                             {{-- Live production figures: four stat tiles (no icons, no nested badges) --}}
                             <div class="pc-stats" id="pcKpiStrip" aria-live="polite">
                                 <div class="pc-stat">
-                                    <span class="pc-stat-label">Paper</span>
+                                    <span class="pc-stat-label">কাগজ</span>
                                     <b class="pc-stat-val" id="pcKpiPaperReams">0.00 Reams</b>
                                     <span class="pc-stat-sub"><span id="pcKpiPaperSheets">0 Sheets</span> · <span id="pcKpiPaperWaste">5% Waste</span></span>
                                 </div>
                                 <div class="pc-stat">
-                                    <span class="pc-stat-label" id="pcKpiFormasLbl">Formas</span>
+                                    <span class="pc-stat-label" id="pcKpiFormasLbl">ফর্মা</span>
                                     <b class="pc-stat-val" id="pcKpiFormas">0 Formas</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiUpsBadge">Demy</span> · <span id="pcKpiFormaSub">0 Pages</span></span>
+                                    <span class="pc-stat-sub"><span id="pcKpiUpsBadge">ডিমাই</span> · <span id="pcKpiFormaSub">0 Pages</span></span>
                                 </div>
                                 <div class="pc-stat">
-                                    <span class="pc-stat-label">Plates</span>
+                                    <span class="pc-stat-label">প্লেট</span>
                                     <b class="pc-stat-val" id="pcKpiPlates">0 Plates</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiPlateMethodBadge">1 Color</span> · <span id="pcKpiPlateSub">Inner 0 + Cover 0</span></span>
+                                    <span class="pc-stat-sub"><span id="pcKpiPlateMethodBadge">1 Color</span> · <span id="pcKpiPlateSub">ভেতর 0 + প্রচ্ছদ 0</span></span>
                                 </div>
                                 <div class="pc-stat">
-                                    <span class="pc-stat-label">Press</span>
+                                    <span class="pc-stat-label">প্রেস</span>
                                     <b class="pc-stat-val" id="pcKpiImpressions">0 K</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiImpressionBadge">Min 1,000</span> · <span id="pcKpiImpressionSub">0 impressions</span></span>
+                                    <span class="pc-stat-sub"><span id="pcKpiImpressionBadge">কমপক্ষে ১,০০০</span> · <span id="pcKpiImpressionSub">0 impressions</span></span>
                                 </div>
                             </div>
                         </section>
@@ -175,13 +175,13 @@
                         <div class="pc-card p-0 overflow-hidden shadow-xs border">
                             <div class="d-flex align-items-center justify-content-between p-2.5 px-3 bg-white border-bottom flex-wrap gap-2">
                                 <div class="d-flex align-items-center gap-2">
-                                    <h6 class="pc-h m-0 text-dark fw-bold">Items</h6>
+                                    <h6 class="pc-h m-0 text-dark fw-bold">পণ্য</h6>
                                     <span class="badge bg-light text-muted border font-monospace" id="pcRowCountBadge">0</span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="dropdown">
                                         <button class="btn btn-primary btn-sm rounded-2 px-3 fw-semibold dropdown-toggle" type="button" id="pcAddDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 12px; height: 32px;">
-                                            Add
+                                            যোগ করুন
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="pcAddDropdown" style="font-size: 12px;">
                                             @foreach (['Design', 'Paper', 'CTP', 'Press', 'Lamination', 'Cutting', 'Binding', 'Packing', 'Transport', 'Other'] as $g)
@@ -205,12 +205,12 @@
                                     </colgroup>
                                     <thead class="text-muted bg-light">
                                         <tr>
-                                            <th class="text-center" style="width: 36px;" title="Include in total">Use</th>
-                                            <th style="width: 112px;">Type</th>
-                                            <th>Item</th>
-                                            <th style="width: 128px;" class="text-end">Qty</th>
-                                            <th style="width: 102px;" class="text-end">Rate</th>
-                                            <th style="width: 102px;" class="text-end">Total</th>
+                                            <th class="text-center" style="width: 36px;" title="মোটে ধরুন">ব্যবহার করুন</th>
+                                            <th style="width: 112px;">ধরন</th>
+                                            <th>পণ্য</th>
+                                            <th style="width: 128px;" class="text-end">সংখ্যা</th>
+                                            <th style="width: 102px;" class="text-end">দর</th>
+                                            <th style="width: 102px;" class="text-end">মোট</th>
                                             <th class="text-center" style="width: 36px;"></th>
                                         </tr>
                                     </thead>
@@ -229,15 +229,15 @@
                             <header class="pc-group-head d-flex align-items-center justify-content-between px-3 py-2 cursor-pointer user-select-none bg-light border-bottom">
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="pc-group-chevron" aria-hidden="true"></span>
-                                    <h6 class="pc-h m-0 text-dark fw-bold" style="font-size: 12px;">Preview</h6>
+                                    <h6 class="pc-h m-0 text-dark fw-bold" style="font-size: 12px;">আগে দেখুন</h6>
                                 </div>
-                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted small" id="pcRefreshSpec" title="Refresh">Refresh</button>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted small" id="pcRefreshSpec" title="নতুন করে দেখুন">নতুন করে দেখুন</button>
                             </header>
                             <div class="p-3 border-top table-responsive">
                                 <textarea id="pcSpecTextarea" class="form-control font-monospace" rows="3" style="font-size: 12px; line-height: 1.5; resize: vertical;"></textarea>
                                 <div class="d-flex align-items-center justify-content-between gap-2 mt-2 text-muted small" style="font-size: 11px;">
                                     <span>Plain inserts this text. Insert adds qty @ rate = amount to each line. Text you edit here is used by both.</span>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-2 px-2.5 py-1" id="pcCopySpecBtn">Copy</button>
+                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-2 px-2.5 py-1" id="pcCopySpecBtn">কপি</button>
                                 </div>
                             </div>
                         </section>
@@ -247,7 +247,7 @@
                     <aside class="pc-side">
                         <section class="pc-card pc-summary shadow-xs mb-3">
                             <header class="pc-card-head d-flex align-items-center justify-content-between mb-2 pb-1.5 border-bottom">
-                                <h6 class="pc-h m-0 text-dark fw-bold" style="font-size: 12px;">Summary</h6>
+                                <h6 class="pc-h m-0 text-dark fw-bold" style="font-size: 12px;">সারসংক্ষেপ</h6>
                             </header>
 
                             {{-- Component breakdown visual progress bars --}}
@@ -256,13 +256,13 @@
                             {{-- Cost Summary List --}}
                             <dl class="pc-sum m-0">
                                 <div class="d-flex align-items-center justify-content-between py-1 border-bottom border-light">
-                                    <dt class="small text-muted fw-bold mb-0">Direct</dt>
+                                    <dt class="small text-muted fw-bold mb-0">সরাসরি</dt>
                                     <dd id="pcDirect" class="mb-0 fw-bold font-monospace text-dark">৳0.00</dd>
                                 </div>
 
                                 <div class="pc-sum-input py-1 border-bottom border-light">
                                     <div class="d-flex align-items-center justify-content-between">
-                                        <dt class="small text-muted fw-bold mb-0"><label for="pcOverhead">Overhead</label></dt>
+                                        <dt class="small text-muted fw-bold mb-0"><label for="pcOverhead">অন্যান্য খরচ</label></dt>
                                         <dd class="mb-0 d-flex align-items-center gap-1.5">
                                             <input id="pcOverhead" type="number" min="0" max="100" step="0.5" class="form-control form-control-sm text-end font-monospace rounded-2" style="width: 65px;">
                                             <b id="pcOverheadAmt" class="font-monospace text-muted" style="min-width: 65px; text-align: right;">৳0.00</b>
@@ -271,13 +271,13 @@
                                 </div>
 
                                 <div class="d-flex align-items-center justify-content-between py-1 border-bottom border-light">
-                                    <dt class="small text-muted fw-bold mb-0">Cost</dt>
+                                    <dt class="small text-muted fw-bold mb-0">খরচ</dt>
                                     <dd id="pcCost" class="mb-0 fw-bold font-monospace text-dark">৳0.00</dd>
                                 </div>
 
                                 <div class="pc-sum-input py-1 border-bottom border-light">
                                     <div class="d-flex align-items-center justify-content-between">
-                                        <dt class="small text-muted fw-bold mb-0"><label for="pcProfit">Profit</label></dt>
+                                        <dt class="small text-muted fw-bold mb-0"><label for="pcProfit">লাভ</label></dt>
                                         <dd class="mb-0 d-flex align-items-center gap-1.5">
                                             <input id="pcProfit" type="number" min="0" max="500" step="0.5" class="form-control form-control-sm text-end font-monospace fw-bold text-success rounded-2" style="width: 65px;">
                                             <b id="pcProfitAmt" class="font-monospace text-success" style="min-width: 65px; text-align: right;">৳0.00</b>
@@ -289,10 +289,10 @@
 
                                 <div class="pc-sum-input py-1 border-bottom border-light">
                                     <div class="d-flex align-items-center justify-content-between">
-                                        <dt class="small text-muted fw-bold mb-0"><label for="pcRound">Rounding</label></dt>
+                                        <dt class="small text-muted fw-bold mb-0"><label for="pcRound">মেলানো</label></dt>
                                         <dd class="mb-0">
                                             <select id="pcRound" class="form-select form-select-sm py-0 px-2 font-monospace rounded-2" style="font-size: 11px; width: 90px; height: 28px;">
-                                                <option value="0">Exact</option>
+                                                <option value="0">হুবহু</option>
                                                 <option value="0.5">0.5</option>
                                                 <option value="1">1.0</option>
                                                 <option value="5">5.0</option>
@@ -304,12 +304,12 @@
 
                                 <div class="pc-sum-input py-1 border-bottom border-light">
                                     <div class="d-flex align-items-center justify-content-between">
-                                        <dt class="small text-muted fw-bold mb-0"><label for="pcPressBasis" title="How the press bills a run">Press bill</label></dt>
+                                        <dt class="small text-muted fw-bold mb-0"><label for="pcPressBasis" title="প্রেস কীভাবে বিল করে">প্রেসের বিল</label></dt>
                                         <dd class="mb-0">
                                             <select id="pcPressBasis" class="form-select form-select-sm py-0 px-2 rounded-2" style="font-size: 11px; width: 130px; height: 28px;" title="Per plate = each plate (colour × side) per 1,000 sheets; per side = each forma side per 1,000 on a machine with that many colours; per forma = both sides together">
                                                 <option value="plate" selected>Per plate (color × side)</option>
-                                                <option value="side">Per side (machine)</option>
-                                                <option value="forma">Per forma (2 sides)</option>
+                                                <option value="side">প্রতি পিঠ (মেশিন)</option>
+                                                <option value="forma">প্রতি ফর্মা (২ পিঠ)</option>
                                             </select>
                                         </dd>
                                     </div>
@@ -318,14 +318,14 @@
                                 {{-- Grand Total & Unit Rate Hero Card --}}
                                 <div class="pc-grand pt-1.5">
                                     <div class="p-2 rounded-2 bg-light border d-flex align-items-center justify-content-between mb-1.5">
-                                        <span class="small fw-bold text-uppercase text-muted" style="font-size: 11px;">Total</span>
+                                        <span class="small fw-bold text-uppercase text-muted" style="font-size: 11px;">মোট</span>
                                         <span id="pcTotal" class="fs-5 fw-bold font-monospace text-dark">৳0.00</span>
                                     </div>
                                 </div>
 
                                 <div class="pc-unitbox rounded-2 text-white text-center shadow-xs">
                                     <div class="small fw-semibold opacity-75 mb-0.5 text-uppercase" style="font-size: 10.5px; letter-spacing: 0.04em;">
-                                        Rate <small id="pcRoundedNote" hidden title="Rounded up to the step">rounded up</small>
+                                        দর <small id="pcRoundedNote" hidden title="ধাপ ধরে উপরে মেলানো">rounded up</small>
                                     </div>
                                     <div class="fs-3 fw-bold font-monospace" id="pcUnit2">৳0.00</div>
                                 </div>
@@ -335,8 +335,8 @@
                         {{-- Quantity Tiers Price Comparison --}}
                         <section class="pc-card pc-tiers shadow-xs" id="pcTiersWrap" hidden>
                             <header class="pc-card-head d-flex align-items-center justify-content-between mb-2 pb-1.5 border-bottom">
-                                <h6 class="pc-h m-0 text-dark fw-bold" style="font-size: 12px;">Tiers</h6>
-                                <span class="text-muted" style="font-size: 10px;">Select</span>
+                                <h6 class="pc-h m-0 text-dark fw-bold" style="font-size: 12px;">ধাপ</h6>
+                                <span class="text-muted" style="font-size: 10px;">বাছুন</span>
                             </header>
                             <div class="pc-tier-list d-flex flex-column gap-1.5" id="pcTiers"></div>
                         </section>
@@ -347,12 +347,12 @@
                 <div class="pc-rates" id="pcRatesPanel" hidden>
                     <div class="pc-rates-top d-flex align-items-center justify-content-between gap-3 mb-3 pb-2 border-bottom flex-wrap">
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-2 px-3" id="pcRatesBack">Back</button>
-                            <h6 class="pc-h m-0 text-dark fw-bold fs-6">Rates</h6>
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-2 px-3" id="pcRatesBack">ফিরুন</button>
+                            <h6 class="pc-h m-0 text-dark fw-bold fs-6">দর</h6>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end" style="max-width: 480px;">
-                            <input id="pcRatesSearch" type="search" class="form-control form-control-sm rounded-2" placeholder="Search..." aria-label="Search rates">
-                            <select class="form-select form-select-sm rounded-2 font-monospace" id="pcRatesGroups" aria-label="Group" style="max-width: 170px;"></select>
+                            <input id="pcRatesSearch" type="search" class="form-control form-control-sm rounded-2" placeholder="খুঁজুন" aria-label="দর খুঁজুন">
+                            <select class="form-select form-select-sm rounded-2 font-monospace" id="pcRatesGroups" aria-label="দল" style="max-width: 170px;"></select>
                         </div>
                     </div>
 
@@ -360,28 +360,28 @@
                         <div class="col-md-7">
                             <form class="pc-card pc-rates-add h-100 shadow-xs" id="pcRatesAdd" autocomplete="off">
                                 <header class="pc-card-head mb-2 pb-1 border-bottom">
-                                    <h6 class="pc-h m-0 text-dark fw-bold small">New <span class="text-muted fw-normal">(paper rates are per ream)</span></h6>
+                                    <h6 class="pc-h m-0 text-dark fw-bold small">নতুন <span class="text-muted fw-normal">(paper rates are per ream)</span></h6>
                                 </header>
                                 <div class="row g-2 align-items-end">
                                     <div class="col-md-3 col-6">
-                                        <label for="prGroup" class="form-label small mb-1">Group</label>
+                                        <label for="prGroup" class="form-label small mb-1">দল</label>
                                         <select id="prGroup" class="form-select form-select-sm rounded-2"></select>
                                     </div>
                                     <div class="col-md-3 col-6">
-                                        <label for="prItem" class="form-label small mb-1">Item</label>
+                                        <label for="prItem" class="form-label small mb-1">পণ্য</label>
                                         <input id="prItem" class="form-control form-control-sm rounded-2" list="prItems" maxlength="60">
                                         <datalist id="prItems"></datalist>
                                     </div>
                                     <div class="col-md-3 col-6">
-                                        <label for="prKind" class="form-label small mb-1">Kind</label>
+                                        <label for="prKind" class="form-label small mb-1">ধরন</label>
                                         <input id="prKind" class="form-control form-control-sm rounded-2" list="prKinds" maxlength="60">
                                         <datalist id="prKinds"></datalist>
                                     </div>
                                     <div class="col-md-3 col-6">
-                                        <label for="prRate" class="form-label small mb-1">Rate</label>
+                                        <label for="prRate" class="form-label small mb-1">দর</label>
                                         <div class="input-group input-group-sm">
                                             <input id="prRate" type="number" min="0" step="0.01" class="form-control form-control-sm text-end font-monospace rounded-start-2" required placeholder="0.00">
-                                            <button type="submit" class="btn btn-primary btn-sm px-2.5 rounded-end-2" title="Save">Save</button>
+                                            <button type="submit" class="btn btn-primary btn-sm px-2.5 rounded-end-2" title="সংরক্ষণ">সংরক্ষণ</button>
                                         </div>
                                     </div>
                                 </div>
@@ -391,22 +391,22 @@
                         <div class="col-md-5">
                             <form class="pc-card pc-rates-adjust h-100 shadow-xs" id="pcRatesAdjust">
                                 <header class="pc-card-head mb-2 pb-1 border-bottom">
-                                    <h6 class="pc-h m-0 text-dark fw-bold small">Adjust</h6>
+                                    <h6 class="pc-h m-0 text-dark fw-bold small">সমন্বয়</h6>
                                 </header>
                                 <div class="row g-2 align-items-end">
                                     <div class="col-4">
-                                        <label for="paGroup" class="form-label small mb-1">Group</label>
+                                        <label for="paGroup" class="form-label small mb-1">দল</label>
                                         <select id="paGroup" class="form-select form-select-sm rounded-2"></select>
                                     </div>
                                     <div class="col-3">
-                                        <label for="paMode" class="form-label small mb-1">Mode</label>
+                                        <label for="paMode" class="form-label small mb-1">ধরন</label>
                                         <select id="paMode" class="form-select form-select-sm rounded-2"><option value="percent">%</option><option value="amount">৳</option></select>
                                     </div>
                                     <div class="col-5">
-                                        <label for="paValue" class="form-label small mb-1">Value</label>
+                                        <label for="paValue" class="form-label small mb-1">মান</label>
                                         <div class="input-group input-group-sm">
                                             <input id="paValue" type="number" step="0.01" class="form-control form-control-sm text-end font-monospace rounded-start-2" required placeholder="+5">
-                                            <button type="submit" class="btn btn-outline-primary btn-sm px-2.5 rounded-end-2" title="Apply">Apply</button>
+                                            <button type="submit" class="btn btn-outline-primary btn-sm px-2.5 rounded-end-2" title="প্রয়োগ করুন">প্রয়োগ করুন</button>
                                         </div>
                                     </div>
                                 </div>
@@ -419,17 +419,17 @@
                             <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                                 <thead class="table-light sticky-top" style="border-bottom: 2px solid #e2e8f0;">
                                     <tr>
-                                        <th style="width: 140px;">GROUP</th>
-                                        <th>ITEM</th>
-                                        <th>KIND</th>
-                                        <th class="text-end" style="width: 160px;">RATE</th>
+                                        <th style="width: 140px;">দল</th>
+                                        <th>পণ্য</th>
+                                        <th>ধরন</th>
+                                        <th class="text-end" style="width: 160px;">দর</th>
                                         <th style="width: 50px;"></th>
                                     </tr>
                                 </thead>
                                 <tbody id="pcRatesBody"></tbody>
                             </table>
                         </div>
-                        <div class="pc-empty p-4 text-center text-muted" id="pcRatesEmpty" hidden>Empty</div>
+                        <div class="pc-empty p-4 text-center text-muted" id="pcRatesEmpty" hidden>খালি</div>
                     </section>
                 </div>
             </div>
@@ -437,23 +437,23 @@
             {{-- Modal Footer --}}
             <div class="modal-footer pc-foot bg-white border-top py-2.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2" id="pcFoot">
                 <div class="pc-foot-sum d-flex align-items-center gap-3">
-                    <span class="small text-muted font-monospace">Rate: <b id="pcFootUnit" class="text-primary fs-6">৳0.00</b></span>
-                    <span class="small text-muted font-monospace">Total: <b id="pcFootTotal" class="text-dark fs-6">৳0.00</b></span>
+                    <span class="small text-muted font-monospace">দর: <b id="pcFootUnit" class="text-primary fs-6">৳0.00</b></span>
+                    <span class="small text-muted font-monospace">মোট: <b id="pcFootTotal" class="text-dark fs-6">৳0.00</b></span>
                     <span class="pc-missing d-none" id="pcMissing"></span>
                 </div>
 
                 <div class="pc-foot-actions d-flex align-items-center gap-2">
                     {{-- Copy breakdown to clipboard --}}
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-2 px-3" id="pcCopy" title="Copy">Copy</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-2 px-3" id="pcCopy" title="কপি">কপি</button>
 
                     {{-- Insert as Itemized Breakdown --}}
-                    <button type="button" class="btn btn-outline-primary btn-sm rounded-2 px-3 fw-semibold" id="pcAddDetailed" disabled title="Breakdown">Breakdown</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-2 px-3 fw-semibold" id="pcAddDetailed" disabled title="ভাগ করে দেখুন">ভাগ করে দেখুন</button>
 
                     {{-- Insert as Single Consolidated Line with Full Spec --}}
-                    <button type="button" class="btn btn-primary btn-sm rounded-2 px-3.5 fw-bold shadow-xs" id="pcAdd" disabled title="Insert with rates: every line shows qty @ rate = amount">Insert</button>
+                    <button type="button" class="btn btn-primary btn-sm rounded-2 px-3.5 fw-bold shadow-xs" id="pcAdd" disabled title="দরসহ বসান: সংখ্যা @ দর = টাকা">বসান</button>
 
                     {{-- Plain --}}
-                    <button type="button" class="btn btn-light btn-sm rounded-2 px-2.5 text-muted border" id="pcPlain" disabled title="Insert plain: specification only, no rates">Plain</button>
+                    <button type="button" class="btn btn-light btn-sm rounded-2 px-2.5 text-muted border" id="pcPlain" disabled title="শুধু বিবরণ বসান, দর ছাড়া">সাধারণ</button>
                 </div>
             </div>
 

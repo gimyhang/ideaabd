@@ -4,11 +4,11 @@
 @include('admin.accounting._modern')
 @endpush
 
-@section('title', 'Financial Reports — Idea Accounting')
+@section('title', 'টাকার প্রতিবেদন')
 @section('heading', 'প্রতিবেদন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">Accounting</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
     <li class="breadcrumb-item active" aria-current="page">প্রতিবেদন</li>
 @endsection
 
@@ -16,16 +16,16 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-2xs fw-semibold d-inline-flex align-items-center gap-1.5" onclick="exportReportToCSV()">
             <i class="fa-solid fa-file-csv text-success"></i>
-            <span>Export CSV</span>
+            <span>CSV নামান</span>
         </button>
 
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-2xs fw-semibold d-inline-flex align-items-center gap-1.5" onclick="window.print()">
             <i class="fa-solid fa-print"></i>
-            <span>Print</span>
+            <span>প্রিন্ট</span>
         </button>
 
         <a href="{{ route('admin.accounting.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-2xs fw-semibold">
-            <i class="fa-solid fa-book-bookmark me-1"></i> Ledger
+            <i class="fa-solid fa-book-bookmark me-1"></i> খতিয়ান
         </a>
     </div>
 @endsection
@@ -53,19 +53,19 @@
                     <div class="btn-group shadow-2xs rounded-pill p-0.5 bg-light border" role="group">
                         <a href="{{ route('admin.accounting.reports.index', ['period' => 'daily']) }}" 
                            class="btn btn-sm rounded-pill px-3 py-1 fw-semibold {{ $period === 'daily' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">
-                            Daily
+                            দৈনিক
                         </a>
                         <a href="{{ route('admin.accounting.reports.index', ['period' => 'weekly']) }}" 
                            class="btn btn-sm rounded-pill px-3 py-1 fw-semibold {{ $period === 'weekly' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">
-                            Weekly
+                            সাপ্তাহিক
                         </a>
                         <a href="{{ route('admin.accounting.reports.index', ['period' => 'monthly', 'year' => $year, 'month' => $month]) }}" 
                            class="btn btn-sm rounded-pill px-3 py-1 fw-semibold {{ $period === 'monthly' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">
-                            Monthly
+                            মাসিক
                         </a>
                         <a href="{{ route('admin.accounting.reports.index', ['period' => 'yearly', 'year' => $year]) }}" 
                            class="btn btn-sm rounded-pill px-3 py-1 fw-semibold {{ $period === 'yearly' ? 'btn-white text-primary shadow-xs' : 'btn-light text-muted' }}">
-                            Yearly
+                            বার্ষিক
                         </a>
                     </div>
 
@@ -91,7 +91,7 @@
                     @elseif($period === 'custom')
                         <input type="date" name="date_from" value="{{ $startDate->format('Y-m-d') }}" class="form-control form-control-sm rounded-3 ms-1" style="width: auto;">
                         <input type="date" name="date_to" value="{{ $endDate->format('Y-m-d') }}" class="form-control form-control-sm rounded-3 ms-1" style="width: auto;">
-                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold ms-1">Filter</button>
+                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold ms-1">বাছাই</button>
                     @endif
                 </form>
             </div>
@@ -104,13 +104,13 @@
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-2xs rounded-4 p-4 bg-white border-start border-4 border-success">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Revenue</span>
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.5px;">আয়</span>
                     <span class="rounded-circle bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                         <i class="fa-solid fa-arrow-trend-up fs-6"></i>
                     </span>
                 </div>
                 <h3 class="fw-bold text-dark mb-2 font-monospace">৳{{ number_format($totalIncome, 2) }}</h3>
-                <p class="small text-muted mb-0">Total sales & incomes</p>
+                <p class="small text-muted mb-0">মোট বিক্রি ও আয়</p>
             </div>
         </div>
 
@@ -118,13 +118,13 @@
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-2xs rounded-4 p-4 bg-white border-start border-4 border-warning">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Production</span>
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.5px;">উৎপাদন</span>
                     <span class="rounded-circle bg-warning-subtle text-warning p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                         <i class="fa-solid fa-print fs-6"></i>
                     </span>
                 </div>
                 <h3 class="fw-bold text-warning mb-2 font-monospace">৳{{ number_format($productionCost, 2) }}</h3>
-                <p class="small text-muted mb-0">Paper, press, print & binding</p>
+                <p class="small text-muted mb-0">কাগজ, প্রেস, ছাপা ও বাঁধাই</p>
             </div>
         </div>
 
@@ -132,7 +132,7 @@
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-2xs rounded-4 p-4 bg-white border-start border-4 border-danger">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Operations</span>
+                    <span class="text-muted small fw-bold text-uppercase" style="letter-spacing: 0.5px;">কার্যক্রম</span>
                     <span class="rounded-circle bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                         <i class="fa-solid fa-users-gear fs-6"></i>
                     </span>
@@ -147,15 +147,15 @@
             <div class="card h-100 border-0 shadow-2xs rounded-4 p-4 text-white" 
                  style="background: {{ $netProfit >= 0 ? 'linear-gradient(135deg, #059669 0%, #047857 100%)' : 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' }};">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px;">Net Profit</span>
+                    <span class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px;">নিট লাভ</span>
                     <span class="rounded-circle bg-white bg-opacity-25 text-white p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
                         <i class="fa-solid {{ $netProfit >= 0 ? 'fa-sack-dollar' : 'fa-triangle-exclamation' }} fs-6"></i>
                     </span>
                 </div>
                 <h3 class="fw-bold text-white mb-2 font-monospace">৳{{ number_format($netProfit, 2) }}</h3>
                 <div class="d-flex align-items-center justify-content-between text-white-50 small mt-1">
-                    <span>Margin: <strong class="text-white">{{ $netProfitMargin }}%</strong></span>
-                    <span>Gross: <strong class="text-white font-monospace">৳{{ number_format($grossProfit, 0) }}</strong></span>
+                    <span>লাভ: <strong class="text-white">{{ $netProfitMargin }}%</strong></span>
+                    <span>মোট: <strong class="text-white font-monospace">৳{{ number_format($grossProfit, 0) }}</strong></span>
                 </div>
             </div>
         </div>
@@ -168,13 +168,13 @@
                 <span class="p-1.5 rounded bg-primary-subtle text-primary">
                     <i class="fa-solid fa-chart-line"></i>
                 </span>
-                <h6 class="fw-bold text-dark mb-0">Analytics</h6>
+                <h6 class="fw-bold text-dark mb-0">বিশ্লেষণ</h6>
             </div>
             <div class="d-flex align-items-center gap-2 small text-muted">
-                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">Revenue</span>
-                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2.5 py-1">Production</span>
-                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1">Expense</span>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1">Profit</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">আয়</span>
+                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2.5 py-1">উৎপাদন</span>
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1">খরচ</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1">লাভ</span>
             </div>
         </div>
         <div class="card-body p-4">
@@ -192,7 +192,7 @@
                 <div class="card-header bg-light bg-opacity-50 border-bottom p-3.5 px-4 d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center gap-2">
                         <span class="p-1.5 rounded bg-warning-subtle text-warning"><i class="fa-solid fa-boxes-stacked"></i></span>
-                        <h6 class="fw-bold text-dark mb-0">Production</h6>
+                        <h6 class="fw-bold text-dark mb-0">উৎপাদন</h6>
                     </div>
                     <span class="badge bg-white text-dark border rounded-pill px-3 py-1 small fw-semibold font-monospace">
                         ৳{{ number_format($productionCost, 2) }}
@@ -203,10 +203,10 @@
                         <table class="table table-hover align-middle mb-0 report-table">
                             <thead class="bg-light table-light">
                                 <tr>
-                                    <th class="ps-4">Category</th>
-                                    <th class="text-center">Vouchers</th>
-                                    <th class="text-end">Amount</th>
-                                    <th class="text-end pe-4">Share</th>
+                                    <th class="ps-4">বিভাগ</th>
+                                    <th class="text-center">ভাউচার</th>
+                                    <th class="text-end">টাকা</th>
+                                    <th class="text-end pe-4">শেয়ার</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -233,7 +233,7 @@
                                 @empty
                                     <tr>
                                         <td colspan="4" class="text-center py-4 text-muted small">
-                                            No production entries found for this period.
+                                            এ সময়ে কোনো উৎপাদন খরচ নেই।
                                         </td>
                                     </tr>
                                 @endforelse
@@ -250,7 +250,7 @@
                 <div class="card-header bg-light bg-opacity-50 border-bottom p-3.5 px-4 d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center gap-2">
                         <span class="p-1.5 rounded bg-danger-subtle text-danger"><i class="fa-solid fa-building-columns"></i></span>
-                        <h6 class="fw-bold text-dark mb-0">Operations</h6>
+                        <h6 class="fw-bold text-dark mb-0">কার্যক্রম</h6>
                     </div>
                     @php $totalOp = $payrollCost + $otherExpense; @endphp
                     <span class="badge bg-white text-dark border rounded-pill px-3 py-1 small fw-semibold font-monospace">
@@ -262,10 +262,10 @@
                         <table class="table table-hover align-middle mb-0 report-table">
                             <thead class="bg-light table-light">
                                 <tr>
-                                    <th class="ps-4">Category</th>
-                                    <th class="text-center">Vouchers</th>
-                                    <th class="text-end">Amount</th>
-                                    <th class="text-end pe-4">Share</th>
+                                    <th class="ps-4">বিভাগ</th>
+                                    <th class="text-center">ভাউচার</th>
+                                    <th class="text-end">টাকা</th>
+                                    <th class="text-end pe-4">শেয়ার</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -292,7 +292,7 @@
                                 @empty
                                     <tr>
                                         <td colspan="4" class="text-center py-4 text-muted small">
-                                            No operating entries found for this period.
+                                            এ সময়ে কোনো কার্যক্রম খরচ নেই।
                                         </td>
                                     </tr>
                                 @endforelse
@@ -309,7 +309,7 @@
         <div class="card-header bg-white border-bottom p-3.5 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div class="d-flex align-items-center gap-2">
                 <span class="p-1.5 rounded bg-primary-subtle text-primary"><i class="fa-solid fa-list-check"></i></span>
-                <h6 class="fw-bold text-dark mb-0">Transactions</h6>
+                <h6 class="fw-bold text-dark mb-0">লেনদেন</h6>
                 <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" id="trxCountBadge">
                     {{ count($transactions) }}
                 </span>
@@ -319,7 +319,7 @@
             <div class="d-flex align-items-center gap-2">
                 <div class="input-group input-group-sm" style="max-width: 240px;">
                     <span class="input-group-text bg-light border-end-0 text-muted ps-3"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" id="trxTableSearch" class="form-control bg-light border-start-0 pe-3" placeholder="Search...">
+                    <input type="text" id="trxTableSearch" class="form-control bg-light border-start-0 pe-3" placeholder="খুঁজুন">
                 </div>
             </div>
         </div>
@@ -329,13 +329,13 @@
                 <table class="table table-hover align-middle mb-0 report-table" id="trxTable">
                     <thead class="bg-light table-light">
                         <tr>
-                            <th class="ps-4" style="width: 110px;">Date</th>
-                            <th style="width: 130px;">Voucher</th>
-                            <th>Category</th>
-                            <th style="width: 160px;">Party</th>
-                            <th class="text-end" style="width: 130px;">Inflow</th>
-                            <th class="text-end" style="width: 130px;">Outflow</th>
-                            <th class="text-end pe-4" style="width: 140px;">Balance</th>
+                            <th class="ps-4" style="width: 110px;">তারিখ</th>
+                            <th style="width: 130px;">ভাউচার</th>
+                            <th>বিভাগ</th>
+                            <th style="width: 160px;">পক্ষ</th>
+                            <th class="text-end" style="width: 130px;">টাকা এসেছে</th>
+                            <th class="text-end" style="width: 130px;">টাকা গেছে</th>
+                            <th class="text-end pe-4" style="width: 140px;">স্থিতি</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -388,14 +388,14 @@
                             <tr>
                                 <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-file-invoice opacity-50 fs-3 mb-2 d-block"></i>
-                                    <p class="small mb-0">No transactions recorded for the selected period.</p>
+                                    <p class="small mb-0">এ সময়ে কোনো লেনদেন নেই।</p>
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
                     <tfoot class="bg-light table-light fw-bold">
                         <tr>
-                            <td colspan="4" class="ps-4 text-dark py-3">Total</td>
+                            <td colspan="4" class="ps-4 text-dark py-3">মোট</td>
                             <td class="text-end text-success font-monospace py-3">৳{{ number_format($totalIncome, 2) }}</td>
                             <td class="text-end text-danger font-monospace py-3">৳{{ number_format($totalExpense, 2) }}</td>
                             <td class="text-end pe-4 fs-6 font-monospace py-3 {{ $netProfit >= 0 ? 'text-success' : 'text-danger' }}">

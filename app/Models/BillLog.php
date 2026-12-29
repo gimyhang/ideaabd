@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BillLog extends Model
 {
     public const ACTIONS = ['created' => 'Created', 'edited' => 'Edited', 'deleted' => 'Deleted', 'paid' => 'Payment received',
-        'undone' => 'Payment undone', 'returned' => 'Books returned', 'verified' => 'Verified', 'unverified' => 'Verification removed'];
+        'undone' => 'Payment undone', 'returned' => 'Books returned', 'verified' => 'Verified', 'unverified' => 'Verification removed', 'exchanged' => 'Books exchanged',
+        'shared' => 'Link sent', 'claimed' => 'Customer says it is paid'];
 
     protected $fillable = ['bill_id', 'user_id', 'action', 'detail'];
 

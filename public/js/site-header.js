@@ -365,11 +365,12 @@ if (typeof window.switchSiteLanguage !== 'function') window.switchSiteLanguage =
         const categoriesCount = data.categories?.length || 0;
         const postsCount = data.posts?.length || 0;
         const publishersCount = data.publishers?.length || 0;
+        const productsList = data.products || [];
         const pagesList = data.pages || data.quick_links || [];
         const pagesCount = pagesList.length;
         const keywordsCount = data.keyword_suggestions?.length || 0;
 
-        const totalMatches = booksCount + authorsCount + categoriesCount + postsCount + publishersCount + pagesCount + keywordsCount;
+        const totalMatches = booksCount + authorsCount + categoriesCount + postsCount + publishersCount + pagesCount + keywordsCount + productsList.length;
 
         if (totalMatches === 0) {
             searchContent.innerHTML = `
@@ -405,6 +406,11 @@ if (typeof window.switchSiteLanguage !== 'function') window.switchSiteLanguage =
                 ${booksCount > 0 ? `
                     <button type="button" class="btn btn-sm ${activeFilterTab === 'books' ? 'btn-primary text-white' : 'btn-light text-dark'} rounded-pill px-2.5 py-0.5 fw-bold search-tab-btn" data-tab="books" style="font-size: 11px; white-space: nowrap;">
                         <i class="fa-solid fa-book me-1"></i>বইসমূহ (${booksCount})
+                    </button>
+                ` : ''}
+                ${productsList.length > 0 ? `
+                    <button type="button" class="btn btn-sm ${activeFilterTab === 'products' ? 'btn-primary text-white' : 'btn-light text-dark'} rounded-pill px-2.5 py-0.5 fw-bold search-tab-btn" data-tab="products" style="font-size: 11px; white-space: nowrap;">
+                        পণ্য (${productsList.length})
                     </button>
                 ` : ''}
                 ${postsCount > 0 ? `
@@ -547,6 +553,23 @@ if (typeof window.switchSiteLanguage !== 'function') window.switchSiteLanguage =
                             </div>
                         `).join('')}
                     </div>
+                </div>
+            `;
+        }
+
+        // ══ Shop products (electronics, stationery, grocery, appliances) ══
+        if ((activeFilterTab === 'all' || activeFilterTab === 'products') && productsList.length > 0) {
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+            html += `
+                <div class="mb-2 pt-1 border-top">
+                    <div class="site-search-sec-hdr"><span>পণ্য (${productsList.length}টি)</span></div>
+                    ${productsList.map(p => `
+                        <a href="${esc(p.url)}" class="site-search-item site-search-selectable d-flex align-items-center gap-2 text-decoration-none">
+                            <img src="${esc(p.image)}" alt="" width="44" height="44" class="rounded-2 border flex-shrink-0" style="object-fit: contain;">
+                            <span class="flex-grow-1 min-w-0"><span class="d-block fw-bold text-dark text-truncate" style="font-size: 13.5px;">${esc(p.title)}</span><span class="text-muted" style="font-size: 12px;">${esc(p.type)}${p.in_stock ? '' : ' · এখন নেই'}</span></span>
+                            <span class="fw-bold text-primary">${esc(p.price)}</span>
+                        </a>
+                    `).join('')}
                 </div>
             `;
         }
@@ -955,6 +978,8 @@ window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
             price = arg4;
             image = arg5;
             itemType = arguments[5] || '';
+            // product pages also send a quantity: (button, id, title, price, image, quantity, family)
+            if (typeof arguments[5] === 'number') { qty = Math.min(99, Math.max(1, arguments[5] || 1)); itemType = arguments[6] || ''; }
         } else if (typeof arg1 === 'object' && arg1 !== null && !arg1.nodeType) {
             id = arg1.id;
             title = arg1.title;

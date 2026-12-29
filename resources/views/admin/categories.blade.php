@@ -63,7 +63,7 @@
     <div class="col-6 col-md-3">
         <div class="bento-stat-card d-flex align-items-center gap-3">
             <div class="bento-stat-icon bg-info-subtle text-info">
-                <i class="fa-solid fa-diagram-nested"></i>
+                <i class="fa-solid fa-sitemap"></i>
             </div>
             <div>
                 <div class="small text-muted fw-semibold">উপ-ক্যাটাগরি (Sub)</div>
@@ -131,7 +131,7 @@
         <span class="small text-muted me-1 d-none d-sm-inline">ভিউ মোড:</span>
         <div class="btn-group" role="group">
             <button type="button" class="view-pill-btn active" id="btnViewGrid" onclick="switchView('grid')">
-                <i class="fa-solid fa-grid-2"></i> <span>ফোল্ডার গ্যালারি</span>
+                <i class="fa-solid fa-table-cells-large"></i> <span>ফোল্ডার গ্যালারি</span>
             </button>
             <button type="button" class="view-pill-btn" id="btnViewTable" onclick="switchView('table')">
                 <i class="fa-solid fa-list"></i> <span>তালিকা</span>

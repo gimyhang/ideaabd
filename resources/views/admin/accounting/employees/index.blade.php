@@ -4,6 +4,7 @@
 @include('admin.accounting._modern')
 @endpush
 
+@section('heading', 'কর্মী ও কারিগর')
 @section('title', 'কর্মী তালিকা')
 
 @section('content')
@@ -16,22 +17,22 @@
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 small fw-bold">
-                            <i class="fa-solid fa-users me-1"></i> HR & Payroll Management
+                            <i class="fa-solid fa-users me-1"></i> কর্মী ও বেতন
                         </span>
                         <span class="badge rounded-pill px-3 py-1 small fw-bold" style="background-color: #f3e8ff; color: #7e22ce; border: 1px solid #d8b4fe;">
-                            <i class="fa-solid fa-book-open-reader me-1"></i> Piece-Rate & Book Binder Support
+                            <i class="fa-solid fa-book-open-reader me-1"></i> কাজ অনুযায়ী মজুরি ও বাঁধাইকারী
                         </span>
                     </div>
-                    <h4 class="fw-bold text-dark mb-0">Employees & Press Artisans Directory</h4>
-                    <p class="text-muted small mb-0">Salaried staff, daily workers and piece-rate binders, with work logs and ledgers.</p>
+                    <h4 class="fw-bold text-dark mb-0">কর্মী ও প্রেস কারিগর</h4>
+                    <p class="text-muted small mb-0">বেতনভুক্ত, দৈনিক ও কাজ অনুযায়ী কর্মী, তাঁদের কাজ ও খতিয়ান।</p>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap ms-md-auto">
                     <a href="{{ route('admin.accounting.salary.index') }}" class="btn btn-outline-primary rounded-pill px-3.5 py-2 fw-semibold shadow-2xs">
-                        <i class="fa-solid fa-money-check-dollar me-1"></i> Payroll & Disbursements
+                        <i class="fa-solid fa-money-check-dollar me-1"></i> বেতন ও মজুরি
                     </a>
                     <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
-                        <i class="fa-solid fa-user-plus me-1.5"></i> Add Staff / Artisan
+                        <i class="fa-solid fa-user-plus me-1.5"></i> কর্মী বা কারিগর যোগ করুন
                     </button>
                 </div>
             </div>
@@ -43,9 +44,9 @@
                 <div class="col-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100">
                         <div>
-                            <span class="small text-muted fw-semibold">Total Staff</span>
-                            <h5 class="fw-bold text-dark mb-0 font-monospace">{{ $totalEmployees }} Persons</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">Active: <strong class="text-success">{{ $activeEmployees }}</strong></span>
+                            <span class="small text-muted fw-semibold">মোট কর্মী</span>
+                            <h5 class="fw-bold text-dark mb-0 font-monospace">{{ $totalEmployees }} জন</h5>
+                            <span class="text-muted" style="font-size: 11.5px;">চালু: <strong class="text-success">{{ $activeEmployees }}</strong></span>
                         </div>
                         <span class="badge bg-white text-dark border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-users"></i></span>
                     </div>
@@ -53,9 +54,9 @@
                 <div class="col-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100">
                         <div>
-                            <span class="small text-muted fw-semibold">Monthly Fixed Payroll</span>
+                            <span class="small text-muted fw-semibold">মাসিক বেতন</span>
                             <h5 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($monthlyPayroll, 2) }}</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">Permanent Budget</span>
+                            <span class="text-muted" style="font-size: 11.5px;">মাসিক বাজেট</span>
                         </div>
                         <span class="badge bg-white text-primary border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                     </div>
@@ -63,9 +64,9 @@
                 <div class="col-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100" style="border-left: 3px solid #9333ea !important;">
                         <div>
-                            <span class="small text-muted fw-semibold">Piece-Rate / Book Binders</span>
-                            <h5 class="fw-bold mb-0 font-monospace" style="color: #7e22ce;">{{ $pieceRateCount }} Persons</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">Book & Forma Binding</span>
+                            <span class="small text-muted fw-semibold">কাজ অনুযায়ী / বাঁধাইকারী</span>
+                            <h5 class="fw-bold mb-0 font-monospace" style="color: #7e22ce;">{{ $pieceRateCount }} জন</h5>
+                            <span class="text-muted" style="font-size: 11.5px;">বই ও ফর্মা বাঁধাই</span>
                         </div>
                         <span class="badge bg-white border p-2.5 rounded-circle fs-5" style="color: #7e22ce;"><i class="fa-solid fa-book-bookmark"></i></span>
                     </div>
@@ -73,9 +74,9 @@
                 <div class="col-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100" style="border-left: 3px solid #f59e0b !important;">
                         <div>
-                            <span class="small text-muted fw-semibold">Daily Wage Staff</span>
-                            <h5 class="fw-bold text-warning mb-0 font-monospace">{{ $dailyWageCount }} Persons</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">Attendance Based</span>
+                            <span class="small text-muted fw-semibold">দৈনিক মজুরির কর্মী</span>
+                            <h5 class="fw-bold text-warning mb-0 font-monospace">{{ $dailyWageCount }} জন</h5>
+                            <span class="text-muted" style="font-size: 11.5px;">উপস্থিতি অনুযায়ী</span>
                         </div>
                         <span class="badge bg-white text-warning border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-business-time"></i></span>
                     </div>
@@ -91,35 +92,35 @@
                 <div class="d-flex flex-wrap gap-1.5">
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('department', 'employment_type', 'page'))) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ empty($department) && empty($employmentType) ? 'btn-dark text-white' : 'btn-light border text-dark' }}">
-                        All Staff ({{ $totalEmployees }})
+                        সব কর্মী ({{ $totalEmployees }})
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Digital Marketing'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Digital') ? 'btn-primary text-white' : 'btn-light border text-dark' }}">
-                        Digital Marketing
+                        ডিজিটাল মার্কেটিং
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Content & Editorial'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Editorial') || str_contains((string)$department, 'Content') ? 'btn-warning text-dark' : 'btn-light border text-dark' }}">
-                        Content & Editorial
+                        লেখা ও সম্পাদনা
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Technical & IT'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Technical') || str_contains((string)$department, 'IT') ? 'btn-success text-white' : 'btn-light border text-dark' }}">
-                        Technical & IT
+                        কারিগরি ও আইটি
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'employment_type'), ['department' => 'Operations & Support'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ str_contains((string)$department, 'Operations') || str_contains((string)$department, 'Support') ? 'btn-danger text-white' : 'btn-light border text-dark' }}">
-                        Operations & Support
+                        কার্যক্রম ও সহায়তা
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'contract_piece'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'contract_piece' ? 'btn-purple text-white' : 'btn-light border text-dark' }}" style="{{ $employmentType === 'contract_piece' ? 'background-color: #7e22ce;' : '' }}">
-                        Piece-Rate / Binders ({{ $pieceRateCount }})
+                        কাজ অনুযায়ী / বাঁধাই ({{ $pieceRateCount }})
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'daily'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'daily' ? 'btn-warning text-dark' : 'btn-light border text-dark' }}">
-                        Daily Wage ({{ $dailyWageCount }})
+                        দৈনিক মজুরি ({{ $dailyWageCount }})
                     </a>
                     <a href="{{ route('admin.accounting.employees.index', array_merge(request()->except('page', 'department'), ['employment_type' => 'monthly'])) }}" 
                        class="btn btn-sm rounded-pill px-3 py-1.5 fw-semibold {{ $employmentType === 'monthly' ? 'btn-primary text-white' : 'btn-light border text-dark' }}">
-                        Monthly Fixed
+                        মাসিক নির্দিষ্ট
                     </a>
                 </div>
             </div>
@@ -131,12 +132,12 @@
                 <div class="col-md-5">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                        <input type="text" name="search" value="{{ $search }}" class="form-control rounded-end-3" placeholder="Search by name, role, trade or phone...">
+                        <input type="text" name="search" value="{{ $search }}" class="form-control rounded-end-3" placeholder="নাম, পদ, কাজ বা ফোন">
                     </div>
                 </div>
                 <div class="col-md-3">
                     <select name="department" class="form-select form-select-sm rounded-3">
-                        <option value="">All Departments</option>
+                        <option value="">সব বিভাগ</option>
                         @foreach($departments as $dept)
                             <option value="{{ $dept }}" @selected($department === $dept)>{{ $dept }}</option>
                         @endforeach
@@ -144,16 +145,16 @@
                 </div>
                 <div class="col-md-2">
                     <select name="status" class="form-select form-select-sm rounded-3">
-                        <option value="">All Statuses</option>
-                        <option value="active" @selected($status === 'active')>Active</option>
-                        <option value="inactive" @selected($status === 'inactive')>Inactive</option>
-                        <option value="on_leave" @selected($status === 'on_leave')>On Leave</option>
+                        <option value="">সব অবস্থা</option>
+                        <option value="active" @selected($status === 'active')>চালু</option>
+                        <option value="inactive" @selected($status === 'inactive')>বন্ধ</option>
+                        <option value="on_leave" @selected($status === 'on_leave')>ছুটিতে</option>
                     </select>
                 </div>
                 <div class="col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 w-100 fw-semibold">Filter</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 w-100 fw-semibold">বাছাই</button>
                     @if($search || $department || $status || $employmentType)
-                        <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" title="Reset Filters"><i class="fa-solid fa-xmark"></i></a>
+                        <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" title="বাছাই মুছুন"><i class="fa-solid fa-xmark"></i></a>
                     @endif
                 </div>
             </form>
@@ -167,13 +168,13 @@
                 <table class="table table-hover align-middle mb-0" id="employeeTable">
                     <thead class="bg-light table-light small text-muted">
                         <tr>
-                            <th class="ps-3.5" style="min-width: 240px;">Staff / Artisan Name & Role</th>
-                            <th style="min-width: 200px;">Department & Trade</th>
-                            <th style="min-width: 160px;">Employment Type</th>
+                            <th class="ps-3.5" style="min-width: 240px;">কর্মী ও ভূমিকা</th>
+                            <th style="min-width: 200px;">বিভাগ ও কাজ</th>
+                            <th style="min-width: 160px;">চাকরির ধরন</th>
                             <th class="text-end" style="min-width: 170px;">Salary / Rate (৳)</th>
-                            <th style="min-width: 150px;">Contact Details</th>
-                            <th class="text-center" style="width: 100px;">Status</th>
-                            <th class="text-end pe-3.5" style="width: 170px;">Actions</th>
+                            <th style="min-width: 150px;">যোগাযোগের তথ্য</th>
+                            <th class="text-center" style="width: 100px;">অবস্থা</th>
+                            <th class="text-end pe-3.5" style="width: 170px;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -208,29 +209,29 @@
                                         </span>
                                     </div>
                                     <span class="text-muted d-block mt-1" style="font-size: 11px;">
-                                        Schedule: <strong>{{ ucfirst($emp->payment_schedule ?: 'monthly') }}</strong>
+                                        সময়: <strong>{{ ucfirst($emp->payment_schedule ?: 'monthly') }}</strong>
                                     </span>
                                 </td>
                                 <td>
                                     @if($empType === 'contract_piece')
                                         <span class="badge border px-2.5 py-1 small rounded-pill fw-bold" style="background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;">
-                                            <i class="fa-solid fa-book-bookmark me-1"></i> Piece-Rate Binder
+                                            <i class="fa-solid fa-book-bookmark me-1"></i> কাজ অনুযায়ী বাঁধাইকারী
                                         </span>
                                     @elseif($empType === 'daily')
                                         <span class="badge border px-2.5 py-1 small rounded-pill fw-bold" style="background-color: #fef3c7; color: #b45309; border-color: #fde68a;">
-                                            <i class="fa-solid fa-business-time me-1"></i> Daily Wage
+                                            <i class="fa-solid fa-business-time me-1"></i> দৈনিক মজুরি
                                         </span>
                                     @elseif($empType === 'weekly')
                                         <span class="badge border px-2.5 py-1 small rounded-pill fw-bold" style="background-color: #e0f2fe; color: #0284c7; border-color: #bae6fd;">
-                                            <i class="fa-solid fa-calendar-week me-1"></i> Weekly Wage
+                                            <i class="fa-solid fa-calendar-week me-1"></i> সাপ্তাহিক মজুরি
                                         </span>
                                     @elseif($empType === 'contract_project')
                                         <span class="badge border px-2.5 py-1 small rounded-pill fw-bold bg-secondary-subtle text-secondary">
-                                            <i class="fa-solid fa-briefcase me-1"></i> Project Basis
+                                            <i class="fa-solid fa-briefcase me-1"></i> প্রকল্প অনুযায়ী
                                         </span>
                                     @else
                                         <span class="badge border px-2.5 py-1 small rounded-pill fw-bold bg-primary-subtle text-primary border-primary-subtle">
-                                            <i class="fa-solid fa-user-check me-1"></i> Monthly Fixed
+                                            <i class="fa-solid fa-user-check me-1"></i> মাসিক নির্দিষ্ট
                                         </span>
                                     @endif
                                 </td>
@@ -248,7 +249,7 @@
                                             <a href="tel:{{ $emp->phone }}" class="btn btn-xs btn-outline-success rounded-circle p-1" title="Call {{ $emp->phone }}" style="width: 26px; height: 26px; display: grid; place-items: center;">
                                                 <i class="fa-solid fa-phone" style="font-size: 11px;"></i>
                                             </a>
-                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" class="btn btn-xs btn-outline-success rounded-circle p-1" title="WhatsApp" style="width: 26px; height: 26px; display: grid; place-items: center; border-color: #25d366; color: #25d366;">
+                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" class="btn btn-xs btn-outline-success rounded-circle p-1" title="হোয়াটসঅ্যাপ" style="width: 26px; height: 26px; display: grid; place-items: center; border-color: #25d366; color: #25d366;">
                                                 <i class="fab fa-whatsapp" style="font-size: 12px;"></i>
                                             </a>
                                             <span class="font-monospace text-dark fw-semibold" style="font-size: 11px;">{{ $emp->phone }}</span>
@@ -265,30 +266,30 @@
                                         <button class="btn btn-xs rounded-pill px-2.5 py-0.5 border dropdown-toggle fw-semibold status-toggle-btn-{{ $emp->id }}" 
                                                 type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 11px;">
                                             @if($emp->status === 'active')
-                                                <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Active</span>
+                                                <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>চালু</span>
                                             @elseif($emp->status === 'on_leave')
-                                                <span class="text-warning"><i class="fa-solid fa-clock me-1"></i>On Leave</span>
+                                                <span class="text-warning"><i class="fa-solid fa-clock me-1"></i>ছুটিতে</span>
                                             @else
-                                                <span class="text-secondary"><i class="fa-solid fa-circle-xmark me-1"></i>Inactive</span>
+                                                <span class="text-secondary"><i class="fa-solid fa-circle-xmark me-1"></i>বন্ধ</span>
                                             @endif
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" style="font-size: 12px; min-width: 130px;">
-                                            <li><a class="dropdown-item py-1 text-success fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'active')"><i class="fa-solid fa-circle-check me-1.5"></i> Active</a></li>
-                                            <li><a class="dropdown-item py-1 text-warning fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'on_leave')"><i class="fa-solid fa-clock me-1.5"></i> On Leave</a></li>
-                                            <li><a class="dropdown-item py-1 text-danger fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'inactive')"><i class="fa-solid fa-circle-xmark me-1.5"></i> Inactive</a></li>
+                                            <li><a class="dropdown-item py-1 text-success fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'active')"><i class="fa-solid fa-circle-check me-1.5"></i> চালু</a></li>
+                                            <li><a class="dropdown-item py-1 text-warning fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'on_leave')"><i class="fa-solid fa-clock me-1.5"></i> ছুটিতে</a></li>
+                                            <li><a class="dropdown-item py-1 text-danger fw-semibold" href="#0" role="button" onclick="event.preventDefault(); quickToggleStaffStatus({{ $emp->id }}, 'inactive')"><i class="fa-solid fa-circle-xmark me-1.5"></i> বন্ধ</a></li>
                                         </ul>
                                     </div>
                                 </td>
                                 <td class="text-end pe-3.5">
                                     <div class="d-inline-flex align-items-center gap-1.5">
-                                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-primary shadow-2xs" style="font-size: 11px;" title="Quick View Profile" onclick="openQuickStaffDetails({{ $emp->id }})">
+                                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-primary shadow-2xs" style="font-size: 11px;" title="প্রোফাইল দেখুন" onclick="openQuickStaffDetails({{ $emp->id }})">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
                                         <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" 
                                            class="btn btn-sm rounded-pill px-2.5 py-1 small fw-semibold shadow-2xs {{ $empType === 'contract_piece' ? 'btn-purple text-white' : 'btn-outline-primary' }}"
                                            style="{{ $empType === 'contract_piece' ? 'background-color: #7e22ce; border-color: #7e22ce;' : '' }}"
-                                           title="Daily Work Log & Cash Withdrawals">
-                                            <i class="fa-solid fa-book-bookmark me-1"></i>Work & Ledger
+                                           title="দৈনিক কাজ ও টাকা তোলা">
+                                            <i class="fa-solid fa-book-bookmark me-1"></i>কাজ ও খতিয়ান
                                         </a>
 
                                         <div class="dropdown">
@@ -298,26 +299,26 @@
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3">
                                                 <li>
                                                     <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" class="dropdown-item small">
-                                                        <i class="fa-solid fa-book-bookmark text-purple me-2" style="color: #7e22ce;"></i> Work Log & Cash Ledger
+                                                        <i class="fa-solid fa-book-bookmark text-purple me-2" style="color: #7e22ce;"></i> কাজ ও টাকার খাতা
                                                     </a>
                                                 </li>
                                                 <li>
                                                     <button type="button" class="dropdown-item small" onclick="openEditEmployeeModal({{ $emp->toJson() }})">
-                                                        Edit Details
+                                                        তথ্য সম্পাদনা
                                                     </button>
                                                 </li>
                                                 <li>
                                                     <a href="{{ route('admin.accounting.salary.index', ['employee_id' => $emp->id]) }}" class="dropdown-item small">
-                                                        <i class="fa-solid fa-receipt text-success me-2"></i> Payment & Slips
+                                                        <i class="fa-solid fa-receipt text-success me-2"></i> পরিশোধ ও স্লিপ
                                                     </a>
                                                 </li>
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
-                                                    <form action="{{ route('admin.accounting.employees.destroy', $emp->id) }}" method="POST" data-confirm="Are you sure you want to delete this staff record ({{ $emp->name }})?" data-confirm-title="Delete Staff">
+                                                    <form action="{{ route('admin.accounting.employees.destroy', $emp->id) }}" method="POST" data-confirm="Are you sure you want to delete this staff record ({{ $emp->name }})?" data-confirm-title="কর্মী মুছুন">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="dropdown-item small text-danger">
-                                                            Delete Staff
+                                                            কর্মী মুছুন
                                                         </button>
                                                     </form>
                                                 </li>
@@ -330,7 +331,7 @@
                             <tr>
                                 <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-users text-muted opacity-50 fs-2 mb-2"></i>
-                                    <p class="small mb-0">No employee or artisan records found. Click above to add new staff.</p>
+                                    <p class="small mb-0">কোনো কর্মী নেই। উপরের বাটনে চাপ দিয়ে যোগ করুন।</p>
                                 </td>
                             </tr>
                         @endforelse
@@ -355,7 +356,7 @@
             @csrf
             <div class="modal-header bg-dark text-white border-0 py-3">
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                    Add New Employee / Artisan
+                    নতুন কর্মী বা কারিগর
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
@@ -365,7 +366,7 @@
                 <div class="mb-3 p-3 bg-light rounded-3 border">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="small fw-bold text-dark">
-                            <i class="fa-solid fa-bolt text-warning me-1"></i> Quick 1-Click Role Presets:
+                            <i class="fa-solid fa-bolt text-warning me-1"></i> তৈরি ভূমিকা:
                         </span>
                     </div>
                     <select class="form-select form-select-sm rounded-pill border-primary fw-semibold" id="addRolePresetSelect" onchange="applyEmployeePreset('add', this.value)">
@@ -400,15 +401,15 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Staff / Artisan Full Name *</label>
+                        <label class="form-label small fw-bold text-dark">কর্মী বা কারিগরের পুরো নাম *</label>
                         <input type="text" name="name" id="add_emp_name" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Designation / Role *</label>
+                        <label class="form-label small fw-bold text-dark">পদবি *</label>
                         <input type="text" name="designation" id="add_emp_designation" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Department *</label>
+                        <label class="form-label small fw-bold text-dark">বিভাগ *</label>
                         <select name="department" id="add_emp_department" class="form-select rounded-3" required>
                             @foreach($departments as $dept)
                                 <option value="{{ $dept }}">{{ $dept }}</option>
@@ -416,7 +417,7 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Trade / Skill Category</label>
+                        <label class="form-label small fw-bold text-dark">কাজের ধরন</label>
                         <select name="skill_category" id="add_emp_skill" class="form-select rounded-3">
                             <option value="">-- Select Skill / Trade --</option>
                             @foreach($skillCategories as $skill)
@@ -427,7 +428,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">
-                            <i class="fa-solid fa-handshake text-primary me-1"></i> Employment Nature *
+                            <i class="fa-solid fa-handshake text-primary me-1"></i> চাকরির ধরন *
                         </label>
                         <select name="employment_type" id="add_emp_type" class="form-select rounded-3 fw-semibold border-primary shadow-2xs" required onchange="onEmploymentTypeChanged('add', this.value)">
                             @foreach($employmentTypes as $val => $label)
@@ -438,7 +439,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">
-                            <i class="fa-solid fa-calculator text-success me-1"></i> Salary / Wage Basis (Rate Type) *
+                            <i class="fa-solid fa-calculator text-success me-1"></i> বেতন বা মজুরি কীভাবে *
                         </label>
                         <select name="salary_rate_type" id="add_emp_rate_type" class="form-select rounded-3 fw-semibold" required onchange="onRateTypeChanged('add', this.value)">
                             @foreach($rateTypes as $val => $label)
@@ -455,65 +456,65 @@
                             <span class="input-group-text bg-light fw-bold">৳</span>
                             <input type="number" step="0.01" name="basic_salary" id="add_emp_basic_salary" class="form-control font-monospace fw-bold" required>
                         </div>
-                        <span class="small text-muted" id="add_rate_hint">For binders, enter rate per book or fixed monthly salary</span>
+                        <span class="small text-muted" id="add_rate_hint">বাঁধাইকারীর জন্য প্রতি বই দর বা মাসিক বেতন লিখুন</span>
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label small fw-semibold text-muted">Unit Name</label>
+                        <label class="form-label small fw-semibold text-muted">এককের নাম</label>
                         <input type="text" name="rate_unit_name" id="add_emp_unit" class="form-control rounded-3" value="Month">
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label small fw-semibold text-muted">Payment Schedule</label>
+                        <label class="form-label small fw-semibold text-muted">কখন টাকা দেবেন</label>
                         <select name="payment_schedule" id="add_emp_schedule" class="form-select rounded-3">
-                            <option value="monthly">Monthly Payout</option>
-                            <option value="weekly">Weekly Payout</option>
-                            <option value="per_job">Per Job / Lot Completed</option>
-                            <option value="daily">Daily Payout</option>
+                            <option value="monthly">প্রতি মাসে</option>
+                            <option value="weekly">প্রতি সপ্তাহে</option>
+                            <option value="per_job">প্রতিটি কাজ শেষে</option>
+                            <option value="daily">প্রতিদিন</option>
                         </select>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Phone Number</label>
+                        <label class="form-label small fw-semibold text-muted">ফোন নম্বর</label>
                         <input type="text" name="phone" class="form-control rounded-3" placeholder="01XXXXXXXXX">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Email Address</label>
+                        <label class="form-label small fw-semibold text-muted">ই-মেইল ঠিকানা</label>
                         <input type="email" name="email" class="form-control rounded-3" placeholder="email@example.com">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Joining Date</label>
+                        <label class="form-label small fw-semibold text-muted">যোগদানের তারিখ</label>
                         <input type="date" name="joining_date" value="{{ date('Y-m-d') }}" class="form-control rounded-3">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Status</label>
+                        <label class="form-label small fw-semibold text-muted">অবস্থা</label>
                         <select name="status" class="form-select rounded-3">
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                            <option value="on_leave">On Leave</option>
+                            <option value="active">চালু</option>
+                            <option value="inactive">বন্ধ</option>
+                            <option value="on_leave">ছুটিতে</option>
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">National ID / Passport</label>
-                        <input type="text" name="nid_passport" class="form-control rounded-3" placeholder="NID Number">
+                        <label class="form-label small fw-semibold text-muted">এনআইডি বা পাসপোর্ট</label>
+                        <input type="text" name="nid_passport" class="form-control rounded-3" placeholder="এনআইডি নম্বর">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Emergency Contact</label>
-                        <input type="text" name="emergency_contact" class="form-control rounded-3" placeholder="Relative / Guardian Phone">
+                        <label class="form-label small fw-semibold text-muted">জরুরি যোগাযোগ</label>
+                        <input type="text" name="emergency_contact" class="form-control rounded-3" placeholder="আত্মীয় বা অভিভাবকের ফোন">
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold text-muted">Present & Permanent Address</label>
+                        <label class="form-label small fw-semibold text-muted">বর্তমান ও স্থায়ী ঠিকানা</label>
                         <textarea name="address" class="form-control rounded-3" rows="2" placeholder="Street address, City, District..."></textarea>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold text-muted">Contract Notes & Specifications</label>
+                        <label class="form-label small fw-semibold text-muted">চুক্তির নোট ও বিবরণ</label>
                         <textarea name="notes" class="form-control rounded-3" rows="2" placeholder="Contract terms, piece specifications, or remarks..."></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top p-3">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm">Save Employee</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm">কর্মী সংরক্ষণ</button>
             </div>
         </form>
     </div>
@@ -527,22 +528,22 @@
             @method('PUT')
             <div class="modal-header bg-dark text-white border-0 py-3">
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                    Edit Staff / Artisan Profile
+                    কর্মী বা কারিগরের তথ্য সম্পাদনা
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Staff / Artisan Full Name *</label>
+                        <label class="form-label small fw-bold text-dark">কর্মী বা কারিগরের পুরো নাম *</label>
                         <input type="text" name="name" id="edit_name" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Designation / Role *</label>
+                        <label class="form-label small fw-bold text-dark">পদবি *</label>
                         <input type="text" name="designation" id="edit_designation" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Department *</label>
+                        <label class="form-label small fw-bold text-dark">বিভাগ *</label>
                         <select name="department" id="edit_department" class="form-select rounded-3" required>
                             @foreach($departments as $dept)
                                 <option value="{{ $dept }}">{{ $dept }}</option>
@@ -550,7 +551,7 @@
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Trade / Skill Category</label>
+                        <label class="form-label small fw-bold text-dark">কাজের ধরন</label>
                         <select name="skill_category" id="edit_skill" class="form-select rounded-3">
                             <option value="">-- Select Skill / Trade --</option>
                             @foreach($skillCategories as $skill)
@@ -561,7 +562,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">
-                            <i class="fa-solid fa-handshake text-primary me-1"></i> Employment Nature *
+                            <i class="fa-solid fa-handshake text-primary me-1"></i> চাকরির ধরন *
                         </label>
                         <select name="employment_type" id="edit_type" class="form-select rounded-3 fw-semibold border-primary shadow-2xs" required onchange="onEmploymentTypeChanged('edit', this.value)">
                             @foreach($employmentTypes as $val => $label)
@@ -572,7 +573,7 @@
 
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">
-                            <i class="fa-solid fa-calculator text-success me-1"></i> Salary / Wage Basis (Rate Type) *
+                            <i class="fa-solid fa-calculator text-success me-1"></i> বেতন বা মজুরি কীভাবে *
                         </label>
                         <select name="salary_rate_type" id="edit_rate_type" class="form-select rounded-3 fw-semibold" required onchange="onRateTypeChanged('edit', this.value)">
                             @foreach($rateTypes as $val => $label)
@@ -589,65 +590,65 @@
                             <span class="input-group-text bg-light fw-bold">৳</span>
                             <input type="number" step="0.01" name="basic_salary" id="edit_basic_salary" class="form-control font-monospace fw-bold" required>
                         </div>
-                        <span class="small text-muted" id="edit_rate_hint">Enter unit rate or fixed monthly salary</span>
+                        <span class="small text-muted" id="edit_rate_hint">একক দর বা মাসিক বেতন লিখুন</span>
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label small fw-semibold text-muted">Unit Name</label>
+                        <label class="form-label small fw-semibold text-muted">এককের নাম</label>
                         <input type="text" name="rate_unit_name" id="edit_unit" class="form-control rounded-3">
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label small fw-semibold text-muted">Payment Schedule</label>
+                        <label class="form-label small fw-semibold text-muted">কখন টাকা দেবেন</label>
                         <select name="payment_schedule" id="edit_schedule" class="form-select rounded-3">
-                            <option value="monthly">Monthly Payout</option>
-                            <option value="weekly">Weekly Payout</option>
-                            <option value="per_job">Per Job / Lot Completed</option>
-                            <option value="daily">Daily Payout</option>
+                            <option value="monthly">প্রতি মাসে</option>
+                            <option value="weekly">প্রতি সপ্তাহে</option>
+                            <option value="per_job">প্রতিটি কাজ শেষে</option>
+                            <option value="daily">প্রতিদিন</option>
                         </select>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Phone Number</label>
+                        <label class="form-label small fw-semibold text-muted">ফোন নম্বর</label>
                         <input type="text" name="phone" id="edit_phone" class="form-control rounded-3">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Email Address</label>
+                        <label class="form-label small fw-semibold text-muted">ই-মেইল ঠিকানা</label>
                         <input type="email" name="email" id="edit_email" class="form-control rounded-3">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Joining Date</label>
+                        <label class="form-label small fw-semibold text-muted">যোগদানের তারিখ</label>
                         <input type="date" name="joining_date" id="edit_joining_date" class="form-control rounded-3">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Status</label>
+                        <label class="form-label small fw-semibold text-muted">অবস্থা</label>
                         <select name="status" id="edit_status" class="form-select rounded-3">
-                            <option value="active">Active</option>
-                            <option value="inactive">Inactive</option>
-                            <option value="on_leave">On Leave</option>
+                            <option value="active">চালু</option>
+                            <option value="inactive">বন্ধ</option>
+                            <option value="on_leave">ছুটিতে</option>
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">National ID / Passport</label>
+                        <label class="form-label small fw-semibold text-muted">এনআইডি বা পাসপোর্ট</label>
                         <input type="text" name="nid_passport" id="edit_nid" class="form-control rounded-3">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Emergency Contact</label>
+                        <label class="form-label small fw-semibold text-muted">জরুরি যোগাযোগ</label>
                         <input type="text" name="emergency_contact" id="edit_emergency" class="form-control rounded-3">
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold text-muted">Present & Permanent Address</label>
+                        <label class="form-label small fw-semibold text-muted">বর্তমান ও স্থায়ী ঠিকানা</label>
                         <textarea name="address" id="edit_address" class="form-control rounded-3" rows="2"></textarea>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold text-muted">Contract Notes & Remarks</label>
+                        <label class="form-label small fw-semibold text-muted">চুক্তির নোট</label>
                         <textarea name="notes" id="edit_notes" class="form-control rounded-3" rows="2"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top p-3">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm">Update Employee</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm">কর্মী হালনাগাদ</button>
             </div>
         </form>
     </div>
@@ -659,21 +660,21 @@
         <div class="modal-content rounded-4 border-0 shadow-lg">
             <div class="modal-header bg-dark text-white border-0 py-3">
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                    Staff Profile & Work Status
+                    কর্মীর তথ্য ও অবস্থা
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4" id="quickStaffDetailsModalBody">
                 <div class="text-center py-4">
                     <i class="fa-solid fa-spinner fa-spin fs-3 text-primary"></i>
-                    <p class="small text-muted mt-2">Loading profile details...</p>
+                    <p class="small text-muted mt-2">প্রোফাইল আসছে…</p>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top p-3 d-flex justify-content-between">
                 <a href="#" id="quickStaffLedgerLink" class="btn btn-sm btn-primary rounded-pill px-3.5 fw-semibold">
-                    <i class="fa-solid fa-book-bookmark me-1"></i> Full Work Ledger
+                    <i class="fa-solid fa-book-bookmark me-1"></i> পুরো কাজের খাতা
                 </a>
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>

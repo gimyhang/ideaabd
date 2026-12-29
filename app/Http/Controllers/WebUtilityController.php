@@ -44,6 +44,11 @@ class WebUtilityController extends Controller
         return redirect()->route('products.show', ['type' => 'stationery', 'slug' => $slug]);
     }
 
+    public function redirectGrocery(string $slug): RedirectResponse
+    {
+        return redirect()->route('products.show', ['type' => 'grocery', 'slug' => $slug]);
+    }
+
     public function wishlistRedirect(): RedirectResponse
     {
         return redirect()->route('my-account', ['tab' => 'wishlist']);
@@ -61,11 +66,6 @@ class WebUtilityController extends Controller
     public function cartAddFallback(): RedirectResponse
     {
         return back();
-    }
-
-    public function newsletterSubscribe(): RedirectResponse
-    {
-        return back()->with('success', 'Subscribed successfully!');
     }
 
     public function webzineArchiveRedirect(): RedirectResponse

@@ -10,15 +10,15 @@
             <div class="mr-head">
                 <span class="mr-head-icon" id="mrIcon"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                 <div class="min-w-0">
-                    <h5 id="mrTitle">Honorarium</h5>
+                    <h5 id="mrTitle">সম্মানী</h5>
                     <p id="mrSub">লেখককে সম্মানী প্রদানের রসিদ</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <div class="mr-tabs" role="tablist">
-                <button type="button" class="is-on" data-mr-kind="honorarium" role="tab"><i class="fa-solid fa-feather-pointed"></i><span><b>Honorarium</b><small>সম্মানী প্রদান</small></span></button>
-                <button type="button" data-mr-kind="bill" role="tab"><i class="fa-solid fa-receipt"></i><span><b>Receipt</b><small>বিলের অর্থ গ্রহণ</small></span></button>
+                <button type="button" class="is-on" data-mr-kind="honorarium" role="tab"><i class="fa-solid fa-feather-pointed"></i><span><b>সম্মানী</b><small>সম্মানী প্রদান</small></span></button>
+                <button type="button" data-mr-kind="bill" role="tab"><i class="fa-solid fa-receipt"></i><span><b>রসিদ</b><small>বিলের অর্থ গ্রহণ</small></span></button>
             </div>
 
             <div class="modal-body mr-body" id="mrBody">
@@ -28,11 +28,11 @@
 
                 {{-- who --}}
                 <div class="mr-field mr-lookup" data-for="bill">
-                    <label for="mrBillSearch">Bill <em>বকেয়া বিল খুঁজুন (নম্বর, নাম, ফোন) — না থাকলে খালি রাখুন</em></label>
+                    <label for="mrBillSearch">বিল <em>বকেয়া বিল খুঁজুন (নম্বর, নাম, ফোন) — না থাকলে খালি রাখুন</em></label>
                     <div class="mr-search">
                         <i class="fa-solid fa-magnifying-glass"></i>
                         <input type="text" id="mrBillSearch" data-lookup-type="invoice" placeholder="IDEA-INV-… / গ্রাহকের নাম">
-                        <button type="button" class="mr-x" data-clear-link hidden title="Remove bill"><i class="fa-solid fa-xmark"></i></button>
+                        <button type="button" class="mr-x" data-clear-link hidden title="বিল সরান"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                     <div class="mr-suggest" hidden></div>
                     <div class="mr-linked" id="mrLinkedBill" hidden></div>
@@ -40,7 +40,7 @@
 
                 <div class="mr-grid">
                     <div class="mr-field mr-lookup mr-span2">
-                        <label for="mrName"><span data-for="honorarium">Writer <em>লেখকের নাম (তালিকা থেকে বাছুন বা লিখুন)</em></span><span data-for="bill" hidden>From <em>যাঁর কাছ থেকে টাকা পেলেন</em></span></label>
+                        <label for="mrName"><span data-for="honorarium">লেখক <em>লেখকের নাম (তালিকা থেকে বাছুন বা লিখুন)</em></span><span data-for="bill" hidden>থেকে <em>যাঁর কাছ থেকে টাকা পেলেন</em></span></label>
                         <div class="mr-search">
                             <i class="fa-solid fa-user"></i>
                             <input type="text" id="mrName" name="party_name" maxlength="191" required data-lookup-type="author" placeholder="নাম">
@@ -48,19 +48,19 @@
                         <div class="mr-suggest" hidden></div>
                     </div>
                     <div class="mr-field">
-                        <label for="mrPhone">Phone</label>
+                        <label for="mrPhone">ফোন</label>
                         <input type="tel" id="mrPhone" name="party_phone" maxlength="40" placeholder="01XXXXXXXXX" inputmode="tel">
                     </div>
                     <div class="mr-field">
-                        <label for="mrDate">Date</label>
+                        <label for="mrDate">তারিখ</label>
                         <input type="date" id="mrDate" name="receipt_date" value="{{ now()->toDateString() }}" max="{{ now()->addDay()->toDateString() }}" required>
                     </div>
                     <div class="mr-field mr-span2" data-for="bill" hidden>
-                        <label for="mrAddress">Address</label>
+                        <label for="mrAddress">ঠিকানা</label>
                         <input type="text" id="mrAddress" name="party_address" maxlength="255" placeholder="ঠিকানা (ঐচ্ছিক)">
                     </div>
                     <div class="mr-field mr-span2">
-                        <label for="mrPurpose">Purpose <em data-for="honorarium">কীসের সম্মানী</em><em data-for="bill" hidden>কী বাবদ</em></label>
+                        <label for="mrPurpose">উদ্দেশ্য <em data-for="honorarium">কীসের সম্মানী</em><em data-for="bill" hidden>কী বাবদ</em></label>
                         <input type="text" id="mrPurpose" name="purpose" maxlength="255" required>
                     </div>
                 </div>
@@ -84,16 +84,16 @@
 
                 {{-- money --}}
                 <div class="mr-amount">
-                    <label for="mrAmount">Amount</label>
+                    <label for="mrAmount">টাকা</label>
                     <div class="mr-amount-row">
                         <input type="number" id="mrAmount" name="amount" min="1" step="0.01" inputmode="decimal" required placeholder="0">
-                        <button type="button" class="mr-chip" id="mrFullDue" data-for="bill" hidden>Full due</button>
+                        <button type="button" class="mr-chip" id="mrFullDue" data-for="bill" hidden>পুরো বাকি</button>
                     </div>
                     <small id="mrWords" class="mr-words"></small>
                 </div>
 
                 <div class="mr-field">
-                    <label>Method</label>
+                    <label>মাধ্যম</label>
                     <div class="mr-methods">
                         @foreach($mrMethods as $key => $label)
                             <label class="mr-method"><input type="radio" name="payment_method" value="{{ $key }}" @checked($key === 'cash')><span>{{ $label }}</span></label>
@@ -103,17 +103,17 @@
 
                 <div class="mr-grid">
                     <div class="mr-field">
-                        <label for="mrRef">Reference <em>TrxID / চেক নম্বর</em></label>
+                        <label for="mrRef">সূত্র নম্বর <em>TrxID / চেক নম্বর</em></label>
                         <input type="text" id="mrRef" name="reference" maxlength="120">
                     </div>
                     <div class="mr-field" data-for="bill-free" hidden>
-                        <label for="mrCat">Category <em>হিসাবের খাত</em></label>
+                        <label for="mrCat">বিভাগ <em>হিসাবের খাত</em></label>
                         <select id="mrCat" name="category">
                             @foreach($mrIncome as $c)<option value="{{ $c }}" @selected($c === 'বিবিধ আয়')>{{ $c }}</option>@endforeach
                         </select>
                     </div>
                     <div class="mr-field mr-span2">
-                        <label for="mrNotes">Notes</label>
+                        <label for="mrNotes">নোট</label>
                         <textarea id="mrNotes" name="notes" rows="2" maxlength="1000" placeholder="ঐচ্ছিক"></textarea>
                     </div>
                 </div>
@@ -126,17 +126,17 @@
                 <h5 id="mrDoneTitle">রসিদ তৈরি হয়েছে</h5>
                 <p id="mrDoneText"></p>
                 <div class="mr-done-acts">
-                    <a class="mr-btn is-primary" id="mrPrint" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i><span>Print</span></a>
-                    <a class="mr-btn" id="mrPrint2" href="#" target="_blank" rel="noopener" title="অফিস কপি + গ্রাহক কপি"><i class="fa-solid fa-copy"></i><span>Print ×2</span></a>
-                    <button type="button" class="mr-btn" id="mrAgain"><i class="fa-solid fa-plus"></i><span>New</span></button>
+                    <a class="mr-btn is-primary" id="mrPrint" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i><span>প্রিন্ট</span></a>
+                    <a class="mr-btn" id="mrPrint2" href="#" target="_blank" rel="noopener" title="অফিস কপি + গ্রাহক কপি"><i class="fa-solid fa-copy"></i><span>২ কপি প্রিন্ট</span></a>
+                    <button type="button" class="mr-btn" id="mrAgain"><i class="fa-solid fa-plus"></i><span>নতুন</span></button>
                 </div>
                 <a class="mr-link" href="{{ route('admin.receipts.index') }}">সব রসিদ দেখুন →</a>
             </div>
 
             <div class="mr-foot" id="mrFoot">
                 <span class="mr-foot-note"><i class="fa-solid fa-book"></i> হিসাবখাতায় নিজে থেকে উঠবে</span>
-                <button type="button" class="mr-btn" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="mr-btn is-primary" id="mrSave"><i class="fa-solid fa-check"></i><span>Save</span></button>
+                <button type="button" class="mr-btn" data-bs-dismiss="modal">বাতিল</button>
+                <button type="submit" class="mr-btn is-primary" id="mrSave"><i class="fa-solid fa-check"></i><span>সংরক্ষণ</span></button>
             </div>
         </form>
     </div>

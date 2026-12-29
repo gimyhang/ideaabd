@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\AdminDashboardSetting;
+use App\Models\Coupon;
 
 /**
  * Shop prices beyond the items themselves: delivery fee, free delivery, the threshold offer and the coupon.
@@ -33,6 +34,10 @@ class CartPricing
         'threshold_offer_type'     => 'free_delivery',    // free_delivery | flat_discount | percent_discount
         'threshold_offer_discount' => 100,
         'threshold_offer_title'    => '',
+        'points_value'             => 0,                  // taka one loyalty point is worth at checkout; 0 = points cannot be spent
+        'weight_free_kg'           => 2,                  // covered by the delivery fee
+        'weight_fee_per_kg'        => 0,                  // for every further kilogram; 0 = weight does not matter
+        'grocery_slots'            => '',                 // delivery times offered for grocery, one per line
     ];
 
     /** Mobile-banking methods: the buyer sends money first and gives the TrxID. */
@@ -75,6 +80,23 @@ class CartPricing
 
         return array_filter($wallets, fn ($w) => trim((string) $w['number']) !== '');
     }
+
+    /** Extra delivery charge of a heavy parcel. */
+    public static function weightFee(int $grams, array $s): float
+    {
+        $over = $grams / 1000 - max(0.0, (float) $s['weight_free_kg']);
+
+        return $over > 0 ? ceil($over) * max(0.0, (float) $s['weight_fee_per_kg']) : 0.0;
+    }
+
+    /** @return string[] delivery times a grocery buyer can pick from */
+    public static function grocerySlots(?array $s = null): array
+    {
+        $s ??= self::settings();
+
+        return array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $s['grocery_slots']) ?: [])));
+    }
+
     public static function deliveryFee(string $area, array $s): float
     {
         return (float) ($s[self::AREAS[$area] ?? 'delivery_outside'] ?? 0);
@@ -103,14 +125,18 @@ class CartPricing
      * Checks a coupon code against this subtotal.
      * Returns ['ok' => true, 'code', 'discount', 'type', 'rate'] or ['ok' => false, 'message'].
      */
-    public static function coupon(?string $code, float $subtotal, array $s): array
+    public static function coupon(?string $code, float $subtotal, array $s, array $lines = [], ?string $phone = null): array
     {
-        $code = strtoupper(trim((string) $code));
+        $code = Coupon::clean($code);
+        // the coupons made one by one in the admin panel come first, then the single coupon of the shop settings
+        if ($code !== '' && SchemaCache::has('coupons') && ($own = Coupon::where('code', $code)->first())) {
+            return $own->check(array_map(fn ($l) => ['kind' => $l['kind'], 'id' => $l['id'], 'total' => $l['price'] * $l['qty']], $lines), $subtotal, $phone);
+        }
         $config = strtoupper(trim((string) $s['coupon_code']));
         $min = (float) $s['coupon_min_order'];
 
         if (empty($s['coupon_enabled'])) {
-            return ['ok' => false, 'message' => 'এখন কোনো কুপন চালু নেই।'];
+            return ['ok' => false, 'message' => 'কুপন কোডটি সঠিক নয়।'];
         }
         if ($code === '' || $code !== $config) {
             return ['ok' => false, 'message' => 'কুপন কোডটি সঠিক নয়।'];

@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Author Royalty Ledger & Management')
+@section('title', 'লেখকের রয়্যালটি')
 @section('heading', 'রয়্যালটি')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">E-Books</a></li>
-    <li class="breadcrumb-item active">Royalty Management</li>
+    <li class="breadcrumb-item active">রয়্যালটি</li>
 @endsection
 
 @section('actions')
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-xs" data-bs-toggle="modal" data-bs-target="#manualAdjustmentModal">
-            <i class="fa-solid fa-plus-minus me-1"></i> Manual Royalty Adjustment
+            <i class="fa-solid fa-plus-minus me-1"></i> রয়্যালটি হাতে সমন্বয়
         </button>
         <a href="{{ route('admin.ebook-sales-report') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-chart-pie me-1"></i> View Sales Report
+            <i class="fa-solid fa-chart-pie me-1"></i> বিক্রির প্রতিবেদন
         </a>
     </div>
 @endsection
@@ -27,7 +27,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 shadow-xs rounded-4" role="alert">
             <i class="fa-solid fa-circle-check fs-5 me-2 text-success"></i>
             <div>{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -78,7 +78,7 @@
 
             <form method="GET" action="{{ route('admin.author-royalties.index') }}" class="d-flex align-items-center gap-2">
                 <div class="input-group input-group-sm">
-                    <input type="text" name="search" value="{{ request('search') }}" class="form-control rounded-start-pill" placeholder="Search author name/phone...">
+                    <input type="text" name="search" value="{{ request('search') }}" class="form-control rounded-start-pill" placeholder="লেখকের নাম বা ফোন">
                     <button type="submit" class="btn btn-outline-secondary rounded-end-pill px-3"><i class="fa-solid fa-magnifying-glass"></i></button>
                 </div>
             </form>
@@ -105,7 +105,7 @@
                                 <small class="d-block text-muted font-monospace">{{ $author->phone ?: $author->email }}</small>
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border font-monospace">{{ number_format($author->total_sales_count ?? 0) }} Copies</span>
+                                <span class="badge bg-light text-dark border font-monospace">{{ number_format($author->total_sales_count ?? 0) }} কপি</span>
                             </td>
                             <td class="fw-bold text-success font-monospace">
                                 ৳{{ number_format($author->total_earned_sum ?? 0, 2) }}
@@ -129,10 +129,10 @@
                             <td class="text-end pe-4">
                                 <div class="btn-group btn-group-sm">
                                     <button type="button" class="btn btn-outline-primary" 
-                                            onclick="openAdjustmentModal({{ $author->id }}, '{{ addslashes($author->name) }}')" title="Adjust Balance">
-                                        <i class="fa-solid fa-plus-minus"></i> Adjust
+                                            onclick="openAdjustmentModal({{ $author->id }}, '{{ addslashes($author->name) }}')" title="স্থিতি সমন্বয়">
+                                        <i class="fa-solid fa-plus-minus"></i> সমন্বয়
                                     </button>
-                                    <a href="{{ route('admin.ebook-sales-report', ['author_id' => $author->id]) }}" class="btn btn-outline-secondary" title="View Sales">
+                                    <a href="{{ route('admin.ebook-sales-report', ['author_id' => $author->id]) }}" class="btn btn-outline-secondary" title="বিক্রি দেখুন">
                                         <i class="fa-solid fa-list"></i>
                                     </a>
                                 </div>
@@ -168,7 +168,7 @@
                     <h6 class="modal-title fw-bold text-dark">
                         ম্যানুয়াল রয়্যালটি এডজাস্টমেন্ট (Credit / Debit)
                     </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     {{-- Author Select --}}
@@ -207,8 +207,8 @@
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">Apply Adjustment</button>
+                    <button type="button" class="btn btn-sm btn-light rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">সমন্বয় করুন</button>
                 </div>
             </form>
         </div>

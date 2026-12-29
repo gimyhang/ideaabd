@@ -3,17 +3,17 @@
 <dialog class="sb-dialog" id="payDialog" aria-labelledby="payTitle">
     <form method="POST" action="" id="payForm">
         @csrf
-        <h2 id="payTitle">Receive payment</h2>
-        <p class="small text-muted mb-3"><span data-f="no"></span> · Due <b class="text-danger">৳<span data-f="due"></span></b></p>
+        <h2 id="payTitle">টাকা জমা নিন</h2>
+        <p class="small text-muted mb-3"><span data-f="no"></span> · বাকি <b class="text-danger">৳<span data-f="due"></span></b></p>
         <div class="sb-dialog-grid">
-            <label>Amount (৳)<input type="number" name="amount" step="0.01" min="0.01" class="form-control" inputmode="decimal" required></label>
-            <label>Method<select name="method" class="form-select">@foreach(\App\Models\SellerCollection::METHODS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
-            <label>Date<input type="date" name="paid_on" class="form-control" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required></label>
-            <label>Note<input type="text" name="note" class="form-control" maxlength="255" placeholder="Transaction no."></label>
+            <label>টাকা (৳)<input type="number" name="amount" step="0.01" min="0.01" class="form-control" inputmode="decimal" required></label>
+            <label>মাধ্যম<select name="method" class="form-select">@foreach(\App\Models\SellerCollection::WORDS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></label>
+            <label>তারিখ<input type="date" name="paid_on" class="form-control" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}" required></label>
+            <label>নোট<input type="text" name="note" class="form-control" maxlength="255" placeholder="লেনদেন নম্বর"></label>
         </div>
         <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="s3d-btn s3d-btn--slate" data-close>Cancel</button>
-            <button type="submit" class="s3d-btn s3d-btn--green">Save payment</button>
+            <button type="button" class="s3d-btn s3d-btn--slate" data-close>বাতিল</button>
+            <button type="submit" class="s3d-btn s3d-btn--green">জমা সংরক্ষণ</button>
         </div>
     </form>
 </dialog>

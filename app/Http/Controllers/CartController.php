@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Affiliate;
 use App\Models\Order;
+use App\Models\SavedCart;
 use App\Models\User;
+use App\Services\OrderAlertService;
+use App\Support\Bn;
 use App\Support\CartPricing;
-use App\Support\EbookShop;
+use App\Support\CartQuote;
+use App\Support\DeliveryArea;
+use App\Support\OrderEffects;
+use App\Support\PhoneNormalizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Book\Models\Book;
 
 class CartController extends Controller
@@ -33,6 +42,9 @@ class CartController extends Controller
             ? ['cod' => ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'বই হাতে পেয়ে টাকা', 'color' => '#16a34a']]
             : [];
         $methods += CartPricing::wallets($s, $gw);
+        if (! empty($gw['sslcommerz']['enabled'])) {
+            $methods['card'] = ['label' => 'কার্ড / অনলাইন', 'note' => 'Visa, Mastercard ও ব্যাংক', 'color' => '#1d4ed8'];
+        }
 
         // what public/js/cart-page.js needs to show the same total the checkout will charge
         $config = [
@@ -57,6 +69,11 @@ class CartController extends Controller
             'methods'     => $methods,
             'firstMethod' => array_key_first($methods),
             'cartConfig'  => $config,
+            'slots'       => CartPricing::grocerySlots($s),
+            'couponsOn'   => ! empty($s['coupon_enabled']) || (\App\Support\SchemaCache::has('coupons') && \App\Models\Coupon::where('is_active', true)->exists()),
+            'points'      => (int) (auth()->user()?->loyalty_points ?? 0),
+            'pointsWorth' => round((int) (auth()->user()?->loyalty_points ?? 0) * (float) $s['points_value'], 2),
+            'buyerEmail'  => preg_match('/@(buyer|customer)\.ideaabd\.com$/i', (string) auth()->user()?->email) ? '' : auth()->user()?->email,
         ]);
     }
 
@@ -66,10 +83,15 @@ class CartController extends Controller
         $data = $request->validate([
             'coupon_code' => 'required|string|max:50',
             'subtotal'    => 'required|numeric|min:0',
+            'items'       => 'nullable|array|max:200',
+            'phone'       => 'nullable|string|max:20',
         ]);
 
         $s = CartPricing::settings();
-        $result = CartPricing::coupon($data['coupon_code'], (float) $data['subtotal'], $s);
+        // with the items, a coupon for one kind of goods can be answered too
+        $result = ! empty($data['items'])
+            ? CartQuote::make($data['items'], ['coupon' => $data['coupon_code'], 'phone' => PhoneNormalizer::toLocal($data['phone'] ?? null)], $request->user())->coupon
+            : CartPricing::coupon($data['coupon_code'], (float) $data['subtotal'], $s, [['kind' => 'book', 'id' => 0, 'price' => (float) $data['subtotal'], 'qty' => 1]]);
         if (! $result['ok']) {
             return response()->json(['valid' => false, 'message' => $result['message']], 422);
         }
@@ -116,6 +138,9 @@ class CartController extends Controller
             'transaction_id'         => 'nullable|required_if:payment_method,' . implode(',', CartPricing::MFS) . '|string|max:100',
             'payment_phone'          => 'nullable|string|max:30',
             'coupon_code'            => 'nullable|string|max:50',
+            'use_points'             => 'nullable|boolean',
+            'prices_shown'           => 'nullable|boolean',
+            'delivery_slot'          => 'nullable|string|max:80',
             'is_gift'                => 'nullable|boolean',
             'gift_recipient_name'    => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:255',
             'gift_recipient_phone'   => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:20',
@@ -153,292 +178,238 @@ class CartController extends Controller
         }
 
         $items = json_decode($validated['cart_items'], true);
-        if (!is_array($items) || empty($items)) {
-            if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'message' => 'আপনার কার্টে কোনো পণ্য নেই।'], 422);
-            }
-            return back()->with('error', 'আপনার কার্টে কোনো বই বা পণ্য পাওয়া যায়নি।');
+        if (! is_array($items) || ! $items) {
+            return $this->refuse($request, 'আপনার কার্টে কোনো পণ্য নেই।');
         }
 
-        $ecomSettings = CartPricing::settings();
-        $giftWrapFee = (float) $ecomSettings['gift_wrap_fee'];
-        $freeThreshold = (float) $ecomSettings['free_delivery_threshold'];
-        $shippingCost = CartPricing::deliveryFee((string) ($validated['district'] ?? 'outside'), $ecomSettings);
+        $area = (string) ($validated['district'] ?? 'outside');
+        if (! $digitalOnly && ($no = DeliveryArea::mismatch((string) $validated['customer_address'], $area))) {
+            return $this->refuse($request, $no);
+        }
+        $method = $validated['payment_method'] ?? 'cod';
+        if ($no = $this->methodRefusal($method)) {
+            return $this->refuse($request, $no);
+        }
+        $trx = strtoupper(preg_replace('/\s+/', '', (string) ($validated['transaction_id'] ?? ''))) ?: null;
 
-        // Calculate subtotal from items
-        $subtotal = 0;
-        $totalQuantity = 0;
-        $primaryBookId = null;
-        $titles = [];
-        $lineItems = [];
-
-        $hasPhysicalBooks = false;
-        $ebookIds = [];
-        foreach ($items as $item) {
-            if (! is_array($item)) {
-                continue;
+        $make = function () use ($items, $area, $validated, $request, $authUser, $method, $trx) {
+            // the last copies: whoever locks the rows first gets them
+            $this->lockStock($items);
+            if ($trx && Order::where('transaction_id', $trx)->whereNotIn('status', OrderEffects::DEAD)->lockForUpdate()->exists()) {
+                return 'এই TrxID দিয়ে আগেই একটি অর্ডার আছে। নতুন পেমেন্টের TrxID দিন, বা আমাদের ফোন করুন।';
             }
-            $dbEbook = $dbProd = $dbBook = $fallbackProd = null;
-            $itemFormat = '';
-            $rawId = (string)($item['id'] ?? '');
-            $cleanId = intval(str_replace('ebook_', '', $rawId));
-            $isEbookItem = str_contains($rawId, 'ebook') || strtolower($item['type'] ?? '') === 'ebook' || str_contains(strtolower((string)($item['title'] ?? '')), 'ই-বুক');
-            $qty = max(1, intval($item['qty'] ?? $item['quantity'] ?? 1));
-            
-            // Clean price from any string or formatted value
-            $priceRaw = $item['price'] ?? 0;
-            $price = is_numeric($priceRaw) ? floatval($priceRaw) : floatval(preg_replace('/[^\d.]/', '', (string)$priceRaw));
+            $user = $authUser ? User::lockForUpdate()->find($authUser->id) : null;
+            $quote = CartQuote::make($items, [
+                'area' => $area, 'coupon' => $validated['coupon_code'] ?? null, 'gift' => ! empty($validated['is_gift']),
+                'points' => ! empty($validated['use_points']), 'phone' => $validated['customer_phone'],
+            ], $user);
+            if ($stop = $quote->problem()) {
+                return empty($stop['login']) ? $stop['message'] : ['login' => $stop['message']];
+            }
+            if (! $quote->lines) {
+                return 'আপনার কার্টে কোনো পণ্য নেই।';
+            }
+            if ($quote->coupon && ! $quote->coupon['ok']) {
+                return $quote->coupon['message'] . ' কুপন ছাড়া অর্ডার করতে কোডটি মুছে আবার চাপুন।';
+            }
+            // The page showed the buyer an older price: say so once, instead of quietly charging another one.
+            $up = array_filter($quote->changed, fn ($c) => $c['now'] > $c['was']);
+            if ($up && $request->boolean('prices_shown')) {
+                $c = reset($up);
 
-            // 1. Check if it's an Ebook model
-            if ($isEbookItem && $cleanId > 0 && class_exists(\Modules\Ebook\Models\Ebook::class)) {
-                $dbEbook = \Modules\Ebook\Models\Ebook::find($cleanId);
-                if ($dbEbook) {
-                    if ($no = EbookShop::refusal($authUser, $dbEbook)) {
-                        return $this->refuseEbook($request, $no, ! $authUser);
-                    }
-                    if (isset($ebookIds[$dbEbook->id])) {
-                        continue;                       // the same e-book twice in the cart is one e-book
-                    }
-                    $ebookIds[$dbEbook->id] = true;
-                    $qty = 1;                           // one reader, one copy
-                    $price = EbookShop::price($dbEbook);
-                    $titles[] = $dbEbook->title . " [ডিজিটাল ই-বুক] [EBOOK_ID:{$dbEbook->id}]" . " (x{$qty})";
-                } else {
-                    $titles[] = ($item['title'] ?? 'ডিজিটাল ই-বুক') . " (x{$qty})";
+                return ['changed' => $quote->changed, 'message' => "“{$c['title']}”-এর দাম বদলে ৳" . Bn::num(round($c['now'])) . ' হয়েছে (আগে ৳' . Bn::num(round($c['was'])) . ')। নতুন দামে রাজি থাকলে আবার অর্ডার করুন।'];
+            }
+            // nothing is delivered to a door, so there is no moment to take cash: e-books alone are paid first
+            if (! $quote->physical && $quote->total > 0 && $method === 'cod' && CartPricing::wallets()) {
+                return 'শুধু ই-বুকের অর্ডারে ক্যাশ অন ডেলিভারি নেই। বিকাশ বা নগদে টাকা পাঠিয়ে TrxID দিন।';
+            }
+
+            return [$quote, $this->place($quote, $validated, $method, $trx, $user)];
+        };
+
+        $made = null;
+        for ($try = 1; ; $try++) {
+            try {
+                $made = DB::transaction($make);
+                break;
+            } catch (UniqueConstraintViolationException $e) {   // two orders took the same number in the same moment
+                if ($try >= 5) {
+                    throw $e;
                 }
-            } elseif ($cleanId > 0) {
-                // 2. Electronics or Stationery Product model
-                $itemType = strtolower($item['type'] ?? '');
-                $dbProd = null;
-                if (in_array($itemType, ['electronics', 'stationery', 'product'], true)) {
-                    $dbProd = \App\Models\Product::find($cleanId);
-                }
-
-                if ($dbProd) {
-                    $hasPhysicalBooks = true;
-                    $price = floatval($dbProd->final_price);
-                    $typeLabel = $dbProd->type === 'electronics' ? ' [ইলেক্ট্রনিক্স]' : ' [স্টেশনারি]';
-                    $titles[] = $dbProd->title . $typeLabel . " (x{$qty})";
-                } else {
-                    // 3. Physical Book model
-                    $dbBook = Book::find($cleanId);
-                    if ($dbBook) {
-                        $hasPhysicalBooks = true;
-                        $itemFormat = strtolower($item['format'] ?? '');
-                        if ($itemFormat === 'hardcover' && !empty($dbBook->hardcover_price)) {
-                            $price = floatval($dbBook->hardcover_discount_price > 0 && $dbBook->hardcover_discount_price < $dbBook->hardcover_price ? $dbBook->hardcover_discount_price : $dbBook->hardcover_price);
-                        } else {
-                            $price = floatval($dbBook->discount_price > 0 && $dbBook->discount_price < $dbBook->price ? $dbBook->discount_price : $dbBook->price);
-                        }
-                        if (!$primaryBookId) {
-                            $primaryBookId = $dbBook->id;
-                        }
-                        $formatSuffix = $itemFormat === 'hardcover' ? ' [হার্ডকভার]' : '';
-                        $titles[] = $dbBook->title . $formatSuffix . " (x{$qty})";
-                    } else {
-                        // Fallback: check Product if not found in Book
-                        $fallbackProd = \App\Models\Product::find($cleanId);
-                        if ($fallbackProd) {
-                            $hasPhysicalBooks = true;
-                            $price = floatval($fallbackProd->final_price);
-                            $typeLabel = $fallbackProd->type === 'electronics' ? ' [ইলেক্ট্রনিক্স]' : ' [স্টেশনারি]';
-                            $titles[] = $fallbackProd->title . $typeLabel . " (x{$qty})";
-                        } else {
-                            $titles[] = ($item['title'] ?? 'পণ্য') . " (x{$qty})";
-                        }
-                    }
-                }
-            }
-
-            // Structured line for the admin's packing list (admin_notes keeps the old text line too).
-            $lineModel = $dbEbook ?? $dbProd ?? $dbBook ?? $fallbackProd;
-
-            // The price always comes from the database. An item we cannot find would otherwise be
-            // charged at whatever price the browser sent (even a negative one), and a book whose
-            // price is not set yet would go out for ৳0.
-            $itemName = (string) ($lineModel->title ?? ($item['title'] ?? 'একটি পণ্য'));
-            $refuse = null;
-            if (! $lineModel) {
-                $refuse = "“{$itemName}” আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে আবার চেষ্টা করুন।";
-            } elseif ($price < 0 || (! $dbEbook && $price <= 0)) {
-                $refuse = "“{$itemName}”-এর দাম এখনো নির্ধারিত হয়নি, তাই এটি এখন অর্ডার করা যাচ্ছে না। কার্ট থেকে সরিয়ে বাকিগুলো অর্ডার করুন, বা আমাদের ফোন করুন।";
-            }
-            if ($refuse) {
-                if ($request->expectsJson()) {
-                    return response()->json(['success' => false, 'message' => $refuse], 422);
-                }
-                return back()->withInput()->with('error', $refuse);
-            }
-            $lineItems[] = [
-                'type'   => $dbEbook ? 'ebook' : (($dbProd || $fallbackProd) ? 'product' : ($dbBook ? 'book' : ($isEbookItem ? 'ebook' : 'item'))),
-                'id'     => $lineModel?->id,
-                'title'  => (string) ($lineModel->title ?? ($item['title'] ?? 'পণ্য')),
-                'format' => $dbBook ? (($itemFormat === 'hardcover' || $dbBook->bindings() === ['hardcover']) ? 'hardcover' : 'paperback') : null,
-                'qty'    => $qty,
-                'price'  => round((float) $price, 2),
-            ];
-
-            $subtotal += ($price * $qty);
-            $totalQuantity += $qty;
-        }
-
-        // Automatic Free Shipping Threshold or Pure Digital E-Book Orders
-        if ((!$hasPhysicalBooks && !empty($titles)) || ($freeThreshold > 0 && $subtotal >= $freeThreshold)) {
-            $shippingCost = 0;
-        }
-
-        // threshold offer and coupon (same rules the cart page showed: App\Support\CartPricing)
-        $offer = CartPricing::offer($subtotal, $ecomSettings);
-        $thresholdDiscount = $offer['discount'];
-        if ($offer['free_delivery']) {
-            $shippingCost = 0;
-        }
-
-        $couponDiscount = 0;
-        $appliedCoupon = null;
-        if (!empty($validated['coupon_code'])) {
-            $coupon = CartPricing::coupon($validated['coupon_code'], $subtotal, $ecomSettings);
-            if ($coupon['ok']) {
-                $couponDiscount = $coupon['discount'];
-                $appliedCoupon = $coupon['code'];
+                usleep(random_int(20, 120) * 1000);
             }
         }
+        if (is_string($made)) {
+            return $this->refuse($request, $made);
+        }
+        if (isset($made['login'])) {
+            return $this->refuseEbook($request, $made['login'], true);
+        }
+        if (isset($made['message'])) {
+            return $this->refuse($request, $made['message'], ['changed' => $made['changed']]);
+        }
+        /** @var CartQuote $quote @var Order $order */
+        [$quote, $order] = $made;
 
-        $totalDiscount = $couponDiscount + $thresholdDiscount;
+        if ($authUser) {
+            SavedCart::where('user_id', $authUser->id)->delete();
+        }
+        OrderAlertService::orderPlaced($order);
 
-        $isGift = !empty($validated['is_gift']) && $hasPhysicalBooks;
-        $giftFee = $isGift ? $giftWrapFee : 0;
-        $totalAmount = max(0, $subtotal - $totalDiscount) + $shippingCost + $giftFee;
+        // the last number placed from this browser can be opened without signing in
+        $request->session()->put('placed_orders', array_slice(array_merge([$order->id], (array) $request->session()->get('placed_orders', [])), 0, 10));
 
-        // Fallback primary book ID if none matched
-        if (!$primaryBookId) {
-            $firstBook = Book::first();
-            $primaryBookId = $firstBook?->id;
+        if ($method === 'card') {
+            return app(PaymentController::class)->createSslcommerzPayment(new Request(['order_id' => $order->id]));
         }
 
-        $paymentMethod = $validated['payment_method'] ?? 'cod';
-        // nothing is delivered to a door, so there is no moment to take cash: e-books alone are paid first
-        if ($ebookIds && ! $hasPhysicalBooks && $totalAmount > 0 && $paymentMethod === 'cod' && CartPricing::wallets($ecomSettings)) {
-            return $this->refuseEbook($request, 'শুধু ই-বুকের অর্ডারে ক্যাশ অন ডেলিভারি নেই। বিকাশ বা নগদে টাকা পাঠিয়ে TrxID দিন।');
-        }
-        $paymentStatus = ($totalAmount <= 0 && !$hasPhysicalBooks) ? 'paid' : 'pending';
-
-        // Affiliate commission
-        $affiliateId = null;
-        $commissionAmount = 0;
-        if (request()->cookie('ref_id')) {
-            $affiliate = User::find(request()->cookie('ref_id'));
-            if ($affiliate && $affiliate->id !== auth()->id()) {
-                $affiliateId = $affiliate->id;
-                $commissionAmount = $subtotal * 0.05;
-                if (\App\Support\SchemaCache::hasColumn('users', 'affiliate_balance')) {
-                    $affiliate->increment('affiliate_balance', $commissionAmount);
-                }
-            }
+        $done = route('order.placed', $order->order_number);
+        $successMsg = 'অর্ডার হয়েছে। অর্ডার নম্বর: #' . $order->order_number;
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'order_number' => $order->order_number, 'message' => $successMsg, 'redirect' => $done]);
         }
 
-        // Loyalty points
-        $pointsEarned = (int) (floor($totalAmount / 100) * 5);
+        return redirect()->to($done)->with('success', $successMsg);
+    }
 
-        $adminNoteParts = [];
-        $adminNoteParts[] = 'অর্ডার আইটেম: ' . implode(', ', $titles);
-        if ($appliedCoupon) {
-            $adminNoteParts[] = "কুপন কোড: {$appliedCoupon} (ছাড়: ৳{$couponDiscount})";
-        }
-        if ($thresholdDiscount > 0) {
-            $adminNoteParts[] = "বিশেষ অফার ছাড়: ৳{$thresholdDiscount}";
+    /** Prices, stock limits and the whole bill for the cart page; nothing is saved. */
+    public function quote(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'items' => 'present|array|max:200', 'items.*' => 'array', 'area' => 'nullable|string|max:20', 'coupon_code' => 'nullable|string|max:50',
+            'gift' => 'nullable|boolean', 'points' => 'nullable|boolean', 'phone' => 'nullable|string|max:20',
+        ]);
+
+        return response()->json(CartQuote::make($data['items'], [
+            'area' => $data['area'] ?? 'outside', 'coupon' => $data['coupon_code'] ?? null, 'gift' => ! empty($data['gift']),
+            'points' => ! empty($data['points']), 'phone' => PhoneNormalizer::toLocal($data['phone'] ?? null),
+        ], $request->user())->toArray());
+    }
+
+    /** The signed-in buyer's cart follows them to another device. */
+    public function sync(Request $request): JsonResponse
+    {
+        $data = $request->validate(['items' => 'present|array|max:200', 'items.*' => 'array']);
+        $keep = array_values(array_map(fn ($i) => array_map(
+            fn ($v) => is_string($v) ? mb_substr($v, 0, 500) : (is_numeric($v) || is_bool($v) ? $v : null),
+            array_intersect_key($i, array_flip(['id', 'title', 'price', 'image', 'quantity', 'qty', 'type', 'format']))
+        ), $data['items']));
+        if ($keep) {
+            SavedCart::updateOrCreate(['user_id' => $request->user()->id], ['items' => $keep, 'reminded_at' => null]);
+        } else {
+            SavedCart::where('user_id', $request->user()->id)->delete();
         }
 
-        $order = Order::create(array_merge(
-            // Only once the `items` column exists (migration), so checkout never breaks before it runs.
-            \App\Support\SchemaCache::hasColumn('orders', 'items') ? ['items' => $lineItems] : [],
-            [
-            'user_id'                => auth()->id(),
+        return response()->json(['ok' => true]);
+    }
+
+    public function saved(Request $request): JsonResponse
+    {
+        return response()->json(['items' => SavedCart::where('user_id', $request->user()->id)->first()?->items ?? []]);
+    }
+
+    /** Saves the priced cart as an order. $byBuyer false: an admin writes it down, so nobody's referral link counts. */
+    public function place(CartQuote $quote, array $validated, string $method, ?string $trx, ?User $user, bool $byBuyer = true): Order
+    {
+        $isGift = ! empty($validated['is_gift']) && $quote->physical;
+        $copies = array_sum(array_column($quote->lines, 'qty'));
+        $notes = ['অর্ডার আইটেম: ' . implode(', ', array_map(fn ($l) => $l['title']
+            . match ($l['type']) {
+                'ebook' => " [ডিজিটাল ই-বুক] [EBOOK_ID:{$l['id']}]",
+                'product' => ' [' . (\App\Models\Product::TYPE_LABELS_BN[$l['kind']] ?? 'পণ্য') . ']',
+                default => $l['format'] === 'hardcover' ? ' [হার্ডকভার]' : '',
+            } . " (x{$l['qty']})", $quote->lines))];
+        if ($quote->couponDiscount > 0) {
+            $notes[] = "কুপন কোড: {$quote->coupon['code']} (ছাড়: ৳{$quote->couponDiscount})";
+        }
+        if ($quote->offerDiscount > 0) {
+            $notes[] = "বিশেষ অফার ছাড়: ৳{$quote->offerDiscount}";
+        }
+        if ($quote->pointsUsed > 0) {
+            $notes[] = "পয়েন্ট ব্যবহার: {$quote->pointsUsed} (ছাড়: ৳{$quote->pointsDiscount})";
+        }
+
+        $partner = $byBuyer ? Affiliate::fromRef(request()->cookie('ref_id')) : null;
+        if ($partner && ($partner->user_id === auth()->id())) {
+            $partner = null;                                    // nobody earns on their own order
+        }
+        $goods = max(0.0, $quote->subtotal - $quote->discount());
+
+        return Order::create([
+            'items'                  => $quote->orderItems(),
+            'user_id'                => $user?->id,
             'customer_name'          => $validated['customer_name'],
             'customer_phone'         => $validated['customer_phone'],
+            'customer_email'         => $validated['customer_email'] ?? $user?->email,
             'customer_address'       => ($validated['customer_address'] ?? '') ?: 'ই-বুক (ডেলিভারি নেই)',
             'district'               => $validated['district'] ?? null,
             'thana'                  => $validated['thana'] ?? null,
             'post_code'              => $validated['post_code'] ?? null,
+            'delivery_slot'          => $validated['delivery_slot'] ?? null,
             'is_gift'                => $isGift,
             'gift_recipient_name'    => $validated['gift_recipient_name'] ?? null,
             'gift_recipient_phone'   => $validated['gift_recipient_phone'] ?? null,
             'gift_recipient_address' => $validated['gift_recipient_address'] ?? null,
             'gift_message'           => $validated['gift_message'] ?? null,
-            'book_id'                => $primaryBookId,
-            'quantity'               => $totalQuantity,
-            'unit_price'             => $totalQuantity > 0 ? round($subtotal / $totalQuantity, 2) : $subtotal,
-            'shipping_cost'          => $shippingCost,
-            'discount_amount'        => $totalDiscount,
-            'gift_wrap_fee'          => $giftFee,
-            'total_amount'           => $totalAmount,
-            'payment_method'         => $paymentMethod,
-            'payment_status'         => $paymentStatus,
-            'transaction_id'         => $validated['transaction_id'] ?? null,
+            'book_id'                => $quote->firstBookId(),
+            'quantity'               => $copies,
+            'unit_price'             => round($quote->subtotal / max(1, $copies), 2),
+            'shipping_cost'          => $quote->shipping,
+            'discount_amount'        => $quote->discount(),
+            'gift_wrap_fee'          => $quote->gift,
+            'total_amount'           => $quote->total,
+            'payment_method'         => $method,
+            'payment_status'         => $quote->total <= 0 && ! $quote->physical ? 'paid' : 'pending',
+            'transaction_id'         => $trx,
             'payment_phone'          => $validated['payment_phone'] ?? null,
             'status'                 => 'pending',
-            'admin_notes'            => implode(' | ', $adminNoteParts),
-            'points_earned'          => $pointsEarned,
-            'affiliate_id'           => $affiliateId,
-            'commission_amount'      => $commissionAmount,
-            ]
-        ));
+            'admin_notes'            => implode(' | ', $notes),
+            'coupon_code'            => $quote->couponDiscount > 0 ? $quote->coupon['code'] : null,
+            'points_used'            => $quote->pointsUsed,
+            'points_earned'          => (int) (floor($quote->total / 100) * 5),
+            'affiliate_id'           => $partner?->user_id,
+            'commission_amount'      => $partner ? round($goods * (float) $partner->commission_rate / 100, 2) : 0,
+        ]);
+    }
 
-        if (auth()->check()) {
-            auth()->user()->increment('loyalty_points', $pointsEarned);
-        }
-
-        // Process e-book royalty split and user library access if applicable
-        \App\Services\RoyaltyService::processOrderRoyalties($order);
-
-        // Send instant short English SMS to customer with order number
-        try {
-            if (!empty($order->customer_phone)) {
-                \App\Services\SmsService::sendOrderPlacementSms(
-                    $order->customer_phone,
-                    $order->order_number,
-                    $order->customer_name,
-                    $order->total_amount
-                );
-            }
-        } catch (\Throwable $smsEx) {
-            \Illuminate\Support\Facades\Log::warning("Order placement SMS notification error: " . $smsEx->getMessage(), [
-                'order_id' => $order->id,
-                'phone'    => $order->customer_phone,
-            ]);
-        }
-
-        // Check if automated PGW redirection is active
-        $gwSettings = CartPricing::gateways() ?? [];
-
-        if ($paymentMethod === 'card' && !empty($gwSettings['sslcommerz']['enabled'])) {
-            $payReq = new Request(['order_id' => $order->id]);
-            return app(PaymentController::class)->createSslcommerzPayment($payReq);
-        }
-
-        $successMsg = "আপনার অর্ডারটি সফলভাবে সম্পন্ন হয়েছে! অর্ডার নম্বর: #{$order->order_number}। আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে যোগাযোগ করবেন। অর্ডারের অবস্থা দেখুন: " . route('order.track');
-
-        $home = route('home');
-        if ($ebookIds) {
-            $successMsg .= $paymentStatus === 'paid'
-                ? ' ই-বুকটি “ই-বুক ও লাইব্রেরি”-তে আছে, এখনই পড়তে পারেন।'
-                : ' পেমেন্ট যাচাই হলে ই-বুকটি “আমার অ্যাকাউন্ট → ই-বুক ও লাইব্রেরি”-তে খুলে যাবে।';
-            if (! $hasPhysicalBooks) {
-                $home = route('my-account', ['tab' => 'digitalServices']);
-                $request->session()->flash('success', $successMsg);
+    private function lockStock(array $items): void
+    {
+        $ids = ['book' => [], 'product' => []];
+        foreach ($items as $i) {
+            if (is_array($i) && ! str_contains((string) ($i['id'] ?? ''), 'ebook')) {
+                $type = strtolower((string) ($i['type'] ?? ''));
+                $ids[$type === 'product' || isset(\App\Models\Product::TYPES[$type]) ? 'product' : 'book'][] = (int) ($i['id'] ?? 0);
             }
         }
+        if ($ids['book']) {
+            Book::whereIn('id', $ids['book'])->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+        if ($ids['product']) {
+            \App\Models\Product::whereIn('id', $ids['product'])->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+    }
 
+    /** Is this way of paying switched on? */
+    private function methodRefusal(string $method): ?string
+    {
+        $gw = CartPricing::gateways() ?? [];
+        $on = match (true) {
+            $method === 'cod'  => (bool) ($gw['cod']['enabled'] ?? true),
+            $method === 'card' => ! empty($gw['sslcommerz']['enabled']),
+            in_array($method, CartPricing::MFS, true) => isset(CartPricing::wallets()[$method]),
+            default => true,
+        };
+
+        return $on ? null : 'এই পেমেন্ট পদ্ধতি এখন চালু নেই। অন্য একটি বাছুন।';
+    }
+
+    private function refuse(Request $request, string $message, array $more = []): RedirectResponse|JsonResponse
+    {
         if ($request->expectsJson()) {
-            return response()->json([
-                'success'      => true,
-                'order_number' => $order->order_number,
-                'message'      => $successMsg,
-                'redirect'     => $home,
-            ]);
+            return response()->json(['success' => false, 'message' => $message] + $more, 422);
         }
 
-        return redirect()->to($home)->with('success', $successMsg);
+        return back()->withInput()->with('error', $message)->with('cart_changed', $more['changed'] ?? null);
     }
 
     /** Are all lines of the cart e-books? Only decides which form fields are needed; the lines are checked one by one later. */

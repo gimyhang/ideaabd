@@ -104,7 +104,7 @@
                 <i class="fas fa-print me-1.5"></i> Print Challan
             </button>
             <button onclick="window.close()" class="btn btn-light border rounded-pill px-3">
-                <i class="fas fa-times me-1"></i> Close
+                <i class="fas fa-times me-1"></i> বন্ধ করুন
             </button>
         </div>
     </div>
@@ -125,7 +125,7 @@
         <div class="text-md-end">
             <div class="challan-badge mb-2">DELIVERY CHALLAN & PURCHASE INVOICE</div>
             <div class="fw-bold text-dark fs-6">Challan #: <span class="text-primary">{{ $purchase->purchase_no ?? ('CHL-' . str_pad($purchase->id, 6, '0', STR_PAD_LEFT)) }}</span></div>
-            <div class="small text-muted">Date: <strong>{{ $purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : now()->format('d M, Y') }}</strong></div>
+            <div class="small text-muted">তারিখ: <strong>{{ $purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : now()->format('d M, Y') }}</strong></div>
         </div>
     </div>
 
@@ -158,7 +158,7 @@
                     <span class="small fw-semibold text-dark text-capitalize">{{ str_replace('_', ' ', $purchase->payment_type ?: 'Credit') }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-1">
-                    <span class="small text-muted">Payment Status:</span>
+                    <span class="small text-muted">পরিশোধের অবস্থা:</span>
                     <span class="badge {{ $purchase->payment_status === 'paid' ? 'bg-success' : ($purchase->payment_status === 'partial' ? 'bg-warning text-dark' : 'bg-danger') }} small">
                         {{ strtoupper($purchase->payment_status ?: 'DUE') }}
                     </span>
@@ -180,7 +180,7 @@
                 <tr>
                     <th class="text-center" style="width: 45px;">#</th>
                     <th>Book Title & Details</th>
-                    <th class="text-center" style="width: 100px;">Qty</th>
+                    <th class="text-center" style="width: 100px;">সংখ্যা</th>
                     <th class="text-end" style="width: 120px;">MRP Rate</th>
                     <th class="text-end" style="width: 120px;">Cost Rate</th>
                     <th class="text-end" style="width: 130px;">Total (৳)</th>
@@ -194,7 +194,7 @@
                             <div class="fw-bold text-dark">{{ $item->book_title ?? ($item->book->title ?? 'Book Item') }}</div>
                             <div class="small text-muted">
                                 @if($item->author_name || ($item->book && $item->book->author_name))
-                                    <span>Author: {{ $item->author_name ?: $item->book->author_name }}</span>
+                                    <span>লেখক: {{ $item->author_name ?: $item->book->author_name }}</span>
                                 @endif
                                 @if($item->book && $item->book->sku)
                                     <span class="ms-2">| SKU: {{ $item->book->sku }}</span>
@@ -220,7 +220,7 @@
         <div class="col-md-5">
             <div class="info-box bg-light border-0">
                 <div class="d-flex justify-content-between mb-1.5">
-                    <span class="text-muted small">Subtotal:</span>
+                    <span class="text-muted small">উপমোট:</span>
                     <span class="fw-semibold text-dark">৳{{ number_format($purchase->total_amount, 2) }}</span>
                 </div>
                 @if($purchase->discount_amount > 0)
@@ -230,7 +230,7 @@
                     </div>
                 @endif
                 <div class="d-flex justify-content-between border-top pt-2 mb-2">
-                    <span class="fw-bold text-dark">Grand Total:</span>
+                    <span class="fw-bold text-dark">সর্বমোট:</span>
                     <span class="fw-bold text-dark fs-5">৳{{ number_format($purchase->grand_total ?: $purchase->total_amount, 2) }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-1 text-success">
@@ -238,7 +238,7 @@
                     <span class="fw-semibold">৳{{ number_format($purchase->paid_amount, 2) }}</span>
                 </div>
                 <div class="d-flex justify-content-between text-danger">
-                    <span class="small fw-bold">Due Balance:</span>
+                    <span class="small fw-bold">বাকি টাকা:</span>
                     <span class="fw-bold">৳{{ number_format($purchase->due_amount ?: max(0, $purchase->grand_total - $purchase->paid_amount), 2) }}</span>
                 </div>
             </div>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'My Account')
+@section('title', 'আমার অ্যাকাউন্ট')
 
 @push('head')
 <link rel="stylesheet" href="{{ asset('css/my-account.css') }}?v={{ @filemtime(public_path('css/my-account.css')) ?: time() }}">
@@ -24,7 +24,7 @@
 
     $ordersCount = (int) ($totalOrdersCount ?? $myOrders->total() ?? 0);
     $ebooksCount = $myEbooks->count();
-    $wishCount = $wishlistItems->count();
+    $wishCount = $wishlistItems->count() + $wishProducts->count();
     $libraryCount = isset($myLibraryRegistrations) ? $myLibraryRegistrations->count() : 0;
     $hasAddress = filled($defaultAddress['address'] ?? null) && filled($defaultAddress['district'] ?? null);
     $phoneVerified = filled($user->phone_verified_at);
@@ -148,6 +148,7 @@
                     <h1 class="amz-main-title">আমার অ্যাকাউন্ট</h1>
                 </div>
                 <div class="acc-header-ctas">
+                    @if(auth()->check() && $desk = \App\Http\Middleware\SellerDesk::home(auth()->user()))<a href="{{ $desk }}" class="amz-btn-gold">সেলারের কাজ শুরু করুন</a>@endif
                     @if(isset($lastOrder) && $lastOrder && !in_array($lastOrder->status, ['delivered', 'cancelled', 'returned'], true))
                         <a href="{{ route('order.track', ['order_number' => $lastOrder->order_number ?: $lastOrder->id]) }}" class="amz-btn-silver">অর্ডার ট্র্যাক</a>
                     @elseif($kycPercent < 100)
@@ -247,7 +248,7 @@
                                 @endif
                             </div>
                             <div class="min-w-0">
-                                <h3 class="acc-item-title">{{ $lastOrder->book ? $lastOrder->book->title : 'বই অর্ডার' }}</h3>
+                                <h3 class="acc-item-title">{{ $lastOrder->book?->title ?? ($lastOrder->lineItems()[0]['title'] ?? 'অর্ডার') }}</h3>
                                 <span class="acc-muted d-block">{{ $lastOrder->quantity ?? 1 }} কপি · ৳{{ number_format($lastOrder->total_amount ?? 0) }}</span>
                                 @unless($lastStopped)
                                     <ol class="acc-track" style="--stage: {{ $lastStage }}" aria-label="অর্ডারের অগ্রগতি">
@@ -375,7 +376,7 @@
 
             <form action="{{ route('my-account') }}" method="GET" class="acc-filter-bar">
                 <input type="hidden" name="tab" value="orders">
-                <input type="search" name="order_search" class="form-control form-control-sm acc-filter-input" placeholder="অর্ডার নম্বর বা বইয়ের নাম" value="{{ $orderSearch ?? '' }}">
+                <input type="search" name="order_search" class="form-control form-control-sm acc-filter-input" aria-label="অর্ডার খুঁজুন" placeholder="অর্ডার নম্বর বা পণ্যের নাম" value="{{ $orderSearch ?? '' }}">
                 <select name="order_status" class="form-select form-select-sm acc-filter-select" onchange="this.form.submit()">
                     <option value="all">সব অবস্থা</option>
                     @foreach($orderStatusBn as $stKey => $stLabel)
@@ -399,7 +400,7 @@
                                 </div>
                                 <div>
                                     <span>মোট মূল্য</span>
-                                    <strong>৳{{ number_format($order->total_amount ?? 0) }}</strong>
+                                    <strong>৳@bn(number_format($order->total_amount ?? 0))</strong>
                                 </div>
                                 <div>
                                     <span>প্রাপক</span>
@@ -411,20 +412,17 @@
                                 </div>
                             </div>
                             <div class="amz-order-body">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div style="width: 58px; height: 78px; background: #f1f5f9; border-radius: 6px; overflow: hidden; flex-shrink: 0;">
-                                        @if($order->book && $order->book->cover_image)
-                                            <img src="{{ str_starts_with($order->book->cover_image, 'http') ? $order->book->cover_image : asset('storage/' . ltrim($order->book->cover_image, '/')) }}" alt="{{ $order->book->title }}" class="w-100 h-100 object-fit-cover">
-                                        @else
-                                            <div class="acc-cover-fallback">{{ $initial($order->book?->title) }}</div>
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <h4 class="fw-semibold text-dark mb-1" style="font-size: 14.5px;">{{ $order->book ? $order->book->title : 'বই অর্ডার #' . ($order->order_number ?? $order->id) }}</h4>
-                                        <p class="text-secondary small mb-0">পরিমাণ: {{ $order->quantity ?? 1 }} কপি • মাধ্যম: {{ ucfirst($order->payment_method ?? 'Cash On Delivery') }}</p>
-                                        <p class="text-secondary small mb-0">{{ $order->customer_address ?: ($defaultAddress['address'] ?? '') }}</p>
-                                    </div>
-                                </div>
+                                <ul class="acc-lines">
+                                    @foreach($orderLines[$order->id] ?? [] as $line)
+                                        <li>
+                                            <span class="acc-line-cover">@if($line['cover'])<img src="{{ $line['cover'] }}" alt="" loading="lazy">@else<span class="acc-cover-fallback">{{ $initial($line['title']) }}</span>@endif</span>
+                                            <span class="min-w-0">
+                                                @if($line['url'])<a href="{{ $line['url'] }}">{{ $line['title'] }}</a>@else<b>{{ $line['title'] }}</b>@endif
+                                                <small>{{ $line['format'] === 'hardcover' ? 'হার্ডকভার · ' : '' }}@bn($line['qty'])টি{{ $line['price'] !== null ? ' × ৳' . \App\Support\Bn::num(number_format($line['price'])) : '' }}</small>
+                                            </span>
+                                        </li>
+                                    @endforeach
+                                </ul>
                                 <div class="d-flex flex-column gap-2 text-end flex-shrink-0">
                                     <button type="button" class="amz-btn-gold acc-btn-sm" onclick="viewOrderModal({{ $order->id }})">
                                         অর্ডারের বিবরণ
@@ -432,13 +430,29 @@
                                     <a href="{{ route('order.track', ['order_number' => $order->order_number ?: $order->id]) }}" class="amz-btn-silver acc-btn-sm">
                                         ট্র্যাক পার্সেল
                                     </a>
-                                    @if($order->book)
-                                        <a href="{{ route('book.show', $order->book->slug ?: $order->book->id) }}" class="amz-btn-silver acc-btn-sm">
-                                            আবার কিনুন
-                                        </a>
+                                    @php $again = array_values(array_filter(array_column($orderLines[$order->id] ?? [], 'cart'))); @endphp
+                                    @if($again)
+                                        <button type="button" class="amz-btn-silver acc-btn-sm" data-reorder="{{ json_encode($again, JSON_UNESCAPED_UNICODE) }}">আবার কিনুন</button>
                                     @endif
                                 </div>
                             </div>
+                            @if($order->cancel_reason && $order->status === 'cancelled')
+                                <p class="acc-order-note">বাতিলের কারণ: {{ $order->cancel_reason }}</p>
+                            @endif
+                            @if($order->return_status)
+                                <p class="acc-order-note">ফেরতের আবেদন: {{ ['asked' => 'দেখা হচ্ছে', 'approved' => 'মেনে নেওয়া হয়েছে', 'refused' => 'মানা হয়নি'][$order->return_status] ?? $order->return_status }}</p>
+                            @endif
+                            @if($order->canBeCancelledByBuyer() || $order->canAskForReturn())
+                                @php $isCancel = $order->canBeCancelledByBuyer(); @endphp
+                                <details class="acc-order-more">
+                                    <summary>{{ $isCancel ? 'অর্ডার বাতিল করুন' : 'ফেরত দিতে চাই' }}</summary>
+                                    <form method="POST" action="{{ route($isCancel ? 'order.cancel' : 'order.return', $order->order_number) }}">
+                                        @csrf
+                                        <input name="reason" class="form-control form-control-sm" maxlength="300" aria-label="কারণ" placeholder="{{ $isCancel ? 'কারণ (না লিখলেও চলবে)' : 'কী সমস্যা হয়েছে লিখুন' }}" @required(! $isCancel)>
+                                        <button class="acc-btn-danger-soft acc-btn-sm">{{ $isCancel ? 'বাতিল করুন' : 'আবেদন পাঠান' }}</button>
+                                    </form>
+                                </details>
+                            @endif
                         </div>
                     @endforeach
 
@@ -760,11 +774,24 @@
             <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <div class="acc-panel-head">
                 <h2 class="amz-main-title">পছন্দের তালিকা</h2>
-                <span class="acc-count-pill" id="wishlistCountPill">{{ $wishCount }}টি বই</span>
+                <span class="acc-count-pill" id="wishlistCountPill">@bn($wishCount)টি</span>
             </div>
 
-            @if($wishlistItems->count() > 0)
+            @if($wishlistItems->count() > 0 || $wishProducts->count() > 0)
                 <div class="row g-3" id="wishlistGrid">
+                    @foreach($wishProducts as $wp)
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card h-100 border rounded-3 p-3 bg-white"><div class="d-flex gap-3">
+                                <img src="{{ $wp->image_url }}" alt="" loading="lazy" style="width: 68px; height: 92px; object-fit: contain; border-radius: 6px; background: #f1f5f9;">
+                                <div class="flex-grow-1 min-w-0">
+                                    <h4 class="fw-semibold text-dark mb-1 text-truncate" style="font-size: 14.5px;">{{ $wp->title }}</h4>
+                                    <div class="fw-bold text-dark mb-2">৳@bn(number_format($wp->final_price))</div>
+                                    <div class="d-flex gap-2"><a href="{{ route('products.show', ['type' => $wp->type, 'slug' => $wp->slug]) }}" class="amz-btn-gold acc-btn-sm">দেখুন</a>
+                                        <form method="POST" action="{{ route('products.wish', $wp->id) }}">@csrf<button class="acc-btn-danger-soft acc-btn-sm">বাদ দিন</button></form></div>
+                                </div>
+                            </div></div>
+                        </div>
+                    @endforeach
                     @foreach($wishlistItems as $item)
                         @if($item->book)
                             <div class="col-md-6 col-lg-4" data-wishlist-card="{{ $item->id }}">
@@ -807,7 +834,40 @@
         <!-- PANEL 6: Payments & Royalties -->
         <div class="amz-subpage-panel {{ $activeTab === 'payments' ? 'active' : '' }}" id="panel_payments" style="{{ $activeTab === 'payments' ? 'display: block !important;' : 'display: none !important;' }}">
             <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
-            <h2 class="amz-main-title mb-3">ওয়ালেট ও রয়্যালটি</h2>
+            <h2 class="amz-main-title mb-3">ওয়ালেট, পয়েন্ট ও রয়্যালটি</h2>
+
+            @php $pointWorth = (float) \App\Support\CartPricing::settings()['points_value']; @endphp
+            <div class="card p-3 border rounded-3 bg-white mb-3" style="max-width: 760px;">
+                <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+                    <div><small class="text-muted d-block">আমার পয়েন্ট</small><strong class="fs-4">@bn((int) $user->loyalty_points)</strong></div>
+                    <div class="small text-secondary">প্রতি ৳১০০ কেনাকাটায় ৫ পয়েন্ট, টাকা পরিশোধ হলে জমা হয়।
+                        @if($pointWorth > 0)<br>১ পয়েন্ট = ৳@bn(rtrim(rtrim(number_format($pointWorth, 2, '.', ''), '0'), '.')); কার্ট পাতায় খরচ করা যায়।@endif
+                    </div>
+                </div>
+            </div>
+
+            @if($partner)
+            <div class="card p-3 border rounded-3 bg-white mb-3" style="max-width: 760px;">
+                <h3 class="h6 fw-bold mb-2">অ্যাফিলিয়েট</h3>
+                @if($partner->status !== 'active')<p class="small text-danger mb-2">আপনার অ্যাফিলিয়েট হিসাব এখন বন্ধ আছে। আমাদের সঙ্গে যোগাযোগ করুন।</p>@endif
+                @php $refLink = route('home', ['ref' => $partner->affiliate_code]); @endphp
+                <label class="small fw-semibold mb-1" for="accRefLink">আপনার লিংক (কমিশন @bn(rtrim(rtrim((string) $partner->commission_rate, '0'), '.'))%)</label>
+                <div class="input-group mb-3"><input id="accRefLink" class="form-control" value="{{ $refLink }}" readonly><button type="button" class="amz-btn-silver" onclick="accCopyText('{{ $refLink }}', this)">কপি</button></div>
+                <div class="row g-2 text-center">
+                    <div class="col-4"><small class="text-muted d-block">এখন পাওনা</small><strong>৳@bn(number_format((float) $partner->balance))</strong></div>
+                    <div class="col-4"><small class="text-muted d-block">মোট আয়</small><strong>৳@bn(number_format((float) $partner->total_earned))</strong></div>
+                    <div class="col-4"><small class="text-muted d-block">টাকা আসার অপেক্ষায়</small><strong>৳@bn(number_format((float) $affiliateOrders->filter(fn ($o) => \App\Support\OrderEffects::isLive($o) && $o->payment_status !== 'paid')->sum('commission_amount')))</strong></div>
+                </div>
+                @if((float) $partner->balance >= \App\Models\Affiliate::MIN_PAYOUT)
+                    <form method="POST" action="{{ route('my-account.affiliate.withdraw') }}" class="d-flex flex-wrap gap-2 mt-3">@csrf
+                        <input name="number" class="form-control" style="max-width: 220px" inputmode="numeric" maxlength="20" placeholder="বিকাশ নম্বর" aria-label="বিকাশ নম্বর" value="{{ $partner->payout_details }}" required>
+                        <button class="amz-btn-gold">টাকা চাই</button>
+                    </form>
+                @else
+                    <p class="small text-secondary mt-3 mb-0">৳@bn((int) \App\Models\Affiliate::MIN_PAYOUT) জমলে টাকা তোলা যাবে।</p>
+                @endif
+            </div>
+            @endif
 
             <div class="acc-wallet-hero mb-3" style="max-width: 760px;">
                 <div>
@@ -1238,6 +1298,29 @@
                     </div>
                 </div>
             </div>
+            <div class="card p-3 p-md-4 border rounded-3 bg-white mt-3">
+                <h3 class="h6 fw-bold mb-3">আমাদের লিখুন</h3>
+                @if($activeTab === 'customerService' && $errors->any())<div class="acc-flash is-bad mb-3">{{ $errors->first() }}</div>@endif
+                <form method="POST" action="{{ route('my-account.tickets.store') }}" class="row g-2">
+                    @csrf
+                    <div class="col-md-6"><label class="small fw-semibold" for="tkSubject">কী নিয়ে</label><input id="tkSubject" name="subject" class="form-control" maxlength="150" value="{{ old('subject') }}" required></div>
+                    <div class="col-md-6"><label class="small fw-semibold" for="tkDept">বিভাগ</label>
+                        <select id="tkDept" name="department" class="form-select"><option value="general">সাধারণ</option><option value="orders">অর্ডার ও ডেলিভারি</option><option value="payments">টাকা ও ফেরত</option><option value="technical">ই-বুক ও সাইট</option></select></div>
+                    <div class="col-12"><label class="small fw-semibold" for="tkMsg">বিস্তারিত</label><textarea id="tkMsg" name="message" class="form-control" rows="3" maxlength="3000" required>{{ old('message') }}</textarea></div>
+                    <div class="col-12"><button class="amz-btn-gold">পাঠান</button></div>
+                </form>
+            </div>
+            @foreach($tickets as $ticket)
+                <details class="card p-3 border rounded-3 bg-white mt-2 acc-ticket" @if($loop->first && $ticket->messages->last()?->is_admin_reply) open @endif>
+                    <summary><b>{{ $ticket->subject }}</b> <span class="acc-status is-{{ in_array($ticket->status, ['closed', 'resolved'], true) ? 'ok' : 'wait' }}">{{ in_array($ticket->status, ['closed', 'resolved'], true) ? 'শেষ' : ($ticket->messages->last()?->is_admin_reply ? 'উত্তর এসেছে' : 'চলছে') }}</span></summary>
+                    @foreach($ticket->messages as $msg)
+                        <div class="acc-msg {{ $msg->is_admin_reply ? 'is-shop' : '' }}"><small>{{ $msg->is_admin_reply ? 'আইডিয়া প্রকাশন' : 'আপনি' }} · @bn($msg->created_at->format('d/m/Y h:i A'))</small>{!! nl2br(e($msg->message)) !!}</div>
+                    @endforeach
+                    <form method="POST" action="{{ route('my-account.tickets.reply', $ticket->id) }}" class="d-flex gap-2 mt-2">@csrf
+                        <input name="message" class="form-control" maxlength="3000" aria-label="উত্তর" placeholder="আর কিছু লিখুন" required><button class="amz-btn-silver">পাঠান</button>
+                    </form>
+                </details>
+            @endforeach
         </div>
 
         {{-- Order Detail Live Modal --}}

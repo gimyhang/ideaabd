@@ -46,7 +46,7 @@
         <div><strong>{{ strtoupper($bill->type_label) }}</strong></div>
         <div>Memo: #{{ $bill->bill_no }}</div>
         <div>Date: {{ ($bill->bill_date ?? $bill->created_at)->format('d/m/Y h:i A') }}</div>
-        <div>Seller: {{ $bill->seller->name ?? 'Seller' }}</div>
+        <div>Seller: {{ $bill->seller->name ?? 'বিক্রেতা' }}</div>
         @if($bill->customer_name)
             <div>Customer: {{ $bill->customer_name }}</div>
             @if($bill->customer_org) <div>Org: {{ $bill->customer_org }}</div> @endif

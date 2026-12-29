@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Receipt #{{ $sale->receipt_no }} — আইডিয়া প্রকাশন</title>
+    <title>রসিদ নম্বর{{ $sale->receipt_no }} — আইডিয়া প্রকাশন</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@
     {{-- Screen Action Toolbar --}}
     <div class="actions-bar no-print">
         <button type="button" class="btn-action btn-print" onclick="window.print()">
-            Print
+            প্রিন্ট
         </button>
         @php
             $waMsg = urlencode("আইডিয়া প্রকাশন — ক্যাশ মেমো #{$sale->receipt_no}\nমোট টাকা: ৳" . number_format($sale->total, 2) . "\nবিস্তারিত দেখুন: " . route('admin.pos.receipt', $sale->id));
@@ -126,14 +126,14 @@
             $waUrl = $waPhone ? "https://wa.me/{$waPhone}?text={$waMsg}" : "https://wa.me/?text={$waMsg}";
         @endphp
         <a href="{{ $waUrl }}" target="_blank" class="btn-action btn-whatsapp">
-            <i class="fab fa-whatsapp"></i> WhatsApp
+            <i class="fab fa-whatsapp"></i> হোয়াটসঅ্যাপ
         </a>
     </div>
 
     @if($sale->isVoided())
         <div class="void-banner">
-            VOID / CANCELLED<br>
-            <span style="font-size: 11px; font-weight: normal;">Reason: {{ $sale->void_reason }}</span>
+            বাতিল<br>
+            <span style="font-size: 11px; font-weight: normal;">কারণ: {{ $sale->void_reason }}</span>
         </div>
     @endif
 
@@ -143,33 +143,33 @@
         <div style="font-size: 12px; font-weight: 600;">{{ $sale->register->name ?? 'অমর একুশে বইমেলা স্টল' }}</div>
         <div style="font-size: 11px; color: #475569;">{{ $sale->register->location ?? 'সোহরাওয়ার্দী উদ্যান, ঢাকা' }}</div>
         <div class="border-top-dash my-1"></div>
-        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.5px;">Cash Receipt</div>
+        <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.5px;">নগদ রসিদ</div>
         <div class="border-bottom-dash my-1"></div>
     </div>
 
     {{-- Metadata --}}
     <table style="font-size: 11.5px; margin-bottom: 4px;">
         <tr>
-            <td>Receipt No:</td>
+            <td>রসিদ নম্বর:</td>
             <td class="text-right font-mono fw-bold">#{{ $sale->receipt_no }}</td>
         </tr>
         <tr>
-            <td>Date:</td>
+            <td>তারিখ:</td>
             <td class="text-right font-mono">{{ $sale->created_at->format('d/m/Y h:i A') }}</td>
         </tr>
         <tr>
-            <td>Cashier:</td>
+            <td>ক্যাশিয়ার:</td>
             <td class="text-right">{{ $sale->cashier->name ?? 'স্টল স্টাফ' }}</td>
         </tr>
         @if($sale->customer_name && $sale->customer_name !== 'ওয়াক-ইন ক্রেতা (Walk-in)')
             <tr>
-                <td>Customer:</td>
+                <td>গ্রাহক:</td>
                 <td class="text-right fw-semibold">{{ $sale->customer_name }}</td>
             </tr>
         @endif
         @if($sale->customer_phone)
             <tr>
-                <td>Mobile:</td>
+                <td>মোবাইল:</td>
                 <td class="text-right font-mono">{{ $sale->customer_phone }}</td>
             </tr>
         @endif
@@ -181,9 +181,9 @@
     <table>
         <thead>
             <tr class="border-bottom-dash">
-                <th class="text-left" style="width: 58%;">Item</th>
-                <th class="text-center" style="width: 17%;">Qty</th>
-                <th class="text-right" style="width: 25%;">Price</th>
+                <th class="text-left" style="width: 58%;">পণ্য</th>
+                <th class="text-center" style="width: 17%;">সংখ্যা</th>
+                <th class="text-right" style="width: 25%;">দাম</th>
             </tr>
         </thead>
         <tbody>
@@ -205,26 +205,26 @@
     {{-- Financial Summary --}}
     <table style="font-size: 12.5px;">
         <tr>
-            <td>Total qty:</td>
+            <td>মোট সংখ্যা:</td>
             <td class="text-right font-mono fw-bold">{{ $sale->totalItemCount() }} pcs</td>
         </tr>
         <tr>
-            <td>Subtotal:</td>
+            <td>উপমোট:</td>
             <td class="text-right font-mono">৳{{ number_format($sale->subtotal, 2) }}</td>
         </tr>
         @if($sale->discount > 0)
             <tr style="color: #b91c1c;">
-                <td>Discount @if($sale->discount_percent > 0)({{ number_format($sale->discount_percent, 0) }}%)@endif:</td>
+                <td>ছাড় @if($sale->discount_percent > 0)({{ number_format($sale->discount_percent, 0) }}%)@endif:</td>
                 <td class="text-right font-mono">-৳{{ number_format($sale->discount, 2) }}</td>
             </tr>
         @endif
         <tr class="border-top-dash fw-bold" style="font-size: 14px;">
-            <td>Total:</td>
+            <td>মোট:</td>
             <td class="text-right font-mono">৳{{ number_format($sale->total, 2) }}</td>
         </tr>
         
         <tr>
-            <td class="py-1">Payment:</td>
+            <td class="py-1">পরিশোধ:</td>
             <td class="text-right font-mono fw-semibold text-uppercase py-1">
                 @if($sale->payment_method === 'split')
                     Split (Cash ৳{{ number_format($sale->paid_cash, 0) }} + Online ৳{{ number_format($sale->paid_online, 0) }})
@@ -236,19 +236,19 @@
 
         @if($sale->trx_id)
             <tr>
-                <td>Txn ID:</td>
+                <td>লেনদেন আইডি:</td>
                 <td class="text-right font-mono fw-semibold">{{ $sale->trx_id }}</td>
             </tr>
         @endif
 
         @if($sale->tendered_amount > 0)
             <tr>
-                <td>Tendered:</td>
+                <td>দেওয়া:</td>
                 <td class="text-right font-mono">৳{{ number_format($sale->tendered_amount, 2) }}</td>
             </tr>
             @if($sale->change_amount > 0)
                 <tr class="fw-bold" style="color: #15803d;">
-                    <td>Change:</td>
+                    <td>ফেরত:</td>
                     <td class="text-right font-mono">৳{{ number_format($sale->change_amount, 2) }}</td>
                 </tr>
             @endif

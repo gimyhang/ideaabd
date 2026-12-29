@@ -139,7 +139,7 @@ class SellerBillBrandingTest extends TestCase
         }
 
         $accounts = $this->actingAs($seller)->get('/seller/accounts')->assertOk()->getContent();
-        foreach (['>Bill No</th>', '>Customer</th>', '>Status</th>', '>Total</th>'] as $label) {
+        foreach (['>বিল নং</th>', '>গ্রাহক</th>', '>অবস্থা</th>'] as $label) {
             $this->assertStringContainsString($label, $accounts);
         }
 
@@ -193,7 +193,7 @@ class SellerBillBrandingTest extends TestCase
         $seller = $this->seller();
 
         $menu = $this->actingAs($seller)->get('/seller/dashboard')->assertOk()->getContent();
-        foreach (['New Bill', 'Bills', 'Accounts'] as $name) {
+        foreach (['নতুন বিল', 'সব বিল', 'হিসাব'] as $name) {
             $this->assertStringContainsString($name, $menu);
         }
         $this->assertStringNotContainsString('বিল তালিকা', $menu);

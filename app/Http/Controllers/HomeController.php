@@ -41,6 +41,8 @@ class HomeController extends Controller
             $ebooks = collect();
             $electronicsProducts = collect();
             $stationeryProducts = collect();
+            $groceryProducts = collect();
+            $applianceProducts = collect();
 
             try {
                 if (\App\Support\SchemaCache::has('blog_posts')) {
@@ -256,6 +258,16 @@ class HomeController extends Controller
                         ->take(14)
                         ->get();
 
+                    $applianceProducts = \App\Models\Product::where('type', 'appliance')->active()->with('category')->orderBy('sort_order')->latest('id')->take(14)->get();
+
+                    $groceryProducts = \App\Models\Product::where('type', 'grocery')
+                        ->active()
+                        ->with('category')
+                        ->orderBy('sort_order')
+                        ->latest('id')
+                        ->take(14)
+                        ->get();
+
                     $stationeryProducts = \App\Models\Product::stationery()
                         ->active()
                         ->with('category')
@@ -271,7 +283,7 @@ class HomeController extends Controller
                 'dynamicCategories', 'categoryBooks', 'categoryGridCards',
                 'blogPosts', 'latestBlogPosts', 'mostReadBlogPosts', 'topHonorariumBlogPosts', 'blogCategories',
                 'sidebarAuthors', 'sidebarPublishers', 'topSeller',
-                'electronicsProducts', 'stationeryProducts'
+                'electronicsProducts', 'stationeryProducts', 'groceryProducts', 'applianceProducts'
             );
         });
 
@@ -357,7 +369,7 @@ class HomeController extends Controller
             'recentlyViewedBooks', 'dynamicCategories', 'categoryBooks', 'categoryGridCards',
             'blogPosts', 'latestBlogPosts', 'mostReadBlogPosts', 'topHonorariumBlogPosts', 'blogCategories',
             'sidebarAuthors', 'sidebarPublishers', 'topSeller',
-            'electronicsProducts', 'stationeryProducts'
+            'electronicsProducts', 'stationeryProducts', 'groceryProducts', 'applianceProducts'
         ));
     }
 }

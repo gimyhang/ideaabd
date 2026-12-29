@@ -4,6 +4,7 @@
 @include('admin.accounting._modern')
 @endpush
 
+@section('heading', 'বেতন ও মজুরি')
 @section('title', 'বেতন ও মজুরি')
 
 @section('content')
@@ -16,22 +17,22 @@
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-1">
                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 small fw-bold">
-                            <i class="fa-solid fa-money-check-dollar me-1"></i> Payroll & Wages Disbursement
+                            <i class="fa-solid fa-money-check-dollar me-1"></i> বেতন ও মজুরি দেওয়া
                         </span>
                         <span class="text-muted small">
-                            <i class="fa-solid fa-calendar me-1"></i> Month: <strong>{{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}</strong>
+                            <i class="fa-solid fa-calendar me-1"></i> মাস: <strong>{{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}</strong>
                         </span>
                     </div>
-                    <h4 class="fw-bold text-dark mb-0">Employees & Artisans Payroll Register</h4>
-                    <p class="text-muted small mb-0">Salaries, binding bills and daily wages post to the ledger automatically.</p>
+                    <h4 class="fw-bold text-dark mb-0">কর্মী ও কারিগরের বেতনের খাতা</h4>
+                    <p class="text-muted small mb-0">বেতন, বাঁধাই ও মজুরি নিজে নিজে খতিয়ানে ওঠে।</p>
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap ms-md-auto">
                     <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-semibold shadow-2xs">
-                        <i class="fa-solid fa-users me-1"></i> Staff & Artisans
+                        <i class="fa-solid fa-users me-1"></i> কর্মী ও কারিগর
                     </a>
                     <button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#paySalaryModal">
-                        <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> Disburse Salary / Wages
+                        <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> বেতন বা মজুরি দিন
                     </button>
                 </div>
             </div>
@@ -43,7 +44,7 @@
                 <div class="col-sm-6">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between">
                         <div>
-                            <span class="small text-muted fw-semibold">Total Disbursed in {{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}</span>
+                            <span class="small text-muted fw-semibold">মোট দেওয়া হয়েছে: {{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}</span>
                             <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($totalPaidInMonth, 2) }}</h4>
                         </div>
                         <span class="badge bg-white text-success border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-calendar-check"></i></span>
@@ -52,7 +53,7 @@
                 <div class="col-sm-6">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between">
                         <div>
-                            <span class="small text-muted fw-semibold">All-Time Cumulative Payroll</span>
+                            <span class="small text-muted fw-semibold">এ পর্যন্ত মোট বেতন</span>
                             <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($totalPaidAllTime, 2) }}</h4>
                         </div>
                         <span class="badge bg-white text-primary border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-vault"></i></span>
@@ -74,7 +75,7 @@
                 </div>
                 <div class="col-md-4">
                     <select name="employee_id" class="form-select form-select-sm rounded-3" onchange="this.form.submit()">
-                        <option value="">All Staff & Artisans</option>
+                        <option value="">সব কর্মী ও কারিগর</option>
                         @foreach($employees as $emp)
                             <option value="{{ $emp->id }}" @selected($employeeId == $emp->id)>
                                 {{ $emp->name }} ({{ $emp->designation }} — {{ $emp->formatted_rate }})
@@ -84,13 +85,13 @@
                 </div>
                 <div class="col-md-3">
                     <div class="input-group input-group-sm">
-                        <input type="text" name="search" value="{{ $search }}" class="form-control rounded-start-3" placeholder="Voucher #, name or details...">
+                        <input type="text" name="search" value="{{ $search }}" class="form-control rounded-start-3" placeholder="ভাউচার নম্বর, নাম বা বিবরণ">
                         <button type="submit" class="btn btn-primary fw-semibold"><i class="fa-solid fa-magnifying-glass"></i></button>
                     </div>
                 </div>
                 <div class="col-md-1">
                     @if($search || $employeeId)
-                        <a href="{{ route('admin.accounting.salary.index', ['month' => $month]) }}" class="btn btn-sm btn-outline-secondary rounded-pill w-100" title="Reset"><i class="fa-solid fa-xmark"></i></a>
+                        <a href="{{ route('admin.accounting.salary.index', ['month' => $month]) }}" class="btn btn-sm btn-outline-secondary rounded-pill w-100" title="মুছে দিন"><i class="fa-solid fa-xmark"></i></a>
                     @endif
                 </div>
             </form>
@@ -104,15 +105,15 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="bg-light table-light small text-muted">
                         <tr>
-                            <th class="ps-3.5" style="min-width: 150px;">Voucher # & Date</th>
-                            <th style="min-width: 220px;">Staff / Artisan & Designation</th>
-                            <th style="min-width: 200px;">Work Description / Basis</th>
-                            <th class="text-end" style="min-width: 120px;">Basic Amount</th>
-                            <th class="text-end" style="min-width: 100px;">Bonus / Allowance</th>
-                            <th class="text-end" style="min-width: 90px;">Deductions</th>
-                            <th class="text-end" style="min-width: 130px;">Net Payable</th>
-                            <th class="text-center" style="width: 100px;">Method</th>
-                            <th class="text-end pe-3.5" style="width: 120px;">Pay Slip</th>
+                            <th class="ps-3.5" style="min-width: 150px;">ভাউচার ও তারিখ</th>
+                            <th style="min-width: 220px;">কর্মী ও পদবি</th>
+                            <th style="min-width: 200px;">কাজের বিবরণ</th>
+                            <th class="text-end" style="min-width: 120px;">মূল বেতন</th>
+                            <th class="text-end" style="min-width: 100px;">বোনাস / ভাতা</th>
+                            <th class="text-end" style="min-width: 90px;">কর্তন</th>
+                            <th class="text-end" style="min-width: 130px;">নিট দিতে হবে</th>
+                            <th class="text-center" style="width: 100px;">মাধ্যম</th>
+                            <th class="text-end pe-3.5" style="width: 120px;">বেতন স্লিপ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -130,9 +131,9 @@
                                     <div class="d-flex align-items-center gap-1.5 mt-0.5">
                                         <span class="small text-muted">{{ $pay->employee->designation ?? '' }}</span>
                                         @if($empType === 'contract_piece')
-                                            <span class="badge border px-1.5 py-0" style="font-size: 9px; background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;">Piece-rate</span>
+                                            <span class="badge border px-1.5 py-0" style="font-size: 9px; background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;">কাজ অনুযায়ী</span>
                                         @elseif($empType === 'daily')
-                                            <span class="badge border px-1.5 py-0" style="font-size: 9px; background-color: #fef3c7; color: #b45309; border-color: #fde68a;">Daily Wage</span>
+                                            <span class="badge border px-1.5 py-0" style="font-size: 9px; background-color: #fef3c7; color: #b45309; border-color: #fde68a;">দৈনিক মজুরি</span>
                                         @endif
                                     </div>
                                 </td>
@@ -176,7 +177,7 @@
                                 <td class="text-end pe-3.5">
                                     <a href="{{ route('admin.accounting.salary.slip', $pay->id) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1">
                                         <i class="fa-solid fa-receipt"></i>
-                                        <span>Slip</span>
+                                        <span>স্লিপ</span>
                                     </a>
                                 </td>
                             </tr>
@@ -184,7 +185,7 @@
                             <tr>
                                 <td colspan="9" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-hand-holding-dollar text-muted opacity-50 fs-2 mb-2"></i>
-                                    <p class="small mb-0">No salary or wage disbursement records found for this month.</p>
+                                    <p class="small mb-0">এ মাসে বেতন বা মজুরি দেওয়ার রেকর্ড নেই।</p>
                                 </td>
                             </tr>
                         @endforelse
@@ -209,14 +210,14 @@
             @csrf
             <div class="modal-header bg-dark text-white border-0 py-3">
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                    Employee & Artisan Payroll Voucher
+                    কর্মী ও কারিগরের বেতন ভাউচার
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Select Staff / Artisan *</label>
+                        <label class="form-label small fw-bold text-dark">কর্মী বা কারিগর বাছুন *</label>
                         <select name="employee_id" id="modal_employee_id" class="form-select rounded-3 fw-semibold border-primary" required onchange="onEmployeeSelect(this)">
                             <option value="">-- Select Staff / Artisan --</option>
                             @foreach($employees as $emp)
@@ -231,11 +232,11 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small fw-bold text-dark">Salary Month *</label>
+                        <label class="form-label small fw-bold text-dark">কোন মাসের বেতন *</label>
                         <input type="month" name="salary_month" value="{{ $month }}" class="form-control rounded-3" required>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small fw-bold text-dark">Payment Date *</label>
+                        <label class="form-label small fw-bold text-dark">পরিশোধের তারিখ *</label>
                         <input type="date" name="payment_date" value="{{ date('Y-m-d') }}" class="form-control rounded-3" required>
                     </div>
 
@@ -244,17 +245,17 @@
                         <div class="p-3 rounded-4 border" style="background-color: #faf5ff; border-color: #d8b4fe !important;">
                             <div class="d-flex align-items-center gap-2 mb-2">
                                 <span class="badge" style="background-color: #7e22ce; color: white;">
-                                    <i class="fa-solid fa-book-bookmark me-1"></i> Press & Piece-rate Calculation
+                                    <i class="fa-solid fa-book-bookmark me-1"></i> প্রেস ও কাজ অনুযায়ী হিসাব
                                 </span>
-                                <span class="small text-muted" id="pieceRateBoxTitle">Enter book title and completed quantity</span>
+                                <span class="small text-muted" id="pieceRateBoxTitle">বইয়ের নাম ও শেষ হওয়া সংখ্যা লিখুন</span>
                             </div>
                             <div class="row g-2">
                                 <div class="col-md-6">
-                                    <label class="form-label small fw-bold text-dark">Work Details / Book Title</label>
+                                    <label class="form-label small fw-bold text-dark">কাজ বা বইয়ের নাম</label>
                                     <input type="text" name="work_details" id="modal_work_details" class="form-control rounded-3">
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label small fw-bold text-dark" id="modal_qty_label">Quantity (Qty)</label>
+                                    <label class="form-label small fw-bold text-dark" id="modal_qty_label">সংখ্যা</label>
                                     <input type="number" step="0.01" name="job_quantity" id="modal_job_qty" class="form-control rounded-3 font-monospace" oninput="calcPieceRateSubtotal()">
                                 </div>
                                 <div class="col-md-3">
@@ -296,32 +297,32 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label small fw-bold text-dark">Payment Method *</label>
+                        <label class="form-label small fw-bold text-dark">মাধ্যম *</label>
                         <select name="payment_method" class="form-select rounded-3" required>
-                            <option value="cash">Cash</option>
+                            <option value="cash">নগদ টাকা</option>
                             <option value="bkash">bKash</option>
-                            <option value="nagad">Nagad</option>
-                            <option value="rocket">Rocket</option>
-                            <option value="bank">Bank Transfer</option>
-                            <option value="cheque">Cheque</option>
+                            <option value="nagad">নগদ</option>
+                            <option value="rocket">রকেট</option>
+                            <option value="bank">ব্যাংক ট্রান্সফার</option>
+                            <option value="cheque">চেক</option>
                         </select>
                     </div>
 
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold text-muted">Transaction / Cheque Reference</label>
-                        <input type="text" name="trx_reference" class="form-control rounded-3" placeholder="TrxID or cheque number...">
+                        <label class="form-label small fw-semibold text-muted">লেনদেন বা চেক নম্বর</label>
+                        <input type="text" name="trx_reference" class="form-control rounded-3" placeholder="TrxID বা চেক নম্বর">
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label small fw-semibold text-muted">Special Notes / Reference</label>
+                        <label class="form-label small fw-semibold text-muted">বিশেষ নোট / সূত্র</label>
                         <textarea name="notes" class="form-control rounded-3" rows="2"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer bg-light border-top p-3">
-                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                 <button type="submit" class="btn btn-success rounded-pill px-5 fw-bold shadow-sm">
-                    Confirm Salary Disbursement
+                    বেতন দেওয়া নিশ্চিত করুন
                 </button>
             </div>
         </form>

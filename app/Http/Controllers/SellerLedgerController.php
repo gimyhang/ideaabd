@@ -78,7 +78,7 @@ class SellerLedgerController extends Controller
             // bKash, Nagad, card and bank money to tick; cash is confirmed by itself when it is handed over
             'unverified' => SellerCollection::payments()->toBase()->whereNull('confirmed_at')->whereNotNull('method')->where('method', '<>', 'cash')
                 ->selectRaw('seller_id, COUNT(DISTINCT bill_id) AS bills')->groupBy('seller_id')->pluck('bills', 'seller_id'),
-            'requests'   => SellerRequest::with('user:id,name')->where('status', 'open')->oldest('id')->limit(100)->get(),
+            'requests'   => SellerRequest::with('user:id,name')->where('status', 'open')->whereIn('type', SellerRequest::PAY)->oldest('id')->limit(100)->get(),
             'maxDiscount' => SellerMoney::maxDiscount(),
             'closes'     => SellerMonthClose::orderByDesc('month')->limit(24)->get(),
         ]);
@@ -280,6 +280,9 @@ class SellerLedgerController extends Controller
     {
         abort_unless(SellerLedger::ready(), 404);
         $data = $this->validateEntry($request, ['expense', 'handover']);
+        if ($data['kind'] === 'expense' && $why = SellerLedger::overExpense($request->user()->id, $data['month'], (float) $data['amount'])) {
+            throw ValidationException::withMessages(['amount' => $why]);
+        }
         $this->record($request, $request->user(), $data, 'pending');
 
         return back()->with('success', 'জমা হলো। অ্যাডমিন অনুমোদন দিলে হিসাবে যোগ হবে।');

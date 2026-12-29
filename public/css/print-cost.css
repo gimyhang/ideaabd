@@ -663,7 +663,7 @@
 #printCostCalculatorModal .pc-comp-table .pc-del {
     border: 0;
     background: transparent;
-    color: #94a3b8;
+    color: #586a7e;
     font-size: 1.15rem;
     width: 36px;
     height: 36px;
@@ -986,7 +986,7 @@ body.dark-mode #printCostCalculatorModal .pc-group-head {
 body.dark-mode #printCostCalculatorModal .pc-comp-table th {
     background: #1e293b;
     border-bottom-color: #334155;
-    color: #94a3b8;
+    color: #586a7e;
 }
 
 body.dark-mode #printCostCalculatorModal tr.pc-row {
@@ -1020,7 +1020,7 @@ body.dark-mode #printCostCalculatorModal .pc-comp-table .pc-rate {
 body.dark-mode #printCostCalculatorModal .pc-spec-mini .input-group-text {
     background-color: #334155;
     border-color: #475569;
-    color: #94a3b8;
+    color: #586a7e;
 }
 
 body.dark-mode #printCostCalculatorModal .pc-total {

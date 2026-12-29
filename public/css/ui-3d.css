@@ -135,7 +135,8 @@ body.adm-body-3d { color: var(--ui-ink); }
 .btn-outline-dark:hover,    .btn-outline-dark.active,    .btn-check:checked + .btn-outline-dark      { background: var(--ui-g-dark) !important;      color: #fff !important; border-color: transparent !important; }
 
 .btn:disabled, .btn.disabled { filter: grayscale(.3) opacity(.75); transform: none !important; }
-.btn-link, .btn-close { box-shadow: none !important; background-image: none; }
+.btn-link, .btn-close { box-shadow: none !important; }
+.btn-link { background-image: none; }
 .btn:focus-visible { outline: 3px solid rgba(76, 139, 245, .35); outline-offset: 2px; }
 
 /* ── Cards & panels: surface gradient + light top edge + layered shadow ─── */
@@ -354,7 +355,7 @@ body.adm-body-3d { color: var(--ui-ink); }
    ========================================================================== */
 
 /* Cards, panels, KPI / stat tiles */
-:is(.adm-card, .author-card, .amz-subpage-panel, .amz-service-card, .amz-stat-card, .amz-address-card, .tm-panel, .sh-card,
+:is(.adm-card, .author-card, .amz-subpage-panel, .amz-service-card, .amz-stat-card, .amz-address-card, .sh-card,
     .reg-kpi-card, .reg-filter-card, .kpi, .sp-tile, .sp-card, .sms-panel, .sms-kpi, .pi-kpi, .pi-card, .pr-kpi, .pc-card, .pc-stat,
     .acc-card, .acc-support-card, .acc-profile-card, .feedback-box, .faq-item-card, .pay-gw-card, .pay-kpi-card, .vr-card, .vr-kpi,
     .pf-card, .cg-card, .iam-card, .iam-rcard, .iam-kpi, .bk-kpi, .bk-tile, .bk-card, .sec-card, .sec-kpi, .doc-item-card, .doc-box,

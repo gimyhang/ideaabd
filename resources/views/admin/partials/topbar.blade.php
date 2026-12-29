@@ -7,14 +7,14 @@
 
 <header class="adm-top">
     <div class="d-flex align-items-center gap-2">
-        <button class="adm-iconbtn" data-side-toggle type="button" aria-label="Toggle sidebar" title="Menu">
+        <button class="adm-iconbtn" data-side-toggle type="button" aria-label="মেনু" title="মেনু">
             <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
         @if(!request()->routeIs('admin.dashboard'))
             <button class="adm-iconbtn adm-topbar-back-btn d-inline-flex align-items-center justify-content-center" type="button" 
                     onclick="if(window.history.length > 1 && document.referrer && document.referrer.indexOf(window.location.host) !== -1){ window.history.back(); } else { window.location.href='{{ route('admin.dashboard') }}'; }" 
-                    title="Back" 
-                    aria-label="Back to Previous Page">
+                    title="আগের পাতা" 
+                    aria-label="আগের পাতা">
                 <i class="fa-solid fa-arrow-left"></i>
             </button>
         @endif
@@ -22,18 +22,25 @@
 
     {{-- Global catalog search with dynamic spotlight style --}}
     @if ($can('admin.books'))
-    <form class="adm-search d-none d-md-block" action="{{ Route::has('admin.books') ? route('admin.books') : url('/admin') }}" method="GET" role="search" id="admGlobalSearchForm">
+    <form class="adm-search d-none d-md-block" action="{{ request()->routeIs('admin.products.*') && $can('admin.products.index') ? route('admin.products.index') : (request()->routeIs('admin.ecommerce-orders') ? route('admin.ecommerce-orders') : route('admin.books')) }}" method="GET" role="search" id="admGlobalSearchForm">
         <div class="adm-search__inner position-relative">
             <i class="fa-solid fa-magnifying-glass adm-search__icon"></i>
             <input type="search" name="search" class="adm-search__input"
-                   placeholder="বই খুঁজুন" value="{{ request('search') }}" aria-label="বই খুঁজুন" autocomplete="off">
+                   placeholder="খুঁজুন" value="{{ request('search') }}" aria-label="খুঁজুন" autocomplete="off">
+            @if($can('admin.products.index'))
+            <select class="adm-search__kind" aria-label="কী খুঁজবেন" onchange="this.form.action = this.value">
+                <option value="{{ route('admin.books') }}">বই</option>
+                <option value="{{ route('admin.products.index') }}" @selected(request()->routeIs('admin.products.*'))>পণ্য</option>
+                @if($can('admin.ecommerce-orders'))<option value="{{ route('admin.ecommerce-orders') }}" @selected(request()->routeIs('admin.ecommerce-orders'))>অর্ডার</option>@endif
+            </select>
+            @endif
         </div>
     </form>
     @endif
 
     <div class="d-flex align-items-center gap-2 ms-auto">
         @php
-            $addTypes = array_filter(['books' => 'Book', 'ebooks' => 'Ebook', 'blog' => 'Post', 'webzines' => 'Webzine', 'authors' => 'Author', 'publishers' => 'Publisher'],
+            $addTypes = array_filter(['books' => 'বই', 'ebooks' => 'ই-বুক', 'blog' => 'ব্লগের লেখা', 'webzines' => 'ওয়েবজিন', 'authors' => 'লেখক', 'publishers' => 'প্রকাশক'],
                 fn ($k) => \App\Http\Middleware\RoleMiddleware::canOpen($me, 'admin.content.create', ['type' => $k]), ARRAY_FILTER_USE_KEY);
             $addOrders = array_filter(['admin.purchases.create', 'subadmin.bills.create'], $can);
         @endphp
@@ -44,19 +51,19 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                 @if ($addTypes)
-                <li><h6 class="dropdown-header text-uppercase small text-muted">Catalog</h6></li>
+                <li><h6 class="dropdown-header text-uppercase small text-muted">ক্যাটালগ</h6></li>
                 @foreach ($addTypes as $k => $label)
                     <li><a class="dropdown-item" href="{{ route('admin.content.create', $k) }}">{{ $label }}</a></li>
                 @endforeach
                 @endif
                 @if ($addTypes && $addOrders)<li><hr class="dropdown-divider"></li>@endif
                 @if ($addOrders)
-                <li><h6 class="dropdown-header text-uppercase small text-muted">Orders</h6></li>
+                <li><h6 class="dropdown-header text-uppercase small text-muted">কেনা ও বিল</h6></li>
                 @if ($can('admin.purchases.create'))
-                    <li><a class="dropdown-item" href="{{ route('admin.purchases.create') }}">Purchase</a></li>
+                    <li><a class="dropdown-item" href="{{ route('admin.purchases.create') }}">নতুন ক্রয়</a></li>
                 @endif
                 @if ($can('subadmin.bills.create'))
-                    <li><a class="dropdown-item text-danger fw-bold" href="{{ route('subadmin.bills.create') }}">Bill</a></li>
+                    <li><a class="dropdown-item text-danger fw-bold" href="{{ route('subadmin.bills.create') }}">নতুন বিল</a></li>
                 @endif
                 @endif
             </ul>
@@ -81,7 +88,7 @@
         <div class="dropdown">
             <button class="adm-iconbtn text-decoration-none border-0 bg-transparent position-relative" 
                     type="button" data-bs-toggle="dropdown" aria-expanded="false" 
-                    title="{{ $totalAlertCount > 0 ? $totalAlertCount . ' pending items require action' : 'No new notifications' }}">
+                    title="{{ $totalAlertCount > 0 ? \App\Support\Bn::num($totalAlertCount) . 'টি কাজ বাকি' : 'নতুন কিছু নেই' }}">
                 <i class="fa-solid fa-bell {{ $totalAlertCount > 0 ? 'text-primary' : '' }}"></i>
                 @if ($totalAlertCount > 0)
                     <span class="badge bg-danger rounded-pill position-absolute top-0 end-0 translate-middle-y" style="font-size: 0.65rem; padding: 0.25em 0.5em;">
@@ -92,11 +99,11 @@
             <div class="dropdown-menu dropdown-menu-end shadow-lg rounded-4 p-0 border-0 overflow-hidden" style="width: 330px;">
                 <div class="p-3 bg-primary text-white d-flex align-items-center justify-content-between">
                     <div>
-                        <h6 class="fw-bold mb-0 text-white">Alerts</h6>
-                        <small class="text-white-50" style="font-size: 0.72rem;">Pending</small>
+                        <h6 class="fw-bold mb-0 text-white">কাজ বাকি</h6>
+                        <small class="text-white-50" style="font-size: 0.72rem;">যেগুলো দেখা দরকার</small>
                     </div>
                     @if($totalAlertCount > 0)
-                        <span class="badge bg-white text-primary fw-bold rounded-pill px-2 py-0.5">{{ $totalAlertCount }} Pending</span>
+                        <span class="badge bg-white text-primary fw-bold rounded-pill px-2 py-0.5">@bn($totalAlertCount)টি</span>
                     @endif
                 </div>
 
@@ -106,7 +113,7 @@
                         <a href="{{ route('admin.ecommerce-orders', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-bold text-dark small">Orders</div>
+                                    <div class="fw-bold text-dark small">অর্ডার</div>
                                 </div>
                             </div>
                             <span class="badge bg-warning-subtle text-warning-emphasis fw-bold rounded-pill px-2">{{ $alerts['orders'] }}</span>
@@ -118,7 +125,7 @@
                         <a href="{{ route('admin.registrations.index', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-bold text-dark small">Registrations</div>
+                                    <div class="fw-bold text-dark small">নিবন্ধন</div>
                                 </div>
                             </div>
                             <span class="badge bg-danger-subtle text-danger fw-bold rounded-pill px-2">{{ $alerts['registrations'] }}</span>
@@ -130,7 +137,7 @@
                         <a href="{{ route('admin.registrations.index', ['type' => 'author']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-warning-subtle">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-bold text-dark small">Profiles</div>
+                                    <div class="fw-bold text-dark small">লেখকের প্রোফাইল বদল</div>
                                 </div>
                             </div>
                             <span class="badge bg-warning text-dark fw-bold rounded-pill px-2">{{ $alerts['author_updates'] }}</span>
@@ -142,7 +149,7 @@
                         <a href="{{ route('admin.blog', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-bold text-dark small">Posts</div>
+                                    <div class="fw-bold text-dark small">ব্লগের লেখা</div>
                                 </div>
                             </div>
                             <span class="badge bg-success-subtle text-success fw-bold rounded-pill px-2">{{ $alerts['blogs'] }}</span>
@@ -154,7 +161,7 @@
                         <a href="{{ route('admin.book-requests.index', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-bold text-dark small">Requests</div>
+                                    <div class="fw-bold text-dark small">বইয়ের অনুরোধ</div>
                                 </div>
                             </div>
                             <span class="badge bg-info-subtle text-info fw-bold rounded-pill px-2">{{ $alerts['book_requests'] }}</span>
@@ -166,7 +173,7 @@
                         <a href="{{ route('admin.authors') }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
                             <div class="d-flex align-items-center gap-2">
                                 <div>
-                                    <div class="fw-bold text-dark small">Submissions</div>
+                                    <div class="fw-bold text-dark small">পাণ্ডুলিপি</div>
                                 </div>
                             </div>
                             <span class="badge bg-secondary-subtle text-secondary fw-bold rounded-pill px-2">{{ $alerts['submissions'] }}</span>
@@ -176,31 +183,31 @@
                     @if($totalAlertCount === 0)
                         <div class="p-3 text-center text-muted">
                             
-                            <div class="fw-bold small text-dark">Clear</div>
+                            <div class="fw-bold small text-dark">এখন কোনো কাজ বাকি নেই</div>
                         </div>
                     @endif
                 </div>
 
                 <div class="p-2 border-top bg-light text-center">
                     <a href="{{ route('admin.dashboard') }}" class="small fw-semibold text-primary text-decoration-none">
-                        Dashboard
+                        ড্যাশবোর্ড
                     </a>
                 </div>
             </div>
         </div>
 
         {{-- Dynamic Theme Customizer Trigger --}}
-        <button class="adm-iconbtn text-decoration-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#admThemeCustomizerDrawer" aria-controls="admThemeCustomizerDrawer" title="Theme">
+        <button class="adm-iconbtn text-decoration-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#admThemeCustomizerDrawer" aria-controls="admThemeCustomizerDrawer" title="রঙ ও সাজ" aria-label="রঙ ও সাজ">
             <i class="fa-solid fa-palette text-primary"></i>
         </button>
 
         {{-- Dark / Light Mode Toggle --}}
-        <button class="adm-iconbtn text-decoration-none" data-theme-toggle type="button" title="Mode">
+        <button class="adm-iconbtn text-decoration-none" data-theme-toggle type="button" title="দিন বা রাতের রঙ" aria-label="দিন বা রাতের রঙ">
             <i class="fa-solid fa-moon"></i>
         </button>
 
         {{-- View site --}}
-        <a href="{{ route('home') }}" target="_blank" rel="noopener" class="adm-iconbtn text-decoration-none d-none d-sm-grid" title="Website">
+        <a href="{{ route('home') }}" target="_blank" rel="noopener" class="adm-iconbtn text-decoration-none d-none d-sm-grid" title="ওয়েবসাইট দেখুন" aria-label="ওয়েবসাইট দেখুন">
             <i class="fa-solid fa-globe"></i>
         </a>
 
@@ -219,7 +226,7 @@
                 <span class="text-start d-none d-lg-block lh-sm">
                     <span class="d-block fw-semibold small">{{ $me->name ?? 'Admin' }}</span>
                     <span class="d-block text-muted" style="font-size:.72rem">
-                        {{ ['admin' => 'Administrator', 'sub_admin' => 'Sub-Admin', 'seller' => 'Seller'][$me->role ?? 'admin'] ?? ($me->role ?? 'Admin') }}
+                        {{ ['admin' => 'প্রধান অ্যাডমিন', 'sub_admin' => 'কর্মকর্তা', 'seller' => 'বিক্রেতা'][$me->role ?? 'admin'] ?? ($me->role ?? 'Admin') }}
                     </span>
                 </span>
                 <i class="fa-solid fa-chevron-down text-muted small"></i>
@@ -236,46 +243,46 @@
                 @if (Route::has('admin.profile'))
                     <li>
                         <a class="dropdown-item py-1.5" href="{{ route('admin.profile') }}">
-                            Profile
+                            প্রোফাইল
                         </a>
                     </li>
                     <li>
                         <a class="dropdown-item py-1.5" href="{{ route('admin.profile') }}#security">
-                            Security
+                            নিরাপত্তা
                         </a>
                     </li>
                     <li>
                         <a class="dropdown-item py-1.5" href="{{ route('admin.profile') }}#preferences">
-                            Preferences
+                            পছন্দ
                         </a>
                     </li>
                     <li><hr class="dropdown-divider my-1"></li>
                 @endif
 
                 @if ($can('admin.roles.index'))
-                    <li><a class="dropdown-item py-1.5" href="{{ route('admin.roles.index') }}">Roles</a></li>
+                    <li><a class="dropdown-item py-1.5" href="{{ route('admin.roles.index') }}">ভূমিকা</a></li>
                 @endif
                 @if ($can('admin.users'))
-                    <li><a class="dropdown-item py-1.5" href="{{ route('admin.users') }}">Users</a></li>
+                    <li><a class="dropdown-item py-1.5" href="{{ route('admin.users') }}">ব্যবহারকারী</a></li>
                 @endif
 
                 @if($me && $me->isAdmin())
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li class="dropdown-header text-uppercase small text-muted px-3" style="font-size: 10px;">Portals</li>
-                    <li><a class="dropdown-item py-1.5 text-success fw-semibold" href="{{ route('author.dashboard') }}">Author</a></li>
-                    <li><a class="dropdown-item py-1.5 text-primary fw-semibold" href="{{ route('publisher.dashboard') }}">Publisher</a></li>
-                    <li><a class="dropdown-item py-1.5 text-warning fw-semibold" href="{{ route('subadmin.dashboard') }}">Seller</a></li>
-                    <li><a class="dropdown-item py-1.5 text-dark fw-semibold" href="{{ route('my-account') }}">Buyer</a></li>
+                    <li class="dropdown-header text-uppercase small text-muted px-3" style="font-size: 10px;">অন্য ড্যাশবোর্ড</li>
+                    <li><a class="dropdown-item py-1.5 text-success fw-semibold" href="{{ route('author.dashboard') }}">লেখক</a></li>
+                    <li><a class="dropdown-item py-1.5 text-primary fw-semibold" href="{{ route('publisher.dashboard') }}">প্রকাশক</a></li>
+                    <li><a class="dropdown-item py-1.5 text-warning fw-semibold" href="{{ route('subadmin.dashboard') }}">বিক্রেতা</a></li>
+                    <li><a class="dropdown-item py-1.5 text-dark fw-semibold" href="{{ route('my-account') }}">ক্রেতা</a></li>
                 @endif
 
                 <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5" href="{{ route('home') }}" target="_blank" rel="noopener">Website</a></li>
+                <li><a class="dropdown-item py-1.5" href="{{ route('home') }}" target="_blank" rel="noopener">ওয়েবসাইট</a></li>
                 <li><hr class="dropdown-divider my-1"></li>
                 <li>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="dropdown-item py-1.5 text-danger fw-semibold">
-                            Logout
+                            লগআউট
                         </button>
                     </form>
                 </li>

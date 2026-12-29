@@ -159,7 +159,7 @@
                                         <form action="{{ route('admin.subscriptions.plans.destroy', $plan) }}" method="POST" class="d-inline" onsubmit="return confirm('আপনি কি নিশ্চিত যে এই প্ল্যানটি মুছে ফেলতে চান?')">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2.5 py-1 fw-semibold" title="Delete Plan">
+                                            <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2.5 py-1 fw-semibold" title="প্ল্যান মুছুন">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </form>
@@ -177,7 +177,7 @@
                                     <h6 class="modal-title fw-bold text-white mb-0">
                                         প্ল্যান সম্পাদনা: {{ $plan->name }}
                                     </h6>
-                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                 </div>
                                 <form action="{{ route('admin.subscriptions.plans.update', $plan) }}" method="POST">
                                     @csrf
@@ -282,6 +282,7 @@
 
                 <select name="status" class="form-select form-select-sm" style="width: 140px;" onchange="this.form.submit()">
                     <option value="">সকল স্ট্যাটাস</option>
+                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>নতুন আবেদন</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>সক্রিয় (Active)</option>
                     <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>মেয়াদোত্তীর্ণ (Expired)</option>
                     <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>বাতিলকৃত (Cancelled)</option>
@@ -362,6 +363,8 @@
                                         <span class="pill pill--ok shadow-2xs">
                                             <i class="fa-solid fa-circle-check text-success"></i> সক্রিয় (Active)
                                         </span>
+                                    @elseif($sub->status === 'pending')
+                                        <span class="pill pill--pending">নতুন আবেদন</span>
                                     @elseif($sub->status === 'cancelled')
                                         <span class="pill pill--danger">
                                             <i class="fa-solid fa-ban"></i> বাতিলকৃত
@@ -373,10 +376,14 @@
                                     @endif
                                 </td>
                                 <td class="text-end pe-4">
-                                    @if($isActive)
+                                    @if($sub->status === 'pending')
+                                        <div class="small text-muted mb-1">{{ $sub->payment_method }} · {{ $sub->transaction_id }}</div>
+                                        <form action="{{ route('admin.subscriptions.approve', $sub) }}" method="POST" class="d-inline" data-confirm="টাকা এসেছে মিলিয়ে দেখেছেন? সদস্যপদ চালু হবে।">@csrf<button class="btn btn-sm btn-success fw-semibold">চালু করুন</button></form>
+                                        <form action="{{ route('admin.subscriptions.cancel', $sub) }}" method="POST" class="d-inline" data-confirm="আবেদনটি বাতিল করবেন?">@csrf<button class="btn btn-sm btn-outline-danger fw-semibold">বাতিল</button></form>
+                                    @elseif($isActive)
                                         <form action="{{ route('admin.subscriptions.cancel', $sub) }}" method="POST" class="d-inline" onsubmit="return confirm('আপনি কি নিশ্চিত যে এই ইউজারের সাবস্ক্রিপশন বাতিল করতে চান?')">
                                             @csrf
-                                            <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2.5 py-1 fw-semibold" title="Cancel Subscription">
+                                            <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2.5 py-1 fw-semibold" title="সদস্যপদ বাতিল">
                                                 <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল
                                             </button>
                                         </form>
@@ -416,7 +423,7 @@
                 <h6 class="modal-title fw-bold text-white mb-0">
                     নতুন রিডিং সাবস্ক্রিপশন প্ল্যান তৈরি করুন
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ route('admin.subscriptions.plans.store') }}" method="POST">
                 @csrf
@@ -489,7 +496,7 @@
                 <h6 class="modal-title fw-bold text-white mb-0">
                     ব্যবহারকারীকে সাবস্ক্রিপশন প্রদান করুন
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ route('admin.subscriptions.grant') }}" method="POST">
                 @csrf

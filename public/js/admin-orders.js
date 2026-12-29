@@ -76,7 +76,8 @@
 
     async function changeStatus(order, status, extra) {
         try {
-            const data = await send(order.urls.status, 'PATCH', Object.assign({ status, from: order.status, notify_customer: notifyCustomer() ? 1 : 0 }, extra || {}));
+            const data = await send(order.urls.status, 'PATCH', Object.assign({ status, from: order.status, notify_customer: notifyCustomer() ? 1 : 0 },
+                status === 'delivered' && document.getElementById('codReceivedToggle')?.checked === false ? { money_received: 0 } : {}, extra || {}));
             swapRow(order.id, data.row);
             notice(data.message);
         } catch (e) {
@@ -94,6 +95,16 @@
         fill(modal, 'no', '#' + order.no);
         modal.querySelector('[name="courier_name"]').value = order.courier || '';
         modal.querySelector('[name="tracking_code"]').value = order.tracking || '';
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    }
+
+    let cancelFor = null;
+
+    function askCancel(order, select) {
+        cancelFor = { order, select };
+        const modal = document.getElementById('cancelModal');
+        fill(modal, 'no', '#' + order.no);
+        modal.querySelector('input').value = '';
         bootstrap.Modal.getOrCreateInstance(modal).show();
     }
 
@@ -166,7 +177,7 @@
     /* ---------------------------------------------------------------- delete */
 
     async function remove(order) {
-        const question = '#' + order.no + ' অর্ডারটি স্থায়ীভাবে মুছে যাবে।';
+        const question = '#' + order.no + ' অর্ডারটি ট্র্যাশে যাবে। স্টক, পয়েন্ট ও কমিশন ফেরত হবে; পরে ফিরিয়ে আনা যাবে।';
         let ok;
         if (typeof window.SwalConfirm === 'function') {
             ok = (await window.SwalConfirm({ title: 'অর্ডার মুছবেন?', text: question, icon: 'warning', confirmButtonText: 'মুছুন', cancelButtonText: 'বাতিল' })).isConfirmed;
@@ -214,7 +225,38 @@
             if (!select) return;
             const order = rowData(select.closest('.op-row'));
             if (select.value === 'shipped' && !order.tracking) { askCourier(order, select); return; }
+            if (select.value === 'cancelled') { askCancel(order, select); return; }
             changeStatus(order, select.value);
+        });
+
+        // tick many, change them together
+        const bulk = document.getElementById('orderBulkForm');
+        if (bulk) {
+            const all = document.getElementById('orderTickAll');
+            const ticked = () => [...document.querySelectorAll('[data-tick]:checked')];
+            const show = () => { const n = ticked().length; bulk.hidden = n === 0; bulk.querySelector('[data-bulk-count]').textContent = toBn(n); };
+            all?.addEventListener('change', () => { document.querySelectorAll('[data-tick]').forEach(t => { t.checked = all.checked; }); show(); });
+            rows?.addEventListener('change', e => { if (e.target.matches('[data-tick]')) show(); });
+            bulk.elements.status.addEventListener('change', () => { bulk.elements.cancel_reason.hidden = bulk.elements.status.value !== 'cancelled'; });
+            bulk.addEventListener('submit', () => {
+                bulk.elements.notify_customer.value = notifyCustomer() ? 1 : 0;
+                bulk.querySelectorAll('[name="ids[]"]').forEach(i => i.remove());
+                ticked().forEach(t => { const i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids[]'; i.value = t.value; bulk.appendChild(i); });
+            });
+        }
+
+        const cancelModal = document.getElementById('cancelModal');
+        document.getElementById('cancelForm')?.addEventListener('submit', e => {
+            e.preventDefault();
+            if (!cancelFor) return;
+            const { order } = cancelFor;
+            cancelFor = null;
+            bootstrap.Modal.getOrCreateInstance(cancelModal).hide();
+            changeStatus(order, 'cancelled', { cancel_reason: e.target.elements.cancel_reason.value.trim() });
+        });
+        cancelModal?.addEventListener('hidden.bs.modal', () => {
+            if (cancelFor?.select) cancelFor.select.value = cancelFor.order.status;
+            cancelFor = null;
         });
 
         // courier

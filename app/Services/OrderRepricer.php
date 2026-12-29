@@ -136,23 +136,15 @@ class OrderRepricer
                 $update['items'] = $items;
             }
 
-            // Affiliate commission follows the goods value (5 %, as at checkout); the balance moves by the difference.
+            // Affiliate commission follows the goods value at the partner's own rate; the balances themselves move
+            // when the money comes in (App\Support\OrderEffects).
             if ($order->affiliate_id && (float) $order->commission_amount > 0) {
-                $newCommission = round($pv['new_subtotal'] * 0.05, 2);
-                $delta = $newCommission - (float) $order->commission_amount;
-                $update['commission_amount'] = $newCommission;
-                if ($delta != 0 && Schema::hasColumn('users', 'affiliate_balance')) {
-                    User::whereKey($order->affiliate_id)->increment('affiliate_balance', $delta);
-                }
+                $rate = (float) (\App\Models\Affiliate::where('user_id', $order->affiliate_id)->value('commission_rate') ?? \App\Models\Affiliate::DEFAULT_RATE);
+                $update['commission_amount'] = round($pv['new_subtotal'] * $rate / 100, 2);
             }
             // Loyalty points earned with the order (5 per Tk 100 of the total, as at checkout)
             if (Schema::hasColumn('orders', 'points_earned')) {
-                $newPoints = (int) (floor($pv['new_total'] / 100) * 5);
-                $delta = $newPoints - (int) $order->points_earned;
-                $update['points_earned'] = $newPoints;
-                if ($delta !== 0 && $order->user_id && Schema::hasColumn('users', 'loyalty_points')) {
-                    User::whereKey($order->user_id)->increment('loyalty_points', $delta);
-                }
+                $update['points_earned'] = (int) (floor($pv['new_total'] / 100) * 5);
             }
 
             $order->forceFill($update)->save();

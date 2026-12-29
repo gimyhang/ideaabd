@@ -23,6 +23,12 @@ class PriceTier extends Model
         return static::where('is_active', true)->orderBy('sort')->orderBy('discount_percent')->get(['id', 'name', 'discount_percent', 'min_qty']);
     }
 
+    /** The tier an admin has given this buyer, if it is switched on. */
+    public static function of(?User $user): ?self
+    {
+        return $user?->price_tier_id ? rescue(fn () => static::where('is_active', true)->find($user->price_tier_id), null, false) : null;
+    }
+
     /** The unit price for a printed price, rounded to the poisha. */
     public function priceFor(float $listPrice): float
     {

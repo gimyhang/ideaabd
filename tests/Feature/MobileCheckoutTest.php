@@ -15,7 +15,7 @@ class MobileCheckoutTest extends TestCase
     {
         return Book::forceCreate(array_merge([
             'title' => 'Order Test Book', 'slug' => 'order-test-book', 'price' => 400, 'discount_price' => 300,
-            'hardcover_price' => 700, 'hardcover_discount_price' => 600, 'is_active' => true, 'stock_quantity' => 10,
+            'hardcover_price' => 700, 'hardcover_discount_price' => 600, 'is_active' => true, 'stock_quantity' => 30,
         ], $over));
     }
 
@@ -25,7 +25,7 @@ class MobileCheckoutTest extends TestCase
         $items ??= [['id' => $book->id, 'title' => $book->title, 'price' => 1, 'quantity' => 2, 'format' => 'paperback']];
 
         return $this->postJson(route('cart.checkout'), array_merge([
-            'customer_name' => 'Mobile Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'Rangpur, Bangladesh',
+            'customer_name' => 'Mobile Buyer', 'customer_phone' => '01712345678', 'customer_address' => 'Mirpur, Dhaka',
             'district' => 'outside', 'payment_method' => 'cod', 'cart_items' => json_encode($items),
         ], $over));
     }
@@ -147,7 +147,7 @@ class MobileCheckoutTest extends TestCase
 
         // pay first with bKash / Nagad: the transaction details travel with the order
         foreach (['bkash', 'nagad'] as $method) {
-            $this->order(['payment_method' => $method, 'transaction_id' => '9J3K8L2M', 'payment_phone' => '01712345678'], [$item('paperback')])
+            $this->order(['payment_method' => $method, 'transaction_id' => '9J3K8L2' . strtoupper($method[0]), 'payment_phone' => '01712345678'], [$item('paperback')])
                 ->assertOk()->assertJson(['success' => true]);
         }
 

@@ -40,6 +40,14 @@ class Bn
         return '৳' . self::num($value, $decimals);
     }
 
+    /** Money as people write it: paisa only when there is some, e.g. 1200 → ৳১,২০০, -50.5 → −৳৫০.৫০ */
+    public static function tk(int|float|string|null $value): string
+    {
+        $v = round((float) $value, 2);
+
+        return ($v < 0 ? '−' : '') . '৳' . self::num(abs($v), fmod(abs($v), 1) ? 2 : 0);
+    }
+
     /**
      * Compact Bengali money for KPI tiles: 250000 → ৳২.৫০ লক্ষ, 12500000 → ৳১.২৫ কোটি
      */

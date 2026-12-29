@@ -28,7 +28,7 @@ class PublisherPurchaseController extends Controller
         \App\Support\RawMaterialStock::ensureSchema(); // first visit after deploy: creates the stock book
 
         $category = $request->input('category'); // 'books', 'raw_materials', 'other', 'stationery', 'electronics' or null (all)
-        if (!in_array($category, ['books', 'raw_materials', 'other', 'stationery', 'electronics'], true)) {
+        if (!in_array($category, ['books', 'raw_materials', 'other', 'stationery', 'electronics', 'appliance', 'grocery'], true)) {
             $category = null;
         }
         $search = $request->string('search')->trim()->value();
@@ -127,6 +127,8 @@ class PublisherPurchaseController extends Controller
             'other_total'       => $sum('other'),
             'stationery_count'  => $cnt('stationery'),
             'electronics_count' => $cnt('electronics'),
+            'grocery_count'     => $cnt('grocery'),
+            'appliance_count'   => $cnt('appliance'),
         ];
 
         $settings = IdeaAccountingController::getInvoiceSettings();
@@ -156,7 +158,7 @@ class PublisherPurchaseController extends Controller
     /** Every purchase the filters select, one line each, for Excel (UTF-8 with BOM so Bangla opens correctly). */
     private function exportPurchasesCsv($query): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $labels = ['books' => 'Books', 'raw_materials' => 'Raw materials', 'other' => 'Other', 'stationery' => 'Stationery', 'electronics' => 'Electronics'];
+        $labels = ['books' => 'Books', 'raw_materials' => 'Raw materials', 'other' => 'Other', 'stationery' => 'Stationery', 'electronics' => 'Electronics', 'appliance' => 'Appliance', 'grocery' => 'Grocery'];
         $name = 'purchases-' . now()->format('Y-m-d') . '.csv';
 
         return response()->streamDownload(function () use ($query, $labels) {
@@ -843,7 +845,7 @@ class PublisherPurchaseController extends Controller
      */
     public function edit(PublisherPurchase $purchase): View|RedirectResponse
     {
-        if (in_array($purchase->purchase_category, ['stationery', 'electronics'], true)) {
+        if (in_array($purchase->purchase_category, ['stationery', 'electronics', 'appliance', 'grocery'], true)) {
             return redirect()->route('admin.purchases.show', $purchase->id)->with('info', 'Delete and re-enter to change item purchases.');
         }
 
@@ -1911,9 +1913,11 @@ class PublisherPurchaseController extends Controller
 
         foreach ($purchase->items as $item) {
             if ($item->product_id && $product = \App\Models\Product::find($item->product_id)) {
-                $product->stock = max(0, (int) $product->stock - (int) $item->quantity);
+                $had = (int) $product->stock;
+                $product->stock = max(0, $had - (int) $item->quantity);
                 $product->stock_status = $product->stock > 0 ? 'in_stock' : 'out_of_stock';
                 $product->save();
+                \App\Support\ProductStock::log($product->id, $had, (int) $product->stock, 'purchase_void', 'Purchase', $purchase->id, $purchase->purchase_no);
             }
         }
 
@@ -1956,6 +1960,7 @@ class PublisherPurchaseController extends Controller
         $otherPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'other');
         $stationeryPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'stationery');
         $electronicsPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'electronics');
+        $groceryPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'grocery');
 
         // Raw Materials Categorized Breakdown (কাগজ, ছাপা বিল, বাঁধাই বিল, প্লেট, কালি, অন্যান্য)
         $rawItems = PublisherPurchaseItem::whereHas('purchase', function($q) use ($startDate, $endDate) {
@@ -2010,7 +2015,7 @@ class PublisherPurchaseController extends Controller
 
         return view('admin.purchases.monthly-report', compact(
             'month', 'year', 'startDate', 'endDate',
-            'purchases', 'booksPurchases', 'rawPurchases', 'otherPurchases', 'stationeryPurchases', 'electronicsPurchases',
+            'purchases', 'booksPurchases', 'rawPurchases', 'otherPurchases', 'stationeryPurchases', 'electronicsPurchases', 'groceryPurchases',
             'stationeryPurchaseTotal', 'electronicsPurchaseTotal',
             'totalPurchaseAmount', 'totalPurchasePaid', 'totalPurchaseDue',
             'booksPurchaseTotal', 'rawPurchaseTotal', 'otherPurchaseTotal',

@@ -565,6 +565,9 @@ class SiteSetting
         return 16; // Standard default 16 pages
     }
 
+    /** The grocery link of the top menu; the migration also puts it into a menu saved from the settings page. */
+    public const GROCERY_NAV = ['id' => '15', 'label' => 'গ্রোসারি', 'route' => 'products.grocery', 'url' => '/grocery', 'icon' => 'basket-shopping', 'active' => 'products.grocery*', 'is_active' => true, 'target' => '_self', 'badge' => ''];
+
     public static function defaultHeaderNav(): array
     {
         return [
@@ -573,6 +576,7 @@ class SiteSetting
             ['id' => '3', 'label' => 'ইলেকট্রনিক্স', 'route' => 'products.electronics', 'url' => '/products/electronics', 'icon' => 'laptop', 'active' => 'products.electronics*', 'is_active' => true, 'target' => '_self', 'badge' => ''],
             ['id' => '4', 'label' => 'স্টেশনারি', 'route' => 'products.stationery', 'url' => '/products/stationery', 'icon' => 'pen-ruler', 'active' => 'products.stationery*', 'is_active' => true, 'target' => '_self', 'badge' => ''],
             ['id' => '5', 'label' => 'যন্ত্রপাতি', 'route' => 'products.appliance', 'url' => '/products/appliance', 'icon' => 'blender', 'active' => 'products.appliance*', 'is_active' => true, 'target' => '_self', 'badge' => ''],
+            self::GROCERY_NAV,
             ['id' => '6', 'label' => 'ই-বুক', 'route' => 'ebook.index', 'url' => '/ebooks', 'icon' => 'tablet-screen-button', 'active' => 'ebook.*', 'is_active' => true, 'target' => '_self', 'badge' => ''],
             ['id' => '7', 'label' => 'লেখক', 'route' => 'authors.index', 'url' => '/authors', 'icon' => 'pen-fancy', 'active' => 'authors.*', 'is_active' => true, 'target' => '_self', 'badge' => ''],
             ['id' => '8', 'label' => 'প্রকাশক', 'route' => 'publishers.index', 'url' => '/publishers', 'icon' => 'building', 'active' => 'publishers.*', 'is_active' => true, 'target' => '_self', 'badge' => ''],

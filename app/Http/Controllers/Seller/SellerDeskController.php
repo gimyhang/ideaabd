@@ -9,10 +9,12 @@ use App\Models\SellerPayPlan;
 use App\Models\SellerRequest;
 use App\Services\SecurityAuditService;
 use App\Support\Bn;
+use App\Support\SellerAsk;
 use App\Support\SellerLedger;
 use App\Support\SellerMoney;
 use App\Support\SiteSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -25,7 +27,7 @@ class SellerDeskController extends Controller
         abort_unless(SellerLedger::ready(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
         $user = $request->user();
         $data = $request->validate([
-            'type'    => ['required', Rule::in(array_keys(SellerRequest::TYPES))],
+            'type'    => ['required', Rule::in(SellerRequest::PAY)],
             'month'   => ['required', 'date_format:Y-m', 'before_or_equal:' . now()->format('Y-m')],
             'amount'  => ['nullable', 'required_if:type,payout', 'numeric', 'min:1', 'max:99999999'],
             'message' => ['nullable', 'required_if:type,objection', 'string', 'max:1000'],
@@ -61,14 +63,25 @@ class SellerDeskController extends Controller
             'status' => ['required', 'in:done,rejected'],
             'reply'  => ['nullable', 'required_if:status,rejected', 'string', 'max:500'],
         ], ['reply.required_if' => 'কেন গ্রহণ করা হলো না লিখুন।']);
-        $changed = SellerRequest::whereKey($sellerRequest->id)->where('status', 'open')
-            ->update($data + ['handled_by' => auth()->id(), 'handled_at' => now()]);
+        $given = $request->validate(['given' => ['nullable', 'array'], 'given.*' => ['nullable', 'integer', 'min:0', 'max:100000']])['given'] ?? [];
+        $changed = DB::transaction(function () use ($sellerRequest, $data, $given) {
+            $ask = SellerRequest::lockForUpdate()->find($sellerRequest->id);
+            if ($ask?->status !== 'open') {
+                return false;
+            }
+            if ($data['status'] === 'done' && !in_array($ask->type, SellerRequest::PAY, true)) {
+                SellerAsk::apply($ask, $given);
+            }
+
+            return $ask->fill($data + ['handled_by' => auth()->id(), 'handled_at' => now()])->save();
+        });
         if (!$changed) {
             return back()->with('error', 'এই আবেদনের উত্তর আগেই দেওয়া হয়েছে।');
         }
+        $sellerRequest->refresh();
         SecurityAuditService::log('SELLER_REQUEST_ANSWERED', ['staff_id' => auth()->id(), 'request_id' => $sellerRequest->id, 'status' => $data['status']]);
         SellerNotice::tell($sellerRequest->user_id, SellerRequest::TYPES[$sellerRequest->type] . ' (' . Bn::digits($sellerRequest->month) . '): '
-            . SellerRequest::STATUSES[$data['status']] . (($data['reply'] ?? '') !== '' ? ' — ' . $data['reply'] : ''), '/seller/pay?month=' . $sellerRequest->month);
+            . SellerRequest::STATUSES[$data['status']] . (($data['reply'] ?? '') !== '' ? ' — ' . $data['reply'] : ''), SellerAsk::page($sellerRequest));
 
         return back()->with('success', 'উত্তর পাঠানো হলো।');
     }
@@ -87,10 +100,13 @@ class SellerDeskController extends Controller
     }
 
     /** A seller's shop link: remembers for 30 days who sent the visitor, then shows the books. */
-    public function shopLink(string $code)
+    public function shopLink(Request $request, string $code)
     {
-        $to = redirect()->route('book.index');
+        // ?book= sends the visitor straight to one book
+        $book = $request->integer('book') ? \Modules\Book\Models\Book::where('is_active', true)->find($request->integer('book')) : null;
+        $to = $book ? redirect()->route('book.show', $book->slug ?: $book->id) : redirect()->route('book.index');
         if (SellerMoney::ready() && $seller = SellerMoney::fromCode($code)) {
+            ShopController::hit($request, $seller->id, $book?->id ?? 0);
             $to->withCookie(cookie('seller_ref', SellerMoney::code($seller), 60 * 24 * 30));
         }
 

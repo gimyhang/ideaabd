@@ -5,7 +5,7 @@
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Reset Password — ideaabd</title>
+    <title>নতুন পাসওয়ার্ড — ideaabd</title>
 
     {{-- Favicon --}}
     @php $siteFaviconUrl = \App\Support\SiteSetting::faviconUrl(); @endphp
@@ -327,7 +327,7 @@
     
     {{-- Header Logo --}}
     <div class="auth-header">
-        <a href="{{ url('/') }}" class="brand-link" title="Idea Publication">
+        <a href="{{ url('/') }}" class="brand-link" title="আইডিয়া প্রকাশন">
             @php $siteLogoUrl = \App\Support\SiteSetting::loginLogoUrl() ?: \App\Support\SiteSetting::logoUrl(); @endphp
             @if ($siteLogoUrl)
                 <img src="{{ $siteLogoUrl }}" alt="Idea Logo" class="brand-logo-img">
@@ -344,12 +344,12 @@
         <div class="step-indicator">
             <div class="step-pill active" id="pillStep1">
                 <span class="step-dot" id="dotStep1">1</span>
-                <span>Verify OTP</span>
+                <span>কোড যাচাই</span>
             </div>
             <i class="fa-solid fa-chevron-right text-muted" style="font-size: 9px;"></i>
             <div class="step-pill" id="pillStep2">
                 <span class="step-dot" id="dotStep2">2</span>
-                <span>New Password</span>
+                <span>নতুন পাসওয়ার্ড</span>
             </div>
         </div>
 
@@ -376,11 +376,11 @@
         {{-- STEP 1: OTP VERIFICATION TABLE / BOX --}}
         {{-- ========================================================================= --}}
         <div id="step1Panel" class="auth-step-panel">
-            <h1 class="auth-heading">Verify Code</h1>
-            <p class="auth-subtext">Enter the 6-digit OTP code sent to your mobile SMS or email to verify your identity.</p>
+            <h1 class="auth-heading">কোড যাচাই করুন</h1>
+            <p class="auth-subtext">মোবাইলে বা ই-মেইলে পাঠানো ৬ সংখ্যার কোডটি লিখুন।</p>
 
             <div class="form-group-item">
-                <label for="phone" class="form-label-custom">Email or mobile phone number</label>
+                <label for="phone" class="form-label-custom">ই-মেইল বা মোবাইল নম্বর</label>
                 <input type="text" 
                        id="phone" 
                        name="phone" 
@@ -392,7 +392,7 @@
             </div>
 
             <div class="form-group-item">
-                <label for="otp" class="form-label-custom">6-digit Verification Code (OTP)</label>
+                <label for="otp" class="form-label-custom">৬ সংখ্যার কোড (OTP)</label>
                 <input type="text" 
                        id="otp" 
                        name="otp" 
@@ -406,16 +406,16 @@
             </div>
 
             <button type="button" id="btnVerifyOtp" onclick="handleVerifyOtp()" class="btn-action-primary">
-                <span id="btnVerifyText">Continue</span>
+                <span id="btnVerifyText">এগিয়ে যান</span>
                 <i class="fa-solid fa-arrow-right ms-1"></i>
             </button>
 
             <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
                 <a href="{{ route('password.request') }}" class="custom-link" style="font-size: 12px;">
-                    Resend code
+                    আবার কোড পাঠান
                 </a>
                 <a href="https://api.whatsapp.com/send?phone=8801558712810&text={{ urlencode('I need assistance with password reset code.') }}" target="_blank" class="custom-link" style="font-size: 12px;">
-                    <i class="fab fa-whatsapp text-success me-1"></i> Helpline
+                    <i class="fab fa-whatsapp text-success me-1"></i> হেল্পলাইন
                 </a>
             </div>
         </div>
@@ -424,8 +424,8 @@
         {{-- STEP 2: NEW PASSWORD TABLE / FORM (Appears upon verification) --}}
         {{-- ========================================================================= --}}
         <div id="step2Panel" class="auth-step-panel d-none">
-            <h1 class="auth-heading">Create New Password</h1>
-            <p class="auth-subtext" id="step2Subtext">Verification confirmed. Please enter your new password below.</p>
+            <h1 class="auth-heading">নতুন পাসওয়ার্ড বানান</h1>
+            <p class="auth-subtext" id="step2Subtext">যাচাই হয়েছে। নিচে নতুন পাসওয়ার্ড লিখুন।</p>
 
             <form method="POST" action="{{ route('password.update-otp') }}" id="finalResetForm">
                 @csrf
@@ -434,7 +434,7 @@
                 <input type="hidden" id="finalOtp" name="otp" value="{{ old('otp') }}">
 
                 <div class="form-group-item">
-                    <label for="new_password" class="form-label-custom">New password</label>
+                    <label for="new_password" class="form-label-custom">নতুন পাসওয়ার্ড</label>
                     <div class="pwd-field-wrap">
                         <input type="password" 
                                id="new_password" 
@@ -442,7 +442,7 @@
                                class="input-text-custom @error('password') is-invalid @enderror" 
                                required 
                                minlength="6" 
-                               placeholder="At least 6 characters">
+                               placeholder="কমপক্ষে ৬টি অক্ষর">
                         <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('new_password', this)">
                             <i class="fa-regular fa-eye"></i>
                         </button>
@@ -450,7 +450,7 @@
                 </div>
 
                 <div class="form-group-item">
-                    <label for="password_confirmation" class="form-label-custom">Confirm new password</label>
+                    <label for="password_confirmation" class="form-label-custom">নতুন পাসওয়ার্ড আবার লিখুন</label>
                     <div class="pwd-field-wrap">
                         <input type="password" 
                                id="password_confirmation" 
@@ -458,7 +458,7 @@
                                class="input-text-custom" 
                                required 
                                minlength="6" 
-                               placeholder="Re-enter new password">
+                               placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
                         <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('password_confirmation', this)">
                             <i class="fa-regular fa-eye"></i>
                         </button>
@@ -466,13 +466,13 @@
                 </div>
 
                 <button type="submit" class="btn-action-primary" id="btnSavePassword">
-                    Save Changes and Sign In
+                    সংরক্ষণ করে লগইন
                 </button>
             </form>
 
             <div class="text-center mt-3 pt-2 border-top">
                 <a href="javascript:void(0)" onclick="backToStep1()" class="custom-link" style="font-size: 12px;">
-                    <i class="fa-solid fa-arrow-left me-1"></i> Change verification code
+                    <i class="fa-solid fa-arrow-left me-1"></i> অন্য কোড দিন
                 </a>
             </div>
         </div>
@@ -482,16 +482,16 @@
     {{-- Back to sign-in --}}
     <div class="text-center mb-3">
         <a href="{{ route('login') }}" class="custom-link">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Sign In
+            <i class="fa-solid fa-arrow-left me-1"></i> লগইনে ফিরুন
         </a>
     </div>
 
     {{-- Footer --}}
     <footer class="auth-footer">
         <div class="footer-links">
-            <a href="{{ url('/pages/terms') }}" class="footer-link-item">Conditions of Use</a>
-            <a href="{{ url('/pages/privacy') }}" class="footer-link-item">Privacy Notice</a>
-            <a href="{{ url('/pages/help') }}" class="footer-link-item">Help</a>
+            <a href="{{ url('/pages/terms') }}" class="footer-link-item">ব্যবহারের শর্ত</a>
+            <a href="{{ url('/pages/privacy') }}" class="footer-link-item">গোপনীয়তা</a>
+            <a href="{{ url('/pages/help') }}" class="footer-link-item">সাহায্য</a>
         </div>
         <p class="footer-copy">&copy; 2020-26, Shakil Masud, idea prokashon</p>
     </footer>
@@ -539,12 +539,12 @@
         otpInput.value = otp;
 
         if (!phone) {
-            showAlert('danger', 'Please enter your email or mobile phone number.');
+            showAlert('danger', 'আপনার ইমেইল বা মোবাইল নম্বর লিখুন।');
             return;
         }
 
         if (!otp || otp.length !== 6 || !/^\d{6}$/.test(otp)) {
-            showAlert('danger', 'Please enter the exact 6-digit verification code received on your phone/email.');
+            showAlert('danger', 'মোবাইল বা ইমেইলে আসা ৬ সংখ্যার কোডটি লিখুন।');
             return;
         }
 
@@ -585,12 +585,12 @@
                 document.getElementById('step2Panel').classList.remove('d-none');
 
                 if (data.user_name) {
-                    document.getElementById('step2Subtext').innerText = 'Verified for ' + data.user_name + ' (' + phone + '). Please create your new password.';
+                    document.getElementById('step2Subtext').innerText = 'যাচাই হয়েছে: ' + data.user_name + ' (' + phone + ')। এবার নতুন পাসওয়ার্ড দিন।';
                 } else {
-                    document.getElementById('step2Subtext').innerText = 'Verified for ' + phone + '. Please create your new password.';
+                    document.getElementById('step2Subtext').innerText = 'যাচাই হয়েছে: ' + phone + '। এবার নতুন পাসওয়ার্ড দিন।';
                 }
 
-                showAlert('success', 'Verification code confirmed. Please set your new password.');
+                showAlert('success', 'কোড মিলেছে। এবার নতুন পাসওয়ার্ড দিন।');
                 document.getElementById('new_password').focus();
             } else {
                 const errMsg = (data && data.message) ? data.message : 'Invalid verification code. Please enter the exact 6-digit OTP code sent to your phone.';
@@ -600,7 +600,7 @@
         .catch(err => {
             btn.disabled = false;
             btnText.innerHTML = 'Continue';
-            showAlert('danger', 'Verification failed. Please check your connection and try again.');
+            showAlert('danger', 'যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
         });
     }
 

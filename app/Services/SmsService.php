@@ -1019,7 +1019,7 @@ BASH,
     }
 
     /**
-     * Send instant short English SMS to customer right after order placement.
+     * Tell the buyer their order came in.
      * Includes Order Number, Customer Name, and Tracking Link.
      *
      * @param string $phone Customer mobile number
@@ -1030,18 +1030,9 @@ BASH,
      */
     public static function sendOrderPlacementSms(string $phone, string $orderNumber, ?string $customerName = null, ?float $totalAmount = null): array
     {
-        $siteName = 'Idea Publication';
-        $cleanName = trim((string) $customerName);
-        $namePrefix = !empty($cleanName) ? "Dear {$cleanName}, " : "";
-        $trackUrl = url('/track-order?order_no=' . urlencode($orderNumber));
-
-        // Short English SMS message (stays strictly within standard single SMS length)
-        $message = "{$siteName}: {$namePrefix}your book order #{$orderNumber} has been placed successfully. Track: {$trackUrl}";
-
-        // If message exceeds 160 characters (e.g. long customer name), fallback to concise version
-        if (strlen($message) > 160) {
-            $message = "{$siteName}: Your book order #{$orderNumber} has been placed successfully. Track: {$trackUrl}";
-        }
+        // Bangla like every other message; short enough for two parts even with the link
+        $message = "আইডিয়া প্রকাশন: আপনার অর্ডার #{$orderNumber} পেয়েছি।" . ($totalAmount !== null ? ' মোট ৳' . number_format($totalAmount) . '।' : '')
+            . ' দেখুন: ' . url('/track-order?order_no=' . urlencode($orderNumber));
 
         return self::send($phone, $message, ['purpose' => 'order', 'once_key' => 'order-placed:' . $orderNumber]);
     }

@@ -22,8 +22,9 @@ class BookRequestController extends Controller
         $validated = $request->validated();
 
         BookRequest::create($validated);
+        \App\Services\OrderAlertService::tellShop('বইয়ের অনুরোধ: ' . $validated['book_title'], ($validated['customer_name'] ?? '') . ' · ' . $validated['customer_phone'], route('admin.book-requests.index'));
 
-        return back()->with('success', 'আপনার বইয়ের রিকোয়েস্টটি সফলভাবে জমা নেওয়া হয়েছে! আমরা দ্রুত বইটি সংগ্রহের চেষ্টা করব।');
+        return back()->with('success', 'অনুরোধটি পেয়েছি। বইটি পাওয়া গেলে ফোন করে জানাব।');
     }
 
     /**

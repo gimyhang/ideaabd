@@ -13,7 +13,7 @@
                 </div>
             </div>
             <div class="modal-footer border-top py-2 px-3">
-                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" onclick="submitQuickCategory()">
                     <i class="fas fa-check me-1"></i> Add Category
                 </button>
@@ -37,7 +37,7 @@
                 </div>
             </div>
             <div class="modal-footer border-top py-2 px-3">
-                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold" onclick="submitQuickAuthor()">
                     <i class="fas fa-check me-1"></i> Add Author
                 </button>

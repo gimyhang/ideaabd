@@ -75,6 +75,7 @@ class AdminRequestRules
             'updateEcommerceOrderStatus' => [[
             'status' => 'required|string|in:pending,processing,confirmed,shipped,delivered,cancelled,returned',
             'from' => 'nullable|string|max:20',   // status the page was showing: a change made from an out-of-date page is refused
+            'cancel_reason' => 'nullable|string|max:300',
             'courier_name' => 'nullable|string|max:100',
             'tracking_code' => 'nullable|string|max:100',
         ]],

@@ -7,10 +7,10 @@
             <header class="tr-row-head">
                 <span class="tr-group">{{ $row['group'] }}</span>
                 <code class="tr-key" title="{{ $row['group'] }}.{{ $row['key'] }}">{{ $row['key'] }}</code>
-                <button type="button" class="tr-icon-btn" data-copy="__('{{ $row['group'] }}.{{ $row['key'] }}')" title="Copy code"><i class="fa-regular fa-copy"></i></button>
+                <button type="button" class="tr-icon-btn" data-copy="__('{{ $row['group'] }}.{{ $row['key'] }}')" title="কোড কপি"><i class="fa-regular fa-copy"></i></button>
                 <span class="tr-badges">
-                    @if($row['custom'])<span class="tr-badge is-custom">Custom</span>@endif
-                    @if(!$row['done'])<span class="tr-badge is-missing">Missing</span>@endif
+                    @if($row['custom'])<span class="tr-badge is-custom">নিজের মতো</span>@endif
+                    @if(!$row['done'])<span class="tr-badge is-missing">নেই</span>@endif
                     @if($row['warn'])<span class="tr-badge is-warn" title="English text lacks a :placeholder used in Bangla">Check :vars</span>@endif
                     @foreach($row['vars'] as $var)<span class="tr-var">:{{ $var }}</span>@endforeach
                 </span>
@@ -18,10 +18,10 @@
                     <span class="tr-row-acts">
                         @if($row['in_file'])
                             @if($row['custom'])
-                                <button type="button" class="tr-icon-btn" data-reset title="Reset to the file text"><i class="fa-solid fa-rotate-left"></i></button>
+                                <button type="button" class="tr-icon-btn" data-reset title="ফাইলের লেখায় ফিরুন"><i class="fa-solid fa-rotate-left"></i></button>
                             @endif
                         @else
-                            <button type="button" class="tr-icon-btn is-danger" data-delete title="Delete key"><i class="fa-regular fa-trash-can"></i></button>
+                            <button type="button" class="tr-icon-btn is-danger" data-delete title="এই লেখা মুছুন"><i class="fa-regular fa-trash-can"></i></button>
                         @endif
                     </span>
                 @endif
@@ -32,9 +32,9 @@
                     <label class="tr-cell {{ $l['value'] === '' && $loc !== 'ar' ? 'is-empty' : '' }} {{ $l['saved'] !== '' ? 'is-saved' : '' }}" data-lang="{{ $loc }}">
                         <span class="tr-cell-top">
                             <span class="tr-lang">{{ $code }}</span>
-                            <span class="tr-src">{{ $l['saved'] !== '' ? 'Custom' : ($l['default'] !== '' ? 'Default' : ($loc === 'ar' ? 'Optional' : 'Empty')) }}</span>
+                            <span class="tr-src">{{ $l['saved'] !== '' ? 'নিজের মতো' : ($l['default'] !== '' ? 'Default' : ($loc === 'ar' ? 'Optional' : 'Empty')) }}</span>
                             @if($loc === 'en' && $canEdit)
-                                <button type="button" class="tr-suggest" data-suggest title="Suggest English"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+                                <button type="button" class="tr-suggest" data-suggest title="ইংরেজি পরামর্শ"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
                             @endif
                             <span class="tr-state" aria-live="polite"></span>
                         </span>
@@ -49,13 +49,13 @@
     @empty
         <div class="tr-empty">
             <i class="fa-solid fa-language"></i>
-            <strong>No keys found</strong>
-            <span>Change the filter{{ $canEdit ? ', or press Sync to list the language files' : '' }}.</span>
+            <strong>কিছু পাওয়া যায়নি</strong>
+            <span>বাছাই বদলান{{ $canEdit ? ', or press Sync to list the language files' : '' }}.</span>
         </div>
     @endforelse
 </div>
 @if($paginator->hasPages())
-    <nav class="tr-pager" aria-label="Pages">
+    <nav class="tr-pager" aria-label="পৃষ্ঠা">
         <span class="tr-pager-info">{{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} of {{ $paginator->total() }}</span>
         {{ $paginator->onEachSide(1)->links('vendor.pagination.bootstrap-5') }}
     </nav>

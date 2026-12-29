@@ -13,13 +13,13 @@
 @endphp
 @if ($tmMode === 'inclusive' && $lines)
     <tr class="border-bottom border-light">
-        <td class="text-muted fw-semibold">Net (excl. VAT/Tax):</td>
+        <td class="text-muted fw-semibold">ভ্যাট ও কর ছাড়া:</td>
         <td class="text-end text-muted fw-semibold font-monospace">৳{{ number_format((float) ($tm['net'] ?? 0), 2) }}</td>
     </tr>
 @endif
 @foreach ($lines as [$label, $amount])
     <tr class="border-bottom border-light">
-        <td class="text-muted fw-semibold">{{ $label }}@if ($tmMode === 'inclusive') <span class="badge bg-success-subtle text-success border px-1 py-0" style="font-size: 8.5px;">Included</span>@endif:</td>
+        <td class="text-muted fw-semibold">{{ $label }}@if ($tmMode === 'inclusive') <span class="badge bg-success-subtle text-success border px-1 py-0" style="font-size: 8.5px;">দামের ভেতরে</span>@endif:</td>
         <td class="text-end text-muted fw-semibold font-monospace">{{ $tmMode === 'inclusive' ? '' : '+ ' }}৳{{ number_format($amount, 2) }}</td>
     </tr>
 @endforeach

@@ -291,7 +291,7 @@ class LibraryRegistrationAdminController extends Controller
             'theme_color'   => $validated['theme_color'] ?? $campaign->theme_color,
         ]);
 
-        $msg = 'Library form and print settings saved.';
+        $msg = 'পাঠাগারের ফর্ম ও প্রিন্ট সেটিংস সংরক্ষিত হয়েছে।';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

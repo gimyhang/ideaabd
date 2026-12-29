@@ -86,7 +86,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-5"><i class="fa-solid fa-shield-check fs-3 d-block mb-2 opacity-50"></i>কোনো সীমিত বা ব্লক করা নম্বর নেই।</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-5"><i class="fa-solid fa-shield-halved fs-3 d-block mb-2 opacity-50"></i>কোনো সীমিত বা ব্লক করা নম্বর নেই।</td></tr>
                 @endforelse
             </tbody>
         </table>

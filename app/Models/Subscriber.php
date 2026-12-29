@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Subscriber extends Model
+{
+    protected $fillable = ['email', 'name', 'lists', 'token', 'unsubscribed_at'];
+
+    protected $casts = ['unsubscribed_at' => 'datetime'];
+}

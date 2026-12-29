@@ -16,7 +16,7 @@
     @foreach ($stages as $key => $label)
         <button type="button" class="btn {{ $key === 'printed' ? 'btn-primary' : (str_ends_with($key, '_waste') ? 'btn-outline-danger' : 'btn-outline-primary') }} btn-sm" data-stage="{{ $key }}" data-bs-toggle="modal" data-bs-target="#stageModal">{{ $label }}</button>
     @endforeach
-    <a href="{{ route('admin.inventory.index') }}" class="btn btn-light btn-sm">Lifecycle</a>
+    <a href="{{ route('admin.inventory.index') }}" class="btn btn-light btn-sm">কোন পর্যায়ে</a>
 @endsection
 
 @section('content')
@@ -26,34 +26,34 @@
 </div>
 <div class="pd-kpis">
     @foreach ([
-        ['Printed', $totals['printed'], 'is-blue'],
-        ['Bound', $totals['bound'], 'is-violet'],
-        ['Received', $totals['received'], 'is-green'],
-        ['Press', $totals['at_press'], $totals['at_press'] > 0 ? 'is-amber' : ''],
-        ['Binder', $totals['at_binder'], $totals['at_binder'] > 0 ? 'is-amber' : ''],
+        ['ছাপা', $totals['printed'], 'is-blue', 'printed'],
+        ['বাঁধাই', $totals['bound'], 'is-violet', 'bound'],
+        ['পাওয়া', $totals['received'], 'is-green', 'received'],
+        ['প্রেসে', $totals['at_press'], $totals['at_press'] > 0 ? 'is-amber' : '', 'press'],
+        ['বাঁধাইকারীর কাছে', $totals['at_binder'], $totals['at_binder'] > 0 ? 'is-amber' : '', 'binder'],
     ] as $k)
-        <article class="card pd-kpi {{ $k[2] }}"><span>{{ $k[0] }}</span><strong data-kpi="{{ strtolower($k[0]) }}">{{ number_format($k[1]) }}</strong></article>
+        <article class="card pd-kpi {{ $k[2] }}"><span>{{ $k[0] }}</span><strong data-kpi="{{ $k[3] }}">{{ number_format($k[1]) }}</strong></article>
     @endforeach
 </div>
 
 <section class="card pd-card p-0">
     <div class="pd-toolbar">
         <form method="GET" class="pd-filter">
-            <input type="search" name="q" value="{{ $search }}" class="form-control" aria-label="Search">
-            <input type="date" name="date_from" value="{{ $from }}" class="form-control" aria-label="From">
-            <input type="date" name="date_to" value="{{ $to }}" class="form-control" aria-label="To">
-            <label class="iv-check"><input type="checkbox" name="open" value="1" @checked($openOnly) onchange="this.form.submit()"> Open</label>
-            <button class="btn btn-primary btn-sm">Filter</button>
-            @if ($search || $from || $to || $openOnly)<a href="{{ route('admin.production.index') }}" class="btn btn-light btn-sm">Reset</a>@endif
+            <input type="search" name="q" value="{{ $search }}" class="form-control" aria-label="খুঁজুন">
+            <input type="date" name="date_from" value="{{ $from }}" class="form-control" aria-label="থেকে">
+            <input type="date" name="date_to" value="{{ $to }}" class="form-control" aria-label="পর্যন্ত">
+            <label class="iv-check"><input type="checkbox" name="open" value="1" @checked($openOnly) onchange="this.form.submit()"> খুলুন</label>
+            <button class="btn btn-primary btn-sm">বাছাই</button>
+            @if ($search || $from || $to || $openOnly)<a href="{{ route('admin.production.index') }}" class="btn btn-light btn-sm">মুছে দিন</a>@endif
         </form>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>Book</th>
-                    <th class="text-end">Printed</th><th class="text-end">Bound</th><th class="text-end">Received</th>
-                    <th class="text-end">Press</th><th class="text-end">Binder</th><th class="text-end">Stock</th><th class="text-end">Warehouse</th><th class="text-end">Showroom</th><th></th>
+                    <th>বই</th>
+                    <th class="text-end">ছাপা হয়েছে</th><th class="text-end">বাঁধাই হয়েছে</th><th class="text-end">পাওয়া গেছে</th>
+                    <th class="text-end">প্রেস</th><th class="text-end">বাঁধাইকারী</th><th class="text-end">মজুদ</th><th class="text-end">গুদাম</th><th class="text-end">বিক্রয়কেন্দ্র</th><th></th>
                 </tr>
             </thead>
             <tbody id="pdSummaryBody">
@@ -71,11 +71,11 @@
                         <td class="text-end">@if ($row->at_binder)<span class="pd-chip is-amber">{{ number_format($row->at_binder) }}</span>@else<span class="text-muted">0</span>@endif</td>
                         <td class="text-end fw-bold">{{ number_format($row->book->stock_quantity) }}</td>
                         <td class="text-end text-muted">…</td><td class="text-end text-muted">…</td>
-                        <td class="text-end"><a href="{{ route('admin.production.index', ['book_id' => $row->book->id]) }}" class="btn btn-outline-secondary btn-sm">History</a></td>
+                        <td class="text-end"><a href="{{ route('admin.production.index', ['book_id' => $row->book->id]) }}" class="btn btn-outline-secondary btn-sm">আগের কাজ</a></td>
                     </tr>
                     @endforeach
                 @empty
-                    <tr><td colspan="10" class="pd-empty">None</td></tr>
+                    <tr><td colspan="10" class="pd-empty">কিছু না</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -84,20 +84,20 @@
 
 <section class="card pd-card p-0">
     <div class="pd-toolbar">
-        <h3 class="pd-h">History</h3>
+        <h3 class="pd-h">আগের কাজ</h3>
         <form method="GET" class="pd-filter">
             @foreach (['q', 'date_from', 'date_to'] as $keep)@if (request($keep))<input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">@endif @endforeach
             @if (request('book_id'))<input type="hidden" name="book_id" value="{{ request('book_id') }}">@endif
-            <select name="stage" class="form-select" aria-label="Stage" onchange="this.form.submit()">
-                <option value="">All</option>
+            <select name="stage" class="form-select" aria-label="ধাপ" onchange="this.form.submit()">
+                <option value="">সব</option>
                 @foreach ($stages as $key => $label)<option value="{{ $key }}" @selected(request('stage') === $key)>{{ $label }}</option>@endforeach
             </select>
-            @if (request('book_id'))<a href="{{ route('admin.production.index') }}" class="btn btn-light btn-sm">All books</a>@endif
+            @if (request('book_id'))<a href="{{ route('admin.production.index') }}" class="btn btn-light btn-sm">সব বই</a>@endif
         </form>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>Date</th><th>Book</th><th>Stage</th><th class="text-end">Qty</th><th>Batch</th><th>Vendor</th><th>By</th><th></th></tr></thead>
+            <thead><tr><th>তারিখ</th><th>বই</th><th>ধাপ</th><th class="text-end">সংখ্যা</th><th>লট</th><th>বিক্রেতা প্রতিষ্ঠান</th><th>কার মাধ্যমে</th><th></th></tr></thead>
             <tbody>
                 @forelse ($events as $e)
                     <tr>
@@ -111,12 +111,12 @@
                         <td class="text-end">
                             <form method="POST" action="{{ route('admin.production.destroy', $e->id) }}" onsubmit="return confirm('Remove this entry?')">
                                 @csrf @method('DELETE')
-                                <button class="btn btn-outline-danger btn-sm">Remove</button>
+                                <button class="btn btn-outline-danger btn-sm">সরান</button>
                             </form>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="pd-empty">None</td></tr>
+                    <tr><td colspan="8" class="pd-empty">কিছু না</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -128,25 +128,25 @@
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="{{ route('admin.production.store') }}" class="modal-content" id="stageForm" data-books="{{ route('admin.production.books') }}">
             @csrf
-            <div class="modal-header"><h5 class="modal-title" id="stageTitle">Printed</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-header"><h5 class="modal-title" id="stageTitle">ছাপা হয়েছে</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <div class="modal-body">
                 <input type="hidden" name="stage" id="stageInput" value="printed">
                 <div class="row">
                     <div class="col-12 pd-pick">
-                        <label class="form-label">Book</label>
-                        <input type="search" class="form-control" id="bookSearch" autocomplete="off" aria-label="Book" placeholder="Book / Author / ISBN">
+                        <label class="form-label">বই</label>
+                        <input type="search" class="form-control" id="bookSearch" autocomplete="off" aria-label="বই" placeholder="বই / লেখক / ISBN">
                         <input type="hidden" name="book_id" id="bookId">
                         <div class="pd-list" id="bookList" hidden></div>
                         <div class="pd-hint" id="bookHint" hidden></div>
                     </div>
-                    <div class="col-6"><label class="form-label">Quantity</label><input type="number" name="quantity" min="1" class="form-control" required></div>
-                    <div class="col-6"><label class="form-label">Date</label><input type="date" name="event_date" value="{{ date('Y-m-d') }}" max="{{ date('Y-m-d') }}" class="form-control" required></div>
-                    <div class="col-6"><label class="form-label">Batch</label><input name="batch_no" class="form-control" maxlength="100"></div>
-                    <div class="col-6"><label class="form-label" id="vendorLabel">Press</label><input name="vendor" class="form-control" maxlength="255"></div>
-                    <div class="col-12"><label class="form-label">Note</label><input name="notes" class="form-control" maxlength="1000"></div>
+                    <div class="col-6"><label class="form-label">সংখ্যা</label><input type="number" name="quantity" min="1" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label">তারিখ</label><input type="date" name="event_date" value="{{ date('Y-m-d') }}" max="{{ date('Y-m-d') }}" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label">লট</label><input name="batch_no" class="form-control" maxlength="100"></div>
+                    <div class="col-6"><label class="form-label" id="vendorLabel">প্রেস</label><input name="vendor" class="form-control" maxlength="255"></div>
+                    <div class="col-12"><label class="form-label">নোট</label><input name="notes" class="form-control" maxlength="1000"></div>
                 </div>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">বাতিল</button><button class="btn btn-primary">সংরক্ষণ</button></div>
         </form>
     </div>
 </div>

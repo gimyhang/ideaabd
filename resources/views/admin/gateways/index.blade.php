@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Payment Gateway Reports & Transactions')
+@section('title', 'গেটওয়ের প্রতিবেদন')
 @section('heading', 'অনলাইন পেমেন্ট')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.payments.index') }}">Payment Gateways</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.payments.index') }}">টাকা নেওয়ার গেটওয়ে</a></li>
     <li class="breadcrumb-item active">অনলাইন পেমেন্ট</li>
 @endsection
 
 @section('actions')
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs" onclick="exportGatewayCSV()">
-            <i class="fa-solid fa-file-csv me-1"></i> Export (CSV)
+            <i class="fa-solid fa-file-csv me-1"></i> CSV নামান
         </button>
         <a href="{{ route('admin.payments.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-sliders me-1"></i> Gateway Settings
+            <i class="fa-solid fa-sliders me-1"></i> গেটওয়ের সেটিংস
         </a>
     </div>
 @endsection
@@ -53,7 +53,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <small class="text-muted font-sans fw-bold">কার্ড / SSLCommerz</small>
-                    <span class="badge bg-primary text-white rounded-pill px-2 py-0.5" style="font-size: 10px;">Cards / NetBanking</span>
+                    <span class="badge bg-primary text-white rounded-pill px-2 py-0.5" style="font-size: 10px;">কার্ড / নেট ব্যাংকিং</span>
                 </div>
                 <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($sslTotal, 2) }}</h4>
                 <small class="text-muted" style="font-size: 11px;">ভিসা, মাস্টারকার্ড ও নেটব্যাংক</small>
@@ -65,7 +65,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <small class="text-muted font-sans fw-bold">ক্যাশ অন ডেলিভারি (COD)</small>
-                    <span class="badge bg-success text-white rounded-pill px-2 py-0.5" style="font-size: 10px;">COD</span>
+                    <span class="badge bg-success text-white rounded-pill px-2 py-0.5" style="font-size: 10px;">হাতে পেয়ে টাকা</span>
                 </div>
                 <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($codTotal, 2) }}</h4>
                 <small class="text-muted" style="font-size: 11px;">ক্যাশ অন ডেলিভারি অর্ডার</small>
@@ -80,16 +80,16 @@
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0" 
-                           placeholder="Search Order #, TrxID, Phone...">
+                           placeholder="অর্ডার নম্বর, TrxID বা ফোন">
                 </div>
             </div>
             <div class="col-6 col-md-2">
                 <select name="gateway" class="form-select form-select-sm rounded-3">
                     <option value="">সকল গেটওয়ে (All)</option>
                     <option value="bkash" @selected(request('gateway') === 'bkash')>bKash</option>
-                    <option value="nagad" @selected(request('gateway') === 'nagad')>Nagad</option>
-                    <option value="sslcommerz" @selected(request('gateway') === 'sslcommerz' || request('gateway') === 'card')>SSLCommerz / Cards</option>
-                    <option value="cod" @selected(request('gateway') === 'cod')>Cash on Delivery</option>
+                    <option value="nagad" @selected(request('gateway') === 'nagad')>নগদ</option>
+                    <option value="sslcommerz" @selected(request('gateway') === 'sslcommerz' || request('gateway') === 'card')>SSLCommerz / কার্ড</option>
+                    <option value="cod" @selected(request('gateway') === 'cod')>হাতে পেয়ে টাকা</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
@@ -101,17 +101,17 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <input type="date" name="from_date" value="{{ request('from_date') }}" class="form-control form-control-sm rounded-3" title="From Date">
+                <input type="date" name="from_date" value="{{ request('from_date') }}" class="form-control form-control-sm rounded-3" title="কবে থেকে">
             </div>
             <div class="col-6 col-md-2">
-                <input type="date" name="to_date" value="{{ request('to_date') }}" class="form-control form-control-sm rounded-3" title="To Date">
+                <input type="date" name="to_date" value="{{ request('to_date') }}" class="form-control form-control-sm rounded-3" title="কবে পর্যন্ত">
             </div>
             <div class="col-12 col-md-1 d-flex gap-1">
                 <button type="submit" class="btn btn-sm btn-primary rounded-pill w-100 fw-bold shadow-xs">
                     <i class="fa-solid fa-filter"></i>
                 </button>
                 @if(request()->hasAny(['search', 'gateway', 'status', 'from_date', 'to_date']))
-                    <a href="{{ route('admin.gateway-reports') }}" class="btn btn-sm btn-outline-secondary rounded-pill" title="Reset">
+                    <a href="{{ route('admin.gateway-reports') }}" class="btn btn-sm btn-outline-secondary rounded-pill" title="মুছে দিন">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
@@ -157,15 +157,15 @@
                                     </span>
                                 @elseif(str_contains($pm, 'nagad') || str_contains($pm, 'নগদ'))
                                     <span class="badge rounded-pill text-white px-2.5 py-1" style="background: #f7931e;">
-                                        <i class="fa-solid fa-mobile-screen-button me-1"></i> Nagad
+                                        <i class="fa-solid fa-mobile-screen-button me-1"></i> নগদ
                                     </span>
                                 @elseif(str_contains($pm, 'card') || str_contains($pm, 'sslcommerz') || str_contains($pm, 'visa'))
                                     <span class="badge bg-primary rounded-pill px-2.5 py-1">
-                                        <i class="fa-solid fa-credit-card me-1"></i> SSLCommerz (Card)
+                                        <i class="fa-solid fa-credit-card me-1"></i> SSLCommerz (কার্ড)
                                     </span>
                                 @else
                                     <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5 py-1">
-                                        <i class="fa-solid fa-truck me-1"></i> Cash on Delivery
+                                        <i class="fa-solid fa-truck me-1"></i> হাতে পেয়ে টাকা
                                     </span>
                                 @endif
                             </td>
@@ -182,20 +182,20 @@
                             <td class="text-center">
                                 @if($isPaid)
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                        <i class="fa-solid fa-circle-check me-1"></i> Paid / Success
+                                        <i class="fa-solid fa-circle-check me-1"></i> পরিশোধিত
                                     </span>
                                 @elseif($order->status === 'cancelled' || $order->payment_status === 'failed')
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
-                                        Failed / Cancelled
+                                        ব্যর্থ / বাতিল
                                     </span>
                                 @else
                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">
-                                        Pending / Unpaid
+                                        বাকি
                                     </span>
                                 @endif
                             </td>
                             <td class="text-end pe-4">
-                                <a href="{{ route('admin.ecommerce-orders.show', $order->id) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5" title="View Order">
+                                <a href="{{ route('admin.ecommerce-orders.show', $order->id) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5" title="অর্ডার দেখুন">
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
                             </td>
@@ -214,7 +214,7 @@
 
         @if($orders->hasPages())
             <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <small class="text-muted">Showing {{ $orders->firstItem() }} to {{ $orders->lastItem() }} of {{ $orders->total() }} transactions</small>
+                <small class="text-muted">দেখানো হচ্ছে {{ $orders->firstItem() }} to {{ $orders->lastItem() }} of {{ $orders->total() }} transactions</small>
                 <div>{{ $orders->links() }}</div>
             </div>
         @endif

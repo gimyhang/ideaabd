@@ -1,6 +1,6 @@
 @extends('author.layout')
 
-@section('title', 'Edit Request — Author Portal')
+@section('title', 'সম্পাদনার অনুরোধ — লেখক প্যানেল')
 
 @section('content')
 <div class="container-fluid p-0">
@@ -15,7 +15,7 @@
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ route('author.posts.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                <i class="fas fa-arrow-left me-1"></i> Back
+                <i class="fas fa-arrow-left me-1"></i> ফিরুন
             </a>
             <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                 <i class="fas fa-arrow-up-right-from-square me-1"></i> View Live
@@ -59,7 +59,7 @@
                     {{-- Title --}}
                     <div class="mb-3">
                         <label for="postTitle" class="form-label fw-bold text-dark mb-1">
-                            Title <span class="text-danger">*</span>
+                            শিরোনাম <span class="text-danger">*</span>
                         </label>
                         <input type="text" name="title" id="postTitle" 
                                value="{{ $titleVal }}" 
@@ -84,7 +84,7 @@
                             @enderror
                         </div>
                         <div class="col-12 col-md-5">
-                            <label for="postCategory" class="form-label small fw-semibold text-dark mb-1">Category <span class="text-danger">*</span></label>
+                            <label for="postCategory" class="form-label small fw-semibold text-dark mb-1">বিভাগ <span class="text-danger">*</span></label>
                             <select name="category_id" id="postCategory" class="form-select form-select-sm @error('category_id') is-invalid @enderror" required>
                                 <option value="">— Select Category —</option>
                                 @foreach(($blogCategories ?? ($categories ?? [])) as $cat)
@@ -119,7 +119,7 @@
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-1">
                             <label class="form-label fw-bold text-dark mb-0">
-                                Content <span class="text-danger">*</span>
+                                লেখা <span class="text-danger">*</span>
                             </label>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="badge bg-light text-dark border small fw-normal" id="contentWordStats">Words: 0 | Stanzas: 0</span>
@@ -169,7 +169,7 @@
                                 <button type="button" class="btn btn-sm btn-outline-primary border py-1 px-2.5 fw-semibold" onclick="formatPoetryMode()" title="Poetry Mode">
                                     <i class="fas fa-feather-alt me-1"></i> Poetry
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary border py-1 px-2.5 fw-semibold" onclick="formatProseMode()" title="Prose Mode">
+                                <button type="button" class="btn btn-sm btn-outline-secondary border py-1 px-2.5 fw-semibold" onclick="formatProseMode()" title="গদ্য">
                                     <i class="fas fa-align-left me-1"></i> Prose
                                 </button>
                                 <button type="button" class="btn btn-sm btn-outline-info border py-1 px-2.5 fw-semibold" onclick="formatCleanSpacing()" title="Clean Spacing">
@@ -220,7 +220,7 @@
                 <div class="author-card p-3 mb-4">
                     <h6 class="fw-bold mb-2 text-dark d-flex align-items-center gap-1.5">
                         
-                        <span>Cover Image</span>
+                        <span>প্রচ্ছদের ছবি</span>
                     </h6>
 
                     @php
@@ -270,7 +270,7 @@
                             <i class="fas fa-paper-plane me-1.5"></i> Submit Edit Request
                         </button>
                         <a href="{{ route('author.posts.index') }}" class="btn btn-outline-secondary py-2 rounded-pill fw-semibold">
-                            <i class="fas fa-xmark me-1.5"></i> Cancel
+                            <i class="fas fa-xmark me-1.5"></i> বাতিল
                         </a>
                     </div>
                 </div>

@@ -501,6 +501,7 @@
     {{-- storefront depth: books with spines, stacked panels, hero floor, pointer tilt (js/site-3d-pro.js) --}}
     <link rel="stylesheet" href="{{ asset('css/site-depth.css') }}?v={{ @filemtime(public_path('css/site-depth.css')) ?: 1 }}">
     <link rel="stylesheet" href="{{ asset('css/storefront-fix.css') }}?v={{ @filemtime(public_path('css/storefront-fix.css')) ?: 1 }}">
+    <link rel="stylesheet" href="{{ asset('css/subject-menu.css') }}?v={{ @filemtime(public_path('css/subject-menu.css')) ?: 1 }}">
 </head>
 <body style="display: flex; flex-direction: column; min-height: 100vh;">
     @include('partials.impersonation-bar')
@@ -549,11 +550,11 @@
     <div id="google_translate_element" style="display:none; position:absolute; left:-9999px;"></div>
     
     {{-- Floating WhatsApp Quick Chat Button --}}
-    <a href="https://wa.me/8801726976982?text={{ urlencode('আসসালামু আলাইকুম, আইডিয়া প্রকাশন থেকে তথ্য ও বই অর্ডার সংক্রান্ত সহায়তার জন্য যোগাযোগ করছি।') }}" 
+    <a href="https://wa.me/{{ $waFloat = '88' . substr(preg_replace('/\D/', '', \App\Support\SiteSetting::whatsappNumber() ?: '01726976982'), -11) }}?text={{ urlencode('আসসালামু আলাইকুম, একটি অর্ডার বা পণ্য নিয়ে জানতে চাই।') }}" 
        target="_blank" 
        rel="noopener" 
        class="floating-whatsapp-btn shadow-lg d-flex align-items-center justify-content-center text-decoration-none" 
-       title="হোয়াটসঅ্যাপে সরাসরি যোগাযোগ করুন (+8801726976982)"
+       title="হোয়াটসঅ্যাপে লিখুন" aria-label="হোয়াটসঅ্যাপে লিখুন"
        style="position: fixed; bottom: 24px; right: 24px; width: 54px; height: 54px; background-color: #25D366; color: #ffffff; border-radius: 50%; z-index: 1050; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.45); transition: transform 0.25s ease, box-shadow 0.25s ease; font-size: 28px;">
         <i class="fa-brands fa-whatsapp"></i>
     </a>
@@ -617,6 +618,7 @@
     @stack('scripts')
 {{-- after signing out, offline e-books leave this browser too (LoginController::logout sets the cookie) --}}
 <script>if (/(^|; )ebook_offline_clear=/.test(document.cookie)) { var s = document.createElement('script'); s.src = @json(\App\Support\AssetBundle::versioned('js/ebook-vault.js')); s.onload = function () { IdeaVault.clear().then(function () { document.cookie = 'ebook_offline_clear=; path=/; max-age=0' + (location.protocol === 'https:' ? '; secure' : ''); }); }; document.head.appendChild(s); }</script>
+<script src="{{ asset('js/subject-menu.js') }}?v={{ @filemtime(public_path('js/subject-menu.js')) ?: 1 }}" defer></script>
 <script src="{{ asset('js/ui-brief.js') }}?v={{ @filemtime(public_path('js/ui-brief.js')) ?: 1 }}" defer></script>
 <script src="{{ asset('js/site-3d-pro.js') }}?v={{ @filemtime(public_path('js/site-3d-pro.js')) ?: 1 }}" defer></script>
 </body>

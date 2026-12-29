@@ -208,7 +208,7 @@
             </div>
             <h4 class="fw-bold mb-1 text-warning font-monospace">৳{{ number_format($authRecord?->wallet_balance ?? 0, 2) }}</h4>
             <a href="{{ route('author.payouts.index') }}" class="btn btn-xs btn-outline-light rounded-pill w-100 py-1 text-decoration-none fw-semibold" style="font-size: 11px;">
-                <i class="fas fa-money-bill-transfer me-1"></i> Payout
+                <i class="fas fa-money-bill-transfer me-1"></i> টাকা পরিশোধ
             </a>
         </div>
 
@@ -216,7 +216,7 @@
         <nav class="flex-grow-1 overflow-y-auto pe-1">
             <a href="{{ route('author.dashboard') }}" class="author-nav-link {{ request()->routeIs('author.dashboard') ? 'active' : '' }}">
                 <i class="fas fa-chart-line text-info"></i>
-                <span>Dashboard</span>
+                <span>ড্যাশবোর্ড</span>
             </a>
 
             {{-- SECTION 1: E-BOOKS & ROYALTIES --}}
@@ -309,7 +309,7 @@
                     <small class="text-white-50" style="font-size: 10px;">Author Studio</small>
                 </div>
             </div>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="বন্ধ করুন"></button>
         </div>
         <div class="offcanvas-body p-3 d-flex flex-column">
             <div class="p-3 mb-3 rounded-3 text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); border: 1px solid rgba(255,255,255,0.1);">
@@ -319,14 +319,14 @@
                 </div>
                 <h4 class="fw-bold mb-1 text-warning font-monospace">৳{{ number_format($authRecord?->wallet_balance ?? 0, 2) }}</h4>
                 <a href="{{ route('author.payouts.index') }}" class="btn btn-xs btn-outline-light rounded-pill w-100 py-1 text-decoration-none fw-semibold" style="font-size: 11px;">
-                    <i class="fas fa-money-bill-transfer me-1"></i> Payout
+                    <i class="fas fa-money-bill-transfer me-1"></i> টাকা পরিশোধ
                 </a>
             </div>
 
             <nav class="flex-grow-1 overflow-y-auto pe-1">
                 <a href="{{ route('author.dashboard') }}" class="author-nav-link {{ request()->routeIs('author.dashboard') ? 'active' : '' }}">
                     <i class="fas fa-chart-line text-info"></i>
-                    <span>Dashboard</span>
+                    <span>ড্যাশবোর্ড</span>
                 </a>
 
                 <div class="text-white-50 text-uppercase fw-bold px-3 pt-3 pb-1" style="font-size: 10px; letter-spacing: 0.8px;">
@@ -497,7 +497,7 @@
                 <div class="alert alert-success alert-dismissible fade show d-flex align-items-center rounded-4 mb-4 shadow-xs" role="alert">
                     <i class="fas fa-circle-check fs-5 me-2 text-success"></i>
                     <div>{{ session('success') }}</div>
-                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
                 </div>
             @endif
 
@@ -505,7 +505,7 @@
                 <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center rounded-4 mb-4 shadow-xs" role="alert">
                     <i class="fas fa-circle-error fs-5 me-2 text-danger"></i>
                     <div>{{ session('error') }}</div>
-                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
                 </div>
             @endif
 
@@ -523,7 +523,7 @@
     <nav class="author-mobile-bottom-bar d-lg-none">
         <a href="{{ route('author.dashboard') }}" class="bottom-nav-item {{ request()->routeIs('author.dashboard') ? 'active' : '' }}">
             <i class="fas fa-chart-pie"></i>
-            <span>Dashboard</span>
+            <span>ড্যাশবোর্ড</span>
         </a>
         <a href="{{ route('author.posts.create') }}" class="bottom-nav-item {{ request()->routeIs('author.posts.create') ? 'active' : '' }}">
             <i class="fas fa-pen-nib"></i>
@@ -531,7 +531,7 @@
         </a>
         <a href="{{ route('author.ebooks.create') }}" class="bottom-nav-item text-warning {{ request()->routeIs('author.ebooks.create') ? 'active' : '' }}">
             <i class="fas fa-circle-plus fs-4"></i>
-            <span>Upload</span>
+            <span>আপলোড</span>
         </a>
         <a href="{{ route('author.ebooks.index') }}" class="bottom-nav-item {{ request()->routeIs('author.ebooks.index') ? 'active' : '' }}">
             <i class="fas fa-book-bookmark"></i>
@@ -539,7 +539,7 @@
         </a>
         <a href="{{ route('author.royalties') }}" class="bottom-nav-item {{ request()->routeIs('author.royalties') ? 'active' : '' }}">
             <i class="fas fa-wallet"></i>
-            <span>Royalty</span>
+            <span>রয়্যালটি</span>
         </a>
     </nav>
 

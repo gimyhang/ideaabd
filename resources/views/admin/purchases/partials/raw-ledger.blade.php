@@ -10,9 +10,9 @@
         <div><div class="text-muted">গড় দর</div><strong class="font-monospace">{{ $tk($t['avg_cost']) }}</strong></div>
     </div>
     <form data-ledger-filter action="{{ route('admin.purchases.raw.ledger', $material->id) }}" class="d-flex gap-1 align-items-center">
-        <input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm" aria-label="From">
+        <input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm" aria-label="থেকে">
         <span class="text-muted">–</span>
-        <input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm" aria-label="To">
+        <input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm" aria-label="পর্যন্ত">
         <button class="btn btn-sm btn-primary rounded-pill px-3"><i class="fa-solid fa-filter"></i></button>
     </form>
 </div>

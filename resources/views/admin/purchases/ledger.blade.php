@@ -33,16 +33,16 @@
 @endsection
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.payments') }}">Payments</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Vendor Ledger</li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.payments') }}">পরিশোধ</a></li>
+    <li class="breadcrumb-item active" aria-current="page">সরবরাহকারী খতিয়ান</li>
 @endsection
 
 @section('actions')
     <div class="d-flex flex-wrap gap-2 align-items-center">
         {{-- Customize Logo & Info Button --}}
         <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-2xs fw-semibold" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="লেজার ও বিলের লোগো এবং অফিসিয়াল তথ্য কাস্টমাইজ করুন">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
+            <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
         </button>
 
         {{-- Record Payment Button --}}
@@ -615,7 +615,7 @@
                     <div class="col-4">
                         <div class="border-top border-dark pt-1 mx-auto" style="width: 170px;">
                             <div class="small fw-semibold text-dark">সরবরাহকারী / প্রেস প্রতিনিধি</div>
-                            <div class="text-muted" style="font-size: 11px;">Vendor Signature</div>
+                            <div class="text-muted" style="font-size: 11px;">সরবরাহকারীর স্বাক্ষর</div>
                         </div>
                     </div>
                     <div class="col-4">
@@ -740,7 +740,7 @@
                                         </span>
                                     @else
                                         <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1 font-monospace">
-                                            Current (0-30d)
+                                            চলতি (০-৩০ দিন)
                                         </span>
                                     @endif
                                 </td>
@@ -787,7 +787,7 @@
                     <h5 class="modal-title fw-bold" id="recordVendorPaymentModalLabel">
                         সরবরাহকারী / প্রেসের কিস্তি বা বিল পরিশোধ
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     {{-- Hidden targets --}}

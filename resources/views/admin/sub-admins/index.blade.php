@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Sub-Admins & Staff')
+@section('title', 'কর্মকর্তা ও বিক্রেতা')
 @section('heading', 'কর্মকর্তা')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Sub-Admins</li>
+    <li class="breadcrumb-item active" aria-current="page">কর্মকর্তা</li>
 @endsection
 
 @section('actions')
     <a href="{{ route('admin.sub-admins.create') }}" class="btn btn-primary rounded-pill px-3 shadow-xs">
-        <i class="fa-solid fa-user-plus me-1"></i> Add Sub-Admin
+        <i class="fa-solid fa-user-plus me-1"></i> কর্মকর্তা যোগ করুন
     </a>
 @endsection
 
@@ -16,8 +16,8 @@
 
 <div class="row g-3 mb-4">
     @foreach ([
-        ['label' => 'Sub-Admins', 'value' => $counts['sub_admin'], 'icon' => 'user-shield', 'color' => '#0066cc'],
-        ['label' => 'Sellers',    'value' => $counts['seller'],    'icon' => 'store',       'color' => '#ff6b35'],
+        ['label' => 'কর্মকর্তা', 'value' => $counts['sub_admin'], 'icon' => 'user-shield', 'color' => '#0066cc'],
+        ['label' => 'বিক্রেতা',    'value' => $counts['seller'],    'icon' => 'store',       'color' => '#ff6b35'],
     ] as $tile)
         <div class="col-md-4 col-6">
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: {{ $tile['color'] }}">
@@ -35,8 +35,8 @@
     'action'      => route('admin.sub-admins.index'),
     'placeholder' => 'Search by name, email or phone...',
     'selects'     => [
-        ['name' => 'role', 'label' => 'All Roles', 'options' => [
-            'sub_admin' => 'Sub-Admin', 'seller' => 'Seller',
+        ['name' => 'role', 'label' => 'সব ভূমিকা', 'options' => [
+            'sub_admin' => 'Sub-Admin', 'seller' => 'বিক্রেতা',
         ]],
     ],
 ])
@@ -45,9 +45,9 @@
     @if ($staff->isEmpty())
         <div class="empty-state py-5 text-center">
             <i class="fa-solid fa-user-shield fs-1 text-muted opacity-50 mb-2"></i>
-            <div class="fw-semibold text-dark">No sub-admins or sellers found</div>
+            <div class="fw-semibold text-dark">কোনো কর্মকর্তা বা বিক্রেতা নেই</div>
             <a href="{{ route('admin.sub-admins.create') }}" class="btn btn-sm btn-primary rounded-pill px-3 mt-3">
-                <i class="fa-solid fa-user-plus me-1"></i> Create First Account
+                <i class="fa-solid fa-user-plus me-1"></i> প্রথম অ্যাকাউন্ট খুলুন
             </a>
         </div>
     @else
@@ -55,13 +55,13 @@
             <table class="table adm-table align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="ps-3">Name</th>
-                        <th>Role</th>
-                        <th class="text-end">Bills</th>
-                        <th class="text-end">Revenue</th>
-                        <th>Status</th>
-                        <th>Joined</th>
-                        <th class="pe-3 text-end">Actions</th>
+                        <th class="ps-3">নাম</th>
+                        <th>ভূমিকা</th>
+                        <th class="text-end">বিল</th>
+                        <th class="text-end">আয়</th>
+                        <th>অবস্থা</th>
+                        <th>যোগদান</th>
+                        <th class="pe-3 text-end">কাজ</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -79,33 +79,33 @@
                             </td>
                             <td>
                                 <span class="badge bg-{{ $member->role === 'sub_admin' ? 'primary' : 'secondary' }}-subtle text-{{ $member->role === 'sub_admin' ? 'primary' : 'dark' }} border rounded-pill px-2.5 py-1">
-                                    {{ $member->role === 'sub_admin' ? 'Sub-Admin' : 'Seller' }}
+                                    {{ $member->role === 'sub_admin' ? 'কর্মকর্তা' : 'বিক্রেতা' }}
                                 </span>
                             </td>
                             <td class="text-end text-muted small">{{ number_format($stat->bills ?? 0) }}</td>
                             <td class="text-end fw-semibold">৳{{ number_format($stat->revenue ?? 0, 2) }}</td>
                             <td>
                                 <span class="badge bg-{{ $member->is_active ? 'success' : 'secondary' }}-subtle text-{{ $member->is_active ? 'success' : 'secondary' }} border rounded-pill px-2.5 py-1">
-                                    {{ $member->is_active ? 'Active' : 'Inactive' }}
+                                    {{ $member->is_active ? 'চালু' : 'বন্ধ' }}
                                 </span>
                             </td>
                             <td class="text-muted small">{{ $member->created_at->format('d M, Y') }}</td>
                             <td class="pe-3">
                                 <div class="d-flex justify-content-end gap-1">
-                                    <a href="{{ route('admin.sub-admins.show', $member) }}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5" title="View Details">
+                                    <a href="{{ route('admin.sub-admins.show', $member) }}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5" title="বিস্তারিত দেখুন">
                                         <i class="fa-solid fa-eye"></i>
                                     </a>
                                     <form method="POST" action="{{ route('admin.sub-admins.toggle', $member) }}">
                                         @csrf @method('PATCH')
                                         <button class="btn btn-sm {{ $member->is_active ? 'btn-outline-warning' : 'btn-outline-success' }} rounded-pill px-2.5"
-                                                title="{{ $member->is_active ? 'Deactivate' : 'Activate' }}">
+                                                title="{{ $member->is_active ? 'বন্ধ করুন' : 'চালু করুন' }}">
                                             <i class="fa-solid fa-{{ $member->is_active ? 'ban' : 'circle-check' }}"></i>
                                         </button>
                                     </form>
                                     <form method="POST" action="{{ route('admin.sub-admins.destroy', $member) }}"
                                           data-confirm="আপনি কি নিশ্চিত যে {{ $member->name }} এর সাব-অ্যাডমিন অ্যাকাউন্টটি মুছে ফেলতে চান?" data-confirm-title="সাব-অ্যাডমিন ডিলিট">
                                         @csrf @method('DELETE')
-                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                                        <button class="btn btn-sm btn-outline-danger rounded-pill px-2.5" title="মুছুন"><i class="fa-solid fa-trash"></i></button>
                                     </form>
                                 </div>
                             </td>
@@ -117,11 +117,11 @@
 
         @if ($staff->hasPages())
             <div class="adm-card__foot p-3 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="text-muted small">Showing {{ $staff->firstItem() }} to {{ $staff->lastItem() }} of {{ $staff->total() }} records</span>
+                <span class="text-muted small">দেখানো হচ্ছে {{ $staff->firstItem() }} to {{ $staff->lastItem() }} of {{ $staff->total() }} records</span>
                 {{ $staff->onEachSide(1)->links() }}
             </div>
         @else
-            <div class="adm-card__foot p-3 border-top bg-light text-muted small">Total: {{ $staff->total() }} records</div>
+            <div class="adm-card__foot p-3 border-top bg-light text-muted small">মোট: {{ $staff->total() }} records</div>
         @endif
     @endif
 </div>

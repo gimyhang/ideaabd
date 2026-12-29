@@ -37,7 +37,7 @@
 .iv-pick-item { display: flex; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; padding: .55rem .7rem; border: 0; background: transparent; border-radius: 10px; cursor: pointer; }
 .iv-pick-item:hover, .iv-pick-item:focus { background: #eef4ff; outline: 0; }
 .iv-pick-item small { color: #64748b; white-space: nowrap; }
-.iv-pick-empty { padding: .7rem; color: #94a3b8; text-align: center; font-size: .9rem; }
+.iv-pick-empty { padding: .7rem; color: #586a7e; text-align: center; font-size: .9rem; }
 .iv-pick-input.is-set { border-color: #10b981; background-color: #f2fdf8; }
 
 @media (max-width: 575.98px) {

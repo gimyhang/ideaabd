@@ -1,7 +1,7 @@
 @extends('author.layout')
 
-@section('title', 'Payouts — Author Portal')
-@section('heading', 'Payouts')
+@section('title', 'টাকা তোলা — লেখক প্যানেল')
+@section('heading', 'টাকা তোলা')
 
 @section('content')
 <div class="d-flex flex-column gap-4">
@@ -21,7 +21,7 @@
         <div class="col-12 col-md-4">
             <div class="author-card p-3 h-100">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="text-muted small fw-semibold">Pending Review</span>
+                    <span class="text-muted small fw-semibold">দেখা বাকি</span>
                     <i class="fas fa-hourglass-half text-warning fs-5"></i>
                 </div>
                 <h3 class="fw-bold mb-0 text-warning font-monospace mt-1">৳{{ number_format($pendingAmount, 2) }}</h3>
@@ -35,7 +35,7 @@
                     <i class="fas fa-circle-check text-primary fs-5"></i>
                 </div>
                 <h3 class="fw-bold mb-0 text-primary font-monospace mt-1">৳{{ number_format($totalWithdrawn, 2) }}</h3>
-                <small class="text-muted" style="font-size: 11px;">Paid</small>
+                <small class="text-muted" style="font-size: 11px;">পরিশোধিত</small>
             </div>
         </div>
     </div>
@@ -49,7 +49,7 @@
                     <h6 class="fw-bold mb-0 text-dark">
                         Request Payout
                     </h6>
-                    <span class="badge bg-primary-subtle text-primary rounded-pill small">Payout</span>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill small">টাকা পরিশোধ</span>
                 </div>
 
                 @if($availableBalance < 1000)
@@ -78,13 +78,13 @@
                         {{-- Method --}}
                         <div>
                             <label for="f-payment_method" class="form-label small fw-bold text-dark mb-1">
-                                Payment Method <span class="text-danger">*</span>
+                                পরিশোধের মাধ্যম <span class="text-danger">*</span>
                             </label>
                             <select id="f-payment_method" name="payment_method" required class="form-select form-select-sm rounded-3 @error('payment_method') is-invalid @enderror">
                                 <option value="bkash" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'bkash')>bKash</option>
-                                <option value="nagad" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'nagad')>Nagad</option>
-                                <option value="rocket" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'rocket')>Rocket</option>
-                                <option value="bank" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'bank')>Bank Transfer</option>
+                                <option value="nagad" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'nagad')>নগদ</option>
+                                <option value="rocket" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'rocket')>রকেট</option>
+                                <option value="bank" @selected(old('payment_method', $author?->payout_account_type ?? ($author?->payout_method ?? '')) === 'bank')>ব্যাংক ট্রান্সফার</option>
                             </select>
                             @error('payment_method')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
@@ -92,7 +92,7 @@
                         {{-- Account Details --}}
                         <div>
                             <label for="f-account_details" class="form-label small fw-bold text-dark mb-1">
-                                Account Details <span class="text-danger">*</span>
+                                অ্যাকাউন্টের তথ্য <span class="text-danger">*</span>
                             </label>
                             <textarea id="f-account_details" name="account_details" rows="3" required
                                       class="form-control form-control-sm rounded-3 font-monospace @error('account_details') is-invalid @enderror" 
@@ -122,12 +122,12 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light small fw-bold text-secondary">
                             <tr>
-                                <th>Date</th>
-                                <th>Amount</th>
+                                <th>তারিখ</th>
+                                <th>টাকা</th>
                                 <th>Method & Account</th>
                                 <th>Tax/TDS</th>
                                 <th>Net Amount</th>
-                                <th>Status</th>
+                                <th>অবস্থা</th>
                             </tr>
                         </thead>
                         <tbody class="small">
@@ -146,18 +146,18 @@
                                     <td>
                                         @if($pr->status === 'paid')
                                              <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5">
-                                                 <i class="fas fa-check-circle me-1"></i> Paid
+                                                 <i class="fas fa-check-circle me-1"></i> পরিশোধিত
                                              </span>
                                              @if($pr->transaction_ref)
                                                  <small class="d-block text-muted font-monospace" style="font-size: 10px;">Trx: {{ $pr->transaction_ref }}</small>
                                              @endif
                                          @elseif($pr->status === 'rejected')
                                              <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" title="{{ $pr->rejection_reason }}">
-                                                 Rejected
+                                                 বাতিল হয়েছে
                                              </span>
                                          @else
                                              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5">
-                                                 Pending
+                                                 অপেক্ষমাণ
                                              </span>
                                          @endif
                                      </td>

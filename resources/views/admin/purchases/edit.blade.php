@@ -1,11 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Purchase Invoice #' . $purchase->purchase_no)
+@section('title', 'ক্রয় সম্পাদনা #' . $purchase->purchase_no)
 @section('heading', 'ক্রয় সম্পাদনা')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.show', $purchase->id) }}">#{{ $purchase->purchase_no }}</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Edit Invoice</li>
+    <li class="breadcrumb-item active" aria-current="page">বিল সম্পাদনা</li>
 @endsection
 
 @section('actions')
@@ -18,11 +18,11 @@
                 <i class="fa-solid fa-book-bookmark me-1"></i> সরবরাহকারী খতিয়ান (Ledger)
             </a>
         @endif
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="Customize invoice branding header">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="বিলের উপরের অংশ সাজান">
+            <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
         </button>
         <a href="{{ route('admin.purchases.show', $purchase->id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            Back to Invoice
+            বিলে ফিরুন
         </a>
     </div>
 @endsection
@@ -43,7 +43,7 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm mb-4" role="alert">
         <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
     </div>
 @endif
 
@@ -64,7 +64,7 @@
                             <h5 class="fw-bold mb-0 text-dark">
                                 {{ $isRawCategory ? 'কাঁচামাল, প্রেস ও ভেন্ডর ইনভয়েস তথ্য (Raw Materials & Press Details)' : 'Edit Book Purchase Invoice & Publisher Details' }}
                             </h5>
-                            <small class="text-muted">Invoice #{{ $purchase->purchase_no }} — Modify supplier info, items, pricing & flexible payments</small>
+                            <small class="text-muted">বিল নম্বর{{ $purchase->purchase_no }} — Modify supplier info, items, pricing & flexible payments</small>
                         </div>
                     </div>
 
@@ -72,7 +72,7 @@
                     @if(!$isRawCategory)
                         <div class="btn-group p-1 bg-light rounded-pill border" role="group">
                             <button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 active" id="btnExistingPub" onclick="setPublisherMode(false)">
-                                <i class="fa-solid fa-list-check me-1"></i> Select from Directory
+                                <i class="fa-solid fa-list-check me-1"></i> তালিকা থেকে বাছুন
                             </button>
                             <button type="button" class="btn btn-sm rounded-pill fw-semibold px-3 text-muted" id="btnNewPub" onclick="setPublisherMode(true)">
                                 + New Publisher
@@ -142,7 +142,7 @@
                                 <input type="hidden" name="purchase_category" value="books">
                                 <div class="d-flex align-items-center justify-content-between mb-2">
                                     <label class="form-label fw-bold text-dark mb-0">
-                                        <i class="fa-solid fa-store text-primary me-1"></i> Publisher / Supplier <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-store text-primary me-1"></i> প্রকাশক / সরবরাহকারী <span class="text-danger">*</span>
                                     </label>
                                 </div>
 
@@ -160,7 +160,7 @@
                                         </select>
                                     </div>
                                     <div class="form-text text-muted mt-1">
-                                        <i class="fa-solid fa-circle-info me-1 text-primary"></i> Select current or updated publisher.
+                                        <i class="fa-solid fa-circle-info me-1 text-primary"></i> প্রকাশক বাছুন।
                                     </div>
                                 </div>
 
@@ -168,25 +168,25 @@
                                 <div id="newPublisherWrapper" style="display: none;">
                                     <div class="p-3 bg-light rounded-3 border">
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-dark">New Publisher Name <span class="text-danger">*</span></label>
+                                            <label class="form-label small fw-semibold text-dark">নতুন প্রকাশকের নাম <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <span class="input-group-text bg-white"><i class="fa-solid fa-pen-nib text-primary"></i></span>
-                                                <input type="text" name="publisher_name" id="newPublisherName" class="form-control" placeholder="Type publisher name..." oninput="onPartyChange()">
+                                                <input type="text" name="publisher_name" id="newPublisherName" class="form-control" placeholder="প্রকাশকের নাম লিখুন" oninput="onPartyChange()">
                                             </div>
                                         </div>
                                         <div class="row g-2">
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-semibold text-muted">Phone Number</label>
+                                                <label class="form-label small fw-semibold text-muted">ফোন নম্বর</label>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text bg-white"><i class="fa-solid fa-phone"></i></span>
                                                     <input type="text" name="publisher_phone" class="form-control" placeholder="01710...">
                                                 </div>
                                             </div>
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-semibold text-muted">Address</label>
+                                                <label class="form-label small fw-semibold text-muted">ঠিকানা</label>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text bg-white"><i class="fa-solid fa-location-dot"></i></span>
-                                                    <input type="text" name="publisher_address" class="form-control" placeholder="Address...">
+                                                    <input type="text" name="publisher_address" class="form-control" placeholder="ঠিকানা">
                                                 </div>
                                             </div>
                                         </div>
@@ -201,7 +201,7 @@
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-hashtag text-primary me-1"></i> Software Invoice # <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-hashtag text-primary me-1"></i> সফটওয়্যারের বিল নম্বর <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <input type="text" name="purchase_no" class="form-control fw-bold @error('purchase_no') is-invalid @enderror" 
@@ -212,7 +212,7 @@
 
                                 <div class="col-sm-6">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-calendar-day text-primary me-1"></i> Purchase Date <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-calendar-day text-primary me-1"></i> ক্রয়ের তারিখ <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="fa-solid fa-calendar-alt text-muted"></i></span>
@@ -291,7 +291,7 @@
                         </span>
                         <div>
                             <h5 class="fw-bold mb-0 text-dark">{{ $isRawCategory ? 'কাঁচামাল ও প্রেস কাজ তালিকা (Raw Materials & Press Jobs)' : 'Purchased Books & Stock' }}</h5>
-                            <small class="text-muted">{{ $isRawCategory ? 'Paper, Press Bills, Binding & Production Jobs' : 'বইয়ের তালিকা, বিক্রয়মূল্য ও কমিশন হিসাব' }}</small>
+                            <small class="text-muted">{{ $isRawCategory ? 'কাগজ, প্রেস, বাঁধাই ও উৎপাদন' : 'বইয়ের তালিকা, বিক্রয়মূল্য ও কমিশন হিসাব' }}</small>
                         </div>
 
                         @if($isRawCategory)
@@ -404,17 +404,17 @@
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         @if(!$isRawCategory)
                             <div class="input-group input-group-sm" style="max-width: 190px;">
-                                <span class="input-group-text bg-light text-primary fw-semibold" style="font-size: 0.75rem;">Comm %</span>
+                                <span class="input-group-text bg-light text-primary fw-semibold" style="font-size: 0.75rem;">কমিশন %</span>
                                 <input type="number" step="0.5" id="batchCommInput" class="form-control text-center" placeholder="40" min="0" max="100">
-                                <button type="button" class="btn btn-outline-primary" onclick="applyBatchCommission()" title="Apply to all items">
+                                <button type="button" class="btn btn-outline-primary" onclick="applyBatchCommission()" title="সব পণ্যে বসান">
                                     <i class="fa-solid fa-bolt"></i>
                                 </button>
                             </div>
 
                             <div class="input-group input-group-sm" style="max-width: 190px;">
-                                <span class="input-group-text bg-light text-success fw-semibold" style="font-size: 0.75rem;">Store Disc %</span>
+                                <span class="input-group-text bg-light text-success fw-semibold" style="font-size: 0.75rem;">দোকানের ছাড় %</span>
                                 <input type="number" step="0.5" id="batchSaleDiscInput" class="form-control text-center" placeholder="25" min="0" max="100">
-                                <button type="button" class="btn btn-outline-success" onclick="applyBatchShopDiscount()" title="Apply to all items">
+                                <button type="button" class="btn btn-outline-success" onclick="applyBatchShopDiscount()" title="সব পণ্যে বসান">
                                     <i class="fa-solid fa-bolt"></i>
                                 </button>
                             </div>
@@ -437,7 +437,7 @@
                                     <th style="min-width: 80px; width: 85px;" class="py-2.5">পরিমাণ</th>
                                     <th style="min-width: 95px; width: 100px; {{ $isRawCategory ? '' : 'display: none;' }}" class="py-2.5 col-reams">রিম (Ream)</th>
                                     <th style="min-width: 105px; width: 110px; {{ $isRawCategory ? 'display: none;' : '' }}" class="py-2.5 bg-light-subtle col-mrp">MRP (৳)</th>
-                                    <th style="min-width: 90px; width: 95px; {{ $isRawCategory ? 'display: none;' : '' }}" class="py-2.5 bg-primary-subtle text-primary col-comm">Comm %</th>
+                                    <th style="min-width: 90px; width: 95px; {{ $isRawCategory ? 'display: none;' : '' }}" class="py-2.5 bg-primary-subtle text-primary col-comm">কমিশন %</th>
                                     <th style="min-width: 110px; width: 115px;" class="py-2.5 bg-primary-subtle text-primary">{{ $isRawCategory ? 'দর (Rate ৳)' : 'ক্রয়মূল্য (৳)' }}</th>
                                     <th style="min-width: 90px; width: 95px; {{ $isRawCategory ? 'display: none;' : '' }}" class="py-2.5 bg-success-subtle text-success col-shop-disc">ছাড় %</th>
                                     <th style="min-width: 115px; width: 120px; {{ $isRawCategory ? 'display: none;' : '' }}" class="py-2.5 bg-success-subtle text-success col-sale-price">বিক্রয়মূল্য (৳)</th>
@@ -450,7 +450,7 @@
                                     <tr class="item-row" data-row="{{ $i }}">
                                         <td class="ps-3 position-relative book-search-container">
                                             <textarea name="items[{{ $i }}][title]" class="form-control item-title fw-semibold" rows="2"
-                                                   placeholder="{{ $isRawCategory ? 'Description...' : 'Type book title, author, ISBN...' }}" required 
+                                                   placeholder="{{ $isRawCategory ? 'বিবরণ' : 'বইয়ের নাম, লেখক বা ISBN' }}" required 
                                                    oninput="handleLiveBookSearch(this, {{ $i }})" 
                                                    onfocus="handleLiveBookSearch(this, {{ $i }})" 
                                                    onkeydown="handleBookSearchKeydown(event, {{ $i }})" 
@@ -460,11 +460,11 @@
                                         </td>
                                         <td>
                                             <textarea name="items[{{ $i }}][author]" class="form-control item-author" rows="2"
-                                                   placeholder="{{ $isRawCategory ? 'Quality / Paper...' : 'Author...' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">{{ $item->quality_spec ?: ($item->author_name ?? ($item->book?->author_name ?? '')) }}</textarea>
+                                                   placeholder="{{ $isRawCategory ? 'মান বা কাগজ' : 'লেখক' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">{{ $item->quality_spec ?: ($item->author_name ?? ($item->book?->author_name ?? '')) }}</textarea>
                                         </td>
                                         <td>
                                             <textarea name="items[{{ $i }}][category_name]" class="form-control item-category" rows="2"
-                                                   placeholder="{{ $isRawCategory ? 'Size / Spec...' : 'Category...' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">{{ $item->size_spec ?: ($item->category?->name ?? ($item->book?->category?->name ?? '')) }}</textarea>
+                                                   placeholder="{{ $isRawCategory ? 'মাপ বা বিবরণ' : 'বিভাগ' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">{{ $item->size_spec ?: ($item->category?->name ?? ($item->book?->category?->name ?? '')) }}</textarea>
                                             <input type="hidden" name="items[{{ $i }}][category_id]" class="item-category-id" value="{{ $item->category_id ?? ($item->book?->category_id ?? '') }}">
                                         </td>
                                         <td>
@@ -477,7 +477,7 @@
                                         </td>
                                         <td class="bg-light-subtle col-mrp" style="{{ $isRawCategory ? 'display: none;' : '' }}">
                                             <input type="number" step="0.01" name="items[{{ $i }}][mrp_price]" class="form-control item-mrp text-end font-monospace fw-semibold" 
-                                                   value="{{ $item->mrp_price > 0 ? $item->mrp_price : ($item->book?->price ?? 0) }}" min="0" placeholder="MRP" oninput="onMrpChange({{ $i }})">
+                                                   value="{{ $item->mrp_price > 0 ? $item->mrp_price : ($item->book?->price ?? 0) }}" min="0" placeholder="মুদ্রিত মূল্য" oninput="onMrpChange({{ $i }})">
                                         </td>
                                         <td class="bg-primary-subtle bg-opacity-25 col-comm" style="{{ $isRawCategory ? 'display: none;' : '' }}">
                                             <input type="number" step="0.01" name="items[{{ $i }}][purchase_commission_percent]" class="form-control item-comm text-center text-primary font-monospace fw-bold" 
@@ -497,7 +497,7 @@
                                         </td>
                                         <td class="text-end pe-3 fw-bold text-dark item-subtotal font-monospace fs-6">৳{{ number_format($item->subtotal, 2) }}</td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="Remove row">
+                                            <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="সারি সরান">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </td>
@@ -506,7 +506,7 @@
                                     <tr class="item-row" data-row="0">
                                         <td class="ps-3 position-relative book-search-container">
                                             <textarea name="items[0][title]" class="form-control item-title fw-semibold" rows="2"
-                                                   placeholder="{{ $isRawCategory ? 'Description...' : 'Type book title, author, ISBN...' }}" required 
+                                                   placeholder="{{ $isRawCategory ? 'বিবরণ' : 'বইয়ের নাম, লেখক বা ISBN' }}" required 
                                                    oninput="handleLiveBookSearch(this, 0)" 
                                                    onfocus="handleLiveBookSearch(this, 0)" 
                                                    onkeydown="handleBookSearchKeydown(event, 0)" 
@@ -516,11 +516,11 @@
                                         </td>
                                         <td>
                                             <textarea name="items[0][author]" class="form-control item-author" rows="2"
-                                                   placeholder="{{ $isRawCategory ? 'Quality / Paper...' : 'Author...' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;"></textarea>
+                                                   placeholder="{{ $isRawCategory ? 'মান বা কাগজ' : 'লেখক' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;"></textarea>
                                         </td>
                                         <td>
                                             <textarea name="items[0][category_name]" class="form-control item-category" rows="2"
-                                                   placeholder="{{ $isRawCategory ? 'Size / Spec...' : 'Category...' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;"></textarea>
+                                                   placeholder="{{ $isRawCategory ? 'মাপ বা বিবরণ' : 'বিভাগ' }}" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;"></textarea>
                                             <input type="hidden" name="items[0][category_id]" class="item-category-id" value="">
                                         </td>
                                         <td>
@@ -533,7 +533,7 @@
                                         </td>
                                         <td class="bg-light-subtle col-mrp" style="{{ $isRawCategory ? 'display: none;' : '' }}">
                                             <input type="number" step="0.01" name="items[0][mrp_price]" class="form-control item-mrp text-end font-monospace fw-semibold" 
-                                                   value="0" min="0" placeholder="MRP" oninput="onMrpChange(0)">
+                                                   value="0" min="0" placeholder="মুদ্রিত মূল্য" oninput="onMrpChange(0)">
                                         </td>
                                         <td class="bg-primary-subtle bg-opacity-25 col-comm" style="{{ $isRawCategory ? 'display: none;' : '' }}">
                                             <input type="number" step="0.01" name="items[0][purchase_commission_percent]" class="form-control item-comm text-center text-primary font-monospace fw-bold" 
@@ -553,7 +553,7 @@
                                         </td>
                                         <td class="text-end pe-3 fw-bold text-dark item-subtotal font-monospace fs-6">৳0.00</td>
                                         <td class="text-center">
-                                            <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="Remove row">
+                                            <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="সারি সরান">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </td>
@@ -626,10 +626,10 @@
                                             </td>
                                             <td class="text-center pe-4">
                                                 <div class="btn-group btn-group-sm">
-                                                    <a href="{{ route('admin.purchases.payments.voucher', $pmt->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="Print Voucher">
+                                                    <a href="{{ route('admin.purchases.payments.voucher', $pmt->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="ভাউচার প্রিন্ট">
                                                         <i class="fa-solid fa-print"></i>
                                                     </a>
-                                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2 ms-1" onclick="deletePaymentVoucher({{ $pmt->id }}, '{{ $pmt->payment_no }}', {{ $pmt->amount }})" title="Delete Payment">
+                                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2 ms-1" onclick="deletePaymentVoucher({{ $pmt->id }}, '{{ $pmt->payment_no }}', {{ $pmt->amount }})" title="জমা মুছুন">
                                                         <i class="fa-solid fa-trash-can"></i>
                                                     </button>
                                                 </div>
@@ -672,12 +672,12 @@
             <div class="card border-0 shadow-sm rounded-4 sticky-top bg-white" style="top: 80px;">
                 <div class="card-header bg-dark text-white py-3 px-4 rounded-top-4 d-flex align-items-center justify-content-between">
                     <h5 class="fw-bold mb-0">হিসাব ও আর্থিক বিবরণী</h5>
-                    <span class="badge bg-light text-dark px-2.5 py-1 rounded-pill small">Edit Mode</span>
+                    <span class="badge bg-light text-dark px-2.5 py-1 rounded-pill small">সম্পাদনা চলছে</span>
                 </div>
 
                 <div class="card-body p-4 bg-white">
                     <div class="d-flex justify-content-between align-items-center mb-3">
-                        <span class="text-muted fw-semibold">Subtotal:</span>
+                        <span class="text-muted fw-semibold">উপমোট:</span>
                         <span class="fw-bold fs-5 text-dark font-monospace" id="displayTotal">৳{{ number_format($purchase->total_amount, 2) }}</span>
                     </div>
 
@@ -694,8 +694,8 @@
 
                     <div class="d-flex justify-content-between align-items-center p-3 bg-primary-subtle rounded-3 mb-3 border border-primary-subtle">
                         <div>
-                            <span class="fw-bold text-dark d-block">Current Bill:</span>
-                            <small class="text-muted">Invoice Grand Total</small>
+                            <span class="fw-bold text-dark d-block">এই বিল:</span>
+                            <small class="text-muted">বিলের সর্বমোট</small>
                         </div>
                         <span class="fw-bolder fs-3 text-primary font-monospace" id="displayGrandTotal">৳{{ number_format($purchase->grand_total, 2) }}</span>
                     </div>
@@ -703,13 +703,13 @@
                     {{-- Cumulative Ledger Box with Previous Due --}}
                     <div class="card border border-warning-subtle bg-warning-subtle bg-opacity-25 rounded-3 p-3 mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="text-danger small fw-bold"><i class="fa-solid fa-clock-rotate-left me-1"></i> Previous Due:</span>
+                            <span class="text-danger small fw-bold"><i class="fa-solid fa-clock-rotate-left me-1"></i> আগের বাকি:</span>
                             <span class="fw-bold text-danger font-monospace fs-6" id="displayPrevDue">৳{{ number_format($prevDueVal, 2) }}</span>
                         </div>
 
                         {{-- Previous Memos and Dates Container --}}
                         <div id="editPrevInvoicesWrap" class="my-2 pt-1 border-top border-warning-subtle" style="{{ !empty($otherPendingInvoices) && count($otherPendingInvoices) > 0 ? '' : 'display: none;' }}">
-                            <div class="text-muted fw-semibold mb-1" style="font-size: 10px;">Pending Memos & Dates:</div>
+                            <div class="text-muted fw-semibold mb-1" style="font-size: 10px;">বাকি মেমো ও তারিখ:</div>
                             <div class="d-flex flex-wrap gap-1" id="editPrevInvoicesList">
                                 @if(!empty($otherPendingInvoices))
                                     @foreach($otherPendingInvoices as $opi)
@@ -722,11 +722,11 @@
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center mb-1 pt-1.5 border-top border-warning-subtle">
-                            <span class="text-dark fw-bold small">Total Payable:</span>
+                            <span class="text-dark fw-bold small">মোট দিতে হবে:</span>
                             <span class="fw-bolder text-dark font-monospace fs-5" id="displayCumulativePayable">৳{{ number_format($cumTotalPayable, 2) }}</span>
                         </div>
                         <div class="d-flex justify-content-between align-items-center pt-1.5 border-top border-warning-subtle">
-                            <span class="text-success fw-bold small">Paid Amount:</span>
+                            <span class="text-success fw-bold small">পরিশোধ:</span>
                             <span class="fw-bold text-success font-monospace fs-6" id="displayPaid">৳{{ number_format($currPaidTotal, 2) }}</span>
                         </div>
                     </div>
@@ -734,13 +734,13 @@
                     {{-- Payment Terms Selector --}}
                     <div class="mb-3">
                         <label class="form-label fw-bold text-dark">
-                            <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> Payment Terms <span class="text-danger">*</span>
+                            <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> কীভাবে টাকা দেবেন <span class="text-danger">*</span>
                         </label>
                         <select name="payment_type" id="paymentType" class="form-select form-select-md fw-semibold" required onchange="onPaymentTypeChangeEdit()">
-                            <option value="cash" @selected(old('payment_type', $purchase->payment_type) == 'cash')>Cash (Full Paid)</option>
-                            <option value="credit" @selected(old('payment_type', $purchase->payment_type) == 'credit')>Credit (Full Due)</option>
-                            <option value="partial" @selected(old('payment_type', $purchase->payment_type) == 'partial')>Partial Payment</option>
-                            <option value="installment" @selected(old('payment_type', $purchase->payment_type) == 'installment')>Installments</option>
+                            <option value="cash" @selected(old('payment_type', $purchase->payment_type) == 'cash')>নগদ (পুরো পরিশোধ)</option>
+                            <option value="credit" @selected(old('payment_type', $purchase->payment_type) == 'credit')>বাকিতে</option>
+                            <option value="partial" @selected(old('payment_type', $purchase->payment_type) == 'partial')>আংশিক পরিশোধ</option>
+                            <option value="installment" @selected(old('payment_type', $purchase->payment_type) == 'installment')>কিস্তি</option>
                         </select>
                     </div>
 
@@ -782,7 +782,7 @@
 
                     <button type="submit" class="btn btn-warning btn-lg w-100 py-3 rounded-pill fw-bold text-dark shadow-lg d-flex align-items-center justify-content-center gap-2">
                         <i class="fa-solid fa-circle-check fs-5"></i>
-                        <span>Save & Update Purchase Invoice</span>
+                        <span>ক্রয় বিল হালনাগাদ</span>
                     </button>
                 </div>
             </div>
@@ -805,7 +805,7 @@
                     <h5 class="modal-title fw-bold" id="recordPaymentModalLabel">
                         টাকা পরিশোধ রেকর্ড করুন (Payment Voucher)
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 <div class="modal-body p-4 bg-white">
@@ -849,9 +849,9 @@
                 </div>
 
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="fa-solid fa-circle-check me-1"></i> Save & Generate Voucher
+                        <i class="fa-solid fa-circle-check me-1"></i> সংরক্ষণ করে ভাউচার বানান
                     </button>
                 </div>
             </form>

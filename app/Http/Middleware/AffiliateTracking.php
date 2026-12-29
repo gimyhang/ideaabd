@@ -19,12 +19,10 @@ class AffiliateTracking
         $response = $next($request);
 
         if ($request->has('ref')) {
-            // Check if the ref parameter contains a valid user ID (or affiliate link ID in the future)
-            $refId = $request->query('ref');
-            
-            // Store the affiliate ID in a cookie for 30 days (43200 minutes)
-            if (!Cookie::has('ref_id') || Cookie::get('ref_id') != $refId) {
-                Cookie::queue('ref_id', $refId, 43200);
+            // the partner's code (or, in older links, their user number); anything else is ignored
+            $partner = rescue(fn () => \App\Models\Affiliate::fromRef($request->query('ref')), null, false);
+            if ($partner && Cookie::get('ref_id') !== $partner->affiliate_code) {
+                Cookie::queue('ref_id', $partner->affiliate_code, 43200);   // 30 days
             }
         }
 

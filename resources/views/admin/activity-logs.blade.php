@@ -1,87 +1,36 @@
 @extends('layouts.admin')
-
-@section('title', 'Admin Activity Logs')
-@section('heading', 'কার্যক্রম লগ')
-
-@section('breadcrumb')
-    <li class="breadcrumb-item active">কার্যক্রম লগ</li>
-@endsection
-
+@section('title', 'কার্যক্রমের খাতা')
+@section('heading', 'কার্যক্রমের খাতা')
+@section('breadcrumb')<li class="breadcrumb-item active">কার্যক্রমের খাতা</li>@endsection
+@section('actions')<a class="btn btn-outline-primary btn-sm" data-no-loading href="{{ route('admin.activity-logs', ['export' => 1] + request()->query()) }}">তালিকা নামান (CSV)</a>@endsection
 @section('content')
-<div class="row g-4">
-    <div class="col-12">
-        <div class="adm-card bg-white rounded-4 shadow-sm border-0">
-            <div class="adm-card__head d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 border-bottom">
-                <div>
-                    <h6 class="mb-0 fw-bold text-dark">System Activity Audit Trail</h6>
-                    <small class="text-muted">Real-time audit log of administrative actions, moderation, and system updates</small>
-                </div>
-                <form class="d-flex gap-2" action="{{ route('admin.activity-logs') }}" method="GET">
-                    <input type="search" name="search" class="form-control form-control-sm rounded-pill px-3" placeholder="Search IP, description..." value="{{ request('search') }}">
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Search</button>
-                </form>
-            </div>
-
-            <div class="adm-card__body p-0">
-                @if($logs->isEmpty())
-                    <div class="empty-state py-5 text-center">
-                        <i class="fa-solid fa-history text-muted fs-1 mb-2"></i>
-                        <p class="fw-semibold text-dark mb-0">No activity logs recorded yet</p>
-                    </div>
-                @else
-                    <div class="table-responsive">
-                        <table class="table adm-table mb-0 align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="ps-3">User</th>
-                                    <th>Action Type</th>
-                                    <th>Activity Description</th>
-                                    <th>IP Address</th>
-                                    <th class="pe-3">Timestamp</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($logs as $log)
-                                    <tr>
-                                        <td class="ps-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="adm-avatar adm-avatar--sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 13px;">
-                                                    {{ mb_substr($log->user->name ?? 'A', 0, 1) }}
-                                                </span>
-                                                <div>
-                                                    <span class="fw-semibold small d-block text-dark">{{ $log->user->name ?? 'System' }}</span>
-                                                    <small class="text-muted" style="font-size: 0.72rem;">{{ $log->user->email ?? 'N/A' }}</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-uppercase fw-bold rounded-pill px-2.5 py-1" style="font-size: 0.7rem;">
-                                                {{ $log->action_type }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span class="small text-dark">{{ $log->description }}</span>
-                                        </td>
-                                        <td>
-                                            <code class="small text-muted">{{ $log->ip_address ?? '—' }}</code>
-                                        </td>
-                                        <td class="pe-3 text-nowrap">
-                                            <small class="text-muted"><i class="far fa-clock me-1"></i>{{ $log->created_at->format('d M, Y h:i A') }}</small>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-            </div>
-
-            @if($logs->hasPages())
-                <div class="adm-card__foot p-3 border-top bg-light rounded-bottom-4">
-                    {{ $logs->links() }}
-                </div>
-            @endif
-        </div>
+<section class="adm-card">
+    <form class="adm-filter" action="{{ route('admin.activity-logs') }}" method="GET">
+        <div class="adm-filter__wide"><label for="lgQ">খুঁজুন</label><input id="lgQ" type="search" name="search" class="form-control" placeholder="কাজ বা আইপি" value="{{ request('search') }}"></div>
+        <div><label for="lgWho">কে করেছেন</label><select id="lgWho" name="staff" class="form-select"><option value="">সবাই</option>@foreach($staff as $u)<option value="{{ $u->id }}" @selected((int) request('staff') === $u->id)>{{ $u->name }}</option>@endforeach</select></div>
+        <div><label for="lgType">কাজের ধরন</label><select id="lgType" name="action" class="form-select"><option value="">সব</option>@foreach($types as $t)<option value="{{ $t }}" @selected(request('action') === $t)>{{ str_replace('_', ' ', $t) }}</option>@endforeach</select></div>
+        <div><label for="lgFrom">কোন তারিখ থেকে</label><input id="lgFrom" type="date" name="from" class="form-control" value="{{ request('from') }}"></div>
+        <div><label for="lgTo">কোন তারিখ পর্যন্ত</label><input id="lgTo" type="date" name="to" class="form-control" value="{{ request('to') }}"></div>
+        <div class="adm-filter__go"><button class="btn btn-primary">দেখুন</button>@if(request()->hasAny(['search', 'staff', 'action', 'from', 'to']))<a class="btn btn-light border" href="{{ route('admin.activity-logs') }}">সব দেখুন</a>@endif</div>
+    </form>
+    <div class="table-responsive">
+        <table class="table adm-table mb-0 align-middle">
+            <thead><tr><th>কে</th><th>ধরন</th><th>কী করেছেন</th><th>আইপি</th><th>কখন</th></tr></thead>
+            <tbody>
+                @forelse($logs as $log)
+                    <tr>
+                        <td><strong>{{ $log->user->name ?? 'সিস্টেম' }}</strong><div class="text-muted small">{{ $log->user->email ?? '' }}</div></td>
+                        <td>{{ str_replace('_', ' ', $log->action_type) }}</td>
+                        <td>{{ $log->description }}</td>
+                        <td>{{ $log->ip_address ?? '—' }}</td>
+                        <td class="text-nowrap">@bn($log->created_at->format('d/m/Y')) <span class="text-muted">@bn($log->created_at->format('H:i'))</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="text-center text-muted py-5">এখানে দেখানোর মতো কিছু নেই।</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-</div>
+    @if($logs->hasPages())<div class="p-3 border-top">{{ $logs->links() }}</div>@endif
+</section>
 @endsection

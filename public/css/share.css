@@ -4,7 +4,7 @@
     --sh-brand: #0d6efd; --sh-ok: #15803d; --sh-bad: #b91c1c;
 }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --sh-fg: #e2e8f0; --sh-muted: #94a3b8; --sh-bg: #0f172a; --sh-soft: #1e293b; --sh-line: #334155; --sh-line-2: #475569; --sh-brand: #3b82f6; --sh-ok: #4ade80; --sh-bad: #f87171; }
+    :root:not([data-theme="light"]) { --sh-fg: #e2e8f0; --sh-muted: #586a7e; --sh-bg: #0f172a; --sh-soft: #1e293b; --sh-line: #334155; --sh-line-2: #475569; --sh-brand: #3b82f6; --sh-ok: #4ade80; --sh-bad: #f87171; }
 }
 :root[data-theme="dark"], body.dark-mode { --sh-fg: #e2e8f0; --sh-muted: #94a3b8; --sh-bg: #0f172a; --sh-soft: #1e293b; --sh-line: #334155; --sh-line-2: #475569; --sh-brand: #3b82f6; --sh-ok: #4ade80; --sh-bad: #f87171; }
 

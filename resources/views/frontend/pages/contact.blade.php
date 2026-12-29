@@ -453,7 +453,7 @@
                                 <p class="text-slate-500 small mb-2">লেখক সম্মানী, ব্যাংক সেটেলমেন্ট ও ইনভয়েস স্টেটমেন্ট।</p>
                                 <div class="d-flex align-items-center justify-content-between">
                                     <a href="mailto:{{ $deptAccounts }}" class="dept-contact-link">{{ $deptAccounts }}</a>
-                                    <span class="text-slate-400 small"><i class="fa-solid fa-shield-check me-1"></i>নিরাপদ লেনদেন</span>
+                                    <span class="text-slate-400 small"><i class="fa-solid fa-shield-halved me-1"></i>নিরাপদ লেনদেন</span>
                                 </div>
                             </div>
                         </div>

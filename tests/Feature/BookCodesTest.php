@@ -29,7 +29,7 @@ class BookCodesTest extends TestCase
 
         $this->assertStringContainsString('id="sec-barcode"', $html);
         $this->assertStringContainsString(route('admin.books.code-preview'), $html);
-        foreach (['Download PNG', 'Download SVG', 'Copy value', 'Copy link', 'Open link'] as $label) {
+        foreach (['PNG নামান', 'SVG নামান', 'কপি করুন', 'লিংক কপি', 'লিংক খুলুন'] as $label) {
             $this->assertStringContainsString($label, $html);
         }
         $this->assertStringContainsString('window.downloadBookCode = async function', $html);
@@ -50,7 +50,7 @@ class BookCodesTest extends TestCase
         $this->assertStringContainsString('data-format="code128"', $html);
         $this->assertStringContainsString('data-value="BK-00042"', $html);
         $this->assertStringContainsString(url('/books/' . $book->id), $html, 'the QR carries the book number, not its slug');
-        $this->assertStringContainsString('Book No. ' . $book->id, $html);
+        $this->assertStringContainsString('বই নম্বর ' . $book->id, $html);
         $this->assertStringContainsString('shape-rendering="crispEdges"', $html);
     }
 

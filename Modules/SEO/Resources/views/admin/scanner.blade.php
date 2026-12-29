@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'SEO Scanner')
+@section('title', 'SEO যাচাই')
 @section('heading', 'স্ক্যানার')
 
 @section('breadcrumb')
@@ -9,7 +9,7 @@
 @endsection
 
 @section('actions')
-    <a href="{{ route('admin.seo.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Back</a>
+    <a href="{{ route('admin.seo.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">ফিরুন</a>
 @endsection
 
 @section('content')
@@ -18,7 +18,7 @@
         <form id="scanForm" class="card border-0 shadow-sm rounded-4 p-4" data-url="{{ route('admin.seo.scan-ajax') }}">
             @csrf
             <div class="mb-3">
-                <label class="form-label fw-semibold" for="scanType">Type</label>
+                <label class="form-label fw-semibold" for="scanType">ধরন</label>
                 <select id="scanType" name="type" class="form-select">
                     @foreach (['book' => 'Book', 'blog' => 'Blog', 'author' => 'Author', 'publisher' => 'Publisher', 'ebook' => 'E-Book', 'webzine' => 'Webzine', 'url' => 'URL'] as $k => $v)
                         <option value="{{ $k }}">{{ $v }}</option>
@@ -26,7 +26,7 @@
                 </select>
             </div>
             <div class="mb-3" id="idBox">
-                <label class="form-label fw-semibold" for="scanId">Record ID</label>
+                <label class="form-label fw-semibold" for="scanId">আইডি</label>
                 <input id="scanId" name="id" type="number" min="1" class="form-control">
             </div>
             <div class="mb-3" id="pathBox" hidden>
@@ -34,10 +34,10 @@
                 <input id="scanPath" name="url_path" class="form-control" value="/" placeholder="/books">
             </div>
             <div class="mb-3">
-                <label class="form-label fw-semibold" for="scanKeyword">Focus keyword</label>
+                <label class="form-label fw-semibold" for="scanKeyword">মূল শব্দ</label>
                 <input id="scanKeyword" name="focus_keyword" class="form-control" maxlength="150">
             </div>
-            <button class="btn btn-primary rounded-pill px-4" id="scanBtn">Scan</button>
+            <button class="btn btn-primary rounded-pill px-4" id="scanBtn">স্ক্যান</button>
         </form>
     </div>
 

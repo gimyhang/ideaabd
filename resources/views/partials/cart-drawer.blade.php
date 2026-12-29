@@ -1,22 +1,11 @@
 @php
-    $drawerEcom = [];
-    try {
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $settingRow = \Illuminate\Support\Facades\DB::table('admin_dashboard_settings')->where('key', 'ecommerce_settings')->first();
-            if ($settingRow && $settingRow->value) {
-                $decoded = json_decode($settingRow->value, true);
-                $drawerEcom = is_array($decoded) ? $decoded : [];
-            }
-        }
-    } catch (\Throwable $e) {}
-
-    $feeDhaka = floatval($drawerEcom['delivery_dhaka'] ?? 50);
-    $feeSub = floatval($drawerEcom['delivery_sub'] ?? 100);
-    $feeOutside = floatval($drawerEcom['delivery_outside'] ?? 120);
-    $freeThreshold = floatval($drawerEcom['free_delivery_threshold'] ?? 1500);
-    $bkashNum = $drawerEcom['bkash_number'] ?? '01558712810';
-    $nagadNum = $drawerEcom['nagad_number'] ?? '01558712810';
-    $rocketNum = $drawerEcom['rocket_number'] ?? '01558712810';
+    // the same settings and wallet switches the cart page and the checkout use
+    $drawerEcom = \App\Support\CartPricing::settings();
+    $drawerWallets = \App\Support\CartPricing::wallets($drawerEcom);
+    $feeDhaka = (float) $drawerEcom['delivery_dhaka'];
+    $feeSub = (float) $drawerEcom['delivery_sub'];
+    $feeOutside = (float) $drawerEcom['delivery_outside'];
+    $freeThreshold = (float) $drawerEcom['free_delivery_threshold'];
 @endphp
 
 <!-- Global Interactive Cart Drawer (Offcanvas) -->
@@ -69,6 +58,7 @@
         <!-- Drawer Footer & Checkout Panel (Shown only when cart has items) -->
         <div id="drawerFooterPanel" class="border-top bg-light p-3 d-none">
             
+            <div id="drawerStockNote" class="alert alert-danger small py-2 px-3 mb-2 d-none" role="alert"></div>
             <!-- Calculations Breakdown -->
             <div class="bg-white rounded-3 p-3 border shadow-2xs mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
@@ -144,15 +134,13 @@
                     <details class="mb-3 small" id="drawerPayMore">
                         <summary class="text-primary fw-semibold" style="cursor: pointer;" id="drawerPaySummary">আগেই বিকাশ / নগদে পেমেন্ট করতে চান?</summary>
                         <div class="mt-2 p-2 bg-light rounded-3 border">
-                            <div class="d-flex gap-2 mb-2">
-                                <label class="form-check p-2 border rounded-3 bg-white d-flex align-items-center gap-2 mb-0 flex-fill">
-                                    <input class="form-check-input ms-0" type="radio" name="drawer_pay_choice" value="bkash" onchange="toggleDrawerPaymentInput('bkash')">
-                                    <span class="fw-semibold text-danger">বিকাশ {{ $bkashNum }}</span>
-                                </label>
-                                <label class="form-check p-2 border rounded-3 bg-white d-flex align-items-center gap-2 mb-0 flex-fill">
-                                    <input class="form-check-input ms-0" type="radio" name="drawer_pay_choice" value="nagad" onchange="toggleDrawerPaymentInput('nagad')">
-                                    <span class="fw-semibold text-dark">নগদ {{ $nagadNum }}</span>
-                                </label>
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                @foreach($drawerWallets as $wKey => $w)
+                                    <label class="form-check p-2 border rounded-3 bg-white d-flex align-items-center gap-2 mb-0 flex-fill">
+                                        <input class="form-check-input ms-0" type="radio" name="drawer_pay_choice" value="{{ $wKey }}" onchange="toggleDrawerPaymentInput('{{ $wKey }}')">
+                                        <span class="fw-semibold text-dark">{{ $w['label'] }} {{ $w['number'] }}</span>
+                                    </label>
+                                @endforeach
                             </div>
                             <div id="drawerTrxInputBox" class="d-none">
                                 <input type="text" name="transaction_id" class="form-control rounded-3 mb-1" placeholder="TrxID (যেমন 9J3K8L2M)">
@@ -176,5 +164,7 @@
     </div>
 </div>
 
-<script>window.IDEA_CART = {!! json_encode(['feeDhaka' => (float) $feeDhaka, 'feeSub' => (float) $feeSub, 'feeOutside' => (float) $feeOutside, 'freeThreshold' => (float) $freeThreshold, 'checkout' => route('cart.checkout'), 'home' => route('home'), 'account' => url('/my-account'), 'cart' => route('cart'), 'login' => route('login'), 'signedIn' => auth()->check(), 'phone' => (string) $bkashNum], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};</script>
+<script>window.IDEA_CART = {!! json_encode(['feeDhaka' => (float) $feeDhaka, 'feeSub' => (float) $feeSub, 'feeOutside' => (float) $feeOutside, 'freeThreshold' => (float) $freeThreshold, 'checkout' => route('cart.checkout'), 'home' => route('home'), 'account' => url('/my-account'), 'cart' => route('cart'), 'login' => route('login'), 'signedIn' => auth()->check(), 'phone' => (string) \App\Support\SiteSetting::helplinePhone()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!};</script>
+@auth<meta name="cart-user" content="{{ auth()->id() }}">@endauth
+<script src="{{ \App\Support\AssetBundle::versioned('js/cart-sync.js') }}" defer></script>
 <script src="{{ \App\Support\AssetBundle::versioned('js/cart-drawer.js') }}" defer></script>

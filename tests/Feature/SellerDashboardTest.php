@@ -200,7 +200,7 @@ class SellerDashboardTest extends TestCase
 
         $this->actingAs($seller)->get('/seller/dashboard')->assertOk()->assertSee('রহিম বুকশপ');
         foreach (['/seller/bills', '/seller/bills/create', '/seller/accounts', "/seller/bills/{$bill->id}"] as $url) {
-            $this->actingAs($seller)->get($url)->assertOk()->assertSee('Seller menu', false);
+            $this->actingAs($seller)->get($url)->assertOk()->assertSee('বিক্রেতার মেনু', false);
         }
 
         $empty = $this->user('seller', 'নতুন');
@@ -256,5 +256,60 @@ class SellerDashboardTest extends TestCase
         $all = $this->page($admin);
         $this->assertStringContainsString('বিক্রেতাদের অবস্থা', $all);
         $this->assertLessThan(strpos($all, 'রহিম</span>'), strpos($all, 'করিম</span>'), 'biggest seller first');
+    }
+
+    public function test_the_admin_keeps_the_chosen_seller_on_every_page(): void
+    {
+        $rahim = $this->user('seller', 'রহিম');
+        $karim = $this->user('seller', 'করিম');
+        $admin = $this->user('admin', 'অ্যাডমিন');
+        $bill = $this->bill($rahim, 500, 200, 'partial', ['bill_no' => 'R-500', 'customer_name' => 'রহিমের ক্রেতা', 'customer_phone' => '01811111111']);
+        $this->bill($karim, 900, 900, 'paid', ['bill_no' => 'K-900', 'customer_name' => 'করিমের ক্রেতা', 'customer_phone' => '01822222222']);
+        $of = '?seller_id=' . $rahim->id;
+
+        foreach (['/seller/dashboard' . $of, '/seller/bills' . $of, '/seller/customers' . $of, '/seller/accounts' . $of, '/seller/bills/create' . $of, '/seller/bills/' . $bill->id] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('রহিম বুকশপ', $html, $url);
+            foreach (['/seller/bills', '/seller/customers', '/seller/accounts', '/seller/bills/create', '/seller/dashboard'] as $menu) {
+                $this->assertStringContainsString($menu . '?seller_id=' . $rahim->id . '"', $html, "$url: menu $menu lost the seller");
+            }
+            foreach (["/admin/registrations/{$rahim->id}/pay", "/admin/seller-ledger/{$rahim->id}", "/admin/registrations/{$rahim->id}"] as $link) {
+                $this->assertStringContainsString($link . '"', $html, "$url: $link");
+            }
+            $this->assertStringNotContainsString('করিমের ক্রেতা', $html, $url);
+            $this->assertStringNotContainsString('K-900', $html, $url);
+        }
+        $this->actingAs($admin)->get('/seller/bills/create' . $of)->assertSee('value="' . $rahim->id . '" selected', false);
+
+        // no seller chosen: everybody together, not the administrator's own empty accounts
+        $this->actingAs($admin)->get('/seller/accounts')->assertOk()->assertSee('R-500')->assertSee('K-900')->assertSee('সব সেলার');
+        // a seller cannot look at another one this way
+        foreach (['bills', 'customers', 'accounts', 'dashboard'] as $page) {
+            $this->actingAs($karim)->get("/seller/{$page}{$of}")->assertOk()->assertDontSee('R-500')->assertDontSee('রহিমের ক্রেতা')->assertDontSee('সকল বিক্রেতা');
+        }
+    }
+
+    public function test_the_admin_sees_the_sales_of_every_seller_and_their_online_orders(): void
+    {
+        $rahim = $this->user('seller', 'রহিম');
+        $karim = $this->user('seller', 'করিম');
+        $this->user('seller', 'নতুন সেলার');
+        $this->bill($rahim, 500, 200, 'partial');
+        $order = \App\Models\Order::forceCreate(['order_number' => 'WEB-1', 'customer_address' => 'ঢাকা', 'seller_id' => $karim->id, 'customer_name' => 'গোপন ক্রেতা', 'customer_phone' => '01899999999', 'items' => [], 'total_amount' => 750, 'status' => 'delivered', 'payment_status' => 'paid', 'payment_method' => 'cod']);
+        \App\Models\Order::forceCreate(['order_number' => 'WEB-2', 'customer_address' => 'ঢাকা', 'seller_id' => $karim->id, 'customer_name' => 'x', 'customer_phone' => '01899999998', 'items' => [], 'total_amount' => 60, 'status' => 'cancelled', 'payment_status' => 'unpaid', 'payment_method' => 'cod']);
+        \App\Models\Order::forceCreate(['order_number' => 'WEB-3', 'customer_address' => 'ঢাকা', 'customer_name' => 'x', 'customer_phone' => '01899999997', 'items' => [], 'total_amount' => 70, 'status' => 'pending', 'payment_status' => 'unpaid', 'payment_method' => 'cod']);
+
+        $all = $this->page($this->user('admin', 'অ্যাডমিন'));
+        foreach (['রহিম</span>', 'করিম</span>', 'নতুন সেলার</span>', $this->taka(500), $this->taka(750), 'WEB-1'] as $text) {
+            $this->assertStringContainsString($text, $all);
+        }
+        $this->assertStringNotContainsString('WEB-2', $all);
+        $this->assertStringNotContainsString('WEB-3', $all);
+
+        $own = $this->page($karim);
+        $this->assertStringContainsString('WEB-1', $own);
+        $this->assertStringNotContainsString('গোপন ক্রেতা', $own);
+        $this->assertStringNotContainsString('01899999999', $own);
+        $this->assertStringNotContainsString('WEB-1', $this->page($rahim));
     }
 }

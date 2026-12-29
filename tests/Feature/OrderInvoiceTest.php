@@ -105,7 +105,7 @@ class OrderInvoiceTest extends TestCase
         $this->assertSame('Two Hundred Seventy Nine Taka Only', $bill['words']);
 
         $html = $this->actingAs($this->admin())->get(route('admin.ecommerce-orders.invoice', $order))->assertOk()->getContent();
-        $this->assertStringContainsString('Price adjustment', $html);
+        $this->assertStringContainsString('দামের সমন্বয়', $html);
         $this->assertStringContainsString('Tk 279.00', $html);
     }
 

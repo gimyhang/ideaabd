@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 
+@section('heading', 'ক্যাম্পেইনের আবেদন')
 @section('title', $campaign->title . ' — Entries')
 @section('hide_header', true)
 
@@ -101,7 +102,7 @@
     {{-- Breadcrumb Navigation --}}
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb mb-0 small">
-            <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">Campaigns</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">ক্যাম্পেইন</a></li>
             <li class="breadcrumb-item active text-primary fw-medium" aria-current="page" id="breadcrumbTitle">{{ $campaign->title }}</li>
         </ol>
     </nav>
@@ -122,11 +123,11 @@
                     <span id="campaignStatusHeroBadgeWrap">
                         @if($campaign->is_active)
                             <span class="badge bg-success-subtle text-success border border-success-subtle d-inline-flex align-items-center gap-1.5 px-3 py-1 rounded-pill shadow-sm">
-                                <span class="status-pulse-dot bg-success"></span> Active Campaign
+                                <span class="status-pulse-dot bg-success"></span> চালু ক্যাম্পেইন
                             </span>
                         @else
                             <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-1 rounded-pill shadow-sm">
-                                <span class="status-pulse-dot bg-secondary"></span> Inactive / Paused
+                                <span class="status-pulse-dot bg-secondary"></span> বন্ধ
                             </span>
                         @endif
                     </span>
@@ -165,18 +166,18 @@
                     <div class="aec-url-box">
                         <i class="fa-solid fa-link text-info"></i>
                         <span class="font-monospace text-light" id="publicUrlText">{{ $campaign->public_url }}</span>
-                        <button type="button" class="btn btn-sm btn-outline-light border-0 p-1 ms-1 copy-slug-btn aec-btn-hover-lift" data-url="{{ $campaign->public_url }}" title="Copy Public URL">
+                        <button type="button" class="btn btn-sm btn-outline-light border-0 p-1 ms-1 copy-slug-btn aec-btn-hover-lift" data-url="{{ $campaign->public_url }}" title="লিংক কপি">
                             <i class="fa-regular fa-copy"></i>
                         </button>
-                        <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-light border-0 p-1 aec-btn-hover-lift" title="Open in new tab" id="publicUrlLink">
+                        <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-light border-0 p-1 aec-btn-hover-lift" title="নতুন ট্যাবে খুলুন" id="publicUrlLink">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
-                    <button type="button" class="aec-btn-hero aec-btn-hover-lift" data-bs-toggle="modal" data-bs-target="#editTitleModal" title="Quick Edit Title & Slug">
+                    <button type="button" class="aec-btn-hero aec-btn-hover-lift" data-bs-toggle="modal" data-bs-target="#editTitleModal" title="নাম ও ঠিকানা দ্রুত বদলান">
                         <i class="fa-solid fa-pen-to-square"></i>
                         <span>কুইক এডিট</span>
                     </button>
-                    <button type="button" class="aec-btn-hero aec-btn-hover-lift" data-bs-toggle="modal" data-bs-target="#qrCodeModal" title="QR Code Generator">
+                    <button type="button" class="aec-btn-hero aec-btn-hover-lift" data-bs-toggle="modal" data-bs-target="#qrCodeModal" title="QR কোড বানান">
                         <i class="fa-solid fa-qrcode"></i>
                         <span>কিউ আর কোড</span>
                     </button>
@@ -188,7 +189,7 @@
                 @if($isLibrary)
                     <a href="{{ route('admin.libraries.index') }}" class="btn btn-outline-light rounded-pill px-3 py-2 small fw-bold aec-btn-hover-lift d-inline-flex align-items-center">
                         <i class="fa-solid fa-book-bookmark me-1.5"></i>
-                        <span>Library Dashboard</span>
+                        <span>পাঠাগারের ড্যাশবোর্ড</span>
                     </a>
                 @endif
                 <button type="button" class="btn btn-primary rounded-pill px-3 py-2 small fw-bold shadow-sm aec-btn-hover-lift d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#adminAddParticipantModal">
@@ -199,14 +200,14 @@
                     <i class="fa-solid fa-paper-plane me-1.5"></i>
                     <span>ইভেন্ট আপডেট মেসেজ</span>
                 </button>
-                <button type="button" id="btnToggleCampaignStatus" data-url="{{ route('admin.event-campaigns.toggle-status', $campaign->id) }}" class="btn {{ $campaign->is_active ? 'btn-outline-light' : 'btn-success' }} rounded-pill px-3 py-2 small fw-bold shadow-sm aec-btn-hover-lift d-inline-flex align-items-center" title="{{ $campaign->is_active ? 'Pause Registration' : 'Activate Form' }}">
+                <button type="button" id="btnToggleCampaignStatus" data-url="{{ route('admin.event-campaigns.toggle-status', $campaign->id) }}" class="btn {{ $campaign->is_active ? 'btn-outline-light' : 'btn-success' }} rounded-pill px-3 py-2 small fw-bold shadow-sm aec-btn-hover-lift d-inline-flex align-items-center" title="{{ $campaign->is_active ? 'নিবন্ধন থামান' : 'ফরম চালু করুন' }}">
                     <i class="fa-solid {{ $campaign->is_active ? 'fa-pause' : 'fa-play' }} me-1.5"></i>
-                    <span id="campaignStatusBtnText">{{ $campaign->is_active ? 'Pause Registration' : 'Activate Form' }}</span>
+                    <span id="campaignStatusBtnText">{{ $campaign->is_active ? 'নিবন্ধন থামান' : 'ফরম চালু করুন' }}</span>
                 </button>
                 <div class="dropdown">
                     <button class="btn btn-success rounded-pill px-3 py-2 small fw-bold shadow-sm dropdown-toggle aec-btn-hover-lift d-inline-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fa-solid fa-file-export me-1.5"></i>
-                        <span>Export Data</span>
+                        <span>তথ্য নামান</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3" style="font-size: 13px;">
                         <li><a class="dropdown-item py-2 fw-semibold text-success d-flex align-items-center gap-2" href="{{ route('admin.event-campaigns.export', ['campaign' => $campaign->id, 'type' => 'geo', 'format' => 'excel']) }}"><i class="fa-solid fa-file-excel text-success"></i> বিভাগ ও জেলা ভিত্তিক এক্সেল (.xls)</a></li>
@@ -236,7 +237,7 @@
                 @endunless
                 <a href="{{ route('admin.event-campaigns.edit', $campaign->id) }}" class="btn btn-outline-light rounded-pill px-3 py-2 small fw-bold aec-btn-hover-lift d-inline-flex align-items-center">
                     <i class="fa-solid fa-sliders me-1.5"></i>
-                    <span>All Settings</span>
+                    <span>সব সেটিংস</span>
                 </a>
             </div>
         </div>
@@ -252,8 +253,8 @@
                     </div>
                     <div>
                         <h6 class="fw-bold text-success-emphasis mb-1 d-flex align-items-center gap-2">
-                            <span>Main Library Registration & Book Grant System</span>
-                            <span class="badge bg-success text-white px-2 py-0.5 fw-normal" style="font-size: 11px;">Auto-Synchronized</span>
+                            <span>পাঠাগার নিবন্ধন ও বই অনুদান</span>
+                            <span class="badge bg-success text-white px-2 py-0.5 fw-normal" style="font-size: 11px;">নিজে নিজে মেলানো</span>
                         </h6>
                         <p class="text-muted small mb-0">
                             This campaign is directly connected to the central library management database. All registrations, book dispatch logs, and grant slips are unified without conflicts.
@@ -262,10 +263,10 @@
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <a href="{{ route('admin.libraries.index') }}" class="btn btn-success rounded-pill px-3 py-1.5 small fw-bold shadow-sm">
-                        <i class="fa-solid fa-layer-group me-1"></i> Go to Library Dashboard
+                        <i class="fa-solid fa-layer-group me-1"></i> পাঠাগারের ড্যাশবোর্ড
                     </a>
                     <a href="{{ url('/pathagar') }}" target="_blank" class="btn btn-outline-success rounded-pill px-3 py-1.5 small fw-semibold">
-                        Public Apply Form
+                        আবেদনের ফরম
                     </a>
                 </div>
             </div>
@@ -279,7 +280,7 @@
                 <i class="fa-solid fa-circle-check fs-5 text-success"></i>
                 <div class="fw-medium">{{ session('success') }}</div>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -289,7 +290,7 @@
                 <i class="fa-solid fa-triangle-exclamation fs-5 text-danger"></i>
                 <div class="fw-medium">{{ session('error') }}</div>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -299,14 +300,14 @@
         <div class="col-6 col-lg-3">
             <div class="aec-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="stat-label">Total Participants</span>
+                    <span class="stat-label">মোট অংশগ্রহণকারী</span>
                     <div class="stat-icon bg-primary-subtle text-primary">
                         <i class="fa-solid fa-users"></i>
                     </div>
                 </div>
                 <div class="stat-value text-dark">{{ number_format($totalRegistrations) }}</div>
                 <small class="text-muted d-flex align-items-center gap-1 mt-1">
-                    <i class="fa-solid fa-check-circle text-success"></i> Auto-synced Customers
+                    <i class="fa-solid fa-check-circle text-success"></i> নিজে নিজে আসা গ্রাহক
                 </small>
             </div>
         </div>
@@ -327,7 +328,7 @@
                 <div class="stat-value text-success" id="statMetricConfirmedCount">{{ number_format($selectedCount) }}</div>
                 <small class="text-muted d-flex align-items-center gap-1 mt-1">
                     <span class="badge bg-warning-subtle text-warning border px-1.5 py-0.5" id="statMetricPendingBadge" style="font-size: 10.5px;">
-                        {{ $pendingCount }} Pending Review
+                        {{ $pendingCount }} দেখা বাকি
                     </span>
                 </small>
             </div>
@@ -337,7 +338,7 @@
         <div class="col-6 col-lg-3">
             <div class="aec-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="stat-label">Financial Collection</span>
+                    <span class="stat-label">টাকা আদায়</span>
                     <div class="stat-icon bg-info-subtle text-info">
                         <i class="fa-solid fa-wallet"></i>
                     </div>
@@ -350,7 +351,7 @@
                     @endif
                 </div>
                 <small class="text-muted d-flex align-items-center gap-1 mt-1">
-                    {{ $campaign->has_fee_or_donation ? 'Verified Payments' : 'No Registration Fee' }}
+                    {{ $campaign->has_fee_or_donation ? 'যাচাই করা টাকা' : 'নিবন্ধন ফি নেই' }}
                 </small>
             </div>
         </div>
@@ -359,7 +360,7 @@
         <div class="col-6 col-lg-3">
             <div class="aec-stat-card">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="stat-label">Program Capacity</span>
+                    <span class="stat-label">মোট আসন</span>
                     <div class="stat-icon bg-secondary-subtle text-secondary">
                         <i class="fa-solid fa-chart-pie"></i>
                     </div>
@@ -378,7 +379,7 @@
                     </div>
                 @else
                     <small class="text-muted d-flex align-items-center gap-1 mt-1">
-                        <i class="fa-solid fa-infinity text-primary"></i> No limit set
+                        <i class="fa-solid fa-infinity text-primary"></i> সীমা নেই
                     </small>
                 @endif
             </div>
@@ -392,27 +393,27 @@
     <ul class="nav form-studio-nav-tabs mt-4" id="campaignMainTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link {{ $currentTab === 'participants' ? 'active' : '' }}" id="tab-participants-nav" data-bs-toggle="tab" data-bs-target="#tab-participants" type="button" role="tab" aria-controls="tab-participants" aria-selected="{{ $currentTab === 'participants' ? 'true' : 'false' }}">
-                Entries
+                এন্ট্রি
                 <span class="badge bg-primary rounded-pill ms-1">{{ $totalRegistrations }}</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link {{ $currentTab === 'geo' ? 'active' : '' }}" id="tab-geo-database-nav" data-bs-toggle="tab" data-bs-target="#tab-geo-database" type="button" role="tab" aria-controls="tab-geo-database" aria-selected="{{ $currentTab === 'geo' ? 'true' : 'false' }}">
-                Geo
+                জায়গা
                 <span class="badge bg-teal-subtle text-dark border rounded-pill ms-1" style="background-color: #ccfbf1;">{{ $totalGeoDistricts }} জেলা</span>
             </button>
         </li>
         @if(!$isScholarship && ($isWriter || $totalLittleMagCount > 0))
         <li class="nav-item" role="presentation">
             <button class="nav-link {{ $currentTab === 'littlemag' ? 'active' : '' }}" id="tab-littlemag-nav" data-bs-toggle="tab" data-bs-target="#tab-littlemag" type="button" role="tab" aria-controls="tab-littlemag" aria-selected="{{ $currentTab === 'littlemag' ? 'true' : 'false' }}">
-                Magazines
+                সাময়িকী
                 <span class="badge bg-warning text-dark rounded-pill ms-1">{{ $totalLittleMagCount }}</span>
             </button>
         </li>
         @endif
         <li class="nav-item" role="presentation">
             <button class="nav-link {{ $currentTab === 'form-studio' ? 'active' : '' }}" id="tab-form-studio-nav" data-bs-toggle="tab" data-bs-target="#tab-form-studio" type="button" role="tab" aria-controls="tab-form-studio" aria-selected="{{ $currentTab === 'form-studio' ? 'true' : 'false' }}">
-                Form
+                ফরম
                 <span class="badge bg-warning text-dark rounded-pill ms-1">ডিজাইন</span>
             </button>
         </li>
@@ -434,19 +435,19 @@
                     সকল অংশগ্রহণকারী <span class="badge bg-secondary">{{ $totalRegistrations }}</span>
                 </a>
                 <a href="{{ route('admin.event-campaigns.show', array_merge(['campaign' => $campaign->id], $baseFilters, ['status' => 'confirmed'])) }}" class="aec-tab-btn {{ request('status') === 'confirmed' ? 'active' : '' }}">
-                    Confirmed / Approved <span class="badge bg-secondary" id="filterPillConfirmedCount">{{ $selectedCount }}</span>
+                    নিশ্চিত <span class="badge bg-secondary" id="filterPillConfirmedCount">{{ $selectedCount }}</span>
                 </a>
                 @if($isScholarship)
                     <a href="{{ route('admin.event-campaigns.show', array_merge(['campaign' => $campaign->id], $baseFilters, ['status' => 'selected'])) }}" class="aec-tab-btn {{ request('status') === 'selected' ? 'active' : '' }}">
-                        Selected
+                        বাছাই করা
                     </a>
                 @endif
                 <a href="{{ route('admin.event-campaigns.show', array_merge(['campaign' => $campaign->id], $baseFilters, ['status' => 'pending'])) }}" class="aec-tab-btn {{ request('status') === 'pending' ? 'active' : '' }}">
-                    Pending (<span id="filterPillPendingCount">{{ $pendingCount }}</span>)
+                    অপেক্ষমাণ (<span id="filterPillPendingCount">{{ $pendingCount }}</span>)
                 </a>
                 @if($campaign->has_fee_or_donation && !$isScholarship)
                     <a href="{{ route('admin.event-campaigns.show', array_merge(['campaign' => $campaign->id], $baseFilters, ['payment_status' => 'verified'])) }}" class="aec-tab-btn {{ request('payment_status') === 'verified' ? 'active' : '' }}">
-                        Verified Paid
+                        টাকা যাচাই হয়েছে
                     </a>
                 @endif
                 <a href="{{ route('admin.event-campaigns.show', array_merge(['campaign' => $campaign->id], $baseFilters, ['has_conflict' => 1])) }}" class="aec-tab-btn {{ request()->boolean('has_conflict') ? 'conflict-active' : (($totalConflictCount ?? $phoneConflictCount ?? 0) > 0 ? 'text-danger fw-bold' : '') }}" title="যেসব নিবন্ধনে ডুপ্লিকেট মোবাইল নম্বর বা বিভাগ-জেলা অমিল রয়েছে">
@@ -458,7 +459,7 @@
             {{-- Table Customizer Button --}}
             <div class="d-flex align-items-center gap-2">
                 <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3 text-nowrap" data-bs-toggle="modal" data-bs-target="#tableSettingsModal">
-                    Columns & Density
+                    কলাম ও ফাঁক
                 </button>
             </div>
         </div>
@@ -849,11 +850,11 @@
             <div class="col-6 col-md-2">
                 <select name="status" class="form-select bg-light" onchange="document.getElementById('filterForm').submit()">
                     <option value="">স্ট্যাটাস (Status: All)</option>
-                    <option value="confirmed" {{ request('status') == 'confirmed' ? 'selected' : '' }}>Confirmed / Approved</option>
-                    <option value="selected" {{ request('status') == 'selected' ? 'selected' : '' }}>Selected</option>
-                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="attended" {{ request('status') == 'attended' ? 'selected' : '' }}>Attended</option>
-                    <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                    <option value="confirmed" {{ request('status') == 'confirmed' ? 'selected' : '' }}>নিশ্চিত</option>
+                    <option value="selected" {{ request('status') == 'selected' ? 'selected' : '' }}>বাছাই করা</option>
+                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
+                    <option value="attended" {{ request('status') == 'attended' ? 'selected' : '' }}>উপস্থিত</option>
+                    <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>বাতিল হয়েছে</option>
                 </select>
             </div>
 
@@ -862,9 +863,9 @@
             <div class="col-6 col-md-2">
                 <select name="payment_status" class="form-select bg-light" onchange="document.getElementById('filterForm').submit()">
                     <option value="">পেমেন্ট (Payment: All)</option>
-                    <option value="verified" {{ request('payment_status') == 'verified' ? 'selected' : '' }}>Verified</option>
-                    <option value="pending" {{ request('payment_status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="free" {{ request('payment_status') == 'free' ? 'selected' : '' }}>Free</option>
+                    <option value="verified" {{ request('payment_status') == 'verified' ? 'selected' : '' }}>যাচাই করা</option>
+                    <option value="pending" {{ request('payment_status') == 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
+                    <option value="free" {{ request('payment_status') == 'free' ? 'selected' : '' }}>বিনামূল্যে</option>
                 </select>
             </div>
 
@@ -882,11 +883,11 @@
             </div>
 
             <div class="col-auto d-flex align-items-center gap-1.5">
-                <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold" title="Apply Filter">
+                <button type="submit" class="btn btn-primary rounded-pill px-3 fw-semibold" title="বাছাই করুন">
                     <i class="fa-solid fa-filter"></i>
                 </button>
                 @if(request()->hasAny(['search', 'status', 'payment_status', 'division', 'district', 'sort', 'is_littlemag', 'per_page', 'has_conflict']))
-                    <a href="{{ route('admin.event-campaigns.show', $campaign->id) }}" class="btn btn-outline-secondary rounded-pill px-2.5" title="Reset Filters">
+                    <a href="{{ route('admin.event-campaigns.show', $campaign->id) }}" class="btn btn-outline-secondary rounded-pill px-2.5" title="বাছাই মুছুন">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
@@ -899,7 +900,7 @@
         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2">
                 <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-1.5">
-                    <span>Entries</span>
+                    <span>এন্ট্রি</span>
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace px-2.5 py-0.5">{{ $registrations->total() }}</span>
                 </h6>
                 <span class="badge bg-light text-secondary border font-monospace">{{ $perPage }} / page</span>
@@ -933,7 +934,7 @@
                 <thead>
                     <tr>
                         <th style="width: 40px;" class="ps-3 col-select {{ in_array('select', $visibleCols) ? '' : 'd-none' }}">
-                            <input class="form-check-input" type="checkbox" id="selectAllParticipants" title="Select All">
+                            <input class="form-check-input" type="checkbox" id="selectAllParticipants" title="সব বাছুন">
                         </th>
                         <th class="col-reg_no {{ in_array('reg_no', $visibleCols) ? '' : 'd-none' }}">আইডি</th>
                         <th class="col-participant {{ in_array('participant', $visibleCols) ? '' : 'd-none' }}">অংশগ্রহণকারী</th>
@@ -953,7 +954,7 @@
                         @foreach($customFields as $cf)
                             @php $cfKey = 'custom_' . ($cf['name'] ?? $loop->iteration); @endphp
                             <th class="col-{{ $cfKey }} {{ in_array($cfKey, $visibleCols) ? '' : 'd-none' }}">
-                                {{ $cf['label'] ?? ucfirst($cf['name'] ?? 'Custom') }}
+                                {{ $cf['label'] ?? ucfirst($cf['name'] ?? 'নিজের মতো') }}
                             </th>
                         @endforeach
                         <th class="pe-3 text-end col-actions {{ in_array('actions', $visibleCols) ? '' : 'd-none' }}" style="min-width: 170px;">অ্যাকশন</th>
@@ -992,7 +993,7 @@
 
                             {{-- Reg No --}}
                             <td class="col-reg_no {{ in_array('reg_no', $visibleCols) ? '' : 'd-none' }}">
-                                <span class="badge bg-light text-primary border font-monospace px-2.5 py-1.5 fw-bold copy-btn" data-copy="{{ $reg->registration_number }}" role="button" title="Click to copy Reg #">
+                                <span class="badge bg-light text-primary border font-monospace px-2.5 py-1.5 fw-bold copy-btn" data-copy="{{ $reg->registration_number }}" role="button" title="চাপ দিয়ে নিবন্ধন নম্বর কপি">
                                     {{ $reg->registration_number }}
                                 </span>
                             </td>
@@ -1026,7 +1027,7 @@
                                         @endif
                                         @if($reg->user)
                                             <a href="{{ route('admin.users') }}?search={{ $reg->phone }}" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none" style="font-size: 10.5px;">
-                                                <i class="fa-solid fa-user-tag me-0.5"></i> Customer #{{ $reg->user_id }}
+                                                <i class="fa-solid fa-user-tag me-0.5"></i> গ্রাহক নম্বর{{ $reg->user_id }}
                                             </a>
                                         @endif
                                     </div>
@@ -1037,7 +1038,7 @@
                             <td class="col-contact {{ in_array('contact', $visibleCols) ? '' : 'd-none' }}">
                                 <div class="d-flex align-items-center gap-1.5">
                                     <a href="tel:{{ $reg->phone }}" class="text-dark font-monospace fw-semibold text-decoration-none">{{ $reg->phone }}</a>
-                                    <a href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $reg->phone) }}" target="_blank" class="btn-action-icon text-success" title="Send WhatsApp Message" style="width: 24px; height: 24px; font-size: 11px;">
+                                    <a href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $reg->phone) }}" target="_blank" class="btn-action-icon text-success" title="হোয়াটসঅ্যাপে পাঠান" style="width: 24px; height: 24px; font-size: 11px;">
                                         <i class="fa-brands fa-whatsapp"></i>
                                     </a>
                                 </div>
@@ -1122,12 +1123,12 @@
                                 @if($campaign->has_fee_or_donation)
                                     <div class="fw-bold text-dark">৳{{ number_format($reg->amount_paid) }}</div>
                                     @if($reg->transaction_id)
-                                        <small class="text-muted font-monospace d-block copy-btn" data-copy="{{ $reg->transaction_id }}" role="button" title="Copy TrxID">
-                                            Trx: {{ $reg->transaction_id }}
+                                        <small class="text-muted font-monospace d-block copy-btn" data-copy="{{ $reg->transaction_id }}" role="button" title="TrxID কপি">
+                                            লেনদেন: {{ $reg->transaction_id }}
                                         </small>
                                     @endif
                                 @else
-                                    <span class="badge bg-light text-muted border">Free</span>
+                                    <span class="badge bg-light text-muted border">বিনামূল্যে</span>
                                 @endif
                             </td>
 
@@ -1146,15 +1147,15 @@
                             <td class="col-status {{ in_array('status', $visibleCols) ? '' : 'd-none' }}" id="statusBadgeWrap_{{ $reg->id }}">
                                 @if($reg->status === 'selected' || !empty($reg->form_data['is_scholarship_awarded']))
                                     <span class="badge badge-status-selected px-2.5 py-1.5">
-                                        <i class="fa-solid fa-award me-1"></i> Selected
+                                        <i class="fa-solid fa-award me-1"></i> বাছাই করা
                                     </span>
                                 @elseif($reg->status === 'confirmed' || $reg->status === 'approved')
                                     <span class="badge badge-status-confirmed px-2.5 py-1.5">
-                                        <i class="fa-solid fa-circle-check me-1"></i> Approved
+                                        <i class="fa-solid fa-circle-check me-1"></i> অনুমোদিত
                                     </span>
                                 @elseif($reg->status === 'pending')
                                     <span class="badge badge-status-pending px-2.5 py-1.5">
-                                        <i class="fa-solid fa-clock me-1"></i> Pending
+                                        <i class="fa-solid fa-clock me-1"></i> অপেক্ষমাণ
                                     </span>
                                 @elseif($reg->status === 'attended')
                                     <span class="badge badge-status-attended px-2.5 py-1.5 d-inline-flex align-items-center gap-1 shadow-xs" title="ডিজিটাল উপস্থিতি ও স্বাক্ষর নিশ্চিতকৃত">
@@ -1198,12 +1199,12 @@
                                         </span>
                                     </div>
                                     @if(!empty($reg->form_data['reader_count']))
-                                        <small class="text-muted d-block mt-0.5"><i class="fa-solid fa-users me-1"></i>Readers: {{ $reg->form_data['reader_count'] }}</small>
+                                        <small class="text-muted d-block mt-0.5"><i class="fa-solid fa-users me-1"></i>পাঠক: {{ $reg->form_data['reader_count'] }}</small>
                                     @endif
                                     @if(!empty($reg->form_data['books_allocated']) || !empty($reg->form_data['allocated_books_count']))
                                         @php $bCount = $reg->form_data['allocated_books_count'] ?? (is_array($reg->form_data['books_allocated']) ? count($reg->form_data['books_allocated']) : $reg->form_data['books_allocated']); @endphp
                                         <small class="text-success fw-bold d-block mt-0.5">
-                                            <i class="fa-solid fa-box-open me-1"></i>Allocated: {{ $bCount }} Books
+                                            <i class="fa-solid fa-box-open me-1"></i>বরাদ্দ: {{ $bCount }} বই
                                         </small>
                                     @endif
                                 @else
@@ -1237,19 +1238,19 @@
                                         <form action="{{ route('admin.event-campaigns.registrations.toggle-scholarship', $reg->id) }}" method="POST" class="d-inline quick-scholarship-form" data-reg-id="{{ $reg->id }}">
                                             @csrf
                                             @if($reg->status === 'selected' || !empty($reg->form_data['is_scholarship_awarded']))
-                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="Selected for Scholarship (Click to Remove)">
-                                                    <i class="fa-solid fa-award me-1"></i> Awarded
+                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="বৃত্তির জন্য বাছাই (চাপ দিলে বাদ)">
+                                                    <i class="fa-solid fa-award me-1"></i> দেওয়া হয়েছে
                                                 </button>
                                             @else
-                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="Select / Award Scholarship">
-                                                    <i class="fa-solid fa-star me-1"></i> Award
+                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="বৃত্তির জন্য বাছুন">
+                                                    <i class="fa-solid fa-star me-1"></i> পুরস্কার
                                                 </button>
                                             @endif
                                         </form>
 
                                         {{-- Viva Evaluation (50 Marks) --}}
                                         @php $vTotal = $reg->form_data['viva_total'] ?? null; @endphp
-                                        <button type="button" id="vivaModalTrigger_{{ $reg->id }}" class="btn btn-sm {{ $vTotal !== null ? 'btn-info text-white' : 'btn-outline-info' }} rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#vivaModal{{ $reg->id }}" title="Viva Assessment (50 Marks)">
+                                        <button type="button" id="vivaModalTrigger_{{ $reg->id }}" class="btn btn-sm {{ $vTotal !== null ? 'btn-info text-white' : 'btn-outline-info' }} rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#vivaModal{{ $reg->id }}" title="ভাইভার মূল্যায়ন (৫০ নম্বর)">
                                             <i class="fa-solid fa-clipboard-check me-1"></i> {{ $vTotal !== null ? "Viva: {$vTotal}/50" : 'Viva' }}
                                         </button>
                                     @else
@@ -1260,12 +1261,12 @@
                                                 @csrf
                                                 <input type="hidden" name="status" value="{{ in_array($reg->status, ['confirmed', 'approved', 'selected']) ? 'pending' : 'confirmed' }}">
                                                 @if(in_array($reg->status, ['confirmed', 'approved', 'selected']))
-                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="Approved (ক্লিক করে পেন্ডিং করুন)">
-                                                        Approved
+                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="অনুমোদিত (চাপ দিলে অপেক্ষমাণ হবে)">
+                                                        অনুমোদিত
                                                     </button>
                                                 @else
                                                     <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="অবিলম্বে এপ্রুভ করুন">
-                                                        Approve
+                                                        অনুমোদন
                                                     </button>
                                                 @endif
                                             </form>
@@ -1275,8 +1276,8 @@
                                                 @csrf
                                                 <input type="hidden" name="status" value="{{ $reg->status === 'rejected' ? 'pending' : 'rejected' }}">
                                                 @if($reg->status === 'rejected')
-                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="Rejected (ক্লিক করে পেন্ডিং করুন)">
-                                                        <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
+                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="বাতিল (চাপ দিলে অপেক্ষমাণ হবে)">
+                                                        <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল হয়েছে
                                                     </button>
                                                 @else
                                                     <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="আবেদন অবিলম্বে বাতিল করুন">
@@ -1289,25 +1290,25 @@
 
                                     @if($isLibrary)
                                         {{-- Library Grant Slip Print Button --}}
-                                        <a href="{{ route('admin.libraries.print', $reg->id) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="Print Official Library Grant Slip">
-                                            <i class="fa-solid fa-file-invoice me-1"></i> Grant Slip
+                                        <a href="{{ route('admin.libraries.print', $reg->id) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="অনুদানের স্লিপ প্রিন্ট">
+                                            <i class="fa-solid fa-file-invoice me-1"></i> অনুদানের স্লিপ
                                         </a>
                                     @endif
 
                                     {{-- Row Action Icon Group --}}
                                     <div class="aec-action-group ms-1">
                                         {{-- Details Modal Trigger --}}
-                                        <button type="button" class="btn-action-icon btn-action-preview" data-bs-toggle="modal" data-bs-target="#viewDetailsModal{{ $reg->id }}" title="{{ $isScholarship ? 'Preview' : 'পূর্ণ বিবরণ ও আবেদন ফরম' }}">
+                                        <button type="button" class="btn-action-icon btn-action-preview" data-bs-toggle="modal" data-bs-target="#viewDetailsModal{{ $reg->id }}" title="{{ $isScholarship ? 'দেখুন' : 'পূর্ণ বিবরণ ও আবেদন ফরম' }}">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
 
                                         {{-- Edit Participant Modal Trigger --}}
-                                        <button type="button" class="btn-action-icon btn-action-edit" data-bs-toggle="modal" data-bs-target="#viewDetailsModal{{ $reg->id }}" onclick="setTimeout(function(){ var btn = document.getElementById('edit-tab-btn-{{ $reg->id }}'); if (btn) btn.click(); }, 80)" title="{{ $isScholarship ? 'Edit' : 'অংশগ্রহণকারী সম্পাদনা' }}">
+                                        <button type="button" class="btn-action-icon btn-action-edit" data-bs-toggle="modal" data-bs-target="#viewDetailsModal{{ $reg->id }}" onclick="setTimeout(function(){ var btn = document.getElementById('edit-tab-btn-{{ $reg->id }}'); if (btn) btn.click(); }, 80)" title="{{ $isScholarship ? 'সম্পাদনা' : 'অংশগ্রহণকারী সম্পাদনা' }}">
                                             <i class="fa-solid fa-pen-to-square"></i>
                                         </button>
 
                                         {{-- Print Form / Pass Button --}}
-                                        <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" class="btn-action-icon btn-action-print" title="{{ $isScholarship ? 'Print' : 'আমন্ত্রণপত্র / কার্ড প্রিন্ট' }}">
+                                        <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" class="btn-action-icon btn-action-print" title="{{ $isScholarship ? 'প্রিন্ট' : 'আমন্ত্রণপত্র / কার্ড প্রিন্ট' }}">
                                             <i class="fa-solid fa-print"></i>
                                         </a>
 
@@ -1324,12 +1325,12 @@
                                         </a>
 
                                         {{-- Send SMS Trigger --}}
-                                        <button type="button" class="btn-action-icon btn-action-sms" data-bs-toggle="modal" data-bs-target="#smsModal{{ $reg->id }}" title="{{ $isScholarship ? 'SMS' : 'মেসেজ পাঠান (কার্ড ডাউনলোড লিংক / নোটিশ)' }}">
+                                        <button type="button" class="btn-action-icon btn-action-sms" data-bs-toggle="modal" data-bs-target="#smsModal{{ $reg->id }}" title="{{ $isScholarship ? 'এসএমএস' : 'মেসেজ পাঠান (কার্ড ডাউনলোড লিংক / নোটিশ)' }}">
                                             <i class="fa-solid fa-paper-plane"></i>
                                         </button>
 
                                         {{-- Delete Participant Button --}}
-                                        <button type="button" class="btn-action-icon btn-action-delete btn-delete-reg" data-id="{{ $reg->id }}" data-name="{{ $reg->name }}" data-url="{{ route('admin.event-campaigns.registrations.destroy', $reg->id) }}" title="{{ $isScholarship ? 'Delete' : 'নিবন্ধন ডিলিট' }}">
+                                        <button type="button" class="btn-action-icon btn-action-delete btn-delete-reg" data-id="{{ $reg->id }}" data-name="{{ $reg->name }}" data-url="{{ route('admin.event-campaigns.registrations.destroy', $reg->id) }}" title="{{ $isScholarship ? 'মুছুন' : 'নিবন্ধন ডিলিট' }}">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                     </div>
@@ -1372,7 +1373,7 @@
                                                         </small>
                                                     </div>
                                                 </div>
-                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                             </div>
 
                                             {{-- Navigation Tabs & Quick Status Bar --}}
@@ -1380,12 +1381,12 @@
                                                 <ul class="nav nav-pills" id="detailTab{{ $reg->id }}" role="tablist">
                                                     <li class="nav-item" role="presentation">
                                                         <button class="nav-link active rounded-pill px-3 py-1.5 fw-bold btn-sm" id="view-tab-btn-{{ $reg->id }}" data-bs-toggle="pill" data-bs-target="#view-tab-content-{{ $reg->id }}" type="button" role="tab">
-                                                            <i class="fa-solid fa-file-lines me-1.5"></i> Form
+                                                            <i class="fa-solid fa-file-lines me-1.5"></i> ফরম
                                                         </button>
                                                     </li>
                                                     <li class="nav-item" role="presentation">
                                                         <button class="nav-link rounded-pill px-3 py-1.5 fw-bold btn-sm text-primary" id="edit-tab-btn-{{ $reg->id }}" data-bs-toggle="pill" data-bs-target="#edit-tab-content-{{ $reg->id }}" type="button" role="tab">
-                                                            Edit
+                                                            সম্পাদনা
                                                         </button>
                                                     </li>
                                                 </ul>
@@ -1893,7 +1894,7 @@
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-4">
                                                                                     <label class="form-label small text-muted mb-1">শহর / রাজ্য</label>
-                                                                                    <input type="text" name="state_or_city" class="form-control form-control-sm" value="{{ $reg->form_data['state_or_city'] ?? '' }}" placeholder="Kolkata, London, New York...">
+                                                                                    <input type="text" name="state_or_city" class="form-control form-control-sm" value="{{ $reg->form_data['state_or_city'] ?? '' }}" placeholder="কলকাতা, লন্ডন, নিউইয়র্ক…">
                                                                                 </div>
                                                                                 <div class="col-12 col-sm-4">
                                                                                     <label class="form-label small text-muted mb-1">পোস্টকোড</label>
@@ -1965,8 +1966,8 @@
                                                                     <select name="status" class="form-select form-select-sm fw-bold">
                                                                         <option value="confirmed" {{ $reg->status === 'confirmed' ? 'selected' : '' }}>✓ Confirmed / Approved</option>
                                                                         <option value="selected" {{ $reg->status === 'selected' ? 'selected' : '' }}>★ Selected</option>
-                                                                        <option value="attended" {{ $reg->status === 'attended' ? 'selected' : '' }}>Attended</option>
-                                                                        <option value="pending" {{ $reg->status === 'pending' ? 'selected' : '' }}>Pending</option>
+                                                                        <option value="attended" {{ $reg->status === 'attended' ? 'selected' : '' }}>উপস্থিত</option>
+                                                                        <option value="pending" {{ $reg->status === 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
                                                                         <option value="rejected" {{ $reg->status === 'rejected' ? 'selected' : '' }}>✕ Rejected</option>
                                                                     </select>
                                                                 </div>
@@ -1977,16 +1978,16 @@
                                                                 <div class="col-12 col-sm-4">
                                                                     <label class="form-label small fw-bold text-dark mb-1">পেমেন্ট স্ট্যাটাস</label>
                                                                     <select name="payment_status" class="form-select form-select-sm">
-                                                                        <option value="verified" {{ $reg->payment_status === 'verified' ? 'selected' : '' }}>Verified Paid</option>
-                                                                        <option value="pending" {{ $reg->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
+                                                                        <option value="verified" {{ $reg->payment_status === 'verified' ? 'selected' : '' }}>টাকা যাচাই হয়েছে</option>
+                                                                        <option value="pending" {{ $reg->payment_status === 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
                                                                         <option value="waived" {{ $reg->payment_status === 'waived' ? 'selected' : '' }}>Waived (মওকুফ)</option>
-                                                                        <option value="refunded" {{ $reg->payment_status === 'refunded' ? 'selected' : '' }}>Refunded</option>
-                                                                        <option value="free" {{ $reg->payment_status === 'free' ? 'selected' : '' }}>Free</option>
+                                                                        <option value="refunded" {{ $reg->payment_status === 'refunded' ? 'selected' : '' }}>ফেরত দেওয়া</option>
+                                                                        <option value="free" {{ $reg->payment_status === 'free' ? 'selected' : '' }}>বিনামূল্যে</option>
                                                                     </select>
                                                                 </div>
                                                                 <div class="col-12 col-sm-6">
                                                                     <label class="form-label small fw-bold text-dark mb-1">ট্রানজেকশন আইডি (TrxID)</label>
-                                                                    <input type="text" name="transaction_id" class="form-control form-control-sm font-monospace" value="{{ $reg->transaction_id }}" placeholder="Bkash/Nagad TrxID">
+                                                                    <input type="text" name="transaction_id" class="form-control form-control-sm font-monospace" value="{{ $reg->transaction_id }}" placeholder="বিকাশ/নগদ TrxID">
                                                                 </div>
                                                                 <div class="col-12 col-sm-6">
                                                                     <label class="form-label small fw-bold text-dark mb-1">পেমেন্ট মেথড</label>
@@ -2031,59 +2032,59 @@
                                                     <div class="modal-header border-bottom py-3 bg-light">
                                                         <div>
                                                             <h6 class="modal-title fw-bold mb-0 text-dark">
-                                                                Viva (50 marks)
+                                                                ভাইভা (৫০ নম্বর)
                                                             </h6>
                                                             <small class="text-muted">#{{ $reg->registration_number }} — {{ $reg->name }}</small>
                                                         </div>
-                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                                                     </div>
                                                     <div class="modal-body p-3">
                                                         <table class="table table-bordered table-sm align-middle mb-3">
                                                             <thead class="table-light small fw-bold">
                                                                 <tr>
-                                                                    <th>Criteria</th>
-                                                                    <th style="width: 25%;">Max</th>
-                                                                    <th style="width: 30%;">Score</th>
+                                                                    <th>মানদণ্ড</th>
+                                                                    <th style="width: 25%;">সর্বোচ্চ</th>
+                                                                    <th style="width: 30%;">নম্বর</th>
                                                                 </tr>
                                                             </thead>
                                                             <tbody>
                                                                 <tr>
-                                                                    <td>Attendance</td>
+                                                                    <td>উপস্থিতি</td>
                                                                     <td class="text-center font-monospace">1</td>
                                                                     <td><input type="number" step="0.5" max="1" min="0" name="viva_attendance" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_attendance'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr>
-                                                                    <td>Documents</td>
+                                                                    <td>কাগজপত্র</td>
                                                                     <td class="text-center font-monospace">2</td>
                                                                     <td><input type="number" step="0.5" max="2" min="0" name="viva_documents" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_documents'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr>
-                                                                    <td>Attire</td>
+                                                                    <td>পোশাক</td>
                                                                     <td class="text-center font-monospace">10</td>
                                                                     <td><input type="number" step="0.5" max="10" min="0" name="viva_attire" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_attire'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr>
-                                                                    <td>Future plan</td>
+                                                                    <td>ভবিষ্যৎ পরিকল্পনা</td>
                                                                     <td class="text-center font-monospace">10</td>
                                                                     <td><input type="number" step="0.5" max="10" min="0" name="viva_future_plan" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_future_plan'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr>
-                                                                    <td>Reading</td>
+                                                                    <td>পড়ার অভ্যাস</td>
                                                                     <td class="text-center font-monospace">10</td>
                                                                     <td><input type="number" step="0.5" max="10" min="0" name="viva_reading_habit" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_reading_habit'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr>
-                                                                    <td>Volunteering</td>
+                                                                    <td>স্বেচ্ছাসেবা</td>
                                                                     <td class="text-center font-monospace">10</td>
                                                                     <td><input type="number" step="0.5" max="10" min="0" name="viva_volunteer_exp" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_volunteer_exp'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr>
-                                                                    <td>IQ</td>
+                                                                    <td>বুদ্ধিমত্তা</td>
                                                                     <td class="text-center font-monospace">7</td>
                                                                     <td><input type="number" step="0.5" max="7" min="0" name="viva_iq" class="form-control form-control-sm font-monospace text-center viva-input-{{ $reg->id }}" value="{{ $reg->form_data['viva_iq'] ?? '' }}" oninput="calcVivaTotal({{ $reg->id }})"></td>
                                                                 </tr>
                                                                 <tr class="table-primary fw-bold">
-                                                                    <td>Total</td>
+                                                                    <td>মোট</td>
                                                                     <td class="text-center font-monospace">50</td>
                                                                     <td class="text-center font-monospace fs-6 text-primary" id="vivaTotalDisplay{{ $reg->id }}">
                                                                         {{ $reg->form_data['viva_total'] ?? 0 }} / 50
@@ -2095,14 +2096,14 @@
                                                         <div class="form-check p-2 bg-light rounded border mb-3">
                                                             <input class="form-check-input ms-0 me-2" type="checkbox" name="is_awarded" id="awardCheck{{ $reg->id }}" value="1" {{ ($reg->status === 'selected' || !empty($reg->form_data['is_scholarship_awarded'])) ? 'checked' : '' }}>
                                                             <label class="form-check-label small fw-bold text-success" for="awardCheck{{ $reg->id }}">
-                                                                <i class="fa-solid fa-award me-1"></i> Selected for scholarship
+                                                                <i class="fa-solid fa-award me-1"></i> বৃত্তির জন্য বাছাই
                                                             </label>
                                                         </div>
 
                                                         <div class="d-flex justify-content-end gap-2">
-                                                            <button type="button" class="btn btn-light border btn-sm rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                                                            <button type="button" class="btn btn-light border btn-sm rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
                                                             <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
-                                                                Save Evaluation
+                                                                মূল্যায়ন সংরক্ষণ
                                                             </button>
                                                         </div>
                                                     </div>
@@ -2182,20 +2183,20 @@
 <div class="aec-bulk-bar" id="bulkActionBar">
     <div class="d-flex align-items-center gap-2">
         <span class="badge bg-primary rounded-pill px-2.5 py-1" id="bulkSelectedCount">0</span>
-        <span class="small fw-semibold">Selected</span>
+        <span class="small fw-semibold">বাছাই করা</span>
     </div>
     <div class="vr bg-secondary opacity-50"></div>
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-sm btn-success rounded-pill px-3" onclick="executeBulkAction('approve')">
-            Approve
+            অনুমোদন
         </button>
         @if($isScholarship)
             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="executeBulkAction('select_scholarship')">
-                <i class="fa-solid fa-award me-1"></i> Select Scholarship
+                <i class="fa-solid fa-award me-1"></i> বৃত্তির জন্য বাছুন
             </button>
         @endif
         <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3" onclick="executeBulkAction('mark_pending')">
-            <i class="fa-solid fa-clock me-1"></i> Mark Pending
+            <i class="fa-solid fa-clock me-1"></i> অপেক্ষমাণ করুন
         </button>
         <button type="button" class="btn btn-sm btn-info text-white rounded-pill px-3 fw-bold" onclick="openBulkBroadcastSmsModal()" title="নির্বাচিত অংশগ্রহণকারীদের একবারে আপডেট মেসেজ পাঠান">
             <i class="fa-solid fa-paper-plane me-1"></i> আপডেট এসএমএস
@@ -2204,7 +2205,7 @@
             <i class="fa-solid fa-map-location-dot me-1"></i> বিভাগ অমিল ঠিক করুন
         </button>
         <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="executeBulkAction('delete')">
-            Delete
+            মুছুন
         </button>
     </div>
 </div>
@@ -2221,14 +2222,14 @@
     <div class="modal-dialog modal-dialog-centered text-start modal-sm">
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom py-3">
-                <h6 class="modal-title fw-bold">Shareable QR Code</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h6 class="modal-title fw-bold">শেয়ার করার QR কোড</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4 text-center">
                 <img loading="lazy" src="{{ \App\Services\BarcodeService::generateQrCodeDataUri($campaign->public_url, 220) }}" alt="QR Code" class="img-fluid rounded-3 border p-2 mb-3 shadow-xs">
                 <div class="small text-muted font-monospace mb-2">{{ $campaign->public_url }}</div>
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 copy-slug-btn" data-url="{{ $campaign->public_url }}">
-                    Copy Link
+                    লিংক কপি
                 </button>
             </div>
         </div>
@@ -2265,7 +2266,7 @@
                         <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                             লাইভ ফরম দেখুন
                         </a>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                     </div>
                 </div>
 
@@ -2458,21 +2459,21 @@
                 @method('PATCH')
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-bold d-flex align-items-center gap-2">
-                        Change Title & URL
+                        নাম ও ঠিকানা বদলান
                     </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-dark">Campaign Title <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold text-dark">ক্যাম্পেইনের নাম <span class="text-danger">*</span></label>
                         <input type="text" name="title" id="modalInputTitle" class="form-control" value="{{ $campaign->title }}" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold text-dark">Badge / Sub-heading</label>
+                        <label class="form-label small fw-semibold text-dark">ব্যাজ বা উপশিরোনাম</label>
                         <input type="text" name="badge_text" id="modalInputBadge" class="form-control" value="{{ $campaign->badge_text }}">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold text-dark">URL Slug</label>
+                        <label class="form-label small fw-semibold text-dark">পাতার ঠিকানা (slug)</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light text-muted fw-monospace small">{{ url('/') }}/</span>
                             <input type="text" name="slug" id="modalInputSlug" class="form-control font-monospace" value="{{ $campaign->slug }}" required>
@@ -2480,8 +2481,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2.5">
-                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-semibold" id="saveTitleBtn">Save Title</button>
+                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-semibold" id="saveTitleBtn">নাম সংরক্ষণ</button>
                 </div>
             </form>
         </div>
@@ -2496,9 +2497,9 @@
                 @csrf
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-bold d-flex align-items-center gap-2">
-                        Customize Table
+                        ছক সাজান
                     </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     {{-- Rows Per Page --}}
@@ -2516,15 +2517,15 @@
 
                     {{-- Table Density --}}
                     <div class="mb-4">
-                        <label class="form-label small fw-semibold text-dark mb-2">Row Density</label>
+                        <label class="form-label small fw-semibold text-dark mb-2">সারির ফাঁক</label>
                         <div class="d-flex gap-2">
                             <div class="flex-grow-1">
                                 <input type="radio" class="btn-check" name="density" id="density_compact" value="compact" {{ $density === 'compact' ? 'checked' : '' }}>
-                                <label class="btn btn-outline-secondary btn-sm w-100 rounded-3 py-1.5" for="density_compact">Compact</label>
+                                <label class="btn btn-outline-secondary btn-sm w-100 rounded-3 py-1.5" for="density_compact">ঘন</label>
                             </div>
                             <div class="flex-grow-1">
                                 <input type="radio" class="btn-check" name="density" id="density_standard" value="standard" {{ $density === 'standard' ? 'checked' : '' }}>
-                                <label class="btn btn-outline-secondary btn-sm w-100 rounded-3 py-1.5" for="density_standard">Standard</label>
+                                <label class="btn btn-outline-secondary btn-sm w-100 rounded-3 py-1.5" for="density_standard">সাধারণ</label>
                             </div>
                         </div>
                     </div>
@@ -2532,8 +2533,8 @@
                     {{-- Columns Toggle Selector --}}
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <label class="form-label small fw-semibold text-dark mb-0">Visible Columns</label>
-                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="selectAllColumns(true)">Select All</button>
+                            <label class="form-label small fw-semibold text-dark mb-0">যে কলাম দেখাবে</label>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="selectAllColumns(true)">সব বাছুন</button>
                         </div>
                         
                         <div class="p-3 bg-light rounded-3 border d-flex flex-column gap-2" style="max-height: 220px; overflow-y: auto;">
@@ -2568,7 +2569,7 @@
                             {{-- Custom fields dynamic toggles --}}
                             @if(!empty($customFields))
                                 <div class="border-top pt-2 mt-1">
-                                    <small class="text-muted fw-bold text-uppercase d-block mb-1" style="font-size: 10px;">Custom Fields Columns</small>
+                                    <small class="text-muted fw-bold text-uppercase d-block mb-1" style="font-size: 10px;">নিজের ঘরের কলাম</small>
                                     @foreach($customFields as $cf)
                                         @php $cfKey = 'custom_' . ($cf['name'] ?? $loop->iteration); @endphp
                                         <div class="form-check form-switch m-0">
@@ -2584,8 +2585,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2.5">
-                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-semibold">Apply & Save</button>
+                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3" data-bs-dismiss="modal">বাতিল</button>
+                    <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-semibold">প্রয়োগ করে সংরক্ষণ</button>
                 </div>
             </form>
         </div>
@@ -2783,7 +2784,7 @@
                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-bold" id="btnResetCardDefaults" title="ডিফল্ট ডিজাইনে ফিরিয়ে আনুন">
                             <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
                         </button>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                     </div>
                 </div>
                 
@@ -2797,17 +2798,17 @@
                             <ul class="nav nav-pills studio-nav-pills nav-fill mb-3 p-1.5 bg-light rounded-3 border" id="cardCustomizerTabs" role="tablist">
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link active" id="tab-bg-btn" data-bs-toggle="pill" data-bs-target="#tab-bg-pane" type="button" role="tab">
-                                        <i class="fa-solid fa-palette me-1"></i> Background
+                                        <i class="fa-solid fa-palette me-1"></i> পেছনের রঙ
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link" id="tab-photo-btn" data-bs-toggle="pill" data-bs-target="#tab-photo-pane" type="button" role="tab">
-                                        <i class="fa-solid fa-image-portrait me-1"></i> Photo
+                                        <i class="fa-solid fa-image-portrait me-1"></i> ছবি
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link" id="tab-text-btn" data-bs-toggle="pill" data-bs-target="#tab-text-pane" type="button" role="tab">
-                                        <i class="fa-solid fa-pen-fancy me-1"></i> Text
+                                        <i class="fa-solid fa-pen-fancy me-1"></i> লেখা
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
@@ -3783,7 +3784,7 @@
                             <small class="text-light opacity-75">{{ $campaign->title }}</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="alert alert-info border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-3">
@@ -3893,8 +3894,8 @@
                             <select name="status" class="form-select form-select-sm fw-bold">
                                 <option value="confirmed" selected>✓ Confirmed / Approved</option>
                                 <option value="selected">★ Selected</option>
-                                <option value="attended">Attended</option>
-                                <option value="pending">Pending</option>
+                                <option value="attended">উপস্থিত</option>
+                                <option value="pending">অপেক্ষমাণ</option>
                             </select>
                         </div>
                         @unless($isScholarship)
@@ -3905,10 +3906,10 @@
                         <div class="col-12 col-sm-4">
                             <label class="form-label small fw-bold text-dark mb-1">পেমেন্ট স্ট্যাটাস</label>
                             <select name="payment_status" class="form-select form-select-sm">
-                                <option value="verified" selected>Verified Paid</option>
-                                <option value="pending">Pending</option>
+                                <option value="verified" selected>টাকা যাচাই হয়েছে</option>
+                                <option value="pending">অপেক্ষমাণ</option>
                                 <option value="waived">Waived (মওকুফ)</option>
-                                <option value="free">Free</option>
+                                <option value="free">বিনামূল্যে</option>
                             </select>
                         </div>
                         <div class="col-12 col-sm-6">
@@ -3946,7 +3947,7 @@
                     <i class="fa-solid fa-sliders text-primary fs-5"></i>
                     <h6 class="modal-title fw-bold mb-0 text-white">ছবি সাইজ, পজিশন ও এডজাস্ট বার (Photo Adjust Tool)</h6>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4 bg-light">
                 <div class="row g-3">
@@ -3959,11 +3960,11 @@
                         {{-- Quick Nudge & Direction Controls --}}
                         <div class="d-flex justify-content-center align-items-center gap-2 mt-2">
                             <span class="small text-muted fw-bold me-1">পজিশন:</span>
-                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(0, -10)" title="Move Up"><i class="fa-solid fa-arrow-up"></i></button>
-                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(0, 10)" title="Move Down"><i class="fa-solid fa-arrow-down"></i></button>
-                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(-10, 0)" title="Move Left"><i class="fa-solid fa-arrow-left"></i></button>
-                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(10, 0)" title="Move Right"><i class="fa-solid fa-arrow-right"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 ms-2" style="font-size: 11px;" onclick="resetCropperAdjustments()" title="Reset All">
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(0, -10)" title="উপরে নিন"><i class="fa-solid fa-arrow-up"></i></button>
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(0, 10)" title="নিচে নিন"><i class="fa-solid fa-arrow-down"></i></button>
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(-10, 0)" title="বাঁয়ে নিন"><i class="fa-solid fa-arrow-left"></i></button>
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(10, 0)" title="ডানে নিন"><i class="fa-solid fa-arrow-right"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 ms-2" style="font-size: 11px;" onclick="resetCropperAdjustments()" title="সব আগের মতো">
                                 <i class="fa-solid fa-arrows-rotate me-1"></i> রিসেট
                             </button>
                         </div>
@@ -4082,8 +4083,8 @@
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
     <div id="liveToast" class="toast align-items-center text-bg-dark border-0 rounded-4 shadow" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
-            <div class="toast-body small fw-medium" id="toastMessage">Done</div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            <div class="toast-body small fw-medium" id="toastMessage">শেষ</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="বন্ধ করুন"></button>
         </div>
     </div>
 </div>

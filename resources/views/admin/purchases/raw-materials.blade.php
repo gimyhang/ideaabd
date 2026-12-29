@@ -3,7 +3,7 @@
 @section('title', 'কাঁচামাল')
 @section('heading', 'কাঁচামাল')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
     <li class="breadcrumb-item active">কাঁচামাল</li>
 @endsection
 
@@ -30,12 +30,12 @@
             <i class="fa-solid fa-cart-plus me-1"></i> কাঁচামাল ক্রয়
         </a>
         <a href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
-            <i class="fa-solid fa-file-csv text-success me-1"></i> Export
+            <i class="fa-solid fa-file-csv text-success me-1"></i> নামান
         </a>
         <form action="{{ route('admin.purchases.raw.resync') }}" method="POST" class="d-inline" data-confirm="সব কাঁচামাল ক্রয় ইনভয়েস আবার পড়ে মজুদের ক্রয়-এন্ট্রি মিলিয়ে নেওয়া হবে। আপনার ব্যবহার/সমন্বয় এন্ট্রি অপরিবর্তিত থাকবে।" data-confirm-title="ক্রয় থেকে মিলিয়ে নিন">
             @csrf
             <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold" title="ক্রয় ইনভয়েস থেকে আবার মিলিয়ে নিন">
-                <i class="fa-solid fa-arrows-rotate me-1"></i> Sync
+                <i class="fa-solid fa-arrows-rotate me-1"></i> মিলিয়ে নিন
             </button>
         </form>
         <a href="{{ route('admin.purchases.index', ['category' => 'raw_materials']) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
@@ -79,7 +79,7 @@
                 <div class="fw-bold small"><i class="fa-solid fa-chart-column text-primary me-1"></i> ক্রয় বনাম ব্যবহার (৬ মাস)</div>
                 <div class="small text-muted"><span class="rm-dot bg-warning"></span> ক্রয় <span class="rm-dot bg-info ms-2"></span> ব্যবহার</div>
             </div>
-            <div class="rm-bars" role="img" aria-label="Last six months bought and used">
+            <div class="rm-bars" role="img" aria-label="গত ছয় মাসে কেনা ও খরচ">
                 @foreach($monthly as $ym => $m)
                     <div class="rm-bars__col">
                         <div class="rm-bars__pair">
@@ -151,7 +151,7 @@
         <div class="col-5 col-md-3 d-flex gap-2">
             <button class="btn btn-primary rounded-pill w-100 fw-semibold">খুঁজুন</button>
             @if($search || $status || $group)
-                <a href="{{ route('admin.purchases.raw.index') }}" class="btn btn-light border rounded-pill" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+                <a href="{{ route('admin.purchases.raw.index') }}" class="btn btn-light border rounded-pill" title="মুছে দিন"><i class="fa-solid fa-rotate-left"></i></a>
             @endif
         </div>
     </form>
@@ -247,7 +247,7 @@
             <input type="hidden" name="raw_material_id">
             <div class="modal-header border-0 pb-0">
                 <h6 class="modal-title fw-bold" id="rmMoveTitle">ব্যবহার</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body">
                 <div class="rm-mhead mb-3">
@@ -306,7 +306,7 @@
             <input type="hidden" name="_method" value="POST">
             <div class="modal-header border-0 pb-0">
                 <h6 class="modal-title fw-bold" id="rmMatTitle">নতুন উপকরণ</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-2">
@@ -368,7 +368,7 @@
         <div class="modal-content rounded-4 border-0">
             <div class="modal-header">
                 <h6 class="modal-title fw-bold" id="rmLedgerTitle">লেজার</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-0" id="rmLedgerBody"></div>
         </div>

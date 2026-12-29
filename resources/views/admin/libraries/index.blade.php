@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 
+@section('heading', 'পাঠাগার')
 @section('title', 'গ্রন্থাগার ও বই অনুদান')
 
 @push('styles')
@@ -158,17 +159,17 @@
         <div>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-1 small">
-                    <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">Campaigns</a></li>
-                    <li class="breadcrumb-item active fw-semibold text-success" aria-current="page">Libraries</li>
+                    <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">ক্যাম্পেইন</a></li>
+                    <li class="breadcrumb-item active fw-semibold text-success" aria-current="page">পাঠাগার</li>
                 </ol>
             </nav>
-            <h1 class="h3 fw-bold mb-0">Libraries &amp; Book Grants</h1>
-            <p class="text-muted small mb-0 mt-1">Review applications, allocate books, confirm receipts and customise the printed form.</p>
+            <h1 class="h3 fw-bold mb-0">পাঠাগার ও বই অনুদান</h1>
+            <p class="text-muted small mb-0 mt-1">আবেদন দেখুন, বই বরাদ্দ করুন, প্রাপ্তি নিশ্চিত করুন ও ফরম সাজান।</p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#formCustomizerModal"><i class="fa-solid fa-sliders me-1"></i> Form &amp; print settings</button>
-            <a href="#" id="libExport" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold"><i class="fa-solid fa-file-csv text-success me-1"></i> Export CSV</a>
-            <a href="{{ url('/pathagar') }}" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-3 fw-semibold">Public form <i class="fa-solid fa-arrow-up-right-from-square small ms-1"></i></a>
+            <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#formCustomizerModal"><i class="fa-solid fa-sliders me-1"></i> ফর্ম ও প্রিন্ট সেটিংস</button>
+            <a href="#" id="libExport" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold"><i class="fa-solid fa-file-csv text-success me-1"></i> CSV নামান</a>
+            <a href="{{ url('/pathagar') }}" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-3 fw-semibold">সবার ফরম <i class="fa-solid fa-arrow-up-right-from-square small ms-1"></i></a>
         </div>
     </div>
 
@@ -210,49 +211,49 @@
                 <div class="col-12 col-md-4">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="search" name="search" class="form-control bg-light border-start-0 ps-0" placeholder="Library, phone, representative or reg. no." value="{{ request('search') }}">
+                        <input type="search" name="search" class="form-control bg-light border-start-0 ps-0" placeholder="পাঠাগার, ফোন, প্রতিনিধি বা নিবন্ধন নম্বর" value="{{ request('search') }}">
                     </div>
                 </div>
                 <div class="col-6 col-md-2">
                     <select name="status" class="form-select bg-light">
-                        <option value="">All approvals</option>
-                        <option value="confirmed" @selected(request('status') === 'confirmed')>Approved</option>
-                        <option value="pending" @selected(request('status') === 'pending')>Pending</option>
-                        <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+                        <option value="">সব অনুমোদন</option>
+                        <option value="confirmed" @selected(request('status') === 'confirmed')>অনুমোদিত</option>
+                        <option value="pending" @selected(request('status') === 'pending')>অপেক্ষমাণ</option>
+                        <option value="rejected" @selected(request('status') === 'rejected')>বাতিল হয়েছে</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
                     <select name="ack_status" class="form-select bg-light">
-                        <option value="">All receipts</option>
-                        <option value="acknowledged" @selected(request('ack_status') === 'acknowledged')>Received</option>
-                        <option value="dispatched" @selected(request('ack_status') === 'dispatched')>Dispatched</option>
-                        <option value="pending" @selected(request('ack_status') === 'pending')>Not allocated</option>
+                        <option value="">সব রসিদ</option>
+                        <option value="acknowledged" @selected(request('ack_status') === 'acknowledged')>পাওয়া গেছে</option>
+                        <option value="dispatched" @selected(request('ack_status') === 'dispatched')>পাঠানো হয়েছে</option>
+                        <option value="pending" @selected(request('ack_status') === 'pending')>বরাদ্দ হয়নি</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
                     <select name="sort" class="form-select bg-light">
-                        <option value="">Newest first</option>
-                        <option value="oldest" @selected(request('sort') === 'oldest')>Oldest first</option>
-                        <option value="name" @selected(request('sort') === 'name')>Name A–Z</option>
+                        <option value="">নতুন আগে</option>
+                        <option value="oldest" @selected(request('sort') === 'oldest')>পুরোনো আগে</option>
+                        <option value="name" @selected(request('sort') === 'name')>নাম অনুযায়ী</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2 d-flex gap-2">
-                    <select name="per_page" class="form-select bg-light" title="Rows per page">
+                    <select name="per_page" class="form-select bg-light" title="প্রতি পাতায়">
                         @foreach([10, 25, 50, 100, 250] as $n)<option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} / page</option>@endforeach
                     </select>
-                    <button type="button" class="btn btn-light border rounded-pill px-3" id="libReset" title="Reset filters"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button type="button" class="btn btn-light border rounded-pill px-3" id="libReset" title="বাছাই মুছুন"><i class="fa-solid fa-rotate-left"></i></button>
                 </div>
                 <input type="hidden" name="division" value="{{ request('division') }}">
             </form>
 
             {{-- Division quick filter --}}
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3" id="libDivisions">
-                <span class="small text-muted fw-semibold me-1">Division:</span>
-                <button type="button" class="div-stat-pill {{ request('division') ? '' : 'active' }}" data-division="">All <span class="badge rounded-pill" data-div-count="all">{{ number_format($stats['total']) }}</span></button>
+                <span class="small text-muted fw-semibold me-1">বিভাগ:</span>
+                <button type="button" class="div-stat-pill {{ request('division') ? '' : 'active' }}" data-division="">সব <span class="badge rounded-pill" data-div-count="all">{{ number_format($stats['total']) }}</span></button>
                 @foreach($divisions as $eng => $bng)
-                    <button type="button" class="div-stat-pill {{ request('division') === $bng ? 'active' : '' }}" data-division="{{ $bng }}">{{ $eng }} <span class="badge rounded-pill" data-div-count="{{ $bng }}">{{ $stats['divisions'][$bng] ?? 0 }}</span></button>
+                    <button type="button" class="div-stat-pill {{ request('division') === $bng ? 'active' : '' }}" data-division="{{ $bng }}">{{ $bng }} <span class="badge rounded-pill" data-div-count="{{ $bng }}">{{ $stats['divisions'][$bng] ?? 0 }}</span></button>
                 @endforeach
-                <span class="ms-auto small text-muted">Existing book stock: <strong data-kpi="existing">{{ number_format($stats['existing']) }}</strong></span>
+                <span class="ms-auto small text-muted">আগে থেকে থাকা বই: <strong data-kpi="existing">{{ number_format($stats['existing']) }}</strong></span>
             </div>
         </div>
     </div>
@@ -260,10 +261,10 @@
     {{-- Bulk actions --}}
     <div class="lib-bulk" id="libBulk" hidden>
         <b><span id="libBulkCount">0</span> selected</b>
-        <button type="button" class="btn btn-sm btn-success rounded-pill" data-bulk="approve">Approve</button>
-        <button type="button" class="btn btn-sm btn-warning rounded-pill" data-bulk="pending"><i class="fa-solid fa-hourglass-half me-1"></i> Mark pending</button>
-        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill bg-white" data-bulk="reject"><i class="fa-solid fa-ban me-1"></i> Reject</button>
-        <button type="button" class="btn btn-sm btn-link text-white" id="libBulkClear">Clear</button>
+        <button type="button" class="btn btn-sm btn-success rounded-pill" data-bulk="approve">অনুমোদন</button>
+        <button type="button" class="btn btn-sm btn-warning rounded-pill" data-bulk="pending"><i class="fa-solid fa-hourglass-half me-1"></i> অপেক্ষায় রাখুন</button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill bg-white" data-bulk="reject"><i class="fa-solid fa-ban me-1"></i> বাতিল করুন</button>
+        <button type="button" class="btn btn-sm btn-link text-white" id="libBulkClear">মুছুন</button>
     </div>
 
     {{-- Table (replaced by AJAX) --}}
@@ -288,7 +289,7 @@
                             <small class="opacity-75">লোগো, শিরোনাম, স্বাক্ষর ও কোড জেনারেট করে ফরম কাস্টমাইজ করুন</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 <div class="modal-body p-4 bg-light">
@@ -299,17 +300,17 @@
                                 <ul class="nav nav-pills nav-fill mb-3 gap-1 bg-light p-1 rounded-pill" id="customizerTabs" role="tablist">
                                     <li class="nav-item">
                                         <button class="nav-link active rounded-pill fw-semibold py-1.5 small" id="tab-brand-btn" data-bs-toggle="pill" data-bs-target="#tab-brand" type="button">
-                                            <i class="fa-solid fa-image me-1"></i> Branding
+                                            <i class="fa-solid fa-image me-1"></i> ব্র্যান্ডের সাজ
                                         </button>
                                     </li>
                                     <li class="nav-item">
                                         <button class="nav-link rounded-pill fw-semibold py-1.5 small" id="tab-signature-btn" data-bs-toggle="pill" data-bs-target="#tab-signature" type="button">
-                                            <i class="fa-solid fa-file-signature me-1"></i> Signature
+                                            <i class="fa-solid fa-file-signature me-1"></i> স্বাক্ষর
                                         </button>
                                     </li>
                                     <li class="nav-item">
                                         <button class="nav-link rounded-pill fw-semibold py-1.5 small" id="tab-code-btn" data-bs-toggle="pill" data-bs-target="#tab-code" type="button">
-                                            <i class="fa-solid fa-code me-1"></i> Code
+                                            <i class="fa-solid fa-code me-1"></i> কোড
                                         </button>
                                     </li>
                                 </ul>
@@ -439,7 +440,7 @@
                                     <span class="fw-bold text-dark small d-flex align-items-center gap-1.5">
                                         <i class="fa-solid fa-eye text-success"></i> লাইভ প্রিভিউ (Live Real-Time Mockup)
                                     </span>
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 10.5px;">Auto Sync</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 10.5px;">নিজে নিজে মিলবে</span>
                                 </div>
 
                                 <div class="live-preview-box" id="livePreviewContainer">
@@ -540,33 +541,33 @@
                 @csrf
                 <div class="modal-header border-bottom p-3.5 bg-success text-white rounded-top-4">
                     <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                        Book Allocation & Dispatch Entry
+                        বই বরাদ্দ ও পাঠানো
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3 bg-light p-3 rounded-3 border">
                         <div>
-                            <span class="text-muted small text-uppercase fw-semibold d-block">Library / Institution</span>
+                            <span class="text-muted small text-uppercase fw-semibold d-block">গ্রন্থাগার বা প্রতিষ্ঠান</span>
                             <span class="fw-bold text-dark fs-6" id="dispatchLibName">—</span>
                         </div>
                         <div class="text-end">
-                            <span class="text-muted small text-uppercase fw-semibold d-block">Total Books Calculated</span>
+                            <span class="text-muted small text-uppercase fw-semibold d-block">হিসাবে মোট বই</span>
                             <span class="badge bg-success fs-6 fw-bold font-monospace" id="calcTotalBadge">0 Books</span>
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-dark">Total Books Allocated <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold small text-dark">মোট বরাদ্দ বই <span class="text-danger">*</span></label>
                             <input type="number" name="books_allocated" id="modalBooksAllocated" class="form-control rounded-3 fw-bold text-success" min="1" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-dark">Dispatch Date <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold small text-dark">পাঠানোর তারিখ <span class="text-danger">*</span></label>
                             <input type="date" name="dispatched_date" id="modalDispatchedDate" class="form-control rounded-3" value="{{ date('Y-m-d') }}" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-dark">Delivery Tracking No</label>
+                            <label class="form-label fw-semibold small text-dark">ডেলিভারির ট্র্যাকিং নম্বর</label>
                             <input type="text" name="dispatch_tracking_no" id="modalDispatchTracking" class="form-control rounded-3">
                         </div>
                     </div>
@@ -578,14 +579,14 @@
                                 <span class="fw-bold text-dark small d-flex align-items-center gap-1.5">
                                     <i class="fa-solid fa-table-list text-success"></i> Itemized Books Breakdown Table (বইয়ের তথ্য ও তালিকা)
                                 </span>
-                                <small class="text-muted" style="font-size: 11px;">Enter specific book titles, authors, categories, and copy counts</small>
+                                <small class="text-muted" style="font-size: 11px;">বইয়ের নাম, লেখক, বিভাগ ও কত কপি লিখুন</small>
                             </div>
                             <div class="d-flex align-items-center gap-1.5">
                                 <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-semibold" onclick="addMultipleBookRows(3)">
                                     +3 Rows
                                 </button>
                                 <button type="button" class="btn btn-xs btn-success rounded-pill px-2.5 py-1 fw-bold shadow-sm" onclick="addBookRow()">
-                                    Add Book
+                                    বই যোগ করুন
                                 </button>
                             </div>
                         </div>
@@ -596,9 +597,9 @@
                                         <th class="text-center py-2" style="width: 38px;">#</th>
                                         <th class="py-2" style="min-width: 170px;">Book Title (বইয়ের নাম) <span class="text-danger">*</span></th>
                                         <th class="py-2" style="min-width: 130px;">Author / Writer (লেখক)</th>
-                                        <th class="py-2" style="min-width: 120px;">Category / Subject</th>
-                                        <th class="text-center py-2" style="width: 85px;">Copies <span class="text-danger">*</span></th>
-                                        <th class="text-center py-2" style="width: 44px;">Action</th>
+                                        <th class="py-2" style="min-width: 120px;">বিভাগ / বিষয়</th>
+                                        <th class="text-center py-2" style="width: 85px;">কপি <span class="text-danger">*</span></th>
+                                        <th class="text-center py-2" style="width: 44px;">কাজ</th>
                                     </tr>
                                 </thead>
                                 <tbody id="bookItemsContainer">
@@ -606,7 +607,7 @@
                                 </tbody>
                                 <tfoot class="table-light border-top fw-bold" style="font-size: 12px;">
                                     <tr>
-                                        <td colspan="4" class="text-end py-2 text-dark">Total Calculated Books:</td>
+                                        <td colspan="4" class="text-end py-2 text-dark">হিসাবে মোট বই:</td>
                                         <td class="text-center py-2 text-success fs-6 fw-bold" id="tfootTotalCopies">0</td>
                                         <td></td>
                                     </tr>
@@ -616,21 +617,21 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark">Package Notes / Delivery Instructions</label>
+                        <label class="form-label fw-semibold small text-dark">প্যাকেট বা ডেলিভারির নোট</label>
                         <textarea name="dispatch_notes" id="modalDispatchNotes" rows="2" class="form-control rounded-3"></textarea>
                     </div>
 
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" name="send_sms_alert" value="1" id="dispatchSmsSwitch" checked>
                         <label class="form-check-label small fw-semibold text-dark" for="dispatchSmsSwitch">
-                            Send SMS notification & receipt link to representative mobile
+                            প্রতিনিধির মোবাইলে খবর ও রসিদের লিংক পাঠান
                         </label>
                     </div>
                 </div>
                 <div class="modal-footer border-top p-3">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold shadow-sm" id="btnSaveDispatch">
-                        Save & Dispatch
+                        সংরক্ষণ করে পাঠান
                     </button>
                 </div>
             </form>
@@ -648,41 +649,41 @@
                 @csrf
                 <div class="modal-header border-bottom p-3.5 bg-primary text-white rounded-top-4">
                     <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
-                        Book Receipt Acknowledgment & Verification
+                        বই পাওয়ার স্বীকৃতি ও যাচাই
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3 bg-light p-3 rounded-3 border">
-                        <label class="form-label fw-semibold small text-muted text-uppercase mb-1">Library / Institution</label>
+                        <label class="form-label fw-semibold small text-muted text-uppercase mb-1">গ্রন্থাগার বা প্রতিষ্ঠান</label>
                         <div class="fw-bold text-dark fs-6" id="ackLibName">—</div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-dark">Received Book Count <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold small text-dark">কত বই পেয়েছেন <span class="text-danger">*</span></label>
                             <input type="number" name="received_books_count" id="modalReceivedCount" class="form-control rounded-3" min="1" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small text-dark">Received Date <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold small text-dark">পাওয়ার তারিখ <span class="text-danger">*</span></label>
                             <input type="date" name="received_date" id="modalReceivedDate" class="form-control rounded-3" value="{{ date('Y-m-d') }}" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark">Acknowledgment Notes / Representative Remarks</label>
+                        <label class="form-label fw-semibold small text-dark">প্রাপ্তির নোট / প্রতিনিধির মন্তব্য</label>
                         <textarea name="acknowledgment_notes" id="modalAckNotes" rows="3" class="form-control rounded-3" placeholder="Received all books in good condition. Thank you..."></textarea>
                     </div>
 
                     <div class="alert alert-info rounded-3 p-2.5 small mb-0 d-flex align-items-center gap-2">
                         <i class="fa-solid fa-info-circle text-primary fs-5"></i>
-                        <div>Saving this will mark the library status as <strong>"Receipt Acknowledged"</strong>.</div>
+                        <div>সংরক্ষণ করলে পাঠাগারের অবস্থা হবে <strong>"Receipt Acknowledged"</strong>.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-top p-3">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold" id="btnSaveAck">
-                        <i class="fa-solid fa-signature me-1"></i> Confirm Acknowledgment
+                        <i class="fa-solid fa-signature me-1"></i> প্রাপ্তি নিশ্চিত করুন
                     </button>
                 </div>
             </form>
@@ -698,9 +699,9 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom p-3.5 bg-light rounded-top-4">
                 <h5 class="modal-title fw-bold fs-6 text-dark d-flex align-items-center gap-2">
-                    Library Profile & Full Details
+                    পাঠাগারের পুরো তথ্য
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="detailsModalBody">
                 {{-- Dynamically populated by JS --}}
@@ -709,7 +710,7 @@
                 <div class="d-flex gap-2" id="detailsModalActions">
                     {{-- Dynamically linked by JS --}}
                 </div>
-                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>

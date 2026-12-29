@@ -509,6 +509,7 @@ class BackupHubTest extends TestCase
 
         $this->assertStringNotContainsString('id="backupReminder"', $page(), 'no backup yet: nothing to offer');
 
+        File::cleanDirectory($this->dir);   // the page above started the automatic backup; made in the same second, either could be "the newest"
         $db = $this->svc->create('db_only');
         $this->svc->forgetReminder();
         $html = $page();

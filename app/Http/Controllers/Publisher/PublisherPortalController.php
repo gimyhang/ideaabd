@@ -732,7 +732,7 @@ class PublisherPortalController extends Controller
             $qty = (int) $validated['stock_quantity'];
             $updates['stock_quantity'] = $qty;
             if (!$request->filled('stock_status')) {
-                $updates['stock_status'] = $qty <= 0 ? 'out' : ($qty <= 5 ? 'low' : 'in_stock');
+                $updates['stock_status'] = $qty <= 0 ? 'out' : ($qty <= \App\Support\StockAlerts::settings()['level'] ? 'low' : 'in_stock');
             }
         }
         if ($request->filled('stock_status')) $updates['stock_status'] = $validated['stock_status'];

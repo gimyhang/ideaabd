@@ -92,10 +92,18 @@ class StockAlerts
         ])->values();
     }
 
+    /** Shop products (electronics, stationery, appliances, grocery) at or under their level, and dated goods near their end. */
+    public static function products(): Collection
+    {
+        return \App\Models\Product::where('is_active', true)->where('stock_status', '!=', 'pre_order')
+            ->where(fn ($q) => $q->low()->orWhere(fn ($w) => $w->expiring()))
+            ->orderBy('stock')->orderBy('title')->get(['id', 'type', 'title', 'sku', 'stock', 'stock_status', 'reorder_level', 'expires_on', 'price', 'discount_price', 'sales_count']);
+    }
+
     /** For the sidebar badge: cached for ten minutes, cleared when the settings change. */
     public static function count(): int
     {
-        return (int) Cache::remember('stock_alert_count', 600, fn () => rescue(fn () => self::list()->count(), 0, false));
+        return (int) Cache::remember('stock_alert_count', 600, fn () => rescue(fn () => self::list()->count() + self::products()->count(), 0, false));
     }
 
     public static function forget(): void

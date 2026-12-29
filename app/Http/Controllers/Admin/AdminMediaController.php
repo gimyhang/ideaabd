@@ -57,18 +57,18 @@ class AdminMediaController extends Controller
         $p = public_path('images');
 
         return [
-            'covers'      => ['label' => 'Covers', 'icon' => 'fa-book', 'color' => '#059669', 'dirs' => [$s . '/books/covers', $p . '/books'], 'upload' => $s . '/books/covers', 'max' => 600],
-            'look_inside' => ['label' => 'Pages', 'icon' => 'fa-book-open-reader', 'color' => '#d97706', 'dirs' => [$s . '/books/look_inside', $s . '/look_inside'], 'upload' => $s . '/books/look_inside', 'max' => 1000],
-            'authors'     => ['label' => 'Authors', 'icon' => 'fa-user-pen', 'color' => '#7c3aed', 'dirs' => [$s . '/authors', $p . '/authors'], 'upload' => $s . '/authors', 'max' => 500],
-            'publishers'  => ['label' => 'Publishers', 'icon' => 'fa-building', 'color' => '#0284c7', 'dirs' => [$s . '/publishers/logos', $s . '/publishers', $p . '/publishers'], 'upload' => $s . '/publishers/logos', 'max' => 500],
-            'ebooks'      => ['label' => 'E-Books', 'icon' => 'fa-tablet-screen-button', 'color' => '#e11d48', 'dirs' => [$s . '/ebooks/covers', $s . '/ebooks'], 'upload' => $s . '/ebooks/covers', 'max' => 600],
-            'banners'     => ['label' => 'Banners', 'icon' => 'fa-images', 'color' => '#0d9488', 'dirs' => [$p . '/banners', $s . '/campaigns', $s . '/banners'], 'upload' => $p . '/banners', 'max' => 1920],
-            'blog'        => ['label' => 'Blog', 'icon' => 'fa-newspaper', 'color' => '#db2777', 'dirs' => [$s . '/blog', $p . '/blog'], 'upload' => $s . '/blog', 'max' => 1200],
-            'avatars'     => ['label' => 'Avatars', 'icon' => 'fa-circle-user', 'color' => '#0891b2', 'dirs' => [$s . '/avatars'], 'upload' => $s . '/avatars', 'max' => 400],
-            'payments'    => ['label' => 'Payments', 'icon' => 'fa-qrcode', 'color' => '#ea580c', 'dirs' => [$s . '/settings/qrcodes', $p . '/payments'], 'upload' => $s . '/settings/qrcodes', 'max' => 800],
-            'settings'    => ['label' => 'Branding', 'icon' => 'fa-swatchbook', 'color' => '#475569', 'dirs' => [$p . '/settings', $s . '/settings'], 'upload' => $p . '/settings', 'max' => 1200],
-            'signatures'  => ['label' => 'Signatures', 'icon' => 'fa-signature', 'color' => '#6d28d9', 'dirs' => [$s . '/signatures'], 'upload' => $s . '/signatures', 'max' => 800],
-            'uploads'     => ['label' => 'Uploads', 'icon' => 'fa-cloud-arrow-up', 'color' => '#2563eb', 'dirs' => [$s . '/uploads', $s . '/images'], 'upload' => $s . '/uploads', 'max' => 1200],
+            'covers'      => ['label' => 'প্রচ্ছদ', 'icon' => 'fa-book', 'color' => '#059669', 'dirs' => [$s . '/books/covers', $p . '/books'], 'upload' => $s . '/books/covers', 'max' => 600],
+            'look_inside' => ['label' => 'পৃষ্ঠা', 'icon' => 'fa-book-open-reader', 'color' => '#d97706', 'dirs' => [$s . '/books/look_inside', $s . '/look_inside'], 'upload' => $s . '/books/look_inside', 'max' => 1000],
+            'authors'     => ['label' => 'লেখক', 'icon' => 'fa-user-pen', 'color' => '#7c3aed', 'dirs' => [$s . '/authors', $p . '/authors'], 'upload' => $s . '/authors', 'max' => 500],
+            'publishers'  => ['label' => 'প্রকাশক', 'icon' => 'fa-building', 'color' => '#0284c7', 'dirs' => [$s . '/publishers/logos', $s . '/publishers', $p . '/publishers'], 'upload' => $s . '/publishers/logos', 'max' => 500],
+            'ebooks'      => ['label' => 'ই-বুক', 'icon' => 'fa-tablet-screen-button', 'color' => '#e11d48', 'dirs' => [$s . '/ebooks/covers', $s . '/ebooks'], 'upload' => $s . '/ebooks/covers', 'max' => 600],
+            'banners'     => ['label' => 'ব্যানার', 'icon' => 'fa-images', 'color' => '#0d9488', 'dirs' => [$p . '/banners', $s . '/campaigns', $s . '/banners'], 'upload' => $p . '/banners', 'max' => 1920],
+            'blog'        => ['label' => 'ব্লগ', 'icon' => 'fa-newspaper', 'color' => '#db2777', 'dirs' => [$s . '/blog', $p . '/blog'], 'upload' => $s . '/blog', 'max' => 1200],
+            'avatars'     => ['label' => 'প্রোফাইল ছবি', 'icon' => 'fa-circle-user', 'color' => '#0891b2', 'dirs' => [$s . '/avatars'], 'upload' => $s . '/avatars', 'max' => 400],
+            'payments'    => ['label' => 'পরিশোধ', 'icon' => 'fa-qrcode', 'color' => '#ea580c', 'dirs' => [$s . '/settings/qrcodes', $p . '/payments'], 'upload' => $s . '/settings/qrcodes', 'max' => 800],
+            'settings'    => ['label' => 'লোগো ও সাজ', 'icon' => 'fa-swatchbook', 'color' => '#475569', 'dirs' => [$p . '/settings', $s . '/settings'], 'upload' => $p . '/settings', 'max' => 1200],
+            'signatures'  => ['label' => 'স্বাক্ষর', 'icon' => 'fa-signature', 'color' => '#6d28d9', 'dirs' => [$s . '/signatures'], 'upload' => $s . '/signatures', 'max' => 800],
+            'uploads'     => ['label' => 'আপলোড', 'icon' => 'fa-cloud-arrow-up', 'color' => '#2563eb', 'dirs' => [$s . '/uploads', $s . '/images'], 'upload' => $s . '/uploads', 'max' => 1200],
         ];
     }
 

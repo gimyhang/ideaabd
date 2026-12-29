@@ -179,7 +179,7 @@
         @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 mb-4" role="alert">
             {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
         @endif
 
@@ -325,6 +325,14 @@
                             </div>
                         @endif
 
+                        @if($stockText === 'স্টক আউট')
+                            <form method="POST" action="{{ route('stock.alert') }}" class="mb-3">
+                                @csrf
+                                <input type="hidden" name="item_type" value="book"><input type="hidden" name="item_id" value="{{ $book->id }}">
+                                <label class="form-label fw-semibold" for="bkPhone">বইটি আবার এলে জানাব। মোবাইল নম্বর দিন:</label>
+                                <div class="d-flex gap-2"><input id="bkPhone" type="tel" name="phone" class="form-control" value="{{ auth()->user()?->phone }}" placeholder="01XXXXXXXXX" required><button class="btn btn-primary fw-bold text-nowrap">জানিয়ে দিন</button></div>
+                            </form>
+                        @else
                         <!-- Quantity and buy -->
                         <div class="d-flex flex-column flex-sm-row align-items-stretch gap-2 mb-3">
                             <div class="input-group input-group-lg border rounded-3 bg-white overflow-hidden" style="max-width: 140px;">
@@ -341,6 +349,7 @@
                                 {{ $book->stock_status === 'pre_order' ? 'প্রি-অর্ডার করুন' : 'এখনই অর্ডার করুন' }}
                             </button>
                         </div>
+                        @endif
 
                         <p class="small text-muted mb-0">১০০% আসল বই &middot; ক্যাশ অন ডেলিভারি &middot; ৭ দিনের রিটার্ন &middot; দ্রুত ডেলিভারি</p>
 
@@ -712,7 +721,7 @@
                     <p class="small text-muted mb-2">অর্ডার নিয়ে সাহায্য লাগলে (সকাল ৯টা – রাত ১০টা)</p>
                     <div class="d-flex gap-2">
                         <a href="tel:+8801726976982" class="btn btn-outline-dark btn-sm rounded-pill flex-fill fw-semibold">কল করুন</a>
-                        <a href="https://wa.me/8801726976982?text={{ urlencode('আসসালামু আলাইকুম, আমি এই বইটি সম্পর্কে জানতে চাই: ' . $book->title) }}" target="_blank" rel="noopener" class="btn btn-success btn-sm rounded-pill flex-fill fw-semibold">WhatsApp</a>
+                        <a href="https://wa.me/8801726976982?text={{ urlencode('আসসালামু আলাইকুম, আমি এই বইটি সম্পর্কে জানতে চাই: ' . $book->title) }}" target="_blank" rel="noopener" class="btn btn-success btn-sm rounded-pill flex-fill fw-semibold">হোয়াটসঅ্যাপ</a>
                     </div>
                 </div>
             </div>
@@ -805,7 +814,7 @@
 </div>
 
 <!-- Sticky Bottom Buy Bar (Appears on Scroll) -->
-<div class="sticky-bottom-buy-bar bg-white border-top shadow-lg py-2.5 px-3 position-fixed bottom-0 start-0 end-0 z-3 d-none transition-all" id="stickyBuyBar">
+<div @if($stockText === 'স্টক আউট') hidden style="display:none !important" @endif class="sticky-bottom-buy-bar bg-white border-top shadow-lg py-2.5 px-3 position-fixed bottom-0 start-0 end-0 z-3 d-none transition-all" id="stickyBuyBar">
     <div class="container d-flex align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3 overflow-hidden">
             @if($coverUrl)
@@ -840,7 +849,7 @@
                     <h6 class="modal-title fw-bold text-white mb-0 text-truncate" id="samplePreviewModalLabel" style="font-size: 0.95rem;">একটু পড়ে দেখুন: {{ $book->title }}</h6>
                     <span class="small text-light opacity-75" style="font-size: 0.75rem;">{{ $authorNames }}</span>
                 </div>
-                <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <div class="modal-body p-2 p-md-3" style="background: #e5e7eb; min-height: 420px;">
@@ -1076,6 +1085,7 @@
                 setInteractiveStar(5);
 
                 // Prepend new review to the list dynamically
+                if (data.pending) return;   // shown after the shop has read it
                 const listContainer = document.getElementById('bookReviewListContainer');
                 const noReviewsNotice = document.getElementById('noReviewsNotice');
                 if (noReviewsNotice) noReviewsNotice.remove();

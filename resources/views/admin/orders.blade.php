@@ -9,7 +9,7 @@
 @section('actions')
     @if (Route::has('subadmin.bills.create'))
         <a href="{{ route('subadmin.bills.create') }}" class="btn btn-primary rounded-pill px-3 shadow-xs">
-            Create New Bill
+            নতুন বিল
         </a>
     @endif
 @endsection
@@ -18,9 +18,9 @@
 
 <div class="row g-3 mb-4">
     @foreach ([
-        ['label' => 'Total Orders',  'value' => $summary['count'],   'icon' => 'receipt',           'color' => '#0066cc'],
-        ['label' => 'Total Revenue', 'value' => $summary['revenue'], 'icon' => 'sack-dollar',       'color' => '#2a9d8f', 'money' => true],
-        ['label' => 'Due Balance',   'value' => $summary['due'],     'icon' => 'clock-rotate-left', 'color' => '#e63946', 'money' => true],
+        ['label' => 'মোট অর্ডার',  'value' => $summary['count'],   'icon' => 'receipt',           'color' => '#0066cc'],
+        ['label' => 'মোট আয়', 'value' => $summary['revenue'], 'icon' => 'sack-dollar',       'color' => '#2a9d8f', 'money' => true],
+        ['label' => 'বাকি টাকা',   'value' => $summary['due'],     'icon' => 'clock-rotate-left', 'color' => '#e63946', 'money' => true],
     ] as $tile)
         <div class="col-md-4">
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: {{ $tile['color'] }}">
@@ -46,8 +46,8 @@
     'action'      => route('admin.orders'),
     'placeholder' => 'Bill no, customer name or phone...',
     'selects'     => [
-        ['name' => 'status', 'label' => 'All Statuses', 'options' => [
-            'paid' => 'Paid', 'pending' => 'Due', 'partial' => 'Partial',
+        ['name' => 'status', 'label' => 'সব অবস্থা', 'options' => [
+            'paid' => 'পরিশোধিত', 'pending' => 'বাকি', 'partial' => 'আংশিক',
         ]],
     ],
 ])
@@ -58,17 +58,17 @@
     'emptyHint' => 'Seller and store invoices will appear here once generated.',
     'emptyIcon' => 'receipt',
     'columns'   => [
-        ['key' => 'bill_no',        'label' => 'Bill No.',        'type' => 'strong'],
-        ['key' => 'customer_name',  'label' => 'Customer',        'type' => 'strong', 'sub' => 'customer_phone'],
-        ['key' => 'seller.name',    'label' => 'Seller / Staff',  'type' => 'muted'],
-        ['key' => 'payment_method', 'label' => 'Payment Method',  'type' => 'muted'],
-        ['key' => 'total',          'label' => 'Total',           'type' => 'money', 'align' => 'text-end'],
-        ['key' => 'payment_status', 'label' => 'Status',         'type' => 'pill', 'map' => [
-            'paid'    => ['Paid', 'ok'],
-            'pending' => ['Due', 'pending'],
-            'partial' => ['Partial', 'info'],
+        ['key' => 'bill_no',        'label' => 'বিল নম্বর',        'type' => 'strong'],
+        ['key' => 'customer_name',  'label' => 'গ্রাহক',        'type' => 'strong', 'sub' => 'customer_phone'],
+        ['key' => 'seller.name',    'label' => 'বিক্রেতা',  'type' => 'muted'],
+        ['key' => 'payment_method', 'label' => 'পরিশোধের মাধ্যম',  'type' => 'muted'],
+        ['key' => 'total',          'label' => 'মোট',           'type' => 'money', 'align' => 'text-end'],
+        ['key' => 'payment_status', 'label' => 'অবস্থা',         'type' => 'pill', 'map' => [
+            'paid'    => ['পরিশোধিত', 'ok'],
+            'pending' => ['বাকি', 'pending'],
+            'partial' => ['আংশিক', 'info'],
         ]],
-        ['key' => 'created_at',     'label' => 'Date',            'type' => 'date'],
+        ['key' => 'created_at',     'label' => 'তারিখ',            'type' => 'date'],
     ],
 ])
 

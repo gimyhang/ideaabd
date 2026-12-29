@@ -1,11 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'সকল বিষয় ও অনলাইন বই সম্ভার — আইডিয়া প্রকাশন')
+@section('title', $seo['title'])
 @section('og_type', 'website')
-@section('og_title', 'সকল বিষয় ও অনলাইন বই সম্ভার — আইডিয়া প্রকাশন')
-@section('og_description', 'আইডিয়া প্রকাশনের সকল বিষয় ও ক্যাটাগরির বই অনলাইনে অর্ডার করুন। নিশ্চিত ছাড় ও দ্রুত হোম ডেলিভারি।')
+@section('og_title', $seo['title'])
+@section('og_description', $seo['desc'])
 @section('og_image', asset('images/og-banner.jpg'))
-@section('og_url', route('book.index'))
+@section('og_url', $seo['canonical'])
+@if($seo['own'])@section('own_seo', '1')@endif
 
 @section('content')
 <div class="site-bookstore-page bg-light py-3 py-md-4 mb-5">
@@ -62,7 +63,7 @@
 
                     {{-- Dynamic Category Quick Pills --}}
                     @if(isset($categories) && $categories->isNotEmpty())
-                        @foreach($categories->unique(fn ($c) => trim($c->name)) as $topCat)
+                        @foreach($categories as $topCat)
                             <a href="{{ route('book.index', ['category' => $topCat->slug]) }}" 
                                class="btn btn-sm {{ request('category') === $topCat->slug ? 'btn-primary text-white' : 'btn-light border text-secondary' }} rounded-pill px-3 py-1.5 fw-medium d-inline-flex align-items-center shadow-2xs flex-shrink-0">
                                 <span>{{ $topCat->name }}</span>
@@ -257,14 +258,14 @@
                                             <input type="radio" name="format" value="hardcover" onchange="this.form.submit()" {{ request('format') === 'hardcover' ? 'checked' : '' }} class="form-check-input mt-0">
                                             <span class="text-secondary">হার্ডকভার</span>
                                         </span>
-                                        <span class="badge bg-light text-muted border small">Hardcover</span>
+                                        <span class="badge bg-light text-muted border small">হার্ডকভার</span>
                                     </label>
                                     <label class="form-check-label d-flex align-items-center justify-content-between p-1 rounded hover-bg-light cursor-pointer small">
                                         <span class="d-flex align-items-center gap-2">
                                             <input type="radio" name="format" value="paperback" onchange="this.form.submit()" {{ request('format') === 'paperback' ? 'checked' : '' }} class="form-check-input mt-0">
                                             <span class="text-secondary">পেপারব্যাক</span>
                                         </span>
-                                        <span class="badge bg-light text-muted border small">Paperback</span>
+                                        <span class="badge bg-light text-muted border small">পেপারব্যাক</span>
                                     </label>
                                     <label class="form-check-label d-flex align-items-center justify-content-between p-1 rounded hover-bg-light cursor-pointer small">
                                         <span class="d-flex align-items-center gap-2">
@@ -353,6 +354,12 @@
                             </div>
                         @endif
 
+                        @if($matchedProducts->isNotEmpty())
+                            <section class="mb-4 p-3 rounded-4 bg-white border" id="foundProducts">
+                                <h2 class="h6 fw-bold mb-3">পণ্য (@bn($matchedProducts->count())টি)</h2>
+                                <div class="sf-found">@foreach($matchedProducts as $product)@include('frontend.products.partials.product-card', ['product' => $product])@endforeach</div>
+                            </section>
+                        @endif
                         {{-- Cross-Entity Matches: Site Pages / Categories / Authors / Ideapatra Blog --}}
                         @if((isset($matchedPages) && count($matchedPages) > 0) || (isset($matchedCategories) && $matchedCategories->isNotEmpty()) || (isset($matchedAuthors) && $matchedAuthors->isNotEmpty()) || (isset($matchedBlogPosts) && $matchedBlogPosts->isNotEmpty()))
                             <div class="mb-4 d-flex flex-column gap-3">
@@ -670,19 +677,16 @@
                 {{-- Shelves 4+: DYNAMIC CATEGORY SHELVES (ক্যাটাগরি অনুযায়ী স্লাইডিং রো) --}}
                 @if(isset($dynamicCategories) && $dynamicCategories->isNotEmpty())
                     @php
-                        $subjects = $dynamicCategories->groupBy(fn ($c) => trim($c->name))->map(function ($same) {
-                            $first = $same->sortByDesc('books_count')->first();
-                            $first->same_ids = $same->pluck('id')->all();
-                            $first->shelf_count = (int) $same->sum('books_count');
-                            return $first;
-                        })->sortByDesc('shelf_count')->values();
-                        [$shelves, $fewBooks] = $subjects->partition(fn ($c) => $c->shelf_count >= 4);
+                        $menuCount = collect($menuSubjects)->pluck('count', 'slug');
+                        $allCats = \App\Support\SiteMenu::all();
+                        $shelves = $dynamicCategories->groupBy(fn ($c) => \App\Support\SiteMenu::key($c->name))
+                            ->map(fn ($same) => tap($same->first(fn ($c) => isset($menuCount[$c->slug])) ?? $same->first(), fn ($c) => $c->shelf_count = (int) ($menuCount[$c->slug] ?? $same->sum('books_count'))))
+                            ->filter(fn ($c) => $c->shelf_count >= 4)->sortByDesc('shelf_count')->values();
                         $shelves = $shelves->take(12);
                     @endphp
                     @foreach($shelves as $cat)
                         @php
-                            $subCatIds = \Modules\Book\Models\Category::whereIn('parent_id', $cat->same_ids)->pluck('id')->all();
-                            $allCatIds = array_merge($cat->same_ids, $subCatIds);
+                            $allCatIds = \App\Support\SiteMenu::idsFor($cat, $allCats);
                             $catBooks = \Modules\Book\Models\Book::with(['authors', 'category'])
                                 ->withAvg('reviews', 'rating')
                                 ->withCount('reviews')
@@ -733,8 +737,11 @@
                     <div class="card p-3 p-md-4 border-0 shadow-sm rounded-4 bg-white" id="all-subjects">
                         <h2 class="h5 fw-bold mb-3">সব বিষয়</h2>
                         <div class="d-flex flex-wrap gap-2">
-                            @foreach($subjects as $subject)
-                                <a class="subject-chip" href="{{ route('book.index', ['category' => $subject->slug]) }}">{{ $subject->name }} <small>@bn($subject->shelf_count)</small></a>
+                            @foreach($menuSubjects as $chip)
+                                <a class="subject-chip" href="{{ route('book.index', ['category' => $chip['slug']]) }}">{{ $chip['name'] }} <small>@bn($chip['count'])</small></a>
+                                @foreach($chip['children'] as $sub)
+                                    <a class="subject-chip" href="{{ route('book.index', ['category' => $sub['slug']]) }}">{{ $sub['name'] }} <small>@bn($sub['count'])</small></a>
+                                @endforeach
                             @endforeach
                         </div>
                     </div>

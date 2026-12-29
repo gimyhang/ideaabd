@@ -193,7 +193,7 @@ class OrderBill
 
     private static function cleanTitle(string $t): string
     {
-        return trim(preg_replace('/\s*\[(হার্ডকভার|পেপারব্যাক|ইলেক্ট্রনিক্স|স্টেশনারি|ডিজিটাল ই-বুক|EBOOK_ID:\d+)\]/u', '', $t));
+        return trim(preg_replace('/\s*\[(হার্ডকভার|পেপারব্যাক|' . implode('|', \App\Models\Product::TYPE_LABELS_BN) . '|ডিজিটাল ই-বুক|EBOOK_ID:\d+)\]/u', '', $t));
     }
 
     private static function mrp(Book $b, ?string $format): ?float

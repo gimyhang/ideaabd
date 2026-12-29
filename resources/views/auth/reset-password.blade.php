@@ -5,7 +5,7 @@
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Reset Password — ideaabd</title>
+    <title>নতুন পাসওয়ার্ড — ideaabd</title>
 
     {{-- Favicon --}}
     @php $siteFaviconUrl = \App\Support\SiteSetting::faviconUrl(); @endphp
@@ -258,7 +258,7 @@
     
     {{-- Header Logo --}}
     <div class="auth-header">
-        <a href="{{ url('/') }}" class="brand-link" title="Idea Publication">
+        <a href="{{ url('/') }}" class="brand-link" title="আইডিয়া প্রকাশন">
             @php $siteLogoUrl = \App\Support\SiteSetting::loginLogoUrl() ?: \App\Support\SiteSetting::logoUrl(); @endphp
             @if ($siteLogoUrl)
                 <img src="{{ $siteLogoUrl }}" alt="Idea Logo" class="brand-logo-img">
@@ -270,8 +270,8 @@
 
     {{-- Main Box --}}
     <div class="auth-box">
-        <h1 class="auth-heading">Create new password</h1>
-        <p class="auth-subtext">We'll ask for this password whenever you sign in.</p>
+        <h1 class="auth-heading">নতুন পাসওয়ার্ড বানান</h1>
+        <p class="auth-subtext">এর পর লগইনের সময় এই পাসওয়ার্ড লাগবে।</p>
 
         @if(isset($errors) && $errors->any())
             <div class="alert alert-danger py-2 px-3 small rounded-2 mb-3 border-0 bg-danger bg-opacity-10 text-danger">
@@ -290,7 +290,7 @@
             <input type="hidden" name="email" value="{{ old('email', $email ?? '') }}">
 
             <div class="form-group-item">
-                <label for="new_password" class="form-label-custom">New password</label>
+                <label for="new_password" class="form-label-custom">নতুন পাসওয়ার্ড</label>
                 <div class="pwd-field-wrap">
                     <input type="password" 
                            id="new_password" 
@@ -298,7 +298,7 @@
                            class="input-text-custom @error('password') is-invalid @enderror" 
                            required 
                            minlength="6" 
-                           placeholder="At least 6 characters">
+                           placeholder="কমপক্ষে ৬টি অক্ষর">
                     <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('new_password', this)">
                         <i class="fa-regular fa-eye"></i>
                     </button>
@@ -309,7 +309,7 @@
             </div>
 
             <div class="form-group-item">
-                <label for="password_confirmation" class="form-label-custom">Confirm new password</label>
+                <label for="password_confirmation" class="form-label-custom">নতুন পাসওয়ার্ড আবার লিখুন</label>
                 <div class="pwd-field-wrap">
                     <input type="password" 
                            id="password_confirmation" 
@@ -317,7 +317,7 @@
                            class="input-text-custom" 
                            required 
                            minlength="6" 
-                           placeholder="Re-enter new password">
+                           placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
                     <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('password_confirmation', this)">
                         <i class="fa-regular fa-eye"></i>
                     </button>
@@ -325,7 +325,7 @@
             </div>
 
             <button type="submit" class="btn-action-primary">
-                Save changes and sign in
+                সংরক্ষণ করে লগইন
             </button>
         </form>
     </div>
@@ -333,16 +333,16 @@
     {{-- Back to sign-in --}}
     <div class="text-center mb-3">
         <a href="{{ route('login') }}" class="custom-link">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Sign In
+            <i class="fa-solid fa-arrow-left me-1"></i> লগইনে ফিরুন
         </a>
     </div>
 
     {{-- Footer --}}
     <footer class="auth-footer">
         <div class="footer-links">
-            <a href="{{ url('/pages/terms') }}" class="footer-link-item">Conditions of Use</a>
-            <a href="{{ url('/pages/privacy') }}" class="footer-link-item">Privacy Notice</a>
-            <a href="{{ url('/pages/help') }}" class="footer-link-item">Help</a>
+            <a href="{{ url('/pages/terms') }}" class="footer-link-item">ব্যবহারের শর্ত</a>
+            <a href="{{ url('/pages/privacy') }}" class="footer-link-item">গোপনীয়তা</a>
+            <a href="{{ url('/pages/help') }}" class="footer-link-item">সাহায্য</a>
         </div>
         <p class="footer-copy">&copy; 2020-26, Shakil Masud, idea prokashon</p>
     </footer>

@@ -87,7 +87,7 @@ class SellerPortalSecurityTest extends TestCase
             ->assertSee('ক্রেতার তালিকা')->assertSee('বকেয়া আদায়')->assertSee('বিল ডাউনলোড')
             ->assertSee(route('subadmin.bills.export'), false)
             ->assertSee('দোকানের প্রোফাইল সম্পূর্ণ করুন')
-            ->assertSee('Verified');
+            ->assertSee('যাচাই করা');
 
         $complete = $this->seller();
         $this->actingAs($complete)->get(route('subadmin.dashboard'))->assertOk()

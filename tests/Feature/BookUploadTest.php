@@ -173,7 +173,7 @@ class BookUploadTest extends TestCase
     {
         $html = $this->actingAs($this->admin())->get(route('admin.content.create', ['type' => 'books']))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Expected Book No. 1', $html);
+        $this->assertStringContainsString('সম্ভাব্য বই নম্বর 1', $html);
         $this->assertMatchesRegularExpression('/id="bcQrPng"[^>]*\sdisabled/', $html);
 
         $json = $this->actingAs($this->admin())->getJson(route('admin.books.code-preview'))->json();
@@ -187,7 +187,7 @@ class BookUploadTest extends TestCase
 
         $html = $this->actingAs($this->admin())->get(route('admin.content.edit', ['type' => 'books', 'id' => $b->id]))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Book No. ' . $b->id, $html);
+        $this->assertStringContainsString('বই নম্বর ' . $b->id, $html);
         $this->assertDoesNotMatchRegularExpression('/id="bcQrPng"[^>]*\sdisabled/', $html);
     }
 

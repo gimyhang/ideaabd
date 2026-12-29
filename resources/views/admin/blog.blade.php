@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Ideapatra & Blog Posts Management')
+@section('title', 'ব্লগ ও আইডিয়াপত্র')
 @section('heading', 'ব্লগ')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Ideapatra & Blog</li>
+    <li class="breadcrumb-item active" aria-current="page">আইডিয়াপত্র ও ব্লগ</li>
 @endsection
 
 @push('styles')
@@ -14,19 +14,19 @@
 
 @section('actions')
     <button type="button" class="btn btn-primary rounded-pill px-3 shadow-xs fw-semibold" data-bs-toggle="modal" data-bs-target="#blogCustomizerModal">
-        <i class="fa-solid fa-palette me-1.5"></i> Design
+        <i class="fa-solid fa-palette me-1.5"></i> নকশা
     </button>
     <button type="button" class="btn btn-outline-success rounded-pill px-3 shadow-xs fw-semibold" data-bs-toggle="modal" data-bs-target="#bulkTypographyModal">
-        <i class="fa-solid fa-wand-magic-sparkles me-1.5"></i> Typography
+        <i class="fa-solid fa-wand-magic-sparkles me-1.5"></i> লেখার ধরন
     </button>
     <a href="{{ route('admin.blog-categories') }}" class="btn btn-outline-secondary rounded-pill px-3 shadow-xs">
-        <i class="fa-solid fa-shapes me-1"></i> Categories
+        <i class="fa-solid fa-shapes me-1"></i> বিভাগ
     </a>
     <a href="{{ route('admin.content.create', 'blog') }}" class="btn btn-dark rounded-pill px-3 shadow-xs fw-semibold">
-        Create
+        তৈরি করুন
     </a>
     <a href="{{ route('blog.index') }}" target="_blank" rel="noopener" class="btn btn-outline-primary rounded-pill px-3 shadow-xs">
-        Visit
+        সাইটে যান
     </a>
 @endsection
 
@@ -37,7 +37,7 @@
     <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-3 rounded-4 shadow-sm" role="alert">
         <i class="fa-solid fa-circle-check fs-5 me-2.5 text-success"></i>
         <div class="fw-semibold">{{ session('success') }}</div>
-        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
     </div>
 @endif
 
@@ -45,7 +45,7 @@
     <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-3 rounded-4 shadow-sm" role="alert">
         <i class="fa-solid fa-circle-exclamation fs-5 me-2.5 text-danger"></i>
         <div class="fw-semibold">{{ session('error') }}</div>
-        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
     </div>
 @endif
 
@@ -60,14 +60,14 @@
                     <div class="banner-thumb-box shadow">
                         <img src="{{ $blogOgBannerUrl }}" alt="Active Ideapatra Banner" id="heroBannerThumb">
                         <div class="position-absolute bottom-0 start-0 end-0 p-1.5 text-center bg-dark bg-opacity-75" style="font-size: 10px; backdrop-filter: blur(4px);">
-                            <i class="fa-solid fa-share-nodes text-warning me-1"></i> Banner
+                            <i class="fa-solid fa-share-nodes text-warning me-1"></i> ব্যানার
                         </div>
                     </div>
                 </div>
                 <div class="mt-2">
                     <button type="button" class="btn btn-warning btn-sm rounded-pill px-3 py-1 fw-bold text-dark shadow-xs" 
                             data-bs-toggle="modal" data-bs-target="#blogCustomizerModal" onclick="switchToBannerTab()">
-                        <i class="fa-solid fa-crop-simple me-1"></i> Banner
+                        <i class="fa-solid fa-crop-simple me-1"></i> ব্যানার
                     </button>
                 </div>
             </div>
@@ -90,13 +90,13 @@
                 <!-- Quick Action Pills -->
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#blogCustomizerModal">
-                        <i class="fa-solid fa-palette text-warning me-1"></i> Design
+                        <i class="fa-solid fa-palette text-warning me-1"></i> নকশা
                     </button>
                     <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#bulkTypographyModal">
-                        <i class="fa-solid fa-wand-magic-sparkles text-success me-1"></i> Format
+                        <i class="fa-solid fa-wand-magic-sparkles text-success me-1"></i> ধরন
                     </button>
                     <a href="{{ route('blog.index') }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs">
-                        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Live
+                        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> চলছে
                     </a>
                 </div>
             </div>
@@ -105,19 +105,19 @@
             <div class="col-lg-3 text-center text-lg-end">
                 <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10 d-inline-block text-start" style="min-width: 200px;">
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
-                        <span class="small text-white-50">Total:</span>
+                        <span class="small text-white-50">মোট:</span>
                         <span class="fw-bold fs-6 text-white">{{ number_format($stats['total'] ?? 0) }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
-                        <span class="small text-success"><i class="fa-solid fa-circle-check me-1"></i>Published:</span>
+                        <span class="small text-success"><i class="fa-solid fa-circle-check me-1"></i>প্রকাশিত:</span>
                         <span class="fw-bold text-success">{{ number_format($stats['published'] ?? 0) }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
-                        <span class="small text-warning"><i class="fa-solid fa-clock me-1"></i>Pending:</span>
+                        <span class="small text-warning"><i class="fa-solid fa-clock me-1"></i>অপেক্ষমাণ:</span>
                         <span class="fw-bold text-warning">{{ number_format($stats['pending'] ?? 0) }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="small text-info"><i class="fa-solid fa-star me-1 text-warning"></i>Featured:</span>
+                        <span class="small text-info"><i class="fa-solid fa-star me-1 text-warning"></i>বিশেষ:</span>
                         <span class="fw-bold text-info">{{ number_format($stats['featured'] ?? 0) }}</span>
                     </div>
                 </div>
@@ -133,7 +133,7 @@
         <a href="{{ route('admin.blog') }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-primary text-decoration-none hover-lift h-100">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Total</span>
+                    <span class="text-muted small fw-semibold">মোট</span>
                     <h3 class="fw-bold mb-0 text-primary">{{ number_format($stats['total'] ?? 0) }}</h3>
                 </div>
                 <div class="rounded-circle bg-primary-subtle text-primary p-3"><i class="fa-solid fa-blog fs-4"></i></div>
@@ -144,7 +144,7 @@
         <a href="{{ route('admin.blog', ['status' => 'published']) }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-success text-decoration-none hover-lift h-100">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Published</span>
+                    <span class="text-muted small fw-semibold">প্রকাশিত</span>
                     <h3 class="fw-bold mb-0 text-success">{{ number_format($stats['published'] ?? 0) }}</h3>
                 </div>
                 <div class="rounded-circle bg-success-subtle text-success p-3"><i class="fa-solid fa-check-double fs-4"></i></div>
@@ -155,7 +155,7 @@
         <a href="{{ route('admin.blog', ['status' => 'pending']) }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-warning text-decoration-none hover-lift h-100">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Pending</span>
+                    <span class="text-muted small fw-semibold">অপেক্ষমাণ</span>
                     <h3 class="fw-bold mb-0 text-warning">{{ number_format($stats['pending'] ?? 0) }}</h3>
                 </div>
                 <div class="rounded-circle bg-warning-subtle text-warning p-3"><i class="fa-solid fa-clock fs-4"></i></div>
@@ -166,7 +166,7 @@
         <a href="{{ route('admin.blog', ['status' => 'hold']) }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-secondary text-decoration-none hover-lift h-100">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Hold</span>
+                    <span class="text-muted small fw-semibold">স্থগিত</span>
                     <h3 class="fw-bold mb-0 text-secondary">{{ number_format($stats['hold'] ?? 0) }}</h3>
                 </div>
                 <div class="rounded-circle bg-secondary-subtle text-secondary p-3"><i class="fa-solid fa-pause-circle fs-4"></i></div>
@@ -177,7 +177,7 @@
         <a href="{{ route('admin.blog', ['status' => 'featured']) }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-info text-decoration-none hover-lift h-100">
             <div class="d-flex align-items-center justify-content-between">
                 <div>
-                    <span class="text-muted small fw-semibold">Featured</span>
+                    <span class="text-muted small fw-semibold">বিশেষ</span>
                     <h3 class="fw-bold mb-0 text-info">{{ number_format($stats['featured'] ?? 0) }}</h3>
                 </div>
                 <div class="rounded-circle bg-info-subtle text-info p-3"><i class="fa-solid fa-star fs-4 text-warning"></i></div>
@@ -199,7 +199,7 @@
         'rejected'  => ['Rejected', null],
     ];
 @endphp
-<nav class="blog-tabs mb-3" id="blogTabs" aria-label="Post status">
+<nav class="blog-tabs mb-3" id="blogTabs" aria-label="লেখার অবস্থা">
     @foreach ($statusTabs as $key => [$label, $count])
         <a href="{{ route('admin.blog', array_filter(['status' => $key === 'all' ? null : $key, 'search' => request('search'), 'category' => request('category'), 'per_page' => request('per_page')])) }}"
            class="blog-tab {{ $curStatus === $key ? 'is-active' : '' }} {{ $key === 'pending' && ($count ?? 0) > 0 ? 'has-alert' : '' }}" data-status="{{ $key }}">
@@ -217,14 +217,14 @@
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
                     <input type="search" name="search" class="form-control border-start-0" 
-                           placeholder="Search title, author or slug" value="{{ request('search') }}">
+                           placeholder="শিরোনাম, লেখক বা ঠিকানা দিয়ে খুঁজুন" value="{{ request('search') }}">
                 </div>
             </div>
 
             <!-- Category Filter -->
             <div class="col-lg-2 col-md-3 col-6">
                 <select name="category" class="form-select" onchange="this.form.submit()">
-                    <option value="">All Categories</option>
+                    <option value="">সব বিভাগ</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->slug }}" @selected(request('category') == $cat->slug || request('category') == $cat->id)>
                             {{ $cat->name }}
@@ -236,13 +236,13 @@
             <!-- Status Filter -->
             <div class="col-lg-2 col-md-3 col-6">
                 <select name="status" class="form-select" onchange="this.form.submit()">
-                    <option value="all" @selected(request('status') === 'all' || !request('status'))>All Statuses</option>
-                    <option value="published" @selected(request('status') === 'published')>Published</option>
-                    <option value="pending" @selected(request('status') === 'pending')>Pending</option>
-                    <option value="hold" @selected(request('status') === 'hold')>Hold</option>
-                    <option value="featured" @selected(request('status') === 'featured')>Featured</option>
-                    <option value="draft" @selected(request('status') === 'draft')>Draft</option>
-                    <option value="rejected" @selected(request('status') === 'rejected')>Rejected</option>
+                    <option value="all" @selected(request('status') === 'all' || !request('status'))>সব অবস্থা</option>
+                    <option value="published" @selected(request('status') === 'published')>প্রকাশিত</option>
+                    <option value="pending" @selected(request('status') === 'pending')>অপেক্ষমাণ</option>
+                    <option value="hold" @selected(request('status') === 'hold')>স্থগিত</option>
+                    <option value="featured" @selected(request('status') === 'featured')>বিশেষ</option>
+                    <option value="draft" @selected(request('status') === 'draft')>খসড়া</option>
+                    <option value="rejected" @selected(request('status') === 'rejected')>বাতিল হয়েছে</option>
                 </select>
             </div>
 
@@ -257,9 +257,9 @@
 
             <!-- Action Buttons -->
             <div class="col-lg-2 col-md-3 col-6 d-flex gap-2">
-                <button type="submit" class="btn btn-primary w-100 rounded-3">Filter</button>
+                <button type="submit" class="btn btn-primary w-100 rounded-3">বাছাই</button>
                 @if(request()->hasAny(['search', 'status', 'category', 'is_featured', 'per_page']))
-                    <a href="{{ route('admin.blog') }}" class="btn btn-light border rounded-3" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+                    <a href="{{ route('admin.blog') }}" class="btn btn-light border rounded-3" title="মুছে দিন"><i class="fa-solid fa-rotate-left"></i></a>
                 @endif
             </div>
         </form>
@@ -274,26 +274,26 @@
         <div class="d-flex align-items-center gap-2">
             <div class="form-check me-2">
                 <input class="form-check-input" type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)">
-                <label class="form-check-label small fw-semibold text-muted" for="selectAllCheckbox">Select All</label>
+                <label class="form-check-label small fw-semibold text-muted" for="selectAllCheckbox">সব বাছুন</label>
             </div>
             
             <div class="input-group input-group-sm" style="max-width: 320px;">
                 <select name="bulk_action" id="bulkActionSelect" class="form-select form-select-sm rounded-start-pill">
-                    <option value="">Bulk action</option>
-                    <option value="publish">Publish selected</option>
-                    <option value="hold">Hold selected</option>
-                    <option value="pending">Pending selected</option>
-                    <option value="draft">Draft selected</option>
-                    <option value="delete">Delete selected</option>
+                    <option value="">একসঙ্গে কাজ</option>
+                    <option value="publish">বাছাইগুলো প্রকাশ করুন</option>
+                    <option value="hold">বাছাইগুলো স্থগিত রাখুন</option>
+                    <option value="pending">বাছাইগুলো অপেক্ষমাণ করুন</option>
+                    <option value="draft">বাছাইগুলো খসড়া করুন</option>
+                    <option value="delete">বাছাই করাগুলো মুছুন</option>
                 </select>
                 <button type="submit" class="btn btn-dark btn-sm rounded-end-pill px-3 fw-semibold" onclick="return confirmBulkAction()">
-                    Apply
+                    প্রয়োগ করুন
                 </button>
             </div>
         </div>
 
         <div class="text-muted small">
-            Showing {{ $posts->firstItem() ?? 0 }}–{{ $posts->lastItem() ?? 0 }} of {{ $posts->total() }} posts
+            দেখানো হচ্ছে {{ $posts->firstItem() ?? 0 }}–{{ $posts->lastItem() ?? 0 }} of {{ $posts->total() }} posts
         </div>
     </div>
 
@@ -302,10 +302,10 @@
         @if ($posts->isEmpty())
             <div class="empty-state py-5 text-center">
                 <i class="fa-solid fa-newspaper fs-1 text-muted opacity-50 mb-3"></i>
-                <h5 class="fw-bold text-muted">Empty</h5>
-                <p class="text-muted small">Create a new post or try adjusting your search filters.</p>
+                <h5 class="fw-bold text-muted">খালি</h5>
+                <p class="text-muted small">নতুন লেখা যোগ করুন বা বাছাই বদলে দেখুন।</p>
                 <a href="{{ route('admin.content.create', 'blog') }}" class="btn btn-primary btn-sm rounded-pill px-4">
-                    Create
+                    তৈরি করুন
                 </a>
             </div>
         @else
@@ -315,14 +315,14 @@
                         <tr>
                             <th class="ps-3" style="width: 40px;"></th>
                             <th style="width: 40px;">#</th>
-                            <th style="width: 40px;" class="text-center" title="Featured Post"></th>
-                            <th style="min-width: 260px;">Post Title & Cover</th>
-                            <th>Author / Submitter</th>
-                            <th>Category</th>
-                            <th>Status</th>
-                            <th>Views</th>
-                            <th>Date</th>
-                            <th class="text-end pe-3" style="min-width: 250px;">Actions</th>
+                            <th style="width: 40px;" class="text-center" title="বিশেষ লেখা"></th>
+                            <th style="min-width: 260px;">শিরোনাম ও ছবি</th>
+                            <th>লেখক / প্রেরক</th>
+                            <th>বিভাগ</th>
+                            <th>অবস্থা</th>
+                            <th>বার দেখা হয়েছে</th>
+                            <th>তারিখ</th>
+                            <th class="text-end pe-3" style="min-width: 250px;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -349,7 +349,7 @@
                                     <button type="button" class="btn-featured-star {{ $post->is_featured ? 'active' : '' }}" 
                                             id="starBtn{{ $post->id }}"
                                             onclick="toggleFeatured({{ $post->id }})" 
-                                            title="{{ $post->is_featured ? 'Featured post (Click to unfeature)' : 'Standard post (Click to feature)' }}">
+                                            title="{{ $post->is_featured ? 'বিশেষ লেখা (চাপ দিলে সাধারণ হবে)' : 'সাধারণ লেখা (চাপ দিলে বিশেষ হবে)' }}">
                                         <i class="fa-solid fa-star"></i>
                                     </button>
                                 </td>
@@ -375,7 +375,7 @@
                                                 </a>
                                                 @if($isHold)
                                                     <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 small" style="font-size: 0.72rem;">
-                                                        <i class="fa-solid fa-pause-circle me-1"></i>Hold
+                                                        <i class="fa-solid fa-pause-circle me-1"></i>স্থগিত
                                                     </span>
                                                 @endif
                                                 @if($post->hasPendingEditRequest())
@@ -441,9 +441,9 @@
                                             id="statusSelect{{ $post->id }}"
                                             onchange="updatePostStatus({{ $post->id }}, this.value)">
                                         <option value="published" @selected($isPublished)>✓ Published</option>
-                                        <option value="pending" @selected($isPending)>Pending</option>
-                                        <option value="hold" @selected($isHold)>Hold</option>
-                                        <option value="draft" @selected($isDraft)>Draft</option>
+                                        <option value="pending" @selected($isPending)>অপেক্ষমাণ</option>
+                                        <option value="hold" @selected($isHold)>স্থগিত</option>
+                                        <option value="draft" @selected($isDraft)>খসড়া</option>
                                         <option value="rejected" @selected($isRejected)>✕ Rejected</option>
                                     </select>
                                 </td>
@@ -468,14 +468,14 @@
                                                 class="adm-action-btn btn btn-outline-info shadow-xs" 
                                                 id="viewBtn{{ $post->id }}" 
                                                 onclick="openBlogPostPreviewModal({{ $post->id }})" 
-                                                title="View & Preview Article / বিস্তারিত প্রিভিউ দেখুন">
-                                            View
+                                                title="লেখাটি বিস্তারিত দেখুন">
+                                            দেখুন
                                         </button>
 
                                         {{-- 2. Pending Edit Request Review Button --}}
                                         @if($post->hasPendingEditRequest())
                                             <button type="button" class="adm-action-btn btn btn-warning text-dark fw-bold shadow-xs d-inline-flex align-items-center gap-1" 
-                                                    onclick="openBlogEditRequestModal({{ $post->id }})" title="Review Correction / কারেকশন রিভিউ ও রিপ্লেস করুন">
+                                                    onclick="openBlogEditRequestModal({{ $post->id }})" title="সংশোধন দেখে বসিয়ে দিন">
                                                 <i class="fa-solid fa-code-compare"></i>
                                                 <span>কারেকশন</span>
                                             </button>
@@ -485,39 +485,39 @@
                                         @if($isPublished)
                                             <button type="button" class="adm-action-btn btn btn-outline-success shadow-xs" 
                                                     id="approveBtn{{ $post->id }}"
-                                                    onclick="updatePostStatus({{ $post->id }}, 'published', this)" title="Published (Click to re-approve)">
-                                                <i class="fa-solid fa-check-double me-1"></i> Approved
+                                                    onclick="updatePostStatus({{ $post->id }}, 'published', this)" title="প্রকাশিত (চাপ দিলে আবার অনুমোদন)">
+                                                <i class="fa-solid fa-check-double me-1"></i> অনুমোদিত
                                             </button>
                                         @else
                                             <button type="button" class="adm-action-btn btn btn-success shadow-xs btn-approve-action text-white" 
                                                     id="approveBtn{{ $post->id }}"
-                                                    onclick="updatePostStatus({{ $post->id }}, 'published', this)" title="Approve & Publish Immediately">
-                                                Approve
+                                                    onclick="updatePostStatus({{ $post->id }}, 'published', this)" title="এখনই অনুমোদন করে প্রকাশ">
+                                                অনুমোদন
                                             </button>
                                         @endif
 
                                         {{-- 6. Edit Button --}}
                                         <a href="{{ route('admin.content.edit', ['type' => 'blog', 'id' => $post->id]) }}" 
-                                           class="adm-action-btn btn btn-outline-primary shadow-xs" title="Edit Post">
-                                            Edit
+                                           class="adm-action-btn btn btn-outline-primary shadow-xs" title="লেখা সম্পাদনা">
+                                            সম্পাদনা
                                         </a>
 
                                         {{-- More: secondary actions --}}
                                         <div class="dropdown d-inline-block adm-more">
-                                            <button type="button" class="adm-action-btn btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-config='{"popperConfig":{"strategy":"fixed"}}' aria-expanded="false">More</button>
+                                            <button type="button" class="adm-action-btn btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-config='{"popperConfig":{"strategy":"fixed"}}' aria-expanded="false">আরও</button>
                                             <div class="dropdown-menu dropdown-menu-end p-1 adm-more-menu">
                                         {{-- 4. Hold / Unhold Button --}}
                                         @if($isHold)
                                             <button type="button" class="adm-action-btn btn btn-outline-warning shadow-xs" 
                                                     id="holdBtn{{ $post->id }}"
-                                                    onclick="updatePostStatus({{ $post->id }}, 'pending', this)" title="Held / স্থগিত (ক্লিক করে পুনরায় পেন্ডিং করুন)">
-                                                <i class="fa-solid fa-play me-1"></i> Unhold
+                                                    onclick="updatePostStatus({{ $post->id }}, 'pending', this)" title="স্থগিত (চাপ দিলে আবার অপেক্ষমাণ হবে)">
+                                                <i class="fa-solid fa-play me-1"></i> আবার চালু
                                             </button>
                                         @else
                                             <button type="button" class="adm-action-btn btn btn-outline-secondary shadow-xs" 
                                                     id="holdBtn{{ $post->id }}"
-                                                    onclick="updatePostStatus({{ $post->id }}, 'hold', this)" title="Hold / অপ্রকাশযোগ্য হিসেবে আলাদা রাখুন">
-                                                <i class="fa-solid fa-pause me-1"></i> Hold
+                                                    onclick="updatePostStatus({{ $post->id }}, 'hold', this)" title="স্থগিত — আলাদা রাখুন">
+                                                <i class="fa-solid fa-pause me-1"></i> স্থগিত
                                             </button>
                                         @endif
 
@@ -525,28 +525,28 @@
                                         @if($isRejected)
                                             <button type="button" class="adm-action-btn btn btn-outline-danger shadow-xs" 
                                                     id="rejectBtn{{ $post->id }}"
-                                                    onclick="openBlogRejectModal({{ $post->id }}, '{{ addslashes($post->title) }}')" title="Rejected (Click to edit reason)">
-                                                <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
+                                                    onclick="openBlogRejectModal({{ $post->id }}, '{{ addslashes($post->title) }}')" title="বাতিল (চাপ দিয়ে কারণ বদলান)">
+                                                <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল হয়েছে
                                             </button>
                                         @else
                                             <button type="button" class="adm-action-btn btn btn-outline-danger shadow-xs" 
                                                     id="rejectBtn{{ $post->id }}"
-                                                    onclick="openBlogRejectModal({{ $post->id }}, '{{ addslashes($post->title) }}')" title="Reject / Request Changes">
-                                                <i class="fa-solid fa-times me-1"></i> Reject
+                                                    onclick="openBlogRejectModal({{ $post->id }}, '{{ addslashes($post->title) }}')" title="ফেরত দিন বা বদলাতে বলুন">
+                                                <i class="fa-solid fa-times me-1"></i> বাতিল করুন
                                             </button>
                                         @endif
 
                                         {{-- 7. Live Blog Link (if published) --}}
                                         @if($isPublished)
                                             <a href="{{ route('blog.show', $post->slug) }}" target="_blank" rel="noopener" 
-                                               class="adm-action-btn btn btn-light border shadow-xs" title="View live on website">
+                                               class="adm-action-btn btn btn-light border shadow-xs" title="সাইটে দেখুন">
                                                 <i class="fa-solid fa-arrow-up-right-from-square text-muted"></i>
                                             </a>
                                         @endif
 
                                         {{-- 8. Delete Button --}}
                                         <button type="button" class="adm-action-btn adm-action-btn-icon btn btn-outline-danger shadow-xs" 
-                                                onclick="deletePost({{ $post->id }}, '{{ addslashes($post->title) }}')" title="Delete Post">
+                                                onclick="deletePost({{ $post->id }}, '{{ addslashes($post->title) }}')" title="লেখা মুছুন">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                             </div>
@@ -562,7 +562,7 @@
             @if ($posts->hasPages())
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 bg-white border-top">
                     <span class="text-muted small">
-                        Showing {{ $posts->firstItem() }} to {{ $posts->lastItem() }} of {{ $posts->total() }} posts
+                        দেখানো হচ্ছে {{ $posts->firstItem() }} to {{ $posts->lastItem() }} of {{ $posts->total() }} posts
                     </span>
                     {{ $posts->links() }}
                 </div>
@@ -584,15 +584,15 @@
                         <i class="fa-solid fa-palette text-white"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title fw-bold fs-6 mb-0 text-white" id="blogCustomizerModalLabel">Design</h5>
-                        <span class="small text-white-50" style="font-size: 0.78rem;">Configure social banner, header gradient, font, line spacing and reader layout</span>
+                        <h5 class="modal-title fw-bold fs-6 mb-0 text-white" id="blogCustomizerModalLabel">নকশা</h5>
+                        <span class="small text-white-50" style="font-size: 0.78rem;">ব্যানার, রঙ, ফন্ট, লাইনের ফাঁক ও পড়ার পাতা সাজান</span>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <form action="{{ route('admin.blog.settings.update') }}" method="POST" enctype="multipart/form-data" id="blogCustomizerForm">
-                <div class="cust-status" id="custStatus" hidden><span class="cust-dot"></span> Unsaved changes <button type="button" class="btn btn-link btn-sm p-0 ms-2" id="custReset">Reset</button></div>
+                <div class="cust-status" id="custStatus" hidden><span class="cust-dot"></span> বদল সংরক্ষণ হয়নি <button type="button" class="btn btn-link btn-sm p-0 ms-2" id="custReset">মুছে দিন</button></div>
                 @csrf
                 <div class="modal-body p-4 bg-light">
                     <div class="row g-4">
@@ -604,17 +604,17 @@
                             <ul class="nav nav-pills nav-fill bg-white p-1.5 rounded-pill shadow-xs border mb-3" id="customizerTabs" role="tablist">
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link active rounded-pill fw-semibold py-1.5 small" id="tab-banner-btn" data-bs-toggle="pill" data-bs-target="#tab-banner" type="button" role="tab">
-                                        <i class="fa-solid fa-image me-1 text-warning"></i> Banner
+                                        <i class="fa-solid fa-image me-1 text-warning"></i> ব্যানার
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link rounded-pill fw-semibold py-1.5 small" id="tab-typography-btn" data-bs-toggle="pill" data-bs-target="#tab-typography" type="button" role="tab">
-                                        <i class="fa-solid fa-font me-1 text-primary"></i> Typography
+                                        <i class="fa-solid fa-font me-1 text-primary"></i> লেখার ধরন
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link rounded-pill fw-semibold py-1.5 small" id="tab-reading-btn" data-bs-toggle="pill" data-bs-target="#tab-reading" type="button" role="tab">
-                                        <i class="fa-solid fa-book-open me-1 text-success"></i> Reader
+                                        <i class="fa-solid fa-book-open me-1 text-success"></i> পাঠক
                                     </button>
                                 </li>
                             </ul>
@@ -626,7 +626,7 @@
                                     <div class="card border-0 shadow-xs rounded-3 p-3.5 bg-white mb-3">
                                         <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                                             
-                                            <span>Banner</span>
+                                            <span>ব্যানার</span>
                                         </h6>
 
                                         <div class="row g-3">
@@ -637,7 +637,7 @@
                                                         <span class="badge bg-white text-dark border small fw-bold">
                                                             <i class="fa-solid fa-crop-simple text-primary me-1"></i> 1200 × 630 px (16:9 Ratio)
                                                         </span>
-                                                        <span class="small text-muted">Live cropper enabled</span>
+                                                        <span class="small text-muted">ছবি ছাঁটা চালু</span>
                                                     </div>
 
                                                     <div class="banner-thumb-box mx-auto mb-2 shadow-xs" style="max-width: 320px; aspect-ratio: 16/9;">
@@ -645,59 +645,59 @@
                                                     </div>
 
                                                     <div class="text-start mt-3">
-                                                        <label class="form-label small fw-bold text-dark mb-1">Select Custom Banner & Crop:</label>
+                                                        <label class="form-label small fw-bold text-dark mb-1">নিজের ব্যানার বেছে ছাঁটুন:</label>
                                                         <input type="file" id="modalBannerInput" name="blog_og_banner" class="form-control rounded-3" accept="image/*" onchange="initBannerCropper(this)">
                                                         <input type="hidden" name="blog_og_banner_cropped" id="modalBannerCropped">
-                                                        <div class="form-text small text-muted">Selecting an image file will automatically open the 16:9 crop window.</div>
+                                                        <div class="form-text small text-muted">ছবি বাছলেই ১৬:৯ মাপে ছাঁটার জানালা খুলবে।</div>
                                                     </div>
 
                                                     <div class="form-check text-start mt-2">
                                                         <input class="form-check-input" type="checkbox" name="remove_blog_og_banner" value="1" id="rmBlogBannerModal">
-                                                        <label class="form-check-label small text-danger fw-semibold" for="rmBlogBannerModal">Remove custom banner and use default</label>
+                                                        <label class="form-check-label small text-danger fw-semibold" for="rmBlogBannerModal">নিজের ব্যানার সরিয়ে আগেরটা দিন</label>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             <!-- Header Gradient Scheme -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Header Banner Gradient:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">উপরের ব্যানারের রঙ:</label>
                                                 <select name="header_gradient" id="custHeaderGradient" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0284c7 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0284c7 100%)')>Ocean Blue Gradient</option>
-                                                    <option value="linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)')>Emerald Green Gradient</option>
-                                                    <option value="linear-gradient(135deg, #312e81 0%, #4338ca 50%, #6366f1 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #312e81 0%, #4338ca 50%, #6366f1 100%)')>Royal Indigo Gradient</option>
-                                                    <option value="linear-gradient(135deg, #18181b 0%, #27272a 50%, #3f3f46 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #18181b 0%, #27272a 50%, #3f3f46 100%)')>Classic Dark Graphite</option>
-                                                    <option value="linear-gradient(135deg, #881337 0%, #9f1239 50%, #be123c 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #881337 0%, #9f1239 50%, #be123c 100%)')>Deep Crimson Velvet</option>
+                                                    <option value="linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0284c7 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0284c7 100%)')>নীল</option>
+                                                    <option value="linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)')>সবুজ</option>
+                                                    <option value="linear-gradient(135deg, #312e81 0%, #4338ca 50%, #6366f1 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #312e81 0%, #4338ca 50%, #6366f1 100%)')>গাঢ় নীল</option>
+                                                    <option value="linear-gradient(135deg, #18181b 0%, #27272a 50%, #3f3f46 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #18181b 0%, #27272a 50%, #3f3f46 100%)')>গাঢ় ছাই</option>
+                                                    <option value="linear-gradient(135deg, #881337 0%, #9f1239 50%, #be123c 100%)" @selected(($blogSettings['header_gradient'] ?? '') == 'linear-gradient(135deg, #881337 0%, #9f1239 50%, #be123c 100%)')>গাঢ় লাল</option>
                                                 </select>
                                             </div>
 
                                             <!-- Hero Badge -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Top Badge Text:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">উপরের ব্যাজের লেখা:</label>
                                                 <input type="text" name="hero_badge" id="custHeroBadge" class="form-control form-control-sm" 
                                                        value="{{ $blogSettings['hero_badge'] ?? 'Literature, Culture, Research & Free Thought' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <!-- Hero Title -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Hero Title:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">উপরের শিরোনাম:</label>
                                                 <input type="text" name="hero_title" id="custHeroTitle" class="form-control form-control-sm fw-bold" 
                                                        value="{{ $blogSettings['hero_title'] ?? 'Ideapatra — Contemporary Literature & Thought' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <!-- Hero Subtitle -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Hero Subtitle & Description:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">উপরের বিবরণ:</label>
                                                 <textarea name="hero_subtitle" id="custHeroSubtitle" rows="2" class="form-control form-control-sm" oninput="updateLivePreview()">{{ $blogSettings['hero_subtitle'] ?? 'An open digital magazine for contemporary literary discussions, essays, short stories, poems, book reviews and analytical research.' }}</textarea>
                                             </div>
 
                                             <!-- Write Button Text & URL -->
                                             <div class="col-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">Write Button Label:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">লেখার বাটনের নাম:</label>
                                                 <input type="text" name="write_button_text" id="custWriteBtnText" class="form-control form-control-sm" 
                                                        value="{{ $blogSettings['write_button_text'] ?? 'Submit Your Post' }}" oninput="updateLivePreview()">
                                             </div>
                                             <div class="col-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">Button Link (URL):</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">বাটনের লিংক:</label>
                                                 <input type="text" name="write_button_url" id="custWriteBtnUrl" class="form-control form-control-sm" 
                                                        value="{{ $blogSettings['write_button_url'] ?? '/blog/write' }}">
                                             </div>
@@ -710,22 +710,22 @@
                                     <div class="card border-0 shadow-xs rounded-3 p-3.5 bg-white mb-3">
                                         <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                                             
-                                            <span>Typography</span>
+                                            <span>লেখার ধরন</span>
                                         </h6>
 
                                         <div class="row g-3">
                                             <!-- Font Family -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Preset</label>
-                                                <div class="cust-presets" id="custPresets" role="group" aria-label="Reading presets">
-                                                    <button type="button" data-preset="classic">Classic</button>
-                                                    <button type="button" data-preset="book">Book</button>
-                                                    <button type="button" data-preset="reader">Reader</button>
-                                                    <button type="button" data-preset="compact">Compact</button>
+                                                <label class="form-label small fw-bold text-dark mb-1">তৈরি সাজ</label>
+                                                <div class="cust-presets" id="custPresets" role="group" aria-label="পড়ার তৈরি সাজ">
+                                                    <button type="button" data-preset="classic">চিরায়ত</button>
+                                                    <button type="button" data-preset="book">বই</button>
+                                                    <button type="button" data-preset="reader">পাঠক</button>
+                                                    <button type="button" data-preset="compact">ঘন</button>
                                                 </div>
                                             </div>
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Font Family:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">ফন্ট:</label>
                                                 <select name="font_family" id="custFontFamily" class="form-select form-select-sm" onchange="updateLivePreview()">
                                                     <option value="'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif" @selected(($blogSettings['font_family'] ?? '') == "'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif")>Hind Siliguri (Modern & Standard)</option>
                                                     <option value="'Kalpurush', 'SolaimanLipi', Georgia, serif" @selected(($blogSettings['font_family'] ?? '') == "'Kalpurush', 'SolaimanLipi', Georgia, serif")>Kalpurush (Classic Literary Serif)</option>
@@ -736,56 +736,56 @@
 
                                             <!-- Base Font Size -->
                                             <div class="col-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">Base Reading Font Size:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">পড়ার অক্ষরের মাপ:</label>
                                                 <select name="reading_font_size" id="custFontSize" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="1.0rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.0rem')>Compact (16px)</option>
-                                                    <option value="1.08rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.08rem' || !isset($blogSettings['reading_font_size']))>Standard Reading (17.5px)</option>
-                                                    <option value="1.15rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.15rem')>Medium Large (18.5px)</option>
-                                                    <option value="1.25rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.25rem')>Large (20px)</option>
+                                                    <option value="1.0rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.0rem')>ছোট (16px)</option>
+                                                    <option value="1.08rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.08rem' || !isset($blogSettings['reading_font_size']))>সাধারণ (17.5px)</option>
+                                                    <option value="1.15rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.15rem')>মাঝারি বড় (18.5px)</option>
+                                                    <option value="1.25rem" @selected(($blogSettings['reading_font_size'] ?? '') == '1.25rem')>বড় (20px)</option>
                                                 </select>
                                             </div>
 
                                             <!-- Base Line Height -->
                                             <div class="col-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">Prose / Essay Line Height:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">গদ্যের লাইনের ফাঁক:</label>
                                                 <select name="line_height" id="custLineHeight" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="1.45" @selected(($blogSettings['line_height'] ?? '') == '1.45')>Tight (1.45)</option>
-                                                    <option value="1.55" @selected(($blogSettings['line_height'] ?? '') == '1.55')>Compact (1.55)</option>
-                                                    <option value="1.6" @selected(($blogSettings['line_height'] ?? '') == '1.6' || !isset($blogSettings['line_height']))>Standard Classic (1.60)</option>
-                                                    <option value="1.75" @selected(($blogSettings['line_height'] ?? '') == '1.75')>Spacious (1.75)</option>
-                                                    <option value="1.9" @selected(($blogSettings['line_height'] ?? '') == '1.9')>Very Spacious (1.90)</option>
+                                                    <option value="1.45" @selected(($blogSettings['line_height'] ?? '') == '1.45')>আঁটসাঁট (1.45)</option>
+                                                    <option value="1.55" @selected(($blogSettings['line_height'] ?? '') == '1.55')>ঘন (1.55)</option>
+                                                    <option value="1.6" @selected(($blogSettings['line_height'] ?? '') == '1.6' || !isset($blogSettings['line_height']))>সাধারণ (1.60)</option>
+                                                    <option value="1.75" @selected(($blogSettings['line_height'] ?? '') == '1.75')>বেশি ফাঁক (1.75)</option>
+                                                    <option value="1.9" @selected(($blogSettings['line_height'] ?? '') == '1.9')>খুব বেশি ফাঁক (1.90)</option>
                                                 </select>
                                             </div>
 
                                             <!-- Poetry Line Height -->
                                             <div class="col-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">Poetry Line Height:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">কবিতার লাইনের ফাঁক:</label>
                                                 <select name="poetry_line_height" id="custPoetryLineHeight" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="1.35" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.35')>Very Compact (1.35)</option>
-                                                    <option value="1.45" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.45' || !isset($blogSettings['poetry_line_height']))>Standard Poetry (1.45)</option>
-                                                    <option value="1.55" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.55')>Medium Spacing (1.55)</option>
-                                                    <option value="1.75" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.75')>Spacious (1.75)</option>
+                                                    <option value="1.35" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.35')>খুব ঘন (1.35)</option>
+                                                    <option value="1.45" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.45' || !isset($blogSettings['poetry_line_height']))>কবিতার সাধারণ (1.45)</option>
+                                                    <option value="1.55" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.55')>মাঝারি ফাঁক (1.55)</option>
+                                                    <option value="1.75" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.75')>বেশি ফাঁক (1.75)</option>
                                                 </select>
                                             </div>
 
                                             <!-- Poetry Alignment -->
                                             <div class="col-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">Poetry Alignment:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">কবিতার সারি:</label>
                                                 <select name="poetry_align" id="custPoetryAlign" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="left" @selected(($blogSettings['poetry_align'] ?? '') == 'left')>Left</option>
-                                                    <option value="center" @selected(($blogSettings['poetry_align'] ?? '') == 'center')>Center</option>
-                                                    <option value="justify" @selected(($blogSettings['poetry_align'] ?? '') == 'justify')>Justify</option>
+                                                    <option value="left" @selected(($blogSettings['poetry_align'] ?? '') == 'left')>বাকি আছে</option>
+                                                    <option value="center" @selected(($blogSettings['poetry_align'] ?? '') == 'center')>মাঝখানে</option>
+                                                    <option value="justify" @selected(($blogSettings['poetry_align'] ?? '') == 'justify')>দুই পাশ সমান</option>
                                                 </select>
                                             </div>
 
                                             <!-- Paragraph Spacing Margin -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Paragraph & Verse Gap:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">অনুচ্ছেদ ও স্তবকের ফাঁক:</label>
                                                 <select name="paragraph_margin" id="custParaMargin" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="0.55rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.55rem')>Very Tight (0.55rem)</option>
-                                                    <option value="0.85rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.85rem' || !isset($blogSettings['paragraph_margin']))>Standard Compact (0.85rem)</option>
-                                                    <option value="1.15rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.15rem')>Regular Gap (1.15rem)</option>
-                                                    <option value="1.5rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.5rem')>Wide Gap (1.5rem)</option>
+                                                    <option value="0.55rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.55rem')>খুব আঁটসাঁট (0.55rem)</option>
+                                                    <option value="0.85rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.85rem' || !isset($blogSettings['paragraph_margin']))>সাধারণ ঘন (0.85rem)</option>
+                                                    <option value="1.15rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.15rem')>সাধারণ ফাঁক (1.15rem)</option>
+                                                    <option value="1.5rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.5rem')>বেশি ফাঁক (1.5rem)</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -797,17 +797,17 @@
                                     <div class="card border-0 shadow-xs rounded-3 p-3.5 bg-white mb-3">
                                         <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                                             
-                                            <span>Reader</span>
+                                            <span>পাঠক</span>
                                         </h6>
 
                                         <div class="row g-3">
                                             <!-- Paper Background Color -->
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">Article Sheet Background:</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">লেখার পাতার পেছনের রঙ:</label>
                                                 <select name="reading_bg" id="custReadingBg" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="#ffffff" @selected(($blogSettings['reading_bg'] ?? '') == '#ffffff')>Clean White Paper</option>
-                                                    <option value="#fbf9f4" @selected(($blogSettings['reading_bg'] ?? '') == '#fbf9f4')>Ivory Literary Book Page</option>
-                                                    <option value="#f8f4eb" @selected(($blogSettings['reading_bg'] ?? '') == '#f8f4eb')>Soft Sepia Reading Mode</option>
+                                                    <option value="#ffffff" @selected(($blogSettings['reading_bg'] ?? '') == '#ffffff')>সাদা কাগজ</option>
+                                                    <option value="#fbf9f4" @selected(($blogSettings['reading_bg'] ?? '') == '#fbf9f4')>হাতির দাঁত রঙের কাগজ</option>
+                                                    <option value="#f8f4eb" @selected(($blogSettings['reading_bg'] ?? '') == '#f8f4eb')>সেপিয়া রঙ</option>
                                                 </select>
                                             </div>
 
@@ -817,21 +817,21 @@
                                                     <input class="form-check-input" type="checkbox" role="switch" name="show_reading_bar" id="custShowReadingBar" value="1" 
                                                            @checked(($blogSettings['show_reading_bar'] ?? '1') == '1')>
                                                     <label class="form-check-label small fw-semibold text-dark" for="custShowReadingBar">
-                                                        Show top reading toolbar (print, font zoom & sepia mode)
+                                                        পড়ার উপরের বার দেখান (প্রিন্ট, অক্ষর বড়, সেপিয়া)
                                                     </label>
                                                 </div>
                                                 <div class="form-check form-switch mb-2">
                                                     <input class="form-check-input" type="checkbox" role="switch" name="enable_share_bar" id="custEnableShareBar" value="1" 
                                                            @checked(($blogSettings['enable_share_bar'] ?? '1') == '1')>
                                                     <label class="form-check-label small fw-semibold text-dark" for="custEnableShareBar">
-                                                        Enable social sharing & photo card downloads
+                                                        শেয়ার ও ছবি-কার্ড নামানো চালু
                                                     </label>
                                                 </div>
                                                 <div class="form-check form-switch mb-0">
                                                     <input class="form-check-input" type="checkbox" role="switch" name="show_author_box" id="custShowAuthorBox" value="1" 
                                                            @checked(($blogSettings['show_author_box'] ?? '1') == '1')>
                                                     <label class="form-check-label small fw-semibold text-dark" for="custShowAuthorBox">
-                                                        Show author bio box & related articles below post
+                                                        লেখার নিচে লেখক-পরিচিতি ও কাছাকাছি লেখা দেখান
                                                     </label>
                                                 </div>
                                             </div>
@@ -846,8 +846,8 @@
                         <div class="col-lg-5">
                             <div class="card border-0 shadow-sm rounded-4 overflow-hidden sticky-top" style="top: 15px;">
                                 <div class="card-header bg-dark text-white py-2 px-3 d-flex align-items-center justify-content-between">
-                                    <span class="small fw-bold"><i class="fa-solid fa-eye me-1 text-warning"></i> Preview</span>
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill small" style="font-size: 10px;">Live Update</span>
+                                    <span class="small fw-bold"><i class="fa-solid fa-eye me-1 text-warning"></i> আগে দেখুন</span>
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill small" style="font-size: 10px;">সঙ্গে সঙ্গে দেখা যাচ্ছে</span>
                                 </div>
                                 <div class="card-body p-3" style="background-color: #f1f5f9; max-height: 520px; overflow-y: auto;">
                                     
@@ -873,7 +873,7 @@
                                          style="background-color: {{ $blogSettings['reading_bg'] ?? '#ffffff' }}; font-family: {{ $blogSettings['font_family'] ?? 'sans-serif' }};">
                                         
                                         <div class="border-bottom pb-2 mb-2.5">
-                                            <span class="badge bg-primary-subtle text-primary mb-1" style="font-size: 10px;">Poetry</span>
+                                            <span class="badge bg-primary-subtle text-primary mb-1" style="font-size: 10px;">কবিতা</span>
                                             <h5 class="fw-bold text-dark mb-0.5" style="font-size: 1.15rem;">The Solitary Hour</h5>
                                             <small class="text-muted" style="font-size: 11px;">Author: Al Amin Islam • Literary Edition</small>
                                         </div>
@@ -904,9 +904,9 @@
                 </div>
 
                 <div class="modal-footer bg-white py-3 px-4 border-top d-flex justify-content-between">
-                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">বন্ধ করুন</button>
                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        Save
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -923,9 +923,9 @@
             <div class="modal-header bg-success text-white py-3 px-4">
                 <div class="d-flex align-items-center gap-2">
                     <i class="fa-solid fa-wand-magic-sparkles fs-5"></i>
-                    <h5 class="modal-title fw-bold fs-6 mb-0 text-white" id="bulkTypographyModalLabel">Typography</h5>
+                    <h5 class="modal-title fw-bold fs-6 mb-0 text-white" id="bulkTypographyModalLabel">লেখার ধরন</h5>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <div class="modal-body p-4">
@@ -933,15 +933,15 @@
                     <div class="rounded-circle bg-success bg-opacity-10 text-success p-3 d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
                         <i class="fa-solid fa-compress-alt fs-3"></i>
                     </div>
-                    <h6 class="fw-bold text-dark mb-1">Optimize</h6>
+                    <h6 class="fw-bold text-dark mb-1">ছোট করুন</h6>
                     <p class="small text-muted mb-0">
-                        Normalizes erratic line heights, cleans up excessive empty paragraphs, and standardizes spacing across historical articles.
+                        এলোমেলো ফাঁক আর বাড়তি খালি অনুচ্ছেদ ঠিক করে সব লেখার ফাঁক সমান করে।
                     </p>
                 </div>
 
                 <div id="bulkProcessNotice" class="alert alert-info p-2.5 small mb-3 rounded-3 d-flex align-items-center gap-2">
                     <i class="fa-solid fa-circle-info fs-5 text-info"></i>
-                    <div>Zero content loss: Only extra spacing and inline line-heights will be formatted cleanly.</div>
+                    <div>লেখা একটুও বাদ যাবে না, শুধু বাড়তি ফাঁক ঠিক হবে।</div>
                 </div>
 
                 <div id="bulkProgressBox" class="d-none mb-3">
@@ -949,25 +949,25 @@
                         <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 100%"></div>
                     </div>
                     <div class="text-center small text-muted mt-2" id="bulkProgressText">
-                        Processing articles, please wait...
+                        কাজ চলছে, একটু অপেক্ষা করুন…
                     </div>
                 </div>
 
                 <div id="bulkResultAlert"></div>
 
                 <div class="mb-2">
-                    <label class="form-label small fw-bold text-dark">Which posts should be formatted?</label>
+                    <label class="form-label small fw-bold text-dark">কোন লেখাগুলো ঠিক করবেন?</label>
                     <select id="bulkTargetSelect" class="form-select form-select-sm">
-                        <option value="all">All Posts (Approved, Draft & Pending)</option>
-                        <option value="published">Published & Approved Posts Only</option>
+                        <option value="all">সব লেখা (অনুমোদিত, খসড়া ও অপেক্ষমাণ)</option>
+                        <option value="published">শুধু প্রকাশিত ও অনুমোদিত লেখা</option>
                     </select>
                 </div>
             </div>
 
             <div class="modal-footer bg-light py-2.5 px-4">
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" id="startBulkNormalizeBtn" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="runBulkNormalizeTypography()">
-                    <i class="fa-solid fa-play me-1"></i> Run
+                    <i class="fa-solid fa-play me-1"></i> চালান
                 </button>
             </div>
         </div>
@@ -983,36 +983,36 @@
             <div class="modal-header bg-dark text-white py-2.5 px-4">
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2" id="bannerCropperModalLabel">
                     
-                    <span>Crop</span>
+                    <span>ছাঁটুন</span>
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-3 text-center bg-light">
                 <div style="max-height: 440px; overflow: hidden; background: #000; border-radius: 8px;">
                     <img id="bannerCropperImageEl" src="" alt="Crop Target" style="max-width: 100%; max-height: 440px; display: block; margin: 0 auto;">
                 </div>
                 <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.zoom(0.1)" title="Zoom In">
-                        <i class="fa-solid fa-magnifying-glass-plus me-1"></i> Enlarge
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.zoom(0.1)" title="বড় করুন">
+                        <i class="fa-solid fa-magnifying-glass-plus me-1"></i> বড় করুন
                     </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.zoom(-0.1)" title="Zoom Out">
-                        <i class="fa-solid fa-magnifying-glass-minus me-1"></i> Shrink
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.zoom(-0.1)" title="ছোট করুন">
+                        <i class="fa-solid fa-magnifying-glass-minus me-1"></i> ছোট করুন
                     </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.rotate(-90)" title="Rotate Left">
-                        <i class="fa-solid fa-rotate-left me-1"></i> Left
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.rotate(-90)" title="বাঁয়ে ঘোরান">
+                        <i class="fa-solid fa-rotate-left me-1"></i> বাকি আছে
                     </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.rotate(90)" title="Rotate Right">
-                        <i class="fa-solid fa-rotate-right me-1"></i> Right
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.rotate(90)" title="ডানে ঘোরান">
+                        <i class="fa-solid fa-rotate-right me-1"></i> ডানে
                     </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.reset()" title="Reset">
-                        <i class="fa-solid fa-arrows-rotate me-1"></i> Reset
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.reset()" title="মুছে দিন">
+                        <i class="fa-solid fa-arrows-rotate me-1"></i> মুছে দিন
                     </button>
                 </div>
             </div>
             <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex justify-content-between">
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs" onclick="applyBannerCrop()">
-                    Apply
+                    প্রয়োগ করুন
                 </button>
             </div>
         </div>
@@ -1027,9 +1027,9 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-danger text-white py-2.5 px-4">
                 <h5 class="modal-title fs-6 fw-bold">
-                    Review
+                    পর্যালোচনা
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <input type="hidden" id="rejectBlogPostId">
@@ -1042,9 +1042,9 @@
                 </div>
             </div>
             <div class="modal-footer bg-light py-2.5 px-4">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" id="confirmRejectBlogBtn" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold" onclick="ajaxRejectBlogPostSubmit()">
-                    <i class="fa-solid fa-circle-xmark me-1"></i> Reject
+                    <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল করুন
                 </button>
             </div>
         </div>
@@ -1060,19 +1060,19 @@
             <div class="modal-header bg-dark text-white py-3 px-4 border-0 d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <span class="badge bg-primary bg-opacity-25 text-white border border-primary border-opacity-25 rounded-pill px-2.5 py-1 fw-bold" id="previewModalCategory">
-                        General
+                        সাধারণ
                     </span>
                     <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2.5 py-1 fw-bold" id="previewModalStatus">
-                        Pending
+                        অপেক্ষমাণ
                     </span>
                     <span class="badge bg-white bg-opacity-10 text-white-50 rounded-pill px-2 py-1 font-monospace" id="previewModalId">
-                        ID: #0
+                        আইডি: #0
                     </span>
                     <span class="badge bg-white bg-opacity-10 text-white rounded-pill px-2 py-1" id="previewModalReadTime">
                         <i class="fa-solid fa-book-open me-1 text-warning"></i> 2 মিনিট পাঠ
                     </span>
                 </div>
-                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <div class="modal-body p-0 bg-light" id="previewModalBody" style="min-height: 400px;">
@@ -1108,7 +1108,7 @@
                         <div class="small opacity-75" id="editReqMetaHeader">পোস্ট আইডি ও লেখকের তথ্য লোড হচ্ছে...</div>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <div class="modal-body p-4 bg-light">
@@ -1130,9 +1130,9 @@
                         <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden bg-white">
                             <div class="card-header bg-secondary bg-opacity-10 border-bottom py-2.5 px-3.5 d-flex align-items-center justify-content-between">
                                 <span class="fw-bold text-secondary small">
-                                    <i class="fa-solid fa-globe me-1"></i> Original
+                                    <i class="fa-solid fa-globe me-1"></i> মূল লেখা
                                 </span>
-                                <span class="badge bg-secondary rounded-pill small">Current Live</span>
+                                <span class="badge bg-secondary rounded-pill small">এখন সাইটে আছে</span>
                             </div>
                             <div class="card-body p-3.5">
                                 <div class="mb-2">
@@ -1166,9 +1166,9 @@
                         <div class="card h-100 border-2 border-warning shadow-sm rounded-4 overflow-hidden bg-white">
                             <div class="card-header bg-warning bg-opacity-25 border-bottom py-2.5 px-3.5 d-flex align-items-center justify-content-between">
                                 <span class="fw-bold text-dark small">
-                                    <i class="fa-solid fa-feather-pointed me-1 text-warning-emphasis"></i> Revised
+                                    <i class="fa-solid fa-feather-pointed me-1 text-warning-emphasis"></i> সংশোধিত
                                 </span>
-                                <span class="badge bg-warning text-dark rounded-pill small">Proposed Changes</span>
+                                <span class="badge bg-warning text-dark rounded-pill small">প্রস্তাবিত বদল</span>
                             </div>
                             <div class="card-body p-3.5">
                                 <div class="mb-2">
@@ -1202,16 +1202,16 @@
             <div class="modal-footer bg-white border-0 py-3 px-4 d-flex flex-wrap justify-content-between gap-2">
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3.5 fw-semibold" id="btnModalRejectEditReq" onclick="triggerRejectEditRequest()">
-                        <i class="fa-solid fa-times me-1"></i> Dismiss
+                        <i class="fa-solid fa-times me-1"></i> সরিয়ে রাখুন
                     </button>
                     <a href="#" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3.5" id="btnModalEditManual">
-                        Edit
+                        সম্পাদনা
                     </a>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="button" class="btn btn-light btn-sm rounded-pill px-3.5" data-bs-dismiss="modal">বন্ধ করুন</button>
                     <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-sm" id="btnModalApproveEditReq" onclick="triggerApproveEditRequest()">
-                        Approve
+                        অনুমোদন
                     </button>
                 </div>
             </div>

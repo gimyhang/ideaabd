@@ -151,7 +151,7 @@ class ProductionAndItemPurchaseTest extends TestCase
         \App\Models\Product::create(['type' => 'electronics', 'category_id' => $cam->id, 'title' => 'Webcam', 'slug' => 'webcam-t', 'price' => 900, 'stock' => 9, 'is_active' => true]);
 
         $this->get(route('admin.purchases.items.stock'))->assertOk()
-            ->assertSeeInOrder(['Electronics', 'Cameras', 'Webcam', 'Stationery', 'Pens', 'Blue Pen']);
+            ->assertSeeInOrder(['ইলেকট্রনিক্স', 'Cameras', 'Webcam', 'স্টেশনারি', 'Pens', 'Blue Pen']);
         $this->get(route('admin.purchases.items.stock', ['category_id' => $pen->id]))->assertOk()
             ->assertSee('Blue Pen')->assertDontSee('Webcam');
     }
@@ -210,7 +210,7 @@ class ProductionAndItemPurchaseTest extends TestCase
     public function test_stationery_purchase_adds_stock_creates_items_and_reverses_on_delete(): void
     {
         $this->actingAs($this->admin());
-        $this->get(route('admin.purchases.stationery'))->assertOk()->assertSee('Stationery');
+        $this->get(route('admin.purchases.stationery'))->assertOk()->assertSee('স্টেশনারি');
         $this->get(route('admin.purchases.electronics'))->assertOk();
 
         $existing = Product::create(['type' => 'stationery', 'title' => 'A4 Paper', 'slug' => 'a4-paper', 'price' => 10, 'stock' => 5, 'is_active' => true]);
@@ -270,7 +270,7 @@ class ProductionAndItemPurchaseTest extends TestCase
             'items' => [['title' => 'Charger', 'quantity' => 2, 'cost_price' => 100]],
         ])->assertSessionHasNoErrors();
 
-        $this->get(route('admin.purchases.monthly-report'))->assertOk()->assertSee('Electronics')->assertSee('ELC-M-1');
+        $this->get(route('admin.purchases.monthly-report'))->assertOk()->assertSee('ইলেকট্রনিক্স')->assertSee('ELC-M-1');
         $this->get(route('admin.purchases.index'))->assertOk()
             ->assertSee(route('admin.purchases.stationery'), false)
             ->assertSee(route('admin.production.index'), false);

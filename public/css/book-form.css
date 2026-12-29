@@ -87,7 +87,7 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
 .bpg-in { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; min-width: 0; width: 100%; }
 .bpg td:last-child, .bpg th:last-child { width: 96px; }
 .bpg-money::before { left: 8px !important; }
-.bpg-in::placeholder { font-weight: 400; color: #94a3b8; }
+.bpg-in::placeholder { font-weight: 400; color: #586a7e; }
 .bpg-in.is-warn { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .15); }
 .bpg-margin { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 700; color: var(--bf-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bpg-margin.is-gain { color: #059669; }

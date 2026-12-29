@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Research')
+@section('title', 'গবেষণা')
 
 @section('content')
 <div class="container py-4 mb-5">

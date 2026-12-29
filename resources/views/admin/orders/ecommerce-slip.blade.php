@@ -93,7 +93,7 @@
         $qrUrl = \App\Services\BarcodeService::generateQrCodeDataUri($trackUrl, 100);
     @endphp
 
-    <title>Slip #{{ $docNo }} — {{ $customerName }}</title>
+    <title>স্লিপ নম্বর{{ $docNo }} — {{ $customerName }}</title>
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -795,26 +795,26 @@
     <!-- Top Action Bar (Clean Outline - No Heavy Solid Color Buttons) -->
     <div class="slip-actions format-{{ $currentFormat }}">
         <div class="slip-actions-group">
-            <a href="{{ $backUrl }}" class="btn-clean" title="Go back">
-                Back
+            <a href="{{ $backUrl }}" class="btn-clean" title="ফিরুন">
+                ফিরুন
             </a>
             @if($invoiceUrl)
-                <a href="{{ $invoiceUrl }}" class="btn-clean" title="View invoice">
-                    <i class="fa-solid fa-file-invoice"></i> Invoice
+                <a href="{{ $invoiceUrl }}" class="btn-clean" title="বিল দেখুন">
+                    <i class="fa-solid fa-file-invoice"></i> বিল
                 </a>
             @endif
         </div>
 
         <!-- Dynamic Format Selector & Print Trigger -->
         <div class="slip-actions-group">
-            <div class="format-selector" title="Select print format">
-                <button type="button" class="format-pill {{ $currentFormat === 'half' ? 'active' : '' }}" onclick="switchFormat('half', this)">Half (default)</button>
-                <button type="button" class="format-pill {{ $currentFormat === 'pos' ? 'active' : '' }}" onclick="switchFormat('pos', this)">POS (80mm)</button>
-                <button type="button" class="format-pill {{ $currentFormat === 'full' ? 'active' : '' }}" onclick="switchFormat('full', this)">Full (A4)</button>
+            <div class="format-selector" title="প্রিন্টের মাপ বাছুন">
+                <button type="button" class="format-pill {{ $currentFormat === 'half' ? 'active' : '' }}" onclick="switchFormat('half', this)">অর্ধেক (সাধারণ)</button>
+                <button type="button" class="format-pill {{ $currentFormat === 'pos' ? 'active' : '' }}" onclick="switchFormat('pos', this)">POS (৮০ মিমি)</button>
+                <button type="button" class="format-pill {{ $currentFormat === 'full' ? 'active' : '' }}" onclick="switchFormat('full', this)">পুরো (A4)</button>
             </div>
 
-            <button type="button" onclick="window.print()" class="btn-clean btn-clean-primary" title="Print slip (Ctrl + P)">
-                Print Slip
+            <button type="button" onclick="window.print()" class="btn-clean btn-clean-primary" title="স্লিপ প্রিন্ট (Ctrl + P)">
+                স্লিপ প্রিন্ট
             </button>
         </div>
     </div>
@@ -835,20 +835,20 @@
 
             <!-- Column 2: Center (PARCEL) -->
             <div class="slip-header-center">
-                <span class="slip-badge-outline">PARCEL</span>
+                <span class="slip-badge-outline">পার্সেল</span>
             </div>
 
             <!-- Column 3: Order Metadata (Uniform Font Size) -->
             <div class="slip-header-meta">
                 <div class="slip-meta-line">
                     <strong>#{{ $docNo }}</strong>
-                    <i class="fa-regular fa-copy slip-copy-icon" onclick="copyText('{{ $docNo }}', 'Order No')" title="Copy"></i>
+                    <i class="fa-regular fa-copy slip-copy-icon" onclick="copyText('{{ $docNo }}', 'Order No')" title="কপি"></i>
                 </div>
-                <div class="slip-meta-line">Date: {{ $docDate }}</div>
+                <div class="slip-meta-line">তারিখ: {{ $docDate }}</div>
                 <div class="slip-meta-line">
-                    Payment Status: 
+                    পরিশোধের অবস্থা: 
                     @if($paymentStatus === 'paid')
-                        <strong style="color: #16a34a;">PAID</strong>
+                        <strong style="color: #16a34a;">পরিশোধিত</strong>
                     @else
                         <strong style="color: #dc2626;">COD (৳ {{ number_format($dueAmount > 0.001 ? $dueAmount : $totalAmount) }})</strong>
                     @endif
@@ -862,7 +862,7 @@
             <!-- Sender (FROM) -->
             <div class="slip-box slip-box-sender">
                 <div class="slip-box-header">
-                    <span><i class="fa-solid fa-paper-plane me-1"></i> FROM</span>
+                    <span><i class="fa-solid fa-paper-plane me-1"></i> প্রেরক</span>
                 </div>
                 <div class="sender-name">{{ $senderName }}</div>
                 <div class="sender-address">{{ $senderAddress }}</div>
@@ -874,8 +874,8 @@
             <!-- Recipient (TO / DELIVERY) -->
             <div class="slip-box slip-box-recipient">
                 <div class="slip-box-header">
-                    <span><i class="fa-solid fa-user-check me-1"></i> TO</span>
-                    <span style="font-size: 12px; font-weight: 700; color: #64748b;">Delivery Address</span>
+                    <span><i class="fa-solid fa-user-check me-1"></i> প্রাপক</span>
+                    <span style="font-size: 12px; font-weight: 700; color: #64748b;">ডেলিভারির ঠিকানা</span>
                 </div>
                 
                 <div class="recipient-name">{{ $customerName }}</div>
@@ -884,7 +884,7 @@
                     <div class="recipient-phone-wrap">
                         <i class="fa-solid fa-phone" style="font-size: 14px;"></i>
                         <span>{{ $customerPhone }}</span>
-                        <i class="fa-regular fa-copy slip-copy-icon" onclick="copyText('{{ $customerPhone }}', 'Phone')" title="Copy"></i>
+                        <i class="fa-regular fa-copy slip-copy-icon" onclick="copyText('{{ $customerPhone }}', 'Phone')" title="কপি"></i>
                     </div>
                 @endif
 
@@ -900,13 +900,13 @@
 
                 <div class="recipient-pills">
                     @if($customerThana)
-                        <span class="recipient-pill">Thana: {{ $customerThana }}</span>
+                        <span class="recipient-pill">থানা: {{ $customerThana }}</span>
                     @endif
                     @if($customerPostCode)
-                        <span class="recipient-pill">Post Code: {{ $customerPostCode }}</span>
+                        <span class="recipient-pill">পোস্ট কোড: {{ $customerPostCode }}</span>
                     @endif
                     @if($customerDistrict)
-                        <span class="recipient-pill recipient-pill-dark">District: {{ $customerDistrict }}</span>
+                        <span class="recipient-pill recipient-pill-dark">জেলা: {{ $customerDistrict }}</span>
                     @endif
                 </div>
             </div>
@@ -917,14 +917,14 @@
         <div class="slip-item-box">
             @if(!empty($itemsList) && count($itemsList) > 0)
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                    <strong style="font-size: 11px; text-transform: uppercase; color: #475569;">Item Details ({{ count($itemsList) }})</strong>
-                    <span class="slip-item-qty">Total: {{ $itemsCount }} Qty</span>
+                    <strong style="font-size: 11px; text-transform: uppercase; color: #475569;">পণ্যের তালিকা ({{ count($itemsList) }})</strong>
+                    <span class="slip-item-qty">মোট: {{ $itemsCount }} সংখ্যা</span>
                 </div>
                 <table class="slip-items-table">
                     <thead>
                         <tr>
-                            <th>Description</th>
-                            <th style="width: 60px; text-align: center;">Qty</th>
+                            <th>বিবরণ</th>
+                            <th style="width: 60px; text-align: center;">সংখ্যা</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -943,23 +943,23 @@
             @else
                 <div class="slip-item-grid">
                     <div class="slip-item-title">
-                        <strong>Item / Book:</strong> {{ $itemsTitle }}
+                        <strong>পণ্য / বই:</strong> {{ $itemsTitle }}
                     </div>
                     <div class="slip-item-qty">
-                        <strong>Qty:</strong> {{ $itemsCount }}
+                        <strong>সংখ্যা:</strong> {{ $itemsCount }}
                     </div>
                 </div>
             @endif
 
             @if($isGift)
                 <div class="slip-gift-notice">
-                    <i class="fa-solid fa-gift"></i> Gift Parcel (To: {{ $giftRecipient ?? $customerName }} {{ $giftPhone ? ' | ' . $giftPhone : '' }})
+                    <i class="fa-solid fa-gift"></i> উপহারের পার্সেল (প্রাপক: {{ $giftRecipient ?? $customerName }} {{ $giftPhone ? ' | ' . $giftPhone : '' }})
                 </div>
             @endif
 
             @if($notes)
                 <div style="margin-top: 6px; font-size: 11px; color: #64748b; font-style: italic;">
-                    Note: {{ $notes }}
+                    নোট: {{ $notes }}
                 </div>
             @endif
         </div>
@@ -968,20 +968,20 @@
         <div class="slip-footer">
             <div class="slip-courier-info">
                 @if($courierName && !str_contains($courierName, 'সাধারণ'))
-                    <span>Courier: <strong>{{ $courierName }}</strong></span>
+                    <span>কুরিয়ার: <strong>{{ $courierName }}</strong></span>
                 @endif
                 @if($trackingCode)
-                    <span>Tracking No: 
+                    <span>ট্র্যাকিং নম্বর: 
                         <strong style="font-family: monospace; font-size: 12.5px;">{{ $trackingCode }}</strong>
-                        <i class="fa-regular fa-copy slip-copy-icon" onclick="copyText('{{ $trackingCode }}', 'Tracking Code')" title="Copy"></i>
+                        <i class="fa-regular fa-copy slip-copy-icon" onclick="copyText('{{ $trackingCode }}', 'Tracking Code')" title="কপি"></i>
                     </span>
                 @endif
-                <span>Helpline: <strong>{{ $senderPhone }}</strong></span>
+                <span>হেল্পলাইন: <strong>{{ $senderPhone }}</strong></span>
             </div>
 
             <div class="slip-qr-box">
                 <div class="slip-qr-text">
-                    Scan to<br>Track Order
+                    স্ক্যান করুন<br>অর্ডারের খোঁজ
                 </div>
                 <img src="{{ $qrUrl }}" alt="QR" class="slip-qr-img">
             </div>
@@ -990,7 +990,7 @@
     </div>
 
     <!-- Toast Notification for Quick Copy -->
-    <div id="copyToast">Copied!</div>
+    <div id="copyToast">কপি হয়েছে</div>
 
     <!-- Dynamic JavaScript Helper -->
     <script>

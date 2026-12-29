@@ -419,13 +419,13 @@
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" style="background: #ecfdf5; color: #065f46; border-left: 4px solid #10b981 !important;">
                 <i class="fas fa-check-circle me-2 text-success"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
         @if(session('error'))
             <div class="alert alert-danger alert-dismissible fade show rounded-3 border-0 shadow-sm mb-4" style="background: #fef2f2; color: #991b1b; border-left: 4px solid #ef4444 !important;">
                 <i class="fas fa-exclamation-triangle me-2 text-danger"></i> {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
         @if(isset($errors) && $errors->any())
@@ -436,7 +436,7 @@
                         <li>{{ $err }}</li>
                     @endforeach
                 </ul>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
 
@@ -765,7 +765,7 @@
                 <h5 class="modal-title fw-bold text-dark" id="termsModalLabel">
                     আইডিয়া প্রকাশনী পরিবেশনা ও বিক্রয় চুক্তিমালা
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4 text-secondary" style="line-height: 1.8; font-size: 0.95rem;">
                 <h6 class="text-dark fw-bold mb-2">১. বই সরবরাহ ও গুণগত মান</h6>

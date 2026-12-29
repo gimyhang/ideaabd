@@ -62,6 +62,9 @@ class ContactController extends Controller
                         'user_id'    => $request->user()?->id,
                     ]);
                     \Illuminate\Support\Facades\Cache::forget('admin_sidebar_pending_badges');
+                    if ($score < 60) {
+                        \App\Services\OrderAlertService::tellShop('নতুন বার্তা: ' . $row['subject'], $row['name'] . ' · ' . $row['phone'] . "\n\n" . $row['message'], url('/admin/inbox'));
+                    }
                 }
             }
         } catch (\Throwable $e) {

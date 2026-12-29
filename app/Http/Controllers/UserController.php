@@ -25,13 +25,14 @@ class UserController extends Controller
         $orderSearch = $request->string('order_search')->trim()->value();
         $orderStatus = $request->string('order_status')->trim()->value();
 
-        $ordersQuery = Order::where('user_id', $user->id)
+        $ordersQuery = Order::ownedBy($user)
             ->with(['book'])
             ->when($orderSearch, function ($q, $term) {
                 $like = '%' . $term . '%';
                 $q->where(function ($w) use ($like) {
                     $w->where('order_number', 'like', $like)
                       ->orWhere('id', 'like', $like)
+                      ->orWhere('items', 'like', '%' . trim(json_encode(trim($like, '%')), '"') . '%')
                       ->orWhereHas('book', fn($bq) => $bq->where('title', 'like', $like));
                 });
             })
@@ -40,12 +41,12 @@ class UserController extends Controller
         $myOrders = $ordersQuery->latest('id')->paginate(8, ['*'], 'orders_page')->withQueryString();
 
         // 2. Customer Summary KPIs (Single combined query)
-        $orderAgg = Order::where('user_id', $user->id)
+        $orderAgg = Order::ownedBy($user)
             ->selectRaw("
                 COUNT(*) as total_orders,
                 SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_orders,
-                COALESCE(SUM(CASE WHEN status NOT IN ('cancelled', 'rejected') THEN total_amount ELSE 0 END), 0) as total_spent,
-                COALESCE(SUM(points_earned), 0) as total_points
+                COALESCE(SUM(CASE WHEN status NOT IN ('cancelled', 'returned') THEN total_amount ELSE 0 END), 0) as total_spent,
+                COALESCE(SUM(CASE WHEN payment_status = 'paid' AND status NOT IN ('cancelled', 'returned') THEN points_earned ELSE 0 END), 0) as total_points
             ")->first();
         $totalOrdersCount = (int) ($orderAgg->total_orders ?? 0);
         $deliveredOrdersCount = (int) ($orderAgg->delivered_orders ?? 0);
@@ -62,9 +63,16 @@ class UserController extends Controller
             }
         }
 
+        $wishProducts = \App\Support\SchemaCache::has('product_wishlists')
+            ? \App\Models\Product::active()->whereIn('id', \Illuminate\Support\Facades\DB::table('product_wishlists')->where('user_id', $user->id)->pluck('product_id'))->get()
+            : collect();
+        $tickets = \App\Models\SupportTicket::where('user_id', $user->id)->with(['messages' => fn ($q) => $q->orderBy('id')])->latest('id')->limit(20)->get();
+
         // 4. Affiliate Earnings
         $affiliateOrders = Order::where('affiliate_id', $user->id)->latest('id')->get();
-        $totalCommissionEarned = $affiliateOrders->sum('commission_amount');
+        $partner = \App\Models\Affiliate::where('user_id', $user->id)->first();
+        $totalCommissionEarned = (float) ($partner->total_earned ?? 0);
+        $orderLines = \App\Support\OrderLines::of($myOrders);
 
         // 5. Author blog data
         $authorPosts = collect();
@@ -121,7 +129,7 @@ class UserController extends Controller
         }
 
         // 6. Recent Orders (Top 3 for dashboard dual widget) & Default Shipping Info
-        $recentOrders = Order::where('user_id', $user->id)->with('book')->latest('id')->take(3)->get();
+        $recentOrders = Order::ownedBy($user)->with('book')->latest('id')->take(3)->get();
         $lastOrder = $recentOrders->first();
         $defaultAddress = [
             'name'     => $lastOrder?->customer_name ?: $user->name,
@@ -188,9 +196,6 @@ class UserController extends Controller
 
         // 13. Wallet & Royalty Balance
         $walletBalance = (float) ($author?->wallet_balance ?? 0);
-        if ($walletBalance <= 0 && $totalCommissionEarned > 0) {
-            $walletBalance = (float) $totalCommissionEarned;
-        }
 
         $monthlyRoyalty = 0.0;
         if (class_exists(\App\Models\AuthorRoyalty::class)) {
@@ -225,7 +230,7 @@ class UserController extends Controller
         $myLibraryRegistrations = collect();
         if (class_exists(\App\Models\EventRegistration::class)) {
             try {
-                $libCampaignIds = \App\Models\EventCampaign::select(['id', 'slug', 'kind'])
+                $libCampaignIds = \App\Models\EventCampaign::query()
                     ->get()
                     ->filter(fn ($c) => $c->isLibrary())
                     ->pluck('id')
@@ -265,6 +270,10 @@ class UserController extends Controller
             'pointsEarnedTotal',
             'wishlistItems',
             'affiliateOrders',
+            'partner',
+            'wishProducts',
+            'tickets',
+            'orderLines',
             'totalCommissionEarned',
             'author',
             'authorPosts',
@@ -481,7 +490,7 @@ class UserController extends Controller
     public function orderDetails($id)
     {
         $user = auth()->user();
-        $order = Order::where('user_id', $user->id)->with('book')->findOrFail($id);
+        $order = Order::ownedBy($user)->with('book')->findOrFail($id);
 
         $bookCover = null;
         if ($order->book && $order->book->cover_image) {
@@ -503,17 +512,22 @@ class UserController extends Controller
                 'customer_name'        => $order->customer_name ?: $user->name,
                 'customer_phone'       => $order->customer_phone ?: $user->phone,
                 'full_address'         => $order->full_address ?: ($order->customer_address ?: '—'),
-                'book_title'           => $order->book?->title ?: ('বই অর্ডার #' . ($order->order_number ?? $order->id)),
+                'items'                => array_map(fn ($l) => array_diff_key($l, ['cart' => 1, 'id' => 1, 'type' => 1]), \App\Support\OrderLines::of([$order])[$order->id]),
+                'cancel_reason'        => $order->cancel_reason,
+                'delivery_slot'        => $order->delivery_slot,
+                'book_title'           => $order->book?->title ?: ('অর্ডার #' . ($order->order_number ?? $order->id)),
                 'book_author'          => $order->book?->author_name ?: 'আইডিয়া প্রকাশন',
                 'book_cover'           => $bookCover,
                 'quantity'             => (int) ($order->quantity ?: 1),
-                'price'                => (float) ($order->book?->price ?: 0),
-                'subtotal'             => (float) ($order->subtotal ?: ($order->total_amount - ($order->delivery_charge ?? 0))),
-                'delivery_charge'      => (float) ($order->delivery_charge ?: 0),
+                'price'                => (float) $order->unit_price,
+                'subtotal'             => round((float) $order->total_amount - (float) $order->shipping_cost - (float) $order->gift_wrap_fee + (float) $order->discount_amount, 2),
+                'discount'             => (float) $order->discount_amount,
+                'gift_wrap'            => (float) $order->gift_wrap_fee,
+                'delivery_charge'      => (float) $order->shipping_cost,
+                'paid_amount'          => (float) $order->paid_amount,
                 'total_amount'         => (float) ($order->total_amount ?: 0),
                 'tracking_code'        => $order->tracking_code,
                 'courier_name'         => $order->courier_name,
-                'notes'                => $order->notes,
                 'track_url'            => route('order.track', ['order_number' => $order->order_number ?: $order->id]),
             ],
         ]);

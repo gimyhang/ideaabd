@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 
+@section('heading', 'ক্যাম্পেইন ও নিবন্ধন')
 @section('title', 'ক্যাম্পেইন ও ইভেন্ট')
 @section('hide_header', true)
 
@@ -17,12 +18,12 @@
             <div>
                 <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-2 small text-white-50">
-                        <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-white text-decoration-none opacity-75 hover-opacity-100"><i class="fa-solid fa-house me-1"></i> Dashboard</a></li>
-                        <li class="breadcrumb-item active text-white fw-bold" aria-current="page">Campaigns & Events</li>
+                        <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}" class="text-white text-decoration-none opacity-75 hover-opacity-100"><i class="fa-solid fa-house me-1"></i> ড্যাশবোর্ড</a></li>
+                        <li class="breadcrumb-item active text-white fw-bold" aria-current="page">ক্যাম্পেইন ও অনুষ্ঠান</li>
                     </ol>
                 </nav>
                 <h1 class="h3 fw-bolder mb-1 text-white d-flex align-items-center gap-2.5">
-                    Campaigns & Registration Studio
+                    ক্যাম্পেইন ও নিবন্ধন
                 </h1>
                 <p class="text-white-50 small mb-0 font-monospace">
 
@@ -33,7 +34,7 @@
                     <i class="fa-solid fa-book-open-reader text-warning"></i> <span>পাঠাগার নিবন্ধন</span>
                 </a>
                 <a href="{{ route('admin.event-campaigns.create') }}" class="btn btn-warning text-dark rounded-pill px-3.5 py-2 fw-bold shadow-sm aec-btn-hover-lift d-inline-flex align-items-center gap-2">
-                    <i class="fa-solid fa-circle-plus"></i> <span>New Campaign</span>
+                    <i class="fa-solid fa-circle-plus"></i> <span>নতুন ক্যাম্পেইন</span>
                 </a>
             </div>
         </div>
@@ -46,7 +47,7 @@
                 <i class="fa-solid fa-circle-check fs-5 text-success"></i>
                 <div class="fw-semibold">{{ session('success') }}</div>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -54,32 +55,32 @@
     <div class="row g-3 mb-4">
         {{-- Total Campaigns --}}
         <div class="col-6 col-lg-3">
-            <a href="{{ route('admin.event-campaigns.index') }}" class="aec-kpi-card" title="Click to view all campaigns">
+            <a href="{{ route('admin.event-campaigns.index') }}" class="aec-kpi-card" title="চাপ দিলে সব ক্যাম্পেইন দেখা যাবে">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="kpi-label">Total Campaigns</span>
+                    <span class="kpi-label">মোট ক্যাম্পেইন</span>
                     <div class="kpi-icon-wrap bg-primary-subtle text-primary">
                         <i class="fa-solid fa-layer-group"></i>
                     </div>
                 </div>
                 <div class="kpi-value">{{ number_format($totalCampaigns) }}</div>
                 <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                    <i class="fa-solid fa-arrow-right text-primary small"></i> All registered programs
+                    <i class="fa-solid fa-arrow-right text-primary small"></i> সব নিবন্ধিত কর্মসূচি
                 </div>
             </a>
         </div>
 
         {{-- Active Campaigns --}}
         <div class="col-6 col-lg-3">
-            <a href="{{ route('admin.event-campaigns.index', ['status' => 'active']) }}" class="aec-kpi-card" title="Click to filter active campaigns">
+            <a href="{{ route('admin.event-campaigns.index', ['status' => 'active']) }}" class="aec-kpi-card" title="চাপ দিলে চালু ক্যাম্পেইন দেখা যাবে">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="kpi-label text-success">Active Live</span>
+                    <span class="kpi-label text-success">এখন চলছে</span>
                     <div class="kpi-icon-wrap bg-success-subtle text-success">
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
                 </div>
                 <div class="kpi-value text-success">{{ number_format($activeCampaigns) }}</div>
                 <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                    <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5">Live Form</span> Open for entries
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5">চালু ফরম</span> এন্ট্রি নেওয়া চলছে
                 </div>
             </a>
         </div>
@@ -88,14 +89,14 @@
         <div class="col-6 col-lg-3">
             <div class="aec-kpi-card">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="kpi-label text-info">Total Registrants</span>
+                    <span class="kpi-label text-info">মোট নিবন্ধিত</span>
                     <div class="kpi-icon-wrap bg-info-subtle text-info">
                         <i class="fa-solid fa-users"></i>
                     </div>
                 </div>
                 <div class="kpi-value text-dark">{{ number_format($totalRegistrations) }}</div>
                 <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                    <i class="fa-solid fa-user-check text-info"></i> Synced across forms
+                    <i class="fa-solid fa-user-check text-info"></i> সব ফরমে এক থাকবে
                 </div>
             </div>
         </div>
@@ -104,14 +105,14 @@
         <div class="col-6 col-lg-3">
             <div class="aec-kpi-card">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="kpi-label text-warning-emphasis">Total Revenue</span>
+                    <span class="kpi-label text-warning-emphasis">মোট আয়</span>
                     <div class="kpi-icon-wrap bg-warning-subtle text-warning">
                         <i class="fa-solid fa-hand-holding-dollar"></i>
                     </div>
                 </div>
                 <div class="kpi-value text-dark">৳{{ number_format($totalCollected, 2) }}</div>
                 <div class="text-muted small mt-1 d-flex align-items-center gap-1">
-                    <i class="fa-solid fa-shield-check text-success"></i> Verified Payments
+                    <i class="fa-solid fa-shield-halved text-success"></i> যাচাই করা টাকা
                 </div>
             </div>
         </div>
@@ -123,16 +124,16 @@
             {{-- Quick Filter Pills --}}
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3 aec-filter-pills-bar">
                 <a href="{{ route('admin.event-campaigns.index') }}" class="aec-tab-btn {{ !request('status') && !request('type') ? 'active' : '' }}">
-                    All Campaigns <span class="badge bg-secondary">{{ $totalCampaigns }}</span>
+                    সব ক্যাম্পেইন <span class="badge bg-secondary">{{ $totalCampaigns }}</span>
                 </a>
                 <a href="{{ route('admin.event-campaigns.index', ['status' => 'active']) }}" class="aec-tab-btn {{ request('status') === 'active' ? 'active' : '' }}">
-                    <i class="fa-solid fa-circle text-success" style="font-size: 8px;"></i> Active <span class="badge bg-secondary">{{ $activeCampaigns }}</span>
+                    <i class="fa-solid fa-circle text-success" style="font-size: 8px;"></i> চালু <span class="badge bg-secondary">{{ $activeCampaigns }}</span>
                 </a>
                 <a href="{{ route('admin.event-campaigns.index', ['status' => 'inactive']) }}" class="aec-tab-btn {{ request('status') === 'inactive' ? 'active' : '' }}">
-                    Inactive
+                    বন্ধ
                 </a>
                 <a href="{{ route('admin.event-campaigns.index', ['status' => 'expired']) }}" class="aec-tab-btn {{ request('status') === 'expired' ? 'active' : '' }}">
-                    Expired
+                    মেয়াদ শেষ
                 </a>
                 <span class="text-muted opacity-50 px-1">|</span>
                 <a href="{{ route('admin.event-campaigns.index', ['type' => 'scholarship']) }}" class="aec-tab-btn {{ request('type') === 'scholarship' ? 'active' : '' }}">
@@ -151,12 +152,12 @@
                 <div class="col-12 col-md-5">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="text" name="search" id="campaignSearchInput" class="form-control bg-light border-start-0 ps-0" placeholder="Instant Search title, slug, badge, type..." value="{{ request('search') }}">
+                        <input type="text" name="search" id="campaignSearchInput" class="form-control bg-light border-start-0 ps-0" placeholder="নাম, ঠিকানা, ব্যাজ বা ধরন দিয়ে খুঁজুন" value="{{ request('search') }}">
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <select name="type" class="form-select bg-light" onchange="this.form.submit()">
-                        <option value="">All Categories & Types</option>
+                        <option value="">সব বিভাগ ও ধরন</option>
                         <option value="scholarship" {{ request('type') == 'scholarship' ? 'selected' : '' }}>Scholarship (শিক্ষাবৃত্তি)</option>
                         <option value="library" {{ request('type') == 'library' ? 'selected' : '' }}>Library / Book Grant (পাঠাগার)</option>
                         <option value="event" {{ request('type') == 'event' ? 'selected' : '' }}>Festival / Event (উৎসব)</option>
@@ -167,18 +168,18 @@
                 </div>
                 <div class="col-6 col-md-2">
                     <select name="status" class="form-select bg-light" onchange="this.form.submit()">
-                        <option value="">All Statuses</option>
-                        <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active Live</option>
-                        <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive / Paused</option>
-                        <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>Expired Deadline</option>
+                        <option value="">সব অবস্থা</option>
+                        <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>এখন চলছে</option>
+                        <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>বন্ধ</option>
+                        <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>সময় শেষ</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-2 d-flex gap-2">
                     <button type="submit" class="btn btn-primary rounded-pill px-3 fw-bold flex-grow-1">
-                        Filter
+                        বাছাই
                     </button>
                     @if(request()->hasAny(['search', 'type', 'status']))
-                        <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-light rounded-pill px-3 border" title="Reset Filters">
+                        <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-light rounded-pill px-3 border" title="বাছাই মুছুন">
                             <i class="fa-solid fa-rotate-left"></i>
                         </a>
                     @endif
@@ -194,13 +195,13 @@
                 <thead>
                     <tr>
                         <th class="ps-3 py-3" style="width: 50px;">#</th>
-                        <th class="py-3">Campaign Name & Badge</th>
-                        <th class="py-3">Type</th>
-                        <th class="py-3">URL Slug</th>
-                        <th class="py-3 text-center">Registrants</th>
-                        <th class="py-3">Fee / Goal</th>
-                        <th class="py-3">Status</th>
-                        <th class="pe-3 py-3 text-end" style="min-width: 170px;">Actions</th>
+                        <th class="py-3">ক্যাম্পেইনের নাম ও ব্যাজ</th>
+                        <th class="py-3">ধরন</th>
+                        <th class="py-3">পাতার ঠিকানা (slug)</th>
+                        <th class="py-3 text-center">নিবন্ধিত</th>
+                        <th class="py-3">ফি / লক্ষ্য</th>
+                        <th class="py-3">অবস্থা</th>
+                        <th class="pe-3 py-3 text-end" style="min-width: 170px;">কাজ</th>
                     </tr>
                 </thead>
                 <tbody id="campaignsTableBody">
@@ -257,10 +258,10 @@
                             <td>
                                 <div class="aec-slug-pill">
                                     <span class="text-primary fw-bold me-1">/{{ $campaign->slug }}</span>
-                                    <button type="button" class="btn btn-link p-0 text-muted copy-slug-btn me-1.5" data-url="{{ $campaign->public_url }}" title="Copy Public Link">
+                                    <button type="button" class="btn btn-link p-0 text-muted copy-slug-btn me-1.5" data-url="{{ $campaign->public_url }}" title="গ্রাহকের লিংক কপি">
                                         <i class="fa-regular fa-copy"></i>
                                     </button>
-                                    <a href="{{ $campaign->public_url }}" target="_blank" class="text-muted" title="Open Link in new tab">
+                                    <a href="{{ $campaign->public_url }}" target="_blank" class="text-muted" title="নতুন ট্যাবে খুলুন">
                                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                     </a>
                                 </div>
@@ -274,13 +275,13 @@
                             <td>
                                 @if($campaign->has_fee_or_donation)
                                     @if($campaign->is_donation_flexible)
-                                        <span class="text-success fw-semibold">Flexible</span>
+                                        <span class="text-success fw-semibold">যার যত ইচ্ছা</span>
                                         <div class="text-muted small">Min: ৳{{ number_format($campaign->min_donation) }}</div>
                                     @else
                                         <span class="fw-bold text-dark">৳{{ number_format($campaign->fee_amount) }}</span>
                                     @endif
                                 @else
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Free Entry</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">প্রবেশ বিনামূল্যে</span>
                                 @endif
                             </td>
                             <td>
@@ -289,13 +290,13 @@
                                             class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-semibold toggle-status-btn {{ $campaign->is_active ? 'btn-success text-white' : 'btn-outline-secondary' }}"
                                             data-id="{{ $campaign->id }}"
                                             data-url="{{ route('admin.event-campaigns.toggle-status', $campaign->id) }}"
-                                            title="Click to toggle active/pause">
-                                        {{ $campaign->is_active ? 'Active' : 'Inactive' }}
+                                            title="চাপ দিয়ে চালু বা বন্ধ করুন">
+                                        {{ $campaign->is_active ? 'চালু' : 'বন্ধ' }}
                                     </button>
                                     @if($campaign->isExpired())
-                                        <span class="badge bg-danger-subtle text-danger border" title="Deadline reached">Expired</span>
+                                        <span class="badge bg-danger-subtle text-danger border" title="সময় শেষ">মেয়াদ শেষ</span>
                                     @elseif($campaign->isFull())
-                                        <span class="badge bg-warning-subtle text-warning border" title="Capacity full">Full</span>
+                                        <span class="badge bg-warning-subtle text-warning border" title="আসন পূর্ণ">পুরো</span>
                                     @endif
                                 </div>
                             </td>
@@ -392,21 +393,21 @@
                 @method('PATCH')
                 <div class="modal-header border-bottom py-3 px-4 bg-light">
                     <h6 class="modal-title fw-bold text-dark d-flex align-items-center gap-2">
-                        <span id="quickEditModalTitleText">Change Campaign Title & Slug</span>
+                        <span id="quickEditModalTitleText">ক্যাম্পেইনের নাম ও ঠিকানা বদলান</span>
                     </h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Campaign Title <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold text-dark">ক্যাম্পেইনের নাম <span class="text-danger">*</span></label>
                         <input type="text" name="title" id="quickEditInputTitle" class="form-control rounded-3" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Badge / Sub-heading</label>
+                        <label class="form-label small fw-bold text-dark">ব্যাজ বা উপশিরোনাম</label>
                         <input type="text" name="badge_text" id="quickEditInputBadge" class="form-control rounded-3">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small fw-bold text-dark">URL Slug <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold text-dark">পাতার ঠিকানা (slug) <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light text-muted font-monospace small">{{ url('/') }}/</span>
                             <input type="text" name="slug" id="quickEditInputSlug" class="form-control font-monospace rounded-end-3" required>
@@ -415,9 +416,9 @@
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2 px-4 bg-light">
-                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3 border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light rounded-pill btn-sm px-3 border" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4 fw-bold">
-                        Save Changes
+                        সংরক্ষণ করুন
                     </button>
                 </div>
             </form>
@@ -446,7 +447,7 @@
                             <small class="text-white-50" id="indexSmsModalCampaignTitle">ক্যাম্পেইনের নাম</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
 
                 {{-- Modal Body --}}
@@ -597,8 +598,8 @@
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
     <div id="liveToast" class="toast align-items-center text-bg-dark border-0 rounded-4 shadow" role="alert" aria-live="assertive" aria-atomic="true">
         <div class="d-flex">
-            <div class="toast-body small fw-medium" id="toastMessage">Done</div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            <div class="toast-body small fw-medium" id="toastMessage">শেষ</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="বন্ধ করুন"></button>
         </div>
     </div>
 </div>

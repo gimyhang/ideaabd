@@ -17,7 +17,7 @@ class SecurityHeaders
         'event/card/*', 'event/coupon/*', 'event/verify/*', 'event/attend/*', 'event/registration/*',
         'event-registration/*', 'event-confirmed/*', 'pathagar/slip/*', 'pathagar/acknowledgment/*',
         'invoices/view/*', 'seller-appointment', 'appointment-verify/*', 'track-order', 'track-order/*', 'orders/*', 'order/*', 'reviews',
-        'books/*/quick-view', 'shop/*/quick-view', 'products/quick-view/*',
+        'b/*', 'books/*/quick-view', 'shop/*/quick-view', 'products/quick-view/*',
         'my-ebooks', 'my-ebooks/*', 'ebooks/*/read', 'ebooks/*/stream', 'ebooks/*/download', 'storage/documents/*',
     ];
 
@@ -45,7 +45,8 @@ class SecurityHeaders
         // Staff pages may use the camera (taking a book-cover photo); only this site, never embedded third parties.
         // camera=() here used to block the camera on every page, so "take photo" could never open it.
         $camera = $request->is('admin', 'admin/*', 'seller', 'seller/*', 'subadmin/*', 'publisher/*', 'author/*') ? 'camera=(self)' : 'camera=()';
-        $response->headers->set('Permissions-Policy', "geolocation=(), microphone=(), {$camera}, payment=(), usb=()");
+        $place = $request->is('seller/field*') ? 'geolocation=(self)' : 'geolocation=()';   // a representative's own check-in and visits
+        $response->headers->set('Permissions-Policy', "{$place}, microphone=(), {$camera}, payment=(), usb=()");
 
         // Personal pages (accounts, cards, invoices, orders, login/register) never appear in any search engine,
         // even when someone links to them. Author, publisher and book pages stay fully indexable.
@@ -73,7 +74,7 @@ class SecurityHeaders
                 "img-src 'self' data: blob: https: {$googleTranslate} {$googleAds}",
                 "font-src 'self' data: blob: fonts.gstatic.com {$cdn}",
                 "connect-src 'self' blob: fonts.googleapis.com fonts.gstatic.com {$cdn} {$googleTranslate} {$googleAds}",
-                "frame-src 'self' blob: {$googleTranslate} {$googleAds}",
+                "frame-src 'self' blob: {$googleTranslate} {$googleAds}" . ($request->is('seller/office*') ? ' www.youtube-nocookie.com' : ''),
                 // PDF.js renders pages in a worker (cdnjs, or a blob: copy of it)
                 "worker-src 'self' blob: cdnjs.cloudflare.com",
                 "frame-ancestors 'self'",

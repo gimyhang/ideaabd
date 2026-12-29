@@ -46,3 +46,11 @@ Illuminate\Support\Facades\Schedule::command('privacy:anonymise-visitors')->dail
 
 // Cloudflare: keep the list of its server addresses current (a failed download keeps the old list)
 Illuminate\Support\Facades\Schedule::command('cloudflare:refresh-ips')->weeklyOn(1, '04:10')->withoutOverlapping()->name('cloudflare-refresh-ips');
+
+
+// A cart left for a day gets one e-mail; people waiting for an item get one SMS when it is back (daytime only)
+Illuminate\Support\Facades\Schedule::command('carts:remind')->hourly()->between('10:00', '21:00')->withoutOverlapping()->name('carts-remind');
+Illuminate\Support\Facades\Schedule::command('stock:notify')->everyFifteenMinutes()->between('9:00', '21:00')->withoutOverlapping()->name('stock-notify');
+
+// Sellers: last month's best, contests that ended, papers running out, reminders to customers, reports by e-mail
+Illuminate\Support\Facades\Schedule::command('sellers:daily')->dailyAt('10:10')->withoutOverlapping()->name('sellers-daily');

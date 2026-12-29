@@ -79,14 +79,14 @@
 
         <div class="sh-grid" role="list">
             <button type="button" class="sh-chip" data-channel="native" hidden role="listitem">ডিভাইস থেকে</button>
-            <button type="button" class="sh-chip" data-channel="whatsapp" role="listitem">WhatsApp</button>
+            <button type="button" class="sh-chip" data-channel="whatsapp" role="listitem">হোয়াটসঅ্যাপ</button>
             <button type="button" class="sh-chip" data-channel="facebook" role="listitem">Facebook</button>
             <button type="button" class="sh-chip" data-channel="messenger" hidden role="listitem">Messenger</button>
             <button type="button" class="sh-chip" data-channel="telegram" role="listitem">Telegram</button>
             <button type="button" class="sh-chip" data-channel="x" role="listitem">X</button>
             <button type="button" class="sh-chip" data-channel="linkedin" role="listitem">LinkedIn</button>
-            <button type="button" class="sh-chip" data-channel="email" role="listitem">Email</button>
-            <button type="button" class="sh-chip" data-channel="sms" role="listitem">SMS</button>
+            <button type="button" class="sh-chip" data-channel="email" role="listitem">ই-মেইল</button>
+            <button type="button" class="sh-chip" data-channel="sms" role="listitem">এসএমএস</button>
             <button type="button" class="sh-chip" data-channel="qr" role="listitem">QR কোড</button>
         </div>
 

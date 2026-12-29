@@ -37,7 +37,7 @@
                             </th>
                         @endforeach
                         @if(!empty($contentType))
-                            <th class="text-end pe-3" style="min-width: 110px;">Actions</th>
+                            <th class="text-end pe-3" style="min-width: 110px;">কাজ</th>
                         @endif
                     </tr>
                 </thead>
@@ -80,7 +80,7 @@
 
                                         @case('bool')
                                             <span class="pill {{ $value ? 'pill--ok' : 'pill--muted' }}">
-                                                {{ $value ? ($col['on'] ?? 'Active') : ($col['off'] ?? 'Inactive') }}
+                                                {{ $value ? ($col['on'] ?? 'চালু') : ($col['off'] ?? 'বন্ধ') }}
                                             </span>
                                             @break
 
@@ -100,7 +100,7 @@
                                     <div class="d-inline-flex gap-1 align-items-center">
                                         <a href="{{ route('admin.content.edit', ['type' => $contentType, 'id' => data_get($row, 'id')]) }}" 
                                            class="btn btn-sm btn-outline-primary" 
-                                           title="Edit"
+                                           title="সম্পাদনা"
                                            style="padding: 0.2rem 0.5rem;">
                                             <i class="fa-solid fa-pen-to-square"></i>
                                         </a>
@@ -112,7 +112,7 @@
                                             @method('DELETE')
                                             <button type="submit" 
                                                     class="btn btn-sm btn-outline-danger" 
-                                                    title="Delete"
+                                                    title="মুছুন"
                                                     style="padding: 0.2rem 0.5rem;">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
@@ -129,12 +129,12 @@
         @if ($rows->hasPages())
             <div class="adm-card__foot d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="text-muted small">
-                    Showing {{ $rows->firstItem() }}–{{ $rows->lastItem() }} of {{ $rows->total() }} results
+                    দেখানো হচ্ছে {{ $rows->firstItem() }}–{{ $rows->lastItem() }} of {{ $rows->total() }} results
                 </span>
                 {{ $rows->onEachSide(1)->links() }}
             </div>
         @else
-            <div class="adm-card__foot text-muted small">Total: {{ $rows->total() }} records</div>
+            <div class="adm-card__foot text-muted small">মোট: {{ $rows->total() }} records</div>
         @endif
     @endif
 </div>

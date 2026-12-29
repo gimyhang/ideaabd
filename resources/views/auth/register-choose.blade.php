@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Register')
+@section('title', 'নিবন্ধন')
 
 @section('content')
 <script>

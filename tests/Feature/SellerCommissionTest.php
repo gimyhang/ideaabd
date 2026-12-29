@@ -437,8 +437,8 @@ class SellerCommissionTest extends TestCase
         $this->assertStringContainsString("'=HYPERLINK", $this->get(route('subadmin.bills.export'))->streamedContent());
 
         $list = $this->get(route('subadmin.customers'))->assertOk()->getContent();
-        $this->assertSame(2, substr_count($list, '>রহিম</b>'), 'two people of one name');
-        $this->get(route('subadmin.customers', ['phone' => '01811111111']))->assertOk()->assertSee('https://wa.me/8801811111111', false)->assertDontSee('01822222222');
+        $this->assertSame(2, preg_match_all('#>রহিম</(b|a)>#u', $list), 'two people of one name');
+        $this->get(route('subadmin.customers', ['phone' => '01811111111']))->assertOk()->assertSee('https://wa.me/8801811111111', false)->assertDontSee(Bill::where('customer_phone', '01822222222')->value('bill_no'));
         $this->actingAs($this->user('seller'))->get(route('subadmin.customers', ['phone' => '01811111111']))->assertNotFound();
 
         $this->actingAs($this->seller)->get(route('subadmin.accounts'))->assertOk()->assertSee('৳400.00')->assertSee('Nagad ৳1,000');

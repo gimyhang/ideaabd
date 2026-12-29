@@ -10,30 +10,30 @@
 @endpush
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Books List</li>
+    <li class="breadcrumb-item active" aria-current="page">বইয়ের তালিকা</li>
 @endsection
 
 @section('actions')
     <div class="bk-actions">
-        <a href="{{ route('admin.content.create', 'books') }}" class="btn btn-primary bk-btn-main">Add</a>
-        <button type="button" class="btn btn-outline-primary bk-btn-main" data-bs-toggle="modal" data-bs-target="#genreManagerModal" title="Add or edit genres">Genres</button>
-        <button type="button" class="btn btn-success bk-btn-main" onclick="openQuickAddBookModal()" title="দ্রুত বই যোগ করুন">Quick</button>
+        <a href="{{ route('admin.content.create', 'books') }}" class="btn btn-primary bk-btn-main">যোগ করুন</a>
+        <button type="button" class="btn btn-outline-primary bk-btn-main" data-bs-toggle="modal" data-bs-target="#genreManagerModal" title="জনরা যোগ বা বদল">জনরা</button>
+        <button type="button" class="btn btn-success bk-btn-main" onclick="openQuickAddBookModal()" title="দ্রুত বই যোগ করুন">দ্রুত</button>
         <a href="{{ route('admin.books', ['mod_status' => 'pending', 'publisher_id' => 'registered']) }}" class="btn btn-warning bk-btn-main text-dark" title="পাবলিশার রিভিউ কিউ">
-            Review
+            পর্যালোচনা
             @if(($stats['publisher_pending'] ?? 0) > 0)
                 <span class="badge bg-danger rounded-pill ms-1">{{ $stats['publisher_pending'] }}</span>
             @endif
         </a>
         <div class="dropdown">
-            <button type="button" class="btn btn-outline-secondary bk-btn-main dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+            <button type="button" class="btn btn-outline-secondary bk-btn-main dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">আরও</button>
             <ul class="dropdown-menu dropdown-menu-end shadow border-0 bk-more-menu">
-                <li><a class="dropdown-item" href="{{ route('admin.categories') }}">Categories</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.books.print-labels') }}" target="_blank" rel="noopener">Labels</a></li>
-                <li><button type="button" class="dropdown-item" onclick="syncAllBookSerials()" title="অনুপস্থিত সিরিয়াল (SKU) স্বয়ংক্রিয়ভাবে বসান">Sync</button></li>
-                <li><button type="button" class="dropdown-item" onclick="exportBooksToCSV()">Export</button></li>
-                <li><button type="button" class="dropdown-item" onclick="window.print()">Print</button></li>
+                <li><a class="dropdown-item" href="{{ route('admin.categories') }}">বিভাগ</a></li>
+                <li><a class="dropdown-item" href="{{ route('admin.books.print-labels') }}" target="_blank" rel="noopener">লেবেল</a></li>
+                <li><button type="button" class="dropdown-item" onclick="syncAllBookSerials()" title="অনুপস্থিত সিরিয়াল (SKU) স্বয়ংক্রিয়ভাবে বসান">মিলিয়ে নিন</button></li>
+                <li><button type="button" class="dropdown-item" onclick="exportBooksToCSV()">নামান</button></li>
+                <li><button type="button" class="dropdown-item" onclick="window.print()">প্রিন্ট</button></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="{{ route('book.index') }}" target="_blank" rel="noopener">Store</a></li>
+                <li><a class="dropdown-item" href="{{ route('book.index') }}" target="_blank" rel="noopener">দোকান</a></li>
             </ul>
         </div>
     </div>
@@ -101,11 +101,11 @@
                            class="form-control bk-search__input" enterkeyhint="search" autocomplete="off" inputmode="search"
                            placeholder="বই খুঁজুন…" aria-label="বই খুঁজুন">
                     <input type="hidden" name="letter" id="fLetter" value="{{ $letter }}">
-                    <button type="button" class="bk-search__clear {{ request('search') ? '' : 'd-none' }}" id="bookSearchClear" aria-label="Clear search">&times;</button>
+                    <button type="button" class="bk-search__clear {{ request('search') ? '' : 'd-none' }}" id="bookSearchClear" aria-label="খোঁজা মুছুন">&times;</button>
                     <button type="submit" class="btn btn-primary bk-search__go" id="bookSearchBtn">খুঁজুন</button>
                 </div>
                 <button type="button" class="btn btn-outline-secondary bk-filter-toggle" data-bs-toggle="collapse" data-bs-target="#bkAdvFilters" aria-expanded="{{ $advCount ? 'true' : 'false' }}" aria-controls="bkAdvFilters">
-                    Filters @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ $advCount }}</span>@endif
+                    বাছাই @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ $advCount }}</span>@endif
                 </button>
                 @php
                     $isIdeaPub = in_array(request('publisher_id'), ['idea', '2', 'in_house'], true);
@@ -120,7 +120,7 @@
             </div>
 
             {{-- Row 2: one-tap quick chips --}}
-            <div class="bk-chips" id="bkChips" role="group" aria-label="Quick filters">
+            <div class="bk-chips" id="bkChips" role="group" aria-label="দ্রুত বাছাই">
                 @php
                     $chips = [
                         ['All',      [],                          !request()->hasAny(['stock', 'discount_only', 'is_active', 'mod_status'])],
@@ -163,7 +163,7 @@
                     <div class="col-6 col-lg-3">
                         <label class="bk-label" for="fPublisher">প্রকাশক</label>
                         <select name="publisher_id" id="fPublisher" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             <option value="registered" @selected(request('publisher_id') === 'registered')>অন্য সব প্রকাশক</option>
                             <option value="idea" @selected(request('publisher_id') === 'idea')>আইডিয়া প্রকাশন</option>
                             <optgroup label="Publishers">
@@ -176,7 +176,7 @@
                     <div class="col-6 col-lg-3">
                         <label class="bk-label" for="fAuthor">লেখক</label>
                         <select name="author_id" id="fAuthor" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             @foreach ($authors as $aId => $aName)
                                 <option value="{{ $aId }}" @selected(request('author_id') == $aId)>{{ $aName }}</option>
                             @endforeach
@@ -185,52 +185,52 @@
                     <div class="col-6 col-lg-3">
                         <label class="bk-label" for="fCategory">ক্যাটাগরি</label>
                         <select name="category_id" id="fCategory" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             @foreach ($categories as $cId => $cName)
                                 <option value="{{ $cId }}" @selected(request('category_id') == $cId)>{{ $cName }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fReview">Review</label>
+                        <label class="bk-label" for="fReview">পর্যালোচনা</label>
                         <select name="mod_status" id="fReview" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
-                            <option value="pending" @selected(request('mod_status') === 'pending')>Pending</option>
-                            <option value="approved" @selected(request('mod_status') === 'approved')>Approved</option>
-                            <option value="rejected" @selected(request('mod_status') === 'rejected')>Rejected</option>
+                            <option value="">সব</option>
+                            <option value="pending" @selected(request('mod_status') === 'pending')>অপেক্ষমাণ</option>
+                            <option value="approved" @selected(request('mod_status') === 'approved')>অনুমোদিত</option>
+                            <option value="rejected" @selected(request('mod_status') === 'rejected')>বাতিল হয়েছে</option>
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fStock">Stock</label>
+                        <label class="bk-label" for="fStock">মজুদ</label>
                         <select name="stock" id="fStock" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             <option value="in_stock" @selected(request('stock') === 'in_stock')>In stock (&gt;5)</option>
                             <option value="low" @selected(request('stock') === 'low')>Low (&le;5)</option>
-                            <option value="out" @selected(request('stock') === 'out')>Out (0)</option>
+                            <option value="out" @selected(request('stock') === 'out')>নেই (0)</option>
                             <option value="attention" @selected(request('stock') === 'attention')>Low + out (&le;5)</option>
-                            <option value="pre_order" @selected(request('stock') === 'pre_order')>Pre-order</option>
+                            <option value="pre_order" @selected(request('stock') === 'pre_order')>প্রি-অর্ডার</option>
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fCover">Binding</label>
+                        <label class="bk-label" for="fCover">বাঁধাই</label>
                         <select name="cover_type" id="fCover" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
-                            <option value="paperback" @selected(request('cover_type') === 'paperback')>Paperback</option>
-                            <option value="hardcover" @selected(request('cover_type') === 'hardcover')>Hardcover</option>
-                            <option value="both" @selected(request('cover_type') === 'both')>Both</option>
+                            <option value="">সব</option>
+                            <option value="paperback" @selected(request('cover_type') === 'paperback')>পেপারব্যাক</option>
+                            <option value="hardcover" @selected(request('cover_type') === 'hardcover')>হার্ডকভার</option>
+                            <option value="both" @selected(request('cover_type') === 'both')>দুটোই</option>
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
                         <label class="bk-label" for="fGenre">বিষয়</label>
                         <select name="genre" id="fGenre" class="form-select" onchange="submitFilterForm()">
-                            <option value="">All</option>
+                            <option value="">সব</option>
                             @foreach ($genres ?? [] as $g)
                                 <option value="{{ $g['slug'] }}" @selected(request('genre') === $g['slug'])>{{ \Modules\Book\Models\Genre::label($g, 'bn') }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-6 col-lg-3">
-                        <label class="bk-label" for="fPer">Per page</label>
+                        <label class="bk-label" for="fPer">প্রতি পাতায়</label>
                         <select name="per_page" id="fPer" class="form-select" onchange="submitFilterForm()">
                             @foreach([20, 50, 100, 200] as $pp)
                                 <option value="{{ $pp }}" @selected((int) request('per_page', 20) === $pp)>{{ $pp }}</option>
@@ -241,9 +241,9 @@
                         <div class="form-check form-switch mb-0 bk-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="discountOnlySwitch" name="discount_only" value="1"
                                    @checked(request('discount_only') === '1' || request()->boolean('discount_only')) onchange="submitFilterForm()">
-                            <label class="form-check-label" for="discountOnlySwitch">Discounted</label>
+                            <label class="form-check-label" for="discountOnlySwitch">ছাড়ে আছে</label>
                         </div>
-                        <a href="{{ route('admin.books') }}" class="btn btn-outline-secondary ms-auto">Reset</a>
+                        <a href="{{ route('admin.books') }}" class="btn btn-outline-secondary ms-auto">মুছে দিন</a>
                     </div>
                 </div>
             </div>
@@ -263,87 +263,87 @@
         <div id="bkBadges">
         @if($hasActiveFilters)
             <div class="d-flex flex-wrap align-items-center gap-1.5 pt-2.5 mt-2 border-top">
-                <span class="small fw-semibold text-muted me-1">Active:</span>
+                <span class="small fw-semibold text-muted me-1">চালু:</span>
                 
                 @if(request('search'))
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Search: "{{ request('search') }}"
-                        <a href="{{ route('admin.books', request()->except('search')) }}" class="text-primary text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        <a href="{{ route('admin.books', request()->except('search')) }}" class="text-primary text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if($letter)
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         {{ \App\Support\BookSearch::LETTER_LABELS[$letterField] }} প্রথম অক্ষর: {{ $letter === '#' ? 'সংখ্যা' : $letter }}
-                        <a href="{{ route('admin.books', request()->except(['letter', 'page'])) }}" class="text-primary text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        <a href="{{ route('admin.books', request()->except(['letter', 'page'])) }}" class="text-primary text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if($genreName)
                     <span class="badge bg-secondary-subtle text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         বিষয়: {{ $genreName }}
-                        <a href="{{ route('admin.books', request()->except(['genre', 'page'])) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        <a href="{{ route('admin.books', request()->except(['genre', 'page'])) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('author_id') && isset($authors[request('author_id')]))
                     <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Author: {{ $authors[request('author_id')] }}
-                        <a href="{{ route('admin.books', request()->except('author_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        লেখক: {{ $authors[request('author_id')] }}
+                        <a href="{{ route('admin.books', request()->except('author_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('publisher_id'))
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         প্রকাশক: {{ in_array(request('publisher_id'), ['idea', 'in_house'], true) ? 'আইডিয়া প্রকাশন' : (request('publisher_id') === 'registered' ? 'অন্য সব প্রকাশক' : ($publishers[request('publisher_id')] ?? request('publisher_id'))) }}
-                        <a href="{{ route('admin.books', request()->except('publisher_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        <a href="{{ route('admin.books', request()->except('publisher_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('category_id') && isset($categories[request('category_id')]))
                     <span class="badge bg-secondary-subtle text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Category: {{ $categories[request('category_id')] }}
-                        <a href="{{ route('admin.books', request()->except('category_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        বিভাগ: {{ $categories[request('category_id')] }}
+                        <a href="{{ route('admin.books', request()->except('category_id')) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('stock'))
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Stock: {{ ['in_stock' => 'In stock', 'low' => 'Low', 'out' => 'Out', 'attention' => 'Low + out', 'pre_order' => 'Pre-order'][request('stock')] ?? request('stock') }}
-                        <a href="{{ route('admin.books', request()->except('stock')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        স্টক: {{ ['in_stock' => 'In stock', 'low' => 'Low', 'out' => 'Out', 'attention' => 'Low + out', 'pre_order' => 'Pre-order'][request('stock')] ?? request('stock') }}
+                        <a href="{{ route('admin.books', request()->except('stock')) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('cover_type'))
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Cover: {{ request('cover_type') === 'hardcover' ? 'Hardcover' : (request('cover_type') === 'both' ? 'Both Formats' : 'Paperback') }}
-                        <a href="{{ route('admin.books', request()->except('cover_type')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        প্রচ্ছদ: {{ request('cover_type') === 'hardcover' ? 'হার্ডকভার' : (request('cover_type') === 'both' ? 'Both Formats' : 'পেপারব্যাক') }}
+                        <a href="{{ route('admin.books', request()->except('cover_type')) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('is_active') !== null && request('is_active') !== '')
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Status: {{ request('is_active') === '1' ? 'Live' : 'Draft' }}
-                        <a href="{{ route('admin.books', request()->except('is_active')) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        অবস্থা: {{ request('is_active') === '1' ? 'চলছে' : 'খসড়া' }}
+                        <a href="{{ route('admin.books', request()->except('is_active')) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('min_price') || request('max_price'))
                     <span class="badge bg-light text-dark border rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
                         Price: ৳{{ request('min_price', '0') }} - ৳{{ request('max_price', '∞') }}
-                        <a href="{{ route('admin.books', request()->except(['min_price', 'max_price'])) }}" class="text-dark text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        <a href="{{ route('admin.books', request()->except(['min_price', 'max_price'])) }}" class="text-dark text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 @if(request('discount_only') === '1' || request()->boolean('discount_only'))
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Discounted Only
-                        <a href="{{ route('admin.books', request()->except('discount_only')) }}" class="text-success text-decoration-none bk-x" aria-label="Remove filter">&times;</a>
+                        শুধু ছাড়ের বই
+                        <a href="{{ route('admin.books', request()->except('discount_only')) }}" class="text-success text-decoration-none bk-x" aria-label="এই বাছাই সরান">&times;</a>
                     </span>
                 @endif
 
                 <a href="{{ route('admin.books') }}" class="btn btn-link btn-xs text-danger text-decoration-none fw-bold ms-auto">
-                    Clear
+                    মুছুন
                 </a>
             </div>
         @endif
@@ -372,13 +372,13 @@
             <table class="table adm-books-table bk-table align-middle mb-0" id="adminBooksTable">
                 <thead>
                     <tr>
-                        <th class="bk-col-no"><input type="checkbox" class="form-check-input bk-check" id="bkSelectAll" aria-label="Select all books on this page"></th>
-                        <th class="bk-col-book">Book</th>
-                        <th class="bk-col-author">Author</th>
-                        <th class="bk-col-cat">Category</th>
-                        <th class="bk-col-price text-end">Price · Stock</th>
-                        <th class="bk-col-status">Status</th>
-                        <th class="bk-col-act">Actions</th>
+                        <th class="bk-col-no"><input type="checkbox" class="form-check-input bk-check" id="bkSelectAll" aria-label="এই পাতার সব বই বাছুন"></th>
+                        <th class="bk-col-book">বই</th>
+                        <th class="bk-col-author">লেখক</th>
+                        <th class="bk-col-cat">বিভাগ</th>
+                        <th class="bk-col-price text-end">দাম · স্টক</th>
+                        <th class="bk-col-status">অবস্থা</th>
+                        <th class="bk-col-act">কাজ</th>
                     </tr>
                 </thead>
                 <tbody id="bkRows">
@@ -408,7 +408,7 @@
                             $margin = ($effectivePrice > 0 && $cost > 0) ? round((($effectivePrice - $cost) / $effectivePrice) * 100) : null;
 
                             $stock = (int) ($book->stock_quantity ?? 0);
-                            $stockTone = $book->stock_status === 'pre_order' ? 'info' : ($stock <= 0 ? 'out' : ($stock <= 5 ? 'low' : 'ok'));
+                            $stockTone = $book->stock_status === 'pre_order' ? 'info' : ($stock <= 0 ? 'out' : ($stock <= ($book->reorder_level ?? $lowLevel ??= \App\Support\StockAlerts::settings()['level']) ? 'low' : 'ok'));
                             $binding = $book->cover_type === 'both' ? 'Paper + Hard' : ($book->cover_type === 'hardcover' ? 'Hardcover' : 'Paperback');
 
                             $authorNames = $book->authorLink ? $book->authorLink->name : ($book->authors->isNotEmpty() ? $book->authors->pluck('name')->implode(', ') : ($book->author_name ?: ''));
@@ -443,14 +443,14 @@
 
                             <td class="bk-col-book">
                                 <div class="bk-book">
-                                    <button type="button" class="bk-cover" onclick="openQuickEditModal({{ $book->id }}, 'cover')" title="Change cover" aria-label="Change cover of {{ $book->title }}">
+                                    <button type="button" class="bk-cover" onclick="openQuickEditModal({{ $book->id }}, 'cover')" title="প্রচ্ছদ বদলান" aria-label="Change cover of {{ $book->title }}">
                                         <img src="{{ $coverUrl }}" alt="" loading="lazy" id="bookCoverImg_{{ $book->id }}" onerror="this.onerror=null;this.src='{{ $fallbackSvg }}';">
-                                        <span class="bk-cover__hint">Change</span>
+                                        <span class="bk-cover__hint">বদল</span>
                                     </button>
                                     <div class="bk-book__text">
                                         <a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}" class="bk-book__title" title="{{ $book->title }}" id="bookTitleDisplay_{{ $book->id }}">{{ $book->title }}</a>
                                         <div class="bk-meta">
-                                            @if($book->idea_serial_no)<span class="bk-tag bk-tag--serial" id="bookIdeaSerialDisplay_{{ $book->id }}" title="Idea serial">{{ $book->idea_serial_no }}</span>@endif
+                                            @if($book->idea_serial_no)<span class="bk-tag bk-tag--serial" id="bookIdeaSerialDisplay_{{ $book->id }}" title="আইডিয়ার ক্রমিক">{{ $book->idea_serial_no }}</span>@endif
                                             @if($book->sku)<span class="bk-tag" id="bookSkuDisplay_{{ $book->id }}" title="SKU">{{ $book->sku }}</span>@endif
                                             @if($book->isbn)<span class="bk-isbn" title="ISBN">{{ $book->isbn }}</span>@endif
                                         </div>
@@ -459,7 +459,7 @@
                                 </div>
                             </td>
 
-                            <td class="bk-col-author" data-label="Author">
+                            <td class="bk-col-author" data-label="লেখক">
                                 <div class="bk-author">
                                     @if($book->authorLink)
                                         <a href="{{ route('admin.books', ['author_id' => $book->authorLink->id]) }}">{{ $book->authorLink->name }}</a>
@@ -473,57 +473,57 @@
                                 </div>
                                 <div class="bk-sub">
                                     @if($book->publisher)
-                                        <a href="{{ route('admin.publishers.show', $book->publisher->id) }}" title="Publisher">{{ $book->publisher->name }}</a>
+                                        <a href="{{ route('admin.publishers.show', $book->publisher->id) }}" title="প্রকাশক">{{ $book->publisher->name }}</a>
                                     @else
                                         <a href="{{ route('admin.books', ['publisher_id' => 'idea']) }}">আইডিয়া প্রকাশন</a>
                                     @endif
                                 </div>
                             </td>
 
-                            <td class="bk-col-cat" data-label="Category">
+                            <td class="bk-col-cat" data-label="বিভাগ">
                                 @if($book->category)
                                     <a href="{{ route('admin.books', ['category_id' => $book->category->id]) }}" class="bk-pill">{{ $book->category->name }}</a>
                                 @else
-                                    <a href="{{ route('admin.books', ['category_id' => $bibidhId ?? 'bibidh']) }}" class="bk-pill bk-pill--warn" title="No category set">বিবিধ</a>
+                                    <a href="{{ route('admin.books', ['category_id' => $bibidhId ?? 'bibidh']) }}" class="bk-pill bk-pill--warn" title="বিভাগ দেওয়া নেই">বিবিধ</a>
                                 @endif
                                 @if($book->genre_category)
                                     <a href="{{ route('admin.books', ['genre' => $book->genre_category]) }}" class="bk-pill bk-pill--soft">{{ \Modules\Book\Models\Genre::nameFor($book->genre_category, 'bn') }}</a>
                                 @endif
                             </td>
 
-                            <td class="bk-col-price text-end" data-label="Price">
-                                <button type="button" class="bk-price" onclick="openQuickEditModal({{ $book->id }}, 'pricing')" title="Edit prices">
+                            <td class="bk-col-price text-end" data-label="দাম">
+                                <button type="button" class="bk-price" onclick="openQuickEditModal({{ $book->id }}, 'pricing')" title="দাম বদলান">
                                     @if($paperPrice > 0)
                                         <span class="bk-price__line">
-                                            @if($hardPrice > 0)<span class="bk-price__kind">Paper</span>@endif
+                                            @if($hardPrice > 0)<span class="bk-price__kind">কাগজ</span>@endif
                                             <b>৳{{ number_format($paperSale) }}</b>
                                             @if($hasPaperDiscount)<s>৳{{ number_format($paperPrice) }}</s>@endif
                                         </span>
                                     @endif
                                     @if($hardPrice > 0)
                                         <span class="bk-price__line">
-                                            <span class="bk-price__kind">Hard</span>
+                                            <span class="bk-price__kind">হার্ড</span>
                                             <b>৳{{ number_format($hardSale) }}</b>
                                             @if($hasHardDiscount)<s>৳{{ number_format($hardPrice) }}</s>@endif
                                         </span>
                                     @endif
                                     @if($paperPrice <= 0 && $hardPrice <= 0)
-                                        <span class="bk-price__none">Set price</span>
+                                        <span class="bk-price__none">দাম ঠিক করুন</span>
                                     @endif
                                     @if($cost > 0)
                                         <span class="bk-price__cost" id="bookCostDisplay_{{ $book->id }}">Cost ৳{{ number_format($cost) }}@if($margin !== null) · <em class="{{ $margin < 0 ? 'is-neg' : '' }}">{{ $margin }}%</em>@endif</span>
                                     @endif
                                 </button>
-                                <button type="button" class="bk-stock bk-stock--{{ $stockTone }}" onclick="openQuickEditModal({{ $book->id }}, 'stock')" title="Edit stock">
-                                    <span class="bk-dot {{ in_array($stockTone, ['low', 'out'], true) ? 'is-pulse' : '' }}" aria-hidden="true"></span>{{ $book->stock_status === 'pre_order' ? 'Pre-order' : number_format($stock) . ' in stock' }}
+                                <button type="button" class="bk-stock bk-stock--{{ $stockTone }}" onclick="openQuickEditModal({{ $book->id }}, 'stock')" title="স্টক বদলান">
+                                    <span class="bk-dot {{ in_array($stockTone, ['low', 'out'], true) ? 'is-pulse' : '' }}" aria-hidden="true"></span>{{ $book->stock_status === 'pre_order' ? 'আগাম অর্ডার' : \App\Support\Bn::num($stock) . 'টি আছে' }}
                                 </button>
                             </td>
 
-                            <td class="bk-col-status" data-label="Status">
+                            <td class="bk-col-status" data-label="অবস্থা">
                                 <div class="bk-status">
-                                    <label class="bk-live form-switch" title="Show in shop">
+                                    <label class="bk-live form-switch" title="দোকানে দেখান">
                                         <input class="form-check-input" type="checkbox" role="switch" id="toggleBook-{{ $book->id }}" @checked($book->is_active) onchange="toggleBookActive({{ $book->id }}, this)">
-                                        <span>Live</span>
+                                        <span>চলছে</span>
                                     </label>
                                     <div class="bk-review" id="bookModBadge_{{ $book->id }}">
                                         @include('admin.books._review', ['bookId' => $book->id, 'status' => $book->mod_status ?: 'approved', 'reason' => $book->rejection_reason])
@@ -536,19 +536,19 @@
                                     $bookShareUrl = $book->shortUrl();   // short address; the book page it opens carries the cover
                                 @endphp
                                 <div class="bk-act" id="bookActionBtns_{{ $book->id }}" role="toolbar" aria-label="Actions for {{ $book->title }}">
-                                    <button type="button" class="bk-ic is-primary" data-tip="Quick edit" aria-label="Quick edit" onclick="openQuickEditModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-pen"/></svg></button>
-                                    <a class="bk-ic" data-tip="Full edit" aria-label="Full edit" href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}"><svg aria-hidden="true"><use href="#bki-doc"/></svg></a>
+                                    <button type="button" class="bk-ic is-primary" data-tip="দ্রুত সম্পাদনা" aria-label="দ্রুত সম্পাদনা" onclick="openQuickEditModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-pen"/></svg></button>
+                                    <a class="bk-ic" data-tip="পুরো সম্পাদনা" aria-label="পুরো সম্পাদনা" href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}"><svg aria-hidden="true"><use href="#bki-doc"/></svg></a>
                                     @if($book->slug)
-                                        <a class="bk-ic" data-tip="View in shop" aria-label="View in shop" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#bki-open"/></svg></a>
+                                        <a class="bk-ic" data-tip="দোকানে দেখুন" aria-label="দোকানে দেখুন" href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#bki-open"/></svg></a>
                                     @else
-                                        <span class="bk-ic is-off" data-tip="Not in shop yet: no address" aria-hidden="true"><svg><use href="#bki-open"/></svg></span>
+                                        <span class="bk-ic is-off" data-tip="এখনো দোকানে নেই" aria-hidden="true"><svg><use href="#bki-open"/></svg></span>
                                     @endif
-                                    <button type="button" class="bk-ic" data-tip="Copy share link" data-done="Link copied" aria-label="Copy share link" onclick="copyBookShareLink(@js($bookShareUrl), this)"><svg aria-hidden="true"><use href="#bki-link"/></svg></button>
-                                    <button type="button" class="bk-ic is-danger btn-delete-book" data-tip="Delete" aria-label="Delete" onclick="confirmDeleteBook({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-trash"/></svg></button>
-                                    <button type="button" class="bk-ic" data-tip="Barcode &amp; QR" aria-label="Barcode and QR" onclick="openBarcodeModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-qr"/></svg></button>
-                                    <button type="button" class="bk-ic" data-tip="Download QR (PNG)" data-done="QR saved" aria-label="Download QR" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)"><svg aria-hidden="true"><use href="#bki-qr-down"/></svg></button>
-                                    <button type="button" class="bk-ic" data-tip="Download barcode (PNG)" data-done="Barcode saved" aria-label="Download barcode" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)"><svg aria-hidden="true"><use href="#bki-bar-down"/></svg></button>
-                                    <a class="bk-ic" data-tip="Print label" aria-label="Print label" href="{{ route('admin.books.print-labels', ['ids' => $book->id]) }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#bki-print"/></svg></a>
+                                    <button type="button" class="bk-ic" data-tip="শেয়ারের লিংক কপি" data-done="Link copied" aria-label="শেয়ারের লিংক কপি" onclick="copyBookShareLink(@js($bookShareUrl), this)"><svg aria-hidden="true"><use href="#bki-link"/></svg></button>
+                                    <button type="button" class="bk-ic is-danger btn-delete-book" data-tip="মুছুন" aria-label="মুছুন" onclick="confirmDeleteBook({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-trash"/></svg></button>
+                                    <button type="button" class="bk-ic" data-tip="বারকোড ও QR" aria-label="বারকোড ও QR" onclick="openBarcodeModal({{ $book->id }})"><svg aria-hidden="true"><use href="#bki-qr"/></svg></button>
+                                    <button type="button" class="bk-ic" data-tip="QR নামান (PNG)" data-done="QR saved" aria-label="QR নামান" onclick="downloadBookShortcut({{ $book->id }}, 'qr', 'png', this)"><svg aria-hidden="true"><use href="#bki-qr-down"/></svg></button>
+                                    <button type="button" class="bk-ic" data-tip="বারকোড নামান (PNG)" data-done="Barcode saved" aria-label="বারকোড নামান" onclick="downloadBookShortcut({{ $book->id }}, 'barcode', 'png', this)"><svg aria-hidden="true"><use href="#bki-bar-down"/></svg></button>
+                                    <a class="bk-ic" data-tip="লেবেল প্রিন্ট" aria-label="লেবেল প্রিন্ট" href="{{ route('admin.books.print-labels', ['ids' => $book->id]) }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#bki-print"/></svg></a>
                                     <form id="deleteBookForm_{{ $book->id }}" action="{{ route('admin.books.destroy', $book->id) }}" method="POST" class="d-none">
                                         @csrf
                                         @method('DELETE')
@@ -560,12 +560,12 @@
                         <tr class="bk-empty-row">
                             <td colspan="7">
                                 <div class="bk-empty">
-                                    <h5>No books found</h5>
-                                    <p>{{ request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'mod_status', 'discount_only', 'genre']) ? 'Nothing matches these filters.' : 'Add the first book to the catalogue.' }}</p>
+                                    <h5>কোনো বই পাওয়া যায়নি</h5>
+                                    <p>{{ request()->hasAny(['search', 'author_id', 'publisher_id', 'category_id', 'stock', 'cover_type', 'is_active', 'mod_status', 'discount_only', 'genre']) ? 'এই বাছাইয়ে কিছু নেই।' : 'প্রথম বইটি যোগ করুন।' }}</p>
                                     @if(request()->query())
-                                        <a href="{{ route('admin.books') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Clear filters</a>
+                                        <a href="{{ route('admin.books') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">বাছাই মুছুন</a>
                                     @else
-                                        <a href="{{ route('admin.content.create', 'books') }}" class="btn btn-sm btn-primary rounded-pill px-3">Add book</a>
+                                        <a href="{{ route('admin.content.create', 'books') }}" class="btn btn-sm btn-primary rounded-pill px-3">বই যোগ করুন</a>
                                     @endif
                                 </div>
                             </td>
@@ -579,7 +579,7 @@
         <div id="bkFoot">
         @if ($books->total() > 0)
             <div class="bk-foot">
-                <div class="small text-muted">Showing {{ $books->firstItem() }}–{{ $books->lastItem() }} of {{ number_format($books->total()) }} books</div>
+                <div class="small text-muted">দেখানো হচ্ছে {{ $books->firstItem() }}–{{ $books->lastItem() }} of {{ number_format($books->total()) }} books</div>
                 @if ($books->hasPages())<div>{{ $books->onEachSide(1)->links() }}</div>@endif
             </div>
         @endif
@@ -590,13 +590,13 @@
 
 
 {{-- Bulk actions: appear when books are ticked --}}
-<div class="bk-bulkbar" id="bkBulkBar" role="region" aria-label="Selected books" hidden>
+<div class="bk-bulkbar" id="bkBulkBar" role="region" aria-label="বাছাই করা বই" hidden>
     <span class="bk-bulkbar__count"><b id="bkBulkCount">0</b> selected</span>
-    <button type="button" class="bk-bulkbar__btn" data-bulk="live">Show in shop</button>
-    <button type="button" class="bk-bulkbar__btn" data-bulk="hide">Hide</button>
-    <button type="button" class="bk-bulkbar__btn" data-bulk="labels">Print labels</button>
-    <button type="button" class="bk-bulkbar__btn" data-bulk="export">Export</button>
-    <button type="button" class="bk-bulkbar__btn is-ghost" data-bulk="clear">Clear</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="live">দোকানে দেখান</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="hide">লুকান</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="labels">লেবেল প্রিন্ট</button>
+    <button type="button" class="bk-bulkbar__btn" data-bulk="export">নামান</button>
+    <button type="button" class="bk-bulkbar__btn is-ghost" data-bulk="clear">মুছুন</button>
 </div>
 
 {{-- ========================================================================= --}}
@@ -607,9 +607,9 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #10b981, #059669);">
                 <h5 class="modal-title fw-bold text-white mb-0 fs-6" id="quickAddBookModalLabel">
-                    Quick add
+                    দ্রুত যোগ
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <form id="quickAddBookForm" onsubmit="handleQuickAddBookSubmit(event)" enctype="multipart/form-data">
@@ -624,7 +624,7 @@
                         {{-- Left Column: Cover Preview & Options --}}
                         <div class="col-12 col-md-4 border-end-md text-center">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <div class="bf-title mb-0">Cover</div>
+                                <div class="bf-title mb-0">প্রচ্ছদ</div>
                             </div>
 
                             {{-- Live Rendered Canvas for Auto-Cover --}}
@@ -636,41 +636,41 @@
                             {{-- Theme Chooser --}}
                             <div id="qaCoverThemeSection" class="mb-3">
                                 <label class="form-label small fw-semibold text-muted d-block mb-1.5" style="font-size: 11px;">
-                                    Theme
+                                    সাজ
                                 </label>
                                 <div class="d-flex align-items-center justify-content-center gap-1.5 flex-wrap">
-                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn active" style="width: 22px; height: 22px; background: linear-gradient(135deg, #1e1b4b, #4338ca);" data-theme="indigo" onclick="selectQaCoverTheme('indigo')" title="Indigo"></button>
-                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #4c0519, #be123c);" data-theme="rose" onclick="selectQaCoverTheme('rose')" title="Rose"></button>
-                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #022c22, #047857);" data-theme="emerald" onclick="selectQaCoverTheme('emerald')" title="Emerald"></button>
-                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #451a03, #b45309);" data-theme="amber" onclick="selectQaCoverTheme('amber')" title="Amber"></button>
-                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #2e1065, #7e22ce);" data-theme="purple" onclick="selectQaCoverTheme('purple')" title="Purple"></button>
-                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #090d16, #334155);" data-theme="dark" onclick="selectQaCoverTheme('dark')" title="Dark"></button>
+                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn active" style="width: 22px; height: 22px; background: linear-gradient(135deg, #1e1b4b, #4338ca);" data-theme="indigo" onclick="selectQaCoverTheme('indigo')" title="নীল"></button>
+                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #4c0519, #be123c);" data-theme="rose" onclick="selectQaCoverTheme('rose')" title="গোলাপি"></button>
+                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #022c22, #047857);" data-theme="emerald" onclick="selectQaCoverTheme('emerald')" title="সবুজ"></button>
+                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #451a03, #b45309);" data-theme="amber" onclick="selectQaCoverTheme('amber')" title="হলুদ"></button>
+                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #2e1065, #7e22ce);" data-theme="purple" onclick="selectQaCoverTheme('purple')" title="বেগুনি"></button>
+                                    <button type="button" class="btn btn-xs rounded-circle border shadow-2xs qa-theme-btn" style="width: 22px; height: 22px; background: linear-gradient(135deg, #090d16, #334155);" data-theme="dark" onclick="selectQaCoverTheme('dark')" title="গাঢ়"></button>
                                 </div>
                             </div>
 
                             {{-- Manual Upload Option --}}
                             <div>
                                 <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-3" onclick="CoverCamera.take(document.getElementById('qaCoverInput'))">
-                                    Camera
+                                    ক্যামেরা
                                 </button>
                                 <label for="qaCoverInput" class="btn btn-xs btn-outline-secondary rounded-pill px-3 cursor-pointer mb-0">
-                                    Gallery
+                                    আরও ছবি
                                 </label>
                                 <input type="file" id="qaCoverInput" name="cover_image_file" accept="image/*" class="d-none" data-cover-camera onchange="previewQaSelectedCover(this)">
                                 <button type="button" id="qaResetAutoCoverBtn" class="btn btn-xs btn-link text-muted d-none text-decoration-none mt-1" onclick="resetToQaAutoCover()" style="font-size: 11px;">
-                                    Reset
+                                    মুছে দিন
                                 </button>
                             </div>
                         </div>
 
                         {{-- Right Column: details --}}
                         <div class="col-12 col-md-8">
-                            <div class="bf-title">Details</div>
+                            <div class="bf-title">বিস্তারিত</div>
                             
                             {{-- 1. Title --}}
                             <div class="mb-2.5">
                                 <label class="form-label small fw-bold text-dark mb-1">
-                                    Title <span class="text-danger">*</span>
+                                    শিরোনাম <span class="text-danger">*</span>
                                 </label>
                                 <input type="text" id="qaTitle" name="title" class="form-control form-control-sm fw-bold border-primary-subtle" required oninput="renderQaAutoCover()">
                             </div>
@@ -680,7 +680,7 @@
                                 <div class="col-12 col-sm-4">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
                                         <label class="form-label small fw-bold text-dark mb-0">
-                                            Category <span class="text-danger">*</span>
+                                            বিভাগ <span class="text-danger">*</span>
                                         </label>
                                         <button type="button" class="btn btn-link p-0 text-primary small text-decoration-none fw-semibold" onclick="toggleQaNewCategory()" style="font-size: 11px;">
                                             + New
@@ -696,20 +696,20 @@
                                     <div id="qaNewCatWrapper" class="d-none mt-1.5 p-1.5 bg-light rounded-2 border">
                                         <div class="input-group input-group-sm">
                                             <input type="text" id="qaNewCatName" name="category_name" class="form-control form-control-sm" placeholder="" onkeydown="if(event.key==='Enter'){event.preventDefault();quickSaveNewCat();}">
-                                            <button type="button" class="btn btn-primary btn-sm px-2" onclick="quickSaveNewCat()" id="qaSaveNewCatBtn">Add</button>
+                                            <button type="button" class="btn btn-primary btn-sm px-2" onclick="quickSaveNewCat()" id="qaSaveNewCatBtn">যোগ করুন</button>
                                         </div>
                                         <div id="qaNewCatErr" class="text-danger small mt-1 d-none" style="font-size: 10px;"></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4">
                                     <label class="form-label small fw-bold text-dark mb-1">
-                                        Author
+                                        লেখক
                                     </label>
                                     <input type="text" id="qaAuthorName" name="author_name" class="form-control form-control-sm" oninput="renderQaAutoCover()">
                                 </div>
                                 <div class="col-6 col-sm-4">
                                     <label class="form-label small fw-bold text-dark mb-1">
-                                        Publisher
+                                        প্রকাশক
                                     </label>
                                     <select id="qaPublisherId" name="publisher_id" class="form-select form-select-sm fw-semibold" onchange="renderQaAutoCover()">
                                         @foreach($publishers as $pId => $pName)
@@ -722,15 +722,15 @@
                             {{-- Binding & stock --}}
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <label class="form-label" for="qaCoverType">Binding</label>
+                                    <label class="form-label" for="qaCoverType">বাঁধাই</label>
                                     <select id="qaCoverType" name="cover_type" class="form-select form-select-sm">
-                                        <option value="hardcover" selected>Hardcover</option>
-                                        <option value="paperback">Paperback</option>
-                                        <option value="both">Both</option>
+                                        <option value="hardcover" selected>হার্ডকভার</option>
+                                        <option value="paperback">পেপারব্যাক</option>
+                                        <option value="both">দুটোই</option>
                                     </select>
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label" for="qaStockQuantity">Stock</label>
+                                    <label class="form-label" for="qaStockQuantity">মজুদ</label>
                                     <div class="input-group input-group-sm">
                                         <input type="number" id="qaStockQuantity" name="stock_quantity" min="0" value="10" class="form-control fw-bold">
                                         <span class="input-group-text">pcs</span>
@@ -742,7 +742,7 @@
 
                     {{-- Pricing: the same table as the full book form --}}
                     <div class="bf-block mt-3 mb-0">
-                        <div class="bf-title">Pricing</div>
+                        <div class="bf-title">দাম</div>
                         @include('admin.books.partials.price-grid', ['grid' => [
                             'binding' => 'hardcover',
                             'select' => '#qaCoverType',
@@ -768,9 +768,9 @@
                 </div>
 
                 <div class="modal-footer bg-light py-2.5 d-flex align-items-center justify-content-end gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="qaSubmitBtn" class="btn btn-sm btn-success rounded-pill px-4 fw-bold">
-                        Publish
+                        প্রকাশ করুন
                     </button>
                 </div>
             </form>
@@ -789,21 +789,21 @@
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 rounded-4 shadow">
             <div class="modal-header">
-                <h5 class="modal-title fs-6 fw-bold" id="genreManagerLabel">Genres</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title fs-6 fw-bold" id="genreManagerLabel">জনরা</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body">
                 <form id="genreQuickAdd" class="row g-2 mb-2" autocomplete="off" novalidate>
                     <div class="col-sm-5">
-                        <label class="form-label small fw-semibold mb-1" for="gmNameBn">Name (Bangla)</label>
+                        <label class="form-label small fw-semibold mb-1" for="gmNameBn">নাম (বাংলা)</label>
                         <input id="gmNameBn" name="name_bn" type="text" class="form-control form-control-sm" maxlength="150">
                     </div>
                     <div class="col-sm-5">
-                        <label class="form-label small fw-semibold mb-1" for="gmNameEn">Name (English)</label>
+                        <label class="form-label small fw-semibold mb-1" for="gmNameEn">নাম (ইংরেজি)</label>
                         <input id="gmNameEn" name="name_en" type="text" class="form-control form-control-sm" maxlength="150" placeholder="optional">
                     </div>
                     <div class="col-sm-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary btn-sm w-100" id="gmAddBtn">Add</button>
+                        <button type="submit" class="btn btn-primary btn-sm w-100" id="gmAddBtn">যোগ করুন</button>
                     </div>
                 </form>
                 <div class="small text-muted mb-2">One name is enough; the other and the address code are made for you.</div>
@@ -816,18 +816,18 @@
                                 <div class="fw-semibold text-truncate">{{ $gr->name_bn ?: $gr->name_en }}</div>
                                 <div class="small text-muted text-truncate">{{ $gr->name_en }} · <code>{{ $gr->slug }}</code></div>
                             </div>
-                            <div class="form-check form-switch mb-0" title="Show this genre in forms">
+                            <div class="form-check form-switch mb-0" title="ফরমে এই জনরা দেখান">
                                 <input class="form-check-input gm-active" type="checkbox" role="switch" data-id="{{ $gr->id }}" @checked($gr->is_active) aria-label="Show {{ $gr->name_en }}">
                             </div>
                         </li>
                     @empty
-                        <li class="list-group-item px-0 text-muted small">No genres yet.</li>
+                        <li class="list-group-item px-0 text-muted small">এখনো কোনো জনরা নেই।</li>
                     @endforelse
                 </ul>
             </div>
             <div class="modal-footer justify-content-between">
-                <a href="{{ route('admin.genres.index') }}" class="small fw-semibold text-decoration-none">Full genre manager (rename, order)</a>
-                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <a href="{{ route('admin.genres.index') }}" class="small fw-semibold text-decoration-none">সব জনরা (নাম, ক্রম)</a>
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>
@@ -895,9 +895,9 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header py-2.5">
                 <h5 class="modal-title fw-bold mb-0 fs-6" id="quickBookEditModalLabel">
-                    Quick edit
+                    দ্রুত সম্পাদনা
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             
             <form id="quickBookEditForm" class="qe-form" onsubmit="handleQuickBookEditSubmit(event)" enctype="multipart/form-data">
@@ -919,13 +919,13 @@
                             </div>
                             <div class="d-flex flex-wrap justify-content-center gap-1.5" id="qeCoverButtons">
                                 <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="CoverCamera.take(document.getElementById('qeCoverInput'))">
-                                    Camera
+                                    ক্যামেরা
                                 </button>
                                 <label for="qeCoverInput" class="btn btn-sm btn-outline-primary rounded-pill px-3 cursor-pointer mb-0">
-                                    Gallery
+                                    আরও ছবি
                                 </label>
                             </div>
-                            <div class="text-muted mt-1" style="font-size: 11px;">Large photos are resized automatically.</div>
+                            <div class="text-muted mt-1" style="font-size: 11px;">বড় ছবি নিজে নিজে ছোট হবে।</div>
                             <input type="file" id="qeCoverInput" name="cover_image_file" accept="image/*" class="d-none" data-cover-camera onchange="previewSelectedCover(this)">
                         </div>
 
@@ -935,27 +935,27 @@
                             {{-- Title & Edition --}}
                             <div class="row g-2 mb-2.5">
                                 <div class="col-8">
-                                    <label class="form-label small fw-bold text-dark mb-1">Title <span class="text-danger">*</span></label>
+                                    <label class="form-label small fw-bold text-dark mb-1">শিরোনাম <span class="text-danger">*</span></label>
                                     <input type="text" id="qeTitle" name="title" class="form-control form-control-sm fw-bold" required>
                                 </div>
                                 <div class="col-4">
-                                    <label class="form-label small fw-bold text-dark mb-1">Edition</label>
+                                    <label class="form-label small fw-bold text-dark mb-1">সংস্করণ</label>
                                     <input type="text" id="qeEdition" name="edition" class="form-control form-control-sm">
                                 </div>
                             </div>
 
                             {{-- Binding Format --}}
                             <div class="mb-2.5">
-                                <label class="form-label small fw-bold text-dark d-block mb-1">Binding <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-bold text-dark d-block mb-1">বাঁধাই <span class="text-danger">*</span></label>
                                 <div class="btn-group w-100" role="group">
                                     <input type="radio" class="btn-check" name="cover_type" id="qeCoverType_paperback" value="paperback" onchange="onQeCoverTypeChange()">
-                                    <label class="btn btn-outline-primary btn-sm py-1 fw-semibold" for="qeCoverType_paperback">Paperback</label>
+                                    <label class="btn btn-outline-primary btn-sm py-1 fw-semibold" for="qeCoverType_paperback">পেপারব্যাক</label>
 
                                     <input type="radio" class="btn-check" name="cover_type" id="qeCoverType_hardcover" value="hardcover" onchange="onQeCoverTypeChange()">
-                                    <label class="btn btn-outline-primary btn-sm py-1 fw-semibold" for="qeCoverType_hardcover">Hardcover</label>
+                                    <label class="btn btn-outline-primary btn-sm py-1 fw-semibold" for="qeCoverType_hardcover">হার্ডকভার</label>
 
                                     <input type="radio" class="btn-check" name="cover_type" id="qeCoverType_both" value="both" onchange="onQeCoverTypeChange()">
-                                    <label class="btn btn-outline-primary btn-sm py-1 fw-semibold" for="qeCoverType_both">Both</label>
+                                    <label class="btn btn-outline-primary btn-sm py-1 fw-semibold" for="qeCoverType_both">দুটোই</label>
                                 </div>
                             </div>
 
@@ -986,7 +986,7 @@
                             {{-- Stock, Status, Review & Active --}}
                             <div class="row g-2 align-items-end">
                                 <div class="col-6 col-sm-3">
-                                    <label class="form-label small fw-bold text-dark mb-1">Stock <span class="text-danger">*</span></label>
+                                    <label class="form-label small fw-bold text-dark mb-1">মজুদ <span class="text-danger">*</span></label>
                                     <div class="input-group input-group-sm">
                                         <input type="number" id="qeStockQuantity" name="stock_quantity" min="0" max="100000" class="form-control fw-bold" required oninput="onQeStockQtyChange()">
                                         <span class="input-group-text">pcs</span>
@@ -994,23 +994,23 @@
                                 </div>
 
                                 <div class="col-6 col-sm-3">
-                                    <label class="form-label small fw-bold text-dark mb-1">Status</label>
+                                    <label class="form-label small fw-bold text-dark mb-1">অবস্থা</label>
                                     <select id="qeStockStatus" name="stock_status" class="form-select form-select-sm">
-                                        <option value="in_stock">In Stock</option>
-                                        <option value="low">Low Stock</option>
-                                        <option value="out_of_stock">Out of Stock</option>
-                                        <option value="pre_order">Pre-Order</option>
-                                        <option value="upcoming">Upcoming</option>
-                                        <option value="backorder">Backorder</option>
+                                        <option value="in_stock">স্টকে আছে</option>
+                                        <option value="low">স্টক কম</option>
+                                        <option value="out_of_stock">স্টকে নেই</option>
+                                        <option value="pre_order">প্রি-অর্ডার</option>
+                                        <option value="upcoming">আসছে</option>
+                                        <option value="backorder">পরে আসবে</option>
                                     </select>
                                 </div>
 
                                 <div class="col-6 col-sm-3">
-                                    <label class="form-label small fw-bold text-dark mb-1">Review</label>
+                                    <label class="form-label small fw-bold text-dark mb-1">পর্যালোচনা</label>
                                     <select id="qeModStatus" name="mod_status" class="form-select form-select-sm">
-                                        <option value="approved">Approved</option>
-                                        <option value="pending">Pending</option>
-                                        <option value="rejected">Rejected</option>
+                                        <option value="approved">অনুমোদিত</option>
+                                        <option value="pending">অপেক্ষমাণ</option>
+                                        <option value="rejected">বাতিল হয়েছে</option>
                                     </select>
                                 </div>
 
@@ -1018,7 +1018,7 @@
                                     <div class="form-check form-switch mb-0">
                                         <input type="hidden" name="is_active" value="0">
                                         <input class="form-check-input" type="checkbox" role="switch" id="qeIsActive" name="is_active" value="1">
-                                        <label class="form-check-label small fw-bold text-dark" for="qeIsActive">Active</label>
+                                        <label class="form-check-label small fw-bold text-dark" for="qeIsActive">চালু</label>
                                     </div>
                                 </div>
                             </div>
@@ -1028,9 +1028,9 @@
                 </div>
 
                 <div class="modal-footer bg-light py-2.5">
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="qeSubmitBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        Save Changes
+                        সংরক্ষণ করুন
                     </button>
                 </div>
             </form>
@@ -1043,26 +1043,26 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-dark text-white py-2.5">
-                <h6 class="modal-title fw-bold mb-0 text-white">Barcode &amp; QR</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h6 class="modal-title fw-bold mb-0 text-white">বারকোড ও QR</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4 bg-light">
                 {{-- Book Info Header --}}
                 <div class="bg-white p-3 rounded-3 border mb-3 text-center">
-                    <h6 class="fw-bold text-dark mb-1" id="barcodeModalTitle">Book Title</h6>
-                    <div class="small text-muted mb-2" id="barcodeModalAuthor">Author Name</div>
+                    <h6 class="fw-bold text-dark mb-1" id="barcodeModalTitle">বইয়ের নাম</h6>
+                    <div class="small text-muted mb-2" id="barcodeModalAuthor">লেখকের নাম</div>
                     <div class="d-flex align-items-center justify-content-center gap-2">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 font-monospace fw-bold" id="barcodeModalSku">IP001</span>
                         <span class="badge bg-success text-white px-2.5 py-1 fw-bold fs-6 font-monospace" id="barcodeModalPrice">৳350</span>
-                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" id="barcodeModalCopyBtn" title="Copy Serial Code">
-                            Copy
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2" id="barcodeModalCopyBtn" title="ক্রমিক কপি">
+                            কপি
                         </button>
                     </div>
                 </div>
 
                 {{-- Barcode (Code 128) Container --}}
                 <div class="bg-white p-3 rounded-3 border mb-3 text-center">
-                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">Barcode</small>
+                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">বারকোড</small>
                     <div id="barcodeModalSvgBox" class="d-flex justify-content-center align-items-center" style="min-height: 70px;">
                         <!-- SVG injected here -->
                     </div>
@@ -1074,27 +1074,27 @@
 
                 {{-- QR Code Container --}}
                 <div class="bg-white p-3 rounded-3 border text-center">
-                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">QR Code</small>
+                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">QR কোড</small>
                     <div id="barcodeModalQrBox" class="d-flex justify-content-center align-items-center" style="min-height: 110px;">
                         <!-- SVG injected here -->
                     </div>
                     <div class="d-flex justify-content-center gap-2 mt-2">
                         <button type="button" class="btn btn-xs btn-dark rounded-pill px-2.5" id="qrModalDlPng">PNG</button>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5" id="qrModalDlSvg">SVG</button>
-                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5" id="qrModalCopyUrl">Link</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5" id="qrModalCopyUrl">লিংক</button>
                     </div>
                 </div>
             </div>
             <div class="modal-footer bg-white py-2.5 d-flex justify-content-between">
                 <a href="#" target="_blank" id="barcodeModalStoreLink" class="btn btn-sm btn-outline-dark rounded-pill px-3">
-                    View Book
+                    বই দেখুন
                 </a>
                 <div class="d-flex gap-2">
                     <a href="#" target="_blank" id="barcodeModalPrint1x" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
-                        Print 1x Label
+                        ১টি লেবেল প্রিন্ট
                     </a>
                     <a href="#" target="_blank" id="barcodeModalPrint5x" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
-                        Print 5x Labels
+                        ৫টি লেবেল প্রিন্ট
                     </a>
                 </div>
             </div>
@@ -1108,24 +1108,24 @@
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-danger text-white py-2.5">
                 <h5 class="modal-title fs-6 fw-bold">
-                    Reject Book
+                    বই বাতিল
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <input type="hidden" id="rejectBookId">
                 <p class="small text-muted mb-2">
-                    Book: <strong class="text-dark" id="rejectBookTitle"></strong>
+                    বই: <strong class="text-dark" id="rejectBookTitle"></strong>
                 </p>
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-dark">Reason:</label>
+                    <label class="form-label small fw-bold text-dark">কারণ:</label>
                     <textarea id="rejectBookReason" class="form-control rounded-3" rows="3"></textarea>
                 </div>
             </div>
             <div class="modal-footer bg-light py-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                 <button type="button" class="btn btn-sm btn-danger rounded-pill px-4 fw-bold" onclick="ajaxRejectBookSubmit()">
-                    Confirm Rejection
+                    বাতিল নিশ্চিত করুন
                 </button>
             </div>
         </div>

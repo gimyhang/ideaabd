@@ -154,13 +154,30 @@ class SellerDashboardController extends Controller
             ->selectRaw("MAX(COALESCE(NULLIF(customer_name, ''), 'নগদ গ্রাহক')) AS name, MAX(customer_phone) AS phone, SUM(due_amount) AS due, COUNT(*) AS bills, MIN(bill_date) AS since")
             ->groupByRaw(BillingController::CUSTOMER_KEY)->orderByDesc('due')->limit(5)->get();
 
-        // Admin, all sellers: how each seller is doing (one query).
+        // Orders from the website that belong to a seller (their link was used)
+        $orders = \App\Models\Order::query()->when($scope, fn ($q) => $q->where('seller_id', $scope), fn ($q) => $q->whereNotNull('seller_id'))
+            ->where('status', '<>', 'cancelled')
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from)->where('created_at', '<', \Illuminate\Support\Carbon::parse($to)->addDay()->toDateString()));
+        $online = (clone $orders)->toBase()->selectRaw("COUNT(*) AS orders, COALESCE(SUM(total_amount), 0) AS total, COALESCE(SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END), 0) AS delivered")->first();
+
+        // Admin, all sellers: every seller on one line, those without a sale too (three queries).
         $leaders = collect();
         if ($isAdmin && !$sellerId) {
-            $leaders = Bill::sales()->toBase()->whereNotNull('seller_id')
-                ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(due_amount), 0) AS due, COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS month', [$monthStart])
-                ->groupBy('seller_id')->orderByDesc('sales')->limit(8)->get()
-                ->each(fn ($r) => $r->name = $sellersList[$r->seller_id] ?? ('#' . $r->seller_id));
+            $sum = Bill::sales()->toBase()->whereNotNull('seller_id')
+                ->selectRaw('seller_id, COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS today, COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS month', [$today, $monthStart])
+                ->groupBy('seller_id')->get()->keyBy('seller_id');
+            $inPeriod = (clone $bills)->toBase()->whereNotNull('seller_id')
+                ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(paid_amount), 0) AS paid, COALESCE(SUM(due_amount), 0) AS due')
+                ->groupBy('seller_id')->get()->keyBy('seller_id');
+            $byOrder = (clone $orders)->toBase()->selectRaw('seller_id, SUM(total_amount) AS total')->groupBy('seller_id')->pluck('total', 'seller_id');
+            $ids = User::where('role', User::ROLE_SELLER)->pluck('id')->merge($sum->keys())->merge($byOrder->keys())->unique();
+            $gone = User::withTrashed()->whereIn('id', $ids)->pluck('name', 'id');
+            $leaders = $ids->map(fn ($id) => (object) [
+                'seller_id' => $id, 'name' => $sellersList[$id] ?? $gone[$id] ?? ('#' . $id),
+                'today' => (float) ($sum[$id]->today ?? 0), 'month' => (float) ($sum[$id]->month ?? 0),
+                'sales' => (float) ($inPeriod[$id]->sales ?? 0), 'paid' => (float) ($inPeriod[$id]->paid ?? 0), 'due' => (float) ($inPeriod[$id]->due ?? 0),
+                'bills' => (int) ($inPeriod[$id]->bills ?? 0), 'online' => (float) ($byOrder[$id] ?? 0),
+            ])->sortByDesc('sales')->values();
         }
 
         $recentBills = (clone $allBills)->with('seller:id,name')->orderByDesc('bill_date')->orderByDesc('id')->take(10)->get();
@@ -187,6 +204,8 @@ class SellerDashboardController extends Controller
             'days'         => $days,
             'owed'         => $owed,
             'leaders'      => $leaders,
+            'online'       => $online,
+            'onlineOrders' => (clone $orders)->latest('id')->limit(5)->get(['id', 'order_number', 'seller_id', 'status', 'total_amount', 'created_at']),
             'period'       => $period,
             'from'         => $from,
             'to'           => $to,
@@ -195,6 +214,7 @@ class SellerDashboardController extends Controller
             'payPlan'      => $history ? reset($history)['plan'] : null,
             'pay'          => $history ? reset($history) : null,
             'history'      => $history,
+            'alerts'       => $owner && $isSeller ? \App\Support\SellerAlerts::of($owner) : [],
             'notices'      => $isAdmin ? collect() : SellerNotice::where('user_id', $user->id)->whereNull('read_at')->latest('id')->limit(5)->get(),
             'shopLink'     => $isSeller && SellerMoney::maySell($owner) ? route('seller.link', SellerMoney::code($owner)) : null,
         ]);

@@ -9,6 +9,7 @@
     $roleCat = $employee->getRoleCategory();
 @endphp
 
+@section('heading', 'কর্মীর খতিয়ান')
 @section('title', $employee->name . ' — ' . $role['title_bn'] . ' — Idea Prakashan')
 
 @push('styles')
@@ -32,7 +33,7 @@
             <div class="text-end">
                 <div class="print-doc-title">{{ $role['title_en'] ?? $role['title_bn'] }} (Statement)</div>
                 <div style="font-size: 7.5pt; color: #475569; margin-top: 2px;">
-                    Date: <strong>{{ date('d M, Y — h:i A') }}</strong>
+                    তারিখ: <strong>{{ date('d M, Y — h:i A') }}</strong>
                 </div>
             </div>
         </div>
@@ -41,14 +42,14 @@
     <!-- Print-Only Staff Info & Financial Summary Grid -->
     <div class="print-only-block print-artisan-grid">
         <div>
-            <div><strong>Staff Name:</strong> {{ $employee->name }} ({{ $employee->designation }})</div>
-            <div><strong>Department:</strong> {{ $employee->department }} @if($employee->skill_category) · {{ $employee->skill_category }} @endif · Phone: {{ $employee->phone ?: 'N/A' }}</div>
-            <div><strong>Work Rate / Wage:</strong> {{ $employee->formatted_rate }}</div>
+            <div><strong>কর্মীর নাম:</strong> {{ $employee->name }} ({{ $employee->designation }})</div>
+            <div><strong>বিভাগ:</strong> {{ $employee->department }} @if($employee->skill_category) · {{ $employee->skill_category }} @endif · Phone: {{ $employee->phone ?: 'N/A' }}</div>
+            <div><strong>কাজের দর:</strong> {{ $employee->formatted_rate }}</div>
         </div>
         <div class="text-end">
-            <div><strong>Total Earned:</strong> ৳{{ number_format($totalEarned, 2) }} ({{ number_format($totalWorkQuantity) }} {{ $role['unit_default'] }})</div>
-            <div><strong>Total Paid / Drawn:</strong> ৳{{ number_format($totalPaid, 2) }}</div>
-            <div><strong>Current Balance:</strong> <span style="font-weight: 800;">৳{{ number_format(abs($balanceDue), 2) }}</span> ({{ $balanceDue >= 0 ? 'Due to Staff' : 'Advance' }})</div>
+            <div><strong>মোট আয়:</strong> ৳{{ number_format($totalEarned, 2) }} ({{ number_format($totalWorkQuantity) }} {{ $role['unit_default'] }})</div>
+            <div><strong>মোট নেওয়া:</strong> ৳{{ number_format($totalPaid, 2) }}</div>
+            <div><strong>এখন স্থিতি:</strong> <span style="font-weight: 800;">৳{{ number_format(abs($balanceDue), 2) }}</span> ({{ $balanceDue >= 0 ? 'কর্মী পাবেন' : 'অগ্রিম' }})</div>
         </div>
     </div>
 
@@ -68,7 +69,7 @@
                                 {{ $employee->designation }}
                             </span>
                             <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-0.5 small">
-                                ID: #EMP-{{ str_pad($employee->id, 3, '0', STR_PAD_LEFT) }}
+                                আইডি: #EMP-{{ str_pad($employee->id, 3, '0', STR_PAD_LEFT) }}
                             </span>
                         </div>
                         <p class="text-muted small mb-0">
@@ -87,10 +88,10 @@
                     @if(isset($allEmployees) && $allEmployees->count() > 1)
                         <div class="dropdown">
                             <button class="btn btn-outline-secondary dropdown-toggle rounded-pill px-3 py-2 fw-semibold shadow-2xs" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fa-solid fa-users me-1 text-primary"></i> Switch Staff
+                                <i class="fa-solid fa-users me-1 text-primary"></i> অন্য কর্মী
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 py-2" style="max-height: 320px; overflow-y: auto; width: 280px;">
-                                <li class="dropdown-header small text-muted text-uppercase fw-bold">Select Staff / Artisan</li>
+                                <li class="dropdown-header small text-muted text-uppercase fw-bold">কর্মী বা কারিগর বাছুন</li>
                                 @foreach($allEmployees as $emp)
                                     <li>
                                         <a class="dropdown-item py-2 d-flex align-items-center justify-content-between {{ $emp->id == $employee->id ? 'active fw-bold' : '' }}" href="{{ route('admin.accounting.employees.ledger', $emp->id) }}">
@@ -109,22 +110,22 @@
                     @endif
 
                     <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-semibold">
-                        Staff List
+                        কর্মীর তালিকা
                     </a>
 
                     <!-- Add Work / Task Log Button -->
                     <button type="button" class="btn text-white rounded-pill px-3.5 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addWorkModal" style="background-color: {{ $role['accent_color'] }}; border-color: {{ $role['accent_color'] }};">
-                        Add Work Log
+                        কাজ লিখুন
                     </button>
 
                     <!-- Record Cash Payout Button -->
                     <button type="button" class="btn btn-success rounded-pill px-3.5 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addWithdrawalModal">
-                        <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> Record Payout
+                        <i class="fa-solid fa-hand-holding-dollar me-1.5"></i> টাকা দেওয়া লিখুন
                     </button>
 
                     <!-- Print Button -->
                     <button onclick="window.print()" class="btn btn-dark rounded-pill px-3 py-2 fw-bold shadow-sm">
-                        Print A4
+                        A4 প্রিন্ট
                     </button>
                 </div>
             </div>
@@ -136,9 +137,9 @@
                 <div class="col-sm-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100" style="border-left: 4px solid {{ $role['accent_color'] }} !important;">
                         <div>
-                            <span class="small text-muted fw-semibold">Total Work Earned</span>
+                            <span class="small text-muted fw-semibold">কাজের মোট আয়</span>
                             <h4 class="fw-bold mb-0 font-monospace" style="color: {{ $role['accent_color'] }};">৳{{ number_format($totalEarned, 2) }}</h4>
-                            <span class="text-muted" style="font-size: 11.5px;">Completed: <strong class="text-dark font-monospace">{{ number_format($totalWorkQuantity) }}</strong> {{ $role['unit_default'] }}</span>
+                            <span class="text-muted" style="font-size: 11.5px;">শেষ: <strong class="text-dark font-monospace">{{ number_format($totalWorkQuantity) }}</strong> {{ $role['unit_default'] }}</span>
                         </div>
                         <span class="badge bg-white border p-2.5 rounded-circle fs-4" style="color: {{ $role['accent_color'] }};">
                             <i class="{{ $role['icon'] }}"></i>
@@ -148,9 +149,9 @@
                 <div class="col-sm-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100" style="border-left: 4px solid #0284c7 !important;">
                         <div>
-                            <span class="small text-muted fw-semibold">Total Paid / Drawn</span>
+                            <span class="small text-muted fw-semibold">মোট নেওয়া</span>
                             <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($totalPaid, 2) }}</h4>
-                            <span class="text-muted" style="font-size: 11.5px;">Cash / bKash / Bank Draws</span>
+                            <span class="text-muted" style="font-size: 11.5px;">নগদ / বিকাশ / ব্যাংকে তোলা</span>
                         </div>
                         <span class="badge bg-white text-primary border p-2.5 rounded-circle fs-4"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                     </div>
@@ -160,12 +161,12 @@
                          style="background-color: {{ $balanceDue > 0 ? '#fef2f2' : '#f0fdf4' }}; border-color: {{ $balanceDue > 0 ? '#fca5a5' : '#86efac' }} !important; border-left: 4px solid {{ $balanceDue > 0 ? '#dc2626' : '#16a34a' }} !important;">
                         <div>
                             <span class="small fw-semibold {{ $balanceDue > 0 ? 'text-danger' : 'text-success' }}">
-                                {{ $balanceDue >= 0 ? 'Current Net Due' : 'Advance Balance' }}
+                                {{ $balanceDue >= 0 ? 'এখন মোট বাকি' : 'অগ্রিম স্থিতি' }}
                             </span>
                             <h4 class="fw-bold mb-0 font-monospace {{ $balanceDue > 0 ? 'text-danger' : 'text-success' }}">
                                 ৳{{ number_format(abs($balanceDue), 2) }}
                             </h4>
-                            <span class="text-muted" style="font-size: 11.5px;">{{ $balanceDue > 0 ? 'Payable to Staff' : 'Advance drawn' }}</span>
+                            <span class="text-muted" style="font-size: 11.5px;">{{ $balanceDue > 0 ? 'কর্মী পাবেন' : 'অগ্রিম নেওয়া' }}</span>
                         </div>
                         <span class="badge bg-white border p-2.5 rounded-circle fs-4 {{ $balanceDue > 0 ? 'text-danger' : 'text-success' }}">
                             <i class="fa-solid fa-scale-balanced"></i>
@@ -175,9 +176,9 @@
                 <div class="col-sm-6 col-lg-3">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between h-100" style="border-left: 4px solid #64748b !important;">
                         <div>
-                            <span class="small text-muted fw-semibold">Wage & Rate Structure</span>
+                            <span class="small text-muted fw-semibold">মজুরি ও দর</span>
                             <h6 class="fw-bold text-dark mb-0 font-monospace text-truncate" style="max-width: 160px;" title="{{ $employee->formatted_rate }}">{{ $employee->formatted_rate }}</h6>
-                            <span class="text-muted" style="font-size: 11.5px;">Type: <strong class="text-dark">{{ ucfirst($employee->salary_rate_type ?? 'Monthly') }}</strong></span>
+                            <span class="text-muted" style="font-size: 11.5px;">ধরন: <strong class="text-dark">{{ ucfirst($employee->salary_rate_type ?? 'Monthly') }}</strong></span>
                         </div>
                         <span class="badge bg-white text-secondary border p-2.5 rounded-circle fs-4"><i class="fa-solid fa-tags"></i></span>
                     </div>
@@ -193,25 +194,25 @@
                 <div class="col-md-3">
                     <div class="input-group input-group-sm">
                         <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="text" name="search" value="{{ request('search') ?: request('book_title') }}" class="form-control" placeholder="Search Book / Task / Note...">
+                        <input type="text" name="search" value="{{ request('search') ?: request('book_title') }}" class="form-control" placeholder="বই, কাজ বা নোট খুঁজুন">
                     </div>
                 </div>
                 <div class="col-md-2">
                     <select name="entry_type" class="form-select form-select-sm">
-                        <option value="">All Transactions</option>
-                        <option value="work" {{ request('entry_type') === 'work' ? 'selected' : '' }}>Work Logs Only</option>
-                        <option value="payment" {{ request('entry_type') === 'payment' ? 'selected' : '' }}>Payouts & Draws</option>
+                        <option value="">সব লেনদেন</option>
+                        <option value="work" {{ request('entry_type') === 'work' ? 'selected' : '' }}>শুধু কাজ</option>
+                        <option value="payment" {{ request('entry_type') === 'payment' ? 'selected' : '' }}>দেওয়া টাকা</option>
                     </select>
                 </div>
                 <div class="col-md-2">
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-light">From</span>
+                        <span class="input-group-text bg-light">থেকে</span>
                         <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-control">
                     </div>
                 </div>
                 <div class="col-md-2">
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-light">To</span>
+                        <span class="input-group-text bg-light">পর্যন্ত</span>
                         <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-control">
                     </div>
                 </div>
@@ -220,7 +221,7 @@
                         <option value="25" {{ request('per_page', 25) == 25 ? 'selected' : '' }}>25 / Page</option>
                         <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50 / Page</option>
                         <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100 / Page</option>
-                        <option value="all" {{ request('per_page') == 'all' ? 'selected' : '' }}>All (Full Print)</option>
+                        <option value="all" {{ request('per_page') == 'all' ? 'selected' : '' }}>সব (পুরো প্রিন্ট)</option>
                     </select>
                 </div>
                 <div class="col-md-1 d-flex gap-1">
@@ -228,7 +229,7 @@
                         <i class="fa-solid fa-filter"></i>
                     </button>
                     @if(request()->hasAny(['search', 'book_title', 'entry_type', 'date_from', 'date_to', 'per_page']))
-                        <a href="{{ route('admin.accounting.employees.ledger', $employee->id) }}" class="btn btn-sm btn-outline-secondary" title="Reset Filters">
+                        <a href="{{ route('admin.accounting.employees.ledger', $employee->id) }}" class="btn btn-sm btn-outline-secondary" title="বাছাই মুছুন">
                             <i class="fa-solid fa-rotate-left"></i>
                         </a>
                     @endif
@@ -243,10 +244,10 @@
         <div class="card border-0 shadow-sm rounded-4 bg-white mb-4 overflow-hidden">
             <div class="card-header bg-light border-bottom p-2.5 p-md-3 d-flex align-items-center justify-content-between">
                 <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: 13.5px;">
-                    <i class="fa-solid fa-book-open-reader" style="color: {{ $role['accent_color'] }};"></i> Book-Wise Multi-Day Binding Progress & Totals
+                    <i class="fa-solid fa-book-open-reader" style="color: {{ $role['accent_color'] }};"></i> বই ধরে বাঁধাইয়ের অগ্রগতি ও মোট
                 </h6>
                 <span class="badge bg-white text-dark border px-2.5 py-1 small">
-                    {{ $bookSummaries->count() }} Books Tracked
+                    {{ $bookSummaries->count() }} টি বই
                 </span>
             </div>
             <div class="card-body p-0">
@@ -254,12 +255,12 @@
                     <table class="table table-hover align-middle mb-0 print-table">
                         <thead class="bg-white table-light small text-muted">
                             <tr>
-                                <th class="ps-3" style="width: 30%;">Book Title & Print Date</th>
-                                <th class="text-center" style="width: 12%;">Total Printed</th>
-                                <th class="text-center" style="width: 12%;">Received</th>
-                                <th class="text-center" style="width: 16%;">Total Bound & Delivered</th>
-                                <th class="text-center" style="width: 12%;">Incomplete Left</th>
-                                <th class="text-center" style="width: 18%;">Progress</th>
+                                <th class="ps-3" style="width: 30%;">বইয়ের নাম ও ছাপার তারিখ</th>
+                                <th class="text-center" style="width: 12%;">মোট ছাপা</th>
+                                <th class="text-center" style="width: 12%;">পাওয়া গেছে</th>
+                                <th class="text-center" style="width: 16%;">মোট বাঁধাই ও দেওয়া</th>
+                                <th class="text-center" style="width: 12%;">অসমাপ্ত বাকি</th>
+                                <th class="text-center" style="width: 18%;">অগ্রগতি</th>
                                 <th class="text-end pe-3" style="width: 14%;">Total Earned (৳)</th>
                             </tr>
                         </thead>
@@ -270,9 +271,9 @@
                                         <div class="fw-bold text-dark">{{ $book['book_title'] }}</div>
                                         <div class="small text-muted d-flex align-items-center gap-2 mt-0.5" style="font-size: 10px;">
                                             @if($book['print_date'])
-                                                <span><i class="fa-solid fa-print me-1 text-secondary"></i>Print: <strong>{{ $book['print_date'] }}</strong></span>
+                                                <span><i class="fa-solid fa-print me-1 text-secondary"></i>প্রিন্ট: <strong>{{ $book['print_date'] }}</strong></span>
                                             @endif
-                                            <span><i class="fa-solid fa-calendar-days me-1 text-primary"></i>{{ $book['days_count'] }} Days ({{ $book['entries_count'] }} logs)</span>
+                                            <span><i class="fa-solid fa-calendar-days me-1 text-primary"></i>{{ $book['days_count'] }} দিন ({{ $book['entries_count'] }} logs)</span>
                                             @if($book['last_log_date'])
                                                 <span>· Last Log: {{ $book['last_log_date'] }}</span>
                                             @endif
@@ -292,11 +293,11 @@
                                     <td class="text-center font-monospace">
                                         @if($book['incomplete_qty'] > 0)
                                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5 fw-bold rounded-pill">
-                                                {{ number_format((float)$book['incomplete_qty']) }} Left
+                                                {{ number_format((float)$book['incomplete_qty']) }} বাকি আছে
                                             </span>
                                         @else
                                             <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill">
-                                                <i class="fa-solid fa-check-double me-1"></i> Completed
+                                                <i class="fa-solid fa-check-double me-1"></i> শেষ
                                             </span>
                                         @endif
                                     </td>
@@ -330,7 +331,7 @@
                     <i class="{{ $role['icon'] }}" style="color: {{ $role['accent_color'] }};"></i> {{ $role['work_label'] }} (Task & Book Summary)
                 </h6>
                 <span class="badge bg-white text-dark border px-2.5 py-1 small">
-                    {{ $taskSummaries->count() }} Projects / Tasks Tracked
+                    {{ $taskSummaries->count() }} টি কাজ
                 </span>
             </div>
             <div class="card-body p-0">
@@ -338,10 +339,10 @@
                     <table class="table table-hover align-middle mb-0 print-table">
                         <thead class="bg-white table-light small text-muted">
                             <tr>
-                                <th class="ps-3" style="width: 45%;">Book Title / Project / Task Name</th>
-                                <th class="text-center" style="width: 15%;">Total Units Completed</th>
-                                <th class="text-center" style="width: 12%;">Unit Rate</th>
-                                <th class="text-center" style="width: 14%;">Entries / Days</th>
+                                <th class="ps-3" style="width: 45%;">বই বা কাজের নাম</th>
+                                <th class="text-center" style="width: 15%;">মোট শেষ করা</th>
+                                <th class="text-center" style="width: 12%;">একক দর</th>
+                                <th class="text-center" style="width: 14%;">এন্ট্রি / দিন</th>
                                 <th class="text-end pe-3" style="width: 14%;">Total Earned (৳)</th>
                             </tr>
                         </thead>
@@ -352,7 +353,7 @@
                                         <div class="fw-bold text-dark">{{ $task['task_title'] }}</div>
                                         @if($task['last_log_date'])
                                             <div class="small text-muted mt-0.5" style="font-size: 10.5px;">
-                                                <i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>Last updated: {{ $task['last_log_date'] }}
+                                                <i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>শেষ হালনাগাদ: {{ $task['last_log_date'] }}
                                             </div>
                                         @endif
                                     </td>
@@ -383,10 +384,10 @@
     <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden mb-3">
         <div class="card-header bg-white border-bottom p-2.5 p-md-3 d-flex align-items-center justify-content-between">
             <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2" style="font-size: 13.5px;">
-                Date-Wise Daily Ledger Statement & Running Balance
+                তারিখ ধরে খতিয়ান ও চলতি স্থিতি
             </h6>
             <span class="badge bg-light text-dark border px-2.5 py-1 small">
-                Showing {{ $workLogs->count() }} of {{ $workLogs->total() }} Records
+                দেখানো হচ্ছে {{ $workLogs->count() }} of {{ $workLogs->total() }} রেকর্ড
             </span>
         </div>
         <div class="card-body p-0">
@@ -394,15 +395,15 @@
                 <table class="table table-hover align-middle mb-0 print-table">
                     <thead class="bg-light table-light small text-muted">
                         <tr>
-                            <th class="ps-2.5" style="width: 13%;">Date & Voucher</th>
-                            <th style="width: 10%;">Type</th>
-                            <th style="width: 25%;">Task / Book Title / Purpose</th>
-                            <th class="text-center" style="width: 12%;">Output / Qty</th>
+                            <th class="ps-2.5" style="width: 13%;">তারিখ ও ভাউচার</th>
+                            <th style="width: 10%;">ধরন</th>
+                            <th style="width: 25%;">কাজ / বইয়ের নাম / উদ্দেশ্য</th>
+                            <th class="text-center" style="width: 12%;">কাজের পরিমাণ</th>
                             <th class="text-center" style="width: 8%;">Rate (৳)</th>
-                            <th class="text-end" style="width: 10%;">Earned (+)</th>
-                            <th class="text-end" style="width: 10%;">Paid (-)</th>
-                            <th class="text-end" style="width: 12%;">Running Balance</th>
-                            <th class="no-print text-end pe-2.5" style="width: 4%;">Action</th>
+                            <th class="text-end" style="width: 10%;">আয় (+)</th>
+                            <th class="text-end" style="width: 10%;">দেওয়া (-)</th>
+                            <th class="text-end" style="width: 12%;">চলতি স্থিতি</th>
+                            <th class="no-print text-end pe-2.5" style="width: 4%;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -415,11 +416,11 @@
                                 <td>
                                     @if($log->entry_type === 'work')
                                         <span class="badge border px-2 py-0.5 rounded-pill fw-bold" style="background-color: {{ $role['bg_color'] }}; color: {{ $role['text_color'] }}; border-color: {{ $role['border_color'] }}; font-size: 8pt;">
-                                            <i class="{{ $role['icon'] }} me-0.5"></i> Work
+                                            <i class="{{ $role['icon'] }} me-0.5"></i> কাজ
                                         </span>
                                     @else
                                         <span class="badge border px-2 py-0.5 rounded-pill fw-bold" style="background-color: #e0f2fe; color: #0284c7; border-color: #bae6fd; font-size: 8pt;">
-                                            <i class="fa-solid fa-money-bill-transfer me-0.5"></i> Payout
+                                            <i class="fa-solid fa-money-bill-transfer me-0.5"></i> টাকা পরিশোধ
                                         </span>
                                     @endif
                                 </td>
@@ -429,7 +430,7 @@
                                     </div>
                                     @if($log->print_date)
                                         <div class="text-muted" style="font-size: 8pt;">
-                                            <i class="fa-solid fa-print me-1 text-secondary"></i>Print Date: <strong>{{ $log->print_date->format('d M, Y') }}</strong>
+                                            <i class="fa-solid fa-print me-1 text-secondary"></i>ছাপার তারিখ: <strong>{{ $log->print_date->format('d M, Y') }}</strong>
                                         </div>
                                     @endif
                                     @if($log->notes)
@@ -467,7 +468,7 @@
                                     <form action="{{ route('admin.accounting.employees.work-logs.destroy', $log->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this log entry?');" class="d-inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" title="Delete Log Entry">
+                                        <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" title="এই লেখা মুছুন">
                                             <i class="fa-solid fa-trash-can"></i>
                                         </button>
                                     </form>
@@ -478,10 +479,10 @@
                                 <td colspan="9" class="text-center py-5 text-muted">
                                     <div class="py-4">
                                         <i class="{{ $role['icon'] }} fs-1 opacity-25 d-block mb-2"></i>
-                                        <h6 class="fw-bold text-dark">No Ledger Records Found</h6>
-                                        <p class="small text-muted mb-3">Add daily work logs or cash withdrawals to start building this staff ledger.</p>
+                                        <h6 class="fw-bold text-dark">খতিয়ানে কিছু নেই</h6>
+                                        <p class="small text-muted mb-3">দিনের কাজ বা টাকা তোলা লিখলে খতিয়ান শুরু হবে।</p>
                                         <button type="button" class="btn btn-sm text-white rounded-pill px-3 py-1.5 fw-semibold" data-bs-toggle="modal" data-bs-target="#addWorkModal" style="background-color: {{ $role['accent_color'] }};">
-                                            Add First Work Log
+                                            প্রথম কাজ লিখুন
                                         </button>
                                     </div>
                                 </td>
@@ -492,7 +493,7 @@
                         <tfoot class="bg-light table-light fw-bold">
                             <tr>
                                 <td colspan="5" class="ps-2.5 text-uppercase small text-dark">
-                                    Grand Totals ({{ $workLogs->total() }} Records)
+                                    সর্বমোট ({{ $workLogs->total() }} রেকর্ড)
                                 </td>
                                 <td class="text-end font-monospace" style="color: {{ $role['accent_color'] }}; font-size: 10pt;">
                                     ৳{{ number_format($totalEarned, 2) }}
@@ -515,7 +516,7 @@
 
         @if($workLogs->hasPages())
             <div class="card-footer bg-white border-top p-3 no-print d-flex justify-content-between align-items-center">
-                <span class="text-muted small">Showing {{ $workLogs->firstItem() }} - {{ $workLogs->lastItem() }} of {{ $workLogs->total() }} records</span>
+                <span class="text-muted small">দেখানো হচ্ছে {{ $workLogs->firstItem() }} - {{ $workLogs->lastItem() }} of {{ $workLogs->total() }} records</span>
                 {{ $workLogs->links() }}
             </div>
         @endif
@@ -524,9 +525,9 @@
     <!-- Print Signatures Block -->
     <div class="print-only-block print-signatures">
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; margin-top: 35px;">
-            <div class="sig-line">Staff / Artisan Signature</div>
-            <div class="sig-line">Accountant Verification</div>
-            <div class="sig-line">Idea Prakashan Management</div>
+            <div class="sig-line">কর্মীর স্বাক্ষর</div>
+            <div class="sig-line">হিসাবরক্ষকের যাচাই</div>
+            <div class="sig-line">আইডিয়া প্রকাশন কর্তৃপক্ষ</div>
         </div>
     </div>
 </div>
@@ -541,7 +542,7 @@
                 <h5 class="modal-title fw-bold text-white mb-0" id="addWorkModalLabel">
                     <i class="{{ $role['icon'] }} me-2"></i> {{ $role['title'] ?? 'Staff' }} — Add Work Log Entry
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ route('admin.accounting.employees.work-logs.store', $employee->id) }}" method="POST" id="workLogForm">
                 @csrf
@@ -552,7 +553,7 @@
                     <div class="p-2.5 rounded-3 mb-3 d-flex align-items-center justify-content-between" style="background-color: {{ $role['bg_color'] }}; border: 1px solid {{ $role['border_color'] }};">
                         <div>
                             <span class="fw-bold text-dark">{{ $employee->name }}</span> ({{ $employee->designation }})
-                            <div class="small text-muted">Preset Rate: <strong class="text-primary font-monospace">{{ $employee->formatted_rate }}</strong></div>
+                            <div class="small text-muted">তৈরি দর: <strong class="text-primary font-monospace">{{ $employee->formatted_rate }}</strong></div>
                         </div>
                         <span class="badge rounded-pill px-3 py-1 font-monospace" style="background-color: #ffffff; color: {{ $role['text_color'] }}; border: 1px solid {{ $role['border_color'] }};">
                             Current Due: ৳{{ number_format($balanceDue, 2) }}
@@ -561,18 +562,18 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Date <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">তারিখ <span class="text-danger">*</span></label>
                             <input type="date" name="log_date" value="{{ date('Y-m-d') }}" class="form-control" required>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Book / Project / Task Title <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">বই বা কাজের নাম <span class="text-danger">*</span></label>
                             <input type="text" name="book_title" class="form-control" required>
                         </div>
 
                         <!-- Unit & Quantity Section -->
                         <div class="col-md-4">
-                            <label class="form-label small fw-bold text-dark">Work Unit <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">কাজের একক <span class="text-danger">*</span></label>
                             <select name="unit_name" id="workUnitSelect" class="form-select" onchange="calculateWorkTotal()">
                                 @foreach($role['units'] as $u)
                                     <option value="{{ $u }}" {{ str_contains($u, $role['unit_default']) ? 'selected' : '' }}>{{ $u }}</option>
@@ -581,7 +582,7 @@
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label small fw-bold text-dark">Completed Quantity <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">শেষ হওয়া সংখ্যা <span class="text-danger">*</span></label>
                             <input type="number" step="any" name="quantity" id="workQuantityInput" value="1" class="form-control font-monospace fw-bold" required oninput="calculateWorkTotal()">
                         </div>
 
@@ -593,7 +594,7 @@
                         <div class="col-12">
                             <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between">
                                 <div>
-                                    <span class="small text-muted d-block">Total Calculated Earnings:</span>
+                                    <span class="small text-muted d-block">হিসাবে মোট আয়:</span>
                                     <h4 class="fw-bold mb-0 font-monospace" id="displayEarnedAmount" style="color: {{ $role['accent_color'] }};">
                                         ৳{{ number_format($employee->basic_salary ?: 0, 2) }}
                                     </h4>
@@ -612,34 +613,34 @@
                                     <div class="accordion-item border rounded-3">
                                         <h2 class="accordion-header">
                                             <button class="accordion-button collapsed py-2 px-3 small fw-bold text-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#pressDetailsCollapse">
-                                                <i class="fa-solid fa-sliders me-2"></i> Press & Multi-Day Production Quantities (Detailed Book Binding)
+                                                <i class="fa-solid fa-sliders me-2"></i> প্রেস ও কয়েক দিনের কাজের পরিমাণ (বাঁধাই)
                                             </button>
                                         </h2>
                                         <div id="pressDetailsCollapse" class="accordion-collapse collapse" data-bs-parent="#pressDetailsAccordion">
                                             <div class="accordion-body p-3 bg-light">
                                                 <div class="row g-2">
                                                     <div class="col-md-4">
-                                                        <label class="form-label small text-muted">Print Date</label>
+                                                        <label class="form-label small text-muted">ছাপার তারিখ</label>
                                                         <input type="date" name="print_date" class="form-control form-control-sm">
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small text-muted">Total Printed</label>
+                                                        <label class="form-label small text-muted">মোট ছাপা</label>
                                                         <input type="number" step="any" name="printed_quantity" class="form-control form-control-sm font-monospace">
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small text-muted">Received for Binding</label>
+                                                        <label class="form-label small text-muted">বাঁধাইয়ে পাওয়া</label>
                                                         <input type="number" step="any" name="received_quantity" class="form-control form-control-sm font-monospace">
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small text-muted">Delivered to Godown</label>
+                                                        <label class="form-label small text-muted">গুদামে দেওয়া</label>
                                                         <input type="number" step="any" name="delivered_quantity" class="form-control form-control-sm font-monospace">
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small text-muted">Wastage / Defect</label>
+                                                        <label class="form-label small text-muted">নষ্ট / ত্রুটি</label>
                                                         <input type="number" step="any" name="wastage_quantity" class="form-control form-control-sm font-monospace">
                                                     </div>
                                                     <div class="col-md-4">
-                                                        <label class="form-label small text-muted">Incomplete Left</label>
+                                                        <label class="form-label small text-muted">অসমাপ্ত বাকি</label>
                                                         <input type="number" step="any" name="incomplete_quantity" class="form-control form-control-sm font-monospace">
                                                     </div>
                                                 </div>
@@ -651,16 +652,16 @@
                         @endif
 
                         <div class="col-12">
-                            <label class="form-label small fw-bold text-dark">Notes / Remarks</label>
+                            <label class="form-label small fw-bold text-dark">নোট বা মন্তব্য</label>
                             <textarea name="notes" rows="2" class="form-control rounded-3"></textarea>
                         </div>
                     </div>
                 </div>
 
                 <div class="modal-footer bg-light border-0 py-3 px-4">
-                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn text-white rounded-pill px-4 fw-bold shadow-sm" style="background-color: {{ $role['accent_color'] }};">
-                        Save Work Log
+                        কাজ সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -676,9 +677,9 @@
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-success text-white border-0 py-3 px-4">
                 <h5 class="modal-title fw-bold text-white mb-0" id="addWithdrawalModalLabel">
-                    Record Cash Payout
+                    টাকা দেওয়া লিখুন
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ route('admin.accounting.employees.work-logs.store', $employee->id) }}" method="POST">
                 @csrf
@@ -688,17 +689,17 @@
                     <div class="p-2.5 rounded-3 mb-3 bg-success-subtle border border-success-subtle d-flex align-items-center justify-content-between">
                         <div>
                             <span class="fw-bold text-dark">{{ $employee->name }}</span> ({{ $employee->designation }})
-                            <div class="small text-muted">Department: {{ $employee->department }}</div>
+                            <div class="small text-muted">বিভাগ: {{ $employee->department }}</div>
                         </div>
                         <div class="text-end">
-                            <span class="small text-muted d-block">Current Due:</span>
+                            <span class="small text-muted d-block">এখন বাকি:</span>
                             <strong class="text-danger font-monospace fs-6">৳{{ number_format($balanceDue, 2) }}</strong>
                         </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Payment Date <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের তারিখ <span class="text-danger">*</span></label>
                             <input type="date" name="log_date" value="{{ date('Y-m-d') }}" class="form-control" required>
                         </div>
 
@@ -708,42 +709,42 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Payment Method <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের মাধ্যম <span class="text-danger">*</span></label>
                             <select name="payment_method" class="form-select" required>
-                                <option value="cash" selected>Cash</option>
+                                <option value="cash" selected>নগদ টাকা</option>
                                 <option value="bkash">bKash</option>
-                                <option value="nagad">Nagad</option>
-                                <option value="rocket">Rocket</option>
-                                <option value="bank">Bank Transfer</option>
-                                <option value="cheque">Cheque</option>
+                                <option value="nagad">নগদ</option>
+                                <option value="rocket">রকেট</option>
+                                <option value="bank">ব্যাংক ট্রান্সফার</option>
+                                <option value="cheque">চেক</option>
                             </select>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Purpose / Expense Head</label>
+                            <label class="form-label small fw-bold text-dark">উদ্দেশ্য / খরচের খাত</label>
                             <select name="expense_category" class="form-select">
-                                <option value="">Auto-Assign by Staff Role</option>
-                                <option value="Computer Typesetting & Makeup Wages">Computer Typesetting & Makeup Wages</option>
-                                <option value="Proofreading & Editorial Wages">Proofreading & Editorial Wages</option>
-                                <option value="Contract & Book Binding Wages (Piece-rate)">Contract & Book Binding Wages (Piece-rate)</option>
-                                <option value="Office Support & Staff Wages">Office Support & Staff Wages</option>
-                                <option value="Marketing & Sales Commission/TA">Marketing & Sales Commission/TA</option>
-                                <option value="Graphics & Cover Design Fees">Graphics & Cover Design Fees</option>
-                                <option value="Staff Advance Salary/Wage">Staff Advance Salary/Wage</option>
+                                <option value="">পদ অনুযায়ী নিজে নিজে</option>
+                                <option value="Computer Typesetting & Makeup Wages">টাইপসেটিং ও মেকআপ মজুরি</option>
+                                <option value="Proofreading & Editorial Wages">প্রুফ ও সম্পাদনার মজুরি</option>
+                                <option value="Contract & Book Binding Wages (Piece-rate)">চুক্তি ও বাঁধাইয়ের মজুরি</option>
+                                <option value="Office Support & Staff Wages">অফিস কর্মীর মজুরি</option>
+                                <option value="Marketing & Sales Commission/TA">বিপণন ও বিক্রির কমিশন/ভাতা</option>
+                                <option value="Graphics & Cover Design Fees">গ্রাফিক্স ও প্রচ্ছদের ফি</option>
+                                <option value="Staff Advance Salary/Wage">অগ্রিম বেতন</option>
                             </select>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-bold text-dark">Notes / Reference</label>
+                            <label class="form-label small fw-bold text-dark">নোট / সূত্র</label>
                             <textarea name="notes" rows="2" class="form-control rounded-3"></textarea>
                         </div>
                     </div>
                 </div>
 
                 <div class="modal-footer bg-light border-0 py-3 px-4">
-                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light border rounded-pill px-4" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="fa-solid fa-hand-holding-dollar me-1"></i> Confirm Payout
+                        <i class="fa-solid fa-hand-holding-dollar me-1"></i> টাকা দেওয়া নিশ্চিত করুন
                     </button>
                 </div>
             </form>

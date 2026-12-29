@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Customer Registrations — ideaabd')
+@section('title', 'নিবন্ধিত গ্রাহক')
 @section('heading', 'গ্রাহক')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">User Management</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Customer Registrations</li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">ব্যবহারকারী</a></li>
+    <li class="breadcrumb-item active" aria-current="page">গ্রাহক নিবন্ধন</li>
 @endsection
 
 @section('actions')
     <div class="d-flex align-items-center gap-2">
         <a href="{{ route('admin.customers', array_merge(request()->query(), ['export' => 'csv'])) }}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold shadow-xs">
-            <i class="fa-solid fa-file-csv me-1.5"></i> Export CSV
+            <i class="fa-solid fa-file-csv me-1.5"></i> CSV নামান
         </a>
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-3.5 fw-semibold shadow-xs" data-bs-toggle="modal" data-bs-target="#bulkMessageModal">
-            <i class="fa-solid fa-paper-plane me-1.5"></i> Broadcast Message
+            <i class="fa-solid fa-paper-plane me-1.5"></i> বার্তা
         </button>
     </div>
 @endsection
@@ -27,7 +27,7 @@
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 rounded-4 shadow-xs" role="alert">
             <i class="fa-solid fa-circle-check me-2 text-success fs-5"></i>
             <div class="fw-semibold">{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -37,7 +37,7 @@
             <div class="card border-0 rounded-4 shadow-xs p-3 bg-white border-start border-4 border-primary h-100">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="small fw-semibold text-muted d-block mb-1">Total Customers</span>
+                        <span class="small fw-semibold text-muted d-block mb-1">মোট গ্রাহক</span>
                         <h3 class="fw-bold mb-0 text-dark">{{ number_format($summary['total_customers']) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(2, 132, 199, 0.1);">
@@ -45,7 +45,7 @@
                     </div>
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
-                    <span>Registered readers:</span>
+                    <span>নিবন্ধিত পাঠক:</span>
                     <strong class="text-primary">{{ number_format($summary['total_customers']) }}</strong>
                 </div>
             </div>
@@ -55,7 +55,7 @@
             <div class="card border-0 rounded-4 shadow-xs p-3 bg-white border-start border-4 border-success h-100">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="small fw-semibold text-muted d-block mb-1">Verified (Can Order)</span>
+                        <span class="small fw-semibold text-muted d-block mb-1">যাচাই করা (অর্ডার করতে পারবেন)</span>
                         <h3 class="fw-bold mb-0 text-success">{{ number_format($summary['verified_both'] ?? 0) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(16, 185, 129, 0.1);">
@@ -63,7 +63,7 @@
                     </div>
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
-                    <span>Phone & Email verified:</span>
+                    <span>ফোন ও ই-মেইল যাচাই করা:</span>
                     <strong class="text-success">{{ number_format($summary['verified_both'] ?? 0) }}</strong>
                 </div>
             </div>
@@ -73,7 +73,7 @@
             <div class="card border-0 rounded-4 shadow-xs p-3 bg-white border-start border-4 border-warning h-100">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="small fw-semibold text-muted d-block mb-1">Unverified</span>
+                        <span class="small fw-semibold text-muted d-block mb-1">যাচাই হয়নি</span>
                         <h3 class="fw-bold mb-0 text-warning">{{ number_format($summary['unverified'] ?? 0) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(245, 158, 11, 0.12);">
@@ -81,7 +81,7 @@
                     </div>
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
-                    <span>Need OTP verification:</span>
+                    <span>যাচাই বাকি:</span>
                     <strong class="text-warning">{{ number_format($summary['unverified'] ?? 0) }}</strong>
                 </div>
             </div>
@@ -91,7 +91,7 @@
             <div class="card border-0 rounded-4 shadow-xs p-3 bg-white border-start border-4 border-info h-100">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="small fw-semibold text-muted d-block mb-1">Active Buyers</span>
+                        <span class="small fw-semibold text-muted d-block mb-1">সক্রিয় ক্রেতা</span>
                         <h3 class="fw-bold mb-0 text-dark">{{ number_format($summary['active_buyers']) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(6, 182, 212, 0.1);">
@@ -99,7 +99,7 @@
                     </div>
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
-                    <span>With store orders:</span>
+                    <span>দোকানের অর্ডার আছে:</span>
                     <strong class="text-info">{{ number_format($summary['active_buyers']) }}</strong>
                 </div>
             </div>
@@ -114,23 +114,23 @@
             <div class="d-flex flex-wrap gap-1.5 p-1 bg-light rounded-pill border">
                 <a href="{{ route('admin.customers', ['filter' => 'all', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? 'all') === 'all' ? 'btn-primary shadow-xs' : 'text-muted' }}">
-                    All ({{ number_format($summary['total_customers']) }})
+                    সব ({{ number_format($summary['total_customers']) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'verified_both', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'verified_both' ? 'btn-success shadow-xs text-white' : 'text-muted' }}">
-                    <i class="fa-solid fa-circle-check me-1"></i> Verified ({{ number_format($summary['verified_both'] ?? 0) }})
+                    <i class="fa-solid fa-circle-check me-1"></i> যাচাই করা ({{ number_format($summary['verified_both'] ?? 0) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'unverified', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'unverified' ? 'btn-warning shadow-xs text-dark' : 'text-muted' }}">
-                    <i class="fa-solid fa-clock me-1"></i> Unverified ({{ number_format($summary['unverified'] ?? 0) }})
+                    <i class="fa-solid fa-clock me-1"></i> যাচাই হয়নি ({{ number_format($summary['unverified'] ?? 0) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'with_orders', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'with_orders' ? 'btn-info shadow-xs text-white' : 'text-muted' }}">
-                    <i class="fa-solid fa-bag-shopping me-1"></i> Buyers ({{ number_format($summary['active_buyers']) }})
+                    <i class="fa-solid fa-bag-shopping me-1"></i> ক্রেতা ({{ number_format($summary['active_buyers']) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'zero_orders', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'zero_orders' ? 'btn-secondary shadow-xs text-white' : 'text-muted' }}">
-                    New ({{ number_format($summary['zero_orders']) }})
+                    নতুন ({{ number_format($summary['zero_orders']) }})
                 </a>
             </div>
 
@@ -139,13 +139,13 @@
                 <input type="hidden" name="filter" value="{{ $filter ?? 'all' }}">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0 ps-0 rounded-end" placeholder="Search name, phone, email...">
+                    <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0 ps-0 rounded-end" placeholder="নাম, ফোন বা ই-মেইল">
                 </div>
                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
-                    Search
+                    খুঁজুন
                 </button>
                 @if(request('search'))
-                    <a href="{{ route('admin.customers', ['filter' => $filter ?? 'all']) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" title="Clear Search">
+                    <a href="{{ route('admin.customers', ['filter' => $filter ?? 'all']) }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" title="খোঁজা মুছুন">
                         <i class="fa-solid fa-times"></i>
                     </a>
                 @endif
@@ -159,12 +159,12 @@
         <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 border-bottom">
             <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                 
-                Customer Registrations Directory
+                নিবন্ধিত গ্রাহকের তালিকা
                 <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">{{ number_format($customers->total()) }} customers</span>
             </h6>
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 11px;">
-                    <i class="fa-solid fa-check-double me-1"></i> Ordering: Phone & Email Verified Required
+                    <i class="fa-solid fa-check-double me-1"></i> অর্ডার করতে ফোন ও ই-মেইল যাচাই লাগবে
                 </span>
             </div>
         </div>
@@ -175,13 +175,13 @@
                     <thead class="table-light text-secondary text-uppercase" style="font-size: 11.5px; letter-spacing: 0.5px;">
                         <tr>
                             <th class="ps-3" style="width: 4%;">#</th>
-                            <th style="width: 22%;">Customer Profile</th>
-                            <th style="width: 20%;">Contact Info</th>
-                            <th style="width: 18%;">Verification Status</th>
-                            <th class="text-center" style="width: 10%;">Orders</th>
-                            <th class="text-end" style="width: 12%;">Lifetime Spent</th>
-                            <th class="text-center" style="width: 8%;">Loyalty</th>
-                            <th class="text-end pe-3" style="width: 14%;">Actions</th>
+                            <th style="width: 22%;">গ্রাহকের প্রোফাইল</th>
+                            <th style="width: 20%;">যোগাযোগ</th>
+                            <th style="width: 18%;">যাচাইয়ের অবস্থা</th>
+                            <th class="text-center" style="width: 10%;">অর্ডার</th>
+                            <th class="text-end" style="width: 12%;">মোট কেনাকাটা</th>
+                            <th class="text-center" style="width: 8%;">পয়েন্ট</th>
+                            <th class="text-end pe-3" style="width: 14%;">কাজ</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -212,13 +212,13 @@
                                         <div class="fw-bold text-dark text-truncate d-flex align-items-center gap-1.5" style="max-width: 220px;" title="{{ $customer->name }}">
                                             <span>{{ $customer->name ?: 'Unnamed Customer' }}</span>
                                             @if($customer->orders_count >= 3)
-                                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-1.5 py-0.5" style="font-size: 9px;" title="VIP Reader">
-                                                    <i class="fa-solid fa-crown"></i> VIP
+                                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-1.5 py-0.5" style="font-size: 9px;" title="বিশেষ পাঠক">
+                                                    <i class="fa-solid fa-crown"></i> বিশেষ
                                                 </span>
                                             @endif
                                         </div>
                                         <div class="text-muted small" style="font-size: 11px;">
-                                            Joined: {{ $customer->created_at ? $customer->created_at->format('d M, Y') : '-' }}
+                                            যোগ দিয়েছেন: {{ $customer->created_at ? $customer->created_at->format('d M, Y') : '-' }}
                                             <span class="badge bg-light text-muted border font-monospace ms-1" style="font-size: 9.5px;">#{{ $customer->id }}</span>
                                         </div>
                                     </div>
@@ -242,8 +242,8 @@
                                                target="_blank" 
                                                rel="noopener" 
                                                class="badge bg-success text-white text-decoration-none px-2 py-0.5" 
-                                               title="Chat on WhatsApp">
-                                                <i class="fab fa-whatsapp"></i> WhatsApp
+                                               title="হোয়াটসঅ্যাপে লিখুন">
+                                                <i class="fab fa-whatsapp"></i> হোয়াটসঅ্যাপ
                                             </a>
                                         </div>
                                     </div>
@@ -255,19 +255,19 @@
                                 <div class="d-flex flex-column gap-1">
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="badge {{ $isPhoneVer ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' }} px-2 py-0.5" style="font-size: 10.5px;">
-                                            <i class="fa-solid {{ $isPhoneVer ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i> Mobile {{ $isPhoneVer ? 'Verified' : 'Unverified' }}
+                                            <i class="fa-solid {{ $isPhoneVer ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i> মোবাইল {{ $isPhoneVer ? 'যাচাই করা' : 'যাচাই হয়নি' }}
                                         </span>
                                     </div>
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="badge {{ $isEmailVer ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border' }} px-2 py-0.5" style="font-size: 10.5px;">
-                                            <i class="fa-solid {{ $isEmailVer ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i> Email {{ $isEmailVer ? 'Verified' : 'Unverified' }}
+                                            <i class="fa-solid {{ $isEmailVer ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i> ই-মেইল {{ $isEmailVer ? 'যাচাই করা' : 'যাচাই হয়নি' }}
                                         </span>
                                     </div>
                                     <div class="mt-0.5">
                                         @if($canOrder)
-                                            <span class="text-success small fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-cart-shopping me-1"></i> Can Order Books</span>
+                                            <span class="text-success small fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-cart-shopping me-1"></i> বই অর্ডার করতে পারবেন</span>
                                         @else
-                                            <span class="text-warning-emphasis small fw-medium" style="font-size: 11px;"><i class="fa-solid fa-lock me-1 text-warning"></i> Orders Blocked</span>
+                                            <span class="text-warning-emphasis small fw-medium" style="font-size: 11px;"><i class="fa-solid fa-lock me-1 text-warning"></i> অর্ডার বন্ধ</span>
                                         @endif
                                     </div>
                                 </div>
@@ -293,24 +293,24 @@
                                 <div class="d-inline-flex align-items-center gap-1">
                                     <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-1 fw-semibold d-flex align-items-center gap-1 shadow-2xs" 
                                             onclick='openCustomerProfileModal(@json($customer))' 
-                                            title="View Customer Profile & Order History">
-                                        Details
+                                            title="গ্রাহকের প্রোফাইল ও অর্ডার">
+                                        বিস্তারিত
                                     </button>
 
                                     <!-- Quick Verification Toggle Dropdown -->
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Verification Controls">
+                                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="যাচাই">
                                             <i class="fa-solid fa-shield-halved"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1" style="font-size: 12.5px;">
-                                            <li><h6 class="dropdown-header py-1 text-muted" style="font-size: 11px;">Verification Controls</h6></li>
+                                            <li><h6 class="dropdown-header py-1 text-muted" style="font-size: 11px;">যাচাই</h6></li>
                                             @if(!$isPhoneVer || !$isEmailVer)
                                                 <li>
                                                     <form action="{{ route('admin.customers.toggle-verification', $customer->id) }}" method="POST">
                                                         @csrf
                                                         <input type="hidden" name="action" value="verify_both">
                                                         <button type="submit" class="dropdown-item py-1.5 text-success">
-                                                            <i class="fa-solid fa-check-double me-1.5 text-success"></i> Verify Both (Enable Orders)
+                                                            <i class="fa-solid fa-check-double me-1.5 text-success"></i> দুটোই যাচাই করুন (অর্ডার চালু)
                                                         </button>
                                                     </form>
                                                 </li>
@@ -321,7 +321,7 @@
                                                         @csrf
                                                         <input type="hidden" name="action" value="verify_phone">
                                                         <button type="submit" class="dropdown-item py-1.5">
-                                                            <i class="fa-solid fa-mobile-screen me-1.5 text-primary"></i> Mark Phone Verified
+                                                            <i class="fa-solid fa-mobile-screen me-1.5 text-primary"></i> ফোন যাচাই হয়েছে
                                                         </button>
                                                     </form>
                                                 </li>
@@ -332,7 +332,7 @@
                                                         @csrf
                                                         <input type="hidden" name="action" value="verify_email">
                                                         <button type="submit" class="dropdown-item py-1.5">
-                                                            <i class="fa-solid fa-envelope me-1.5 text-info"></i> Mark Email Verified
+                                                            <i class="fa-solid fa-envelope me-1.5 text-info"></i> ই-মেইল যাচাই হয়েছে
                                                         </button>
                                                     </form>
                                                 </li>
@@ -344,7 +344,7 @@
                                                         @csrf
                                                         <input type="hidden" name="action" value="reset_both">
                                                         <button type="submit" class="dropdown-item py-1.5 text-danger">
-                                                            <i class="fa-solid fa-rotate-left me-1.5"></i> Reset Verification
+                                                            <i class="fa-solid fa-rotate-left me-1.5"></i> যাচাই বাতিল করুন
                                                         </button>
                                                     </form>
                                                 </li>
@@ -359,8 +359,8 @@
                             <td colspan="8">
                                 <div class="py-5 text-center text-muted">
                                     <i class="fa-solid fa-users-slash fs-1 mb-2 d-block text-secondary opacity-50"></i>
-                                    <h6 class="fw-bold text-dark mb-1">No customers found</h6>
-                                    <p class="small text-muted mb-0">Try changing your search keywords or filter category.</p>
+                                    <h6 class="fw-bold text-dark mb-1">কোনো গ্রাহক পাওয়া যায়নি</h6>
+                                    <p class="small text-muted mb-0">অন্য শব্দে খুঁজুন বা বিভাগ বদলান।</p>
                                 </div>
                             </td>
                         </tr>
@@ -371,7 +371,7 @@
 
             @if($customers->hasPages())
             <div class="p-3 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="small text-muted">Showing {{ $customers->firstItem() }} to {{ $customers->lastItem() }} of {{ $customers->total() }} customers</span>
+                <span class="small text-muted">দেখানো হচ্ছে {{ $customers->firstItem() }} to {{ $customers->lastItem() }} of {{ $customers->total() }} customers</span>
                 <div>{{ $customers->links() }}</div>
             </div>
             @endif
@@ -386,9 +386,9 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-3 px-4">
                 <h6 class="modal-title fw-bold text-white mb-0" id="customerProfileModalLabel">
-                    Customer Profile & Registration Details
+                    গ্রাহকের প্রোফাইল ও নিবন্ধনের তথ্য
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="d-flex flex-column gap-3">
@@ -400,7 +400,7 @@
                                 C
                             </div>
                             <div>
-                                <h5 class="fw-bold text-dark mb-0" id="cModalName">Customer Name</h5>
+                                <h5 class="fw-bold text-dark mb-0" id="cModalName">গ্রাহকের নাম</h5>
                                 <div class="d-flex align-items-center gap-3 text-muted small mt-1">
                                     <span id="cModalPhone"><i class="fa-solid fa-phone me-1"></i>-</span>
                                     <span id="cModalEmail"><i class="fa-solid fa-envelope me-1"></i>-</span>
@@ -409,33 +409,33 @@
                         </div>
                         <div class="d-flex align-items-center gap-2">
                             <a id="cModalWaBtn" href="#" target="_blank" class="btn btn-success btn-sm rounded-pill px-3 fw-bold text-white">
-                                <i class="fab fa-whatsapp me-1"></i> WhatsApp
+                                <i class="fab fa-whatsapp me-1"></i> হোয়াটসঅ্যাপ
                             </a>
                             <a id="cModalCallBtn" href="#" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
-                                <i class="fa-solid fa-phone-alt me-1"></i> Call
+                                <i class="fa-solid fa-phone-alt me-1"></i> কল
                             </a>
                         </div>
                     </div>
 
                     <!-- Verification Details Box -->
                     <div class="p-3 rounded-3 bg-white border">
-                        <h6 class="fw-bold text-dark mb-2 small">Order Eligibility & Verification</h6>
+                        <h6 class="fw-bold text-dark mb-2 small">অর্ডারের যোগ্যতা ও যাচাই</h6>
                         <div class="row g-2">
                             <div class="col-sm-4">
                                 <div class="p-2 bg-light rounded-2 text-center" id="cModalPhoneVerBox">
-                                    <small class="text-muted d-block" style="font-size: 11px;">Mobile Phone</small>
+                                    <small class="text-muted d-block" style="font-size: 11px;">মোবাইল ফোন</small>
                                     <span class="fw-semibold small" id="cModalPhoneVerText">-</span>
                                 </div>
                             </div>
                             <div class="col-sm-4">
                                 <div class="p-2 bg-light rounded-2 text-center" id="cModalEmailVerBox">
-                                    <small class="text-muted d-block" style="font-size: 11px;">Email Address</small>
+                                    <small class="text-muted d-block" style="font-size: 11px;">ই-মেইল ঠিকানা</small>
                                     <span class="fw-semibold small" id="cModalEmailVerText">-</span>
                                 </div>
                             </div>
                             <div class="col-sm-4">
                                 <div class="p-2 bg-light rounded-2 text-center" id="cModalOrderEligibleBox">
-                                    <small class="text-muted d-block" style="font-size: 11px;">Order Books</small>
+                                    <small class="text-muted d-block" style="font-size: 11px;">বই অর্ডার</small>
                                     <span class="fw-semibold small" id="cModalOrderEligibleText">-</span>
                                 </div>
                             </div>
@@ -446,19 +446,19 @@
                     <div class="row g-2">
                         <div class="col-4">
                             <div class="p-2.5 bg-light rounded-3 border text-center">
-                                <span class="small text-muted d-block">Total Orders</span>
+                                <span class="small text-muted d-block">মোট অর্ডার</span>
                                 <h5 class="fw-bold text-success mb-0" id="cModalOrdersCount">0</h5>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2.5 bg-light rounded-3 border text-center">
-                                <span class="small text-muted d-block">Lifetime Spent</span>
+                                <span class="small text-muted d-block">মোট কেনাকাটা</span>
                                 <h5 class="fw-bold text-dark mb-0 font-monospace" id="cModalSpent">৳0.00</h5>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2.5 bg-light rounded-3 border text-center">
-                                <span class="small text-muted d-block">Loyalty Points</span>
+                                <span class="small text-muted d-block">পয়েন্ট</span>
                                 <h5 class="fw-bold text-warning mb-0" id="cModalLoyalty">0</h5>
                             </div>
                         </div>
@@ -467,17 +467,17 @@
                     <!-- Recent Orders Section -->
                     <div>
                         <h6 class="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
-                            Recent Order History
+                            শেষ অর্ডারগুলো
                         </h6>
                         <div class="table-responsive border rounded-3">
                             <table class="table table-sm align-middle mb-0" style="font-size: 12px;">
                                 <thead class="table-light">
                                     <tr>
-                                        <th class="ps-3">Order #</th>
-                                        <th>Date</th>
-                                        <th class="text-end">Amount</th>
-                                        <th class="text-center">Status</th>
-                                        <th class="text-end pe-3">Action</th>
+                                        <th class="ps-3">অর্ডার নম্বর</th>
+                                        <th>তারিখ</th>
+                                        <th class="text-end">টাকা</th>
+                                        <th class="text-center">অবস্থা</th>
+                                        <th class="text-end pe-3">কাজ</th>
                                     </tr>
                                 </thead>
                                 <tbody id="cModalOrdersList">
@@ -490,7 +490,7 @@
                 </div>
             </div>
             <div class="modal-footer bg-light py-2.5 px-4 border-top">
-                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>
@@ -503,9 +503,9 @@
             
             <div class="modal-header bg-primary text-white py-3 px-4">
                 <h6 class="modal-title fw-bold text-white mb-0" id="bulkMessageModalLabel">
-                    Broadcast Customer Campaign / Announcement
+                    গ্রাহকদের একসঙ্গে জানান
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <form action="{{ route('admin.customers.broadcast') }}" method="POST">
@@ -522,40 +522,40 @@
 
                     <!-- Target Selection -->
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Target Audience Group</label>
+                        <label class="form-label small fw-bold text-dark">কাদের পাঠাবেন</label>
                         <select name="target_group" class="form-select rounded-3" required>
-                            <option value="all">All registered readers ({{ number_format($summary['total_customers']) }} readers)</option>
-                            <option value="with_orders">Active Buyers with at least 1 order ({{ number_format($summary['active_buyers']) }} readers)</option>
-                            <option value="high_value">High-value customers (Spent 2,000+ BDT)</option>
+                            <option value="all">সব নিবন্ধিত পাঠক ({{ number_format($summary['total_customers']) }} readers)</option>
+                            <option value="with_orders">অন্তত ১টি অর্ডার আছে এমন ক্রেতা ({{ number_format($summary['active_buyers']) }} readers)</option>
+                            <option value="high_value">বড় ক্রেতা (২,০০০ টাকার বেশি)</option>
                         </select>
                     </div>
 
                     <!-- Channel Selection -->
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Broadcast Channel</label>
+                        <label class="form-label small fw-bold text-dark">কোন মাধ্যমে</label>
                         <div class="d-flex flex-wrap gap-3">
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="channel" id="channelNotice" value="notice" checked>
                                 <label class="form-check-label small fw-semibold" for="channelNotice">
-                                    <i class="fa-solid fa-bell me-1 text-primary"></i> In-App Notification
+                                    <i class="fa-solid fa-bell me-1 text-primary"></i> সাইটের ভেতরে খবর
                                 </label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="channel" id="channelWA" value="whatsapp">
                                 <label class="form-check-label small fw-semibold" for="channelWA">
-                                    <i class="fab fa-whatsapp me-1 text-success"></i> WhatsApp Campaign
+                                    <i class="fab fa-whatsapp me-1 text-success"></i> হোয়াটসঅ্যাপ ক্যাম্পেইন
                                 </label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="channel" id="channelSMS" value="sms">
                                 <label class="form-check-label small fw-semibold" for="channelSMS">
-                                    <i class="fa-solid fa-comment-sms me-1 text-success"></i> Mobile SMS Gateway
+                                    <i class="fa-solid fa-comment-sms me-1 text-success"></i> এসএমএস গেটওয়ে
                                 </label>
                             </div>
                             <div class="form-check">
                                 <input class="form-check-input" type="radio" name="channel" id="channelEmail" value="email">
                                 <label class="form-check-label small fw-semibold" for="channelEmail">
-                                    <i class="fa-solid fa-envelope me-1 text-danger"></i> Email Newsletter
+                                    <i class="fa-solid fa-envelope me-1 text-danger"></i> ই-মেইল নিউজলেটার
                                 </label>
                             </div>
                         </div>
@@ -563,22 +563,22 @@
 
                     <!-- Message Title -->
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Campaign / Offer Title</label>
+                        <label class="form-label small fw-bold text-dark">অফারের নাম</label>
                         <input type="text" name="title" class="form-control rounded-3">
                     </div>
 
                     <!-- Message Body -->
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Message Content <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold text-dark">বার্তার লেখা <span class="text-danger">*</span></label>
                         <textarea name="message_body" rows="4" class="form-control rounded-3" placeholder="Type your broadcast message..." required></textarea>
                     </div>
 
                 </div>
 
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                        <i class="fa-solid fa-paper-plane me-1"></i> Send Broadcast
+                        <i class="fa-solid fa-paper-plane me-1"></i> সবাইকে পাঠান
                     </button>
                 </div>
             </form>

@@ -23,7 +23,7 @@
         <div class="alert alert-{{ $systemNotice['type'] ?? 'info' }} alert-dismissible d-flex align-items-center gap-2 mb-0 shadow-sm" role="alert">
             <i class="fa-solid fa-bullhorn fs-5 me-1 text-primary"></i>
             <div class="fw-medium">{{ $systemNotice['text'] }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
         </div>
     @endif
 
@@ -947,7 +947,7 @@
                                     </small>
                                 </div>
                                 <a href="{{ route('admin.content.create', 'books') }}?title={{ urlencode($req->book_title) }}" 
-                                   class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold" title="Add to Catalog" style="border: 1px solid #86efac;">
+                                   class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-semibold" title="তালিকায় তুলুন" style="border: 1px solid #86efac;">
                                     যোগ করুন
                                 </a>
                             </div>
@@ -1109,19 +1109,19 @@
                             সব ({{ $empStats['total_employees'] }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('digital_marketing')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="digital_marketing" style="border: 1px solid #cbd5e1 !important;">
-                            Digital Marketing ({{ $dm['count'] }})
+                            ডিজিটাল মার্কেটিং ({{ $dm['count'] }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('content_editorial')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="content_editorial" style="border: 1px solid #cbd5e1 !important;">
-                            Content & Editorial ({{ $ce['count'] }})
+                            লেখা ও সম্পাদনা ({{ $ce['count'] }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('technical_it')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="technical_it" style="border: 1px solid #cbd5e1 !important;">
-                            Technical & IT ({{ $ti['count'] }})
+                            কারিগরি ও আইটি ({{ $ti['count'] }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('operations_support')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="operations_support" style="border: 1px solid #cbd5e1 !important;">
-                            Operations ({{ $os['count'] }})
+                            কার্যক্রম ({{ $os['count'] }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('press_artisans')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="press_artisans" style="border: 1px solid #cbd5e1 !important;">
-                            Press & Artisans ({{ $pa['count'] }})
+                            প্রেস ও কারিগর ({{ $pa['count'] }})
                         </button>
                     </div>
 
@@ -1129,7 +1129,7 @@
                     <div class="w-100 w-lg-auto" style="min-width: 270px;">
                         <div class="input-group">
                             <span class="input-group-text bg-white border-end-0 rounded-start-pill ps-3" style="border: 1px solid #cbd5e1; border-right: none;"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                            <input type="text" id="dashboardStaffSearchInput" onkeyup="searchDashboardStaffTable()" class="form-control bg-white border-start-0 rounded-end-pill py-2 pe-3" placeholder="Search staff, role, phone..." style="border: 1px solid #cbd5e1; border-left: none;">
+                            <input type="text" id="dashboardStaffSearchInput" onkeyup="searchDashboardStaffTable()" class="form-control bg-white border-start-0 rounded-end-pill py-2 pe-3" placeholder="কর্মী, পদ বা ফোন দিয়ে খুঁজুন" style="border: 1px solid #cbd5e1; border-left: none;">
                         </div>
                     </div>
                 </div>
@@ -1186,7 +1186,7 @@
                                                 <a href="tel:{{ $emp->phone }}" class="btn btn-sm btn-outline-success rounded-circle p-1 d-flex align-items-center justify-content-center shadow-2xs" title="Call {{ $emp->phone }}" style="width: 28px; height: 28px;">
                                                     <i class="fa-solid fa-phone" style="font-size: 11px;"></i>
                                                 </a>
-                                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-circle p-1 d-flex align-items-center justify-content-center shadow-2xs" title="WhatsApp" style="width: 28px; height: 28px; border-color: #25d366; color: #25d366;">
+                                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-circle p-1 d-flex align-items-center justify-content-center shadow-2xs" title="হোয়াটসঅ্যাপ" style="width: 28px; height: 28px; border-color: #25d366; color: #25d366;">
                                                     <i class="fab fa-whatsapp" style="font-size: 13px;"></i>
                                                 </a>
                                                 <span class="font-monospace text-dark fw-medium small">{{ $emp->phone }}</span>
@@ -1216,13 +1216,13 @@
                                     </td>
                                     <td class="py-3.5 pe-4 text-end">
                                         <div class="d-inline-flex align-items-center gap-2">
-                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-primary shadow-2xs" style="font-size: 11.5px;" title="Quick View" onclick="openQuickStaffDetails({{ $emp->id }})">
+                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-primary shadow-2xs" style="font-size: 11.5px;" title="এক নজরে" onclick="openQuickStaffDetails({{ $emp->id }})">
                                                 <i class="fa-solid fa-eye"></i>
                                             </button>
-                                            <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" style="font-size: 11.5px;" title="Ledger">
+                                            <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" style="font-size: 11.5px;" title="খতিয়ান">
                                                 খতিয়ান
                                             </a>
-                                            <a href="{{ route('admin.accounting.salary.index', ['employee_id' => $emp->id]) }}" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-success shadow-2xs" style="font-size: 11.5px;" title="Salary History">
+                                            <a href="{{ route('admin.accounting.salary.index', ['employee_id' => $emp->id]) }}" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-success shadow-2xs" style="font-size: 11.5px;" title="বেতনের ইতিহাস">
                                                 <i class="fa-solid fa-money-check-dollar"></i>
                                             </a>
                                         </div>
@@ -1320,7 +1320,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">নাম *</label>
-                            <input type="text" name="name" id="dash_emp_name" class="form-control rounded-3" required placeholder="Full Name">
+                            <input type="text" name="name" id="dash_emp_name" class="form-control rounded-3" required placeholder="পুরো নাম">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">পদবি *</label>
@@ -1329,15 +1329,15 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">বিভাগ *</label>
                             <select name="department" id="dash_emp_department" class="form-select rounded-3" required>
-                                <option value="Digital Marketing (ডিজিটাল মার্কেটিং)">Digital Marketing</option>
-                                <option value="Content & Editorial (কনটেন্ট ও সম্পাদকীয়)">Content & Editorial</option>
-                                <option value="Technical & IT (টেকনিক্যাল ও আইটি)">Technical & IT</option>
-                                <option value="Operations & Support (অপারেশনস ও সাপোর্ট)">Operations & Support</option>
-                                <option value="কম্পিউটার ও টাইপসেটিং (Computer & Typesetting)">Computer & Typesetting</option>
-                                <option value="প্রুফ রিডিং ও সম্পাদনা (Proofreading & Editorial)">Proofreading & Editorial</option>
-                                <option value="ছাপাখানা ও বাঁধাই (Press & Book Binding)">Press & Book Binding</option>
-                                <option value="গ্রাফিক্স ও কভার ডিজাইন (Graphics & Cover Design)">Graphics & Cover Design</option>
-                                <option value="সাধারণ প্রশাসন (General Office & Admin)">General Office & Admin</option>
+                                <option value="Digital Marketing (ডিজিটাল মার্কেটিং)">ডিজিটাল মার্কেটিং</option>
+                                <option value="Content & Editorial (কনটেন্ট ও সম্পাদকীয়)">লেখা ও সম্পাদনা</option>
+                                <option value="Technical & IT (টেকনিক্যাল ও আইটি)">কারিগরি ও আইটি</option>
+                                <option value="Operations & Support (অপারেশনস ও সাপোর্ট)">কার্যক্রম ও সহায়তা</option>
+                                <option value="কম্পিউটার ও টাইপসেটিং (Computer & Typesetting)">কম্পিউটার ও টাইপসেটিং</option>
+                                <option value="প্রুফ রিডিং ও সম্পাদনা (Proofreading & Editorial)">প্রুফ ও সম্পাদনা</option>
+                                <option value="ছাপাখানা ও বাঁধাই (Press & Book Binding)">প্রেস ও বাঁধাই</option>
+                                <option value="গ্রাফিক্স ও কভার ডিজাইন (Graphics & Cover Design)">গ্রাফিক্স ও প্রচ্ছদ</option>
+                                <option value="সাধারণ প্রশাসন (General Office & Admin)">সাধারণ অফিস ও প্রশাসন</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -1655,7 +1655,7 @@
                 <h6 class="modal-title fw-bold text-white mb-0" id="quickStockModalLabel">
                     মজুদ হালনাগাদ
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickStockForm" onsubmit="handleQuickStockSubmit(event)">
                 <input type="hidden" id="quickStockBookId" name="book_id">
@@ -1703,7 +1703,7 @@
                     <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1 fw-semibold" onclick="reloadPendingData()" title="রিফ্রেশ">
                         রিফ্রেশ
                     </button>
-                    <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white ms-1" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
             </div>
 
@@ -1917,11 +1917,11 @@
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('blog.show', $pBlog->slug ?: $pBlog->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview Blog Post">
+                                            <a href="{{ route('blog.show', $pBlog->slug ?: $pBlog->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="লেখা দেখুন">
                                                 <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('blog', {{ $pBlog->id }}, 'approve', '', this)" title="Approve & Publish">
+                                                    onclick="executeDashboardQuickAction('blog', {{ $pBlog->id }}, 'approve', '', this)" title="অনুমোদন করে প্রকাশ">
                                                 <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
@@ -1974,11 +1974,11 @@
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('book.show', $pBook->slug ?: $pBook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview Book">
+                                            <a href="{{ route('book.show', $pBook->slug ?: $pBook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="বই দেখুন">
                                                 <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('book', {{ $pBook->id }}, 'approve', '', this)" title="Approve & Publish">
+                                                    onclick="executeDashboardQuickAction('book', {{ $pBook->id }}, 'approve', '', this)" title="অনুমোদন করে প্রকাশ">
                                                 <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
@@ -2011,7 +2011,7 @@
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('ebook.show', $pEbook->slug ?: $pEbook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="Preview E-Book">
+                                            <a href="{{ route('ebook.show', $pEbook->slug ?: $pEbook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="ই-বুক দেখুন">
                                                 <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
@@ -2035,7 +2035,7 @@
                             @if($pBooks->isEmpty() && $pEbooks->isEmpty())
                                 <div class="p-4 text-center text-muted bg-white rounded-3 border">
                                     
-                                    No pending books or e-books.
+                                    অপেক্ষমাণ কোনো বই বা ই-বুক নেই।
                                 </div>
                             @endif
                         </div>
@@ -2064,11 +2064,11 @@
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
-                                                    onclick="previewBookRequestModal({{ $pReq->id }}, '{{ addslashes($pReq->book_title) }}', '{{ addslashes($pReq->author_name ?? '') }}', '{{ addslashes($pReq->name ?? '') }}', '{{ addslashes($pReq->phone ?? '') }}', '{{ addslashes(str_replace(["\r", "\n"], ' ', $pReq->notes ?? '')) }}', '{{ $pReq->created_at ? $pReq->created_at->format('M d, Y h:i A') : '' }}')" title="Preview Request Details">
+                                                    onclick="previewBookRequestModal({{ $pReq->id }}, '{{ addslashes($pReq->book_title) }}', '{{ addslashes($pReq->author_name ?? '') }}', '{{ addslashes($pReq->name ?? '') }}', '{{ addslashes($pReq->phone ?? '') }}', '{{ addslashes(str_replace(["\r", "\n"], ' ', $pReq->notes ?? '')) }}', '{{ $pReq->created_at ? $pReq->created_at->format('M d, Y h:i A') : '' }}')" title="অনুরোধের বিবরণ দেখুন">
                                                 <span>দেখুন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('book_request', {{ $pReq->id }}, 'approve', '', this)" title="Start Sourcing">
+                                                    onclick="executeDashboardQuickAction('book_request', {{ $pReq->id }}, 'approve', '', this)" title="বই জোগাড় শুরু">
                                                 <span>সংগ্রহ শুরু</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
@@ -2128,7 +2128,7 @@
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
-                                                    onclick="previewSubmissionModal({{ $pSub->id }}, '{{ addslashes($pSub->title) }}', '{{ addslashes($pSub->author?->name ?? 'Author') }}', '{{ addslashes($pSub->author?->phone ?? '') }}', '{{ addslashes($pSub->category?->name ?? '') }}', '{{ addslashes(str_replace(["\r", "\n"], ' ', $pSub->excerpt ?? '')) }}', '{{ $pSub->file_path ? asset('storage/' . $pSub->file_path) : '' }}', '{{ $pSub->created_at ? $pSub->created_at->format('M d, Y h:i A') : '' }}')" title="Preview Manuscript">
+                                                    onclick="previewSubmissionModal({{ $pSub->id }}, '{{ addslashes($pSub->title) }}', '{{ addslashes($pSub->author?->name ?? 'Author') }}', '{{ addslashes($pSub->author?->phone ?? '') }}', '{{ addslashes($pSub->category?->name ?? '') }}', '{{ addslashes(str_replace(["\r", "\n"], ' ', $pSub->excerpt ?? '')) }}', '{{ $pSub->file_path ? asset('storage/' . $pSub->file_path) : '' }}', '{{ $pSub->created_at ? $pSub->created_at->format('M d, Y h:i A') : '' }}')" title="পাণ্ডুলিপি দেখুন">
                                                 <span>দেখুন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
@@ -2174,11 +2174,11 @@
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
                                             <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1" 
-                                                    onclick="viewPendingUserDetails({{ $pAuthorUser->id }})" title="Preview Profile Changes">
+                                                    onclick="viewPendingUserDetails({{ $pAuthorUser->id }})" title="প্রোফাইলের বদল দেখুন">
                                                 <span>দেখুন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
-                                                    onclick="executeDashboardQuickAction('author_update', {{ $pAuthorUser->id }}, 'approve', '', this)" title="Approve Profile Update">
+                                                    onclick="executeDashboardQuickAction('author_update', {{ $pAuthorUser->id }}, 'approve', '', this)" title="প্রোফাইল বদল অনুমোদন">
                                                 <span>অনুমোদন</span>
                                             </button>
                                             <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 py-1" 
@@ -2227,7 +2227,7 @@
                 <h6 class="modal-title fw-bold text-white mb-0">
                     আবেদনকারীর তথ্য
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="pendingUserDetailModalBody">
                 <div class="text-center py-4">
@@ -2252,7 +2252,7 @@
                 <h6 class="modal-title fw-bold text-white mb-0" id="pendingItemPreviewModalTitle">
                     বিস্তারিত
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="pendingItemPreviewModalBody"></div>
             <div class="modal-footer bg-light py-2.5 px-4" id="pendingItemPreviewModalFooter">
@@ -2272,7 +2272,7 @@
                 <h6 class="modal-title fw-bold mb-0">
                     বাতিলের কারণ
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="pendingRejectReasonForm" onsubmit="submitRejectWithReason(event)">
                 <input type="hidden" id="rejectItemType">

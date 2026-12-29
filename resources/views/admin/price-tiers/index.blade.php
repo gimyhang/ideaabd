@@ -72,5 +72,22 @@
             <button class="btn btn-dark btn-sm px-3">যোগ করুন</button>
         </form>
     </section>
+
+    <section class="cg-card mt-3">
+        <div class="cg-head"><h2 class="cg-section-title">সাইটে পাইকারি দামে কারা কিনবেন</h2></div>
+        <form method="POST" action="{{ route('admin.price-tiers.assign') }}" class="d-flex flex-wrap gap-2 align-items-end p-3">
+            @csrf
+            <div class="flex-grow-1"><label class="form-label" for="ptMember">ক্রেতার মোবাইল নম্বর বা ই-মেইল</label><input id="ptMember" name="member" class="form-control" value="{{ old('member') }}" required></div>
+            <div><label class="form-label" for="ptTier">স্তর</label><select id="ptTier" name="price_tier_id" class="form-select">@foreach($tiers->where('is_active', true) as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach</select></div>
+            <button class="btn btn-dark px-3" @disabled($tiers->where('is_active', true)->isEmpty())>দিন</button>
+        </form>
+        <p class="cg-sub px-3">লগইন করে কমপক্ষে কপির শর্ত পূরণ হলে বইয়ের দাম নিজে থেকে কমে। এই দামের সঙ্গে কুপন বা অন্য ছাড় যোগ হয় না।</p>
+        @if($buyers->isNotEmpty())
+            <div class="table-responsive"><table class="table cg-table"><thead><tr><th>ক্রেতা</th><th>স্তর</th><th></th></tr></thead><tbody>
+                @foreach($buyers as $b)<tr><td><span class="cg-name">{{ $b->name }}</span><div class="cg-sub">{{ $b->phone ?: $b->email }}</div></td><td>{{ $tiers->firstWhere('id', $b->price_tier_id)?->name ?? '—' }}</td>
+                    <td class="text-end"><form method="POST" action="{{ route('admin.price-tiers.assign') }}" data-confirm="এই ক্রেতার পাইকারি দাম তুলে নেবেন?">@csrf<input type="hidden" name="member" value="{{ $b->phone ?: $b->email }}"><button class="btn btn-sm btn-outline-danger">তুলে নিন</button></form></td></tr>@endforeach
+            </tbody></table></div>
+        @endif
+    </section>
 </div>
 @endsection

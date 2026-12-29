@@ -12,7 +12,7 @@
 @endpush
 
 @section('actions')
-    <button type="button" class="iam-btn primary" onclick="iamRoleForm(null)">New role</button>
+    <button type="button" class="iam-btn primary" onclick="iamRoleForm(null)">নতুন ভূমিকা</button>
 @endsection
 
 @section('content')
@@ -85,10 +85,10 @@
     <div class="iam-card">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 border-bottom" style="border-color: var(--iam-line) !important">
             <ul class="nav iam-tabs" role="tablist">
-                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#iamAccess" type="button"><i class="fa-solid fa-key"></i> Access</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamRoles" type="button"><i class="fa-solid fa-users-gear"></i> Roles <span class="badge bg-primary rounded-pill">{{ $rolesC->count() }}</span></button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#staffTabPane" type="button"><i class="fa-solid fa-user-shield"></i> Staff <span class="badge bg-success rounded-pill">{{ $stats['total_staff'] }}</span></button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamAudit" type="button"><i class="fa-solid fa-clock-rotate-left"></i> Audit</button></li>
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#iamAccess" type="button"><i class="fa-solid fa-key"></i> প্রবেশাধিকার</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamRoles" type="button"><i class="fa-solid fa-users-gear"></i> ভূমিকা <span class="badge bg-primary rounded-pill">{{ $rolesC->count() }}</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#staffTabPane" type="button"><i class="fa-solid fa-user-shield"></i> কর্মী <span class="badge bg-success rounded-pill">{{ $stats['total_staff'] }}</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamAudit" type="button"><i class="fa-solid fa-clock-rotate-left"></i> কাজের খাতা</button></li>
             </ul>
         </div>
 
@@ -97,27 +97,27 @@
             {{-- ===== ACCESS ===== --}}
             <div class="tab-pane fade show active" id="iamAccess">
                 @if($permissions->isEmpty())
-                    <div class="iam-empty"><i class="fa-solid fa-database fs-2 mb-2 d-block"></i>No permissions found. Run the permission seeder first.</div>
+                    <div class="iam-empty"><i class="fa-solid fa-database fs-2 mb-2 d-block"></i>কোনো অনুমতি নেই। আগে অনুমতির সিডার চালান।</div>
                 @else
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                         <div class="position-relative">
                             <i class="fa-solid fa-magnifying-glass position-absolute" style="left:11px;top:11px;font-size:12px;color:var(--iam-muted)"></i>
-                            <input type="search" id="iamSearch" class="iam-input" style="padding-left:32px;min-width:240px" placeholder="Search permissions" autocomplete="off">
+                            <input type="search" id="iamSearch" class="iam-input" style="padding-left:32px;min-width:240px" placeholder="অনুমতি খুঁজুন" autocomplete="off">
                         </div>
                         <span class="iam-seg-btns">
-                            <button type="button" class="iam-btn active" data-act="mode" data-mode="all">All</button>
-                            <button type="button" class="iam-btn" data-act="mode" data-mode="on">On</button>
-                            <button type="button" class="iam-btn" data-act="mode" data-mode="off">Off</button>
+                            <button type="button" class="iam-btn active" data-act="mode" data-mode="all">সব</button>
+                            <button type="button" class="iam-btn" data-act="mode" data-mode="on">চালু</button>
+                            <button type="button" class="iam-btn" data-act="mode" data-mode="off">বন্ধ</button>
                         </span>
                         <span class="iam-seg-btns ms-auto">
-                            <button type="button" class="iam-btn active" data-act="view" data-view="editor"><i class="fa-solid fa-sliders"></i> Editor</button>
-                            <button type="button" class="iam-btn" data-act="view" data-view="matrix"><i class="fa-solid fa-table-cells"></i> Compare</button>
+                            <button type="button" class="iam-btn active" data-act="view" data-view="editor"><i class="fa-solid fa-sliders"></i> সম্পাদক</button>
+                            <button type="button" class="iam-btn" data-act="view" data-view="matrix"><i class="fa-solid fa-table-cells"></i> পাশাপাশি দেখুন</button>
                         </span>
                     </div>
 
                     <div id="iamEditorWrap" class="iam-layout">
                         <div>
-                            <input type="search" id="iamRoleSearch" class="iam-input w-100 mb-2" placeholder="Find role" autocomplete="off">
+                            <input type="search" id="iamRoleSearch" class="iam-input w-100 mb-2" placeholder="ভূমিকা খুঁজুন" autocomplete="off">
                             <div class="iam-rail" id="iamRail"></div>
                         </div>
                         <div id="iamEditor"></div>
@@ -126,8 +126,8 @@
 
                     <div class="iam-save" id="iamSave">
                         <b><span id="iamDirtyN">0</span> unsaved <span id="iamDirtyS">changes</span></b>
-                        <button type="button" class="iam-btn sm" data-act="discard">Discard</button>
-                        <button type="button" class="iam-btn sm primary" data-act="save">Save</button>
+                        <button type="button" class="iam-btn sm" data-act="discard">বাদ দিন</button>
+                        <button type="button" class="iam-btn sm primary" data-act="save">সংরক্ষণ</button>
                     </div>
                 @endif
             </div>
@@ -148,24 +148,24 @@
                                         <h6 class="fw-bold mb-0 text-truncate">{{ $r->name }}</h6>
                                         <small class="iam-muted">{{ $r->department }}</small>
                                     </div>
-                                    <span class="iam-tag">{{ $r->is_system ? 'System' : 'Custom' }}</span>
+                                    <span class="iam-tag">{{ $r->is_system ? 'সিস্টেম' : 'নিজের মতো' }}</span>
                                 </div>
                                 <p class="iam-muted small mb-0" style="min-height:36px">{{ $r->description ?: 'No description.' }}</p>
                                 <div class="d-flex gap-4 small">
-                                    <div><span class="iam-muted d-block">Staff</span><b class="fs-6">{{ $r->getUsersCount() }}</b></div>
-                                    <div><span class="iam-muted d-block">Permissions</span><b class="fs-6">{{ $count }}</b></div>
+                                    <div><span class="iam-muted d-block">কর্মী</span><b class="fs-6">{{ $r->getUsersCount() }}</b></div>
+                                    <div><span class="iam-muted d-block">অনুমতি</span><b class="fs-6">{{ $count }}</b></div>
                                     <code class="ms-auto align-self-end">{{ $r->slug }}</code>
                                 </div>
                                 <div class="d-flex gap-2 pt-2 border-top" style="border-color: var(--iam-line) !important">
                                     @if(!$r->is_system)
-                                        <button type="button" class="iam-btn sm" data-role-edit="{{ json_encode($rjson) }}">Edit</button>
+                                        <button type="button" class="iam-btn sm" data-role-edit="{{ json_encode($rjson) }}">সম্পাদনা</button>
                                     @endif
-                                    <button type="button" class="iam-btn sm" data-role-clone="{{ json_encode(['id' => $r->id, 'name' => $r->name]) }}"><i class="fa-solid fa-copy"></i> Clone</button>
+                                    <button type="button" class="iam-btn sm" data-role-clone="{{ json_encode(['id' => $r->id, 'name' => $r->name]) }}"><i class="fa-solid fa-copy"></i> নকল করুন</button>
                                     @if(!$r->is_system)
                                         <form action="{{ route('admin.roles.destroy', $r->id) }}" method="POST" class="ms-auto"
-                                              data-confirm="Delete the role '{{ $r->name }}'? Staff assigned to it will lose its permissions." data-confirm-title="Delete role" data-confirm-icon="warning" data-confirm-btn="Yes, delete" data-cancel-btn="Cancel">
+                                              data-confirm="Delete the role '{{ $r->name }}'? Staff assigned to it will lose its permissions." data-confirm-title="ভূমিকা মুছুন" data-confirm-icon="warning" data-confirm-btn="Yes, delete" data-cancel-btn="Cancel">
                                             @csrf @method('DELETE')
-                                            <button class="iam-btn sm danger icon" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+                                            <button class="iam-btn sm danger icon" title="মুছুন"><i class="fa-solid fa-trash-can"></i></button>
                                         </form>
                                     @endif
                                 </div>
@@ -179,32 +179,32 @@
             <div class="tab-pane fade" id="staffTabPane">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <form action="{{ route('admin.roles.index') }}" method="GET" id="iamStaffFilters" class="d-flex flex-wrap gap-2">
-                        <input type="search" name="search" class="iam-input" style="min-width:240px" value="{{ request('search') }}" placeholder="Name, email or phone" autocomplete="off">
+                        <input type="search" name="search" class="iam-input" style="min-width:240px" value="{{ request('search') }}" placeholder="নাম, ই-মেইল বা ফোন" autocomplete="off">
                         <select name="role" class="iam-select">
-                            <option value="">All roles</option>
+                            <option value="">সব ভূমিকা</option>
                             @foreach($rolesC as $rf)<option value="{{ $rf->slug }}" @selected(request('role') === $rf->slug)>{{ $rf->name }}</option>@endforeach
                         </select>
                         <select name="status" class="iam-select">
-                            <option value="">All statuses</option>
-                            <option value="active" @selected(request('status') === 'active')>Active</option>
-                            <option value="inactive" @selected(request('status') === 'inactive')>Suspended</option>
+                            <option value="">সব অবস্থা</option>
+                            <option value="active" @selected(request('status') === 'active')>চালু</option>
+                            <option value="inactive" @selected(request('status') === 'inactive')>স্থগিত</option>
                         </select>
                         @if(request()->hasAny(['search', 'role', 'status']))
-                            <a href="{{ route('admin.roles.index') }}#staffTabPane" class="iam-btn"><i class="fa-solid fa-rotate-left"></i> Reset</a>
+                            <a href="{{ route('admin.roles.index') }}#staffTabPane" class="iam-btn"><i class="fa-solid fa-rotate-left"></i> মুছে দিন</a>
                         @endif
                     </form>
                     <div class="d-flex gap-2">
-                        <a href="{{ route('admin.users') }}" class="iam-btn"><i class="fa-solid fa-user-gear"></i> Promote</a>
-                        <a href="{{ route('admin.sub-admins.create') }}" class="iam-btn primary"><i class="fa-solid fa-user-plus"></i> Hire</a>
+                        <a href="{{ route('admin.users') }}" class="iam-btn"><i class="fa-solid fa-user-gear"></i> পদোন্নতি</a>
+                        <a href="{{ route('admin.sub-admins.create') }}" class="iam-btn primary"><i class="fa-solid fa-user-plus"></i> নিয়োগ</a>
                     </div>
                 </div>
 
                 @if($staffUsers->isEmpty())
-                    <div class="iam-empty"><i class="fa-solid fa-users-slash fs-2 mb-2 d-block"></i>No staff found.</div>
+                    <div class="iam-empty"><i class="fa-solid fa-users-slash fs-2 mb-2 d-block"></i>কোনো কর্মী পাওয়া যায়নি।</div>
                 @else
                     <div class="table-responsive">
                         <table class="iam-table staff">
-                            <thead><tr><th>Staff</th><th>Role</th><th>Access</th><th class="text-center">Status</th><th class="text-end">Actions</th></tr></thead>
+                            <thead><tr><th>কর্মী</th><th>ভূমিকা</th><th>প্রবেশাধিকার</th><th class="text-center">অবস্থা</th><th class="text-end">কাজ</th></tr></thead>
                             <tbody>
                             @foreach($staffUsers as $u)
                                 @php
@@ -230,22 +230,22 @@
                                             @if($grants)<span class="iam-chip-s ok">+{{ $grants }} grant</span>@endif
                                             @if($denies)<span class="iam-chip-s bad">−{{ $denies }} deny</span>@endif
                                         @else
-                                            <span class="iam-muted small">Role default</span>
+                                            <span class="iam-muted small">ভূমিকা অনুযায়ী</span>
                                         @endif
                                     </td>
-                                    <td class="text-center"><span class="iam-chip-s {{ $u->is_active ? 'ok' : 'bad' }}">{{ $u->is_active ? 'Active' : 'Suspended' }}</span></td>
+                                    <td class="text-center"><span class="iam-chip-s {{ $u->is_active ? 'ok' : 'bad' }}">{{ $u->is_active ? 'চালু' : 'স্থগিত' }}</span></td>
                                     <td class="text-end">
                                         <div class="d-inline-flex gap-1">
-                                            <button type="button" class="iam-btn sm" data-staff-inspect="{{ json_encode(['id' => $u->id, 'name' => $u->name]) }}"><i class="fa-solid fa-user-gear"></i> Override</button>
-                                            <button type="button" class="iam-btn sm icon" title="Role &amp; IP" data-staff-edit="{{ json_encode(['id' => $u->id, 'name' => $u->name, 'role' => $u->custom_role_id, 'ip' => $u->ip_whitelist]) }}"><i class="fa-solid fa-sliders"></i></button>
-                                            <form action="{{ route('admin.staff.toggle-status', $u->id) }}" method="POST" data-confirm="{{ $u->is_active ? 'Suspend' : 'Activate' }} {{ $u->name }}?" data-confirm-title="Change status" data-confirm-btn="Yes" data-cancel-btn="Cancel">@csrf
-                                                <button class="iam-btn sm icon" title="{{ $u->is_active ? 'Suspend' : 'Activate' }}"><i class="fa-solid {{ $u->is_active ? 'fa-user-lock' : 'fa-user-check' }}"></i></button>
+                                            <button type="button" class="iam-btn sm" data-staff-inspect="{{ json_encode(['id' => $u->id, 'name' => $u->name]) }}"><i class="fa-solid fa-user-gear"></i> আলাদা করে</button>
+                                            <button type="button" class="iam-btn sm icon" title="ভূমিকা ও আইপি" data-staff-edit="{{ json_encode(['id' => $u->id, 'name' => $u->name, 'role' => $u->custom_role_id, 'ip' => $u->ip_whitelist]) }}"><i class="fa-solid fa-sliders"></i></button>
+                                            <form action="{{ route('admin.staff.toggle-status', $u->id) }}" method="POST" data-confirm="{{ $u->is_active ? 'স্থগিত করুন' : 'চালু করুন' }} {{ $u->name }}?" data-confirm-title="অবস্থা বদলান" data-confirm-btn="Yes" data-cancel-btn="Cancel">@csrf
+                                                <button class="iam-btn sm icon" title="{{ $u->is_active ? 'স্থগিত করুন' : 'চালু করুন' }}"><i class="fa-solid {{ $u->is_active ? 'fa-user-lock' : 'fa-user-check' }}"></i></button>
                                             </form>
-                                            <form action="{{ route('admin.staff.terminate-sessions', $u->id) }}" method="POST" data-confirm="Sign {{ $u->name }} out of every device?" data-confirm-title="Force logout" data-confirm-btn="Yes, sign out" data-cancel-btn="Cancel">@csrf
-                                                <button class="iam-btn sm danger icon" title="Force logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+                                            <form action="{{ route('admin.staff.terminate-sessions', $u->id) }}" method="POST" data-confirm="Sign {{ $u->name }} out of every device?" data-confirm-title="সব জায়গা থেকে লগআউট" data-confirm-btn="Yes, sign out" data-cancel-btn="Cancel">@csrf
+                                                <button class="iam-btn sm danger icon" title="সব জায়গা থেকে লগআউট"><i class="fa-solid fa-right-from-bracket"></i></button>
                                             </form>
-                                            <form action="{{ route('admin.users.revoke-role', $u->id) }}" method="POST" data-confirm="Remove {{ $u->name }}'s staff role and make them a regular customer?" data-confirm-title="Revoke role" data-confirm-icon="warning" data-confirm-btn="Yes, revoke" data-cancel-btn="Cancel">@csrf
-                                                <button class="iam-btn sm danger icon" title="Revoke role"><i class="fa-solid fa-user-xmark"></i></button>
+                                            <form action="{{ route('admin.users.revoke-role', $u->id) }}" method="POST" data-confirm="Remove {{ $u->name }}'s staff role and make them a regular customer?" data-confirm-title="ভূমিকা তুলে নিন" data-confirm-icon="warning" data-confirm-btn="Yes, revoke" data-cancel-btn="Cancel">@csrf
+                                                <button class="iam-btn sm danger icon" title="ভূমিকা তুলে নিন"><i class="fa-solid fa-user-xmark"></i></button>
                                             </form>
                                         </div>
                                     </td>
@@ -260,21 +260,21 @@
 
             {{-- ===== AUDIT ===== --}}
             <div class="tab-pane fade" id="iamAudit">
-                <div class="d-flex justify-content-end mb-3"><a href="{{ route('admin.activity-logs') }}" class="iam-btn"><i class="fa-solid fa-list"></i> All logs</a></div>
+                <div class="d-flex justify-content-end mb-3"><a href="{{ route('admin.activity-logs') }}" class="iam-btn"><i class="fa-solid fa-list"></i> সব কাজের খাতা</a></div>
                 <div class="table-responsive">
                     <table class="iam-table staff">
-                        <thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Details</th><th class="text-end">IP</th></tr></thead>
+                        <thead><tr><th>কখন</th><th>এডমিন</th><th>কাজ</th><th>বিস্তারিত</th><th class="text-end">আইপি</th></tr></thead>
                         <tbody>
                         @forelse($recentLogs as $log)
                             <tr>
                                 <td class="text-nowrap">{{ $log->created_at ? $log->created_at->format('d M Y, h:i A') : '—' }}<div class="iam-muted" style="font-size:11px">{{ $log->created_at ? $log->created_at->locale('en')->diffForHumans() : '' }}</div></td>
-                                <td><b>{{ $log->user?->name ?? 'System' }}</b><div class="iam-muted" style="font-size:11px">{{ $log->user?->email }}</div></td>
+                                <td><b>{{ $log->user?->name ?? 'সিস্টেম' }}</b><div class="iam-muted" style="font-size:11px">{{ $log->user?->email }}</div></td>
                                 <td><span class="iam-chip-s mute">{{ $log->action_type }}</span></td>
                                 <td>{{ $log->description }}</td>
                                 <td class="text-end iam-muted" style="font-size:12px">{{ $log->ip_address ?: '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5"><div class="iam-empty">No recent activity.</div></td></tr>
+                            <tr><td colspan="5"><div class="iam-empty">সম্প্রতি কোনো কাজ নেই।</div></td></tr>
                         @endforelse
                         </tbody>
                     </table>
@@ -286,13 +286,13 @@
     {{-- ===== Modals ===== --}}
     <div class="modal fade" id="iamRoleModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold"><span>New role</span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold"><span>নতুন ভূমিকা</span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <form method="POST" action="{{ route('admin.roles.store') }}">
                 @csrf
                 <input type="hidden" name="_method" value="PUT" disabled>
                 <div class="modal-body">
                     <div class="mb-3" data-when="create">
-                        <div class="small fw-bold mb-2 iam-muted">Start from a template</div>
+                        <div class="small fw-bold mb-2 iam-muted">তৈরি নমুনা থেকে শুরু</div>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach($templates as [$tn, $td, $tc, $ti, $tdesc])
                                 <button type="button" class="iam-btn sm" data-tpl="{{ json_encode(['name' => $tn, 'dept' => $td, 'color' => $tc, 'icon' => $ti, 'desc' => $tdesc]) }}"><i class="{{ $ti }}" style="color: {{ $tc }}"></i> {{ $tn }}</button>
@@ -300,28 +300,28 @@
                         </div>
                     </div>
                     <div class="row g-3">
-                        <div class="col-md-7"><label class="form-label small fw-bold">Name</label><input type="text" name="name" class="form-control" required maxlength="100"></div>
-                        <div class="col-md-5"><label class="form-label small fw-bold">Department</label>
+                        <div class="col-md-7"><label class="form-label small fw-bold">নাম</label><input type="text" name="name" class="form-control" required maxlength="100"></div>
+                        <div class="col-md-5"><label class="form-label small fw-bold">বিভাগ</label>
                             <select name="department" class="form-select" required>@foreach($depts as $d)<option value="{{ $d }}">{{ $d }}</option>@endforeach</select></div>
-                        <div class="col-md-6"><label class="form-label small fw-bold">Slug <span class="iam-muted fw-normal">(optional)</span></label><input type="text" name="slug" class="form-control font-monospace" maxlength="60" placeholder="marketing_lead"></div>
-                        <div class="col-md-3"><label class="form-label small fw-bold">Color</label><input type="color" name="badge_color" class="form-control form-control-color w-100" value="#2563eb"></div>
-                        <div class="col-md-3"><label class="form-label small fw-bold">Icon</label><input type="text" name="icon" class="form-control" value="fa-solid fa-user-shield" maxlength="60"></div>
-                        <div class="col-12"><label class="form-label small fw-bold">Description</label><textarea name="description" class="form-control" rows="2" maxlength="500"></textarea></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">পাতার ঠিকানা (slug) <span class="iam-muted fw-normal">(optional)</span></label><input type="text" name="slug" class="form-control font-monospace" maxlength="60" placeholder="marketing_lead"></div>
+                        <div class="col-md-3"><label class="form-label small fw-bold">রঙ</label><input type="color" name="badge_color" class="form-control form-control-color w-100" value="#2563eb"></div>
+                        <div class="col-md-3"><label class="form-label small fw-bold">আইকন</label><input type="text" name="icon" class="form-control" value="fa-solid fa-user-shield" maxlength="60"></div>
+                        <div class="col-12"><label class="form-label small fw-bold">বিবরণ</label><textarea name="description" class="form-control" rows="2" maxlength="500"></textarea></div>
                     </div>
                 </div>
-                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">Cancel</button><button class="iam-btn primary">Save</button></div>
+                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">বাতিল</button><button class="iam-btn primary">সংরক্ষণ</button></div>
             </form>
         </div></div>
     </div>
 
     <div class="modal fade" id="iamCloneModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold">Clone <span class="iam-clone-from"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold">নকল করুন <span class="iam-clone-from"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <form method="POST" action="">
                 @csrf
-                <div class="modal-body"><p class="iam-muted small">Creates a new custom role with the same permissions.</p>
-                    <label class="form-label small fw-bold">New name</label><input type="text" name="new_name" class="form-control" required maxlength="100"></div>
-                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">Cancel</button><button class="iam-btn primary">Clone</button></div>
+                <div class="modal-body"><p class="iam-muted small">একই অনুমতি নিয়ে নতুন ভূমিকা তৈরি হবে।</p>
+                    <label class="form-label small fw-bold">নতুন নাম</label><input type="text" name="new_name" class="form-control" required maxlength="100"></div>
+                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">বাতিল</button><button class="iam-btn primary">নকল করুন</button></div>
             </form>
         </div></div>
     </div>
@@ -332,16 +332,16 @@
             <form method="POST" action="">
                 @csrf
                 <div class="modal-body">
-                    <label class="form-label small fw-bold">Role</label>
+                    <label class="form-label small fw-bold">ভূমিকা</label>
                     <select name="custom_role_id" class="form-select mb-3">
-                        <option value="">Standard role</option>
+                        <option value="">সাধারণ ভূমিকা</option>
                         @foreach($rolesC as $ra)@if($ra->slug !== 'admin')<option value="{{ $ra->id }}">{{ $ra->name }} ({{ $ra->department }})</option>@endif @endforeach
                     </select>
-                    <label class="form-label small fw-bold">Allowed IPs</label>
+                    <label class="form-label small fw-bold">অনুমোদিত আইপি</label>
                     <input type="text" name="ip_whitelist" class="form-control font-monospace" placeholder="103.145.23.10, 192.168.1.1">
-                    <div class="iam-muted small mt-1">Comma separated. Leave empty to allow any IP.</div>
+                    <div class="iam-muted small mt-1">কমা দিয়ে লিখুন। খালি রাখলে সব আইপি চলবে।</div>
                 </div>
-                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">Cancel</button><button class="iam-btn primary">Save</button></div>
+                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">বাতিল</button><button class="iam-btn primary">সংরক্ষণ</button></div>
             </form>
         </div></div>
     </div>
@@ -355,13 +355,13 @@
                     <div id="iamInspLoader" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
                     <div id="iamInspBody" hidden>
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                            <div class="small iam-muted">Default follows the role · <b class="text-success">Grant</b> adds access · <b class="text-danger">Deny</b> blocks it.</div>
-                            <input type="search" id="iamInspSearch" class="iam-input" placeholder="Search permissions">
+                            <div class="small iam-muted">Default follows the role · <b class="text-success">দিন</b> adds access · <b class="text-danger">বন্ধ</b> blocks it.</div>
+                            <input type="search" id="iamInspSearch" class="iam-input" placeholder="অনুমতি খুঁজুন">
                         </div>
                         <div class="iam-insp-list d-flex flex-column gap-3"></div>
                     </div>
                 </div>
-                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">Cancel</button><button class="iam-btn primary">Save</button></div>
+                <div class="modal-footer"><button type="button" class="iam-btn" data-bs-dismiss="modal">বাতিল</button><button class="iam-btn primary">সংরক্ষণ</button></div>
             </form>
         </div></div>
     </div>

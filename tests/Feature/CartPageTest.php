@@ -63,6 +63,8 @@ class CartPageTest extends TestCase
 
     public function test_cellfin_and_upay_orders_are_accepted(): void
     {
+        $this->order(['payment_method' => 'upay', 'transaction_id' => 'UP123'])->assertStatus(422);     // not switched on
+        \App\Models\AdminDashboardSetting::updateOrCreate(['key' => 'payment_gateways'], ['value' => ['upay' => ['enabled' => true, 'number' => '01558712810']]]);
         $this->order(['payment_method' => 'upay', 'transaction_id' => 'UP123'])->assertOk();
         $this->assertSame('upay', Order::first()->payment_method);
     }

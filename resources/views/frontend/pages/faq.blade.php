@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'FAQ')
+@section('title', 'প্রশ্ন ও উত্তর')
 @section('meta_description', 'আইডিয়া প্রকাশনের বই অর্ডার, ডেলিভারি, লেখক প্রকাশনা, সম্মানী, পাইকারি বুকশপ ও পেমেন্ট সম্পর্কিত সকল প্রশ্নের উত্তর জানুন।')
 
 @section('content')
@@ -13,8 +13,8 @@
             {{-- Breadcrumb --}}
             <nav aria-label="breadcrumb" class="mb-3">
                 <ol class="breadcrumb mb-0 small" style="--bs-breadcrumb-divider: '›';">
-                    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-white-50 text-decoration-none">Home</a></li>
-                    <li class="breadcrumb-item text-white active" aria-current="page">FAQ</li>
+                    <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-white-50 text-decoration-none">হোম</a></li>
+                    <li class="breadcrumb-item text-white active" aria-current="page">প্রশ্নোত্তর</li>
                 </ol>
             </nav>
 

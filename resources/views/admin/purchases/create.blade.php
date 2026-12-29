@@ -1,18 +1,18 @@
 @extends('layouts.admin')
 
-@section('title', 'New Purchase Order Entry')
+@section('title', 'নতুন ক্রয়')
 @section('heading', 'নতুন ক্রয়')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
-    <li class="breadcrumb-item active" aria-current="page">New Purchase Order</li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
+    <li class="breadcrumb-item active" aria-current="page">নতুন ক্রয়াদেশ</li>
 @endsection
 
 @section('actions')
-    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="Customize invoice branding header">
-        <i class="fa-solid fa-palette me-1 text-primary"></i> Memo Settings
+    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="বিলের উপরের অংশ সাজান">
+        <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
     </button>
     <a href="{{ route('admin.purchases.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-        Back to List
+        তালিকায় ফিরুন
     </a>
 @endsection
 
@@ -35,12 +35,12 @@
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-2">
                     <label for="purchaseCategorySelect" class="form-label fw-bold mb-0 text-dark">
-                        <i class="fa-solid fa-shapes text-primary me-1.5"></i> Purchase Class:
+                        <i class="fa-solid fa-shapes text-primary me-1.5"></i> ক্রয়ের ধরন:
                     </label>
                     <select name="purchase_category" id="purchaseCategorySelect" class="form-select form-select-md fw-bold rounded-pill px-3 shadow-2xs border-primary-subtle" style="min-width: 200px;" onchange="setPurchaseClass(this.value)">
-                        <option value="books" @selected($initType === 'books')>Books</option>
-                        <option value="raw_materials" @selected($initType === 'raw_materials')>Raw Materials</option>
-                        <option value="other" @selected($initType === 'other')>Others</option>
+                        <option value="books" @selected($initType === 'books')>বই</option>
+                        <option value="raw_materials" @selected($initType === 'raw_materials')>কাঁচামাল</option>
+                        <option value="other" @selected($initType === 'other')>অন্যান্য</option>
                     </select>
                     <input type="hidden" id="purchaseCategoryInput" value="{{ $initType }}">
                 </div>
@@ -61,7 +61,7 @@
                             <i class="fa-solid fa-building fs-5"></i>
                         </span>
                         <div>
-                            <h5 class="fw-bold mb-0 text-dark" id="supplierCardTitle">Vendor & Invoice Information</h5>
+                            <h5 class="fw-bold mb-0 text-dark" id="supplierCardTitle">সরবরাহকারী ও বিলের তথ্য</h5>
                         </div>
                     </div>
 
@@ -77,7 +77,7 @@
                             <div id="topVendorWrapper" style="{{ $isInitRaw ? 'display: block;' : 'display: none;' }}">
                                 <div class="mb-3">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-store text-warning me-1"></i> <span id="vendorFieldLabel">Vendor</span> <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-store text-warning me-1"></i> <span id="vendorFieldLabel">বিক্রেতা প্রতিষ্ঠান</span> <span class="text-danger">*</span>
                                     </label>
                                     
                                     {{-- Existing Vendor Directory Selector --}}
@@ -106,15 +106,15 @@
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold text-dark mb-1">
-                                            <i class="fa-solid fa-phone-alt text-success me-1"></i> Phone
+                                            <i class="fa-solid fa-phone-alt text-success me-1"></i> ফোন
                                         </label>
                                         <input type="text" name="vendor_phone" id="createVendorPhone" class="form-control form-control-sm" placeholder="017XXXXXXXX" value="{{ old('vendor_phone') }}">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold text-dark mb-1">
-                                            <i class="fa-solid fa-location-dot text-danger me-1"></i> Address
+                                            <i class="fa-solid fa-location-dot text-danger me-1"></i> ঠিকানা
                                         </label>
-                                        <input type="text" name="vendor_address" id="createVendorAddress" class="form-control form-control-sm" placeholder="Banglabazar / Arambagh, Dhaka" value="{{ old('vendor_address') }}">
+                                        <input type="text" name="vendor_address" id="createVendorAddress" class="form-control form-control-sm" placeholder="বাংলাবাজার / আরামবাগ, ঢাকা" value="{{ old('vendor_address') }}">
                                     </div>
                                 </div>
                             </div>
@@ -123,7 +123,7 @@
                             <div id="bookPublisherWrapper" style="{{ $isInitRaw ? 'display: none;' : 'display: block;' }}">
                                 <div class="mb-3">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-store text-primary me-1"></i> Publisher <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-store text-primary me-1"></i> প্রকাশক <span class="text-danger">*</span>
                                     </label>
                                     
                                     {{-- Existing Publisher Directory Selector --}}
@@ -159,15 +159,15 @@
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold text-dark mb-1">
-                                            <i class="fa-solid fa-phone-alt text-success me-1"></i> Phone
+                                            <i class="fa-solid fa-phone-alt text-success me-1"></i> ফোন
                                         </label>
                                         <input type="text" name="publisher_phone" id="createPublisherPhone" class="form-control form-control-sm" placeholder="017XXXXXXXX" value="{{ old('publisher_phone') }}">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label small fw-bold text-dark mb-1">
-                                            <i class="fa-solid fa-location-dot text-danger me-1"></i> Address
+                                            <i class="fa-solid fa-location-dot text-danger me-1"></i> ঠিকানা
                                         </label>
-                                        <input type="text" name="publisher_address" id="createPublisherAddress" class="form-control form-control-sm" placeholder="Banglabazar, Dhaka" value="{{ old('publisher_address') }}">
+                                        <input type="text" name="publisher_address" id="createPublisherAddress" class="form-control form-control-sm" placeholder="বাংলাবাজার, ঢাকা" value="{{ old('publisher_address') }}">
                                     </div>
                                 </div>
                             </div>
@@ -178,7 +178,7 @@
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-hashtag text-primary me-1"></i> Invoice No <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-hashtag text-primary me-1"></i> বিল নম্বর <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light fw-bold text-primary font-monospace" id="invoicePrefixBadge">
@@ -192,7 +192,7 @@
 
                                 <div class="col-sm-6">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-calendar-day text-primary me-1"></i> Purchase Date <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-calendar-day text-primary me-1"></i> ক্রয়ের তারিখ <span class="text-danger">*</span>
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light"><i class="fa-solid fa-calendar-alt text-muted"></i></span>
@@ -202,7 +202,7 @@
 
                                 <div class="col-12">
                                     <label class="form-label fw-bold text-dark mb-1">
-                                        <i class="fa-solid fa-receipt text-success me-1"></i> Challan / Memo No
+                                        <i class="fa-solid fa-receipt text-success me-1"></i> চালান বা মেমো নম্বর
                                     </label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-success"><i class="fa-solid fa-file-invoice"></i></span>
@@ -228,7 +228,7 @@
                             <i class="fa-solid fa-book-bookmark fs-5"></i>
                         </span>
                         <div>
-                            <h5 class="fw-bold mb-0 text-dark" id="itemCardHeading">Bill Items</h5>
+                            <h5 class="fw-bold mb-0 text-dark" id="itemCardHeading">বিলের পণ্য</h5>
                         </div>
 
                         {{-- Quick 1-Click Presets Dropdown for Raw Materials & Press --}}
@@ -239,7 +239,7 @@
                             </button>
                             <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2" aria-labelledby="rawPresetsDropdown" style="min-width: 320px; max-height: 420px; overflow-y: auto; z-index: 1060;">
                                 <li class="dropdown-header small text-muted fw-bold text-uppercase pb-1 px-3">
-                                    <i class="fa-solid fa-layer-group me-1 text-primary"></i> Quick Presets:
+                                    <i class="fa-solid fa-layer-group me-1 text-primary"></i> তৈরি নমুনা:
                                 </li>
                                 <li>
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Offset Paper', '23x36 Demy', 'Ream', 3200, '80 GSM Offset Paper', '1.67')">
@@ -278,7 +278,7 @@
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('CTP Plate', 'Double Crown', 'Plate', 250, 'Thermal CTP Plate')">
                                         <div>
                                             <div class="fw-bold text-dark">5. CTP Thermal Plate</div>
-                                            <small class="text-muted">Double Crown CTP Plate</small>
+                                            <small class="text-muted">ডাবল ক্রাউন CTP প্লেট</small>
                                         </div>
                                     </a>
                                 </li>
@@ -287,7 +287,7 @@
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Thermal Matte Lamination', 'Cover Size', 'Pcs', 5, 'Matte Film Coating')">
                                         <div>
                                             <div class="fw-bold text-dark">6. Matte Lamination</div>
-                                            <small class="text-muted">Thermal Matte / Glossy Film</small>
+                                            <small class="text-muted">থার্মাল ম্যাট / গ্লসি লেমিনেশন</small>
                                         </div>
                                     </a>
                                 </li>
@@ -295,7 +295,7 @@
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Spot UV Lamination', 'Cover Size', 'Pcs', 8, 'Spot UV Coating')">
                                         <div>
                                             <div class="fw-bold text-dark">7. Spot UV Coating</div>
-                                            <small class="text-muted">Spot UV Lamination</small>
+                                            <small class="text-muted">স্পট UV লেমিনেশন</small>
                                         </div>
                                     </a>
                                 </li>
@@ -303,7 +303,7 @@
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Foil Embossing', 'Title / Logo', 'Copy', 12, 'Golden Foil Stamping')">
                                         <div>
                                             <div class="fw-bold text-dark">8. Foil Stamping & Embossing</div>
-                                            <small class="text-muted">Golden / Silver Foil Stamping</small>
+                                            <small class="text-muted">সোনালি / রুপালি ফয়েল</small>
                                         </div>
                                     </a>
                                 </li>
@@ -311,7 +311,7 @@
                                     <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2.5" href="#0" role="button" onclick="event.preventDefault(); applyRawMaterialPreset('Book Binding & Pasting', 'Demy / Royal Book', 'Copy', 18, 'Stitched & Perfect Hot Glue')">
                                         <div>
                                             <div class="fw-bold text-dark">9. Book Binding & Pasting</div>
-                                            <small class="text-muted">Thread Stitched & Perfect Hot Glue</small>
+                                            <small class="text-muted">সেলাই ও হট গ্লু বাঁধাই</small>
                                         </div>
                                     </a>
                                 </li>
@@ -323,17 +323,17 @@
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="d-flex flex-wrap align-items-center gap-2" id="booksBatchToolsWrap" style="{{ $initType === 'books' ? '' : 'display: none;' }}">
                             <div class="input-group input-group-sm" style="max-width: 175px;">
-                                <span class="input-group-text bg-light text-primary fw-semibold" style="font-size: 0.75rem;">Comm %</span>
+                                <span class="input-group-text bg-light text-primary fw-semibold" style="font-size: 0.75rem;">কমিশন %</span>
                                 <input type="number" step="0.5" id="batchCommInput" class="form-control text-center" placeholder="40" min="0" max="100">
-                                <button type="button" class="btn btn-outline-primary" onclick="applyBatchCommission()" title="Apply commission to all items">
+                                <button type="button" class="btn btn-outline-primary" onclick="applyBatchCommission()" title="সব পণ্যে কমিশন বসান">
                                     <i class="fa-solid fa-bolt"></i>
                                 </button>
                             </div>
 
                             <div class="input-group input-group-sm" style="max-width: 175px;">
-                                <span class="input-group-text bg-light text-success fw-semibold" style="font-size: 0.75rem;">Shop Disc %</span>
+                                <span class="input-group-text bg-light text-success fw-semibold" style="font-size: 0.75rem;">দোকানের ছাড় %</span>
                                 <input type="number" step="0.5" id="batchSaleDiscInput" class="form-control text-center" placeholder="25" min="0" max="100">
-                                <button type="button" class="btn btn-outline-success" onclick="applyBatchShopDiscount()" title="Apply store discount to all items">
+                                <button type="button" class="btn btn-outline-success" onclick="applyBatchShopDiscount()" title="সব পণ্যে ছাড় বসান">
                                     <i class="fa-solid fa-bolt"></i>
                                 </button>
                             </div>
@@ -351,31 +351,31 @@
                             <thead>
                                 <tr class="table-light text-center small text-muted text-uppercase align-middle" style="font-size: 11.5px; letter-spacing: 0.4px;">
                                     <th style="min-width: 250px; width: 280px;" class="text-start ps-3 py-2.5">
-                                        <span id="thTitleLabel">Item / Book Title</span> <span class="text-danger">*</span>
+                                        <span id="thTitleLabel">পণ্য বা বইয়ের নাম</span> <span class="text-danger">*</span>
                                     </th>
                                     <th style="min-width: 160px; width: 180px;" class="text-start py-2.5" id="thAuthorCol">
-                                        <span id="thAuthorLabel">Author / Quality</span>
+                                        <span id="thAuthorLabel">লেখক / মান</span>
                                     </th>
                                     <th style="min-width: 160px; width: 180px;" class="text-start py-2.5" id="thCategoryCol">
-                                        <span id="thCategoryLabel">Category / Spec</span>
+                                        <span id="thCategoryLabel">বিভাগ / বিবরণ</span>
                                     </th>
                                     <th style="min-width: 80px; width: 85px;" class="py-2.5" id="thQtyCol">
-                                        <span id="thQtyLabel">Qty</span>
+                                        <span id="thQtyLabel">সংখ্যা</span>
                                     </th>
                                     <th style="min-width: 95px; width: 100px; {{ $isInitRaw ? '' : 'display: none;' }}" class="py-2.5 col-reams" id="thReamsCol">
-                                        <span id="thReamsLabel">Reams</span>
+                                        <span id="thReamsLabel">রিম</span>
                                     </th>
                                     <th style="min-width: 100px; width: 105px; {{ $isInitRaw ? 'display: none;' : '' }}" class="py-2.5 bg-light-subtle col-mrp" id="thMrpCol">
                                         <span id="thMrpLabel">MRP (৳)</span>
                                     </th>
                                     <th style="min-width: 85px; width: 90px; {{ $isInitRaw ? 'display: none;' : '' }}" class="py-2.5 bg-primary-subtle text-primary col-comm" id="thCommCol">
-                                        Comm %
+                                        কমিশন %
                                     </th>
                                     <th style="min-width: 110px; width: 115px;" class="py-2.5 bg-primary-subtle text-primary" id="thCostCol">
                                         <span id="thCostLabel">Cost / Rate (৳)</span>
                                     </th>
                                     <th style="min-width: 85px; width: 90px; {{ $isInitRaw ? 'display: none;' : '' }}" class="py-2.5 bg-success-subtle text-success col-shop-disc" id="thShopDiscCol">
-                                        Disc %
+                                        ছাড় %
                                     </th>
                                     <th style="min-width: 110px; width: 115px; {{ $isInitRaw ? 'display: none;' : '' }}" class="py-2.5 bg-success-subtle text-success col-sale-price" id="thSalePriceCol">
                                         <span id="thSaleLabel">Sale (৳)</span>
@@ -392,7 +392,7 @@
                                     <td class="ps-3 position-relative" style="overflow: visible;">
                                         <div class="position-relative">
                                             <input type="text" name="items[0][title]" class="form-control item-title fw-semibold" 
-                                                   placeholder="Search book title or enter item..." required 
+                                                   placeholder="বইয়ের নাম খুঁজুন বা পণ্য লিখুন" required 
                                                    oninput="handleLiveBookSearch(this, 0)" 
                                                    onfocus="handleLiveBookSearch(this, 0)" 
                                                    onkeydown="handleBookSearchKeydown(event, 0)"
@@ -407,15 +407,15 @@
                                         {{-- Linked Book Mini Badge --}}
                                         <div class="item-book-badge mt-1 small" style="display: none;">
                                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
-                                                <i class="fa-solid fa-circle-check me-1"></i>Catalog Linked (Stock: <span class="badge-stock">0</span>)
+                                                <i class="fa-solid fa-circle-check me-1"></i>তালিকার বই (স্টক: <span class="badge-stock">0</span>)
                                             </span>
                                         </div>
                                     </td>
                                     <td>
-                                        <input type="text" name="items[0][author]" class="form-control item-author" list="authorsList" placeholder="Author...">
+                                        <input type="text" name="items[0][author]" class="form-control item-author" list="authorsList" placeholder="লেখক">
                                     </td>
                                     <td>
-                                        <input type="text" name="items[0][category_name]" class="form-control item-category" list="categoriesList" placeholder="Category...">
+                                        <input type="text" name="items[0][category_name]" class="form-control item-category" list="categoriesList" placeholder="বিভাগ">
                                         <input type="hidden" name="items[0][category_id]" class="item-category-id" value="">
                                     </td>
                                     <td>
@@ -428,7 +428,7 @@
                                     </td>
                                     <td class="bg-light-subtle col-mrp" style="{{ $isInitRaw ? 'display: none;' : '' }}">
                                         <input type="number" step="0.01" name="items[0][mrp_price]" class="form-control item-mrp text-end fw-semibold font-monospace" 
-                                               value="0" min="0" placeholder="MRP" oninput="onMrpChange(0)">
+                                               value="0" min="0" placeholder="মুদ্রিত মূল্য" oninput="onMrpChange(0)">
                                     </td>
                                     <td class="bg-primary-subtle bg-opacity-25 col-comm" style="{{ $isInitRaw ? 'display: none;' : '' }}">
                                         <input type="number" step="0.01" name="items[0][purchase_commission_percent]" class="form-control item-comm text-center text-primary fw-bold font-monospace" 
@@ -449,10 +449,10 @@
                                     <td class="text-end pe-3 fw-bold text-dark item-subtotal fs-6 font-monospace">৳0.00</td>
                                     <td class="text-center">
                                         <div class="d-flex align-items-center justify-content-center gap-1">
-                                            <button type="button" class="btn btn-sm btn-outline-secondary p-1.5 rounded-circle border-0" onclick="toggleExtraDetails(0)" title="Extra Details">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary p-1.5 rounded-circle border-0" onclick="toggleExtraDetails(0)" title="বাড়তি তথ্য">
                                                 <i class="fa-solid fa-sliders text-secondary"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="Remove Row">
+                                            <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="সারি সরান">
                                                 <i class="fa-solid fa-trash-can"></i>
                                             </button>
                                         </div>
@@ -465,7 +465,7 @@
                                         <div class="p-2.5 bg-white rounded-3 border">
                                             <div class="small fw-bold text-muted mb-2 d-flex align-items-center gap-1.5">
                                                 <i class="fa-solid fa-circle-info text-primary"></i>
-                                                <span>Extra Catalog Specifications (Optional):</span>
+                                                <span>বাড়তি বিবরণ (ঐচ্ছিক):</span>
                                             </div>
                                             <div class="row g-2">
                                                 <div class="col-md-2">
@@ -473,26 +473,26 @@
                                                     <input type="text" name="items[0][isbn]" class="form-control form-control-sm item-isbn font-monospace" placeholder="978-...">
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label text-muted small mb-0.5">Edition / Year</label>
+                                                    <label class="form-label text-muted small mb-0.5">সংস্করণ বা বছর</label>
                                                     <input type="text" name="items[0][edition]" class="form-control form-control-sm item-edition">
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label text-muted small mb-0.5">Cover Type</label>
+                                                    <label class="form-label text-muted small mb-0.5">বাঁধাইয়ের ধরন</label>
                                                     <select name="items[0][cover_type]" class="form-select form-select-sm item-cover-type">
-                                                        <option value="paperback">Paperback</option>
-                                                        <option value="hardcover">Hardcover</option>
+                                                        <option value="paperback">পেপারব্যাক</option>
+                                                        <option value="hardcover">হার্ডকভার</option>
                                                     </select>
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label text-muted small mb-0.5">Pages</label>
+                                                    <label class="form-label text-muted small mb-0.5">পৃষ্ঠা</label>
                                                     <input type="number" name="items[0][page_count]" class="form-control form-control-sm item-page-count">
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label text-muted small mb-0.5">Size</label>
+                                                    <label class="form-label text-muted small mb-0.5">মাপ</label>
                                                     <input type="text" name="items[0][book_size]" class="form-control form-control-sm item-book-size">
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label text-muted small mb-0.5">Paper Type</label>
+                                                    <label class="form-label text-muted small mb-0.5">কাগজের ধরন</label>
                                                     <input type="text" name="items[0][paper_type]" class="form-control form-control-sm item-paper-type">
                                                 </div>
                                             </div>
@@ -506,7 +506,7 @@
                     {{-- Add Row Trigger Button at Bottom of Table --}}
                     <div class="mt-3 d-flex justify-content-start align-items-center">
                         <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3.5 py-1.5 fw-semibold shadow-xs" onclick="addItemRow()">
-                            + Add Another Item
+                            + আরেকটি পণ্য
                         </button>
                     </div>
 
@@ -556,7 +556,7 @@
             <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
                 <div class="card-header bg-white py-3 px-4 border-bottom">
                     <h6 class="fw-bold mb-0 text-dark">
-                        Notes
+                        নোট
                     </h6>
                 </div>
                 <div class="card-body p-4">
@@ -570,8 +570,8 @@
                 <div class="d-flex align-items-center gap-3">
                     <div class="fs-3 text-primary"><i class="fa-solid fa-boxes-stacked"></i></div>
                     <div>
-                        <h6 class="fw-bold text-primary mb-1">Automatic Inventory & Ledger Sync</h6>
-                        <div class="small text-dark">Stock will be updated instantly and dues / repayments will be tracked seamlessly in vendor ledger.</div>
+                        <h6 class="fw-bold text-primary mb-1">স্টক ও খতিয়ান নিজে নিজে মিলবে</h6>
+                        <div class="small text-dark">স্টক সঙ্গে সঙ্গে বাড়বে, বাকি ও পরিশোধ সরবরাহকারীর খতিয়ানে উঠবে।</div>
                     </div>
                 </div>
             </div>
@@ -581,14 +581,14 @@
         <div class="col-12 col-lg-5">
             <div class="card border-0 shadow-sm rounded-4 sticky-top bg-white" style="top: 80px;">
                 <div class="card-header bg-dark text-white py-3 px-4 rounded-top-4 d-flex align-items-center justify-content-between">
-                    <h5 class="fw-bold mb-0">Invoice Summary & Payment</h5>
-                    <span class="badge bg-light text-dark px-2.5 py-1 rounded-pill small font-monospace">Summary</span>
+                    <h5 class="fw-bold mb-0">বিলের মোট ও পরিশোধ</h5>
+                    <span class="badge bg-light text-dark px-2.5 py-1 rounded-pill small font-monospace">সারসংক্ষেপ</span>
                 </div>
 
                 <div class="card-body p-4">
                     {{-- Subtotal --}}
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                        <span class="text-muted fw-semibold">Subtotal:</span>
+                        <span class="text-muted fw-semibold">উপমোট:</span>
                         <span class="fw-bold fs-6 text-dark font-monospace" id="displayTotal">৳0.00</span>
                     </div>
 
@@ -607,7 +607,7 @@
 
                     {{-- Current Bill --}}
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom bg-light bg-opacity-50 px-2 rounded-2 mb-2">
-                        <span class="fw-bold text-dark">Current Bill:</span>
+                        <span class="fw-bold text-dark">এই বিল:</span>
                         <span class="fw-bold fs-6 text-dark font-monospace" id="displayCurrentBill">৳0.00</span>
                     </div>
 
@@ -615,12 +615,12 @@
                     <div id="previousDueRowWrap" class="mb-3 p-3 bg-warning-subtle bg-opacity-25 rounded-3 border border-warning-subtle" style="display: none;">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold text-danger small">
-                                <i class="fa-solid fa-clock-rotate-left me-1"></i> Previous Due:
+                                <i class="fa-solid fa-clock-rotate-left me-1"></i> আগের বাকি:
                             </span>
                             <span class="fw-bold fs-6 text-danger font-monospace" id="displayPreviousDue">৳0.00</span>
                         </div>
                         <div id="previousInvoicesListWrap" class="mt-2 pt-2 border-top border-warning-subtle" style="display: none;">
-                            <div class="text-muted fw-semibold mb-1.5" style="font-size: 11px;">Pending Memos & Dates:</div>
+                            <div class="text-muted fw-semibold mb-1.5" style="font-size: 11px;">বাকি মেমো ও তারিখ:</div>
                             <div class="d-flex flex-wrap gap-1.5" id="previousInvoicesList"></div>
                         </div>
                     </div>
@@ -628,8 +628,8 @@
                     {{-- Total Payable --}}
                     <div class="d-flex justify-content-between align-items-center p-3 bg-primary-subtle rounded-3 mb-3 border border-primary-subtle">
                         <div>
-                            <span class="fw-bold text-dark d-block">Total Payable:</span>
-                            <small class="text-muted" style="font-size: 10.5px;">Current Bill + Previous Due</small>
+                            <span class="fw-bold text-dark d-block">মোট দিতে হবে:</span>
+                            <small class="text-muted" style="font-size: 10.5px;">এই বিল + আগের বাকি</small>
                         </div>
                         <span class="fw-bolder fs-3 text-primary font-monospace" id="displayGrandTotal">৳0.00</span>
                     </div>
@@ -637,13 +637,13 @@
                     {{-- Payment Terms --}}
                     <div class="mb-3">
                         <label class="form-label fw-bold text-dark mb-1">
-                            <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> Payment Terms <span class="text-danger">*</span>
+                            <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> কীভাবে টাকা দেবেন <span class="text-danger">*</span>
                         </label>
                         <select name="payment_type" id="paymentType" class="form-select form-select-md fw-semibold" required onchange="onPaymentTypeChange()">
-                            <option value="cash">Cash (Full Paid)</option>
-                            <option value="credit">Credit (Full Due)</option>
-                            <option value="partial">Partial Payment</option>
-                            <option value="installment">Installments</option>
+                            <option value="cash">নগদ (পুরো পরিশোধ)</option>
+                            <option value="credit">বাকিতে</option>
+                            <option value="partial">আংশিক পরিশোধ</option>
+                            <option value="installment">কিস্তি</option>
                         </select>
                     </div>
 
@@ -661,32 +661,32 @@
 
                         <div class="row g-2 mb-2" id="paymentDetailsGroup">
                             <div class="col-sm-6" id="paymentMethodGroup">
-                                <label class="form-label small fw-semibold text-muted mb-1">Payment Method:</label>
+                                <label class="form-label small fw-semibold text-muted mb-1">মাধ্যম:</label>
                                 <select name="payment_method" id="paymentMethodSelect" class="form-select" onchange="onPaymentMethodChange(this.value)">
-                                    <option value="cash">Cash</option>
-                                    <option value="bank">Bank Transfer</option>
-                                    <option value="cheque">Cheque</option>
+                                    <option value="cash">নগদ টাকা</option>
+                                    <option value="bank">ব্যাংক ট্রান্সফার</option>
+                                    <option value="cheque">চেক</option>
                                     <option value="bkash">bKash</option>
-                                    <option value="nagad">Nagad</option>
-                                    <option value="rocket">Rocket</option>
+                                    <option value="nagad">নগদ</option>
+                                    <option value="rocket">রকেট</option>
                                 </select>
                             </div>
                             <div class="col-sm-6" id="trxRefGroup">
-                                <label class="form-label small fw-semibold text-muted mb-1" id="trxRefLabel">Check / Trx Ref:</label>
-                                <input type="text" name="transaction_ref" id="trxRefInput" class="form-control" placeholder="Trx ID / Ref...">
+                                <label class="form-label small fw-semibold text-muted mb-1" id="trxRefLabel">চেক বা লেনদেন নম্বর:</label>
+                                <input type="text" name="transaction_ref" id="trxRefInput" class="form-control" placeholder="লেনদেন বা সূত্র নম্বর">
                             </div>
                         </div>
 
                         {{-- Dynamic Bank Details (shown when Bank or Cheque is selected) --}}
                         <div id="bankDetailsRow" class="card border border-info-subtle bg-info-subtle bg-opacity-25 rounded-3 p-2.5 mb-3" style="display: none;">
-                            <div class="small fw-bold text-primary mb-1.5"><i class="fa-solid fa-building-columns me-1"></i> Bank Account Information:</div>
+                            <div class="small fw-bold text-primary mb-1.5"><i class="fa-solid fa-building-columns me-1"></i> ব্যাংক অ্যাকাউন্ট:</div>
                             <div class="row g-2">
                                 <div class="col-sm-6">
-                                    <label class="form-label small text-muted mb-0.5">Bank Name:</label>
+                                    <label class="form-label small text-muted mb-0.5">ব্যাংকের নাম:</label>
                                     <input type="text" name="bank_name" id="bankNameInput" class="form-control form-control-sm">
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label small text-muted mb-0.5">Branch Name:</label>
+                                    <label class="form-label small text-muted mb-0.5">শাখা:</label>
                                     <input type="text" name="branch_name" id="branchNameInput" class="form-control form-control-sm">
                                 </div>
                             </div>
@@ -697,39 +697,39 @@
                     <div id="installmentSectionWrapper" class="card border border-warning-subtle bg-warning-subtle bg-opacity-25 rounded-3 p-3 mb-3" style="display: none;">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="small fw-bold text-dark">
-                                <i class="fa-solid fa-calendar-days text-warning me-1"></i> Installment Plan:
+                                <i class="fa-solid fa-calendar-days text-warning me-1"></i> কিস্তির পরিকল্পনা:
                             </span>
                             <span id="perInstallmentAmount" class="badge bg-warning text-dark fw-bold px-2.5 py-1 font-monospace">৳0.00 / inst</span>
                         </div>
                         <div class="row g-2 mb-2">
                             <div class="col-sm-6">
-                                <label class="form-label small text-muted mb-1">Installments Count:</label>
+                                <label class="form-label small text-muted mb-1">কয় কিস্তি:</label>
                                 <div class="input-group input-group-sm">
                                     <input type="number" name="installment_count" id="installmentCountInput" class="form-control text-center fw-bold" value="2" min="1" max="36" oninput="calcInstallmentBreakdown()">
                                     <span class="input-group-text bg-white">inst</span>
                                 </div>
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label small text-muted mb-1">Due Date:</label>
+                                <label class="form-label small text-muted mb-1">পরিশোধের শেষ তারিখ:</label>
                                 <input type="date" name="due_date" id="dueDateInput" class="form-control form-control-sm" value="{{ date('Y-m-d', strtotime('+30 days')) }}">
                             </div>
                         </div>
                         <div>
-                            <input type="text" name="installment_notes" id="installmentNotesInput" class="form-control form-control-sm" placeholder="Installment remarks / schedule...">
+                            <input type="text" name="installment_notes" id="installmentNotesInput" class="form-control form-control-sm" placeholder="কিস্তির নোট">
                         </div>
                     </div>
 
                     <div class="alert alert-success p-3 rounded-3 mb-4 d-flex justify-content-between align-items-center border-0 bg-success-subtle text-success" id="dueAlert">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fa-solid fa-circle-check fs-5" id="dueIcon"></i>
-                            <span class="fw-bold" id="dueLabel">Net Due:</span>
+                            <span class="fw-bold" id="dueLabel">নিট বাকি:</span>
                         </div>
                         <span class="fw-bolder fs-4 font-monospace" id="displayDue">৳0.00</span>
                     </div>
 
                     <button type="submit" id="btnSubmitPurchase" class="btn btn-success btn-lg w-100 py-3 rounded-pill fw-bold shadow-lg d-flex align-items-center justify-content-center gap-2">
                         <i class="fa-solid fa-circle-check fs-5"></i>
-                        <span>Save Purchase Order</span>
+                        <span>ক্রয়াদেশ সংরক্ষণ</span>
                     </button>
                 </div>
             </div>

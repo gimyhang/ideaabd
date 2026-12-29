@@ -31,50 +31,50 @@
 @section('heading', $heading)
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route($spec['listRoute']) }}" class="text-decoration-none">{{ $spec['label'] }}</a></li>
-    <li class="breadcrumb-item active" aria-current="page">{{ $editing ? 'Edit' : 'Create' }}</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ $editing ? 'সম্পাদনা' : 'তৈরি করুন' }}</li>
 @endsection
 
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         @if ($spec['key'] === 'blog')
             <button type="submit" form="contentMainForm" name="save_and_approve" value="1" class="btn btn-success btn-sm rounded-pill px-3.5 fw-bold shadow-xs">
-                Approve
+                অনুমোদন
             </button>
             <button type="submit" form="contentMainForm" class="btn btn-primary btn-sm rounded-pill px-3.5 fw-bold shadow-xs">
-                Draft
+                খসড়া
             </button>
         @else
             <button type="submit" form="contentMainForm" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-xs {{ $spec['key'] === 'books' ? 'bf-head-save' : '' }}" @if($spec['key'] === 'books') data-bf-head @endif>
-                {{ $editing ? 'Save' : 'Publish' }}
+                {{ $editing ? 'সংরক্ষণ' : 'প্রকাশ করুন' }}
             </button>
         @endif
         @if ($editing)
             @if ($spec['key'] === 'webzines')
                 <a href="{{ route('webzine.read', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs">
-                    Reader
+                    পাঠক
                 </a>
                 <a href="{{ route('webzine.show', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-                    View
+                    দেখুন
                 </a>
             @elseif ($spec['key'] === 'ebooks')
                 <a href="{{ route('ebook.read', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs">
-                    Reader
+                    পাঠক
                 </a>
                 <a href="{{ route('ebook.show', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-                    View
+                    দেখুন
                 </a>
             @elseif ($spec['key'] === 'books')
                 <a href="{{ route('book.show', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-                    View
+                    দেখুন
                 </a>
             @elseif ($spec['key'] === 'blog')
                 <a href="{{ route('blog.show', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-                    View
+                    দেখুন
                 </a>
             @endif
         @endif
         <a href="{{ route($spec['listRoute']) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            Back
+            ফিরুন
         </a>
     </div>
 @endsection
@@ -96,9 +96,9 @@
         <div class="adm-card p-3 p-md-4">
             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                 <h2 class="h6 fw-bold mb-0 text-dark">
-                    <i class="fa-solid fa-{{ $spec['icon'] }} me-1.5 text-primary"></i> {{ $spec['label'] }} Details & Information
+                    <i class="fa-solid fa-{{ $spec['icon'] }} me-1.5 text-primary"></i> {{ $spec['label'] }} বিস্তারিত তথ্য
                 </h2>
-                <span class="badge bg-light text-muted border small">Fields marked * are required</span>
+                <span class="badge bg-light text-muted border small">* চিহ্নের ঘরগুলো দিতেই হবে</span>
             </div>
 
             <div class="row g-3">
@@ -200,7 +200,7 @@
                                     </label>
                                     <input type="text" name="author_name" id="f-author_name"
                                            value="{{ $curAuthorName }}"
-                                           placeholder="Enter unlisted author name..."
+                                           placeholder="তালিকায় নেই এমন লেখকের নাম"
                                            class="form-control form-control-sm @error('author_name') is-invalid @enderror"
                                            oninput="updateLiveMockupCard()">
                                     @error('author_name')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -241,21 +241,21 @@
                                 <div class="mt-2 p-2 bg-light rounded border">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
                                         <label for="f-sub_category_name" class="form-label small fw-semibold text-dark mb-0" style="font-size: 11.5px;">
-                                            <i class="fa-solid fa-folder-tree me-1 text-primary"></i>Or New Sub-Category Name:
+                                            <i class="fa-solid fa-folder-tree me-1 text-primary"></i>অথবা নতুন উপবিভাগ:
                                         </label>
                                     </div>
                                     <input type="text" id="f-sub_category_name" name="sub_category_name" 
-                                           class="form-control form-control-sm" placeholder="New Sub-Category Name">
+                                           class="form-control form-control-sm" placeholder="নতুন উপবিভাগের নাম">
                                 </div>
                             @else
                                 <div class="mt-2 p-2 bg-light rounded border">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
                                         <label for="f-new_blog_category_name" class="form-label small fw-semibold text-dark mb-0" style="font-size: 11.5px;">
-                                            <i class="fa-solid fa-feather-pointed me-1 text-primary"></i>Or New Category Name:
+                                            <i class="fa-solid fa-feather-pointed me-1 text-primary"></i>অথবা নতুন বিভাগ:
                                         </label>
                                     </div>
                                     <input type="text" id="f-new_blog_category_name" name="new_blog_category_name" 
-                                           class="form-control form-control-sm" placeholder="New Category Name">
+                                           class="form-control form-control-sm" placeholder="নতুন বিভাগের নাম">
                                 </div>
                             @endif
                             @error('category_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -287,7 +287,7 @@
                                 <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
                                     <div>
                                         <label class="form-label small fw-bold text-dark mb-0">
-                                            <i class="fa-solid fa-pen-fancy text-primary me-1"></i> Primary Blog Author
+                                            <i class="fa-solid fa-pen-fancy text-primary me-1"></i> মূল লেখক
                                         </label>
                                     </div>
                                     <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2.5 rounded-pill fw-semibold"
@@ -299,7 +299,7 @@
                                 {{-- Author Dropdown (Users & Directory Authors) --}}
                                 <div class="mb-2">
                                     <label for="f-author_id" class="form-label small fw-semibold text-dark mb-1" style="font-size: 12px;">
-                                        Select Author:
+                                        লেখক বাছুন:
                                     </label>
                                     <select id="f-author_id" name="author_id" class="form-select @error('author_id') is-invalid @enderror" onchange="onBlogAuthorDropdownChange(this)">
                                         <option value="">— Select Author —</option>
@@ -315,12 +315,12 @@
                                 {{-- Custom Author Display Name --}}
                                 <div>
                                     <label for="f-owner_name" class="form-label small fw-semibold text-dark mb-1" style="font-size: 12px;">
-                                        <i class="fa-solid fa-signature text-secondary me-1"></i> Display Author Name:
+                                        <i class="fa-solid fa-signature text-secondary me-1"></i> যে নামে দেখাবে:
                                     </label>
                                     <input type="text" id="f-owner_name" name="owner_name" 
                                            value="{{ $currentOwnerName }}"
                                            class="form-control form-control-sm" 
-                                           placeholder="Display Author Name"
+                                           placeholder="যে নামে দেখাবে"
                                            oninput="updateLiveMockupCard()">
                                 </div>
 
@@ -397,7 +397,7 @@
 
                             <div class="mt-2 p-2 bg-light rounded border">
                                 <input type="text" id="f-new_publisher_name" name="new_publisher_name" 
-                                       class="form-control form-control-sm" placeholder="New Publisher Name">
+                                       class="form-control form-control-sm" placeholder="নতুন প্রকাশকের নাম">
                             </div>
                             @error('publisher_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         {{-- ══ SECTION 2: BINDING, PRICING, SALES DISCOUNT & PURCHASE COMMISSION ENGINE (BOOKS) ══ --}}
@@ -439,10 +439,10 @@
                                         <div class="mb-3 pb-2.5 border-bottom">
                                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                                 <label class="form-label fw-bold text-dark mb-0 small">
-                                                    <i class="fa-solid fa-layer-group text-primary me-1.5"></i> Cover Binding & Edition Selection <span class="text-danger">*</span>
+                                                    <i class="fa-solid fa-layer-group text-primary me-1.5"></i> বাঁধাই ও সংস্করণ <span class="text-danger">*</span>
                                                 </label>
                                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small">
-                                                    <i class="fa-solid fa-calculator me-1"></i>Automatic Margin & Profit Calculation
+                                                    <i class="fa-solid fa-calculator me-1"></i>লাভের হিসাব নিজে নিজে
                                                 </span>
                                             </div>
 
@@ -450,19 +450,19 @@
                                                 <input type="radio" class="btn-check" name="cover_type" id="cover_hardcover" value="hardcover" 
                                                        @checked($curCoverType === 'hardcover') onchange="onCoverTypeChange()">
                                                 <label class="btn btn-outline-primary py-2 fw-semibold" for="cover_hardcover">
-                                                    <i class="fa-solid fa-gem me-1.5 text-warning"></i> Hardcover (Primary)
+                                                    <i class="fa-solid fa-gem me-1.5 text-warning"></i> হার্ডকভার (মূল)
                                                 </label>
 
                                                 <input type="radio" class="btn-check" name="cover_type" id="cover_paperback" value="paperback" 
                                                        @checked($curCoverType === 'paperback') onchange="onCoverTypeChange()">
                                                 <label class="btn btn-outline-primary py-2 fw-semibold" for="cover_paperback">
-                                                    <i class="fa-solid fa-book-open me-1.5 text-info"></i> Paperback
+                                                    <i class="fa-solid fa-book-open me-1.5 text-info"></i> পেপারব্যাক
                                                 </label>
 
                                                 <input type="radio" class="btn-check" name="cover_type" id="cover_both" value="both" 
                                                        @checked($curCoverType === 'both') onchange="onCoverTypeChange()">
                                                 <label class="btn btn-outline-primary py-2 fw-semibold" for="cover_both">
-                                                    <i class="fa-solid fa-layer-group me-1.5 text-success"></i> Both Editions (Hardcover & Paperback)
+                                                    <i class="fa-solid fa-layer-group me-1.5 text-success"></i> দুই সংস্করণ (হার্ডকভার ও পেপারব্যাক)
                                                 </label>
                                             </div>
                                         </div>
@@ -473,14 +473,14 @@
                                             <div class="col-12 col-md-6" id="panelHardcoverCard">
                                                 <div class="card h-100 border rounded-3 bg-light overflow-hidden">
                                                     <div class="card-header bg-primary text-white py-2 px-3 d-flex align-items-center justify-content-between">
-                                                        <span class="fw-bold small"><i class="fa-solid fa-gem me-1.5 text-warning"></i> Hardcover Edition</span>
-                                                        <span class="badge bg-white text-primary small px-2 py-0.5 rounded-pill" id="badgeHardcoverStatus">Primary Price</span>
+                                                        <span class="fw-bold small"><i class="fa-solid fa-gem me-1.5 text-warning"></i> হার্ডকভার সংস্করণ</span>
+                                                        <span class="badge bg-white text-primary small px-2 py-0.5 rounded-pill" id="badgeHardcoverStatus">মূল দাম</span>
                                                     </div>
                                                     <div class="card-body p-3">
                                                         {{-- Regular Price (MRP) --}}
                                                         <div class="mb-3">
                                                             <label for="f-hardcover_price" class="form-label small fw-bold text-dark mb-1">
-                                                                Printed Price / Regular MRP <span class="text-danger" id="reqStarHardcover">*</span>
+                                                                মুদ্রিত মূল্য <span class="text-danger" id="reqStarHardcover">*</span>
                                                             </label>
                                                             <div class="input-group">
                                                                 <span class="input-group-text bg-white fw-bold text-primary">৳</span>
@@ -488,18 +488,18 @@
                                                                        value="{{ $valHardcoverPrice }}" class="form-control fw-bold" placeholder="0.00" 
                                                                        oninput="onHardcoverPriceChange()">
                                                             </div>
-                                                            <div class="form-text text-muted" style="font-size: 11px;">Maximum retail price printed on the book.</div>
+                                                            <div class="form-text text-muted" style="font-size: 11px;">বইয়ে ছাপা দাম।</div>
                                                         </div>
 
                                                         {{-- Selling Discount Section --}}
                                                         <div class="p-2.5 bg-white rounded-3 border mb-3">
                                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                                <span class="small fw-bold text-success"><i class="fa-solid fa-tags me-1"></i>Customer Sales Discount:</span>
+                                                                <span class="small fw-bold text-success"><i class="fa-solid fa-tags me-1"></i>গ্রাহকের ছাড়:</span>
                                                                 <span class="text-muted small" style="font-size: 10.5px;">2-Way Auto Sync</span>
                                                             </div>
                                                             <div class="row g-2">
                                                                 <div class="col-6">
-                                                                    <label for="f-hardcover_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Discount (%)</label>
+                                                                    <label for="f-hardcover_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">ছাড় (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-hardcover_discount_percent" 
                                                                                class="form-control" oninput="onHardcoverDiscountPercentChange()">
@@ -522,12 +522,12 @@
                                                         {{-- Purchase & Cost Section --}}
                                                         <div class="p-2.5 bg-white rounded-3 border border-warning-subtle mb-1">
                                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                                <span class="small fw-bold text-dark"><i class="fa-solid fa-coins me-1 text-warning"></i>Publisher Purchase / Cost:</span>
-                                                                <span class="badge bg-warning-subtle text-warning-emphasis small" style="font-size: 10px;">Purchase Commission</span>
+                                                                <span class="small fw-bold text-dark"><i class="fa-solid fa-coins me-1 text-warning"></i>প্রকাশকের কাছ থেকে কেনা দাম:</span>
+                                                                <span class="badge bg-warning-subtle text-warning-emphasis small" style="font-size: 10px;">ক্রয় কমিশন</span>
                                                             </div>
                                                             <div class="row g-2">
                                                                 <div class="col-6">
-                                                                    <label for="f-hardcover_cost_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Purchase Comm. (%)</label>
+                                                                    <label for="f-hardcover_cost_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">ক্রয় কমিশন (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-hardcover_cost_discount_percent" 
                                                                                class="form-control" oninput="onHardcoverCostDiscountPercentChange()">
@@ -554,14 +554,14 @@
                                             <div class="col-12 col-md-6" id="panelPaperbackCard">
                                                 <div class="card h-100 border rounded-3 bg-light overflow-hidden">
                                                     <div class="card-header bg-secondary text-white py-2 px-3 d-flex align-items-center justify-content-between" id="headerPaperback">
-                                                        <span class="fw-bold small"><i class="fa-solid fa-book-open me-1.5 text-info"></i> Paperback Edition</span>
-                                                        <span class="badge bg-white text-secondary small px-2 py-0.5 rounded-pill" id="badgePaperbackStatus">Optional Edition</span>
+                                                        <span class="fw-bold small"><i class="fa-solid fa-book-open me-1.5 text-info"></i> পেপারব্যাক সংস্করণ</span>
+                                                        <span class="badge bg-white text-secondary small px-2 py-0.5 rounded-pill" id="badgePaperbackStatus">ঐচ্ছিক সংস্করণ</span>
                                                     </div>
                                                     <div class="card-body p-3">
                                                         {{-- Regular Price (MRP) --}}
                                                         <div class="mb-3">
                                                             <label for="f-price" class="form-label small fw-bold text-dark mb-1">
-                                                                Printed Price / Regular MRP <span class="text-danger" id="reqStarPaperback" style="display:none;">*</span>
+                                                                মুদ্রিত মূল্য <span class="text-danger" id="reqStarPaperback" style="display:none;">*</span>
                                                             </label>
                                                             <div class="input-group">
                                                                 <span class="input-group-text bg-white fw-bold text-primary">৳</span>
@@ -569,18 +569,18 @@
                                                                        value="{{ $valPaperbackPrice }}" class="form-control fw-bold" placeholder="0.00" 
                                                                        oninput="onRegularPriceChange()">
                                                             </div>
-                                                            <div class="form-text text-muted" style="font-size: 11px;">Maximum retail price for paperback edition.</div>
+                                                            <div class="form-text text-muted" style="font-size: 11px;">পেপারব্যাকের সর্বোচ্চ দাম।</div>
                                                         </div>
 
                                                         {{-- Selling Discount Section --}}
                                                         <div class="p-2.5 bg-white rounded-3 border mb-3">
                                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                                <span class="small fw-bold text-success"><i class="fa-solid fa-tags me-1"></i>Customer Sales Discount:</span>
+                                                                <span class="small fw-bold text-success"><i class="fa-solid fa-tags me-1"></i>গ্রাহকের ছাড়:</span>
                                                                 <span class="text-muted small" style="font-size: 10.5px;">2-Way Auto Sync</span>
                                                             </div>
                                                             <div class="row g-2">
                                                                 <div class="col-6">
-                                                                    <label for="f-discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Discount (%)</label>
+                                                                    <label for="f-discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">ছাড় (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-discount_percent" 
                                                                                class="form-control" oninput="onDiscountPercentChange()">
@@ -603,12 +603,12 @@
                                                         {{-- Purchase & Cost Section --}}
                                                         <div class="p-2.5 bg-white rounded-3 border border-warning-subtle mb-1">
                                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                                <span class="small fw-bold text-dark"><i class="fa-solid fa-coins me-1 text-warning"></i>Publisher Purchase / Cost:</span>
-                                                                <span class="badge bg-warning-subtle text-warning-emphasis small" style="font-size: 10px;">Purchase Commission</span>
+                                                                <span class="small fw-bold text-dark"><i class="fa-solid fa-coins me-1 text-warning"></i>প্রকাশকের কাছ থেকে কেনা দাম:</span>
+                                                                <span class="badge bg-warning-subtle text-warning-emphasis small" style="font-size: 10px;">ক্রয় কমিশন</span>
                                                             </div>
                                                             <div class="row g-2">
                                                                 <div class="col-6">
-                                                                    <label for="f-cost_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">Purchase Comm. (%)</label>
+                                                                    <label for="f-cost_discount_percent" class="form-label small text-muted mb-1" style="font-size: 11px;">ক্রয় কমিশন (%)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" step="0.5" min="0" max="100" id="f-cost_discount_percent" 
                                                                                class="form-control" oninput="onPaperbackCostDiscountPercentChange()">
@@ -652,9 +652,9 @@
                             <div class="mt-2.5 p-2 bg-light rounded border">
                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                     <label for="f-discount_percent" class="form-label small fw-semibold text-dark mb-0" style="font-size: 11.5px;">
-                                        <i class="fa-solid fa-percent me-1 text-primary"></i>Discount Percentage (%):
+                                        <i class="fa-solid fa-percent me-1 text-primary"></i>ছাড় (%):
                                     </label>
-                                    <span class="small text-muted" style="font-size: 11px;">Auto Calculate</span>
+                                    <span class="small text-muted" style="font-size: 11px;">নিজে হিসাব করুন</span>
                                 </div>
                                 <div class="input-group input-group-sm">
                                     <input type="number" step="0.5" min="0" max="100" id="f-discount_percent" 
@@ -685,7 +685,7 @@
                                 </label>
                                 <input type="date" id="f-pre_order_release_date" name="pre_order_release_date" value="{{ $current }}"
                                        class="form-control form-control-sm @error('pre_order_release_date') is-invalid @enderror">
-                                <div class="form-text text-muted" style="font-size: 11px;">Specify the estimated shipping / release date for pre-orders.</div>
+                                <div class="form-text text-muted" style="font-size: 11px;">প্রি-অর্ডারের বই কবে পাঠানো হবে।</div>
                                 @error('pre_order_release_date')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             </div>
 
@@ -697,7 +697,7 @@
                                 <textarea id="f-pre_order_note" name="pre_order_note" rows="2"
                                           placeholder="{{ $field['placeholder'] ?? 'Special gifts, autograph note, or pre-order bonuses...' }}"
                                           class="form-control form-control-sm @error('pre_order_note') is-invalid @enderror">{{ $current }}</textarea>
-                                <div class="form-text text-muted" style="font-size: 11px;">Promotional message or gift note for pre-order buyers.</div>
+                                <div class="form-text text-muted" style="font-size: 11px;">প্রি-অর্ডারের গ্রাহকের জন্য উপহার বা অফারের কথা।</div>
                                 @error('pre_order_note')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                             </div>
 
@@ -708,7 +708,7 @@
                                     <i class="fa-solid fa-file-lines text-primary me-1"></i> Product Summary (বইয়ের সংক্ষেপ — ১০০০ শব্দ)
                                 </label>
                                 <div class="word-counter-badge safe" id="summaryWordBadge">
-                                    <i class="fa-solid fa-font me-1"></i> Words: <span id="summaryWordCount">0</span> / 1000
+                                    <i class="fa-solid fa-font me-1"></i> কথায়: <span id="summaryWordCount">0</span> / 1000
                                 </div>
                             </div>
                             <textarea id="f-summary" name="summary" rows="5"
@@ -719,7 +719,7 @@
                                 <div class="word-counter-progress__bar" id="summaryProgressBar"></div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-1">
-                                <div class="form-text text-muted mb-0" style="font-size: 11.5px;">Short book teaser or attractive excerpt (up to 400 words).</div>
+                                <div class="form-text text-muted mb-0" style="font-size: 11.5px;">বইয়ের ছোট পরিচয় (সর্বোচ্চ ৪০০ শব্দ)।</div>
                                 <div id="summaryWarning" class="text-danger small fw-bold d-none"></div>
                             </div>
                             @error('summary')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -731,7 +731,7 @@
                                     <i class="fa-solid fa-address-card text-primary me-1"></i> {{ $field['label'] }}
                                 </label>
                                 <div class="word-counter-badge safe" id="authorBioWordBadge">
-                                    <i class="fa-solid fa-font me-1"></i> Words: <span id="authorBioWordCount">0</span> / 300
+                                    <i class="fa-solid fa-font me-1"></i> কথায়: <span id="authorBioWordCount">0</span> / 300
                                 </div>
                             </div>
                             <textarea id="f-author_bio" name="author_bio" rows="4"
@@ -743,7 +743,7 @@
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-1">
                                 <div class="form-text text-muted mb-0" style="font-size: 11.5px;">
-                                    Optional custom author bio (up to 300 words).
+                                    লেখকের পরিচিতি (ঐচ্ছিক, সর্বোচ্চ ৩০০ শব্দ)।
                                 </div>
                                 <div id="authorBioWarning" class="text-danger small fw-bold d-none"></div>
                             </div>
@@ -756,7 +756,7 @@
                                     <i class="fa-solid fa-align-left text-primary me-1"></i> {{ $field['label'] }}
                                 </label>
                                 <div class="word-counter-badge safe" id="descriptionWordBadge">
-                                    <i class="fa-solid fa-font me-1"></i> Words: <span id="descriptionWordCount">0</span> / 400
+                                    <i class="fa-solid fa-font me-1"></i> কথায়: <span id="descriptionWordCount">0</span> / 400
                                 </div>
                             </div>
                             <textarea id="f-description" name="description" rows="7"
@@ -767,7 +767,7 @@
                                 <div class="word-counter-progress__bar" id="descriptionProgressBar"></div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-1">
-                                <div class="form-text text-muted mb-0" style="font-size: 11.5px;">Full book flap and detailed description (max 400 words).</div>
+                                <div class="form-text text-muted mb-0" style="font-size: 11.5px;">বইয়ের ফ্ল্যাপ ও বিবরণ (সর্বোচ্চ ৪০০ শব্দ)।</div>
                                 <div id="descriptionWarning" class="text-danger small fw-bold d-none"></div>
                             </div>
                             @error('description')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -833,140 +833,140 @@
                                         <div class="rich-editor-toolbar bg-light p-2 border-bottom d-flex flex-wrap gap-1 align-items-center">
                                             <!-- Heading Format Selector -->
                                             <select class="form-select form-select-sm" style="width: auto; min-width: 135px;" onchange="formatDoc('formatBlock', this.value, 'f-{{ $name }}')">
-                                                <option value="p">Paragraph (P)</option>
-                                                <option value="h1">Heading 1 (H1)</option>
-                                                <option value="h2">Heading 2 (H2)</option>
-                                                <option value="h3">Heading 3 (H3)</option>
-                                                <option value="h4">Section (H4)</option>
-                                                <option value="blockquote">Quote (Blockquote)</option>
+                                                <option value="p">অনুচ্ছেদ (P)</option>
+                                                <option value="h1">শিরোনাম ১ (H1)</option>
+                                                <option value="h2">শিরোনাম ২ (H2)</option>
+                                                <option value="h3">শিরোনাম ৩ (H3)</option>
+                                                <option value="h4">উপশিরোনাম (H4)</option>
+                                                <option value="blockquote">উদ্ধৃতি</option>
                                             </select>
 
                                              <!-- Font Size Selector -->
                                             <select class="form-select form-select-sm" style="width: auto; min-width: 105px;" onchange="formatDoc('fontSize', this.value, 'f-{{ $name }}')">
-                                                <option value="3">Font Size</option>
-                                                <option value="1">Tiny (12px)</option>
-                                                <option value="2">Small (14px)</option>
-                                                <option value="3">Regular (16px)</option>
-                                                <option value="4">Medium (18px)</option>
-                                                <option value="5">Large (22px)</option>
-                                                <option value="6">Extra Large (28px)</option>
+                                                <option value="3">অক্ষরের মাপ</option>
+                                                <option value="1">খুব ছোট (12px)</option>
+                                                <option value="2">ছোট (14px)</option>
+                                                <option value="3">সাধারণ (16px)</option>
+                                                <option value="4">মাঝারি (18px)</option>
+                                                <option value="5">বড় (22px)</option>
+                                                <option value="6">খুব বড় (28px)</option>
                                             </select>
 
                                             <!-- Line Spacing Selector & Direct Increment/Decrement Controls -->
-                                            <select class="form-select form-select-sm" style="width: auto; min-width: 110px;" onchange="changeLineSpacing('f-{{ $name }}', this.value)" title="Line Spacing">
-                                                <option value="">Line Spacing</option>
-                                                <option value="1.2">Compact (1.2)</option>
-                                                <option value="1.35">Tight (1.35)</option>
-                                                <option value="1.5">Standard (1.5)</option>
-                                                <option value="1.65">Readable (1.65)</option>
-                                                <option value="1.85">Relaxed (1.85)</option>
-                                                <option value="2.1">Loose (2.1)</option>
+                                            <select class="form-select form-select-sm" style="width: auto; min-width: 110px;" onchange="changeLineSpacing('f-{{ $name }}', this.value)" title="লাইনের ফাঁক">
+                                                <option value="">লাইনের ফাঁক</option>
+                                                <option value="1.2">ঘন (1.2)</option>
+                                                <option value="1.35">আঁটসাঁট (1.35)</option>
+                                                <option value="1.5">সাধারণ (1.5)</option>
+                                                <option value="1.65">পড়তে আরাম (1.65)</option>
+                                                <option value="1.85">আলগা (1.85)</option>
+                                                <option value="2.1">আলগা (2.1)</option>
                                             </select>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-primary fw-bold" onclick="adjustLineSpacing('f-{{ $name }}', -0.15)" title="Tighter Line Spacing">
-                                                <i class="fa-solid fa-arrows-alt-v me-1"></i>Tighten (-)
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-primary fw-bold" onclick="adjustLineSpacing('f-{{ $name }}', -0.15)" title="লাইনের ফাঁক কমান">
+                                                <i class="fa-solid fa-arrows-alt-v me-1"></i>ফাঁক কমান (-)
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-dark" onclick="adjustLineSpacing('f-{{ $name }}', 0.15)" title="Looser Line Spacing">
-                                                <i class="fa-solid fa-arrows-alt-v me-1"></i>Loosen (+)
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-dark" onclick="adjustLineSpacing('f-{{ $name }}', 0.15)" title="লাইনের ফাঁক বাড়ান">
+                                                <i class="fa-solid fa-arrows-alt-v me-1"></i>ফাঁক বাড়ান (+)
                                             </button>
 
                                             <!-- Paragraph Spacing Selector -->
-                                            <select class="form-select form-select-sm" style="width: auto; min-width: 105px;" onchange="changeParagraphSpacing('f-{{ $name }}', this.value)" title="Paragraph Gap">
-                                                <option value="">Para Gap</option>
-                                                <option value="0.25rem">Minimal (0.25rem)</option>
-                                                <option value="0.5rem">Small (0.5rem)</option>
-                                                <option value="0.75rem">Standard (0.75rem)</option>
-                                                <option value="1.1rem">Medium (1.1rem)</option>
-                                                <option value="1.5rem">Large (1.5rem)</option>
+                                            <select class="form-select form-select-sm" style="width: auto; min-width: 105px;" onchange="changeParagraphSpacing('f-{{ $name }}', this.value)" title="অনুচ্ছেদের ফাঁক">
+                                                <option value="">অনুচ্ছেদের ফাঁক</option>
+                                                <option value="0.25rem">খুব কম (0.25rem)</option>
+                                                <option value="0.5rem">কম (0.5rem)</option>
+                                                <option value="0.75rem">সাধারণ (0.75rem)</option>
+                                                <option value="1.1rem">মাঝারি (1.1rem)</option>
+                                                <option value="1.5rem">বড় (1.5rem)</option>
                                             </select>
 
                                             <div class="vr mx-1"></div>
 
                                             <!-- Style buttons -->
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 fw-bold" onclick="formatDoc('bold', null, 'f-{{ $name }}')" title="Bold (Ctrl+B)">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 fw-bold" onclick="formatDoc('bold', null, 'f-{{ $name }}')" title="মোটা (Ctrl+B)">
                                                 <i class="fa-solid fa-bold"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 fst-italic" onclick="formatDoc('italic', null, 'f-{{ $name }}')" title="Italic (Ctrl+I)">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 fst-italic" onclick="formatDoc('italic', null, 'f-{{ $name }}')" title="বাঁকা (Ctrl+I)">
                                                 <i class="fa-solid fa-italic"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 text-decoration-underline" onclick="formatDoc('underline', null, 'f-{{ $name }}')" title="Underline (Ctrl+U)">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 text-decoration-underline" onclick="formatDoc('underline', null, 'f-{{ $name }}')" title="নিচে দাগ (Ctrl+U)">
                                                 <i class="fa-solid fa-underline"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 text-decoration-line-through" onclick="formatDoc('strikeThrough', null, 'f-{{ $name }}')" title="Strikethrough">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2.5 text-decoration-line-through" onclick="formatDoc('strikeThrough', null, 'f-{{ $name }}')" title="কাটা দাগ">
                                                 <i class="fa-solid fa-strikethrough"></i>
                                             </button>
 
                                             <div class="vr mx-1"></div>
 
                                             <!-- Alignment -->
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyLeft', null, 'f-{{ $name }}')" title="Align Left">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyLeft', null, 'f-{{ $name }}')" title="বাঁয়ে">
                                                 <i class="fa-solid fa-align-left"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyCenter', null, 'f-{{ $name }}')" title="Align Center">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyCenter', null, 'f-{{ $name }}')" title="মাঝখানে">
                                                 <i class="fa-solid fa-align-center"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyRight', null, 'f-{{ $name }}')" title="Align Right">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyRight', null, 'f-{{ $name }}')" title="ডানে">
                                                 <i class="fa-solid fa-align-right"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyFull', null, 'f-{{ $name }}')" title="Justify">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('justifyFull', null, 'f-{{ $name }}')" title="দুই পাশ সমান">
                                                 <i class="fa-solid fa-align-justify"></i>
                                             </button>
 
                                             <div class="vr mx-1"></div>
 
                                             <!-- Lists & Divider -->
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('insertUnorderedList', null, 'f-{{ $name }}')" title="Bullet List">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('insertUnorderedList', null, 'f-{{ $name }}')" title="বিন্দু তালিকা">
                                                 <i class="fa-solid fa-list-ul"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('insertOrderedList', null, 'f-{{ $name }}')" title="Numbered List">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('insertOrderedList', null, 'f-{{ $name }}')" title="সংখ্যা তালিকা">
                                                 <i class="fa-solid fa-list-ol"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('insertHorizontalRule', null, 'f-{{ $name }}')" title="Divider Line">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('insertHorizontalRule', null, 'f-{{ $name }}')" title="বিভাজক দাগ">
                                                 <i class="fa-solid fa-minus"></i>
                                             </button>
 
                                             <div class="vr mx-1"></div>
 
                                             <!-- Link & Media -->
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-primary" onclick="insertLinkPrompt('f-{{ $name }}')" title="Insert Link">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-primary" onclick="insertLinkPrompt('f-{{ $name }}')" title="লিংক বসান">
                                                 <i class="fa-solid fa-link"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-muted" onclick="formatDoc('unlink', null, 'f-{{ $name }}')" title="Remove Link">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-muted" onclick="formatDoc('unlink', null, 'f-{{ $name }}')" title="লিংক সরান">
                                                 <i class="fa-solid fa-link-slash"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-success" onclick="insertImagePrompt('f-{{ $name }}')" title="Insert Image">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-success" onclick="insertImagePrompt('f-{{ $name }}')" title="ছবি বসান">
                                                 <i class="fa-solid fa-image"></i>
                                             </button>
 
                                             <div class="vr mx-1"></div>
 
                                             <!-- Literary Poetry & Prose Enhancers -->
-                                            <button type="button" class="btn btn-sm btn-outline-primary border py-1 px-2.5 fw-semibold" onclick="formatPoetryMode('f-{{ $name }}')" title="Preserve Poetry Stanzas">
-                                                <i class="fa-solid fa-feather-alt text-primary me-1"></i> Poetry Mode
+                                            <button type="button" class="btn btn-sm btn-outline-primary border py-1 px-2.5 fw-semibold" onclick="formatPoetryMode('f-{{ $name }}')" title="কবিতার স্তবক ঠিক রাখুন">
+                                                <i class="fa-solid fa-feather-alt text-primary me-1"></i> কবিতা
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary border py-1 px-2.5 fw-semibold" onclick="formatProseMode('f-{{ $name }}')" title="Prose Mode">
-                                                <i class="fa-solid fa-align-left me-1"></i> Prose Mode
+                                            <button type="button" class="btn btn-sm btn-outline-secondary border py-1 px-2.5 fw-semibold" onclick="formatProseMode('f-{{ $name }}')" title="গদ্য">
+                                                <i class="fa-solid fa-align-left me-1"></i> গদ্য
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-info border py-1 px-2.5 fw-semibold" onclick="formatFixLineBreaks('f-{{ $name }}')" title="Auto Repair Line & Para Spacing">
-                                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Fix Spacing
+                                            <button type="button" class="btn btn-sm btn-outline-info border py-1 px-2.5 fw-semibold" onclick="formatFixLineBreaks('f-{{ $name }}')" title="লাইন ও অনুচ্ছেদের ফাঁক ঠিক করুন">
+                                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> ফাঁক ঠিক করুন
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-warning border py-1 px-2.5 fw-semibold text-dark" id="spellBtn-{{ $name }}" onclick="toggleSpellChecker('{{ $name }}')" title="Spell Checker">
-                                                <i class="fa-solid fa-spell-check text-warning me-1"></i> <span id="spellBtnText-{{ $name }}">Spell Check</span>
+                                            <button type="button" class="btn btn-sm btn-outline-warning border py-1 px-2.5 fw-semibold text-dark" id="spellBtn-{{ $name }}" onclick="toggleSpellChecker('{{ $name }}')" title="বানান দেখুন">
+                                                <i class="fa-solid fa-spell-check text-warning me-1"></i> <span id="spellBtnText-{{ $name }}">বানান দেখুন</span>
                                             </button>
                                             @if($spec['key'] === 'blog')
-                                                <button type="button" class="btn btn-sm btn-outline-success border py-1 px-2.5 fw-semibold" onclick="openBlogLivePreviewModal('f-{{ $name }}')" title="Live Article Reader Preview">
-                                                    Reader Preview
+                                                <button type="button" class="btn btn-sm btn-outline-success border py-1 px-2.5 fw-semibold" onclick="openBlogLivePreviewModal('f-{{ $name }}')" title="পাঠক যেমন দেখবেন">
+                                                    পাঠক যেমন দেখবেন
                                                 </button>
                                             @endif
 
                                             <div class="vr mx-1"></div>
 
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('undo', null, 'f-{{ $name }}')" title="Undo (Ctrl+Z)">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('undo', null, 'f-{{ $name }}')" title="ফিরিয়ে নিন (Ctrl+Z)">
                                                 <i class="fa-solid fa-undo"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('redo', null, 'f-{{ $name }}')" title="Redo (Ctrl+Y)">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2" onclick="formatDoc('redo', null, 'f-{{ $name }}')" title="আবার করুন (Ctrl+Y)">
                                                 <i class="fa-solid fa-redo"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-danger" onclick="formatDoc('removeFormat', null, 'f-{{ $name }}')" title="Clear Formatting">
+                                            <button type="button" class="btn btn-sm btn-light border py-1 px-2 text-danger" onclick="formatDoc('removeFormat', null, 'f-{{ $name }}')" title="সাজ মুছুন">
                                                 <i class="fa-solid fa-eraser"></i>
                                             </button>
                                         </div>
@@ -1004,9 +1004,9 @@
                                         @endforeach
                                     </select>
                                     @if ($name === 'stock_status')
-                                        <div class="form-text" style="font-size: 11.5px;">Current product availability for customers.</div>
+                                        <div class="form-text" style="font-size: 11.5px;">গ্রাহক এখন কিনতে পারবেন কি না।</div>
                                     @elseif ($name === 'cover_type')
-                                        <div class="form-text" style="font-size: 11.5px;">Select hardcover, paperback, or both editions.</div>
+                                        <div class="form-text" style="font-size: 11.5px;">হার্ডকভার, পেপারব্যাক বা দুটোই বাছুন।</div>
                                     @endif
                                     @break
 
@@ -1062,10 +1062,10 @@
                                         </div>
 
                                         <div class="fw-bold text-dark mb-0.5" style="font-size: 0.9rem;">
-                                            Upload {{ $field['label'] }}
+                                            আপলোড {{ $field['label'] }}
                                         </div>
                                         <div class="text-muted small mb-1" style="font-size: 0.8rem;">
-                                            Click to browse or drag and drop file here
+                                            চাপ দিয়ে বাছুন বা ফাইল এখানে ছাড়ুন
                                         </div>
 
                                         @if ($guideText)
@@ -1086,7 +1086,7 @@
                                                 </div>
                                             @endif
                                             <div class="overflow-hidden">
-                                                <span class="badge bg-success mb-1"><i class="fa-solid fa-circle-check me-1"></i> New file ready</span>
+                                                <span class="badge bg-success mb-1"><i class="fa-solid fa-circle-check me-1"></i> নতুন ফাইল তৈরি</span>
                                                 <div id="preview-filename-{{ $name }}" class="small fw-bold text-dark text-truncate" style="max-width: 250px;"></div>
                                                 <div id="preview-filesize-{{ $name }}" class="small text-muted"></div>
                                             </div>
@@ -1111,17 +1111,17 @@
                                             @endif
                                             <div class="overflow-hidden me-auto">
                                                 <div class="small fw-bold text-dark mb-0.5 text-truncate" style="max-width: 220px;">
-                                                    Current file stored
+                                                    ফাইল তোলা আছে
                                                 </div>
                                                 <a href="{{ $fileUrl }}" target="_blank" rel="noopener"
                                                    class="btn btn-sm btn-outline-primary py-0.5 px-2 rounded-pill fw-semibold text-decoration-none" style="font-size: 11px;">
-                                                    View / Open File
+                                                    ফাইল দেখুন
                                                 </a>
                                             </div>
                                             <div class="form-check form-switch mb-0">
                                                 <input class="form-check-input" type="checkbox" role="switch"
                                                        id="rm-{{ $name }}" name="remove_{{ $name }}" value="1">
-                                                <label class="form-check-label small text-danger fw-semibold" for="rm-{{ $name }}">Remove</label>
+                                                <label class="form-check-label small text-danger fw-semibold" for="rm-{{ $name }}">সরান</label>
                                             </div>
                                         </div>
                                     @endif
@@ -1132,9 +1132,9 @@
                                            id="f-{{ $name }}" name="{{ $name }}" value="{{ $current }}"
                                            class="form-control @error($name) is-invalid @enderror">
                                     @if ($name === 'page_count')
-                                        <div class="form-text" style="font-size: 11px;">Total number of pages.</div>
+                                        <div class="form-text" style="font-size: 11px;">মোট পৃষ্ঠা।</div>
                                     @elseif ($name === 'preview_pages')
-                                        <div class="form-text" style="font-size: 11px;">Number of pages readable in sample preview.</div>
+                                        <div class="form-text" style="font-size: 11px;">নমুনায় কত পাতা পড়া যাবে।</div>
                                     @endif
                                     @break
 
@@ -1143,7 +1143,7 @@
                                            value="{{ $current instanceof \DateTimeInterface ? $current->format('Y-m-d') : $current }}"
                                            class="form-control @error($name) is-invalid @enderror">
                                     @if ($name === 'published_at')
-                                        <div class="form-text" style="font-size: 11px;">Original publication / release date.</div>
+                                        <div class="form-text" style="font-size: 11px;">প্রথম প্রকাশের তারিখ।</div>
                                     @endif
                                     @break
 
@@ -1152,7 +1152,7 @@
                                            class="form-control @error($name) is-invalid @enderror"
                                            oninput="updateLiveMockupCard()">
                                     @if ($name === 'subtitle')
-                                        <div class="form-text" style="font-size: 11.5px;">Subtitle or edition tagline (optional).</div>
+                                        <div class="form-text" style="font-size: 11.5px;">উপশিরোনাম (ঐচ্ছিক)।</div>
                                     @elseif ($name === 'edition')
                                     @elseif ($name === 'language')
                                     @endif
@@ -1176,10 +1176,10 @@
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                             <div>
                                 <h5 class="fw-bold mb-1 text-dark">
-                                    Table of Contents & Page Indexer
+                                    সূচিপত্র
                                 </h5>
                                 <p class="text-muted small mb-0">
-                                    Add article titles, authors, and page numbers. Readers can jump directly to any page from the interactive Table of Contents.
+                                    লেখার নাম, লেখক ও পৃষ্ঠা নম্বর দিন। সূচিপত্র থেকে পাঠক সরাসরি সেই পৃষ্ঠায় যেতে পারবেন।
                                 </p>
                             </div>
                             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-xs" onclick="addWebzineTocRow()">
@@ -1192,10 +1192,10 @@
                                 <thead class="table-light small fw-bold text-secondary">
                                     <tr>
                                         <th style="width: 45px;" class="text-center">#</th>
-                                        <th>Article / Chapter Title <span class="text-danger">*</span></th>
-                                        <th style="width: 220px;">Author</th>
-                                        <th style="width: 140px;">Page # <span class="text-danger">*</span></th>
-                                        <th style="width: 60px;" class="text-center">Action</th>
+                                        <th>লেখা বা অধ্যায়ের নাম <span class="text-danger">*</span></th>
+                                        <th style="width: 220px;">লেখক</th>
+                                        <th style="width: 140px;">পৃষ্ঠা নম্বর <span class="text-danger">*</span></th>
+                                        <th style="width: 60px;" class="text-center">কাজ</th>
                                     </tr>
                                 </thead>
                                 <tbody id="webzineTocBody">
@@ -1217,12 +1217,12 @@
                                             </td>
                                             <td>
                                                 <div class="input-group input-group-sm">
-                                                    <span class="input-group-text bg-light text-muted">Page</span>
+                                                    <span class="input-group-text bg-light text-muted">পৃষ্ঠা</span>
                                                     <input type="number" name="toc_articles[{{ $idx }}][page_number]" class="form-control form-control-sm text-center fw-bold" value="{{ $art->page_number ?: ($idx + 1) }}" min="1" placeholder="1" required>
                                                 </div>
                                             </td>
                                             <td class="text-center">
-                                                <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeWebzineTocRow(this)" title="Delete">
+                                                <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeWebzineTocRow(this)" title="মুছুন">
                                                     <i class="fa-solid fa-trash-can"></i>
                                                 </button>
                                             </td>
@@ -1244,12 +1244,12 @@
                                             </td>
                                             <td>
                                                 <div class="input-group input-group-sm">
-                                                    <span class="input-group-text bg-light text-muted">Page</span>
+                                                    <span class="input-group-text bg-light text-muted">পৃষ্ঠা</span>
                                                     <input type="number" name="toc_articles[0][page_number]" class="form-control form-control-sm text-center fw-bold" value="1" min="1" placeholder="1" required>
                                                 </div>
                                             </td>
                                             <td class="text-center">
-                                                <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeWebzineTocRow(this)" title="Delete">
+                                                <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeWebzineTocRow(this)" title="মুছুন">
                                                     <i class="fa-solid fa-trash-can"></i>
                                                 </button>
                                             </td>
@@ -1260,9 +1260,9 @@
                         </div>
                         <div class="d-flex justify-content-between align-items-center mt-2">
                             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="addWebzineTocRow()">
-                                Add Another Entry
+                                আরেকটি যোগ করুন
                             </button>
-                            <span class="small text-muted"><i class="fa-solid fa-circle-info me-1 text-primary"></i>Page number links directly to the page in the digital reader.</span>
+                            <span class="small text-muted"><i class="fa-solid fa-circle-info me-1 text-primary"></i>এই নম্বর ধরে পড়ার পাতায় সরাসরি যাওয়া যাবে।</span>
                         </div>
                     </div>
                 @endif
@@ -1278,8 +1278,8 @@
         @if ($isBookOrEbook)
             <div class="adm-card p-3 mb-3">
                 <h6 class="fw-bold mb-2 text-dark d-flex align-items-center justify-content-between">
-                    <span>Live Card Preview</span>
-                    <span class="badge bg-success-subtle text-success small rounded-pill">Real-Time</span>
+                    <span>কার্ড যেমন দেখাবে</span>
+                    <span class="badge bg-success-subtle text-success small rounded-pill">সঙ্গে সঙ্গে</span>
                 </h6>
                 <div class="p-3 bg-light rounded-3 border text-center">
                     <div class="position-relative mx-auto mb-2" style="width: 125px; height: 185px;">
@@ -1290,7 +1290,7 @@
                             -0%
                         </span>
                         <span id="mockupFormatBadge" class="badge bg-dark position-absolute bottom-0 start-0 m-1 shadow-xs opacity-90" style="font-size: 0.68rem;">
-                            Hardcover
+                            হার্ডকভার
                         </span>
                     </div>
                     <div id="mockupTitle" class="fw-bold text-dark text-truncate mb-0.5" style="font-size: 0.92rem;">
@@ -1311,8 +1311,8 @@
         @if ($spec['key'] === 'blog')
             <div class="adm-card p-3 mb-3">
                 <h6 class="fw-bold mb-2 text-dark d-flex align-items-center justify-content-between">
-                    <span>Article & Card Preview</span>
-                    <span class="badge bg-success-subtle text-success small rounded-pill">Real-Time</span>
+                    <span>লেখা ও কার্ড দেখুন</span>
+                    <span class="badge bg-success-subtle text-success small rounded-pill">সঙ্গে সঙ্গে</span>
                 </h6>
                 <div class="p-3 bg-light rounded-3 border text-start">
                     <div class="position-relative mx-auto mb-2 rounded-3 overflow-hidden" style="max-height: 140px; aspect-ratio: 16/9; background: #e2e8f0;">
@@ -1346,8 +1346,8 @@
         @if ($spec['key'] === 'webzines')
             <div class="adm-card p-3 mb-3">
                 <h6 class="fw-bold mb-2 text-dark d-flex align-items-center justify-content-between">
-                    <span>Webzine Card & Reader</span>
-                    <span class="badge bg-info-subtle text-info small rounded-pill">Live Status</span>
+                    <span>ওয়েবজিনের কার্ড ও পাতা</span>
+                    <span class="badge bg-info-subtle text-info small rounded-pill">অবস্থা</span>
                 </h6>
                 <div class="p-3 bg-light rounded-3 border text-center">
                     <div class="position-relative mx-auto mb-2" style="max-width: 140px;">
@@ -1368,10 +1368,10 @@
                     @if ($editing)
                         <div class="d-grid gap-1.5 mt-2">
                             <a href="{{ route('webzine.read', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-sm btn-info text-white rounded-pill fw-bold">
-                                <i class="fa-solid fa-book-open me-1"></i> Open in Digital Reader
+                                <i class="fa-solid fa-book-open me-1"></i> পড়ার পাতায় খুলুন
                             </a>
                             <a href="{{ route('webzine.show', $record->slug ?: $record->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill">
-                                Public Page Preview
+                                সাইটের পাতা দেখুন
                             </a>
                         </div>
                     @endif
@@ -1384,7 +1384,7 @@
             <div class="adm-card p-3 mb-3">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <h6 class="fw-bold mb-0 text-dark">
-                        Blog Cover / Photocard
+                        লেখার ছবি / ফটোকার্ড
                     </h6>
                     <span class="badge bg-success-subtle text-success border border-success-subtle small rounded-pill px-2">
                         <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Auto .avif
@@ -1417,10 +1417,10 @@
 
         {{-- Posting on behalf of someone --}}
         <div class="adm-card p-3 mb-3">
-            <h2 class="h6 fw-bold mb-3">On Behalf of (Contributor Credit)</h2>
+            <h2 class="h6 fw-bold mb-3">যাঁর পক্ষ থেকে দেওয়া</h2>
 
             <div class="mb-2.5">
-                <label for="f-submitted_by" class="form-label small fw-semibold mb-1">Registered User</label>
+                <label for="f-submitted_by" class="form-label small fw-semibold mb-1">নিবন্ধিত ব্যবহারকারী</label>
                 <select id="f-submitted_by" name="submitted_by" class="form-select form-select-sm @error('submitted_by') is-invalid @enderror">
                     <option value="">— Myself (Admin) —</option>
                     @foreach (($creditees ?? []) as $userId => $userLabel)
@@ -1434,7 +1434,7 @@
 
             @if ($spec['key'] !== 'blog')
             <div class="mb-2.5">
-                <label for="f-owner_name" class="form-label small fw-semibold mb-1">Offline Contributor Name</label>
+                <label for="f-owner_name" class="form-label small fw-semibold mb-1">সাইটের বাইরের লেখকের নাম</label>
                 <input type="text" id="f-owner_name" name="owner_name" value="{{ $val('owner_name') }}"
 
                        class="form-control form-control-sm @error('owner_name') is-invalid @enderror">
@@ -1443,7 +1443,7 @@
             @endif
 
             <div>
-                <label for="f-owner_phone" class="form-label small fw-semibold mb-1">Contact Phone</label>
+                <label for="f-owner_phone" class="form-label small fw-semibold mb-1">যোগাযোগের ফোন</label>
                 <input type="text" id="f-owner_phone" name="owner_phone" value="{{ $val('owner_phone') }}"
                        placeholder="01XXXXXXXXX"
                        class="form-control form-control-sm @error('owner_phone') is-invalid @enderror">
@@ -1453,10 +1453,10 @@
 
         {{-- Moderation & Slug --}}
         <div class="adm-card p-3 mb-3">
-            <h2 class="h6 fw-bold mb-2.5">Moderation & URL</h2>
+            <h2 class="h6 fw-bold mb-2.5">অনুমোদন ও ঠিকানা</h2>
 
             <div class="mb-3">
-                <label for="f-mod_status" class="form-label small fw-semibold mb-1">Status</label>
+                <label for="f-mod_status" class="form-label small fw-semibold mb-1">অবস্থা</label>
                 <select id="f-mod_status" name="mod_status" class="form-select form-select-sm">
                     @foreach (['approved' => 'Approved (Live on site)', 'pending' => 'Pending (Under Review)', 'rejected' => 'Rejected'] as $value => $text)
                         <option value="{{ $value }}" @selected($val('mod_status', 'approved') === $value)>{{ $text }}</option>
@@ -1466,14 +1466,14 @@
 
             @if ($editing && $record->rejection_reason)
                 <div class="alert alert-warning small mt-2 mb-2 p-2">
-                    <strong>Rejection Reason:</strong> {{ $record->rejection_reason }}
+                    <strong>বাতিলের কারণ:</strong> {{ $record->rejection_reason }}
                 </div>
             @endif
 
             <div>
-                <label for="f-slug" class="form-label small fw-semibold mb-1">Custom Slug (URL)</label>
+                <label for="f-slug" class="form-label small fw-semibold mb-1">নিজের দেওয়া ঠিকানা (slug)</label>
                 <input type="text" id="f-slug" name="slug" value="{{ $val('slug') }}"
-                       placeholder="Leave blank to auto-generate"
+                       placeholder="খালি রাখলে নিজে নিজে হবে"
                        class="form-control form-control-sm @error('slug') is-invalid @enderror">
                 @error('slug')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
@@ -1511,9 +1511,9 @@
                 </button>
             @endif
             <button type="submit" class="btn btn-primary rounded-pill py-2.5 fw-bold shadow-xs">
-                <i class="fa-solid fa-floppy-disk me-1.5"></i> {{ $editing ? 'Save Changes' : 'Publish & Save' }}
+                <i class="fa-solid fa-floppy-disk me-1.5"></i> {{ $editing ? 'সংরক্ষণ করুন' : 'প্রকাশ করে সংরক্ষণ' }}
             </button>
-            <a href="{{ route($spec['listRoute']) }}" class="btn btn-outline-secondary rounded-pill py-2">Cancel</a>
+            <a href="{{ route($spec['listRoute']) }}" class="btn btn-outline-secondary rounded-pill py-2">বাতিল</a>
         </div>
         </div>
     </div>
@@ -1528,19 +1528,19 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-2.5">
                 <h6 class="modal-title fw-bold text-white mb-0" id="quickAddCatLabel">
-                    Category
+                    বিভাগ
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickCategoryForm" onsubmit="handleQuickCategorySubmit(event)">
                 <div class="modal-body p-3">
                     <div id="quickCatAlert"></div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Name <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold">নাম <span class="text-danger">*</span></label>
                         <input type="text" id="quick_cat_name" name="name" class="form-control form-control-sm" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Parent</label>
+                        <label class="form-label small fw-semibold">মূল বিভাগ</label>
                         <select id="quick_cat_parent_id" name="parent_id" class="form-select form-select-sm">
                             <option value="">— Primary —</option>
                             @foreach ($lookups['categories'] ?? [] as $cId => $cName)
@@ -1549,14 +1549,14 @@
                         </select>
                     </div>
                     <div>
-                        <label class="form-label small fw-semibold">Description</label>
+                        <label class="form-label small fw-semibold">বিবরণ</label>
                         <textarea id="quick_cat_description" name="description" rows="2" class="form-control form-control-sm"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="quickCatBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
-                        Save
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1572,30 +1572,30 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-2.5">
                 <h6 class="modal-title fw-bold text-white mb-0" id="quickAddBlogCatLabel">
-                    Category
+                    বিভাগ
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickBlogCategoryForm" onsubmit="handleQuickBlogCategorySubmit(event)">
                 <div class="modal-body p-3">
                     <div id="quickBlogCatAlert"></div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Name <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold">নাম <span class="text-danger">*</span></label>
                         <input type="text" id="quick_blog_cat_name" name="name" class="form-control form-control-sm" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Icon</label>
+                        <label class="form-label small fw-semibold">আইকন</label>
                         <input type="text" id="quick_blog_cat_icon" name="icon" class="form-control form-control-sm" value="feather-pointed">
                     </div>
                     <div>
-                        <label class="form-label small fw-semibold">Description</label>
+                        <label class="form-label small fw-semibold">বিবরণ</label>
                         <textarea id="quick_blog_cat_description" name="description" rows="2" class="form-control form-control-sm"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="quickBlogCatBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
-                        Save
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1611,30 +1611,30 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-2.5">
                 <h6 class="modal-title fw-bold text-white mb-0" id="quickAddPubLabel">
-                    Publisher
+                    প্রকাশক
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickPublisherForm" onsubmit="handleQuickPublisherSubmit(event)">
                 <div class="modal-body p-3">
                     <div id="quickPubAlert"></div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Name <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-semibold">নাম <span class="text-danger">*</span></label>
                         <input type="text" id="quick_pub_name" name="name" class="form-control form-control-sm" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Phone</label>
+                        <label class="form-label small fw-semibold">ফোন</label>
                         <input type="text" id="quick_pub_phone" name="phone" class="form-control form-control-sm">
                     </div>
                     <div>
-                        <label class="form-label small fw-semibold">Address</label>
+                        <label class="form-label small fw-semibold">ঠিকানা</label>
                         <input type="text" id="quick_pub_address" name="address" class="form-control form-control-sm">
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="quickPubBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
-                        Save
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1650,36 +1650,36 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-2.5">
                 <h6 class="modal-title fw-bold text-white mb-0" id="quickAddAuthLabel">
-                    Author
+                    লেখক
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="quickAuthorForm" onsubmit="handleQuickAuthorSubmit(event)">
                 <div class="modal-body p-3">
                     <div id="quickAuthAlert"></div>
                     <div class="row g-2 mb-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-semibold">Name <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-semibold">নাম <span class="text-danger">*</span></label>
                             <input type="text" id="quick_auth_name" name="name" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-semibold">English</label>
+                            <label class="form-label small fw-semibold">ইংরেজি</label>
                             <input type="text" id="quick_auth_name_en" name="name_en" class="form-control form-control-sm">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Phone</label>
+                        <label class="form-label small fw-semibold">ফোন</label>
                         <input type="text" id="quick_auth_phone" name="phone" class="form-control form-control-sm">
                     </div>
                     <div>
-                        <label class="form-label small fw-semibold">Biography</label>
+                        <label class="form-label small fw-semibold">জীবনী</label>
                         <textarea id="quick_auth_bio" name="bio" rows="2" class="form-control form-control-sm"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
                     <button type="submit" id="quickAuthBtn" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
-                        Save
+                        সংরক্ষণ
                     </button>
                 </div>
             </form>
@@ -1699,14 +1699,14 @@
                         <i class="fa-solid fa-book-open"></i>
                     </div>
                     <div>
-                        <h6 class="modal-title fw-bold text-white mb-0" id="blogLivePreviewModalLabel">Article Reader Live Preview</h6>
-                        <small class="text-white-50">How readers will see this content on the public site</small>
+                        <h6 class="modal-title fw-bold text-white mb-0" id="blogLivePreviewModalLabel">পাঠক যেমন দেখবেন</h6>
+                        <small class="text-white-50">পাঠক সাইটে যেমন দেখবেন</small>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="adjustPreviewFontSize(-1)" title="Decrease font size">A-</button>
-                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="adjustPreviewFontSize(1)" title="Increase font size">A+</button>
-                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="adjustPreviewFontSize(-1)" title="অক্ষর ছোট করুন">A-</button>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="adjustPreviewFontSize(1)" title="অক্ষর বড় করুন">A+</button>
+                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
             </div>
 
@@ -1715,12 +1715,12 @@
                     
                     {{-- Header Meta --}}
                     <div class="text-center pb-3 mb-4 border-bottom border-warning border-opacity-50">
-                        <span id="prevBlogCategory" class="badge bg-primary bg-opacity-10 text-primary px-3 py-1.5 rounded-pill mb-2.5 fw-semibold" style="font-size: 13px;">Literature & Culture</span>
-                        <h1 id="prevBlogTitle" class="fw-bold text-dark mb-2" style="font-size: 2.2rem; line-height: 1.35; font-family: 'Hind Siliguri', serif; color: #1e293b;">Loading title...</h1>
+                        <span id="prevBlogCategory" class="badge bg-primary bg-opacity-10 text-primary px-3 py-1.5 rounded-pill mb-2.5 fw-semibold" style="font-size: 13px;">সাহিত্য ও সংস্কৃতি</span>
+                        <h1 id="prevBlogTitle" class="fw-bold text-dark mb-2" style="font-size: 2.2rem; line-height: 1.35; font-family: 'Hind Siliguri', serif; color: #1e293b;">শিরোনাম আসছে…</h1>
                         <p id="prevBlogSubtitle" class="text-muted fst-italic fs-6 mb-3 d-none"></p>
 
                         <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 text-muted small mt-2 pt-2 border-top">
-                            <span><i class="fa-solid fa-pen-nib text-primary me-1"></i> <strong id="prevBlogAuthor" class="text-dark">Author</strong></span>
+                            <span><i class="fa-solid fa-pen-nib text-primary me-1"></i> <strong id="prevBlogAuthor" class="text-dark">লেখক</strong></span>
                             <span>•</span>
                             <span><i class="far fa-calendar-alt me-1"></i> {{ now()->format('d M, Y') }}</span>
                             <span>•</span>
@@ -1740,7 +1740,7 @@
 
                     {{-- Content Body --}}
                     <div id="prevBlogContentBody" class="fs-5 text-dark" style="line-height: 2.0; word-break: break-word; color: #2d3748;">
-                        Loading content...
+                        লেখা আসছে…
                     </div>
 
                     {{-- Sign-off ornament --}}
@@ -1751,8 +1751,8 @@
             </div>
 
             <div class="modal-footer bg-light py-2.5 px-4 d-flex justify-content-between">
-                <span class="text-muted small"><i class="fa-solid fa-circle-check text-success me-1"></i> Formats and stanzas verified live</span>
-                <button type="button" class="btn btn-sm btn-dark px-4 rounded-pill" data-bs-dismiss="modal">Close</button>
+                <span class="text-muted small"><i class="fa-solid fa-circle-check text-success me-1"></i> স্তবক ও সাজ ঠিক আছে</span>
+                <button type="button" class="btn btn-sm btn-dark px-4 rounded-pill" data-bs-dismiss="modal">বন্ধ করুন</button>
             </div>
         </div>
     </div>

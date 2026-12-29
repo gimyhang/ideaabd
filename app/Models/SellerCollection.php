@@ -16,6 +16,9 @@ class SellerCollection extends Model
 {
     public const METHODS = ['cash' => 'Cash', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'card' => 'Card', 'bank' => 'Bank'];
 
+    /** The same on the screen; the printed bill keeps the English names. */
+    public const WORDS = ['cash' => 'নগদ টাকা', 'bkash' => 'বিকাশ', 'nagad' => 'নগদ (Nagad)', 'card' => 'কার্ড', 'bank' => 'ব্যাংক'];
+
     protected $fillable = ['seller_id', 'bill_id', 'order_id', 'kind', 'method', 'amount', 'paid_on', 'note', 'confirmed_at',
         'confirmed_by', 'commission_month', 'created_by'];
 

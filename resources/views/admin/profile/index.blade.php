@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'Admin Profile & Settings — Idea Prokashon')
+@section('title', 'আমার প্রোফাইল')
 @section('heading', 'প্রোফাইল')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Profile Settings</li>
+    <li class="breadcrumb-item active" aria-current="page">প্রোফাইল সেটিংস</li>
 @endsection
 
 @section('content')
@@ -14,7 +14,7 @@
             <div class="adm-card text-center p-4 shadow-sm border-0 position-relative mb-4">
                 <div class="position-absolute top-0 end-0 p-3">
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                        <i class="fa-solid fa-circle-check me-1"></i>Active
+                        <i class="fa-solid fa-circle-check me-1"></i>চালু
                     </span>
                 </div>
 
@@ -30,7 +30,7 @@
                             {{ mb_substr(trim($user->name ?? 'A'), 0, 1) }}
                         </div>
                     @endif
-                    <span class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle" style="width: 18px; height: 18px;" title="Online"></span>
+                    <span class="position-absolute bottom-0 end-0 bg-success border border-white border-2 rounded-circle" style="width: 18px; height: 18px;" title="অনলাইন"></span>
                 </div>
 
                 <h4 class="fw-bold mb-1 text-dark">{{ $user->name }}</h4>
@@ -44,19 +44,19 @@
 
                 <div class="border-top pt-3 mt-3 text-start small">
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted"><i class="fa-solid fa-envelope me-1.5 text-primary"></i>Email:</span>
+                        <span class="text-muted"><i class="fa-solid fa-envelope me-1.5 text-primary"></i>ই-মেইল:</span>
                         <span class="fw-semibold text-dark">{{ $user->email }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted"><i class="fa-solid fa-phone me-1.5 text-success"></i>Phone:</span>
+                        <span class="text-muted"><i class="fa-solid fa-phone me-1.5 text-success"></i>ফোন:</span>
                         <span class="fw-semibold text-dark">{{ $user->phone ?: '—' }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span class="text-muted"><i class="fa-solid fa-calendar-check me-1.5 text-info"></i>Joined:</span>
+                        <span class="text-muted"><i class="fa-solid fa-calendar-check me-1.5 text-info"></i>যোগ দিয়েছেন:</span>
                         <span class="fw-semibold text-dark">{{ $user->created_at->format('d M Y') }}</span>
                     </div>
                     <div class="d-flex justify-content-between">
-                        <span class="text-muted"><i class="fa-solid fa-fingerprint me-1.5 text-secondary"></i>User ID:</span>
+                        <span class="text-muted"><i class="fa-solid fa-fingerprint me-1.5 text-secondary"></i>ব্যবহারকারী আইডি:</span>
                         <span class="fw-semibold font-monospace text-dark">#ADM-{{ str_pad($user->id, 4, '0', STR_PAD_LEFT) }}</span>
                     </div>
                 </div>
@@ -64,13 +64,13 @@
                 @if($user->avatar)
                     <form method="POST" action="{{ route('admin.profile.avatar.remove') }}" class="mt-3"
                           data-confirm="Are you sure you want to remove your profile photo?"
-                          data-confirm-title="Remove Profile Photo"
+                          data-confirm-title="প্রোফাইলের ছবি সরান"
                           data-confirm-icon="warning"
                           data-confirm-btn="<i class='fa-solid fa-trash-can me-1'></i> Yes, Remove">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-pill">
-                            Remove Avatar
+                            ছবি সরান
                         </button>
                     </form>
                 @endif
@@ -78,22 +78,22 @@
 
             {{-- Quick System Shortcuts --}}
             <div class="adm-card p-3 shadow-sm border-0">
-                <h6 class="fw-bold mb-3 text-dark">Quick Links</h6>
+                <h6 class="fw-bold mb-3 text-dark">দ্রুত লিংক</h6>
                 <div class="d-flex flex-column gap-2">
                     <a href="{{ route('admin.roles.index') }}" class="btn btn-light text-start btn-sm py-2 d-flex justify-content-between align-items-center">
-                        <span><i class="fa-solid fa-key text-primary me-2"></i>Roles & Permissions Matrix</span>
+                        <span><i class="fa-solid fa-key text-primary me-2"></i>ভূমিকা ও অনুমতি</span>
                         <i class="fa-solid fa-chevron-right text-muted small"></i>
                     </a>
                     <a href="{{ route('admin.users.security.index') }}" class="btn btn-light text-start btn-sm py-2 d-flex justify-content-between align-items-center">
-                        <span><i class="fa-solid fa-user-lock text-danger me-2"></i>Login Security & IP Blocklist</span>
+                        <span><i class="fa-solid fa-user-lock text-danger me-2"></i>লগইনের নিরাপত্তা ও বন্ধ আইপি</span>
                         <i class="fa-solid fa-chevron-right text-muted small"></i>
                     </a>
                     <a href="{{ route('admin.backup.index') }}" class="btn btn-light text-start btn-sm py-2 d-flex justify-content-between align-items-center">
-                        <span><i class="fa-solid fa-database text-info me-2"></i>Database Backup & Restore</span>
+                        <span><i class="fa-solid fa-database text-info me-2"></i>ডাটাবেজ ব্যাকআপ ও ফেরানো</span>
                         <i class="fa-solid fa-chevron-right text-muted small"></i>
                     </a>
                     <a href="{{ route('admin.cache.manage') }}" class="btn btn-light text-start btn-sm py-2 d-flex justify-content-between align-items-center">
-                        <span><i class="fa-solid fa-broom text-success me-2"></i>System Cache Manager</span>
+                        <span><i class="fa-solid fa-broom text-success me-2"></i>ক্যাশ</span>
                         <i class="fa-solid fa-chevron-right text-muted small"></i>
                     </a>
                 </div>
@@ -107,27 +107,27 @@
                 <ul class="nav nav-tabs nav-fill bg-light px-3 pt-3 border-bottom" id="profileTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active fw-bold py-2.5" id="tab-general" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">
-                            <i class="fa-solid fa-user-gear me-1.5 text-primary"></i>General
+                            <i class="fa-solid fa-user-gear me-1.5 text-primary"></i>সাধারণ
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-bold py-2.5" id="tab-preferences" data-bs-toggle="tab" data-bs-target="#preferences" type="button" role="tab">
-                            <i class="fa-solid fa-sliders me-1.5 text-success"></i>Preferences
+                            <i class="fa-solid fa-sliders me-1.5 text-success"></i>পছন্দ
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-bold py-2.5" id="tab-signature" data-bs-toggle="tab" data-bs-target="#signature" type="button" role="tab">
-                            <i class="fa-solid fa-signature me-1.5 text-info"></i>Signature
+                            <i class="fa-solid fa-signature me-1.5 text-info"></i>স্বাক্ষর
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-bold py-2.5" id="tab-security" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab">
-                            <i class="fa-solid fa-lock me-1.5 text-danger"></i>Security
+                            <i class="fa-solid fa-lock me-1.5 text-danger"></i>নিরাপত্তা
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-bold py-2.5" id="tab-logs" data-bs-toggle="tab" data-bs-target="#logs" type="button" role="tab">
-                            <i class="fa-solid fa-list-check me-1.5 text-warning"></i>Logins
+                            <i class="fa-solid fa-list-check me-1.5 text-warning"></i>লগইন
                         </button>
                     </li>
                 </ul>
@@ -139,37 +139,37 @@
                             @csrf
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Full Name (Display Name) <span class="text-danger">*</span></label>
+                                    <label class="form-label fw-bold small text-dark">পুরো নাম (যে নামে দেখাবে) <span class="text-danger">*</span></label>
                                     <input type="text" name="name" class="form-control" value="{{ old('name', $user->name) }}" required>
-                                    <small class="text-muted d-block mt-1"><i class="fa-solid fa-circle-info text-primary me-1"></i>Displayed across the dashboard and printed documents.</small>
+                                    <small class="text-muted d-block mt-1"><i class="fa-solid fa-circle-info text-primary me-1"></i>ড্যাশবোর্ড ও ছাপা কাগজে দেখা যাবে।</small>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Official Email <span class="text-danger">*</span></label>
+                                    <label class="form-label fw-bold small text-dark">অফিসের ই-মেইল <span class="text-danger">*</span></label>
                                     <input type="email" name="email" class="form-control font-monospace" value="{{ old('email', $user->email) }}" required placeholder="admin@ideaprokashon.com">
-                                    <small class="text-muted d-block mt-1"><i class="fa-solid fa-shield-check text-success me-1"></i>Primary login identifier and system alert recipient.</small>
+                                    <small class="text-muted d-block mt-1"><i class="fa-solid fa-shield-halved text-success me-1"></i>এই ই-মেইলেই লগইন ও খবর আসবে।</small>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Phone Number</label>
+                                    <label class="form-label fw-bold small text-dark">ফোন নম্বর</label>
                                     <input type="text" name="phone" class="form-control" value="{{ old('phone', $user->phone) }}" placeholder="017XXXXXXXX">
-                                    <small class="text-muted d-block mt-1"><i class="fa-solid fa-mobile-screen text-info me-1"></i>Can also be used for mobile OTP login.</small>
+                                    <small class="text-muted d-block mt-1"><i class="fa-solid fa-mobile-screen text-info me-1"></i>মোবাইলের কোড দিয়ে লগইনেও লাগবে।</small>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Designation / Title</label>
+                                    <label class="form-label fw-bold small text-dark">পদবি</label>
                                     <input type="text" name="designation" class="form-control" value="{{ old('designation', $user->reg_data['designation'] ?? '') }}">
-                                    <small class="text-muted d-block mt-1">Official title shown on public profile and records.</small>
+                                    <small class="text-muted d-block mt-1">সবার দেখা প্রোফাইল ও রেকর্ডে এই পদবি দেখা যাবে।</small>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label fw-bold small text-dark">Upload Avatar Photo</label>
+                                    <label class="form-label fw-bold small text-dark">ছবি তুলুন</label>
                                     <input type="file" name="avatar" class="form-control" accept="image/jpeg,image/png,image/webp,image/svg+xml">
-                                    <small class="text-muted">Supported formats: JPG, PNG, WebP, SVG (Max: 3MB)</small>
+                                    <small class="text-muted">JPG, PNG, WebP, SVG (সর্বোচ্চ 3MB)</small>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label fw-bold small text-dark">Bio / Summary</label>
+                                    <label class="form-label fw-bold small text-dark">পরিচিতি</label>
                                     <textarea name="bio" class="form-control" rows="3" placeholder="Brief background summary...">{{ old('bio', $user->reg_data['bio'] ?? '') }}</textarea>
                                 </div>
                                 <div class="col-12 text-end">
                                     <button type="submit" class="btn btn-primary px-4 shadow-sm">
-                                        Save Profile
+                                        প্রোফাইল সংরক্ষণ
                                     </button>
                                 </div>
                             </div>
@@ -182,29 +182,29 @@
                             @csrf
                             
                             {{-- 1. UI Layout & View Customization --}}
-                            <h6 class="fw-bold text-dark mb-3">Display & Navigation</h6>
+                            <h6 class="fw-bold text-dark mb-3">দেখানো ও মেনু</h6>
                             <div class="row g-3 mb-4">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Default Landing Page</label>
+                                    <label class="form-label fw-bold small text-dark">লগইনের পর যে পাতা</label>
                                     <select name="landing_page" class="form-select">
-                                        <option value="admin.dashboard" @selected(($preferences['landing_page'] ?? '') === 'admin.dashboard')>Admin Dashboard</option>
-                                        <option value="admin.pos.index" @selected(($preferences['landing_page'] ?? '') === 'admin.pos.index')>Boi Mela POS</option>
-                                        <option value="admin.ecommerce-orders" @selected(($preferences['landing_page'] ?? '') === 'admin.ecommerce-orders')>Book Orders</option>
-                                        <option value="admin.books" @selected(($preferences['landing_page'] ?? '') === 'admin.books')>Books Catalog</option>
-                                        <option value="admin.accounting.index" @selected(($preferences['landing_page'] ?? '') === 'admin.accounting.index')>Idea Accounting</option>
-                                        <option value="subadmin.bills.index" @selected(($preferences['landing_page'] ?? '') === 'subadmin.bills.index')>Seller Billing Panel</option>
+                                        <option value="admin.dashboard" @selected(($preferences['landing_page'] ?? '') === 'admin.dashboard')>ড্যাশবোর্ড</option>
+                                        <option value="admin.pos.index" @selected(($preferences['landing_page'] ?? '') === 'admin.pos.index')>বইমেলা POS</option>
+                                        <option value="admin.ecommerce-orders" @selected(($preferences['landing_page'] ?? '') === 'admin.ecommerce-orders')>বইয়ের অর্ডার</option>
+                                        <option value="admin.books" @selected(($preferences['landing_page'] ?? '') === 'admin.books')>বইয়ের তালিকা</option>
+                                        <option value="admin.accounting.index" @selected(($preferences['landing_page'] ?? '') === 'admin.accounting.index')>আইডিয়া হিসাব</option>
+                                        <option value="subadmin.bills.index" @selected(($preferences['landing_page'] ?? '') === 'subadmin.bills.index')>বিক্রেতার বিল</option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Color Theme</label>
+                                    <label class="form-label fw-bold small text-dark">রঙের সাজ</label>
                                     <select name="theme" class="form-select">
-                                        <option value="auto" @selected(($preferences['theme'] ?? '') === 'auto')>Auto (System Detect)</option>
-                                        <option value="light" @selected(($preferences['theme'] ?? '') === 'light')>Light Mode</option>
-                                        <option value="dark" @selected(($preferences['theme'] ?? '') === 'dark')>Dark Mode</option>
+                                        <option value="auto" @selected(($preferences['theme'] ?? '') === 'auto')>নিজে নিজে (ডিভাইস অনুযায়ী)</option>
+                                        <option value="light" @selected(($preferences['theme'] ?? '') === 'light')>হালকা রঙ</option>
+                                        <option value="dark" @selected(($preferences['theme'] ?? '') === 'dark')>গাঢ় রঙ</option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-4">
-                                    <label class="form-label fw-bold small text-dark">Rows Per Table Page</label>
+                                    <label class="form-label fw-bold small text-dark">প্রতি পাতায় কত সারি</label>
                                     <select name="table_per_page" class="form-select">
                                         <option value="10" @selected(($preferences['table_per_page'] ?? 20) == 10)>10 Rows</option>
                                         <option value="20" @selected(($preferences['table_per_page'] ?? 20) == 20)>20 Rows (Standard)</option>
@@ -213,18 +213,18 @@
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-4">
-                                    <label class="form-label fw-bold small text-dark">Numeral Format</label>
+                                    <label class="form-label fw-bold small text-dark">সংখ্যার ধরন</label>
                                     <select name="number_format" class="form-select">
                                         <option value="bengali" @selected(($preferences['number_format'] ?? 'bengali') === 'bengali')>Bengali (১২,৫০০)</option>
-                                        <option value="english" @selected(($preferences['number_format'] ?? '') === 'english')>English (12,500)</option>
+                                        <option value="english" @selected(($preferences['number_format'] ?? '') === 'english')>ইংরেজি (12,500)</option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-4">
-                                    <label class="form-label fw-bold small text-dark">Audio Feedback</label>
+                                    <label class="form-label fw-bold small text-dark">শব্দ</label>
                                     <div class="form-check form-switch mt-2">
                                         <input class="form-check-input" type="checkbox" name="sound_effects" id="soundEffects" value="1" @checked(!empty($preferences['sound_effects']))>
                                         <label class="form-check-label fw-semibold text-dark small" for="soundEffects">
-                                            Sound on POS & Orders
+                                            POS ও অর্ডারে শব্দ
                                         </label>
                                     </div>
                                 </div>
@@ -233,7 +233,7 @@
                             <hr class="my-4">
 
                             {{-- 2. Instant Alerts & External Messaging --}}
-                            <h6 class="fw-bold text-dark mb-3">Instant Alerts & Messaging</h6>
+                            <h6 class="fw-bold text-dark mb-3">তাৎক্ষণিক খবর</h6>
                             <div class="row g-3 mb-4">
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small text-dark">Telegram Bot Chat ID</label>
@@ -241,15 +241,15 @@
                                         <span class="input-group-text bg-light text-primary"><i class="fab fa-telegram"></i></span>
                                         <input type="text" name="telegram_chat_id" class="form-control font-monospace" value="{{ $preferences['telegram_chat_id'] ?? '' }}">
                                     </div>
-                                    <small class="text-muted">Real-time Telegram alerts for backups and large orders</small>
+                                    <small class="text-muted">ব্যাকআপ ও বড় অর্ডারের খবর টেলিগ্রামে</small>
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">WhatsApp Alert Number</label>
+                                    <label class="form-label fw-bold small text-dark">খবরের হোয়াটসঅ্যাপ নম্বর</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-success"><i class="fab fa-whatsapp"></i></span>
                                         <input type="text" name="whatsapp_alerts" class="form-control font-monospace" placeholder="017XXXXXXXX" value="{{ $preferences['whatsapp_alerts'] ?? '' }}">
                                     </div>
-                                    <small class="text-muted">Critical payment or security incident notifications</small>
+                                    <small class="text-muted">টাকা বা নিরাপত্তার জরুরি খবর</small>
                                 </div>
                             </div>
 
@@ -257,19 +257,19 @@
                                 <div class="form-check form-switch mb-2">
                                     <input class="form-check-input" type="checkbox" name="notify_orders" id="notifyOrders" value="1" @checked(!empty($preferences['notify_orders']))>
                                     <label class="form-check-label fw-semibold text-dark small" for="notifyOrders">
-                                        Send instant email alerts for new book orders
+                                        নতুন অর্ডার এলে সঙ্গে সঙ্গে ই-মেইল
                                     </label>
                                 </div>
                                 <div class="form-check form-switch mb-2">
                                     <input class="form-check-input" type="checkbox" name="notify_registrations" id="notifyReg" value="1" @checked(!empty($preferences['notify_registrations']))>
                                     <label class="form-check-label fw-semibold text-dark small" for="notifyReg">
-                                        Send email alerts for new author, publisher, or seller applications
+                                        নতুন লেখক, প্রকাশক বা বিক্রেতার আবেদন এলে ই-মেইল
                                     </label>
                                 </div>
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox" name="notify_tickets" id="notifyTickets" value="1" @checked(!empty($preferences['notify_tickets']))>
                                     <label class="form-check-label fw-semibold text-dark small" for="notifyTickets">
-                                        Send email alerts for urgent support tickets
+                                        জরুরি টিকিট এলে ই-মেইল
                                     </label>
                                 </div>
                             </div>
@@ -277,13 +277,13 @@
                             <hr class="my-4">
 
                             {{-- 3. IP Whitelist Security Binding --}}
-                            <h6 class="fw-bold text-dark mb-2">IP Whitelist & Restrictions</h6>
-                            <p class="text-muted small mb-2">Restrict access to specific IPs (comma separated, leave empty to allow all):</p>
+                            <h6 class="fw-bold text-dark mb-2">যে আইপি থেকে ঢোকা যাবে</h6>
+                            <p class="text-muted small mb-2">যে আইপি থেকে ঢোকা যাবে (কমা দিয়ে লিখুন, সবার জন্য খালি রাখুন):</p>
                             <input type="text" name="ip_whitelist" class="form-control font-monospace mb-4" value="{{ $preferences['ip_whitelist'] ?? '' }}">
 
                             <div class="text-end">
                                 <button type="submit" class="btn btn-success px-4 shadow-sm">
-                                    Save Preferences
+                                    পছন্দ সংরক্ষণ
                                 </button>
                             </div>
                         </form>
@@ -294,32 +294,32 @@
                         <div class="row g-4 align-items-center">
                             <div class="col-12 col-md-5 text-center">
                                 <div class="p-3 bg-light rounded-3 border">
-                                    <p class="fw-bold small text-dark mb-2">Current Signature Preview</p>
+                                    <p class="fw-bold small text-dark mb-2">এখনকার স্বাক্ষর</p>
                                     @if(!empty($user->reg_data['signature']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($user->reg_data['signature']))
                                         <div class="p-3 bg-white border rounded shadow-xs mb-2 d-inline-block">
                                             <img src="{{ asset('storage/' . $user->reg_data['signature']) }}" alt="Signature" style="max-height: 90px; max-width: 220px;">
                                         </div>
                                         <form method="POST" action="{{ route('admin.profile.signature.remove') }}"
                                               data-confirm="Are you sure you want to remove your digital signature?"
-                                              data-confirm-title="Remove Signature"
+                                              data-confirm-title="স্বাক্ষর সরান"
                                               data-confirm-icon="warning"
                                               data-confirm-btn="<i class='fa-solid fa-trash-can me-1'></i> Remove">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-outline-danger btn-sm">
-                                                Remove Signature
+                                                স্বাক্ষর সরান
                                             </button>
                                         </form>
                                     @else
                                         <div class="p-4 border border-dashed rounded bg-white text-muted">
                                             <i class="fa-solid fa-file-signature fs-2 text-muted mb-2 d-block opacity-50"></i>
-                                            No signature uploaded yet.
+                                            এখনো স্বাক্ষর তোলা হয়নি।
                                         </div>
                                     @endif
                                 </div>
                             </div>
                             <div class="col-12 col-md-7">
-                                <h6 class="fw-bold text-dark mb-2">Upload Digital Signature & Seal</h6>
+                                <h6 class="fw-bold text-dark mb-2">স্বাক্ষর ও সিল তুলুন</h6>
                                 <p class="text-muted small mb-3">
                                     Your uploaded signature or seal will automatically be printed on official customer invoices, receipts, delivery challans, and payroll vouchers.
                                 </p>
@@ -328,10 +328,10 @@
                                     @csrf
                                     <div class="mb-3">
                                         <input type="file" name="signature" class="form-control" accept="image/png,image/webp,image/svg+xml" required>
-                                        <small class="text-muted">Transparent PNG/SVG recommended (Max: 2MB)</small>
+                                        <small class="text-muted">স্বচ্ছ PNG বা SVG ভালো (সর্বোচ্চ 2MB)</small>
                                     </div>
                                     <button type="submit" class="btn btn-info text-white px-4">
-                                        <i class="fa-solid fa-cloud-arrow-up me-1.5"></i>Upload Signature
+                                        <i class="fa-solid fa-cloud-arrow-up me-1.5"></i>স্বাক্ষর তুলুন
                                     </button>
                                 </form>
                             </div>
@@ -342,23 +342,23 @@
                     <div class="tab-pane fade" id="security" role="tabpanel">
                         <form method="POST" action="{{ route('admin.profile.password') }}">
                             @csrf
-                            <h6 class="fw-bold text-dark mb-3">Change Password</h6>
+                            <h6 class="fw-bold text-dark mb-3">পাসওয়ার্ড বদলান</h6>
                             <div class="row g-3">
                                 <div class="col-12">
-                                    <label class="form-label fw-bold small text-dark">Current Password <span class="text-danger">*</span></label>
-                                    <input type="password" name="current_password" class="form-control" required placeholder="Enter current password">
+                                    <label class="form-label fw-bold small text-dark">এখনকার পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                    <input type="password" name="current_password" class="form-control" required placeholder="এখনকার পাসওয়ার্ড লিখুন">
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">New Password <span class="text-danger">*</span></label>
-                                    <input type="password" name="password" class="form-control" required placeholder="Minimum 6 characters">
+                                    <label class="form-label fw-bold small text-dark">নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
+                                    <input type="password" name="password" class="form-control" required placeholder="কমপক্ষে ৬টি অক্ষর">
                                 </div>
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Confirm New Password <span class="text-danger">*</span></label>
-                                    <input type="password" name="password_confirmation" class="form-control" required placeholder="Re-enter new password">
+                                    <label class="form-label fw-bold small text-dark">নতুন পাসওয়ার্ড আবার লিখুন <span class="text-danger">*</span></label>
+                                    <input type="password" name="password_confirmation" class="form-control" required placeholder="নতুন পাসওয়ার্ড আবার লিখুন">
                                 </div>
                                 <div class="col-12 text-end">
                                     <button type="submit" class="btn btn-danger px-4">
-                                        <i class="fa-solid fa-lock me-1.5"></i>Update Password
+                                        <i class="fa-solid fa-lock me-1.5"></i>পাসওয়ার্ড বদলান
                                     </button>
                                 </div>
                             </div>
@@ -368,18 +368,18 @@
 
                         {{-- Logout from Other Devices --}}
                         <div class="p-3 bg-light rounded-3 border">
-                            <h6 class="fw-bold text-dark mb-1">Logout Other Sessions & Devices</h6>
-                            <p class="text-muted small mb-3">Terminate all active login sessions on other computers and mobile devices.</p>
+                            <h6 class="fw-bold text-dark mb-1">অন্য ডিভাইস থেকে লগআউট</h6>
+                            <p class="text-muted small mb-3">অন্য কম্পিউটার ও মোবাইলের সব লগইন বন্ধ করুন।</p>
                             
                             <form method="POST" action="{{ route('admin.profile.logout-others') }}" class="d-flex flex-wrap gap-2"
                                   data-confirm="Are you sure you want to log out from all other devices?"
-                                  data-confirm-title="Logout Other Devices"
+                                  data-confirm-title="অন্য ডিভাইস থেকে লগআউট"
                                   data-confirm-icon="warning"
                                   data-confirm-btn="<i class='fa-solid fa-right-from-bracket me-1'></i> Yes, Logout All">
                                 @csrf
-                                <input type="password" name="password" class="form-control form-control-sm" placeholder="Enter password to confirm" required style="max-width: 250px;">
+                                <input type="password" name="password" class="form-control form-control-sm" placeholder="নিশ্চিত করতে পাসওয়ার্ড লিখুন" required style="max-width: 250px;">
                                 <button type="submit" class="btn btn-sm btn-outline-dark">
-                                    <i class="fa-solid fa-right-from-bracket me-1"></i>Logout All Other Devices
+                                    <i class="fa-solid fa-right-from-bracket me-1"></i>অন্য সব ডিভাইস থেকে লগআউট
                                 </button>
                             </form>
                         </div>
@@ -388,18 +388,18 @@
                     {{-- Tab 5: Login Audit Trail --}}
                     <div class="tab-pane fade" id="logs" role="tabpanel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="fw-bold text-dark mb-0">Recent Login & Security Logs</h6>
-                            <span class="badge bg-light text-muted border">Last 8 Activities</span>
+                            <h6 class="fw-bold text-dark mb-0">শেষ লগইনগুলো</h6>
+                            <span class="badge bg-light text-muted border">শেষ ৮টি কাজ</span>
                         </div>
 
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0 small">
                                 <thead class="table-light">
                                     <tr>
-                                        <th>Date & Time</th>
-                                        <th>IP Address</th>
-                                        <th>Device / Browser</th>
-                                        <th class="text-center">Status</th>
+                                        <th>তারিখ ও সময়</th>
+                                        <th>আইপি ঠিকানা</th>
+                                        <th>ডিভাইস / ব্রাউজার</th>
+                                        <th class="text-center">অবস্থা</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -412,9 +412,9 @@
                                             </td>
                                             <td class="text-center">
                                                 @if($log->status === 'success' || empty($log->is_blocked))
-                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Success</span>
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">হয়েছে</span>
                                                 @else
-                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Failed / Blocked</span>
+                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">ব্যর্থ / আটকানো</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -422,7 +422,7 @@
                                         <tr>
                                             <td colspan="4" class="text-center py-4 text-muted">
                                                 <i class="fa-solid fa-shield-halved fs-3 mb-2 d-block opacity-50"></i>
-                                                No security or login records found.
+                                                লগইনের কোনো রেকর্ড নেই।
                                             </td>
                                         </tr>
                                     @endforelse

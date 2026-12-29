@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'Royalty Payout Gateway Logs')
+@section('title', 'রয়্যালটি পাঠানোর তালিকা')
 @section('heading', 'উত্তোলনের লগ')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.author-payouts.index') }}">Royalty Payouts</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.author-payouts.index') }}">রয়্যালটির টাকা দেওয়া</a></li>
     <li class="breadcrumb-item active">Payout Gateway Logs</li>
 @endsection
 
 @section('actions')
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs" onclick="exportPayoutLogsCSV()">
-            <i class="fa-solid fa-file-csv me-1"></i> Export (CSV)
+            <i class="fa-solid fa-file-csv me-1"></i> CSV নামান
         </button>
         <a href="{{ route('admin.author-payouts.index') }}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-xs fw-bold">
-            <i class="fa-solid fa-hand-holding-dollar me-1"></i> Pending Payout Requests
+            <i class="fa-solid fa-hand-holding-dollar me-1"></i> অপেক্ষমাণ টাকার আবেদন
         </a>
     </div>
 @endsection
@@ -68,7 +68,7 @@
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control border-start-0" 
-                           placeholder="Search TrxID, Author, Account...">
+                           placeholder="TrxID, লেখক বা অ্যাকাউন্ট">
                 </div>
             </div>
             <div class="col-6 col-md-2">
@@ -77,7 +77,7 @@
                     <option value="bkash_api" @selected(request('channel') === 'bkash_api')>bKash Payout API</option>
                     <option value="nagad_api" @selected(request('channel') === 'nagad_api')>Nagad Payout API</option>
                     <option value="bank_api" @selected(request('channel') === 'bank_api')>Bank API / EFT</option>
-                    <option value="manual" @selected(request('channel') === 'manual')>Manual Confirmation</option>
+                    <option value="manual" @selected(request('channel') === 'manual')>হাতে নিশ্চিত</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
@@ -89,17 +89,17 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <input type="date" name="from_date" value="{{ request('from_date') }}" class="form-control form-control-sm rounded-3" title="From Date">
+                <input type="date" name="from_date" value="{{ request('from_date') }}" class="form-control form-control-sm rounded-3" title="কবে থেকে">
             </div>
             <div class="col-6 col-md-2">
-                <input type="date" name="to_date" value="{{ request('to_date') }}" class="form-control form-control-sm rounded-3" title="To Date">
+                <input type="date" name="to_date" value="{{ request('to_date') }}" class="form-control form-control-sm rounded-3" title="কবে পর্যন্ত">
             </div>
             <div class="col-12 col-md-1 d-flex gap-1">
                 <button type="submit" class="btn btn-sm btn-primary rounded-pill w-100 fw-bold shadow-xs">
                     <i class="fa-solid fa-filter"></i>
                 </button>
                 @if(request()->hasAny(['search', 'channel', 'status', 'from_date', 'to_date']))
-                    <a href="{{ route('admin.royalty-payout-logs') }}" class="btn btn-sm btn-outline-secondary rounded-pill" title="Reset">
+                    <a href="{{ route('admin.royalty-payout-logs') }}" class="btn btn-sm btn-outline-secondary rounded-pill" title="মুছে দিন">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
@@ -144,7 +144,7 @@
                                     </span>
                                 @elseif(str_contains(strtolower($log->gateway_channel ?? $log->payment_method), 'bank'))
                                     <span class="badge bg-primary text-white rounded-pill px-2.5 py-1">
-                                        Bank Transfer
+                                        ব্যাংক ট্রান্সফার
                                     </span>
                                 @else
                                     <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2.5 py-1">
@@ -177,23 +177,23 @@
                             <td class="text-center">
                                 @if($log->status === 'paid')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                        <i class="fa-solid fa-circle-check me-1"></i> Paid
+                                        <i class="fa-solid fa-circle-check me-1"></i> পরিশোধিত
                                     </span>
                                 @elseif($log->status === 'rejected')
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">
-                                        Rejected
+                                        বাতিল হয়েছে
                                     </span>
                                 @else
                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">
-                                        Pending
+                                        অপেক্ষমাণ
                                     </span>
                                 @endif
                             </td>
                             <td class="text-end pe-4">
                                 @if($log->status === 'paid')
                                     <a href="{{ route('admin.author-payouts.receipt', $log->id) }}" target="_blank" 
-                                       class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-0.5" title="Print Official Receipt">
-                                        <i class="fa-solid fa-receipt me-1"></i> Receipt
+                                       class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-0.5" title="রসিদ প্রিন্ট">
+                                        <i class="fa-solid fa-receipt me-1"></i> রসিদ
                                     </a>
                                 @else
                                     <span class="text-muted small">—</span>
@@ -214,7 +214,7 @@
 
         @if($payoutLogs->hasPages())
             <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <small class="text-muted">Showing {{ $payoutLogs->firstItem() }} to {{ $payoutLogs->lastItem() }} of {{ $payoutLogs->total() }} payout logs</small>
+                <small class="text-muted">দেখানো হচ্ছে {{ $payoutLogs->firstItem() }} to {{ $payoutLogs->lastItem() }} of {{ $payoutLogs->total() }} payout logs</small>
                 <div>{{ $payoutLogs->links() }}</div>
             </div>
         @endif

@@ -10,14 +10,14 @@
 @section('heading', 'মাসিক প্রতিবেদন')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">Purchases</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
     <li class="breadcrumb-item active" aria-current="page">মাসিক প্রতিবেদন</li>
 @endsection
 
 @section('actions')
-    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal">Branding</button>
-    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">Print</button>
-    <a href="{{ route('admin.purchases.index') }}" class="btn btn-primary btn-sm">Purchases</a>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal">ব্র্যান্ডের সাজ</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()">প্রিন্ট</button>
+    <a href="{{ route('admin.purchases.index') }}" class="btn btn-primary btn-sm">ক্রয়</a>
 @endsection
 
 @php
@@ -33,23 +33,24 @@
     $money = fn ($v, $d = 2) => '৳' . number_format((float) $v, $d);
 
     $kpis = [
-        ['label' => 'Sales', 'value' => $money($totalSalesAmount), 'tone' => 'green', 'meta' => [['Orders', $totalOrdersCount], ['Delivered', $money($deliveredSalesAmount, 0)]]],
-        ['label' => 'Purchases', 'value' => $money($totalPurchaseAmount), 'tone' => 'red', 'meta' => [['Paid', $money($totalPurchasePaid, 0)], ['Due', $money($totalPurchaseDue, 0)]]],
-        ['label' => 'Balance', 'value' => ($isProfit ? '+' : '') . $money($netBalance), 'tone' => $isProfit ? 'blue' : 'amber', 'meta' => [[$isProfit ? 'Surplus' : 'Deficit', $money(abs($netBalance), 0)]]],
-        ['label' => 'Invoices', 'value' => $purchases->count(), 'tone' => 'cyan', 'meta' => [['Books', $booksPurchases->count()], ['Materials', $rawPurchases->count()], ['Other', $otherPurchases->count()]]],
+        ['label' => 'বিক্রি', 'value' => $money($totalSalesAmount), 'tone' => 'green', 'meta' => [['অর্ডার', $totalOrdersCount], ['পৌঁছেছে', $money($deliveredSalesAmount, 0)]]],
+        ['label' => 'ক্রয়', 'value' => $money($totalPurchaseAmount), 'tone' => 'red', 'meta' => [['পরিশোধিত', $money($totalPurchasePaid, 0)], ['বাকি', $money($totalPurchaseDue, 0)]]],
+        ['label' => 'স্থিতি', 'value' => ($isProfit ? '+' : '') . $money($netBalance), 'tone' => $isProfit ? 'blue' : 'amber', 'meta' => [[$isProfit ? 'Surplus' : 'Deficit', $money(abs($netBalance), 0)]]],
+        ['label' => 'বিল', 'value' => $purchases->count(), 'tone' => 'cyan', 'meta' => [['বই', $booksPurchases->count()], ['উপকরণ', $rawPurchases->count()], ['অন্যান্য', $otherPurchases->count()]]],
     ];
 
     $classes = [
-        ['label' => 'Books', 'tone' => 'blue', 'list' => $booksPurchases, 'total' => $booksPurchaseTotal],
-        ['label' => 'Materials', 'tone' => 'amber', 'list' => $rawPurchases, 'total' => $rawPurchaseTotal],
-        ['label' => 'Other', 'tone' => 'cyan', 'list' => $otherPurchases, 'total' => $otherPurchaseTotal],
-        ['label' => 'Stationery', 'tone' => 'green', 'list' => $stationeryPurchases, 'total' => $stationeryPurchaseTotal],
-        ['label' => 'Electronics', 'tone' => 'violet', 'list' => $electronicsPurchases, 'total' => $electronicsPurchaseTotal],
+        ['label' => 'বই', 'tone' => 'blue', 'list' => $booksPurchases, 'total' => $booksPurchaseTotal],
+        ['label' => 'উপকরণ', 'tone' => 'amber', 'list' => $rawPurchases, 'total' => $rawPurchaseTotal],
+        ['label' => 'অন্যান্য', 'tone' => 'cyan', 'list' => $otherPurchases, 'total' => $otherPurchaseTotal],
+        ['label' => 'স্টেশনারি', 'tone' => 'green', 'list' => $stationeryPurchases, 'total' => $stationeryPurchaseTotal],
+        ['label' => 'ইলেকট্রনিক্স', 'tone' => 'violet', 'list' => $electronicsPurchases, 'total' => $electronicsPurchaseTotal],
+        ['label' => 'গ্রোসারি', 'tone' => 'green', 'list' => $groceryPurchases, 'total' => (float) $groceryPurchases->sum('grand_total')],
     ];
 
-    $production = [['Paper', $paperTotal], ['Print', $printTotal], ['Binding', $bindingTotal], ['Plate', $plateTotal], ['Other', $otherRawTotal]];
+    $production = [['কাগজ', $paperTotal], ['প্রিন্ট', $printTotal], ['বাঁধাই', $bindingTotal], ['Plate', $plateTotal], ['অন্যান্য', $otherRawTotal]];
 
-    $typeBadge = ['raw_materials' => ['Materials', 'is-amber'], 'other' => ['Other', 'is-cyan'], 'stationery' => ['Stationery', 'is-green'], 'electronics' => ['Electronics', 'is-violet']];
+    $typeBadge = ['raw_materials' => ['উপকরণ', 'is-amber'], 'other' => ['অন্যান্য', 'is-cyan'], 'stationery' => ['স্টেশনারি', 'is-green'], 'electronics' => ['ইলেকট্রনিক্স', 'is-violet'], 'appliance' => ['যন্ত্রপাতি', 'is-amber'], 'grocery' => ['গ্রোসারি', 'is-green']];
     $statusTone = ['delivered' => 'is-green', 'processing' => 'is-blue', 'shipped' => 'is-blue', 'pending' => 'is-amber'];
 @endphp
 
@@ -63,21 +64,21 @@
                 <span>{{ date('d M Y', strtotime($startDate)) }} – {{ date('d M Y', strtotime($endDate)) }}</span>
             </div>
             <div class="pr-bar__controls">
-                <div class="btn-group" role="group" aria-label="Month">
-                    <a href="{{ route('admin.purchases.monthly-report', ['month' => $prevMonth, 'year' => $prevYear]) }}" class="btn btn-outline-secondary btn-sm" title="{{ $months[$prevMonth] }}">Prev</a>
-                    <a href="{{ route('admin.purchases.monthly-report', ['month' => $nextMonth, 'year' => $nextYear]) }}" class="btn btn-outline-secondary btn-sm" title="{{ $months[$nextMonth] }}">Next</a>
+                <div class="btn-group" role="group" aria-label="মাস">
+                    <a href="{{ route('admin.purchases.monthly-report', ['month' => $prevMonth, 'year' => $prevYear]) }}" class="btn btn-outline-secondary btn-sm" title="{{ $months[$prevMonth] }}">আগের</a>
+                    <a href="{{ route('admin.purchases.monthly-report', ['month' => $nextMonth, 'year' => $nextYear]) }}" class="btn btn-outline-secondary btn-sm" title="{{ $months[$nextMonth] }}">পরের</a>
                 </div>
-                <select name="month" class="form-select form-select-sm" aria-label="Month" onchange="this.form.submit()">
+                <select name="month" class="form-select form-select-sm" aria-label="মাস" onchange="this.form.submit()">
                     @foreach ($months as $num => $title)
                         <option value="{{ $num }}" @selected($month == $num)>{{ $title }}</option>
                     @endforeach
                 </select>
-                <select name="year" class="form-select form-select-sm" aria-label="Year" onchange="this.form.submit()">
+                <select name="year" class="form-select form-select-sm" aria-label="বছর" onchange="this.form.submit()">
                     @for ($y = date('Y') - 3; $y <= date('Y') + 2; $y++)
                         <option value="{{ $y }}" @selected($year == $y)>{{ $y }}</option>
                     @endfor
                 </select>
-                <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                <button type="submit" class="btn btn-primary btn-sm">বাছাই</button>
             </div>
         </form>
     </section>
@@ -105,8 +106,8 @@
                 </header>
                 <strong class="pr-class__total">{{ $money($c['total']) }}</strong>
                 <dl class="pr-kpi__meta">
-                    <div><dt>Paid</dt><dd>{{ $money($c['list']->sum('paid_amount'), 0) }}</dd></div>
-                    <div><dt>Due</dt><dd class="{{ $c['list']->sum('due_amount') > 0 ? 'is-neg' : '' }}">{{ $money($c['list']->sum('due_amount'), 0) }}</dd></div>
+                    <div><dt>পরিশোধিত</dt><dd>{{ $money($c['list']->sum('paid_amount'), 0) }}</dd></div>
+                    <div><dt>বাকি</dt><dd class="{{ $c['list']->sum('due_amount') > 0 ? 'is-neg' : '' }}">{{ $money($c['list']->sum('due_amount'), 0) }}</dd></div>
                 </dl>
             </article>
         @endforeach
@@ -114,7 +115,7 @@
 
     @if ($rawPurchaseTotal > 0)
         <section class="card pr-production">
-            <h3 class="pr-h">Production</h3>
+            <h3 class="pr-h">উৎপাদন</h3>
             <div class="pr-production__grid">
                 @foreach ($production as [$label, $amount])
                     <div class="pr-chip"><span>{{ $label }}</span><strong>{{ $money($amount, 0) }}</strong></div>
@@ -126,10 +127,10 @@
     <section class="card pr-ledger">
         <ul class="nav nav-pills pr-tabs" id="reportTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-purchases-btn" data-bs-toggle="pill" data-bs-target="#tab-purchases" type="button" role="tab">Purchases <b>{{ $purchases->count() }}</b></button>
+                <button class="nav-link active" id="tab-purchases-btn" data-bs-toggle="pill" data-bs-target="#tab-purchases" type="button" role="tab">ক্রয় <b>{{ $purchases->count() }}</b></button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-sales-btn" data-bs-toggle="pill" data-bs-target="#tab-sales" type="button" role="tab">Orders <b>{{ $orders->count() }}</b></button>
+                <button class="nav-link" id="tab-sales-btn" data-bs-toggle="pill" data-bs-target="#tab-sales" type="button" role="tab">অর্ডার <b>{{ $orders->count() }}</b></button>
             </li>
         </ul>
 
@@ -139,13 +140,13 @@
                     <table class="table table-hover align-middle">
                         <thead>
                             <tr>
-                                <th>Invoice</th><th>Type</th><th>Vendor</th><th>Date</th>
-                                <th class="text-center">Items</th><th class="text-end">Total</th><th class="text-end">Paid</th><th class="text-end">Due</th><th class="no-print"></th>
+                                <th>বিল</th><th>ধরন</th><th>বিক্রেতা প্রতিষ্ঠান</th><th>তারিখ</th>
+                                <th class="text-center">পণ্য</th><th class="text-end">মোট</th><th class="text-end">পরিশোধিত</th><th class="text-end">বাকি</th><th class="no-print"></th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($purchases as $p)
-                                @php [$typeLabel, $typeTone] = $typeBadge[$p->purchase_category] ?? ['Books', 'is-blue']; @endphp
+                                @php [$typeLabel, $typeTone] = $typeBadge[$p->purchase_category] ?? ['বই', 'is-blue']; @endphp
                                 <tr>
                                     <td class="pr-mono fw-bold">
                                         <a href="{{ route('admin.purchases.show', $p->id) }}">{{ $p->purchase_no }}</a>
@@ -158,10 +159,10 @@
                                     <td class="text-end pr-mono fw-bold">{{ $money($p->grand_total) }}</td>
                                     <td class="text-end pr-mono text-success">{{ $money($p->paid_amount) }}</td>
                                     <td class="text-end pr-mono fw-bold {{ $p->due_amount > 0 ? 'text-danger' : 'text-muted' }}">{{ $money($p->due_amount) }}</td>
-                                    <td class="text-end no-print"><a href="{{ route('admin.purchases.show', $p->id) }}" class="btn btn-outline-primary btn-sm">View</a></td>
+                                    <td class="text-end no-print"><a href="{{ route('admin.purchases.show', $p->id) }}" class="btn btn-outline-primary btn-sm">দেখুন</a></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="9" class="pr-empty">None</td></tr>
+                                <tr><td colspan="9" class="pr-empty">কিছু না</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -172,7 +173,7 @@
                 <div class="table-responsive">
                     <table class="table table-hover align-middle">
                         <thead>
-                            <tr><th>Order</th><th>Customer</th><th>Date</th><th>Method</th><th>Status</th><th class="text-end">Total</th></tr>
+                            <tr><th>অর্ডার</th><th>গ্রাহক</th><th>তারিখ</th><th>মাধ্যম</th><th>অবস্থা</th><th class="text-end">মোট</th></tr>
                         </thead>
                         <tbody>
                             @forelse ($orders as $ord)
@@ -188,7 +189,7 @@
                                     <td class="text-end pr-mono fw-bold text-success">{{ $money($ord->total_amount) }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="pr-empty">None</td></tr>
+                                <tr><td colspan="6" class="pr-empty">কিছু না</td></tr>
                             @endforelse
                         </tbody>
                     </table>

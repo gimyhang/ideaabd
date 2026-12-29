@@ -1,20 +1,20 @@
 @extends('layouts.admin')
 
-@section('title', 'E-Book Sales Report & Revenue')
+@section('title', 'ই-বুক বিক্রির প্রতিবেদন')
 @section('heading', 'ই-বুক বিক্রি')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">E-Books</a></li>
-    <li class="breadcrumb-item active">Sales Report</li>
+    <li class="breadcrumb-item active">বিক্রির প্রতিবেদন</li>
 @endsection
 
 @section('actions')
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs" onclick="exportSalesToCSV()">
-            <i class="fa-solid fa-file-csv me-1"></i> Export (CSV)
+            <i class="fa-solid fa-file-csv me-1"></i> CSV নামান
         </button>
         <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs" onclick="window.print()">
-            Print Report
+            প্রতিবেদন প্রিন্ট
         </button>
     </div>
 @endsection
@@ -65,26 +65,26 @@
     <div class="adm-card p-3 shadow-sm border-0 bg-white rounded-4">
         <form action="{{ route('admin.ebook-sales-report') }}" method="GET" class="row g-2 align-items-center">
             <div class="col-12 col-md-3">
-                <label class="form-label small text-muted mb-1">From Date</label>
+                <label class="form-label small text-muted mb-1">কবে থেকে</label>
                 <input type="date" name="from_date" value="{{ request('from_date') }}" class="form-control form-control-sm rounded-3">
             </div>
             <div class="col-12 col-md-3">
-                <label class="form-label small text-muted mb-1">To Date</label>
+                <label class="form-label small text-muted mb-1">কবে পর্যন্ত</label>
                 <input type="date" name="to_date" value="{{ request('to_date') }}" class="form-control form-control-sm rounded-3">
             </div>
             <div class="col-12 col-md-3">
-                <label class="form-label small text-muted mb-1">Author Filter</label>
+                <label class="form-label small text-muted mb-1">লেখক বাছাই</label>
                 <select name="author_id" class="form-select form-select-sm rounded-3">
-                    <option value="">All Authors</option>
+                    <option value="">সব লেখক</option>
                     @foreach($authors as $aut)
                         <option value="{{ $aut->id }}" @selected(request('author_id') == $aut->id)>{{ $aut->name }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-12 col-md-3">
-                <label class="form-label small text-muted mb-1">E-Book Filter</label>
+                <label class="form-label small text-muted mb-1">ই-বুক বাছাই</label>
                 <select name="ebook_id" class="form-select form-select-sm rounded-3">
-                    <option value="">All E-Books</option>
+                    <option value="">সব ই-বুক</option>
                     @foreach($ebooks as $eb)
                         <option value="{{ $eb->id }}" @selected(request('ebook_id') == $eb->id)>{{ $eb->title }}</option>
                     @endforeach
@@ -94,11 +94,11 @@
             <div class="col-12 d-flex justify-content-end gap-2 pt-2 border-top">
                 @if(request()->hasAny(['from_date', 'to_date', 'author_id', 'ebook_id']))
                     <a href="{{ route('admin.ebook-sales-report') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                        <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                        <i class="fa-solid fa-rotate-left me-1"></i> মুছে দিন
                     </a>
                 @endif
                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-xs">
-                    Generate Report
+                    প্রতিবেদন তৈরি
                 </button>
             </div>
         </form>
@@ -138,9 +138,9 @@
                             <td class="font-monospace fw-bold text-success">+৳{{ number_format($sale->royalty_amount, 2) }}</td>
                             <td class="text-center">
                                 @if($sale->status === 'earned')
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5">Earned</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5">আয়</span>
                                 @elseif($sale->status === 'withdrawn')
-                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2.5 py-0.5">Withdrawn</span>
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2.5 py-0.5">তোলা হয়েছে</span>
                                 @else
                                     <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2.5 py-0.5">{{ ucfirst($sale->status) }}</span>
                                 @endif

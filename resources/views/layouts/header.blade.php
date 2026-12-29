@@ -23,32 +23,9 @@
         $nav[] = $item;
     }
 
-    // Category mega-menu & dropdown dynamically fetched and cached for high performance
-    $headerCategories = \Illuminate\Support\Facades\Cache::remember('site_header_categories_v3', 1800, function() {
-        try {
-            if (\App\Support\SchemaCache::has('categories')) {
-                $cats = \Modules\Book\Models\Category::query()
-                    ->where('is_active', true)
-                    ->whereNull('parent_id')
-                    ->with(['children' => fn($q) => $q->where('is_active', true)->withCount(['books' => fn($bq) => $bq->where('is_active', true)])->orderBy('name')])
-                    ->withCount(['books' => fn($q) => $q->where('is_active', true)])
-                    ->orderBy('sort_order')
-                    ->orderByDesc('books_count')
-                    ->get();
-
-                if ($cats->isEmpty()) {
-                    $cats = \Modules\Book\Models\Category::query()
-                        ->where('is_active', true)
-                        ->withCount(['books' => fn($q) => $q->where('is_active', true)])
-                        ->orderBy('sort_order')
-                        ->orderByDesc('books_count')
-                        ->get();
-                }
-                return $cats;
-            }
-        } catch (\Throwable $e) {}
-        return collect();
-    });
+    // Subjects, product categories and offers of the "বিষয়" menu: App\Support\SiteMenu (cached there)
+    $siteMenu = \App\Support\SiteMenu::data();
+    $onSubject = request()->routeIs('book.index') && request()->filled('category');
 
     // Popular authors for hover dropdown cached for performance
     $headerAuthors = \Illuminate\Support\Facades\Cache::remember('site_header_authors_v3', 1800, function() {
@@ -201,9 +178,9 @@
                         $siteTagline = \App\Support\SiteSetting::tagline();
                     @endphp
                     @if ($logoUrl)
-                        <img class="site-logo-img" src="{{ $logoUrl }}" 
+                        <img src="{{ $logoUrl }}" 
                              alt="{{ $siteName }}" 
-                             class="site-brand__img img-fluid"
+                             class="site-logo-img site-brand__img"
                              style="max-height: 52px; width: auto; object-fit: contain;"
                              onerror="this.onerror=null; this.src='{{ asset('images/logo.png') }}';">
                     @else
@@ -328,7 +305,7 @@
                                 <div class="text-muted small text-truncate">{{ $me->email }}</div>
                                 @if($me->isAdmin())
                                     <div class="badge bg-warning text-dark border border-warning-subtle mt-2 px-3 py-1 rounded-pill fw-bold shadow-2xs">
-                                        Admin
+                                        এডমিন
                                     </div>
                                 @else
                                     <div class="badge bg-primary mt-2 px-3 py-1 rounded-pill small">
@@ -350,7 +327,7 @@
                                     </div>
                                     @if(Route::has('admin.dashboard'))
                                         <a class="dropdown-item py-1.5 rounded-2 fw-semibold text-danger d-flex align-items-center justify-content-between" href="{{ route('admin.dashboard') }}">
-                                            <span><i class="fas fa-gauge-high me-2 text-danger"></i>Admin</span>
+                                            <span><i class="fas fa-gauge-high me-2 text-danger"></i>এডমিন</span>
                                         </a>
                                     @endif
                                     @if(Route::has('author.dashboard'))
@@ -400,7 +377,7 @@
                                     </li>
                                 @endif
 
-                                <li><a class="dropdown-item py-2" href="{{ route('my-account') }}"><i class="fas fa-user text-primary me-2"></i>Account</a></li>
+                                <li><a class="dropdown-item py-2" href="{{ route('my-account') }}"><i class="fas fa-user text-primary me-2"></i>অ্যাকাউন্ট</a></li>
                             @endif
 
                             @if (Route::has('wishlist'))
@@ -462,61 +439,7 @@
         <div class="container d-flex align-items-center justify-content-center text-center position-relative" style="overflow: visible; min-height: 52px;">
             <ul class="nav align-items-center justify-content-center site-nav__list py-1 my-0 w-100" style="min-height: 52px; overflow: visible;">
 
-                {{-- 1. [সকল বিষয় ▾] Clean Category & Department Mega Dropdown --}}
-                <li class="nav-item dropdown site-nav__item has-mega position-relative">
-                    <a class="nav-link site-nav__link site-nav__all {{ request()->routeIs('book.index') && !request()->has('format') ? 'is-active' : '' }}" 
-                       href="{{ route('book.index') }}" 
-                       id="navAllCatsMegaDropdown" 
-                       role="button" 
-                       data-bs-toggle="dropdown" data-bs-display="static"
-                       aria-expanded="false">
-                        <span>বিষয়</span>
-                        <i class="fa-solid fa-chevron-down nav-arrow"></i>
-                    </a>
-
-                    {{-- Subjects mega panel: all subjects in an auto-fitting grid, formats & shelves on the side (below on tablets) --}}
-                    <div class="dropdown-menu site-drop site-mega tm-panel" aria-labelledby="navAllCatsMegaDropdown">
-                        <section class="tm-subjects">
-                            <header class="tm-head">
-                                <span class="tm-title">বিষয়</span>
-                                <a href="{{ route('book.index') }}#all-subjects" class="tm-all">সব বিষয় →</a>
-                            </header>
-
-                            @if ($headerCategories->isNotEmpty())
-                                <div class="tm-grid">
-                                    @foreach ($headerCategories->unique(fn ($c) => trim($c->name))->sortByDesc('books_count')->take(24) as $cat)
-                                        <a href="{{ route('book.index', ['category' => $cat->slug]) }}" class="tm-link">
-                                            <span>{{ $cat->name }}</span>
-                                            @if (($cat->books_count ?? 0) > 0)<span class="tm-count">@bn($cat->books_count)</span>@endif
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="tm-empty">Loading...</div>
-                            @endif
-                        </section>
-
-                        <aside class="tm-side">
-                            <div class="tm-group">
-                                <div class="tm-title">ধরন</div>
-                                <div class="tm-list">
-                                    <a href="{{ route('book.index', ['format' => 'paperback']) }}" class="tm-link"><span>পেপারব্যাক</span></a>
-                                    <a href="{{ route('book.index', ['format' => 'hardcover']) }}" class="tm-link"><span>হার্ডকভার</span></a>
-                                    <a href="{{ route('ebook.index') }}" class="tm-link"><span>ই-বুক</span><span class="tm-tag is-info">PDF</span></a>
-                                </div>
-                            </div>
-                            <div class="tm-group">
-                                <div class="tm-title">নির্বাচিত</div>
-                                <div class="tm-list">
-                                    <a href="{{ route('book.index', ['sort' => 'bestselling']) }}" class="tm-link"><span>বেস্টসেলার</span></a>
-                                    <a href="{{ route('book.index', ['filter' => 'discounted']) }}" class="tm-link"><span>অফার</span><span class="tm-tag is-sale">Sale</span></a>
-                                    <a href="{{ route('authors.index') }}" class="tm-link"><span>লেখক</span></a>
-                                    <a href="{{ route('publishers.index') }}" class="tm-link"><span>প্রকাশক</span></a>
-                                </div>
-                            </div>
-                        </aside>
-                    </div>
-                </li>
+                @include('layouts.partials.subject-menu')
 
                 {{-- Dynamic Primary Navigation Items (Configurable from Admin Settings) --}}
                 @foreach ($nav as $navItem)
@@ -528,8 +451,9 @@
                             $isActive = request()->routeIs($navItem['route']) || request()->routeIs($navItem['route'] . '.*');
                         } elseif (!empty($navItem['url'])) {
                             $path = trim(parse_url($navItem['url'], PHP_URL_PATH) ?? '', '/');
-                            $isActive = $path === '' ? request()->is('/') : request()->is($path, $path . '/*');
+                            $isActive = $path === '' ? request()->is('/') : request()->is($path, $path . '/*', 'products/' . rtrim($path, 's') . '/*', 'products/' . $path . '/*');
                         }
+                        $isActive = $isActive && ! ($onSubject && ($navItem['route'] ?? '') === 'book.index'); // then the subjects key is the current one
                     @endphp
                     <li class="nav-item site-nav__item">
                         <a class="nav-link site-nav__link {{ $isActive ? 'is-active' : '' }}" 
@@ -549,40 +473,6 @@
          DYNAMIC FUNCTIONAL ICON & AUTH BUTTON STYLES
     ══════════════════════════════════════════════════════════════════ --}}
     <style>
-        /* ── Subjects mega panel (desktop nav) ───────────────────────────── */
-        .tm-panel { width: min(1180px, 96vw); max-height: 80vh; overflow-y: auto; margin-top: 6px; padding: 1.25rem; left: 0; z-index: 2500;
-            border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 24px 48px -16px rgba(15, 23, 42, .25); }
-        .dropdown.site-nav__item > .dropdown-menu.tm-panel { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1.5rem; } /* visibility is handled by the hover/show rules in site.css */
-        .tm-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .75rem; padding-bottom: .6rem; border-bottom: 1px solid #e2e8f0; }
-        .tm-title { font-weight: 700; font-size: 15px; color: #0f172a; display: flex; align-items: center; gap: .45rem; }
-        .tm-title i { font-size: 14px; }
-        .tm-all { font-size: 15px; font-weight: 600; color: var(--bs-primary, #0d6efd); text-decoration: none; }
-        .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .15rem .75rem; }
-        .tm-link { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .6rem; border-radius: .5rem;
-            font-size: 16px; font-weight: 500; color: #475569; text-decoration: none; transition: background .15s, color .15s; }
-        .tm-link i { width: 1.1rem; margin-right: .35rem; text-align: center; }
-        .tm-link:hover, .tm-link:focus-visible { background: #f1f5f9; color: var(--bs-primary, #0d6efd); }
-        .tm-count { flex: 0 0 auto; min-width: 1.9rem; padding: .05rem .5rem; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 14px; text-align: center; }
-        .tm-side { border-left: 1px solid #e2e8f0; padding-left: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
-        .tm-group .tm-title { margin-bottom: .5rem; padding-bottom: .4rem; border-bottom: 1px solid #e2e8f0; }
-        .tm-list { display: flex; flex-direction: column; gap: .1rem; }
-        .tm-tag { padding: .05rem .5rem; border-radius: 999px; font-size: 12px; font-weight: 600; }
-        .tm-tag.is-info { background: rgba(13, 202, 240, .12); color: #0aa2c0; }
-        .tm-tag.is-sale { background: #dc3545; color: #fff; }
-        .tm-empty { padding: 1rem; text-align: center; color: #64748b; }
-        /* Tablets / small laptops: formats and shelves move under the subjects as a tidy row of chips */
-        @media (max-width: 1199.98px) {
-            .dropdown.site-nav__item > .dropdown-menu.tm-panel { grid-template-columns: 1fr; gap: 1rem; }
-            .tm-side { border-left: 0; border-top: 1px solid #e2e8f0; padding: 1rem 0 0; flex-direction: row; flex-wrap: wrap; gap: 1rem 2rem; }
-            .tm-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-        }
-        body.dark-mode .tm-panel, body.dark-mode .tm-count { background: #1e293b; border-color: #334155; }
-        body.dark-mode .tm-title, body.dark-mode .tm-link { color: #e2e8f0; }
-        body.dark-mode .tm-link:hover { background: #334155; }
-        .tm-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
-        .tm-chips a { padding: .35rem .85rem; border-radius: 999px; background: #fff; border: 1px solid #e2e8f0; color: #0f172a; font-size: 15px; font-weight: 600; text-decoration: none; }
-        .tm-mgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
-        @media (max-width: 380px) { .tm-mgrid { grid-template-columns: 1fr; } }
         /* Clean Topbar: No shadows/shades on any element, proper icon-to-name spacing */
         .site-topbar,
         .site-topbar *,
@@ -1060,7 +950,7 @@
                 {{-- Portals: one word each --}}
                 <div class="md-portals">
                     @if ($me->isAdmin() && Route::has('admin.dashboard'))
-                        <a href="{{ route('admin.dashboard') }}" class="md-portal md-portal--admin">Admin</a>
+                        <a href="{{ route('admin.dashboard') }}" class="md-portal md-portal--admin">এডমিন</a>
                     @endif
                     @if (($me->isSeller() || $me->isSubAdmin() || $me->isAdmin() || $me->reg_type === 'seller') && Route::has('subadmin.dashboard'))
                         <a href="{{ route('subadmin.dashboard') }}" class="md-portal md-portal--seller">Seller</a>
@@ -1140,6 +1030,9 @@
             </div>
         @endauth
 
+        {{-- Subjects and product categories come first: they are what most people open this menu for --}}
+        @include('layouts.partials.subject-menu-mobile')
+
         {{-- 2. PRIMARY EXPLORE MENU LIST (Centered & Clean) --}}
         <div class="mb-3">
             <div class="text-uppercase fw-bold text-muted px-1 mb-1.5" style="font-size: 10.5px; letter-spacing: 0.6px;">
@@ -1155,8 +1048,9 @@
                             $isMActive = request()->routeIs($mItem['route']) || request()->routeIs($mItem['route'] . '.*');
                         } elseif (!empty($mItem['url'])) {
                             $mPath = trim(parse_url($mItem['url'], PHP_URL_PATH) ?? '', '/');
-                            $isMActive = $mPath === '' ? request()->is('/') : request()->is($mPath, $mPath . '/*');
+                            $isMActive = $mPath === '' ? request()->is('/') : request()->is($mPath, $mPath . '/*', 'products/' . rtrim($mPath, 's') . '/*', 'products/' . $mPath . '/*');
                         }
+                        $isMActive = $isMActive && ! ($onSubject && ($mItem['route'] ?? '') === 'book.index');
                     @endphp
                     <a class="site-m-link rounded-3 px-2.5 py-2 text-decoration-none d-flex align-items-center justify-content-between transition-all {{ $isMActive ? 'bg-primary text-white shadow-xs fw-bold' : 'text-dark hover-bg-white' }}" 
                        href="{{ $mItem['target_url'] }}" 
@@ -1172,78 +1066,6 @@
                         @endif
                     </a>
                 @endforeach
-            </div>
-        </div>
-
-        {{-- 3. BOOK SUBJECTS EXPANDABLE ACCORDION (সকল বিষয় ও ক্যাটাগরি) --}}
-        <div class="mb-3">
-            <div class="accordion accordion-flush rounded-4 overflow-hidden border shadow-2xs" id="mobileCatAccordion">
-                <div class="accordion-item border-0">
-                    <div class="accordion-header" id="headingMobileCats">
-                        <button class="accordion-button collapsed py-2.5 px-3 fw-bold bg-white text-dark shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMobileCats" aria-expanded="false" aria-controls="collapseMobileCats" style="font-size: 13.5px;">
-                            <span class="d-flex align-items-center gap-2 text-primary">
-                                <span>বিষয়সমূহ</span>
-                            </span>
-                            <span class="badge bg-primary bg-opacity-10 text-primary ms-auto me-2 rounded-pill px-2 py-0.5" style="font-size: 10px;">@bn($headerCategories->count())</span>
-                        </button>
-                    </div>
-                    <div id="collapseMobileCats" class="accordion-collapse collapse" aria-labelledby="headingMobileCats" data-bs-parent="#mobileCatAccordion">
-                        <div class="accordion-body p-2 bg-light">
-                            @if ($headerCategories->isNotEmpty())
-                                <div class="tm-chips">
-                                    <a href="{{ route('book.index', ['format' => 'paperback']) }}">পেপারব্যাক</a>
-                                    <a href="{{ route('book.index', ['format' => 'hardcover']) }}">হার্ডকভার</a>
-                                    <a href="{{ route('ebook.index') }}">ই-বুক</a>
-                                    <a href="{{ route('book.index', ['sort' => 'bestselling']) }}">বেস্টসেলার</a>
-                                    <a href="{{ route('book.index', ['filter' => 'discounted']) }}">অফার</a>
-                                </div>
-                                <div class="tm-mgrid">
-                                    @foreach ($headerCategories as $mCat)
-                                        <a href="{{ route('book.index', ['category' => $mCat->slug]) }}" class="d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-dark bg-white hover-bg-light transition-all shadow-2xs" style="font-size: 12.5px;">
-                                            <span class="d-flex align-items-center gap-2">
-                                                <span class="fw-medium">{{ $mCat->name }}</span>
-                                            </span>
-                                            @if(isset($mCat->books_count) && $mCat->books_count > 0)
-                                                <span class="badge bg-light text-muted border font-monospace" style="font-size: 9.5px;">@bn($mCat->books_count)</span>
-                                            @endif
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="text-muted text-center py-2 small">Loading...</div>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- 4. SPECIAL DEALS & FESTIVAL STRIP --}}
-        <div class="mb-3">
-            <div class="text-uppercase fw-bold text-muted px-1 mb-1.5" style="font-size: 10.5px; letter-spacing: 0.6px;">
-                অফার
-            </div>
-            <div class="row g-2">
-                <div class="col-6">
-                    <a href="{{ route('book.index', ['filter' => 'boimela-2026']) }}" class="btn btn-outline-danger btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold shadow-2xs hover-shadow" style="font-size: 12px; background: #fff5f5;">
-                        <span>বইমেলা ২০২৬</span>
-                    </a>
-                </div>
-                <div class="col-6">
-                    <a href="{{ route('book.index', ['filter' => 'mega-discount']) }}" class="deal-mega btn btn-outline-warning btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold text-dark shadow-2xs hover-shadow" style="font-size: 12px; background: #fffdf0;">
-                        <span>মেগা সেল</span>
-                    </a>
-                </div>
-                <div class="col-6">
-                    <a href="{{ route('book.index', ['category' => 'pshcimbnger-bi']) }}" class="btn btn-outline-primary btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold shadow-2xs hover-shadow" style="font-size: 12px; background: #f0f9ff;">
-                        <span>পশ্চিমবঙ্গের বই</span>
-                    </a>
-                </div>
-                <div class="col-6">
-                    <a href="{{ route('book.index', ['filter' => 'free-shipping']) }}" class="btn btn-outline-success btn-sm rounded-4 w-100 py-2 px-2 d-flex align-items-center justify-content-center text-nowrap fw-bold shadow-2xs hover-shadow" style="font-size: 12px; background: #f0fdf4;">
-                        <span>ফ্রি ডেলিভারি</span>
-                    </a>
-                </div>
             </div>
         </div>
 

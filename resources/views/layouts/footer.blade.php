@@ -85,6 +85,10 @@
                     @foreach ($footerNavSlice as $fItem)
                         <li><a href="{{ $fItem['target_url'] ?? $fItem['url'] ?? '#' }}">{{ $fItem['label'] }}</a></li>
                     @endforeach
+                    <li><a href="{{ route('bundles.index') }}">বইয়ের প্যাকেজ</a></li>
+                    <li><a href="{{ route('club') }}">পাঠক ক্লাব</a></li>
+                    <li><a href="{{ route('book.index', ['stock_status' => 'pre_order']) }}">প্রি-অর্ডার</a></li>
+                    <li><a href="{{ route('kids') }}">শিশুদের বই</a></li>
                 </ul>
             </div>
 
@@ -97,8 +101,11 @@
                     <li><a href="{{ route('terms') }}">ব্যবহারের শর্তাবলী</a></li>
                     <li><a href="{{ route('privacy') }}">গোপনীয়তা নীতি</a></li>
                     <li><a href="{{ route('contact') }}">যোগাযোগ ও সহায়তা</a></li>
+                    <li><a href="{{ route('shipping.policy') }}">ডেলিভারির নিয়ম ও খরচ</a></li>
                     <li><a href="{{ route('refund.policy') }}">রিটার্ন ও মূল্যফেরত নীতি</a></li>
                     <li><a href="{{ route('faq') }}">সাধারণ জিজ্ঞাসা ও উত্তর</a></li>
+                    <li><a href="{{ route('book-request') }}">বইয়ের অনুরোধ</a></li>
+                    <li><a href="{{ route('wholesale') }}">পাইকারি ও লাইব্রেরি অর্ডার</a></li>
                     <li><a href="{{ route('blog.write') }}">লেখা পাঠান ও সম্মাননা</a></li>
                 </ul>
             </div>
@@ -166,6 +173,15 @@
             </div>
 
         </div>
+
+        @php $footCur = rescue(fn () => \Illuminate\Support\Facades\Cache::remember('site:currencies', 3600, fn () => \App\Models\CurrencyRate::where('is_active', true)->where('code', '!=', 'BDT')->where('exchange_rate_to_bdt', '>', 0)->orderBy('code')->get(['code', 'name', 'symbol', 'exchange_rate_to_bdt'])->toArray()), [], false); @endphp
+        @if($footCur)
+            <div class="mt-3 d-flex align-items-center gap-2 flex-wrap">
+                <label for="siteCurrency" class="small text-white">আনুমানিক দাম দেখুন</label>
+                <select id="siteCurrency" class="form-select form-select-sm w-auto"><option value="">শুধু টাকায়</option>@foreach($footCur as $c)<option value="{{ $c['code'] }}" data-rate="{{ (float) $c['exchange_rate_to_bdt'] }}" data-symbol="{{ $c['symbol'] }}">{{ $c['name'] }} ({{ $c['code'] }})</option>@endforeach</select>
+                <script src="{{ asset('js/currency.js') }}?v={{ @filemtime(public_path('js/currency.js')) }}" defer></script>
+            </div>
+        @endif
 
         {{-- Payment Gateways Strip (Dynamic & Pure Bengali) --}}
         <div class="mt-4 pt-3 border-top" style="border-color: rgba(255,255,255,0.08) !important;">

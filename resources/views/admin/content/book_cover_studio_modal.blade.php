@@ -12,21 +12,21 @@
                     </div>
                     <div>
                         <h5 class="modal-title fw-bold mb-0 text-white" id="bookCoverStudioModalLabel">
-                            Cover Studio
+                            প্রচ্ছদ বানান
                         </h5>
                         <p class="text-white-50 small mb-0" style="font-size: 11.5px;">
-                            Professional Automated Book Cover Studio
+                            প্রচ্ছদ বানান
                         </p>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1.5" onclick="randomizeStudioDesign()" title="Randomize Design">
-                        <i class="fa-solid fa-dice me-1.5"></i> Randomize
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1.5" onclick="randomizeStudioDesign()" title="অন্য নকশা দেখুন">
+                        <i class="fa-solid fa-dice me-1.5"></i> এলোমেলো করুন
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary text-white rounded-pill px-3 py-1.5" onclick="resetStudioDesign()" title="Reset Defaults">
-                        <i class="fa-solid fa-arrow-rotate-left me-1"></i> Reset
+                    <button type="button" class="btn btn-sm btn-outline-secondary text-white rounded-pill px-3 py-1.5" onclick="resetStudioDesign()" title="আগের মতো করুন">
+                        <i class="fa-solid fa-arrow-rotate-left me-1"></i> মুছে দিন
                     </button>
-                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
             </div>
 
@@ -39,22 +39,22 @@
                         <ul class="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-3" id="studioTabs" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active py-2 fw-semibold" id="tab-templates-btn" data-bs-toggle="pill" data-bs-target="#studio-tab-templates" type="button" role="tab" style="font-size: 12.5px;">
-                                    <i class="fa-solid fa-layer-group me-1"></i> Templates
+                                    <i class="fa-solid fa-layer-group me-1"></i> নমুনা
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link py-2 fw-semibold" id="tab-bg-btn" data-bs-toggle="pill" data-bs-target="#studio-tab-bg" type="button" role="tab" style="font-size: 12.5px;">
-                                    <i class="fa-solid fa-image me-1"></i> Background
+                                    <i class="fa-solid fa-image me-1"></i> পেছনের রঙ
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link py-2 fw-semibold" id="tab-typography-btn" data-bs-toggle="pill" data-bs-target="#studio-tab-typography" type="button" role="tab" style="font-size: 12.5px;">
-                                    <i class="fa-solid fa-font me-1"></i> Typography
+                                    <i class="fa-solid fa-font me-1"></i> লেখার ধরন
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link py-2 fw-semibold" id="tab-elements-btn" data-bs-toggle="pill" data-bs-target="#studio-tab-elements" type="button" role="tab" style="font-size: 12.5px;">
-                                    <i class="fa-solid fa-shapes me-1"></i> Elements
+                                    <i class="fa-solid fa-shapes me-1"></i> উপাদান
                                 </button>
                             </li>
                         </ul>
@@ -62,81 +62,81 @@
                         <div class="tab-content" id="studioTabContent">
                             {{-- TAB 1: TEMPLATES & PRESETS --}}
                             <div class="tab-pane fade show active" id="studio-tab-templates" role="tabpanel">
-                                <label class="fw-bold text-dark small mb-2 d-block">Select Preset Theme</label>
+                                <label class="fw-bold text-dark small mb-2 d-block">তৈরি সাজ বাছুন</label>
                                 <div class="row g-2.5 mb-3" id="studioThemeGrid">
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card active w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('royal_blue')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Royal Navy</div>
-                                            <div class="text-muted" style="font-size: 10px;">Classic Premium</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় নীল</div>
+                                            <div class="text-muted" style="font-size: 10px;">চিরায়ত</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('deep_emerald')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Emerald</div>
-                                            <div class="text-muted" style="font-size: 10px;">Traditional Islamic</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">সবুজ</div>
+                                            <div class="text-muted" style="font-size: 10px;">ইসলামি নকশা</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('crimson_ruby')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Crimson Ruby</div>
-                                            <div class="text-muted" style="font-size: 10px;">Literature & Novel</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় লাল</div>
+                                            <div class="text-muted" style="font-size: 10px;">সাহিত্য ও উপন্যাস</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('regal_purple')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #2e1065 0%, #4c1d95 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Regal Purple</div>
-                                            <div class="text-muted" style="font-size: 10px;">Poetry & Philosophy</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">বেগুনি</div>
+                                            <div class="text-muted" style="font-size: 10px;">কবিতা ও দর্শন</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('midnight_slate')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #18181b 0%, #27272a 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Midnight Slate</div>
-                                            <div class="text-muted" style="font-size: 10px;">Modern Minimal</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় ছাই</div>
+                                            <div class="text-muted" style="font-size: 10px;">আধুনিক, সাদামাটা</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('warm_brown')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #3b1d11 0%, #78350f 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Vintage Leather</div>
-                                            <div class="text-muted" style="font-size: 10px;">Historical Vintage</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">চামড়ার মতো</div>
+                                            <div class="text-muted" style="font-size: 10px;">পুরোনো দিনের</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('dark_teal')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #042f2e 0%, #115e59 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Deep Teal</div>
-                                            <div class="text-muted" style="font-size: 10px;">Science & Thriller</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় ফিরোজা</div>
+                                            <div class="text-muted" style="font-size: 10px;">বিজ্ঞান ও থ্রিলার</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('aurora_sunset')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #1e1b4b 0%, #831843 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">Aurora Sunset</div>
-                                            <div class="text-muted" style="font-size: 10px;">Drama & Motivation</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গোধূলি</div>
+                                            <div class="text-muted" style="font-size: 10px;">নাটক ও অনুপ্রেরণা</div>
                                         </button>
                                     </div>
                                 </div>
 
                                 {{-- Layout Structure --}}
                                 <div class="p-3 bg-light rounded-3 border mb-3">
-                                    <label class="fw-bold text-dark small mb-2 d-block">Layout Style</label>
+                                    <label class="fw-bold text-dark small mb-2 d-block">সাজানোর ধরন</label>
                                     <div class="d-flex flex-wrap gap-2">
                                         <div class="form-check form-check-inline">
                                             <input class="form-check-input" type="radio" name="studio_layout_style" id="layout_classic" value="classic" checked onchange="renderStudioCanvas()">
-                                            <label class="form-check-label small" for="layout_classic">Classic Centered</label>
+                                            <label class="form-check-label small" for="layout_classic">চিরায়ত, মাঝখানে</label>
                                         </div>
                                         <div class="form-check form-check-inline">
                                             <input class="form-check-input" type="radio" name="studio_layout_style" id="layout_minimal" value="minimal" onchange="renderStudioCanvas()">
-                                            <label class="form-check-label small" for="layout_minimal">Modern Minimal (Modern Minimal)</label>
+                                            <label class="form-check-label small" for="layout_minimal">আধুনিক, সাদামাটা</label>
                                         </div>
                                         <div class="form-check form-check-inline">
                                             <input class="form-check-input" type="radio" name="studio_layout_style" id="layout_ornate" value="ornate" onchange="renderStudioCanvas()">
-                                            <label class="form-check-label small" for="layout_ornate">Ornate Royal</label>
+                                            <label class="form-check-label small" for="layout_ornate">রাজকীয় নকশা</label>
                                         </div>
                                     </div>
                                 </div>
@@ -146,14 +146,14 @@
                             <div class="tab-pane fade" id="studio-tab-bg" role="tabpanel">
                                 <div class="row g-3 mb-3">
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Primary Background Color</label>
+                                        <label class="form-label small fw-bold text-dark">পেছনের মূল রঙ</label>
                                         <div class="input-group input-group-sm">
                                             <input type="color" id="studio-bg-color" class="form-control form-control-color" value="#0f172a" oninput="renderStudioCanvas()">
                                             <input type="text" id="studio-bg-color-hex" class="form-control font-monospace" value="#0f172a" oninput="document.getElementById('studio-bg-color').value=this.value; renderStudioCanvas();">
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Secondary Gradient Color</label>
+                                        <label class="form-label small fw-bold text-dark">পেছনের দ্বিতীয় রঙ</label>
                                         <div class="input-group input-group-sm">
                                             <input type="color" id="studio-bg-color2" class="form-control form-control-color" value="#1e3a8a" oninput="renderStudioCanvas()">
                                             <input type="text" id="studio-bg-color2-hex" class="form-control font-monospace" value="#1e3a8a" oninput="document.getElementById('studio-bg-color2').value=this.value; renderStudioCanvas();">
@@ -162,7 +162,7 @@
                                     <div class="col-12">
                                         <div class="form-check form-switch">
                                             <input class="form-check-input" type="checkbox" id="studio-use-gradient" checked onchange="renderStudioCanvas()">
-                                            <label class="form-check-label small fw-semibold" for="studio-use-gradient">Use Smooth Gradient Background</label>
+                                            <label class="form-check-label small fw-semibold" for="studio-use-gradient">দুই রঙ মিশিয়ে দিন</label>
                                         </div>
                                     </div>
                                 </div>
@@ -170,13 +170,13 @@
                                 {{-- Custom Art Upload --}}
                                 <div class="p-3 bg-light rounded-3 border mb-3">
                                     <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
-                                        <span>Custom Background Image</span>
-                                        <button type="button" class="btn btn-link btn-xs text-danger text-decoration-none p-0 d-none" id="studioClearBgArtBtn" onclick="clearStudioCustomBgArt()">Remove</button>
+                                        <span>পেছনে নিজের ছবি</span>
+                                        <button type="button" class="btn btn-link btn-xs text-danger text-decoration-none p-0 d-none" id="studioClearBgArtBtn" onclick="clearStudioCustomBgArt()">সরান</button>
                                     </label>
                                     <input type="file" id="studio-bg-image-upload" accept="image/*" class="form-control form-control-sm mb-2" onchange="handleStudioBgImageUpload(this)">
                                     <div class="row g-2 align-items-center">
                                         <div class="col-8">
-                                            <label class="small text-muted" style="font-size: 11px;">Image Overlay Opacity:</label>
+                                            <label class="small text-muted" style="font-size: 11px;">ছবির ওপরের ছায়া:</label>
                                             <input type="range" class="form-range" id="studio-bg-opacity" min="5" max="100" value="45" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-4 text-end">
@@ -188,21 +188,21 @@
                                 {{-- Background Texture & Patterns --}}
                                 <div class="row g-2">
                                     <div class="col-6">
-                                        <label class="form-label small fw-bold text-dark">Texture Pattern</label>
+                                        <label class="form-label small fw-bold text-dark">পেছনের নকশা</label>
                                         <select id="studio-texture-pattern" class="form-select form-select-sm" onchange="renderStudioCanvas()">
-                                            <option value="dots" selected>Subtle Dots Grid</option>
-                                            <option value="diagonal">Diagonal Lines</option>
-                                            <option value="parchment">Parchment Noise</option>
-                                            <option value="geometric">Geometric Stars</option>
-                                            <option value="none">None (Clean Plain)</option>
+                                            <option value="dots" selected>ফোঁটা</option>
+                                            <option value="diagonal">কোনাকুনি দাগ</option>
+                                            <option value="parchment">পুরোনো কাগজ</option>
+                                            <option value="geometric">তারা</option>
+                                            <option value="none">কিছু না</option>
                                         </select>
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-bold text-dark">Vignette Shade</label>
+                                        <label class="form-label small fw-bold text-dark">কোনায় ছায়া</label>
                                         <select id="studio-vignette" class="form-select form-select-sm" onchange="renderStudioCanvas()">
-                                            <option value="subtle" selected>Subtle (30%)</option>
-                                            <option value="strong">Strong Cinematic</option>
-                                            <option value="none">None</option>
+                                            <option value="subtle" selected>হালকা (৩০%)</option>
+                                            <option value="strong">গাঢ়</option>
+                                            <option value="none">কিছু না</option>
                                         </select>
                                     </div>
                                 </div>
@@ -212,7 +212,7 @@
                             <div class="tab-pane fade" id="studio-tab-typography" role="tabpanel">
                                 <div class="row g-3 mb-3">
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Font Family</label>
+                                        <label class="form-label small fw-bold text-dark">ফন্ট</label>
                                         <select id="studio-font-family" class="form-select form-select-sm" onchange="renderStudioCanvas()">
                                             <option value="Hind Siliguri" selected>Hind Siliguri</option>
                                             <option value="SolaimanLipi">SolaimanLipi</option>
@@ -223,21 +223,21 @@
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Title Color</label>
+                                        <label class="form-label small fw-bold text-dark">নামের রঙ</label>
                                         <div class="input-group input-group-sm">
                                             <input type="color" id="studio-title-color" class="form-control form-control-color" value="#ffffff" oninput="renderStudioCanvas()">
                                             <input type="text" id="studio-title-color-hex" class="form-control font-monospace" value="#ffffff" oninput="document.getElementById('studio-title-color').value=this.value; renderStudioCanvas();">
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Author Color</label>
+                                        <label class="form-label small fw-bold text-dark">লেখকের নামের রঙ</label>
                                         <div class="input-group input-group-sm">
                                             <input type="color" id="studio-author-color" class="form-control form-control-color" value="#fde047" oninput="renderStudioCanvas()">
                                             <input type="text" id="studio-author-color-hex" class="form-control font-monospace" value="#fde047" oninput="document.getElementById('studio-author-color').value=this.value; renderStudioCanvas();">
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Accent Color</label>
+                                        <label class="form-label small fw-bold text-dark">মূল রঙ</label>
                                         <div class="input-group input-group-sm">
                                             <input type="color" id="studio-accent-color" class="form-control form-control-color" value="#fbbf24" oninput="renderStudioCanvas()">
                                             <input type="text" id="studio-accent-color-hex" class="form-control font-monospace" value="#fbbf24" oninput="document.getElementById('studio-accent-color').value=this.value; renderStudioCanvas();">
@@ -249,7 +249,7 @@
                                 <div class="p-3 bg-light rounded-3 border">
                                     <div class="row g-2 align-items-center mb-2">
                                         <div class="col-8">
-                                            <label class="small text-dark fw-bold" style="font-size: 11px;">Title Font Size:</label>
+                                            <label class="small text-dark fw-bold" style="font-size: 11px;">নামের মাপ:</label>
                                             <input type="range" class="form-range" id="studio-title-size" min="32" max="68" value="48" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-4 text-end">
@@ -258,7 +258,7 @@
                                     </div>
                                     <div class="row g-2 align-items-center">
                                         <div class="col-8">
-                                            <label class="small text-dark fw-bold" style="font-size: 11px;">Author Font Size:</label>
+                                            <label class="small text-dark fw-bold" style="font-size: 11px;">লেখকের নামের মাপ:</label>
                                             <input type="range" class="form-range" id="studio-author-size" min="18" max="36" value="26" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-4 text-end">
@@ -272,47 +272,47 @@
                             <div class="tab-pane fade" id="studio-tab-elements" role="tabpanel">
                                 <div class="row g-3 mb-3">
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Border Style</label>
+                                        <label class="form-label small fw-bold text-dark">বর্ডারের ধরন</label>
                                         <select id="studio-border-style" class="form-select form-select-sm" onchange="renderStudioCanvas()">
-                                            <option value="double_gold" selected>Double Royal Gold</option>
-                                            <option value="single_thin">Single Clean 2px</option>
-                                            <option value="corner_ornate">Corner Filigree</option>
-                                            <option value="none">No Border</option>
+                                            <option value="double_gold" selected>জোড়া সোনালি দাগ</option>
+                                            <option value="single_thin">এক দাগ (2px)</option>
+                                            <option value="corner_ornate">কোণের নকশা</option>
+                                            <option value="none">বর্ডার নেই</option>
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-6">
-                                        <label class="form-label small fw-bold text-dark">Center Emblem</label>
+                                        <label class="form-label small fw-bold text-dark">মাঝের চিহ্ন</label>
                                         <select id="studio-center-emblem" class="form-select form-select-sm" onchange="renderStudioCanvas()">
-                                            <option value="monogram" selected>Title Monogram</option>
-                                            <option value="open_book">Open Book Icon</option>
-                                            <option value="feather_quill">Feather Quill</option>
+                                            <option value="monogram" selected>নামের প্রথম অক্ষর</option>
+                                            <option value="open_book">খোলা বই</option>
+                                            <option value="feather_quill">পালকের কলম</option>
                                             <option value="geometric_star">8-Point Star</option>
-                                            <option value="none">None</option>
+                                            <option value="none">কিছু না</option>
                                         </select>
                                     </div>
                                     <div class="col-12 col-md-6">
                                         <div class="form-check form-switch mt-2">
                                             <input class="form-check-input" type="checkbox" id="studio-show-publisher-badge" checked onchange="renderStudioCanvas()">
-                                            <label class="form-check-label small fw-semibold" for="studio-show-publisher-badge">Show Publisher Badge</label>
+                                            <label class="form-check-label small fw-semibold" for="studio-show-publisher-badge">প্রকাশনীর চিহ্ন দেখান</label>
                                         </div>
                                     </div>
                                     <div class="col-12 col-md-6">
                                         <div class="form-check form-switch mt-2">
                                             <input class="form-check-input" type="checkbox" id="studio-show-footer-brand" checked onchange="renderStudioCanvas()">
-                                            <label class="form-check-label small fw-semibold" for="studio-show-footer-brand">Show Publisher Footer</label>
+                                            <label class="form-check-label small fw-semibold" for="studio-show-footer-brand">নিচে প্রকাশনীর নাম দেখান</label>
                                         </div>
                                     </div>
                                 </div>
 
                                 {{-- Custom Text Override (Optional) --}}
                                 <div class="p-3 bg-light rounded-3 border">
-                                    <label class="fw-bold text-dark small mb-2 d-block">Custom Title & Author Override (Optional)</label>
+                                    <label class="fw-bold text-dark small mb-2 d-block">অন্য নাম ও লেখক (ঐচ্ছিক)</label>
                                     <div class="row g-2">
                                         <div class="col-12">
-                                            <input type="text" id="studio-custom-title" class="form-control form-control-sm" placeholder="Custom Title (leave blank to use form title)" oninput="renderStudioCanvas()">
+                                            <input type="text" id="studio-custom-title" class="form-control form-control-sm" placeholder="অন্য নাম (খালি থাকলে ফরমেরটাই)" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-12">
-                                            <input type="text" id="studio-custom-author" class="form-control form-control-sm" placeholder="Custom Author (leave blank to use form author)" oninput="renderStudioCanvas()">
+                                            <input type="text" id="studio-custom-author" class="form-control form-control-sm" placeholder="অন্য লেখকের নাম (খালি থাকলে ফরমেরটাই)" oninput="renderStudioCanvas()">
                                         </div>
                                     </div>
                                 </div>
@@ -324,7 +324,7 @@
                     <div class="col-12 col-lg-5 p-4 bg-light d-flex flex-column align-items-center justify-content-between overflow-y-auto" style="max-height: 78vh;">
                         <div class="w-100 text-center mb-3">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="badge bg-dark px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.5px;">Live 2:3 Cover Canvas</span>
+                                <span class="badge bg-dark px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.5px;">প্রচ্ছদ (২:৩ মাপ)</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-outline-secondary active btn-xs px-2.5 py-0.5" id="studioView2dBtn" onclick="switchStudioPreviewMode('2d')">2D Flat</button>
                                     <button type="button" class="btn btn-outline-secondary btn-xs px-2.5 py-0.5" id="studioView3dBtn" onclick="switchStudioPreviewMode('3d')">3D Mockup</button>
@@ -348,7 +348,7 @@
                             </div>
 
                             <div class="text-muted small mt-2" style="font-size: 11px;">
-                                Output Format: <strong>WebP (600 × 900 px)</strong> • High Resolution
+                                কোন ধরনের ফাইল: <strong>WebP (600 × 900 px)</strong> • High Resolution
                             </div>
                         </div>
 
@@ -357,14 +357,14 @@
                             <div class="d-grid gap-2">
                                 <button type="button" class="btn btn-success btn-md rounded-pill fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2 py-2" onclick="applyStudioCoverToForm()">
                                     <i class="fa-solid fa-check"></i>
-                                    <span>Apply Cover</span>
+                                    <span>এই প্রচ্ছদ বসান</span>
                                 </button>
                                 <div class="d-flex gap-2">
                                     <button type="button" class="btn btn-outline-dark btn-sm rounded-pill fw-semibold flex-grow-1" onclick="downloadStudioCover()">
-                                        <i class="fa-solid fa-download me-1"></i> Download Cover (WebP)
+                                        <i class="fa-solid fa-download me-1"></i> প্রচ্ছদ নামান (WebP)
                                     </button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">
-                                        Cancel
+                                        বাতিল
                                     </button>
                                 </div>
                             </div>

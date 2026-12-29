@@ -380,7 +380,7 @@
             <div class="modal-body">
                 <dl class="ps-keys">
                     <dt><kbd>F2</kbd></dt><dd>খোঁজা / স্ক্যান</dd>
-                    <dt><kbd>Enter</kbd></dt><dd>প্রথম বইটি বিলে</dd>
+                    <dt><kbd>লিখুন</kbd></dt><dd>প্রথম বইটি বিলে</dd>
                     <dt><kbd>F4</kbd></dt><dd>বিল করুন</dd>
                     <dt><kbd>F6</kbd></dt><dd>হাতে লিখে আইটেম যোগ</dd>
                     <dt><kbd>F8</kbd></dt><dd>বিল রেখে দিন</dd>

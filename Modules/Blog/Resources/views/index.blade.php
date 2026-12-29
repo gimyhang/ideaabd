@@ -15,7 +15,7 @@
     $filtered = request()->anyFilled(['search', 'category', 'sort']);
     $curSort = request('sort') === 'popular' ? 'popular' : 'latest';
     $curCat = request('category') ? $categories->first(fn ($c) => $c->slug === request('category') || (string) $c->id === (string) request('category') || $c->name === request('category')) : null;
-    $curCatLabel = $curCat->name ?? 'All';
+    $curCatLabel = $curCat->name ?? 'সব';
     $totalPosts = $categories->sum('posts_count');
     $keep = fn (array $except = []) => request()->except(array_merge(['page'], $except));
     $sideFeatured = $featured->reject(fn ($p) => $heroPost && $p->id === $heroPost->id)->take(3);
@@ -39,16 +39,16 @@
     {{-- Title · search · write --}}
     <header class="bl-head container">
         <div class="bl-head__title">
-            <h1>Ideapatra</h1>
+            <h1>আইডিয়াপত্র</h1>
             <span>{{ number_format($posts->total()) }}</span>
         </div>
         <form action="{{ route('blog.index') }}" method="GET" class="bl-search" role="search">
             @if(request('category'))<input type="hidden" name="category" value="{{ request('category') }}">@endif
             @if(request('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Search" aria-label="Search" autocomplete="off" enterkeyhint="search" id="blSearch">
-            <button type="submit" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="খুঁজুন" aria-label="খুঁজুন" autocomplete="off" enterkeyhint="search" id="blSearch">
+            <button type="submit" aria-label="খুঁজুন"><i class="fa-solid fa-magnifying-glass"></i></button>
         </form>
-        <a href="{{ route('blog.write') }}" class="bl-write">Write</a>
+        <a href="{{ route('blog.write') }}" class="bl-write">লিখুন</a>
     </header>
 
     {{-- Sticky toolbar: Category ▾ · Sort ▾ --}}
@@ -56,18 +56,18 @@
         <div class="container sf-bar__in">
             <div class="sf-dd" data-sf-dd>
                 <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Category</span>
+                    <span class="sf-dd__label">বিভাগ</span>
                     <strong class="sf-dd__value">{{ $curCatLabel }}</strong>
                     <i class="fa-solid fa-chevron-down sf-dd__caret"></i>
                 </button>
                 <div class="sf-dd__menu {{ $categories->count() > 8 ? 'sf-dd__menu--cols' : '' }}" role="menu" style="--sf-cols: {{ $categories->count() > 16 ? 3 : 2 }};">
-                    <div class="sf-dd__sheet-head"><b>Category</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
+                    <div class="sf-dd__sheet-head"><b>বিভাগ</b><button type="button" class="sf-dd__close" aria-label="বন্ধ করুন">&times;</button></div>
                     @if($categories->count() > 8)
                         <div class="sf-dd__find"><input type="search" placeholder="Find" aria-label="Find category" data-sf-find autocomplete="off"></div>
                     @endif
                     <div class="sf-dd__list">
                         <a href="{{ route('blog.index', $keep(['category'])) }}" class="sf-dd__item {{ $curCat ? '' : 'is-active' }}" role="menuitem">
-                            <span class="sf-dd__name">All</span><small>{{ $totalPosts }}</small>
+                            <span class="sf-dd__name">সব</span><small>{{ $totalPosts }}</small>
                         </a>
                         @foreach($categories as $cat)
                             <a href="{{ route('blog.index', array_merge($keep(['category']), ['category' => $cat->slug])) }}"
@@ -82,12 +82,12 @@
 
             <div class="sf-dd" data-sf-dd>
                 <button type="button" class="sf-dd__btn" aria-haspopup="true" aria-expanded="false">
-                    <span class="sf-dd__label">Sort</span>
-                    <strong class="sf-dd__value">{{ $curSort === 'popular' ? 'Popular' : 'Latest' }}</strong>
+                    <span class="sf-dd__label">সাজান</span>
+                    <strong class="sf-dd__value">{{ $curSort === 'popular' ? 'জনপ্রিয়' : 'নতুন আগে' }}</strong>
                     <i class="fa-solid fa-chevron-down sf-dd__caret"></i>
                 </button>
                 <div class="sf-dd__menu sf-dd__menu--sm" role="menu">
-                    <div class="sf-dd__sheet-head"><b>Sort</b><button type="button" class="sf-dd__close" aria-label="Close">&times;</button></div>
+                    <div class="sf-dd__sheet-head"><b>সাজান</b><button type="button" class="sf-dd__close" aria-label="বন্ধ করুন">&times;</button></div>
                     <div class="sf-dd__list">
                         <a href="{{ route('blog.index', $keep(['sort'])) }}" class="sf-dd__item {{ $curSort === 'latest' ? 'is-active' : '' }}" role="menuitem"><span class="sf-dd__name">Latest</span></a>
                         <a href="{{ route('blog.index', array_merge($keep(['sort']), ['sort' => 'popular'])) }}" class="sf-dd__item {{ $curSort === 'popular' ? 'is-active' : '' }}" role="menuitem"><span class="sf-dd__name">Popular</span></a>
@@ -96,7 +96,7 @@
             </div>
 
             @if($filtered)
-                <a href="{{ route('blog.index') }}" class="bl-clear">Clear</a>
+                <a href="{{ route('blog.index') }}" class="bl-clear">মুছুন</a>
             @endif
         </div>
     </div>
@@ -158,8 +158,8 @@
                         </h2>
                         <div class="dz-row__tools">
                             <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('blRow{{ $sec->id }}', -1)" aria-label="Prev"><i class="fa-solid fa-chevron-left"></i></button>
-                            <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('blRow{{ $sec->id }}', 1)" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
-                            <a href="{{ route('blog.category', $sec->slug) }}" class="dz-shopall">All</a>
+                            <button type="button" class="dz-arrow" onclick="scrollIdeaSlider('blRow{{ $sec->id }}', 1)" aria-label="পরের"><i class="fa-solid fa-chevron-right"></i></button>
+                            <a href="{{ route('blog.category', $sec->slug) }}" class="dz-shopall">সব</a>
                         </div>
                     </div>
                     <div class="idea-book-slider dz-track bl-track" id="blRow{{ $sec->id }}" data-autoplay="1">
@@ -180,7 +180,7 @@
                         @elseif($curSort === 'popular')
                             Popular posts
                         @else
-                            All posts
+                            সব লেখা
                         @endif
                         <small>{{ number_format($posts->total()) }}</small>
                     </h2>
@@ -199,7 +199,7 @@
             </section>
             @if($posts->hasPages())<div class="bl-pager">{{ $posts->links() }}</div>@endif
         @else
-            <div class="sf-empty"><strong>No posts</strong><a href="{{ route('blog.index') }}" class="dz-shopall">Reset</a></div>
+            <div class="sf-empty"><strong>No posts</strong><a href="{{ route('blog.index') }}" class="dz-shopall">মুছে দিন</a></div>
         @endif
     </main>
 </div>

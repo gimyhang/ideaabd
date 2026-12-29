@@ -1,18 +1,18 @@
 @extends('layouts.admin')
 
-@section('title', 'Blog & Literature Categories')
+@section('title', 'ব্লগের বিভাগ')
 @section('heading', 'ব্লগ বিভাগ')
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.blog') }}">Articles</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.blog') }}">লেখা</a></li>
     <li class="breadcrumb-item active" aria-current="page">ব্লগ বিভাগ</li>
 @endsection
 
 @section('actions')
     <a href="{{ route('admin.content.create', 'blog_categories') }}" class="btn btn-primary rounded-pill px-3 shadow-xs">
-        Create Category
+        বিভাগ তৈরি করুন
     </a>
     <a href="{{ route('admin.blog') }}" class="btn btn-outline-secondary rounded-pill px-3">
-        <i class="fa-solid fa-blog me-1"></i> View All Posts
+        <i class="fa-solid fa-blog me-1"></i> সব লেখা দেখুন
     </a>
 @endsection
 
@@ -26,7 +26,7 @@
                 <i class="fa-solid fa-shapes"></i>
             </div>
             <div>
-                <div class="small text-muted fw-semibold">Total Categories</div>
+                <div class="small text-muted fw-semibold">মোট বিভাগ</div>
                 <div class="fs-4 fw-bold text-dark">{{ number_format($stats['total']) }}</div>
             </div>
         </div>
@@ -37,7 +37,7 @@
                 <i class="fa-solid fa-circle-check"></i>
             </div>
             <div>
-                <div class="small text-muted fw-semibold">Active Categories</div>
+                <div class="small text-muted fw-semibold">চালু বিভাগ</div>
                 <div class="fs-4 fw-bold text-success">{{ number_format($stats['active']) }}</div>
             </div>
         </div>
@@ -48,9 +48,9 @@
                 <i class="fa-solid fa-feather-pointed"></i>
             </div>
             <div>
-                <div class="small text-muted fw-semibold">Literary Portal</div>
+                <div class="small text-muted fw-semibold">সাহিত্য পাতা</div>
                 <div class="fs-6 fw-bold text-info">
-                    <a href="{{ route('blog.index') }}" target="_blank" class="text-decoration-none">Visit Portal <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+                    <a href="{{ route('blog.index') }}" target="_blank" class="text-decoration-none">সাইটে যান <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
                 </div>
             </div>
         </div>
@@ -63,13 +63,13 @@
         <div class="col-md-9">
             <div class="input-group">
                 <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                <input type="text" name="search" class="form-control" placeholder="Search by category name or slug..." value="{{ $search }}">
+                <input type="text" name="search" class="form-control" placeholder="বিভাগের নাম বা ঠিকানা দিয়ে খুঁজুন" value="{{ $search }}">
             </div>
         </div>
         <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary flex-grow-1 rounded-pill">Filter</button>
+            <button type="submit" class="btn btn-primary flex-grow-1 rounded-pill">বাছাই</button>
             @if($search)
-                <a href="{{ route('admin.blog-categories') }}" class="btn btn-outline-secondary rounded-pill" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+                <a href="{{ route('admin.blog-categories') }}" class="btn btn-outline-secondary rounded-pill" title="মুছে দিন"><i class="fa-solid fa-rotate-left"></i></a>
             @endif
         </div>
     </form>
@@ -81,12 +81,12 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th class="ps-3" style="width: 70px;">Icon / Image</th>
-                    <th>Category Name</th>
-                    <th>Slug</th>
-                    <th>Posts Count</th>
-                    <th>Status</th>
-                    <th class="text-end pe-3" style="width: 160px;">Actions</th>
+                    <th class="ps-3" style="width: 70px;">আইকন বা ছবি</th>
+                    <th>বিভাগের নাম</th>
+                    <th>পাতার ঠিকানা (slug)</th>
+                    <th>লেখার সংখ্যা</th>
+                    <th>অবস্থা</th>
+                    <th class="text-end pe-3" style="width: 160px;">কাজ</th>
                 </tr>
             </thead>
             <tbody>
@@ -120,23 +120,23 @@
                         </td>
                         <td>
                             @if($category->is_active)
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Active</span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">চালু</span>
                             @else
-                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill">Inactive</span>
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill">বন্ধ</span>
                             @endif
                         </td>
                         <td class="text-end pe-3">
                             <div class="btn-group btn-group-sm">
-                                <a href="{{ route('blog.category', $category->slug) }}" target="_blank" class="btn btn-outline-secondary" title="View on Site">
+                                <a href="{{ route('blog.category', $category->slug) }}" target="_blank" class="btn btn-outline-secondary" title="সাইটে দেখুন">
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
-                                <a href="{{ route('admin.content.edit', ['type' => 'blog_categories', 'id' => $category->id]) }}" class="btn btn-outline-primary" title="Edit">
+                                <a href="{{ route('admin.content.edit', ['type' => 'blog_categories', 'id' => $category->id]) }}" class="btn btn-outline-primary" title="সম্পাদনা">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </a>
                                 <form action="{{ route('admin.content.destroy', ['type' => 'blog_categories', 'id' => $category->id]) }}" method="POST" class="d-inline" data-confirm="আপনি কি নিশ্চিত যে এই ব্লগ ক্যাটাগরিটি মুছে ফেলতে চান?" data-confirm-title="ব্লগ ক্যাটাগরি ডিলিট">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                    <button type="submit" class="btn btn-outline-danger" title="মুছুন">
                                         <i class="fa-solid fa-trash"></i>
                                     </button>
                                 </form>
@@ -147,7 +147,7 @@
                     <tr>
                         <td colspan="6" class="text-center py-5 text-muted">
                             <i class="fa-solid fa-folder-open fs-2 mb-2 d-block opacity-50"></i>
-                            No categories found.
+                            কোনো বিভাগ পাওয়া যায়নি।
                         </td>
                     </tr>
                 @endforelse

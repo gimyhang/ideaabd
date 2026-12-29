@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Session Expired')
+@section('title', 'সময় পেরিয়ে গেছে')
 
 @section('content')
 <div class="container py-5 my-md-5">

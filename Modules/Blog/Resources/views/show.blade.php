@@ -857,7 +857,7 @@
                             {{-- Interactive Heart Like Button --}}
                             <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5 fw-semibold shadow-2xs hover-lift no-print" id="articleLikeBtn" onclick="toggleArticleLike()">
                                 <i class="fa-regular fa-heart" id="likeHeartIcon"></i>
-                                <span>প্রশংসা (<span id="likeCountDisplay">@bn($post->view_count ? max(1, (int)($post->view_count * 0.12) + 1) : 1)</span>)</span>
+                                <span>প্রশংসা (<span id="likeCountDisplay">@bn((int) $post->like_count)</span>)</span>
                             </button>
                         </div>
                     </div>
@@ -1010,7 +1010,7 @@
                                         </small>
                                     </div>
                                 </div>
-                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                             </div>
 
                             {{-- Modal Body --}}
@@ -1463,24 +1463,20 @@
 
     // 4. Interactive Like Counter
     let articleLiked = localStorage.getItem('liked_post_{{ $post->id }}') === 'true';
-    function toggleArticleLike() {
+    async function toggleArticleLike() {
         const heartIcon = document.getElementById('likeHeartIcon');
         const countDisplay = document.getElementById('likeCountDisplay');
-        let currentLikes = parseInt(countDisplay.textContent) || 0;
-
-        if (!articleLiked) {
+        if (articleLiked) { showToast('আপনি আগেই এই লেখায় ভালোবাসা জানিয়েছেন।', 'fa-solid fa-heart text-danger'); return; }
+        try {
+            const res = await fetch(@json(route('blog.like', $post->id)), { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' } });
+            if (!res.ok) throw new Error();
+            const data = await res.json();
             articleLiked = true;
             localStorage.setItem('liked_post_{{ $post->id }}', 'true');
-            if (heartIcon) {
-                heartIcon.className = 'fa-solid fa-heart text-danger animate-pulse';
-            }
-            if (countDisplay) {
-                countDisplay.textContent = currentLikes + 1;
-            }
-            showToast('আপনার সুন্দর ভালোবাসার প্রতিক্রিয়ার জন্য ধন্যবাদ!', 'fa-solid fa-heart text-danger');
-        } else {
-            showToast('আপনি ইতিমধ্যে এই লেখায় ভালোবাসা জানিয়েছেন!', 'fa-solid fa-heart text-danger');
-        }
+            if (heartIcon) heartIcon.className = 'fa-solid fa-heart text-danger';
+            if (countDisplay) countDisplay.textContent = String(data.count).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+            showToast('ধন্যবাদ!', 'fa-solid fa-heart text-danger');
+        } catch (e) { showToast('এখন জানানো গেল না, একটু পরে চেষ্টা করুন।', 'fa-solid fa-circle-exclamation text-danger'); }
     }
 
     if (articleLiked) {
@@ -1725,6 +1721,7 @@
                 form.reset();
                 setBlogStar(0);
 
+                if (data.pending) return;   // shown after the shop has read it
                 const listContainer = document.getElementById('blogCommentsListContainer');
                 const noNotice = document.getElementById('noBlogCommentsNotice');
                 if (noNotice) noNotice.remove();

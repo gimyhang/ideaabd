@@ -21,7 +21,7 @@
         <td class="py-3.5 px-3" style="width: 175px;">
             <div class="d-flex align-items-center gap-1.5">
                 @if($item->view_url)
-                    <a href="{{ $item->view_url }}" class="fw-bold text-primary font-monospace text-decoration-none hover-underline" style="font-size: 13px;" title="View Details">
+                    <a href="{{ $item->view_url }}" class="fw-bold text-primary font-monospace text-decoration-none hover-underline" style="font-size: 13px;" title="বিস্তারিত দেখুন">
                         {{ $item->doc_no }}
                     </a>
                 @else
@@ -33,7 +33,7 @@
                 <span class="badge {{ $item->stream_badge_class }} px-1.5 py-0.5 rounded-pill fw-semibold" style="border: 1px solid rgba(0,0,0,0.06);">{{ $item->stream_label }}</span>
                 @if($item->reference_no)
                     <span class="text-truncate d-inline-block align-middle" style="max-width: 110px;" title="Ref: {{ $item->reference_no }}">
-                        Ref: {{ $item->reference_no }}
+                        সূত্র: {{ $item->reference_no }}
                     </span>
                 @endif
             </div>
@@ -41,8 +41,8 @@
             {{-- Synced Online Order Badge --}}
             @if($item->is_online_order && $item->is_synced && $item->stream !== 'online')
                 <div class="mt-1">
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px; border: 1px solid #bbf7d0 !important;" title="Online Order Synced">
-                        <i class="fa-solid fa-link me-1"></i>Order #{{ $item->online_order_number }}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px; border: 1px solid #bbf7d0 !important;" title="অনলাইন অর্ডার মেলানো">
+                        <i class="fa-solid fa-link me-1"></i>অর্ডার নম্বর{{ $item->online_order_number }}
                     </span>
                 </div>
             @endif
@@ -130,15 +130,15 @@
                 <span class="badge {{ $proposalBadge }} border rounded-pill px-2.5 py-1">{{ $proposalLabel }}</span>
             @elseif($isPaid)
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #bbf7d0 !important;">
-                    <i class="fa-solid fa-circle-check me-1"></i>Paid
+                    <i class="fa-solid fa-circle-check me-1"></i>পরিশোধিত
                 </span>
             @elseif($isPartial)
                 <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #fed7aa !important;">
-                    <i class="fa-solid fa-clock-rotate-left me-1"></i>Partial
+                    <i class="fa-solid fa-clock-rotate-left me-1"></i>আংশিক
                 </span>
             @else
                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #fecdd3 !important;">
-                    <i class="fa-solid fa-circle-exclamation me-1"></i>Unpaid
+                    <i class="fa-solid fa-circle-exclamation me-1"></i>অপরিশোধিত
                 </span>
             @endif
             @php
@@ -168,7 +168,7 @@
                     @endphp
                     <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1" 
                             onclick="openUniversalQuickPayModal('{{ $targetType }}', {{ $item->id }}, '{{ $item->doc_no }}', {{ $item->due_amount }}, '{{ addslashes($item->party_name) }}')" 
-                            title="Pay" style="border: 1px solid #86efac;">
+                            title="টাকা দিন" style="border: 1px solid #86efac;">
                         <i class="fa-solid fa-hand-holding-dollar"></i>
                     </button>
                 @endif
@@ -177,7 +177,7 @@
                 @if($item->can_sync_invoice && $item->sync_url)
                     <form action="{{ $item->sync_url }}" method="POST" class="d-inline" onsubmit="return confirm('Do you want to create an invoice for this online order?');">
                         @csrf
-                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="Invoice" style="border: 1px solid #93c5fd;">
+                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="বিল" style="border: 1px solid #93c5fd;">
                             <i class="fa-solid fa-file-circle-plus text-primary"></i>
                         </button>
                     </form>
@@ -185,21 +185,21 @@
 
                 {{-- View Details --}}
                 @if($item->view_url)
-                    <a href="{{ $item->view_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="View" style="border: 1px solid #93c5fd;">
+                    <a href="{{ $item->view_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="দেখুন" style="border: 1px solid #93c5fd;">
                         <i class="fa-solid fa-eye"></i>
                     </a>
                 @endif
 
                 {{-- Universal Slip --}}
                 @if(!empty($item->slip_url))
-                    <a href="{{ $item->slip_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="Slip" style="border: 1px solid #cbd5e1;">
+                    <a href="{{ $item->slip_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="স্লিপ" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-receipt"></i>
                     </a>
                 @endif
 
                 {{-- Print / Document View --}}
                 @if(!empty($item->print_url) && $item->print_url !== ($item->slip_url ?? null))
-                    <a href="{{ $item->print_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="Print" style="border: 1px solid #cbd5e1;">
+                    <a href="{{ $item->print_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="প্রিন্ট" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-print"></i>
                     </a>
                 @endif
@@ -209,7 +209,7 @@
                     <form action="{{ $item->delete_url }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this transaction record?');">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" title="Delete" style="border: 1px solid #fca5a5;">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" title="মুছুন" style="border: 1px solid #fca5a5;">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </form>
@@ -223,7 +223,7 @@
             <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center p-4 mb-3" style="width: 75px; height: 75px; border: 1px solid #e2e8f0;">
                 <i class="fa-solid fa-magnifying-glass fs-2 text-muted opacity-50"></i>
             </div>
-            <h6 class="fw-bold text-dark mb-0">Empty</h6>
+            <h6 class="fw-bold text-dark mb-0">খালি</h6>
         </td>
     </tr>
 @endforelse

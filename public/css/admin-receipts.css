@@ -1,7 +1,7 @@
 /* Money receipts (modal + /admin/receipts) */
 .mr-modal, .mr-page {
     --mr-bg: #ffffff; --mr-soft: #f6f8fb; --mr-line: #e5e9f2; --mr-line2: #eef1f7;
-    --mr-ink: #0f172a; --mr-ink2: #475569; --mr-mute: #94a3b8;
+    --mr-ink: #0f172a; --mr-ink2: #475569; --mr-mute: #586a7e;
     --mr-pay: #7c3aed; --mr-pay-soft: rgba(124, 58, 237, .1);
     --mr-get: #059669; --mr-get-soft: rgba(5, 150, 105, .12);
     --mr-acc: var(--mr-pay); --mr-acc-soft: var(--mr-pay-soft);

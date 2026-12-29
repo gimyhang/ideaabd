@@ -22,7 +22,7 @@
                     <h5 class="modal-title" id="lifeTitle">নতুন এন্ট্রি</h5>
                     <div class="lc-sub" id="lifeHelp">প্রেস থেকে ছাপা কপি এলো</div>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
 
             <div class="modal-body">

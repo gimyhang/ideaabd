@@ -5,9 +5,9 @@
 --}}
 @if ($authors->isEmpty())
     <div class="ad-empty">
-        <h5>No authors found</h5>
-        <p>{{ request()->hasAny(['search', 'author_type', 'has_books', 'is_verified']) || request('is_active') !== null ? 'Nothing matches these filters.' : 'Add the first author to the directory.' }}</p>
-        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-ad-clear>Clear filters</button>
+        <h5>কোনো লেখক পাওয়া যায়নি</h5>
+        <p>{{ request()->hasAny(['search', 'author_type', 'has_books', 'is_verified']) || request('is_active') !== null ? 'এই বাছাইয়ে কিছু নেই।' : 'প্রথম লেখক যোগ করুন।' }}</p>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-ad-clear>বাছাই মুছুন</button>
     </div>
 @else
     @php
@@ -33,15 +33,15 @@
             @php $a = $r->a; @endphp
             <article class="ad-card {{ $a->is_active ? '' : 'is-off' }}" id="authorCard-{{ $a->id }}" data-id="{{ $a->id }}">
                 <header class="ad-card__top">
-                    <label class="ad-check" title="Select">
+                    <label class="ad-check" title="বাছুন">
                         <input type="checkbox" class="form-check-input author-select-checkbox" value="{{ $a->id }}" onchange="updateBulkSelectionState()">
                     </label>
-                    <label class="ad-live form-switch" title="Show in the public directory">
+                    <label class="ad-live form-switch" title="সবার তালিকায় দেখান">
                         <input class="form-check-input ad-live-input" type="checkbox" role="switch" data-id="{{ $a->id }}" @checked($a->is_active) onchange="toggleAuthorStatusAjax({{ $a->id }}, this)">
                     </label>
                 </header>
 
-                <button type="button" class="ad-avatar" onclick="openAuthorDetailsModal({{ $a->id }})" title="Open profile" style="--ad-bg: {{ $r->bg }}">
+                <button type="button" class="ad-avatar" onclick="openAuthorDetailsModal({{ $a->id }})" title="প্রোফাইল খুলুন" style="--ad-bg: {{ $r->bg }}">
                     @if ($r->avatar)
                         <img src="{{ $r->avatar }}" alt="" loading="lazy" onerror="this.remove()">
                     @endif
@@ -50,18 +50,18 @@
 
                 <h3 class="ad-name">
                     <button type="button" onclick="openAuthorDetailsModal({{ $a->id }})">{{ $a->name }}</button>
-                    @if ($a->is_verified)<span class="ad-tick" title="Verified" aria-label="Verified">✓</span>@endif
+                    @if ($a->is_verified)<span class="ad-tick" title="যাচাই করা" aria-label="যাচাই করা">✓</span>@endif
                 </h3>
                 @if ($r->sub)<div class="ad-sub">{{ $r->sub }}</div>@endif
 
                 <div class="ad-tags">
-                    @if ($r->pending)<span class="ad-tag ad-tag--warn">Pending</span>@endif
-                    @if ($r->portal)<span class="ad-tag ad-tag--blue" title="Has a writer portal login">Portal</span>@endif
-                    <a class="ad-tag" href="{{ route('admin.books', ['author_id' => $a->id]) }}" title="This author's books">{{ number_format($a->books_count) }} {{ $a->books_count === 1 ? 'book' : 'books' }}</a>
+                    @if ($r->pending)<span class="ad-tag ad-tag--warn">অপেক্ষমাণ</span>@endif
+                    @if ($r->portal)<span class="ad-tag ad-tag--blue" title="লেখক প্যানেলের লগইন আছে">পোর্টাল</span>@endif
+                    <a class="ad-tag" href="{{ route('admin.books', ['author_id' => $a->id]) }}" title="এই লেখকের বই">{{ number_format($a->books_count) }} {{ $a->books_count === 1 ? 'book' : 'books' }}</a>
                 </div>
 
                 @if ($a->books->isNotEmpty())
-                    <div class="ad-books" aria-label="Best-selling books">
+                    <div class="ad-books" aria-label="সবচেয়ে বেশি বিক্রি">
                         @foreach ($a->books as $b)
                             <a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $b->id]) }}" title="{{ $b->title }}">
                                 @if ($b->cover_image)
@@ -77,7 +77,7 @@
                 <div class="ad-contact">{{ $r->contact ?: 'No contact' }}</div>
 
                 <footer class="ad-card__foot">
-                    <button type="button" class="btn btn-sm btn-primary ad-edit" onclick="openEditAuthorModal({{ $a->id }})">Edit</button>
+                    <button type="button" class="btn btn-sm btn-primary ad-edit" onclick="openEditAuthorModal({{ $a->id }})">সম্পাদনা</button>
                     @include('admin.partials.author-menu', ['a' => $a, 'r' => $r])
                 </footer>
             </article>
@@ -89,12 +89,12 @@
         <table class="ad-list">
             <thead>
                 <tr>
-                    <th class="ad-list__check"><input type="checkbox" class="form-check-input" id="selectAllTableCheckbox" onchange="toggleSelectAllTable(this)" aria-label="Select all"></th>
-                    <th>Author</th>
-                    <th class="text-center">Books</th>
-                    <th>Contact</th>
-                    <th>Status</th>
-                    <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                    <th class="ad-list__check"><input type="checkbox" class="form-check-input" id="selectAllTableCheckbox" onchange="toggleSelectAllTable(this)" aria-label="সব বাছুন"></th>
+                    <th>লেখক</th>
+                    <th class="text-center">বই</th>
+                    <th>যোগাযোগ</th>
+                    <th>অবস্থা</th>
+                    <th class="text-end"><span class="visually-hidden">কাজ</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -111,7 +111,7 @@
                                 <div class="min-w-0">
                                     <div class="ad-name ad-name--row">
                                         <button type="button" onclick="openAuthorDetailsModal({{ $a->id }})">{{ $a->name }}</button>
-                                        @if ($a->is_verified)<span class="ad-tick" title="Verified">✓</span>@endif
+                                        @if ($a->is_verified)<span class="ad-tick" title="যাচাই করা">✓</span>@endif
                                     </div>
                                     <div class="ad-sub">{{ $r->sub ?: '/' . $a->slug }}</div>
                                 </div>
@@ -121,16 +121,16 @@
                         <td class="ad-contact ad-contact--row">{{ $r->contact ?: '—' }}</td>
                         <td>
                             <div class="ad-status">
-                                <label class="ad-live form-switch" title="Show in the public directory">
+                                <label class="ad-live form-switch" title="সবার তালিকায় দেখান">
                                     <input class="form-check-input ad-live-input" type="checkbox" role="switch" data-id="{{ $a->id }}" @checked($a->is_active) onchange="toggleAuthorStatusAjax({{ $a->id }}, this)">
                                 </label>
-                                @if ($r->pending)<span class="ad-tag ad-tag--warn">Pending</span>@endif
-                                @if ($r->portal)<span class="ad-tag ad-tag--blue">Portal</span>@endif
+                                @if ($r->pending)<span class="ad-tag ad-tag--warn">অপেক্ষমাণ</span>@endif
+                                @if ($r->portal)<span class="ad-tag ad-tag--blue">পোর্টাল</span>@endif
                             </div>
                         </td>
                         <td class="text-end">
                             <div class="ad-row-actions">
-                                <button type="button" class="btn btn-sm btn-primary ad-edit" onclick="openEditAuthorModal({{ $a->id }})">Edit</button>
+                                <button type="button" class="btn btn-sm btn-primary ad-edit" onclick="openEditAuthorModal({{ $a->id }})">সম্পাদনা</button>
                                 @include('admin.partials.author-menu', ['a' => $a, 'r' => $r])
                             </div>
                         </td>
@@ -141,7 +141,7 @@
     </div>
 
     <div class="ad-foot">
-        <span>Showing {{ number_format($authors->firstItem()) }}–{{ number_format($authors->lastItem()) }} of {{ number_format($authors->total()) }}</span>
+        <span>দেখানো হচ্ছে {{ number_format($authors->firstItem()) }}–{{ number_format($authors->lastItem()) }} of {{ number_format($authors->total()) }}</span>
         @if ($authors->hasPages())
             <nav class="ad-pages">{{ $authors->onEachSide(1)->links() }}</nav>
         @endif

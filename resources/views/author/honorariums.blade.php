@@ -1,7 +1,7 @@
 @extends('author.layout')
 
-@section('title', 'Honorariums — Author Portal')
-@section('heading', 'Honorariums')
+@section('title', 'সম্মানী — লেখক প্যানেল')
+@section('heading', 'সম্মানী')
 
 @section('content')
 <div class="d-flex flex-column gap-3.5">
@@ -22,7 +22,7 @@
         <div class="col-6 col-lg-3">
             <div class="author-card p-3 h-100 border-start border-4 border-warning">
                 <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="text-muted small fw-semibold">This Month</span>
+                    <span class="text-muted small fw-semibold">এ মাস</span>
                     <span class="p-2 bg-warning bg-opacity-10 text-warning-emphasis rounded-3"><i class="fas fa-calendar-check"></i></span>
                 </div>
                 <h3 class="fw-bold mb-1 text-warning-emphasis font-monospace">৳{{ number_format($thisMonthSum, 2) }}</h3>
@@ -89,18 +89,18 @@
 
             <div class="col-6 col-md-3">
                 <select name="status" class="form-select form-select-sm">
-                    <option value="">All Statuses</option>
-                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
-                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="">সব অবস্থা</option>
+                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>শেষ</option>
+                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>অপেক্ষমাণ</option>
                 </select>
             </div>
 
             <div class="col-12 col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary btn-sm rounded-pill w-100 fw-semibold">
-                    <i class="fas fa-filter me-1"></i> Filter
+                    <i class="fas fa-filter me-1"></i> বাছাই
                 </button>
                 @if(request()->hasAny(['search', 'post_id', 'status']))
-                    <a href="{{ route('author.honorariums') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Reset">
+                    <a href="{{ route('author.honorariums') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="মুছে দিন">
                         <i class="fas fa-rotate-left"></i>
                     </a>
                 @endif
@@ -126,13 +126,13 @@
             <table class="table table-hover align-middle mb-0" style="font-size: 0.90rem;">
                 <thead class="table-light text-secondary text-uppercase small" style="font-size: 11px; letter-spacing: 0.5px;">
                     <tr>
-                        <th class="ps-3 py-3">Date & Time</th>
-                        <th class="py-3">Post</th>
+                        <th class="ps-3 py-3">তারিখ ও সময়</th>
+                        <th class="py-3">লেখা</th>
                         <th class="py-3">Reader & Note</th>
                         <th class="py-3">Method & TrxID</th>
-                        <th class="py-3 text-end">Total</th>
+                        <th class="py-3 text-end">মোট</th>
                         <th class="py-3 text-end">Author Share (70%)</th>
-                        <th class="pe-3 py-3 text-center">Status</th>
+                        <th class="pe-3 py-3 text-center">অবস্থা</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -154,7 +154,7 @@
                                         <i class="fas fa-eye me-1"></i>{{ $h->post->view_count ?? 0 }} views
                                     </small>
                                 @else
-                                    <span class="text-muted fst-italic">Post</span>
+                                    <span class="text-muted fst-italic">লেখা</span>
                                 @endif
                             </td>
 
@@ -202,11 +202,11 @@
                             <td class="pe-3 text-center text-nowrap">
                                 @if($h->payment_status === 'completed')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                                        <i class="fas fa-check-circle me-1"></i> Completed
+                                        <i class="fas fa-check-circle me-1"></i> শেষ
                                     </span>
                                 @elseif($h->payment_status === 'pending')
                                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1">
-                                        <i class="fas fa-clock me-1"></i> Pending
+                                        <i class="fas fa-clock me-1"></i> অপেক্ষমাণ
                                     </span>
                                 @else
                                     <span class="badge bg-secondary rounded-pill px-2.5 py-1">

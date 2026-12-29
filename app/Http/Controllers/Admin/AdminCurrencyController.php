@@ -8,6 +8,7 @@ use App\Services\CurrencyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\View\View;
 
 class AdminCurrencyController extends Controller
@@ -71,12 +72,36 @@ class AdminCurrencyController extends Controller
         return redirect()->route('admin.currencies.index')->with('success', "নতুন মুদ্রা '{$validated['code']}' যোগ করা হয়েছে।");
     }
 
-    public function syncRates(): RedirectResponse
+    /** A currency nobody uses any more; the base currency stays. */
+    public function destroy(CurrencyRate $currency): RedirectResponse
     {
-        // Touch all exchange rates as synced
-        CurrencyRate::query()->update(['last_synced_at' => now()]);
+        if ($currency->is_default || $currency->code === 'BDT') {
+            return back()->with('error', 'টাকা (BDT) মূল মুদ্রা, এটি মোছা যায় না।');
+        }
+        $currency->delete();
         Cache::forget('active_currencies_list');
 
-        return redirect()->route('admin.currencies.index')->with('success', 'আন্তর্জাতিক লাইভ এক্সচেঞ্জ রেট সফলভাবে সিঙ্ক হয়েছে!');
+        return back()->with('success', "{$currency->code} মুছে ফেলা হয়েছে।");
+    }
+
+    /** Asks an open rate service for today's rates; nothing changes when it cannot be reached. */
+    public function syncRates(): RedirectResponse
+    {
+        $rates = rescue(fn () => Http::timeout(8)->acceptJson()->get('https://open.er-api.com/v6/latest/USD')->throw()->json('rates'), null, false);
+        $bdt = (float) ($rates['BDT'] ?? 0);
+        if ($bdt <= 0) {
+            return back()->with('error', 'আজকের দর আনা যায়নি। আগের দরই চলছে; একটু পরে আবার চেষ্টা করুন, বা হাতে বসান।');
+        }
+        $done = 0;
+        foreach (CurrencyRate::where('code', '!=', 'BDT')->get() as $c) {
+            $per = (float) ($rates[$c->code] ?? 0);
+            if ($per > 0) {
+                $c->update(['exchange_rate_to_bdt' => round($bdt / $per, 4), 'last_synced_at' => now()]);
+                $done++;
+            }
+        }
+        Cache::forget('active_currencies_list');
+
+        return back()->with('success', \App\Support\Bn::num($done) . 'টি মুদ্রার আজকের দর বসানো হয়েছে।');
     }
 }

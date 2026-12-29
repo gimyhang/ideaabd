@@ -33,31 +33,35 @@
             <div class="d-flex align-items-center gap-2">
                 <span class="badge {{ $bill->type_badge_class }} px-3 py-1.5 fs-6 rounded-pill">
                     <i class="fas {{ $isChallan ? 'fa-truck' : ($isQuotation ? 'fa-file-lines' : 'fa-receipt') }} me-1"></i>
-                    {{ $bill->type_label }}
+                    {{ ['challan' => 'চালান', 'quotation' => 'কোটেশন'][$bill->type] ?? 'বিল' }}
                 </span>
                 <h4 class="fw-bold mb-0 text-dark font-monospace">#{{ $bill->bill_no }}</h4>
             </div>
 
             <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-primary rounded-pill px-3.5 shadow-sm fw-semibold" onclick="window.print()">
-                    <i class="fas fa-print me-1.5"></i> Print / PDF
+                    <i class="fas fa-print me-1.5"></i> প্রিন্ট / PDF
                 </button>
                 <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold">
-                    <i class="fas fa-receipt me-1"></i> POS Receipt
+                    <i class="fas fa-receipt me-1"></i> ছোট রসিদ
                 </a>
-                @if($bill->isSale() && $bill->due_amount > 0)
-                    <button type="button" class="btn btn-success rounded-pill px-3 fw-semibold" data-pay-bill="{{ route('subadmin.bills.quick-pay', $bill) }}" data-no="{{ $bill->bill_no }}" data-due="{{ round((float) $bill->due_amount, 2) }}" data-method="{{ $bill->payment_method }}" data-since="{{ $bill->bill_date?->toDateString() }}">Receive payment</button>
+                @if($bill->isSale() && $bill->due_amount > 0 && \App\Http\Middleware\SellerDesk::open('subadmin.bills.quick-pay'))
+                    <button type="button" class="btn btn-success rounded-pill px-3 fw-semibold" data-pay-bill="{{ route('subadmin.bills.quick-pay', $bill) }}" data-no="{{ $bill->bill_no }}" data-due="{{ round((float) $bill->due_amount, 2) }}" data-method="{{ $bill->payment_method }}" data-since="{{ $bill->bill_date?->toDateString() }}">টাকা নিন</button>
                 @endif
-                @if(!$locked && $bill->returns->isEmpty())
+                @if(!$bill->isSale() && \App\Support\SellerRules::ready() && \App\Http\Middleware\SellerDesk::open('subadmin.bills.convert'))
+                    <form method="POST" action="{{ route('subadmin.bills.convert', $bill) }}">@csrf<button class="btn btn-success rounded-pill px-3 fw-semibold">বিল বানান</button></form>
+                @endif
+                @if(\App\Http\Middleware\SellerDesk::open('subadmin.bills.create'))<a href="{{ route('subadmin.bills.create', ['copy' => $bill->id] + (auth()->user()->isAdmin() && $bill->seller_id ? ['seller_id' => $bill->seller_id] : [])) }}" class="btn btn-outline-primary rounded-pill px-3 fw-semibold">কপি করুন</a>@endif
+                @if(!$locked && $bill->returns->isEmpty() && \App\Http\Middleware\SellerDesk::open('subadmin.bills.edit'))
                     <a href="{{ route('subadmin.bills.edit', $bill) }}" class="btn btn-warning text-dark rounded-pill px-3 fw-semibold">
-                        <i class="fas fa-pen-to-square me-1"></i> Edit
+                        <i class="fas fa-pen-to-square me-1"></i> সম্পাদনা
                     </a>
                 @endif
-                @if(!$noDelete)
-                    <form method="POST" action="{{ route('subadmin.bills.destroy', $bill) }}" onsubmit="return confirm('Delete this bill?')">@csrf @method('DELETE')<button class="btn btn-outline-danger rounded-pill px-3 fw-semibold">Delete</button></form>
+                @if(!$noDelete && \App\Http\Middleware\SellerDesk::open('subadmin.bills.destroy'))
+                    <form method="POST" action="{{ route('subadmin.bills.destroy', $bill) }}" onsubmit="return confirm('এই বিল মুছে ফেলবেন?')">@csrf @method('DELETE')<button class="btn btn-outline-danger rounded-pill px-3 fw-semibold">মুছুন</button></form>
                 @endif
-                <a href="{{ route('subadmin.bills.index') }}" class="btn btn-light border rounded-pill px-3">
-                    <i class="fas fa-list me-1"></i> All Bills
+                <a href="{{ route('subadmin.bills.index', auth()->user()->isAdmin() && $bill->seller_id ? ['seller_id' => $bill->seller_id] : []) }}" class="btn btn-light border rounded-pill px-3">
+                    <i class="fas fa-list me-1"></i> সব বিল
                 </a>
             </div>
         </div>
@@ -310,7 +314,7 @@
                 <div class="row g-4 pt-5 mt-4 border-top">
                     <div class="col-4 text-center">
                         <div class="border-top border-dark pt-2 mx-auto" style="width: 140px;">
-                            <p class="small fw-bold text-dark mb-0">{{ $bill->seller->name ?? 'Seller' }}</p>
+                            <p class="small fw-bold text-dark mb-0">{{ $bill->seller->name ?? 'বিক্রেতা' }}</p>
                             <p class="text-muted" style="font-size: 11px;">Prepared by</p>
                         </div>
                     </div>

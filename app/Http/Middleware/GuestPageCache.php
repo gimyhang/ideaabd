@@ -35,7 +35,7 @@ class GuestPageCache
         'cart', 'checkout', 'payment', 'orders', 'track-order', 'login', 'logout', 'register', 'password',
         'forgot-password', 'reset-password', 'pending-approval', 'seller-appointment', 'appointment-verify', 'auth', 'api', 'tts', 'search/suggest', 'invoices',
         'event-registration', 'event', 'rsu', 'card', 'coupon', 'v/', 'pathagar/', 'sitemap', 'feed', 'storage',
-        'lang', 'blog/write', 'ideapatra/write', 'share',
+        'b/', 's/', 'lang', 'blog/write', 'ideapatra/write', 'share',
     ];
 
     /** Query parameters a cached page may have (filters, sorting, paging). */
@@ -242,7 +242,7 @@ class GuestPageCache
             return false;
         }
         $route = $request->route()?->getName() ?? '';
-        if ($route !== '' && preg_match('/^(event\.|cart|checkout|login|register|password|my-account|wishlist|admin\.|author\.|publisher\.|subadmin\.)/', $route)) {
+        if ($route !== '' && preg_match('/^(event\.|cart|checkout|order\.|newsletter\.|login|register|password|my-account|wishlist|admin\.|author\.|publisher\.|subadmin\.)/', $route)) {
             return false;
         }
 

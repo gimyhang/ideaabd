@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Publishers')
+@section('title', 'প্রকাশক')
 
 @php
     $letters = ['A-Z'];

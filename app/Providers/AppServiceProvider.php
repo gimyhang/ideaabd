@@ -37,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
                 || in_array(class_basename($class), ['Review', 'Promotion', 'HotDeal', 'KidsZone', 'ResearchPaper', 'SeoMeta', 'Tag'], true)) {
                 \App\Http\Middleware\GuestPageCache::flush();
             }
+            // the menu follows the admin at once: a new subject, a hidden category, a book moved or a new delivery limit
+            if (in_array($class, [\Modules\Book\Models\Book::class, \Modules\Book\Models\Category::class, \App\Models\Product::class,
+                \App\Models\ProductCategory::class, \App\Models\AdminDashboardSetting::class], true)) {
+                \App\Support\SiteMenu::flush();
+            }
         });
 
         // Enforce HTTPS across all URLs, assets, forms and redirects on live domain

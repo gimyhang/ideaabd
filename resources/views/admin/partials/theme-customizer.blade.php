@@ -17,10 +17,10 @@
             </span>
             <div>
                 <h5 class="offcanvas-title fw-bold mb-0 fs-6" id="admThemeCustomizerLabel">ড্যাশবোর্ড থিম কাস্টমাইজার</h5>
-                <small class="text-muted" style="font-size: 0.72rem;">Live Dynamic Theme & Layout Studio</small>
+                <small class="text-muted" style="font-size: 0.72rem;">রঙ ও সাজ</small>
             </div>
         </div>
-        <button type="button" class="btn-close text-reset shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close text-reset shadow-none" data-bs-dismiss="offcanvas" aria-label="বন্ধ করুন"></button>
     </div>
 
     <div class="offcanvas-body p-3.5 custom-scrollbar">
@@ -29,7 +29,7 @@
         <div class="mb-4">
             <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between mb-2">
                 <span><i class="fa-solid fa-circle-half-stroke me-1.5 text-primary"></i>ডিসপ্লে মোড (Display Mode)</span>
-                <span class="badge bg-light text-muted border font-monospace" style="font-size: 0.65rem;">Auto-Sync</span>
+                <span class="badge bg-light text-muted border font-monospace" style="font-size: 0.65rem;">নিজে নিজে মিলবে</span>
             </label>
             <div class="row g-2" id="themeModeOptions">
                 <div class="col-4">
@@ -74,7 +74,7 @@
                             <span class="theme-color-dot ms-n1" style="background: #0099ff; margin-left: -8px;"></span>
                         </div>
                         <div class="text-truncate">
-                            <div class="fw-bold small lh-1">Classic Blue</div>
+                            <div class="fw-bold small lh-1">নীল</div>
                             <small class="text-muted" style="font-size: 0.65rem;">রয়্যাল ব্লু</small>
                         </div>
                     </div>
@@ -89,7 +89,7 @@
                             <span class="theme-color-dot ms-n1" style="background: #10b981; margin-left: -8px;"></span>
                         </div>
                         <div class="text-truncate">
-                            <div class="fw-bold small lh-1">Emerald Oasis</div>
+                            <div class="fw-bold small lh-1">সবুজ</div>
                             <small class="text-muted" style="font-size: 0.65rem;">সবুজ অরণ্য</small>
                         </div>
                     </div>
@@ -104,7 +104,7 @@
                             <span class="theme-color-dot ms-n1" style="background: #8b5cf6; margin-left: -8px;"></span>
                         </div>
                         <div class="text-truncate">
-                            <div class="fw-bold small lh-1">Royal Purple</div>
+                            <div class="fw-bold small lh-1">বেগুনি</div>
                             <small class="text-muted" style="font-size: 0.65rem;">রাজকীয় বেগুনী</small>
                         </div>
                     </div>
@@ -119,7 +119,7 @@
                             <span class="theme-color-dot ms-n1" style="background: #f59e0b; margin-left: -8px;"></span>
                         </div>
                         <div class="text-truncate">
-                            <div class="fw-bold small lh-1">Sunset Flame</div>
+                            <div class="fw-bold small lh-1">কমলা</div>
                             <small class="text-muted" style="font-size: 0.65rem;">উজ্জ্বল কমলা</small>
                         </div>
                     </div>
@@ -134,7 +134,7 @@
                             <span class="theme-color-dot ms-n1" style="background: #f43f5e; margin-left: -8px;"></span>
                         </div>
                         <div class="text-truncate">
-                            <div class="fw-bold small lh-1">Velvet Crimson</div>
+                            <div class="fw-bold small lh-1">লাল</div>
                             <small class="text-muted" style="font-size: 0.65rem;">রক্তিম লাল</small>
                         </div>
                     </div>
@@ -149,7 +149,7 @@
                             <span class="theme-color-dot ms-n1" style="background: #38bdf8; margin-left: -8px;"></span>
                         </div>
                         <div class="text-truncate">
-                            <div class="fw-bold small lh-1">Cyber Cyan</div>
+                            <div class="fw-bold small lh-1">আকাশি</div>
                             <small class="text-muted" style="font-size: 0.65rem;">সাইবার ব্লু</small>
                         </div>
                     </div>
@@ -169,7 +169,7 @@
             <div class="p-3 bg-light rounded-3 border">
                 <div class="row g-2 mb-2">
                     <div class="col-6">
-                        <label class="form-label text-muted" style="font-size: 0.72rem;">Primary Color</label>
+                        <label class="form-label text-muted" style="font-size: 0.72rem;">মূল রঙ</label>
                         <div class="d-flex align-items-center gap-2">
                             <input type="color" id="drawerPrimaryColorPicker" value="{{ $activePrimary }}" 
                                    class="form-control form-control-color border-0 p-0 rounded-circle cursor-pointer" 
@@ -181,7 +181,7 @@
                         </div>
                     </div>
                     <div class="col-6">
-                        <label class="form-label text-muted" style="font-size: 0.72rem;">Secondary Gradient</label>
+                        <label class="form-label text-muted" style="font-size: 0.72rem;">দ্বিতীয় রঙ</label>
                         <div class="d-flex align-items-center gap-2">
                             <input type="color" id="drawerSecondaryColorPicker" value="{{ $activeSecondary }}" 
                                    class="form-control form-control-color border-0 p-0 rounded-circle cursor-pointer" 
@@ -208,42 +208,42 @@
                     <button type="button" class="btn btn-outline-secondary w-100 p-2 rounded-3 text-start border d-flex align-items-center gap-2" 
                             onclick="AdminTheme.setSidebarTheme('theme-deep-navy', true); updateCustomizerActiveState();" data-sidebar-btn="theme-deep-navy">
                         <span class="rounded-circle d-inline-block border" style="width: 16px; height: 16px; background: #0b2545;"></span>
-                        <span class="small">Deep Navy</span>
+                        <span class="small">গাঢ় নীল</span>
                     </button>
                 </div>
                 <div class="col-6">
                     <button type="button" class="btn btn-outline-secondary w-100 p-2 rounded-3 text-start border d-flex align-items-center gap-2" 
                             onclick="AdminTheme.setSidebarTheme('theme-midnight-slate', true); updateCustomizerActiveState();" data-sidebar-btn="theme-midnight-slate">
                         <span class="rounded-circle d-inline-block border" style="width: 16px; height: 16px; background: #0f172a;"></span>
-                        <span class="small">Carbon Slate</span>
+                        <span class="small">ছাই</span>
                     </button>
                 </div>
                 <div class="col-6">
                     <button type="button" class="btn btn-outline-secondary w-100 p-2 rounded-3 text-start border d-flex align-items-center gap-2" 
                             onclick="AdminTheme.setSidebarTheme('theme-emerald-forest', true); updateCustomizerActiveState();" data-sidebar-btn="theme-emerald-forest">
                         <span class="rounded-circle d-inline-block border" style="width: 16px; height: 16px; background: #064e3b;"></span>
-                        <span class="small">Forest Green</span>
+                        <span class="small">গাঢ় সবুজ</span>
                     </button>
                 </div>
                 <div class="col-6">
                     <button type="button" class="btn btn-outline-secondary w-100 p-2 rounded-3 text-start border d-flex align-items-center gap-2" 
                             onclick="AdminTheme.setSidebarTheme('theme-royal-purple', true); updateCustomizerActiveState();" data-sidebar-btn="theme-royal-purple">
                         <span class="rounded-circle d-inline-block border" style="width: 16px; height: 16px; background: #311042;"></span>
-                        <span class="small">Royal Purple</span>
+                        <span class="small">বেগুনি</span>
                     </button>
                 </div>
                 <div class="col-6">
                     <button type="button" class="btn btn-outline-secondary w-100 p-2 rounded-3 text-start border d-flex align-items-center gap-2" 
                             onclick="AdminTheme.setSidebarTheme('theme-crimson-night', true); updateCustomizerActiveState();" data-sidebar-btn="theme-crimson-night">
                         <span class="rounded-circle d-inline-block border" style="width: 16px; height: 16px; background: #4c0519;"></span>
-                        <span class="small">Velvet Crimson</span>
+                        <span class="small">লাল</span>
                     </button>
                 </div>
                 <div class="col-6">
                     <button type="button" class="btn btn-outline-secondary w-100 p-2 rounded-3 text-start border d-flex align-items-center gap-2" 
                             onclick="AdminTheme.setSidebarTheme('theme-minimal-light', true); updateCustomizerActiveState();" data-sidebar-btn="theme-minimal-light">
                         <span class="rounded-circle d-inline-block border bg-white" style="width: 16px; height: 16px;"></span>
-                        <span class="small">Minimal Light</span>
+                        <span class="small">হালকা</span>
                     </button>
                 </div>
             </div>
@@ -273,7 +273,7 @@
                 প্রোফাইলে সংরক্ষণ
             </button>
             @if(auth()->user() && auth()->user()->isAdmin())
-                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-bold py-2" onclick="saveThemePreferences(true)" title="Save as global default for all admins">
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-bold py-2" onclick="saveThemePreferences(true)" title="সব এডমিনের জন্য রাখুন">
                     <i class="fa-solid fa-globe me-1"></i> গ্লোবাল ডিফল্ট
                 </button>
             @endif

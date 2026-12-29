@@ -7,11 +7,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'products';
 
@@ -20,9 +21,18 @@ class Product extends Model
         'electronics' => 'Electronics',
         'stationery'  => 'Stationery',
         'appliance'   => 'Appliance',
+        'grocery'     => 'Grocery',
     ];
 
-    public const SKU_PREFIX = ['electronics' => 'ELC', 'stationery' => 'STN', 'appliance' => 'APL'];
+    /** Shown to customers and written on order lines. */
+    public const TYPE_LABELS_BN = [
+        'electronics' => 'ইলেক্ট্রনিক্স',
+        'stationery'  => 'স্টেশনারি',
+        'appliance'   => 'হোম অ্যাপ্লায়েন্স',
+        'grocery'     => 'গ্রোসারি',
+    ];
+
+    public const SKU_PREFIX = ['electronics' => 'ELC', 'stationery' => 'STN', 'appliance' => 'APL', 'grocery' => 'GRC'];
 
     /**
      * Type-specific specification inputs: field => [stored label, placeholder].
@@ -54,6 +64,15 @@ class Product extends Model
             'weight'     => ['Weight',       '3.2 kg'],
             'color'      => ['Color',        'Silver'],
             'install'    => ['Installation', 'Free / Self'],
+        ],
+        'grocery' => [
+            'net_weight'  => ['Net weight',   '1 kg / 500 ml'],
+            'pack_unit'   => ['Pack',         '1 pack / 12 pcs'],
+            'origin'      => ['Origin',       'Bangladesh'],
+            'best_before' => ['Best before',  '12 months from packing'],
+            'storage'     => ['Storage',      'Cool and dry place'],
+            'ingredients' => ['Ingredients',  ''],
+            'approval'    => ['Approval no.', 'BSTI / import licence'],
         ],
     ];
 
@@ -153,7 +172,52 @@ class Product extends Model
                 'safety'   => ['Safety', 'Auto cut-off'],
             ],
         ],
+        'grocery' => [
+            'অর্গানিক,organic' => [
+                'certified' => ['Certified by', ''],
+                'grown'     => ['Grown in', 'Rangpur'],
+            ],
+            'সিজনাল,মৌসুমি,seasonal,ফল,fruit' => [
+                'season'    => ['Season', 'May to July'],
+                'harvest'   => ['Harvested', ''],
+                'variety'   => ['Variety', 'Himsagar'],
+            ],
+            'বিদেশি,import,foreign' => [
+                'country'   => ['Made in', 'Malaysia'],
+                'importer'  => ['Imported by', ''],
+                'halal'     => ['Halal', 'Yes'],
+            ],
+            'চাল,ডাল,আটা,rice,flour' => [
+                'variety'   => ['Variety', 'Miniket / Nazirshail'],
+            ],
+        ],
     ];
+
+    /** Specs are kept under their English name (old products already are); shoppers and the form see this. */
+    private const SPEC_BN = [
+        'Power' => 'বিদ্যুৎ খরচ', 'Voltage' => 'ভোল্টেজ', 'Battery' => 'ব্যাটারি', 'Ports' => 'পোর্ট', 'Warranty' => 'ওয়ারেন্টি',
+        'Color' => 'রঙ', 'GSM' => 'জিএসএম', 'Pages' => 'পৃষ্ঠা', 'Size' => 'মাপ', 'Binding' => 'বাঁধাই',
+        'Pack' => 'প্যাকে আছে', 'Ink' => 'কালি', 'Capacity' => 'ধারণক্ষমতা', 'Energy rating' => 'এনার্জি রেটিং', 'Dimensions' => 'মাপ',
+        'Weight' => 'ওজন', 'Installation' => 'স্থাপন', 'Net weight' => 'নিট ওজন', 'Origin' => 'কোথাকার', 'Best before' => 'কত দিন ভালো থাকে',
+        'Storage' => 'সংরক্ষণ', 'Ingredients' => 'উপাদান', 'Approval no.' => 'অনুমোদন নম্বর', 'RAM' => 'র‍্যাম', 'Display' => 'ডিসপ্লে',
+        'Camera' => 'ক্যামেরা', 'OS' => 'অপারেটিং সিস্টেম', 'Processor' => 'প্রসেসর', 'Graphics' => 'গ্রাফিক্স', 'Driver' => 'ড্রাইভার',
+        'Bluetooth' => 'ব্লুটুথ', 'Playtime' => 'কতক্ষণ চলে', 'Mic' => 'মাইক', 'Output' => 'আউটপুট', 'Cable length' => 'তারের দৈর্ঘ্য',
+        'Tip size' => 'নিবের মাপ', 'Ink type' => 'কালির ধরন', 'Refillable' => 'রিফিল করা যায়', 'Ruling' => 'দাগটানা', 'Cover' => 'মলাট',
+        'Sheets' => 'পাতা', 'Medium' => 'মাধ্যম', 'Shades' => 'রঙের সংখ্যা', 'Surface' => 'কোথায় আঁকা যায়', 'Material' => 'কী দিয়ে তৈরি',
+        'Compartments' => 'খোপ', 'Cooling capacity' => 'ঠান্ডা করার ক্ষমতা', 'Inverter' => 'ইনভার্টার', 'Refrigerant' => 'গ্যাস', 'Noise level' => 'শব্দ',
+        'Load capacity' => 'কাপড় ধরে', 'Spin speed' => 'ঘূর্ণন গতি', 'Machine type' => 'মেশিনের ধরন', 'Programs' => 'প্রোগ্রাম', 'Volume' => 'আয়তন',
+        'Coating' => 'প্রলেপ', 'Suction power' => 'টানার ক্ষমতা', 'Dust capacity' => 'ধুলা ধরে', 'Cordless' => 'তারবিহীন', 'Attachments' => 'সঙ্গে যা আছে',
+        'Heat settings' => 'তাপের ধাপ', 'Lumens' => 'আলো', 'Color temperature' => 'আলোর রঙ', 'Lifespan' => 'আয়ু', 'Tank size' => 'ট্যাংকের মাপ',
+        'Safety' => 'নিরাপত্তা', 'Certified by' => 'সনদ দিয়েছে', 'Grown in' => 'কোথায় ফলানো', 'Season' => 'মৌসুম', 'Harvested' => 'কবে তোলা',
+        'Variety' => 'জাত', 'Made in' => 'তৈরি', 'Imported by' => 'আমদানিকারক', 'Halal' => 'হালাল', 'Connectivity' => 'সংযোগ',
+        'Quantity' => 'পরিমাণ', 'Frequency' => 'ফ্রিকোয়েন্সি', 'Cord length' => 'তারের দৈর্ঘ্য', 'Speed settings' => 'গতির ধাপ', 'Package' => 'বাক্সে যা আছে',
+        'Flavour' => 'স্বাদ', 'Calories' => 'ক্যালরি', 'Allergens' => 'অ্যালার্জির উপাদান', 'How to use' => 'ব্যবহার', 'Packed on' => 'প্যাকেট করা',
+    ];
+
+    public static function specLabel(string $label): string
+    {
+        return self::SPEC_BN[$label] ?? $label;
+    }
 
     /** Flat [field => [label, placeholder]] of every category extra for a type. */
     public static function extraFields(string $type): array
@@ -165,21 +229,55 @@ class Product extends Model
         return $all;
     }
 
-    /** Starter categories created the first time a type is opened in admin. */
+    /** Starter categories created the first time a type is opened in admin. A text key is the address used in links. */
     public const STARTER_CATEGORIES = [
-        'electronics' => ['Mobile', 'Laptop', 'Audio', 'Power', 'Smart Home', 'Accessories'],
-        'stationery'  => ['Pen', 'Notebook', 'Paper', 'Art', 'Office', 'Bag'],
-        'appliance'   => ['Kitchen', 'Cooling', 'Laundry', 'Cleaning', 'Personal Care', 'Lighting', 'Heating', 'Small Appliance'],
+        'electronics' => ['mobile' => 'মোবাইল', 'laptop' => 'ল্যাপটপ', 'audio' => 'হেডফোন ও স্পিকার', 'power' => 'চার্জার ও পাওয়ার ব্যাংক', 'smart-home' => 'স্মার্ট হোম', 'accessories' => 'এক্সেসরিজ'],
+        'stationery'  => ['pen' => 'কলম', 'notebook' => 'খাতা ও নোটবুক', 'paper' => 'কাগজ', 'art' => 'ছবি আঁকার সামগ্রী', 'office' => 'অফিস সামগ্রী', 'bag' => 'ব্যাগ'],
+        'appliance'   => ['kitchen' => 'রান্নাঘর', 'cooling' => 'ফ্যান ও কুলার', 'laundry' => 'কাপড় ধোয়া ও ইস্ত্রি', 'cleaning' => 'পরিষ্কারের যন্ত্র', 'personal-care' => 'ব্যক্তিগত যত্ন', 'lighting' => 'বাতি', 'heating' => 'হিটার ও গিজার', 'small-appliance' => 'ছোট যন্ত্রপাতি'],
+        'grocery'     => [
+            'rice-lentils'  => 'চাল ও ডাল',
+            'flour-sugar'   => 'আটা, চিনি ও লবণ',
+            'oil-ghee'      => 'তেল ও ঘি',
+            'spices'        => 'মসলা',
+            'dairy-eggs'    => 'দুধ ও ডিম',
+            'tea-drinks'    => 'চা, কফি ও পানীয়',
+            'snacks'        => 'বিস্কুট ও নাশতা',
+            'honey-nuts'    => 'মধু, বাদাম ও খেজুর',
+            'organic'       => 'অর্গানিক খাবার',
+            'seasonal'      => 'সিজনাল ফল ও খাবার',
+            'imported'      => 'বিদেশি খাবার',
+        ],
     ];
+
+    /** Creates the starter categories of a family that has none yet. */
+    public static function ensureStarterCategories(string $type): void
+    {
+        if (ProductCategory::where('type', $type)->exists()) {
+            return;
+        }
+        $order = 0;
+        foreach (self::STARTER_CATEGORIES[$type] ?? [] as $key => $name) {
+            ProductCategory::firstOrCreate(
+                ['slug' => $type . '-' . (is_string($key) ? $key : Str::slug($name))],
+                ['type' => $type, 'name' => $name, 'icon' => 'fas fa-tag', 'sort_order' => $order++, 'is_active' => true]
+            );
+        }
+    }
 
     public function getShopRouteAttribute(): string
     {
-        return ['electronics' => 'products.electronics', 'stationery' => 'products.stationery', 'appliance' => 'products.appliance'][$this->type] ?? 'products.electronics';
+        return self::shopRoute((string) $this->type);
+    }
+
+    /** The shop page of a family: products.grocery, products.stationery, … */
+    public static function shopRoute(string $type): string
+    {
+        return 'products.' . (isset(self::TYPES[$type]) ? $type : 'electronics');
     }
 
     public function getTypeLabelBnAttribute(): string
     {
-        return ['electronics' => 'ইলেক্ট্রনিক্স', 'stationery' => 'স্টেশনারি', 'appliance' => 'হোম অ্যাপ্লায়েন্স'][$this->type] ?? 'পণ্য';
+        return self::TYPE_LABELS_BN[$this->type] ?? 'পণ্য';
     }
 
     public static function skuPrefix(string $type): string
@@ -235,6 +333,11 @@ class Product extends Model
         'is_featured',
         'is_active',
         'sort_order',
+        'weight_grams',
+        'expires_on',
+        'reorder_level',
+        'variant_group',
+        'variant_label',
     ];
 
     protected $casts = [
@@ -248,6 +351,10 @@ class Product extends Model
         'is_featured' => 'boolean',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'weight_grams' => 'integer',
+        'expires_on' => 'date',
+        'reorder_level' => 'integer',
+        'sales_count' => 'integer',
     ];
 
     protected $appends = [
@@ -277,6 +384,58 @@ class Product extends Model
         return $this->belongsTo(ProductCategory::class, 'category_id');
     }
 
+    /** At or under its own reorder level, or the shop's default from Stock alerts. */
+    public function scopeLow($query)
+    {
+        return $query->whereRaw('stock <= COALESCE(reorder_level, ?)', [\App\Support\StockAlerts::settings()['level']]);
+    }
+
+    /** Dated goods whose date falls within the coming days (or has already gone by). */
+    public function scopeExpiring($query, int $days = 30)
+    {
+        return $query->whereNotNull('expires_on')->whereDate('expires_on', '<=', now()->addDays($days)->toDateString());
+    }
+
+    public function isLow(): bool
+    {
+        static $level = null;
+        $level ??= \App\Support\StockAlerts::settings()['level'];
+
+        return $this->stock <= ($this->reorder_level ?? $level);
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_on !== null && $this->expires_on->endOfDay()->isPast();
+    }
+
+    /** Can a visitor buy it now? Pre-order goods can be ordered before they arrive. */
+    public function isBuyable(): bool
+    {
+        return $this->is_active && ! $this->isExpired()
+            && ($this->stock_status === 'pre_order' || ($this->stock > 0 && $this->stock_status !== 'out_of_stock'));
+    }
+
+    /** The other sizes / colours of the same thing. */
+    public function variants()
+    {
+        return $this->variant_group
+            ? self::active()->where('type', $this->type)->where('variant_group', $this->variant_group)->orderBy('sort_order')->orderBy('price')->get()
+            : collect();
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(\Modules\Review\Models\Review::class, 'product_id')->where('is_approved', true);
+    }
+
+    /** Stars and review count, from the approved reviews only. */
+    public function refreshRating(): void
+    {
+        $row = $this->reviews()->selectRaw('COUNT(*) AS n, AVG(rating) AS r')->first();
+        $this->forceFill(['reviews_count' => (int) ($row->n ?? 0), 'rating' => round((float) ($row->r ?? 0), 2)])->saveQuietly();
+    }
+
     public function scopeElectronics($query)
     {
         return $query->where('type', 'electronics');
@@ -285,6 +444,18 @@ class Product extends Model
     public function scopeStationery($query)
     {
         return $query->where('type', 'stationery');
+    }
+
+    /** Shop products that carry every word of the search. */
+    public function scopeMatching($query, string $text)
+    {
+        foreach (array_filter(preg_split('/\s+/u', trim($text)) ?: []) as $word) {
+            $like = '%' . addcslashes($word, '%_\\') . '%';
+            $query->where(fn ($q) => $q->where('title', 'like', $like)->orWhere('brand', 'like', $like)->orWhere('sku', 'like', $like)
+                ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like)));
+        }
+
+        return $query;
     }
 
     public function scopeActive($query)

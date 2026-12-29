@@ -1,0 +1,16 @@
+/* Reading club, book request, wholesale, delivery rules */
+.sp-page { padding-block: 2rem 4rem; max-width: 1080px; } .sp-page--narrow { max-width: 760px; }
+.sp-head { margin-bottom: 1.4rem; } .sp-head h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; color: #0f172a; } .sp-head p { color: #475569; font-size: 1.05rem; max-width: 60ch; margin: 0; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.2rem; }
+.sp-card { display: block; padding: 1.3rem; margin-bottom: 1.4rem; border-radius: 18px; background: linear-gradient(#fff, #f8fafc); border: 1px solid #dbe3ee; box-shadow: 0 1px 0 #fff inset, 0 6px 0 #dfe7f1, 0 16px 28px rgba(15, 23, 42, .12); }
+.sp-card h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: .8rem; }
+.sp-plan { position: relative; cursor: pointer; display: flex; flex-direction: column; gap: .3rem; } .sp-plan input { position: absolute; right: 1.1rem; top: 1.2rem; width: 22px; height: 22px; accent-color: #1d4ed8; }
+.sp-plan__name { font-size: 1.05rem; padding-right: 2rem; } .sp-plan__price { font-size: 1.9rem; font-weight: 800; color: #1d4ed8; line-height: 1.2; } .sp-plan small { color: #475569; font-size: .92rem; }
+.sp-plan:has(input:checked) { border-color: #1d4ed8; box-shadow: 0 1px 0 #fff inset, 0 6px 0 #1d4ed8, 0 16px 28px rgba(29, 78, 216, .22); }
+.sp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.2rem; } .sp-wide { grid-column: 1 / -1; } .sp-row label { font-weight: 700; margin-bottom: .3rem; }
+.sp-row .form-control, .sp-row .form-select { min-height: 48px; border-radius: 12px; border-color: #b6c2d2; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .09); }
+.sp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .6rem 1.5rem; border: 0; border-radius: 13px; background: linear-gradient(#2f6bf0, #1d4ed8); color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 5px 0 #1539a4, 0 12px 20px rgba(29, 78, 216, .28); }
+.sp-btn:hover { color: #fff; transform: translateY(-1px); } .sp-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1539a4; }
+.sp-hint { color: #475569; font-size: .95rem; margin: .9rem 0 0; } .sp-error { color: #b91c1c; font-weight: 700; } .sp-note { padding: 1rem 1.2rem; margin-bottom: 1.3rem; border-radius: 14px; background: #ecfdf5; border: 1px solid #6ee7b7; color: #064e3b; }
+.sp-list { list-style: none; padding: 0; margin: 0 0 .8rem; } .sp-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; border-bottom: 1px solid #e2e8f0; } .sp-list small { color: #475569; display: block; }
+@media (max-width: 575.98px) { .sp-row { grid-template-columns: 1fr; } .sp-btn { width: 100%; } }

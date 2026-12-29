@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'Visitors')
+@section('title', 'ভিজিটর')
 @section('heading', 'ভিজিটর ও নিরাপত্তা')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">Visitors</li>
+    <li class="breadcrumb-item active" aria-current="page">ভিজিটর</li>
 @endsection
 
 @push('styles')
@@ -206,7 +206,7 @@
                     @else
                         <div class="table-responsive">
                             <table class="table vr-table mb-0" id="vrSuspectTable">
-                                <thead><tr><th>IP</th><th title="০–১০০: নকল সার্চ ইঞ্জিন, স্ক্রিপ্ট, ফিল্টার ঘোরা, দ্রুত গতি, অতিরিক্ত ভিউ — প্রতিটি লক্ষণে পয়েন্ট যোগ হয়">ঝুঁকি ও কারণ</th><th class="text-end">ভিউ</th><th class="text-end">এক-ক্লিক অ্যাকশন</th></tr></thead>
+                                <thead><tr><th>আইপি</th><th title="০–১০০: নকল সার্চ ইঞ্জিন, স্ক্রিপ্ট, ফিল্টার ঘোরা, দ্রুত গতি, অতিরিক্ত ভিউ — প্রতিটি লক্ষণে পয়েন্ট যোগ হয়">ঝুঁকি ও কারণ</th><th class="text-end">ভিউ</th><th class="text-end">এক-ক্লিক অ্যাকশন</th></tr></thead>
                                 <tbody>
                                 @foreach($s['suspects'] as $x)
                                     <tr data-suspect-ip="{{ $x['ip'] }}">
@@ -255,7 +255,7 @@
                     <div class="vr-card__head"><h6><i class="fa-solid fa-ban"></i> ব্লক তালিকা</h6><small class="text-muted">এক ক্লিকে আনব্লক</small></div>
                     <form method="POST" action="{{ route('admin.visitor-reports.block') }}" class="vr-addblock" id="vrAddBlockForm">
                         @csrf
-                        <input type="text" name="ip" class="form-control form-control-sm" required pattern="[0-9a-fA-F:.]{3,45}" aria-label="IP">
+                        <input type="text" name="ip" class="form-control form-control-sm" required pattern="[0-9a-fA-F:.]{3,45}" aria-label="আইপি">
                         <select name="duration" class="form-select form-select-sm" aria-label="কতক্ষণ">
                             @foreach($durations as $dv => $dl)<option value="{{ $dv }}" @selected($dv === 'forever')>{{ $dl }}</option>@endforeach
                         </select>
@@ -300,7 +300,7 @@
                     @endif
                     · সামারি বাকি: <b id="vrStoragePending">{{ number_format($st['pending_days']) }}</b> দিন
                 </div>
-                <div class="small text-success mt-1"><i class="fa-solid fa-shield-check me-1"></i>মোছার আগে ডেইলি সামারিতে সেভ হয় — <b>সর্বমোট ভিজিট ও ৩০/৯০ দিনের কাউন্ট</b> কখনো কমবে না।</div>
+                <div class="small text-success mt-1"><i class="fa-solid fa-shield-halved me-1"></i>মোছার আগে ডেইলি সামারিতে সেভ হয় — <b>সর্বমোট ভিজিট ও ৩০/৯০ দিনের কাউন্ট</b> কখনো কমবে না।</div>
             </div>
         </div>
         <div class="vr-storage__acts">
@@ -360,10 +360,10 @@
         <div class="modal-content rounded-4 border-0">
             <div class="modal-header">
                 <div class="d-flex align-items-center gap-2">
-                    <h6 class="modal-title fw-bold font-monospace mb-0" id="vrIpTitle">IP</h6>
+                    <h6 class="modal-title fw-bold font-monospace mb-0" id="vrIpTitle">আইপি</h6>
                     <button type="button" class="vr-icbtn" id="vrIpCopyBtn" title="IP কপি করুন"><i class="fa-regular fa-copy"></i></button>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body" id="vrIpBody"></div>
             <div class="modal-footer" id="vrIpFoot"></div>

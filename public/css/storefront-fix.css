@@ -33,16 +33,6 @@
     .site-topbar .topbar-hours, .site-topbar .topbar-career { display: none !important; }
 }
 
-/* ── subjects menu ──────────────────────────────────────── */
-.site-navbar .site-nav__item.has-mega { position: static !important; }
-.site-navbar .dropdown.site-nav__item > .dropdown-menu.tm-panel {
-    left: 50% !important; right: auto !important; top: 100% !important; transform: translateX(-50%) !important;
-    width: min(1140px, calc(100vw - 24px)); min-width: 0; max-height: calc(100vh - 215px); scrollbar-width: thin;
-}
-.tm-panel .tm-link { font-size: 14.5px; padding: .3rem .6rem; line-height: 1.35; }
-.tm-panel .tm-count { font-size: 12.5px; }
-.tm-more { display: inline-block; margin-top: .6rem; padding: .3rem .6rem; font-weight: 700; text-decoration: none; }
-
 /* ── language menu, search ──────────────────────────────── */
 .language-menu .dropdown-item.active, .language-menu .dropdown-item.active * { background-color: #1d4ed8; color: #fff !important; }
 .language-menu .dropdown-item.active span { background: transparent; }
@@ -52,11 +42,6 @@
 #headerSearchResults:not(.d-none) { display: block; }
 
 /* ── dark mode (the class is on <html>, not <body>) ─────── */
-[data-bs-theme="dark"] .tm-panel { background: #1e293b !important; border-color: #334155; }
-[data-bs-theme="dark"] .tm-panel .tm-title, [data-bs-theme="dark"] .tm-panel .tm-link, [data-bs-theme="dark"] .tm-panel .tm-link span:first-child { color: #e2e8f0 !important; }
-[data-bs-theme="dark"] .tm-panel .tm-link:hover { background: #334155; }
-[data-bs-theme="dark"] .tm-panel .tm-count { background: #0f172a; color: #cbd5e1; }
-[data-bs-theme="dark"] .tm-head, [data-bs-theme="dark"] .tm-side, [data-bs-theme="dark"] .tm-group .tm-title { border-color: #334155; }
 [data-bs-theme="dark"] .site-head .site-logo-img { background: #fff; border-radius: 10px; padding: 3px 8px; }
 [data-bs-theme="dark"] .md-menu .site-m-link:not(.bg-primary) { background: #111827 !important; border-color: #334155; }
 [data-bs-theme="dark"] .md-menu .site-m-link:not(.bg-primary), [data-bs-theme="dark"] .md-menu .site-m-link:not(.bg-primary) span { color: #f1f5f9 !important; }
@@ -67,14 +52,68 @@
 
 /* placeholder cover: the topic sits below the discount badge and stays readable */
 .book-cover-frame .placeholder-topic { margin-top: 24px; color: #fff !important; background: rgba(255,255,255,.16) !important; }
-/* the menu is centred by position, not by transform (the open animation overrides transform) */
-.site-navbar .dropdown.site-nav__item > .dropdown-menu.tm-panel { left: calc((100% - min(1140px, 100% - 24px)) / 2) !important; width: min(1140px, calc(100% - 24px)); transform: none !important; }
-
 /* Tailwind also has a ".collapse" class (visibility: collapse); it was hiding opened Bootstrap panels */
 .collapse.show, .collapsing { visibility: visible !important; }
-[data-bs-theme="dark"] .tm-mgrid .badge { background: #0f172a !important; color: #cbd5e1 !important; border-color: #334155 !important; }
 /* phones: the cart count sits on the corner of the round button instead of pushing the icon out */
 @media (max-width: 575.98px) {
     a.btn[title="কার্ট"] { position: relative; }
     a.btn[title="কার্ট"] .badge { position: absolute; top: -5px; right: -5px; }
 }
+
+/* ── dark bands: headings and small boxes keep the band's white text ── */
+.text-white > h1, .text-white > h2, .text-white > div > h1, .text-white .card-body h1, .text-white .container h1 { color: inherit; }
+.text-white [class*="bg-opacity-10"], .text-white [class*="bg-opacity-10"] * { color: #fff; }
+.card[style*="rgba(255,255,255,0.08)"] { background: rgba(255, 255, 255, .1) !important; padding: 1.1rem !important; color: #fff; }
+.card[style*="rgba(255,255,255,0.08)"] .text-warning { color: #fde68a !important; }
+.card[style*="rgba(255,255,255,0.08)"] .text-success { color: #6ee7b7 !important; }
+.badge.bg-success:not([class*="bg-opacity"]) { background-color: #047857 !important; }
+
+/* phones: the logo has its own size (the SVG has none, so it shrank to nothing) */
+.site-logo-img { height: 48px; width: auto; min-width: 44px; max-width: 220px; object-fit: contain; }
+@media (max-width: 767.98px) { .site-logo-img { height: 42px; max-width: 150px; } }
+
+/* small text and grey labels */
+.sf-dd__label { color: #586a7e; }
+.site-bookstore-page .text-muted, .card-was, .text-decoration-line-through.text-muted { color: #586a7e !important; }
+[data-bs-theme="dark"] .sf-dd__label, [data-bs-theme="dark"] .site-bookstore-page .text-muted, [data-bs-theme="dark"] .text-decoration-line-through.text-muted { color: #b6c2d1 !important; }
+
+/* keys that were still flat */
+.sf-dd__btn, .dz-arrow, .btn-action-emerald, .btn-action-indigo, .btn-action-outline, .btn-faq-link, .ideapatra-clean-tab { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 0 rgba(15, 23, 42, .14), 0 5px 12px rgba(15, 23, 42, .08); }
+.sf-dd__btn:active, .dz-arrow:active, .btn-action-emerald:active, .btn-action-indigo:active, .btn-action-outline:active, .btn-faq-link:active { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(15, 23, 42, .16); }
+.accordion .accordion-button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 0 rgba(15, 23, 42, .08); }
+
+/* the floating chat key does not sit on the seller's tables */
+body:has(.sp-nav) .floating-whatsapp-btn { display: none !important; }
+@media (max-width: 575.98px) {
+    main .btn:not(.btn-xs):not(.btn-link), .dl-btn { min-height: 40px; }
+}
+/* pale badges with pale text (seller pages, lists) */
+:root:not([data-bs-theme="dark"]) .bg-info-subtle.text-info { color: #0b5063 !important; }
+:root:not([data-bs-theme="dark"]) .bg-success-subtle.text-success, :root:not([data-bs-theme="dark"]) .bg-success-subtle .text-success { color: #0a5c3a !important; }
+:root:not([data-bs-theme="dark"]) .bg-primary-subtle.text-primary { color: #0b4a99 !important; }
+.bg-success-subtle.bg-opacity-50 { background-color: #d9f5e5 !important; }
+.acc-chip, .acc-nav-actions .btn { min-height: 34px; }
+@media (max-width: 575.98px) { .acc-chip, .acc-tab, .acc-nav-actions > * { min-height: 40px; } }
+.sd-icon { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 2px 0 rgba(15, 23, 42, .16); }
+:root:not([data-bs-theme="dark"]) .bg-danger-subtle.text-danger { color: #9f1d1d !important; }
+/* coloured page tops: badges need room, and the lead text must be readable */
+[style*="linear-gradient"] .badge.rounded-pill { padding: .45em 1em; }
+[style*="linear-gradient"] .text-white-50, [style*="linear-gradient"] .opacity-75.text-white, [style*="linear-gradient"] .text-light { color: rgba(255, 255, 255, .88) !important; opacity: 1 !important; }
+.card.text-white:not(.bg-white) { --bs-card-color: #fff; color: #fff; }
+.card.text-white:not(.bg-white) > .card-body, .card.text-white:not(.bg-white) h1, .card.text-white:not(.bg-white) h1 + p { color: #fff !important; }
+[style*="linear-gradient"] h1 { color: #fff; }
+.px-3\.5 { padding-left: 1.15rem !important; padding-right: 1.15rem !important; }
+.py-1\.5 { padding-top: .4rem !important; padding-bottom: .4rem !important; }
+.py-2\.5 { padding-top: .65rem !important; padding-bottom: .65rem !important; }
+[style*="background: #10b981"].text-white { background: #047857 !important; }
+/* pale badges: "bg-x bg-opacity-10 text-x" was painted in the full colour, so its own text vanished */
+.badge.bg-success[class*="bg-opacity-1"] { background: #d9f5e5 !important; color: #0a5c3a !important; }
+.badge.bg-primary[class*="bg-opacity-1"] { background: #dfeafd !important; color: #0b4a99 !important; }
+.badge.bg-warning[class*="bg-opacity-1"] { background: #fdf0cf !important; color: #7a4d00 !important; }
+.badge.bg-danger[class*="bg-opacity-1"] { background: #fde2e2 !important; color: #9f1d1d !important; }
+.badge.bg-info[class*="bg-opacity-1"] { background: #d8f1f8 !important; color: #0b5063 !important; }
+.badge.bg-secondary[class*="bg-opacity-1"], .badge.bg-dark[class*="bg-opacity-1"] { background: #e8ecf2 !important; color: #334155 !important; }
+/* phones and mice: round "slide" marks get a bigger touch area without looking bigger */
+.carousel-indicators [data-bs-slide-to] { position: relative; }
+.carousel-indicators [data-bs-slide-to]::after { content: ""; position: absolute; inset: -14px -4px; }
+.ba-btn, .btn-emerald-solid { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 0 rgba(15, 23, 42, .14), 0 5px 12px rgba(15, 23, 42, .08); }

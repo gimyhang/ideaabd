@@ -298,9 +298,16 @@ function viewOrderModal(orderId) {
             const row = function (label, value, extra) {
                 return value ? '<div class="acc-kv"><span>' + label + '</span><strong class="' + (extra || '') + '">' + escapeHtml(value) + '</strong></div>' : '';
             };
-            const cover = o.book_cover
-                ? '<img src="' + escapeHtml(o.book_cover) + '" alt="' + escapeHtml(o.book_title) + '">'
-                : '<span>' + escapeHtml(String(o.book_title || 'ব').trim().charAt(0)) + '</span>';
+            const tk = function (n) { return '৳' + Number(n || 0).toLocaleString('bn-BD'); };
+            const items = (o.items || []).map(function (i) {
+                return '<div class="acc-media acc-soft-box mb-2"><div class="acc-cover">' +
+                    (i.cover ? '<img src="' + escapeHtml(i.cover) + '" alt="">' : '<span>' + escapeHtml(String(i.title || 'ব').trim().charAt(0)) + '</span>') + '</div>' +
+                    '<div class="min-w-0 flex-grow-1"><h6 class="acc-item-title">' + escapeHtml(i.title) + '</h6>' +
+                    '<span class="acc-muted d-block">' + (i.format === 'hardcover' ? 'হার্ডকভার · ' : '') + Number(i.qty).toLocaleString('bn-BD') + 'টি' + (i.price !== null ? ' × ' + tk(i.price) : '') + '</span></div>' +
+                    '<div class="text-end"><strong>' + (i.price !== null ? tk(i.price * i.qty) : '') + '</strong></div></div>';
+            }).join('');
+            const bill = row('পণ্যের দাম', tk(o.subtotal)) + (o.discount > 0 ? row('ছাড়', '−' + tk(o.discount)) : '') +
+                row('ডেলিভারি', o.delivery_charge > 0 ? tk(o.delivery_charge) : 'ফ্রি') + (o.gift_wrap > 0 ? row('উপহার র‍্যাপিং', tk(o.gift_wrap)) : '') + row('মোট', tk(o.total_amount));
 
             bodyEl.innerHTML =
                 '<div class="acc-modal-head">' +
@@ -323,12 +330,8 @@ function viewOrderModal(orderId) {
                             : '') +
                     '</div>' +
                 '</div>' +
-                '<div class="acc-media acc-soft-box mb-3">' +
-                    '<div class="acc-cover">' + cover + '</div>' +
-                    '<div class="min-w-0 flex-grow-1"><h6 class="acc-item-title">' + escapeHtml(o.book_title) + '</h6>' +
-                    '<span class="acc-muted d-block">' + escapeHtml(o.book_author) + ' · ' + escapeHtml(o.quantity) + ' কপি</span></div>' +
-                    '<div class="text-end"><span class="acc-muted d-block">মোট</span><strong>৳' + Number(o.total_amount || 0).toLocaleString('en-US') + '</strong></div>' +
-                '</div>' +
+                items + '<div class="acc-soft-box mb-3">' + bill + '</div>' +
+                (o.cancel_reason ? '<p class="acc-muted">বাতিলের কারণ: ' + escapeHtml(o.cancel_reason) + '</p>' : '') +
                 '<div class="acc-actions justify-content-between">' +
                     '<a href="' + escapeHtml(o.track_url) + '" class="amz-btn-gold">লাইভ ট্র্যাক করুন</a>' +
                     '<button type="button" class="amz-btn-silver" data-bs-dismiss="modal">বন্ধ করুন</button>' +
@@ -497,3 +500,12 @@ function accRemoveWishlist(e, form, itemId) {
         .catch(function () { form.submit(); });
     return false;
 }
+
+/* ── Buy an earlier order again ───────────────────────────────────────── */
+
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-reorder]');
+    if (!btn || !window.IdeaCart) return;
+    window.IdeaCart.addAll(JSON.parse(btn.dataset.reorder));
+    window.location.href = '/cart';          // today's price and stock are checked there
+});

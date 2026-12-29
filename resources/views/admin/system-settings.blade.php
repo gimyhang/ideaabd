@@ -319,7 +319,7 @@
                                             </span>
                                         </div>
                                         <div class="mt-1 font-monospace text-truncate text-white-50" style="font-size: 10px;" id="previewTargetUrl">
-                                            Link: {{ $designerUrl }}
+                                            লিংক: {{ $designerUrl }}
                                         </div>
                                     </div>
                                 </div>
@@ -1050,6 +1050,30 @@
                                         <input id="f_free_delivery_threshold" type="number" min="0" step="any" required name="free_delivery_threshold" value="{{ $ecomSetting['free_delivery_threshold'] ?? 1500 }}" class="form-control rounded-end-3">
                                     </div>
                                     <div class="form-text small">এই টাকার বেশি অর্ডারে ডেলিভারি ফ্রি। 0 দিলে সব অর্ডারেই ফ্রি।</div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label for="f_weight_free_kg" class="form-label small fw-semibold text-muted">যত কেজি পর্যন্ত বাড়তি খরচ নেই</label>
+                                        <input id="f_weight_free_kg" type="number" min="0" step="any" name="weight_free_kg" value="{{ $ecomSetting['weight_free_kg'] ?? 2 }}" class="form-control">
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="f_weight_fee_per_kg" class="form-label small fw-semibold text-muted">তার বেশি হলে প্রতি কেজি ৳</label>
+                                        <input id="f_weight_fee_per_kg" type="number" min="0" step="any" name="weight_fee_per_kg" value="{{ $ecomSetting['weight_fee_per_kg'] ?? 0 }}" class="form-control">
+                                    </div>
+                                    <div class="form-text small">প্রতি কেজির ঘরে 0 থাকলে ওজন ধরা হবে না।</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="f_points_value" class="form-label small fw-semibold text-muted">১ লয়্যালটি পয়েন্টের দাম (৳)</label>
+                                    <input id="f_points_value" type="number" min="0" max="100" step="any" name="points_value" value="{{ $ecomSetting['points_value'] ?? 0 }}" class="form-control">
+                                    <div class="form-text small">0 থাকলে ক্রেতা পয়েন্ট খরচ করতে পারবেন না।</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="f_grocery_slots" class="form-label small fw-semibold text-muted">গ্রোসারি পৌঁছানোর সময়</label>
+                                    <textarea id="f_grocery_slots" name="grocery_slots" rows="3" maxlength="600" class="form-control" placeholder="সকাল ১০টা – দুপুর ১টা">{{ $ecomSetting['grocery_slots'] ?? '' }}</textarea>
+                                    <div class="form-text small">প্রতি লাইনে একটি। কার্টে গ্রোসারি থাকলে ক্রেতা এখান থেকে বাছবেন।</div>
                                 </div>
                             </div>
 

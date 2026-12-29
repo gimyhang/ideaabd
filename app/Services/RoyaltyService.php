@@ -75,31 +75,67 @@ class RoyaltyService
 
             // 3. Process each E-Book in the order
             if ($ebooks->isNotEmpty()) {
-                $itemCount = max(1, $ebooks->count());
-                $perEbookSalePrice = round(((float) $order->total_amount) / $itemCount, 2);
+                $prices = static::ebookPrices($order, $ebooks->pluck('id')->all());
 
                 foreach ($ebooks as $ebook) {
-                    static::grantEbookAccessAndRoyalty($order, $ebook, $buyerUserId, $perEbookSalePrice);
+                    static::grantEbookAccessAndRoyalty($order, $ebook, $buyerUserId, $prices[$ebook->id]);
                 }
 
                 Cache::forget('admin_dash_getRoyaltiesPipeline');
                 return;
             }
 
-            // 4. Physical Book Order: Increment sales_count when payment is confirmed
-            if ($order->book_id && SchemaCache::has('books')) {
-                $cacheKey = 'order_book_sales_counted_' . $order->id;
-                if (Cache::add($cacheKey, true, now()->addDays(30))) {
-                    $qty = max(1, (int) $order->quantity);
-                    Book::where('id', $order->book_id)->increment('sales_count', $qty);
-                }
-            }
-
+            // Copies of printed books are counted line by line in App\Support\OrderEffects.
         } catch (\Throwable $e) {
             Log::channel('json')->error('Royalty Processing Error', [
                 'order_id' => $order->id,
                 'error'    => $e->getMessage(),
             ]);
+        }
+    }
+
+    /**
+     * What each e-book of the order was really sold for: its own line price less its share of the discount.
+     * Printed books, delivery and gift wrap in the same order are no part of an e-book's royalty.
+     *
+     * @param  int[]  $ids
+     * @return array<int, float> e-book id => taka
+     */
+    protected static function ebookPrices(Order $order, array $ids): array
+    {
+        $lines = collect($order->lineItems());
+        $goods = (float) $lines->sum(fn ($l) => (float) $l['price'] * $l['qty']);
+        $keep = $goods > 0 ? max(0.0, 1 - (float) $order->discount_amount / $goods) : 1.0;
+        $out = [];
+        foreach ($ids as $id) {
+            $line = $lines->first(fn ($l) => $l['type'] === 'ebook' && $l['id'] === (int) $id && $l['price'] !== null);
+            $out[$id] = $line
+                ? round((float) $line['price'] * $keep, 2)
+                : round((float) $order->total_amount / max(1, count($ids)), 2);   // old orders kept no line prices
+        }
+
+        return $out;
+    }
+
+    /**
+     * The order was cancelled, returned, refunded or is unpaid again: the e-books it opened are closed and the
+     * royalty it earned leaves the author's balance. The rows stay, marked, so the ledger still explains itself.
+     */
+    public static function reverse(Order $order): void
+    {
+        if (SchemaCache::has('user_ebook_library')) {
+            UserEbookLibrary::where('order_id', $order->id)->where('access_type', 'purchased')->where('is_active', true)->update(['is_active' => false]);
+        }
+        if (! SchemaCache::has('author_royalties')) {
+            return;
+        }
+        foreach (AuthorRoyalty::where('order_id', $order->id)->where('status', '!=', 'refunded')->get() as $row) {
+            $row->update(['status' => 'refunded']);
+            if ((float) $row->royalty_amount > 0 && $row->author_id) {
+                Author::whereKey($row->author_id)->decrement('wallet_balance', (float) $row->royalty_amount);
+            }
+            Ebook::whereKey($row->ebook_id)->where('sales_count', '>', 0)->decrement('sales_count');
+            Cache::forget('admin_dash_getRoyaltiesPipeline');
         }
     }
 
@@ -128,12 +164,20 @@ class RoyaltyService
             ->first();
 
         if ($existingRoyalty) {
+            if ($existingRoyalty->status === 'refunded') {      // refunded by mistake, or paid again
+                $amount = (float) $existingRoyalty->royalty_amount;
+                $existingRoyalty->update(['status' => $amount > 0 ? 'earned' : 'royalty_free']);
+                if ($amount > 0 && $existingRoyalty->author_id) {
+                    Author::whereKey($existingRoyalty->author_id)->increment('wallet_balance', $amount);
+                }
+                $ebook->increment('sales_count');
+            }
+
             return;
         }
 
-        // Increment E-Book Sales Count
-        $qty = max(1, (int) $order->quantity);
-        $ebook->increment('sales_count', $qty);
+        // one reader, one copy — whatever else was in the same order
+        $ebook->increment('sales_count');
 
         // Find Author
         $author = null;

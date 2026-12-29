@@ -124,7 +124,7 @@
                                 <i class="fa-solid fa-file-excel me-1"></i> এক্সেল ডাউনলোড
                             </a>
                             <button type="button" class="btn btn-sm btn-success text-white dropdown-toggle dropdown-toggle-split rounded-end-pill px-2" data-bs-toggle="dropdown" aria-expanded="false" title="অন্যান্য ফরম্যাট">
-                                <span class="visually-hidden">Toggle Dropdown</span>
+                                <span class="visually-hidden">তালিকা খুলুন</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3" style="font-size: 12px;">
                                 <li>

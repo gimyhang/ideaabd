@@ -77,13 +77,11 @@
             const qty = item.quantity;
             const price = item.price;
             const itemTotal = price * qty;
-            const isGadget = item.type === 'electronics' || item.type === 'stationery';
-            const imgSrc = item.image || (isGadget ? '/assets/images/placeholder-product.svg' : '/images/default-book.png');
+            const family = { electronics: 'গ্যাজেট', stationery: 'স্টেশনারি', appliance: 'যন্ত্রপাতি', grocery: 'গ্রোসারি' }[item.type];
+            const imgSrc = item.image || (family ? '/assets/images/placeholder-product.svg' : '/images/default-book.png');
             let formatLabel = '';
-            if (item.type === 'electronics') {
-                formatLabel = 'গ্যাজেট';
-            } else if (item.type === 'stationery') {
-                formatLabel = 'স্টেশনারি';
+            if (family) {
+                formatLabel = family;
             } else if (isEbook(item)) {
                 formatLabel = 'ই-বুক';
             } else if (item.format) {
@@ -171,6 +169,8 @@
         saveSafeCart(cart);
     };
 
+    let drawerQuote = null;    // the shop's answer for this cart and area
+
     window.updateDrawerTotals = function() {
         const cart = getSafeCart();
         let subtotal = 0;
@@ -186,7 +186,18 @@
             fee = 0;
         }
 
-        const total = subtotal + fee;
+        let total = subtotal + fee;
+        const area = areaSelect ? areaSelect.value : 'outside', key = JSON.stringify([cart, area]);
+        if (drawerQuote && drawerQuote.for === key) { fee = drawerQuote.shipping; total = drawerQuote.total; subtotal = drawerQuote.subtotal - drawerQuote.offer; }
+        else if (window.IdeaCart && cart.length && document.getElementById('siteCartDrawer')?.classList.contains('show')) {
+            window.IdeaCart.quote(cart, { area }, a => {
+                if (window.IdeaCart.applyPrices(a.changed)) { window.siteNotice('কিছু পণ্যের দাম বদলেছে, নতুন দাম দেখানো হলো।'); renderCartDrawer(); return; }
+                drawerQuote = Object.assign(a, { for: key });
+                updateDrawerTotals();
+                const stop = a.problems.find(p => !p.login), box = document.getElementById('drawerStockNote');
+                if (box) { box.textContent = stop ? stop.message : ''; box.classList.toggle('d-none', !stop); }
+            });
+        }
 
         const subDisplay = document.getElementById('drawerSubtotalDisplay');
         const feeDisplay = document.getElementById('drawerDeliveryFeeDisplay');
@@ -212,7 +223,7 @@
     window.toggleDrawerPaymentInput = function(method) {
         const trxBox = document.getElementById('drawerTrxInputBox');
         const field = document.getElementById('drawerPaymentMethod');
-        const online = method === 'bkash' || method === 'nagad' || method === 'rocket';
+        const online = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'].includes(method);
         if (field) field.value = online ? method : 'cod';
         if (trxBox) trxBox.classList.toggle('d-none', !online);
         if (!online) {
@@ -271,6 +282,7 @@
 
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || form.querySelector('input[name="_token"]')?.value;
         const formData = new FormData(form);
+        formData.set('prices_shown', '1');
 
         const errBox = document.getElementById('drawerOrderError');
         const resetBtn = () => {
@@ -327,6 +339,7 @@
                 // signed in but not yet allowed to order (unverified phone / e-mail, awaiting approval)
                 showError(data.message, data.requires_verification ? { href: C.account, label: 'যাচাই করুন →' } : null);
             } else if (data && data.message) {
+                if (data.changed && window.IdeaCart) { window.IdeaCart.applyPrices(data.changed); renderCartDrawer(); }
                 showError(data.message);
             } else {
                 showError('অর্ডার সম্পন্ন করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন, না হলে ' + C.phone + ' নম্বরে কল করুন।');
@@ -349,6 +362,7 @@
         }
         {
             const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(drawerEl);
+            drawerEl.addEventListener('shown.bs.offcanvas', updateDrawerTotals, { once: true });   // now ask for today's prices
             offcanvas.show();
             // "Buy now": show the order form straight away instead of one more tap
             if (opts && opts.checkout) {

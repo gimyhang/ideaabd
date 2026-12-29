@@ -109,8 +109,10 @@ class OrderRepriceTest extends TestCase
 
         $order->refresh();
         $this->assertEquals(46.7, $order->commission_amount);                 // 5 % of 934
-        $this->assertEqualsWithDelta(53.9, (float) $affiliate->fresh()->affiliate_balance, 0.001);
         $this->assertSame(45, (int) $order->points_earned);                    // floor(934 / 100) × 5
+        $this->assertSame([10.0, 100], [(float) $affiliate->fresh()->affiliate_balance, (int) $customer->fresh()->loyalty_points]);   // not paid yet
+        $order->update(['payment_status' => 'paid']);
+        $this->assertEqualsWithDelta(56.7, (float) $affiliate->fresh()->affiliate_balance, 0.001);
         $this->assertSame(145, (int) $customer->fresh()->loyalty_points);
     }
 
