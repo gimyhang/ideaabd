@@ -679,12 +679,22 @@ class RegistrationController extends Controller
         }
 
         // Safeguard Admin & Staff accounts from public re-registration or modification
-        if ($existing && in_array($existing->role, [User::ROLE_ADMIN, User::ROLE_SUB_ADMIN], true)) {
+        if ($existing && \App\Support\AccountRole::isStaff($existing)) {
             return response()->json([
                 'success'        => false,
                 'already_exists' => true,
                 'message'        => 'Reserved account.',
                 'login_url'      => route('login'),
+            ], 422);
+        }
+
+        // Signing up again never undoes the office's decision: an account it closed stays closed.
+        if ($existing && !$existing->is_active && $existing->reg_status !== User::STATUS_PENDING
+            && ($existing->reg_status === User::STATUS_APPROVED || $category === 'buyer')) {
+            return response()->json([
+                'success'        => false,
+                'already_exists' => true,
+                'message'        => 'এই অ্যাকাউন্টটি অফিস থেকে বন্ধ করা আছে। চালু করতে আমাদের সঙ্গে যোগাযোগ করুন।',
             ], 422);
         }
 
@@ -791,12 +801,25 @@ class RegistrationController extends Controller
             $existingRegData = is_array($user->reg_data) ? $user->reg_data : [];
             $mergedRegData = array_merge($existingRegData, $regData);
 
-            $updateData = [
-                'reg_type'   => $category,
-                'reg_status' => $regStatus,
-                'reg_data'   => $mergedRegData,
-                'is_active'  => true,
-            ];
+            // An approved seller, publisher or author keeps what the office gave; a new portal waits for approval; giving an
+            // application up leaves a plain customer. Whether the account is on is the office's choice, not this form's.
+            $granted = \App\Support\AccountRole::granted($user);
+            if (!$isCustomer && !($user->reg_status === User::STATUS_APPROVED && in_array($category, $granted, true))) {
+                \App\Support\AccountRole::apply($user, $category);
+            } elseif ($isCustomer && $user->reg_status !== User::STATUS_APPROVED) {
+                if ($granted) {
+                    return response()->json([
+                        'success'        => false,
+                        'already_exists' => true,
+                        'message'        => 'আপনার ভূমিকা বদলের আবেদন অপেক্ষায় আছে। লগইন করে প্রোফাইল পাতা দেখুন, বা আমাদের সঙ্গে যোগাযোগ করুন।',
+                        'login_url'      => route('login'),
+                    ], 422);
+                }
+                $user->role = User::ROLE_CUSTOMER;
+                $user->reg_type = 'buyer';
+                $user->reg_status = User::STATUS_APPROVED;
+            }
+            $updateData = ['reg_data' => $mergedRegData];
             if (empty($user->phone) || $user->phone !== $localPhone) {
                 $updateData['phone'] = $localPhone;
             }
@@ -822,7 +845,7 @@ class RegistrationController extends Controller
                 'email'             => $email,
                 'phone'             => $localPhone,
                 'password'          => Hash::make($request->input('password')),
-                'role'              => 'customer', // All users register as customer first until admin approval
+                'role'              => User::ROLE_CUSTOMER, // everyone signs in as a customer until an administrator approves
                 'reg_type'          => $category, // Desired role to be approved by admin
                 'reg_status'        => $regStatus,
                 'reg_data'          => $regData,
@@ -869,15 +892,11 @@ class RegistrationController extends Controller
                     $request->input('post_code'),
                 ])));
 
-                $publisherRecord = \Modules\Publisher\Models\Publisher::findOrCreateUnified([
-                    'name'        => $pubHouse,
-                    'email'       => $user->email,
-                    'phone'       => $user->phone,
-                    'address'     => $fullAddress,
-                    'country'     => $request->input('country', 'Bangladesh'),
-                    'is_active'   => false, // Pending admin approval
-                    'is_verified' => false,
-                ]);
+                // its own hidden entry; a house of the same name with other contact details is left alone
+                $publisherRecord = app(\App\Services\AccountApproval::class)->publisherEntry($user, $pubHouse);
+                if (!$publisherRecord->is_verified && $fullAddress !== '') {
+                    $publisherRecord->update(['address' => \Illuminate\Support\Str::limit($fullAddress, 250, '')]);
+                }
 
                 if ($publisherRecord && $publisherRecord->id) {
                     $regData['publisher_id'] = $publisherRecord->id;
@@ -919,6 +938,17 @@ class RegistrationController extends Controller
             'identifier' => $user->phone ?: $user->email,
             'role'       => $user->role,
         ], 'info');
+
+        // Refused or switched off before: the new application is on the administrator's list, the sign-in waits for them
+        if (!$user->is_active) {
+            return response()->json([
+                'success'      => true,
+                'redirect_url' => route('login'),
+                'message'      => 'আপনার আবেদন জমা হয়েছে। অ্যাডমিন অনুমোদন দিলে লগইন করতে পারবেন।',
+                'is_approved'  => false,
+                'pending'      => true,
+            ]);
+        }
 
         // Automatically authenticate user so they have base user access right away
         \Illuminate\Support\Facades\Auth::login($user, true);
@@ -1152,13 +1182,9 @@ class RegistrationController extends Controller
         $phoneVerifiedAt = $isActive ? now() : null;
         $emailVerifiedAt = $isActive ? now() : null;
 
-        // A seller applicant may sign in straight away to finish their profile: until approval they are a customer,
-        // and the seller portal stays closed (portal.approved).
-        $role = match ($type) {
-            'buyer'  => User::ROLE_BUYER,
-            'seller' => User::ROLE_CUSTOMER,
-            default  => $type,
-        };
+        // An applicant may sign in straight away to finish their profile: until approval they are a customer,
+        // and the portal stays closed (portal.approved).
+        $role = User::ROLE_CUSTOMER;
 
         $user = User::create([
             'name'              => $base['name'],
@@ -1386,7 +1412,7 @@ class RegistrationController extends Controller
             'phone'             => $localPhone,
             'email'             => $fallbackEmail,
             'password'          => Hash::make($request->input('password')),
-            'role'              => User::ROLE_BUYER ?? 'buyer',
+            'role'              => User::ROLE_CUSTOMER,
             'reg_type'          => 'buyer',
             'reg_status'        => 'approved',
             'is_active'         => true,

@@ -202,7 +202,7 @@
 
                 <div class="op-mfs" data-mfs>
                     <div>
-                        <label class="op-label" for="payTrx">TrxID</label>
+                        <label class="op-label" for="payTrx" data-f="trxWord">TrxID</label>
                         <input id="payTrx" name="transaction_id" class="form-control op-mono text-uppercase" maxlength="100" autocomplete="off">
                     </div>
                     <div>
@@ -290,6 +290,7 @@
                 <div class="row g-3">
                     <div class="col-sm-6"><label class="op-label" for="eName">নাম</label><input id="eName" name="customer_name" class="form-control" maxlength="255" required></div>
                     <div class="col-sm-6"><label class="op-label" for="ePhone">মোবাইল</label><input id="ePhone" name="customer_phone" class="form-control" maxlength="20" required></div>
+                    <div class="col-12"><label class="op-label" for="eMail">ই-মেইল</label><input id="eMail" name="customer_email" type="email" class="form-control" maxlength="255"></div>
                     <div class="col-12"><label class="op-label" for="eAddress">ঠিকানা</label><input id="eAddress" name="customer_address" class="form-control" required></div>
                     <div class="col-sm-4"><label class="op-label" for="eHouse">বাসা / রোড</label><input id="eHouse" name="house_road" class="form-control" maxlength="255"></div>
                     <div class="col-6 col-sm-4"><label class="op-label" for="eThana">থানা</label><input id="eThana" name="thana" class="form-control" maxlength="100"></div>

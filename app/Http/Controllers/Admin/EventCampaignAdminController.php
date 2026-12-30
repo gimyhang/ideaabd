@@ -932,9 +932,9 @@ class EventCampaignAdminController extends Controller
                 'phone'             => $localPhone,
                 'email'             => $email,
                 'password'          => \Illuminate\Support\Facades\Hash::make(Str::random(12)),
-                'role'              => User::ROLE_BUYER,
+                'role'              => User::ROLE_CUSTOMER,
                 'reg_status'        => User::STATUS_APPROVED,
-                'reg_type'          => 'customer',
+                'reg_type'          => 'buyer',
                 'phone_verified_at' => now(),
                 'reg_data'          => [
                     'registered_via_admin_campaign' => $campaign->slug,

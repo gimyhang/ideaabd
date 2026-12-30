@@ -33,7 +33,7 @@
             </div>
             
             <h2 style="font-size: 20px; color: #0f172a; margin-top: 0;">অভিনন্দন, {{ $user->name }}!</h2>
-            <p>আইডিয়া প্রকাশনে আপনার <strong>{{ $user->reg_type === 'author' ? 'লেখক' : ($user->reg_type === 'seller' ? 'সেলার' : ($user->reg_type === 'publisher' ? 'প্রকাশক' : 'ব্যবহারকারী')) }}</strong> অ্যাকাউন্টটি সফলভাবে অ্যাডমিন কর্তৃক অনুমোদিত হয়েছে।</p>
+            <p>আইডিয়া প্রকাশনে আপনার <strong>{{ $roleName = \App\Support\AccountRole::label($approvedRole ?? \App\Support\AccountRole::main($user)) }}</strong> অ্যাকাউন্টটি সফলভাবে অ্যাডমিন কর্তৃক অনুমোদিত হয়েছে।</p>
             
             <div class="info-box">
                 <div class="info-row">
@@ -46,7 +46,7 @@
                 </div>
                 <div class="info-row">
                     <span class="info-label">অ্যাকাউন্ট টাইপ:</span>
-                    <span class="info-value">{{ ucfirst($user->reg_type ?? $user->role) }}</span>
+                    <span class="info-value">{{ $roleName }}</span>
                 </div>
             </div>
 

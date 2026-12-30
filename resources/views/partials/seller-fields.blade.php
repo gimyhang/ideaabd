@@ -11,7 +11,7 @@
 
 <div class="s3d-form" data-seller-form>
     <fieldset class="s3d-types">
-        <legend>বিক্রেতার ধরন <span class="text-danger">*</span></legend>
+        <legend>সেলারের ধরন <span class="text-danger">*</span></legend>
         @foreach(SellerProfile::TYPES as $value => $label)
             <label class="s3d-type s3d-type--{{ $value }}">
                 <input type="radio" name="seller_type" value="{{ $value }}" @checked($sellerType === $value)>

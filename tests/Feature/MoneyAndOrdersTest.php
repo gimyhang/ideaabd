@@ -108,14 +108,15 @@ class MoneyAndOrdersTest extends TestCase
         $data = ['tran_id' => $o->order_number, 'val_id' => 'V1', 'status' => 'VALID', 'card_type' => 'VISA'];
 
         $this->post('/payment/sslcommerz/ipn', $data)->assertOk();
-        $this->post('/payment/sslcommerz/success', $data)->assertRedirect(route('payment.success'));
+        $to = $this->post('/payment/sslcommerz/success', $data)->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith(route('payment.success') . '?', $to);
         $o->refresh();
         $this->assertSame(['paid', 'processing', 1000.0], [$o->payment_status, $o->status, $o->amountPaid()]);
         $this->assertSame([300.0, 700.0], $o->paymentLines()->pluck('amount')->map(fn ($a) => (float) $a)->all());
 
         // a payment for another transaction proves nothing here
         $p = $this->order();
-        $this->post('/payment/sslcommerz/success', ['tran_id' => $p->order_number, 'val_id' => 'V1'])->assertRedirect(route('payment.fail'));
+        $this->assertStringStartsWith(route('payment.fail') . '?', $this->post('/payment/sslcommerz/success', ['tran_id' => $p->order_number, 'val_id' => 'V1'])->headers->get('Location'));
         $this->assertSame('pending', $p->fresh()->payment_status);
     }
 

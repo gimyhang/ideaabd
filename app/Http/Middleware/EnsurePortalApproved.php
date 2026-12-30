@@ -38,8 +38,7 @@ class EnsurePortalApproved
             // Either the applied-for role (reg_type) or the granted role counts: an account whose role was set to
             // seller by hand, but which an admin never approved or has switched off, stays out as well.
             // A complete profile never opens the portal on its own; only an admin's approval does.
-            $privileged = in_array($user->reg_type, ['author', 'publisher', 'seller'], true)
-                || in_array($user->role, [\App\Models\User::ROLE_AUTHOR, \App\Models\User::ROLE_PUBLISHER, \App\Models\User::ROLE_SELLER], true);
+            $privileged = array_intersect([$user->reg_type, $user->role], \App\Support\AccountRole::PORTAL) !== [];
             if ($privileged && !$user->isApproved()) {
                 if ($request->expectsJson()) {
                     return response()->json(['message' => 'Pending approval'], 403);

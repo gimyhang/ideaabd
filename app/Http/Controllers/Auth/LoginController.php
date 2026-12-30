@@ -739,7 +739,8 @@ class LoginController extends Controller
                 'email'             => $userEmail,
                 'phone'             => '0' . $last10,
                 'password'          => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(24)),
-                'role'              => 'buyer',
+                'role'              => \App\Models\User::ROLE_CUSTOMER,
+                'reg_type'          => 'buyer',
                 'is_active'         => true,
                 'phone_verified_at' => null,
             ]);

@@ -934,10 +934,20 @@
         .captcha-inline .captcha-code { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; text-align: center; }
 
 
-        /* clean dropdown */
-        .select-modern { appearance: none; -webkit-appearance: none; cursor: pointer; font-weight: 600; padding-right: 40px;
-            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center / 12px; }
-        .select-modern:hover { border-color: #64748b; }
+        /* what the account is for */
+        .role-cards { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+        .role-cards__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .role-card { display: block; cursor: pointer; margin: 0; }
+        .role-card input { position: absolute; opacity: 0; pointer-events: none; }
+        .role-card__face { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; align-content: start; height: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: #fff; color: #0f172a; box-shadow: 0 3px 0 #dbe3ee; transition: border-color .15s, box-shadow .15s, transform .12s; }
+        .role-card__face i { color: var(--k); font-size: 17px; }
+        .role-card__face b { font-size: 15px; }
+        .role-card__face small { grid-column: 1 / -1; margin-top: 3px; font-size: 12px; line-height: 1.4; color: #475569; }
+        .role-card:hover .role-card__face { border-color: var(--k); }
+        .role-card:active .role-card__face { transform: translateY(2px); box-shadow: 0 1px 0 #dbe3ee; }
+        .role-card input:checked + .role-card__face { border-color: var(--k); background: color-mix(in srgb, var(--k) 9%, #fff); box-shadow: 0 3px 0 var(--k); }
+        .role-card input:focus-visible + .role-card__face { outline: 3px solid rgba(14, 165, 233, .45); outline-offset: 2px; }
+        .role-cards__need { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; color: #334155; font-size: 12.5px; line-height: 1.5; }
 
         /* flat, smooth buttons */
         .btn-action-primary { background: #0284c7; border: 0; border-radius: 12px; box-shadow: 0 1px 2px rgba(2, 132, 199, .25); letter-spacing: .1px;
@@ -1210,15 +1220,28 @@
 
             <form id="createAccountForm" novalidate onsubmit="event.preventDefault(); submitAccountStep();">
                 <div class="reg-grid">
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="regRoleSelect">ভূমিকা</label>
-                        <select id="regRoleSelect" name="category" class="input-text-custom select-modern" onchange="onRegistrationTypeDropdownChange(this.value)">
-                            <option value="buyer" selected>গ্রাহক</option>
-                            <option value="author">লেখক</option>
-                            <option value="publisher">প্রকাশক</option>
-                            <option value="seller">বিক্রেতা</option>
-                        </select>
-                    </div>
+                    @php
+                        $needs = fn (string $role) => implode(', ', \App\Support\ProfileCompletion::needs($role));
+                        $waits = ' এগুলো অ্যাকাউন্ট খোলার পরেও দেওয়া যাবে। অ্যাডমিন অনুমোদন দিলে ড্যাশবোর্ড চালু হবে।';
+                        $roleCards = [
+                            'buyer'     => ['ক্রেতা', 'বই ও পণ্য কিনুন, অর্ডারের খবর দেখুন', 'fa-bag-shopping', '#475569', 'কোনো কাগজ বা অনুমোদন লাগবে না।'],
+                            'author'    => ['লেখক', 'লেখা জমা দিন, নিজের বইয়ের হিসাব দেখুন', 'fa-pen-fancy', '#16a34a', 'লাগবে: ছবি, ঠিকানা, ' . $needs('author') . '।' . $waits],
+                            'publisher' => ['প্রকাশক', 'প্রকাশনীর বই ও বিক্রির হিসাব রাখুন', 'fa-building', '#0891b2', 'লাগবে: ছবি, ঠিকানা, ' . $needs('publisher') . '।' . $waits],
+                            'seller'    => ['সেলার', 'বিক্রয় প্রতিনিধি বা বুকশপ হিসেবে বিক্রি করুন', 'fa-store', '#2563eb', 'প্রতিনিধির লাগবে: ছবি, ঠিকানা, ' . $needs('seller') . '। দোকান হলে জরুরি যোগাযোগ ও জামিনদারের বদলে দোকানের নাম ও ট্রেড লাইসেন্স।' . $waits],
+                        ];
+                    @endphp
+                    <fieldset class="form-group-item role-cards" id="regRoleCards">
+                        <legend class="form-label-custom">কী হিসেবে অ্যাকাউন্ট খুলবেন?</legend>
+                        <div class="role-cards__grid">
+                            @foreach ($roleCards as $value => [$name, $gain, $icon, $colour, $need])
+                                <label class="role-card" style="--k: {{ $colour }};">
+                                    <input type="radio" name="category" value="{{ $value }}" data-need="{{ $need }}" @checked($value === 'buyer') onchange="onRegistrationTypeDropdownChange(this.value)">
+                                    <span class="role-card__face"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i><b>{{ $name }}</b><small>{{ $gain }}</small></span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <p class="role-cards__need" id="regRoleNeed" aria-live="polite">{{ $roleCards['buyer'][4] }}</p>
+                    </fieldset>
 
                     <div class="form-group-item">
                         <label class="form-label-custom" for="regNameInput">নাম</label>
@@ -1499,14 +1522,17 @@ function onStepNodeClick(step) {
 }
 
 function getRole() {
-    const v = document.getElementById('regRoleSelect')?.value;
+    const v = document.querySelector('#regRoleCards input:checked')?.value;
     return REG_ROLES.includes(v) ? v : 'buyer';
 }
 
 function setRole(role) {
     if (!REG_ROLES.includes(role)) role = 'buyer';
-    const el = document.getElementById('regRoleSelect');
-    if (el) el.value = role;
+    const el = document.querySelector(`#regRoleCards input[value="${role}"]`);
+    if (el) {
+        el.checked = true;
+        document.getElementById('regRoleNeed').textContent = el.dataset.need;
+    }
     regData.category = role;
     const label = { buyer: 'এগিয়ে যান', author: 'লেখক হিসেবে এগিয়ে যান', publisher: 'প্রকাশক হিসেবে এগিয়ে যান', seller: 'সেলার হিসেবে এগিয়ে যান' }[role];
     const text = document.getElementById('btnContinueText');

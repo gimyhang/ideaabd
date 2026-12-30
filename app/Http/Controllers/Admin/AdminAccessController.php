@@ -244,12 +244,14 @@ class AdminAccessController extends Controller
         abort_unless(auth()->user() && auth()->user()->isAdmin(), 403, 'শুধুমাত্র মূল সুপার অ্যাডমিন যে কাউকেই যেকোনো পদে পদায়ন বা নিয়োগ দিতে পারেন।');
 
         $validated = $request->validate([
-            'role'           => 'required|string|max:60',
+            'role'           => ['required', 'string', \Illuminate\Validation\Rule::in(['customer', ...array_column($this->accessService->getAllAssignableRoles(), 'slug')])],
             'custom_role_id' => 'nullable|integer',
             'reg_status'     => 'nullable|string|in:pending,approved,rejected',
             'is_active'      => 'nullable|boolean',
-            'notes'          => 'nullable|string|max:500',
-        ]);
+            'notes'          => [\Illuminate\Validation\Rule::requiredIf(fn () => $request->input('reg_status') === 'rejected' && !$user->rejection_reason), 'nullable', 'string', 'max:500'],
+            'keep_roles'     => 'nullable|boolean',
+        ], ['role.in' => 'এই ভূমিকা সিস্টেমে নেই। তালিকা থেকে বেছে নিন।', 'notes.required' => 'বাতিল করার কারণ নোটের ঘরে লিখুন।']);
+        abort_if($user->is(auth()->user()), 422, 'নিজের ভূমিকা নিজে বদলানো যায় না।');
 
         $updatedUser = $this->accessService->assignUserRole(
             $user->id,
@@ -257,7 +259,8 @@ class AdminAccessController extends Controller
             !empty($validated['custom_role_id']) ? (int) $validated['custom_role_id'] : null,
             $validated['reg_status'] ?? 'approved',
             $request->has('is_active') ? $request->boolean('is_active') : true,
-            $validated['notes'] ?? null
+            $validated['notes'] ?? null,
+            $request->boolean('keep_roles')
         );
 
         $msg = "ব্যবহারকারী '{$updatedUser->name}' কে সফলভাবে '{$updatedUser->getRoleDisplayName()}' পদে পদায়ন ও নিয়োগ অনুমোদন করা হয়েছে!";
@@ -286,9 +289,11 @@ class AdminAccessController extends Controller
             'reason' => 'nullable|string|max:500',
         ]);
 
+        abort_if($user->is(auth()->user()), 422, 'নিজের পদ নিজে কমানো যায় না।');
+
         $updatedUser = $this->accessService->revokeUserRole($user->id, $validated['reason'] ?? null);
 
-        $msg = "ব্যবহারকারী '{$updatedUser->name}' এর পদায়ন বাতিল করে সাধারণ গ্রাহক (Buyer) করা হয়েছে!";
+        $msg = "ব্যবহারকারী '{$updatedUser->name}' এর পদায়ন বাতিল করে সাধারণ ক্রেতা করা হয়েছে!";
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

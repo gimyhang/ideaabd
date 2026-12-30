@@ -129,7 +129,7 @@ class OrderAlertService
         if (! $methods) {
             $out[] = ['text' => 'কোনো পেমেন্ট পদ্ধতি চালু নেই, তাই কেউ অর্ডার করতে পারছেন না।', 'url' => $pay, 'go' => 'পেমেন্ট চালু করুন', 'bad' => true];
         } elseif (! isset($methods['cod'])) {
-            $out[] = ['text' => 'ক্যাশ অন ডেলিভারি বন্ধ। অর্ডার করতে ক্রেতাকে আগেই টাকা পাঠাতে হচ্ছে (' . \App\Support\CartPricing::payLine() . ')।', 'url' => $pay, 'go' => 'পেমেন্ট সেটিংস', 'bad' => true];
+            $out[] = ['text' => 'ক্যাশ অন ডেলিভারি বন্ধ। অর্ডার করতে ক্রেতাকে আগেই টাকা পাঠাতে হচ্ছে (' . \App\Support\CartPricing::payLine() . ')।', 'url' => $pay, 'go' => 'পেমেন্ট সেটিংস', 'bad' => false];
         }
         foreach (['email' => 'ই-মেইল', 'sms' => 'এসএমএস'] as $way => $word) {
             if ($f = \Illuminate\Support\Facades\Cache::get('order-alert-failed:' . $way)) {
@@ -159,6 +159,8 @@ class OrderAlertService
         return [
             'pending'   => $pending,
             'latest_id' => $latestId,
+            'more'      => $new->count() < 5 ? 0 : Order::where('id', '>', $sinceId)->count() - 5,
+            'all'       => route('admin.ecommerce-orders', ['status' => 'pending']),
             'new'       => $new->map(fn (Order $o) => [
                 'id'     => $o->id,
                 'number' => $o->order_number,

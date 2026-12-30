@@ -1,37 +1,33 @@
 @extends('layouts.app')
 
 @section('title', 'টাকা দেওয়া হয়নি')
+@section('meta_robots', 'noindex, nofollow')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/cart-page.css') }}?v={{ @filemtime(public_path('css/cart-page.css')) }}">
+@endpush
+
+@php($call = \App\Support\SiteSetting::helplinePhone())
 @section('content')
-<div class="container py-5 my-md-4">
-    <div class="row justify-content-center">
-        <div class="col-12 col-md-8 col-lg-6">
-            <div class="card border-0 shadow-lg rounded-4 overflow-hidden text-center p-4 p-md-5 bg-white">
-                
-                {{-- Failed / Cancel Icon --}}
-                <div class="mb-4">
-                    <div class="rounded-circle bg-danger bg-opacity-10 text-danger d-inline-flex align-items-center justify-content-center shadow-xs" 
-                         style="width: 85px; height: 85px;">
-                        <i class="fas fa-circle-xmark fs-1 text-danger"></i>
-                    </div>
-                </div>
-
-                <h3 class="fw-bold text-dark mb-2">পেমেন্ট সম্পন্ন করা যায়নি</h3>
-                <p class="text-muted small mb-4">
-                    {{ session('error', 'আপনার পেমেন্টটি প্রক্রিয়া করা যায়নি অথবা বাতিল করা হয়েছে। আপনি চাইলে আবার চেষ্টা করতে পারেন' . (\App\Support\CartPricing::codOn() ? ', অথবা ক্যাশ অন ডেলিভারি বাছতে পারেন।' : '।')) }}
-                </p>
-
-                <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center">
-                    <a href="{{ route('checkout') }}" class="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-xs">
-                        <i class="fas fa-rotate-left me-1.5"></i> পুনরায় চেষ্টা করুন
-                    </a>
-                    <a href="{{ route('contact') }}" class="btn btn-outline-secondary rounded-pill px-4 py-2.5 fw-semibold">
-                        <i class="fas fa-headset me-1.5"></i> সহায়তা নিন
-                    </a>
-                </div>
-
-            </div>
-        </div>
+<div class="container ct py-4 py-md-5" style="max-width: 620px">
+    <div class="ct-box ct-pad op-top">
+        <h1>পেমেন্ট সম্পন্ন হয়নি</h1>
+        <p>{{ $why ?? 'পেমেন্টটি শেষ করা যায়নি।' }}</p>
+        @if($order)
+            <p class="op-no"><span>অর্ডার নম্বর</span><strong class="font-monospace">{{ $order->order_number }}</strong></p>
+            @if($order->amountDue() > 0)<p class="text-body-secondary">অর্ডারটি আমাদের কাছে আছে, নতুন করে অর্ডার করতে হবে না। এখান থেকেই আবার টাকা দিতে পারেন।</p>@endif
+            @include('partials.order-money')
+        @endif
     </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        @if($order)
+                <a class="btn btn-primary" href="{{ route('order.placed', $order->order_number) }}">পুরো অর্ডার দেখুন</a>
+        @else
+        <a class="btn btn-primary" href="{{ route('order.track') }}">অর্ডার খুঁজুন</a>
+        <a class="btn btn-outline-primary" href="{{ route('cart') }}">কার্টে ফিরুন</a>
+        @endif
+    </div>
+    <p class="ct-fine mt-3">টাকা কেটে থাকলে বা অন্যভাবে দিতে চাইলে ফোন করুন: <a href="tel:{{ $call }}">{{ $call }}</a></p>
 </div>
+@include('partials.cart-sent')
 @endsection

@@ -6,13 +6,14 @@
     $sidebarBadges = \Illuminate\Support\Facades\Cache::remember('admin_sidebar_pending_badges', 60, function () use ($adminPendingRegistrations) {
         $hasUsers = \App\Support\SchemaCache::has('users');
         $userStats = null;
+        $mainRole = '(' . \App\Support\AccountRole::mainSql() . ')';
         if ($hasUsers) {
             $userStats = \App\Models\User::where('reg_status', 'pending')
                 ->selectRaw("
                     COUNT(*) as total_pending,
-                    SUM(CASE WHEN role = 'author' OR reg_type = 'author' THEN 1 ELSE 0 END) as pending_authors,
-                    SUM(CASE WHEN role = 'publisher' OR reg_type = 'publisher' THEN 1 ELSE 0 END) as pending_publishers,
-                    SUM(CASE WHEN role = 'seller' OR reg_type = 'seller' THEN 1 ELSE 0 END) as pending_sellers
+                    SUM(CASE WHEN {$mainRole} = 'author' THEN 1 ELSE 0 END) as pending_authors,
+                    SUM(CASE WHEN {$mainRole} = 'publisher' THEN 1 ELSE 0 END) as pending_publishers,
+                    SUM(CASE WHEN {$mainRole} = 'seller' THEN 1 ELSE 0 END) as pending_sellers
                 ")
                 ->first();
         }
@@ -130,10 +131,16 @@
                                     } elseif ($item['route'] === 'admin.accounting.index' && $onInvoiceStream) {
                                         $active = false;
                                     }
-                                    $href = $item['url'] ?? route($item['route']);
+                                    // Registrations by kind: the link of the kind on screen is lit, the plain one for everything else
+                                    if ($item['route'] === 'admin.registrations.index') {
+                                        $kind = request('type') === 'customer' ? 'buyer' : request('type');
+                                        $kind = request()->routeIs('admin.registrations.show', 'admin.registrations.edit') || !in_array($kind, ['seller', 'publisher', 'author', 'buyer'], true) ? null : $kind;
+                                        $active = $isRouteActive && ($item['params']['type'] ?? null) === $kind;
+                                    }
+                                    $href = $item['url'] ?? route($item['route'], $item['params'] ?? []);
                                 @endphp
                                 <a href="{{ $href }}"
-                                   class="adm-nav__link {{ $active ? 'is-active' : '' }}"
+                                   class="adm-nav__link {{ $active ? 'is-active' : '' }}" @if (!empty($item['sub'])) style="margin-inline-start: 16px;" @endif
                                    data-label="{{ strtolower($item['label'] . ' ' . $group . ' ' . $t($item['label']) . ' ' . $t($group)) }}"
                                    data-tooltip="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
                                    @isset($item['target']) target="{{ $item['target'] }}" rel="noopener" @endisset

@@ -1,21 +1,26 @@
 @php
     $pageTitle = 'নিবন্ধন আবেদন';
     if (request('type') === 'author') {
-        $pageTitle = 'লেখক আবেদন';
+        $pageTitle = 'লেখক নিবন্ধন';
     } elseif (request('type') === 'publisher') {
-        $pageTitle = 'প্রকাশক আবেদন';
+        $pageTitle = 'প্রকাশক নিবন্ধন';
     } elseif (request('type') === 'seller') {
-        $pageTitle = 'সেলার আবেদন';
+        $pageTitle = 'সেলার নিবন্ধন';
     } elseif (request('type') === 'buyer' || request('type') === 'customer') {
-        $pageTitle = 'ক্রেতা';
+        $pageTitle = 'ক্রেতা নিবন্ধন';
     } elseif (request('status') === 'pending') {
         $pageTitle = 'অনুমোদনের অপেক্ষায়';
     }
     $sort = request('sort', 'pending_first');
-    $sortLink = fn (string $first, string $second) => request()->fullUrlWithQuery(['sort' => $sort === $first ? $second : $first, 'page' => null]);
-    $filtered = request()->anyFilled(['search', 'status', 'type', 'sort', 'per_page', 'date_from', 'date_to']);
+    // always the plain address: /registrations/sellers would keep its own kind whatever is clicked
+    $link = fn (array $change) => route('admin.registrations.index', array_filter([...request()->query(), ...$change], fn ($v) => is_string($v) && $v !== ''));
+    $sortLink = fn (string $first, string $second) => $link(['sort' => $sort === $first ? $second : $first, 'page' => null]);
+    $filtered = request()->anyFilled(['search', 'status', 'type', 'sort', 'per_page', 'date_from', 'date_to', 'more']);
     $typeNow = request('type') === 'customer' ? 'buyer' : (string) request('type');
-    $roleLabels = ['seller' => 'সেলার', 'publisher' => 'প্রকাশক', 'author' => 'লেখক', 'buyer' => 'ক্রেতা', 'customer' => 'ক্রেতা'];
+    $columns = \App\Support\RegistrationColumns::COLUMNS[$typeNow] ?? [];
+    $more = \App\Support\RegistrationColumns::FILTERS[$typeNow] ?? null;
+    $isAdmin = auth()->user()->isAdmin();
+    $canManage = auth()->user()->hasPermission('users.manage');
 @endphp
 @extends('layouts.admin')
 
@@ -29,7 +34,7 @@
 
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <a href="{{ request()->fullUrlWithQuery(['export' => 'csv', 'page' => null]) }}" class="btn btn-outline-success btn-sm rounded-pill px-3">
+        <a href="{{ $link(['export' => 'csv', 'page' => null]) }}" class="btn btn-outline-success btn-sm rounded-pill px-3">
             <i class="fa-solid fa-file-csv"></i> {{ $filtered ? 'বাছাই করা সব' : 'সব' }} CSV ডাউনলোড
         </a>
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="window.print()">
@@ -53,6 +58,22 @@
 .reg-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: 0 .95rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 700; font-size: .85rem; text-decoration: none; }
 .reg-chip:hover { border-color: #0284c7; color: #0284c7; }
 .reg-chip.is-on { background: #0369a1; border-color: #0369a1; color: #fff; }
+/* the four kinds on the first page */
+.reg-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
+.reg-kind { padding: .9rem 1rem; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--k); box-shadow: 0 3px 0 #dbe3ee, 0 8px 18px -12px rgba(15, 23, 42, .35); }
+.reg-kind__top { display: flex; align-items: center; justify-content: space-between; color: #0f172a; font-weight: 700; text-decoration: none; }
+.reg-kind__top i { color: var(--k); margin-inline-end: .4rem; }
+.reg-kind__top b { font-size: 1.5rem; }
+.reg-kind__nums { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.reg-kind__nums a { padding: .25rem .6rem; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: .8rem; text-decoration: none; }
+.reg-kind__nums a.is-wait { background: #fef3c7; color: #92400e; font-weight: 700; }
+.reg-kind__nums a:hover { outline: 2px solid var(--k); }
+/* one kind only: its own columns need the room */
+.reg-table.has-cols .reg-col-act { width: 170px; } .reg-table.has-cols .reg-col-status { width: 150px; }
+.reg-cell { overflow-wrap: anywhere; } .reg-cell[data-col="kind"] { white-space: nowrap; } .reg-cell__name { display: none; color: #64748b; }
+@media (max-width: 1199.98px) { .reg-cell { display: inline-block !important; width: auto !important; } .reg-cell__name { display: inline; } }
+body.dark-mode .reg-kind { background: #1e293b; border-color: #334155; border-top-color: var(--k); box-shadow: none; }
+body.dark-mode .reg-kind__top { color: #e2e8f0; } body.dark-mode .reg-kind__nums a:not(.is-wait) { background: #0f172a; color: #cbd5e1; }
 .reg-box { padding: .9rem 1rem; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; }
 .reg-list { overflow: visible !important; }
 .reg-table { width: 100%; }
@@ -104,23 +125,41 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
         <div class="alert alert-danger alert-dismissible fade show mb-0 rounded-4" role="alert">{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
 
-    {{-- 1. counts by status, then by role --}}
+    {{-- 1. counts by status, then by role; fetched again after a change --}}
+    <div id="regCounts" class="d-flex flex-column gap-3">
     <div class="row g-2">
         @foreach ([['', 'মোট', 'all', '#0284c7', 'statAllCount'], ['pending', 'অপেক্ষমাণ', 'pending', '#f59e0b', 'statPendingCount'], ['approved', 'অনুমোদিত', 'approved', '#16a34a', 'statApprovedCount'], ['rejected', 'বাতিল', 'rejected', '#dc2626', 'statRejectedCount']] as [$value, $label, $key, $colour, $statId])
             <div class="col-6 col-md-3">
                 <a class="reg-kpi {{ (string) request('status') === $value ? 'is-on' : '' }}" style="--k: {{ $colour }};"
-                   href="{{ request()->fullUrlWithQuery(['status' => $value ?: null, 'page' => null]) }}">
+                   href="{{ $link(['status' => $value ?: null, 'page' => null]) }}">
                     <small>{{ $label }}</small>
                     <b id="{{ $statId }}" data-count="{{ $counts[$key] }}">@bn($counts[$key])</b>
                 </a>
             </div>
         @endforeach
     </div>
+    @if ($cards)
+        <div class="reg-kinds">
+            @foreach (['seller' => ['#2563eb', 'store'], 'publisher' => ['#0891b2', 'building'], 'author' => ['#16a34a', 'pen-fancy'], 'buyer' => ['#475569', 'bag-shopping']] as $value => [$colour, $icon])
+                <div class="reg-kind" style="--k: {{ $colour }};" data-kind="{{ $value }}">
+                    <a class="reg-kind__top" href="{{ $link(['type' => $value, 'status' => null, 'page' => null]) }}"><span><i class="fa-solid fa-{{ $icon }}" aria-hidden="true"></i>{{ \App\Support\AccountRole::label($value) }}</span><b>@bn($cards[$value]['all'])</b></a>
+                    <div class="reg-kind__nums">
+                        @foreach (['pending' => 'অপেক্ষমাণ', 'approved' => $value === 'buyer' ? 'সাধারণ' : 'অনুমোদিত', 'rejected' => 'বাতিল'] as $state => $label)
+                            @continue($value === 'buyer' && $state !== 'approved' && !$cards[$value][$state])
+                            <a class="{{ $state === 'pending' && $cards[$value][$state] ? 'is-wait' : '' }}" href="{{ $link(['type' => $value, 'status' => $state, 'page' => null]) }}">{{ $label }} @bn($cards[$value][$state])</a>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @else
     <div class="d-flex flex-wrap gap-2 align-items-center" aria-label="ভূমিকা অনুযায়ী">
-        <a class="reg-chip {{ $typeNow === '' ? 'is-on' : '' }}" href="{{ request()->fullUrlWithQuery(['type' => null, 'page' => null]) }}">সব ভূমিকা</a>
+        <a class="reg-chip {{ $typeNow === '' ? 'is-on' : '' }}" href="{{ $link(['type' => null, 'more' => null, 'page' => null]) }}">সব ভূমিকা (@bn($counts['roles']))</a>
         @foreach (['author' => ['লেখক', 'authors'], 'buyer' => ['ক্রেতা', 'customers'], 'publisher' => ['প্রকাশক', 'publishers'], 'seller' => ['সেলার', 'sellers']] as $value => [$label, $key])
-            <a class="reg-chip {{ $typeNow === $value ? 'is-on' : '' }}" href="{{ request()->fullUrlWithQuery(['type' => $value, 'page' => null]) }}">{{ $label }} (@bn($counts[$key]))</a>
+            <a class="reg-chip {{ $typeNow === $value ? 'is-on' : '' }}" href="{{ $link(['type' => $value, 'more' => null, 'page' => null]) }}">{{ $label }} (@bn($counts[$key]))</a>
         @endforeach
+    </div>
+    @endif
     </div>
 
     {{-- 2. search and filters --}}
@@ -128,26 +167,37 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
         <form action="{{ route('admin.registrations.index') }}" method="GET" class="row g-2 align-items-end">
             <div class="col-12 col-xl-4">
                 <label class="form-label small fw-semibold mb-1" for="regSearch">খুঁজুন</label>
-                <input type="search" id="regSearch" name="search" class="form-control" placeholder="নাম, ইমেইল, ফোন, দোকান" value="{{ request('search') }}">
+                <input type="search" id="regSearch" name="search" class="form-control" placeholder="নাম, ইমেইল, ফোন, দোকান বা #আইডি" value="{{ request('search') }}">
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small fw-semibold mb-1" for="regStatus">অবস্থা</label>
                 <select id="regStatus" name="status" class="form-select" onchange="this.form.submit()">
                     <option value="">সব অবস্থা</option>
-                    @foreach (['pending' => 'অপেক্ষমাণ', 'preliminary' => 'প্রাথমিক অনুমোদিত', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'] as $value => $label)
+                    @foreach (['pending' => 'অপেক্ষমাণ', 'preliminary' => 'প্রাথমিক অনুমোদিত', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল', 'unrecorded' => 'অনুমোদনের রেকর্ড নেই'] as $value => $label)
                         <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small fw-semibold mb-1" for="regType">ভূমিকা</label>
-                <select id="regType" name="type" class="form-select" onchange="this.form.submit()">
+                <select id="regType" name="type" class="form-select" onchange="if (this.form.more) this.form.more.value = ''; this.form.submit()">
                     <option value="">সব ভূমিকা</option>
                     @foreach (['author' => 'লেখক', 'buyer' => 'ক্রেতা', 'publisher' => 'প্রকাশক', 'seller' => 'সেলার'] as $value => $label)
                         <option value="{{ $value }}" @selected($typeNow === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
+            @if ($more)
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label class="form-label small fw-semibold mb-1" for="regMore">{{ $more[0] }}</label>
+                    <select id="regMore" name="more" class="form-select" onchange="this.form.submit()">
+                        <option value="">সব</option>
+                        @foreach ($more[1] as $value => $label)
+                            <option value="{{ $value }}" @selected(request('more') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-6 col-md-3 col-xl-2">
                 <label class="form-label small fw-semibold mb-1" for="regSort">সাজান</label>
                 <select id="regSort" name="sort" class="form-select" onchange="this.form.submit()">
@@ -182,7 +232,10 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
     </div>
 
     {{-- 3. several applications at once (the table heading, with its own tick box, is hidden on small screens) --}}
-    @if ($registrations->isNotEmpty())
+    @if (request('status') === 'unrecorded')
+        <div class="alert alert-warning mb-0 rounded-4">এই অ্যাকাউন্টগুলোর সেলার, প্রকাশক বা লেখক ড্যাশবোর্ড চালু, কিন্তু কে অনুমোদন দিয়েছেন তা লেখা নেই। পুরনো অ্যাকাউন্টেও এমন হতে পারে। চেনা না হলে বাতিল করুন বা আবার অপেক্ষমাণ করুন।</div>
+    @endif
+    @if ($canManage && $registrations->isNotEmpty())
         <label class="reg-box reg-pick d-flex align-items-center gap-2 fw-semibold" style="min-height: 44px; cursor: pointer;">
             <input type="checkbox" class="form-check-input m-0" id="regPickAll"> এই পাতার সব (@bn($registrations->count())টি) বাছুন
         </label>
@@ -206,29 +259,31 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                 <a href="{{ route('admin.registrations.index') }}" class="btn btn-sm btn-light border rounded-pill px-4">সব আবেদন দেখুন</a>
             </div>
         @else
-            <table class="table table-hover align-middle mb-0 reg-table" id="registrationsTable" data-no-wrap data-rsp="off">
+            <table class="table table-hover align-middle mb-0 reg-table {{ $columns ? 'has-cols' : '' }}" id="registrationsTable" data-no-wrap data-rsp="off">
                 <thead>
                     <tr>
                         <th style="width: 44px;"><input type="checkbox" class="form-check-input" id="regCheckAll" aria-label="সব বাছুন"></th>
                         <th><a href="{{ $sortLink('name_asc', 'name_desc') }}">আবেদনকারী <i class="fa-solid fa-sort opacity-50"></i></a></th>
+                        @foreach ($columns as $heading)<th>{{ $heading }}</th>@endforeach
                         <th class="text-center reg-col-status">অবস্থা</th>
-                        <th class="reg-col-date"><a href="{{ $sortLink('latest', 'oldest') }}">তারিখ <i class="fa-solid fa-sort opacity-50"></i></a></th>
+                        @if (!$columns)<th class="reg-col-date"><a href="{{ $sortLink('latest', 'oldest') }}">তারিখ <i class="fa-solid fa-sort opacity-50"></i></a></th>@endif
                         <th class="text-end reg-col-act">কাজ</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @php $canViewDocument = auth()->user()->hasPermission('users.manage'); @endphp
-                    @foreach ($registrations as $n => $user)
+                    @php $canViewDocument = $canManage; @endphp
+                    @foreach ($registrations as $user)
                         @php
                             $regData = is_array($user->reg_data) ? $user->reg_data : [];
                             $cleanBio = !empty($regData['bio']) ? trim(strip_tags($regData['bio'])) : null;
-                            $roleColor = ['seller' => 'primary', 'publisher' => 'info', 'author' => 'success', 'buyer' => 'dark', 'customer' => 'dark'][$user->role] ?? 'secondary';
+                            $mainRole = \App\Support\AccountRole::main($user);
+                            $house = $regData['publisher_name'] ?? $regData['publishing_house_name'] ?? null;
                             $place = !empty($regData['district']) ? $regData['district'] . (!empty($regData['thana']) ? ', ' . $regData['thana'] : '') : ($regData['address'] ?? null);
                         @endphp
                         <tr id="regRow-{{ $user->id }}" class="{{ $user->reg_status === 'pending' ? 'is-pending' : '' }}">
                             <td class="reg-col-check">
                                 <input type="checkbox" class="form-check-input reg-check" value="{{ $user->id }}" aria-label="{{ $user->name }} বাছুন" data-name="{{ $user->name }}"
-                                       data-seller="{{ $user->role === 'seller' || $user->reg_type === 'seller' ? 1 : 0 }}">
+                                       data-seller="{{ $mainRole === 'seller' ? 1 : 0 }}" data-buyer="{{ $mainRole === 'buyer' ? 1 : 0 }}">
                             </td>
                             <td>
                                 <div class="d-flex align-items-start gap-3">
@@ -243,21 +298,29 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                                     <div style="min-width: 0;">
                                         <div class="d-flex flex-wrap align-items-center gap-2">
                                             <a href="#0" role="button" class="fw-bold text-dark text-decoration-none" onclick="event.preventDefault(); openRegDetailsModal({{ $user->id }})">{{ $user->name }}</a>
-                                            <span class="badge bg-{{ $roleColor }}-subtle text-{{ $roleColor }} border border-{{ $roleColor }}-subtle rounded-pill" id="roleBadge-{{ $user->id }}">{{ $roleLabels[$user->role] ?? $user->role }}</span>
-                                            <span class="text-muted small">#@bn($registrations->firstItem() + $n)</span>
+                                            <span class="d-inline-flex flex-wrap align-items-center gap-1" id="roleBadge-{{ $user->id }}">@include('admin.registrations.role-badges')</span>
+                                            <span class="text-muted small">আইডি #@bn($user->id)</span>
                                         </div>
                                         <div class="reg-contact small d-flex flex-wrap column-gap-3">
                                             @if($user->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $user->phone) }}"><i class="fa-solid fa-phone me-1"></i>{{ $user->phone }}</a>@endif
                                             @if($user->email)<a href="mailto:{{ $user->email }}"><i class="fa-solid fa-envelope me-1"></i>{{ $user->email }}</a>@endif
                                         </div>
+                                        @if ($columns)
+                                            <div class="small text-muted">{{ $user->created_at ? \App\Support\Bn::digits($user->created_at->locale('bn')->translatedFormat('j F, Y')) : '' }}</div>
+                                        @else
                                         <div class="small text-muted d-flex flex-wrap column-gap-3">
-                                            @if(!empty($regData['pen_name']))<span>ছদ্মনাম: <strong>{{ $regData['pen_name'] }}</strong></span>@endif
-                                            @if(!empty($regData['shop_name']))<span>দোকান: <strong>{{ $regData['shop_name'] }}</strong></span>@endif
-                                            @if(!empty($regData['publisher_name']))<span>প্রকাশনী: <strong>{{ $regData['publisher_name'] }}</strong></span>@endif
-                                            @if(!empty($regData['genre']))<span>বিষয়: {{ Str::limit($regData['genre'], 30) }}</span>@endif
+                                            @if($mainRole === 'author' && !empty($regData['pen_name']))<span>লেখকনাম: <strong>{{ $regData['pen_name'] }}</strong></span>@endif
+                                            @if($mainRole === 'seller' && !empty($regData['shop_name']))<span>দোকান: <strong>{{ $regData['shop_name'] }}</strong></span>@endif
+                                            @if($mainRole === 'publisher' && !empty($house))<span>প্রকাশনী: <strong>{{ $house }}</strong></span>@endif
+                                            @if($mainRole === 'author' && !empty($regData['genre']))<span>বিষয়: {{ Str::limit($regData['genre'], 30) }}</span>@endif
                                             @if($place)<span><i class="fa-solid fa-location-dot me-1"></i>{{ Str::limit($place, 40) }}</span>@endif
                                         </div>
-                                        @if($cleanBio)
+                                        @endif
+                                        @if ($user->reg_status === 'pending' && $mainRole !== 'buyer')
+                                            @php $missing = \App\Support\RegistrationColumns::missing($user); @endphp
+                                            <div class="small {{ $missing ? 'text-danger' : 'text-success' }}" id="regMissing-{{ $user->id }}">{{ $missing ? 'বাকি: ' . implode(', ', $missing) : 'সব তথ্য দেওয়া আছে' }}</div>
+                                        @endif
+                                        @if($cleanBio && !$columns)
                                             <div class="small text-muted">
                                                 <span class="bio-short-{{ $user->id }}">{{ Str::limit($cleanBio, 60) }}</span>
                                                 <span class="bio-full-{{ $user->id }} d-none">{{ $cleanBio }}</span>
@@ -272,9 +335,14 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                                     </div>
                                 </div>
                             </td>
+                            @foreach ($columns as $column => $heading)
+                                @php $cell = $cells[$user->id][$column] ?? ''; @endphp
+                                <td class="small reg-cell" data-col="{{ $column }}" @if ($cell !== '') title="{{ $cell }}" @endif><span class="reg-cell__name">{{ $heading }}: </span>{{ \App\Support\RegistrationColumns::short($column, $cell) }}</td>
+                            @endforeach
                             <td class="text-center reg-col-status" id="statusBadgeCell-{{ $user->id }}">
                                 @include('admin.registrations.status-control')
                             </td>
+                            @if (!$columns)
                             <td class="text-muted small reg-col-date">
                                 @if($user->created_at)
                                     <div>{{ \App\Support\Bn::digits($user->created_at->locale('bn')->translatedFormat('j F, Y')) }}</div>
@@ -283,6 +351,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                                     —
                                 @endif
                             </td>
+                            @endif
                             <td class="text-end reg-col-act">
                                 <div class="reg-actions" id="regActions-{{ $user->id }}">
                                     @include('admin.registrations.row-actions')
@@ -352,7 +421,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                 <input type="hidden" name="user_id" id="rejectUserId">
                 <div class="modal-body p-4">
                     <p class="small text-muted mb-3">
-                        <strong id="rejectTargetUserName" class="text-dark"></strong> — এর আবেদন বাতিল করা হচ্ছে। বাতিল হলে তিনি লগইন বা কিছু প্রকাশ করতে পারবেন না।
+                        <strong id="rejectTargetUserName" class="text-dark"></strong> — এর আবেদন বাতিল করা হচ্ছে। বাতিল হলে তিনি লগইন বা কিছু প্রকাশ করতে পারবেন না। কারণটি তাঁকে ইমেইলে জানানো হবে।
                     </p>
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">বাতিলের কারণ <span class="text-danger">*</span></label>
@@ -393,20 +462,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">ভূমিকা</label>
                         <select name="role" id="regAssignRoleSelect" class="form-select rounded-3 py-2 fw-semibold" required onchange="handleRegRoleSelectChange(this)">
-                            @foreach($assignableRoles ?? [] as $r)
-                                @php
-                                    $rawRoleName = $r['name'] ?? '';
-                                    if (preg_match('/\(([^)]+)\)/', $rawRoleName, $matches)) {
-                                        $cleanRoleName = trim($matches[1]);
-                                    } else {
-                                        $cleanRoleName = preg_replace('/[\x{0980}-\x{09FF}]/u', '', $rawRoleName);
-                                        $cleanRoleName = trim(preg_replace('/[—\-\s]+/', ' ', $cleanRoleName)) ?: ($r['slug'] ?? 'Role');
-                                    }
-                                @endphp
-                                <option value="{{ $r['slug'] }}" data-custom-id="{{ $r['id'] ?? '' }}" data-dept="{{ $r['department'] }}">
-                                    {{ $cleanRoleName }} — ({{ $r['department'] }})
-                                </option>
-                            @endforeach
+                            @include('admin.registrations.role-options')
                         </select>
                         <input type="hidden" name="custom_role_id" id="regAssignCustomRoleId" value="">
                     </div>
@@ -430,10 +486,14 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">নোট (ঐচ্ছিক)</label>
-                        <textarea name="notes" class="form-control rounded-3" rows="2"></textarea>
+                        <label class="form-label small fw-bold text-dark" id="regAssignNoteLabel" for="regAssignNote">নোট (ঐচ্ছিক)</label>
+                        <textarea name="notes" id="regAssignNote" maxlength="500" class="form-control rounded-3" rows="2"></textarea>
                     </div>
 
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" name="keep_roles" value="1" id="regAssignKeep">
+                        <label class="form-check-label small" for="regAssignKeep">আগের ড্যাশবোর্ডও চালু থাকবে (যেমন একজন একই সঙ্গে সেলার ও লেখক)</label>
+                    </div>
                     <div class="alert alert-warning border-0 rounded-3 small py-2 d-none" id="regAssignSellerNote">সেলারের অনুমোদনের অবস্থা তালিকার সারির ড্রপডাউন থেকে বদলান।</div>
                     <div class="alert alert-info border-0 rounded-3 small mb-0 py-2">
                         <i class="fa-solid fa-circle-info me-1"></i> সুপার অ্যাডমিন যেকোনো আবেদনকারীকে সরাসরি নিয়োগ, পদোন্নতি বা ভূমিকা বদল করতে পারেন।
@@ -456,7 +516,8 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
 <script>
 const csrfToken = '{{ csrf_token() }}';
 const bn = n => Number(n || 0).toLocaleString('bn-BD');
-const ROLE_NAMES = { Seller: 'সেলার', Publisher: 'প্রকাশক', Author: 'লেখক', Buyer: 'ক্রেতা', Customer: 'ক্রেতা' };
+const ROLE_NAMES = @json(\App\Support\AccountRole::LABELS);
+const CAN_MANAGE = @json($canManage);
 const COMM_ERROR = 'সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।';
 
 // applicants type their own names: they must never be read as HTML
@@ -510,26 +571,31 @@ window.applyStatus = function(userId, data) {
     const row = document.getElementById(`regRow-${userId}`);
     if (!cell || !data.status_html) return;
 
-    let before = cell.firstElementChild?.dataset.status;
-    if (before === 'preliminary') before = 'pending'; // the same account status, the counters do not move
     cell.innerHTML = data.status_html;
     row?.classList.toggle('is-pending', data.reg_status === 'pending');
+    document.getElementById(`regMissing-${userId}`)?.classList.toggle('d-none', data.reg_status !== 'pending');
 
     const actions = document.getElementById(`regActions-${userId}`);
     if (actions && data.actions_html) actions.innerHTML = data.actions_html;
 
     const role = document.getElementById(`roleBadge-${userId}`);
-    if (role && data.role_label) role.textContent = ROLE_NAMES[data.role_label] || data.role_label;
+    if (role && data.role_html) role.innerHTML = data.role_html;
 
-    if (before === data.reg_status) return;
-    [['pending', 'statPendingCount'], ['approved', 'statApprovedCount'], ['rejected', 'statRejectedCount']].forEach(([status, id]) => {
-        const stat = document.getElementById(id);
-        if (!stat) return;
-        const step = (data.reg_status === status ? 1 : 0) - (before === status ? 1 : 0);
-        stat.dataset.count = Math.max(0, Number(stat.dataset.count) + step);
-        stat.textContent = bn(stat.dataset.count);
-    });
+    refreshCounts();
 };
+
+// The boxes and tabs are counted by the server, so they always agree with the list
+let countsTimer;
+function refreshCounts() {
+    clearTimeout(countsTimer);
+    countsTimer = setTimeout(async () => {
+        try {
+            const page = new DOMParser().parseFromString(await (await fetch(location.href)).text(), 'text/html');
+            const fresh = page.getElementById('regCounts');
+            if (fresh) document.getElementById('regCounts').innerHTML = fresh.innerHTML;
+        } catch (err) { /* the numbers are right again on the next visit */ }
+    }, 400);
+}
 
 // The status menu on a seller's row
 window.changeSellerStatus = async function(userId, userName, select) {
@@ -547,10 +613,12 @@ window.changeSellerStatus = async function(userId, userName, select) {
         ? 'অনুমোদন দেবেন? সেলার ড্যাশবোর্ড চালু হবে।'
         : 'আবার অপেক্ষমাণ করবেন? অনুমোদন না দেওয়া পর্যন্ত সেলার ড্যাশবোর্ড বন্ধ থাকবে।';
     if (!await askConfirm(userName, question, 'হ্যাঁ')) return;
+    const keep = next === 'approved' ? await askKeep(select.dataset.held) : false;
+    if (keep === null) return;
 
     select.disabled = true;
     try {
-        const data = await send(`/admin/registrations/${userId}/status`, 'POST', { status: next });
+        const data = await send(`/admin/registrations/${userId}/status`, 'POST', { status: next, keep_roles: keep });
         applyStatus(userId, data);
         showToast(data.message, true);
     } catch (err) {
@@ -559,11 +627,22 @@ window.changeSellerStatus = async function(userId, userName, select) {
     }
 };
 
+// The new portal opens beside the ones already held, or in their place. true / false / null (changed their mind)
+async function askKeep(held) {
+    if (!held) return false;
+    const text = `এই অ্যাকাউন্টে আগে থেকে ${held} ড্যাশবোর্ড আছে। নতুন ভূমিকার সঙ্গে সেটিও চালু রাখবেন?`;
+    if (typeof window.SwalConfirm !== 'function') return confirm(text);
+    const result = await window.SwalConfirm({ title: 'আগের ভূমিকা রাখবেন?', html: escapeHtml(text), icon: 'question', confirmButtonText: 'হ্যাঁ, দুটিই থাকুক', cancelButtonText: 'না, শুধু নতুনটি', confirmButtonColor: '#16a34a' });
+    return result.isConfirmed ? true : result.dismiss === 'cancel' ? false : null;
+}
+
 window.ajaxApproveUser = async function(userId, userName = '', btn = null) {
     if (!await askConfirm(userName, 'অনুমোদন দিলে অ্যাকাউন্টটি সক্রিয় হবে এবং ইমেইল যাবে।', 'অনুমোদন দিন')) return;
+    const keep = await askKeep(btn?.dataset.held);
+    if (keep === null) return;
     if (btn) btn.disabled = true;
     try {
-        const data = await send(`/admin/registrations/${userId}/approve`, 'PATCH');
+        const data = await send(`/admin/registrations/${userId}/approve`, 'PATCH', { keep_roles: keep });
         applyStatus(userId, data);
         showToast(data.message, true);
         const modalEl = document.getElementById('regDetailsModal');
@@ -637,7 +716,7 @@ window.toggleUserActiveStatus = async function(userId, switchEl) {
 };
 
 window.ajaxDeleteUser = async function(userId, userName) {
-    if (!await askConfirm('স্থায়ীভাবে মুছবেন?', `${userName} — এর আবেদন ও অ্যাকাউন্ট মুছে যাবে। এটি ফেরানো যাবে না।`, 'হ্যাঁ, মুছুন', true)) return;
+    if (!await askConfirm('স্থায়ীভাবে মুছবেন?', `${userName} — এর আবেদন ও অ্যাকাউন্ট মুছে যাবে। বিল, অর্ডার, বই বা লেখা থাকলে অ্যাকাউন্ট বন্ধ হবে, কিন্তু সেই রেকর্ড থাকবে।`, 'হ্যাঁ, মুছুন', true)) return;
     try {
         const data = await send(`/admin/registrations/${userId}`, 'DELETE');
         showToast(data.message, true);
@@ -681,11 +760,10 @@ window.openRegDetailsModal = function(userId) {
         if (modalEl.dataset.applicant !== String(userId)) return;
         if (!data.success || !data.user) throw new Error('Missing application');
         const u = data.user;
-        const role = u.reg_type || u.role;
-        const seller = role === 'seller' || u.role === 'seller';
+        const seller = u.is_seller;
 
         document.getElementById('modalUserName').textContent = u.name;
-        document.getElementById('modalUserRoleBadge').textContent = `${ROLE_NAMES[role.charAt(0).toUpperCase() + role.slice(1)] || role} · আইডি: ${u.id}`;
+        document.getElementById('modalUserRoleBadge').textContent = `${u.role_text} · আইডি: ${u.id}`;
         avatarBox.textContent = u.name.slice(0, 1);
         if (data.avatar_url) {
             const photo = new Image();
@@ -697,12 +775,12 @@ window.openRegDetailsModal = function(userId) {
         document.getElementById('modalDetailsBody').innerHTML = data.summary_html;
 
         const footer = document.getElementById('modalFooterActions');
-        footer.innerHTML = `
+        footer.innerHTML = !CAN_MANAGE ? data.actions_html : `
             ${data.actions_html}
             ${data.author_slug ? `<a href="/authors/${encodeURIComponent(data.author_slug)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info btn-sm rounded-pill px-3">পাবলিক প্রোফাইল</a>` : ''}
             <a href="/admin/registrations/${u.id}/edit" class="btn btn-outline-primary btn-sm rounded-pill px-3">সম্পাদনা</a>
-            ${u.reg_status !== 'rejected' ? '<button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" data-reg-reject>আবেদন বাতিল</button>' : ''}
-            ${u.reg_status !== 'approved' && !seller ? '<button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" data-reg-approve>অনুমোদন দিন</button>' : ''}
+            ${u.reg_status !== 'rejected' && u.reg_type !== 'buyer' ? '<button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold" data-reg-reject>আবেদন বাতিল</button>' : ''}
+            ${u.reg_status !== 'approved' && !seller ? '<button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" data-held="${escapeHtml(u.held)}" data-reg-approve>অনুমোদন দিন</button>' : ''}
             ${u.reg_status === 'approved' ? '<span class="badge bg-success-subtle text-success border border-success-subtle py-2 px-3 rounded-pill">অনুমোদিত অ্যাকাউন্ট</span>' : ''}
         `;
         footer.querySelector('[data-reg-reject]')?.addEventListener('click', () => {
@@ -723,16 +801,24 @@ window.handleRegRoleSelectChange = function(selectEl) {
     document.getElementById('regAssignCustomRoleId').value = (opt && opt.getAttribute('data-custom-id')) || '';
 };
 
+function paintAssignNote() {
+    const refused = document.getElementById('regAssignRegStatus').value === 'rejected';
+    document.getElementById('regAssignNote').required = refused;
+    document.getElementById('regAssignNoteLabel').textContent = refused ? 'বাতিলের কারণ (আবশ্যক)' : 'নোট (ঐচ্ছিক)';
+}
+document.getElementById('regAssignRegStatus').addEventListener('change', paintAssignNote);
+
 window.openRegAssignRoleModal = function(userId, userName, currentRole, customRoleId, regStatus, isActive, seller = false) {
     document.getElementById('regAssignRoleForm').action = `/admin/users/${userId}/assign-role`;
     document.getElementById('regAssignModalUserName').textContent = `${userName} (আইডি: ${userId})`;
-    const key = currentRole.charAt(0).toUpperCase() + currentRole.slice(1);
-    document.getElementById('regAssignModalCurrentRole').textContent = 'বর্তমান ভূমিকা: ' + (ROLE_NAMES[key] || currentRole);
+    document.getElementById('regAssignModalCurrentRole').textContent = 'বর্তমান ভূমিকা: ' + (ROLE_NAMES[currentRole] || currentRole);
 
     const roleSelect = document.getElementById('regAssignRoleSelect');
     roleSelect.value = currentRole;
     handleRegRoleSelectChange(roleSelect);
     document.getElementById('regAssignRegStatus').value = regStatus || 'approved';
+    document.getElementById('regAssignKeep').checked = false;
+    paintAssignNote();
     document.getElementById('regAssignIsActive').value = isActive ? '1' : '0';
     // a seller's approval is changed from the row only; the current value still travels with the form
     document.getElementById('regAssignStatusBox').classList.toggle('d-none', seller);
@@ -763,21 +849,24 @@ pickAll.forEach(all => all.addEventListener('change', e => {
 document.querySelectorAll('.reg-check').forEach(box => box.addEventListener('change', paintBulk));
 
 window.bulkApprove = async function() {
+    const sellers = checked().filter(box => box.dataset.seller === '1' && statusOf(box) !== 'approved').length;
+    const left = sellers ? ` ${bn(sellers)} জন সেলার বাদ থাকলেন; তাঁদের সারির ড্রপডাউন থেকে অনুমোদন দিন।` : '';
     const ids = checked().filter(box => box.dataset.seller === '0'
         && statusOf(box) !== 'approved').map(box => box.value);
-    if (!ids.length) { showToast('বাছাই করা সারিতে অনুমোদন দেওয়ার মতো আবেদন নেই।', false); return; }
-    if (!await askConfirm('একসাথে অনুমোদন', `${bn(ids.length)}টি আবেদন অনুমোদন দেবেন?`, 'অনুমোদন দিন')) return;
+    if (!ids.length) { showToast('বাছাই করা সারিতে এখানে অনুমোদন দেওয়ার মতো আবেদন নেই।' + left, false); return; }
+    if (!await askConfirm('একসাথে অনুমোদন', `${bn(ids.length)}টি আবেদন অনুমোদন দেবেন?${left}`, 'অনুমোদন দিন')) return;
 
     let failed = 0;
     for (const id of ids) {
-        try { applyStatus(id, await send(`/admin/registrations/${id}/approve`, 'PATCH')); } catch (err) { failed++; }
+        try { applyStatus(id, await send(`/admin/registrations/${id}/approve`, 'PATCH', { keep_roles: true })); } catch (err) { failed++; }
     }
-    showToast(failed ? `${bn(ids.length - failed)}টি অনুমোদিত, ${bn(failed)}টি হয়নি।` : `${bn(ids.length)}টি আবেদন অনুমোদন করা হয়েছে।`, !failed);
+    showToast((failed ? `${bn(ids.length - failed)}টি অনুমোদিত, ${bn(failed)}টি হয়নি।` : `${bn(ids.length)}টি আবেদন অনুমোদন করা হয়েছে।`) + left, !failed);
 };
 
 window.bulkReject = function() {
-    const ids = checked().map(box => box.value);
-    if (!ids.length) return;
+    // a customer has no application to refuse: the switch on the row closes the account
+    const ids = checked().filter(box => box.dataset.buyer === '0').map(box => box.value);
+    if (!ids.length) { showToast('ক্রেতার কোনো আবেদন নেই। অ্যাকাউন্ট বন্ধ করতে সারির সুইচ ব্যবহার করুন।', false); return; }
     bulkIds = ids;
     showRejectModal(ids[0], `${bn(ids.length)}টি বাছাই করা আবেদন`);
 };

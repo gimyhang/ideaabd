@@ -1457,8 +1457,7 @@
                                         <div class="col-5">
                                             <label for="f_gateways_rocket_type" class="form-label small fw-semibold text-muted mb-1">অ্যাকাউন্টের ধরন</label>
                                             <select id="f_gateways_rocket_type" name="gateways[rocket][type]" class="form-select form-select-sm rounded-3">
-                                                <option value="personal">পার্সোনাল</option>
-                                                <option value="merchant">মার্চেন্ট</option>
+                                                @foreach(\App\Support\CartPricing::ACCOUNTS as $tk => [$tw])<option value="{{ $tk }}" @selected(($paymentGateways['rocket']['type'] ?? '') === $tk)>{{ $tw }}</option>@endforeach
                                             </select>
                                         </div>
                                     </div>

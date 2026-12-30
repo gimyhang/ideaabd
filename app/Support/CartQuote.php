@@ -137,6 +137,7 @@ final class CartQuote
             $share = $i === $books->count() - 1 ? round($leftOver, 2) : round($sum > 0 ? $price * self::bookPrice($b) / $sum : $price / $books->count(), 2);
             $leftOver -= $share;
             $this->lines[] = [
+                'left' => self::left($b), 'url' => route('bundles.index'),
                 'type' => 'book', 'id' => (int) $b->id, 'title' => (string) $b->title, 'format' => $b->bindings() === ['hardcover'] ? 'hardcover' : 'paperback',
                 'qty' => $qty, 'price' => $share, 'kind' => 'book', 'index' => $index, 'weight' => (int) $b->weight, 'bundle' => (string) $bundle->title,
             ];
@@ -243,6 +244,9 @@ final class CartQuote
                 'type' => $model instanceof Ebook ? 'ebook' : ($model instanceof Product ? 'product' : 'book'),
                 'id' => (int) $model->id, 'title' => $title, 'format' => $format, 'qty' => $qty, 'price' => round($price, 2),
                 'kind' => $kind, 'index' => $index,
+                'left' => $model instanceof Ebook ? 1 : ($model instanceof Product && ! $hidden && $model->max_qty ? min($model->max_qty, self::left($model) ?? $model->max_qty) : self::left($model)),
+                'min' => $model instanceof Product ? max(1, (int) $model->min_qty) : 1,
+                'url' => $model instanceof Ebook ? route('ebook.show', $model->slug ?: $model->id) : ($model instanceof Product ? ($model->slug ? route('products.show', ['type' => $model->type ?: 'electronics', 'slug' => $model->slug]) : null) : route('book.show', $model->slug ?: $model->id)),
                 'arrives' => $model instanceof Product && $model->stock_status === 'pre_order' ? $model->arrivalFor(now()) : null,
                 'weight' => $model instanceof Ebook ? 0 : (int) ($model instanceof Book ? $model->weight : $model->weight_grams),
             ];
@@ -299,7 +303,10 @@ final class CartQuote
         return [
             // the books of a package share one line of the cart
             'items' => array_values(array_reduce($this->lines, function (array $all, array $l) {
-                $all[$l['index']] = ['index' => $l['index'], 'price' => round(($all[$l['index']]['price'] ?? 0) + $l['price'], 2), 'qty' => $l['qty']];
+                $was = $all[$l['index']] ?? null;
+                $left = array_filter([$was['left'] ?? null, $l['left'] ?? null], fn ($n) => $n !== null);
+                $all[$l['index']] = ['index' => $l['index'], 'price' => round(($was['price'] ?? 0) + $l['price'], 2), 'qty' => $l['qty'],
+                    'left' => $left ? min($left) : null, 'min' => $l['min'] ?? 1, 'url' => $l['url'] ?? null, 'arrives' => $l['arrives'] ?? null];
 
                 return $all;
             }, [])),

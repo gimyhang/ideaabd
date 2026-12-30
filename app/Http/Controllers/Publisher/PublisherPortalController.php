@@ -47,7 +47,7 @@ class PublisherPortalController extends Controller
             ]));
         }
 
-        if (!$user->isApproved() || (!$user->isPublisher() && $user->role !== 'publisher' && $user->reg_type !== 'publisher')) {
+        if (!$user->isApproved() || !$user->isPublisher()) {
             abort(redirect()->route('pending.approval')->with('warning', 'আপনার প্রকাশনী অ্যাকাউন্টটি বর্তমানে অ্যাডমিন অনুমোদনের অপেক্ষায় রয়েছে। অ্যাডমিন কর্তৃক অনুমোদনের পর আপনি পোর্টাল ব্যবহার করতে পারবেন।'));
         }
 

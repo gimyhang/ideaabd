@@ -6,17 +6,18 @@ function showUserToast(message, type = 'success') {
     const toastMsgEl = document.getElementById('userToastMessage');
     const iconClass = type === 'success' ? 'fa-circle-check text-success' : 'fa-circle-exclamation text-danger';
     
-    toastMsgEl.innerHTML = `<i class="fa-solid ${iconClass} fs-5"></i> <span>${message}</span>`;
+    toastMsgEl.innerHTML = `<i class="fa-solid ${iconClass} fs-5"></i> <span></span>`;
+    toastMsgEl.querySelector('span').textContent = message;   // it may carry a name typed by the person
     const toast = new bootstrap.Toast(toastEl, { delay: 3500 });
     toast.show();
 }
 
 // 2. Clipboard Copy Helper
-function copyText(text, message = 'Copied!') {
+function copyText(text, message = 'কপি হয়েছে') {
     navigator.clipboard.writeText(text).then(() => {
         showUserToast(message, 'success');
     }).catch(() => {
-        showUserToast('Copy failed!', 'error');
+        showUserToast('কপি হয়নি', 'error');
     });
 }
 
@@ -54,53 +55,55 @@ async function toggleUserStatusAjax(id, checkbox) {
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
                 'Content-Type': 'application/json'
             }
         });
         const data = await res.json();
         if (data.success) {
-            showUserToast(data.message || 'Status updated successfully!');
+            showUserToast(data.message || 'অবস্থা বদলানো হয়েছে।');
         } else {
             checkbox.checked = !isChecked;
-            showUserToast('Failed to update status!', 'error');
+            showUserToast(data.message || 'অবস্থা বদলানো যায়নি।', 'error');
         }
     } catch (err) {
         checkbox.checked = !isChecked;
-        showUserToast('Server error!', 'error');
+        showUserToast('সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।', 'error');
     }
 }
 
 // 5. Instant 1-Click Approve User Registration
 async function approveUserAjax(id, name) {
-    if (!confirm(`Are you sure you want to approve registration for "${name}"?`)) return;
+    if (!confirm(`“${name}” এর আবেদন অনুমোদন করবেন? ইমেইলে জানানো হবে।`)) return;
 
     try {
         const res = await fetch(`/admin/users/${id}/approve`, {
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
                 'Content-Type': 'application/json'
             }
         });
         const data = await res.json();
         if (data.success) {
-            showUserToast(data.message || 'User approved successfully!');
+            showUserToast(data.message || 'অনুমোদন দেওয়া হয়েছে।');
             const cell = document.getElementById(`approvalCell-${id}`);
             if (cell) {
                 cell.innerHTML = `
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
-                        <i class="fa-solid fa-circle-check me-1"></i> Approved
+                        <i class="fa-solid fa-circle-check me-1"></i> অনুমোদিত
                     </span>`;
             }
             const switchEl = document.getElementById(`userStatus-${id}`);
             if (switchEl) switchEl.checked = true;
         } else {
-            showUserToast('Approval failed!', 'error');
+            showUserToast(data.message || 'অনুমোদন দেওয়া যায়নি।', 'error');
         }
     } catch (err) {
-        showUserToast('Server error!', 'error');
+        showUserToast('সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।', 'error');
     }
 }
 
@@ -125,26 +128,27 @@ async function submitRejectUser(e) {
             body: JSON.stringify({ reason }),
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
                 'Content-Type': 'application/json'
             }
         });
         const data = await res.json();
         if (data.success) {
-            showUserToast(data.message || 'Registration rejected!');
+            showUserToast(data.message || 'আবেদন বাতিল করা হয়েছে।');
             bootstrap.Modal.getInstance(document.getElementById('rejectUserModal')).hide();
             const cell = document.getElementById(`approvalCell-${id}`);
             if (cell) {
                 cell.innerHTML = `
                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5">
-                        <i class="fa-solid fa-circle-xmark me-1"></i> Rejected
+                        <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল
                     </span>`;
             }
         } else {
-            showUserToast('Rejection failed!', 'error');
+            showUserToast(data.message || 'বাতিল করা যায়নি।', 'error');
         }
     } catch (err) {
-        showUserToast('Server error!', 'error');
+        showUserToast('সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।', 'error');
     } finally {
         btn.disabled = false;
     }
@@ -175,7 +179,7 @@ async function submitQuickPasswordReset(e) {
     const pass = document.getElementById('qResetNewPass').value;
     const btn = document.getElementById('btnSubmitQReset');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> হচ্ছে...';
 
     try {
         const res = await fetch(`/admin/users/${id}/quick-password-reset`, {
@@ -183,13 +187,14 @@ async function submitQuickPasswordReset(e) {
             body: JSON.stringify({ password: pass }),
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': csrfToken,
                 'Content-Type': 'application/json'
             }
         });
         const data = await res.json();
         if (data.success) {
-            showUserToast(data.message || 'Password reset successfully!');
+            showUserToast(data.message || 'পাসওয়ার্ড বদলানো হয়েছে।');
             document.getElementById('qResLoginId').textContent = data.login_identity;
             document.getElementById('qResPassword').textContent = data.new_password;
             document.getElementById('qResetSuccessBox').classList.remove('d-none');
@@ -200,21 +205,21 @@ async function submitQuickPasswordReset(e) {
                 waBtn.classList.remove('d-none');
             }
         } else {
-            showUserToast(data.message || 'Password reset failed!', 'error');
+            showUserToast(data.message || 'পাসওয়ার্ড বদলানো যায়নি।', 'error');
         }
     } catch (err) {
-        showUserToast('Server error!', 'error');
+        showUserToast('সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।', 'error');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-key me-1"></i> Save';
+        btn.innerHTML = '<i class="fa-solid fa-key me-1"></i> সংরক্ষণ';
     }
 }
 
 function copyLoginCredentials() {
     const id = document.getElementById('qResLoginId').textContent;
     const pass = document.getElementById('qResPassword').textContent;
-    const text = `ideaabd Login Credentials:\nUser ID: ${id}\nPassword: ${pass}\nLogin URL: ${window.__USERS_CFG__?.loginUrl || "/login"}`;
-    copyText(text, 'Credentials copied to clipboard!');
+    const text = `ideaabd লগইন\nআইডি: ${id}\nপাসওয়ার্ড: ${pass}\nলগইন: ${window.__USERS_CFG__?.loginUrl || "/login"}`;
+    copyText(text, 'লগইনের তথ্য কপি হয়েছে');
 }
 
 // 8. Universal Role Assignment Modal
@@ -235,11 +240,13 @@ function openAssignRoleModal(userId, userName, currentRole, customRoleId, regSta
     if (nameEl) nameEl.textContent = userName + ` (#${userId})`;
 
     const curRoleEl = document.getElementById('assignModalCurrentRole');
-    if (curRoleEl) curRoleEl.textContent = 'Current Role: ' + currentRole;
+    if (curRoleEl) curRoleEl.textContent = 'বর্তমান ভূমিকা: ' + ((window.__ROLE_NAMES__ || {})[currentRole] || currentRole);
 
     const roleSelect = document.getElementById('assignRoleSelect');
     if (roleSelect) {
         roleSelect.value = currentRole;
+        const keep = document.getElementById('assignKeep');
+        if (keep) keep.checked = false;
         handleRoleSelectChange(roleSelect);
     }
 

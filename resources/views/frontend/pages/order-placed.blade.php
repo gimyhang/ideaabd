@@ -8,7 +8,10 @@
 @endpush
 
 @php
-    $tk = fn ($n) => '৳' . \App\Support\Bn::num(number_format((float) $n));
+    $tk = fn ($n) => '৳' . \App\Support\Bn::num(rtrim(rtrim(number_format((float) $n, 2), '0'), '.'));
+    $dead = in_array($order->status, \App\Support\OrderEffects::DEAD, true);
+    $state = \App\Support\OrderPayment::state($order);
+    $call = \App\Support\SiteSetting::helplinePhone();
     $goods = (float) $order->total_amount - $order->shipping_cost - $order->gift_wrap_fee + $order->discount_amount;
     $onlyEbooks = collect($lines)->every(fn ($l) => $l['type'] === 'ebook');
     $hasEbook = collect($lines)->contains(fn ($l) => $l['type'] === 'ebook');
@@ -17,14 +20,14 @@
 @section('content')
 <div class="container ct py-4 py-md-5" style="max-width: 760px">
     <div class="ct-box ct-pad op-top">
-        <h1>{{ $order->status === 'cancelled' ? 'অর্ডারটি বাতিল হয়েছে' : 'আপনার অর্ডার পেয়েছি' }}</h1>
-        <p class="mb-2">অর্ডার নম্বর <strong class="font-monospace">#{{ $order->order_number }}</strong></p>
-        @if($order->status !== 'cancelled')
+        <h1>{{ $order->status === 'returned' ? 'অর্ডারটি ফেরত এসেছে' : ($dead ? 'অর্ডারটি বাতিল হয়েছে' : 'আপনার অর্ডার পেয়েছি') }}</h1>
+        <p class="op-no"><span>অর্ডার নম্বর</span><strong class="font-monospace" id="opNo">{{ $order->order_number }}</strong><button type="button" class="ct-mini-btn" id="opCopy">কপি</button></p>
+        @if(! $dead)
             <p class="text-body-secondary mb-0">
                 @if($onlyEbooks)
-                    {{ $order->payment_status === 'paid' ? 'ই-বুকটি আপনার লাইব্রেরিতে আছে, এখনই পড়তে পারেন।' : 'পেমেন্ট মিলিয়ে দেখার পর ই-বুকটি আপনার লাইব্রেরিতে খুলে যাবে।' }}
+                    {{ $state === 'paid' ? 'ই-বুকটি আপনার লাইব্রেরিতে আছে, এখনই পড়তে পারেন।' : 'পেমেন্ট মিলিয়ে দেখার পর ই-বুকটি আপনার লাইব্রেরিতে খুলে যাবে।' }}
                 @else
-                    আমরা ফোন করে অর্ডারটি নিশ্চিত করব। নম্বরটি রেখে দিন, এসএমএসেও পাঠিয়েছি।
+                    {{ $state === 'paid' ? 'টাকা পেয়েছি, এবার পণ্য গুছিয়ে পাঠাব।' : ($order->status === 'pending' ? 'আমরা ফোন করে অর্ডারটি নিশ্চিত করব।' : 'অর্ডারের কাজ চলছে।') }} নম্বরটি রেখে দিন, এটি দিয়ে অর্ডার কোথায় আছে দেখা যায়।
                     @if($hasEbook) পেমেন্ট মিললে ই-বুকটি আপনার লাইব্রেরিতে খুলে যাবে। @endif
                 @endif
             </p>
@@ -57,24 +60,18 @@
                 {{ $order->customer_name }} · {{ $order->customer_phone }}@unless($onlyEbooks)<br>{{ $order->full_address }}@endunless
                 @if($order->substitute)<br>কোনোটি না থাকলে: {{ \App\Models\Order::SUBSTITUTE[$order->substitute] ?? '' }}@endif
                 @if($order->delivery_slot)<br>ডেলিভারির সময়: {{ $order->delivery_slot }}@endif
-                <br>পেমেন্ট: {{ $order->payment_method_label }}
             </p>
+            @include('partials.order-money')
         </div>
     </div>
 
-    @if($order->payment_method === 'card' && $order->amountDue() > 0 && \App\Http\Controllers\PaymentController::cardReady())
-        <form method="post" action="{{ route('sslcommerz.create') }}" class="mt-3">
-            @csrf
-            <input type="hidden" name="order_id" value="{{ $order->id }}">
-            <button class="btn btn-primary">কার্ডে {{ $tk($order->amountDue()) }} দিন</button>
-        </form>
-    @endif
-
-    <div class="d-flex flex-wrap gap-2 mt-3">
+    <div class="d-flex flex-wrap gap-2 mt-3 op-buttons">
         @if($hasEbook && auth()->check())<a class="btn btn-primary" href="{{ route('my-account', ['tab' => 'digitalServices']) }}">ই-বুক লাইব্রেরি</a>@endif
-        <a class="btn {{ $onlyEbooks ? 'btn-outline-primary' : 'btn-primary' }}" href="{{ route('order.track', ['order_number' => $order->order_number]) }}">অর্ডার কোথায় দেখুন</a>
+        <a class="btn {{ $onlyEbooks ? 'btn-outline-primary' : 'btn-primary' }}" href="{{ route('order.track', ['order_number' => $order->order_number]) }}">{{ $state === 'due' && \App\Support\OrderPayment::isMobileBanking($order->payment_method) ? 'TrxID জানান' : 'অর্ডার কোথায় দেখুন' }}</a>
         <a class="btn btn-outline-primary" href="{{ route('home') }}">আরও কেনাকাটা</a>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">প্রিন্ট</button>
     </div>
+    <p class="ct-fine mt-3">কোনো কিছু বদলাতে বা জানতে চাইলে ফোন করুন: <a href="tel:{{ $call }}">{{ $call }}</a></p>
 
     @if($order->canBeCancelledByBuyer())
         <details class="op-more mt-4">
@@ -83,12 +80,16 @@
                 @csrf
                 <label class="ct-label" for="opReason">কারণ (না লিখলেও চলবে)</label>
                 <input id="opReason" name="reason" class="form-control mb-2" maxlength="300">
-                <button class="btn btn-danger">অর্ডার বাতিল করুন</button>
+                <button class="btn btn-danger" onclick="this.disabled=true;this.form.submit()">অর্ডার বাতিল করুন</button>
             </form>
         </details>
     @endif
 </div>
-@if(session('success'))
-<script>try { localStorage.removeItem('idea_cart'); if (window.updateHeaderCartBadge) window.updateHeaderCartBadge(); } catch (e) {}</script>
-@endif
+@include('partials.cart-sent')
+<script>
+    document.getElementById('opCopy').addEventListener('click', function () {
+        var no = document.getElementById('opNo').textContent, b = this;
+        (navigator.clipboard ? navigator.clipboard.writeText(no) : Promise.reject()).then(function () { b.textContent = 'কপি হয়েছে'; setTimeout(function () { b.textContent = 'কপি'; }, 2000); }, function () { getSelection().selectAllChildren(document.getElementById('opNo')); });
+    });
+</script>
 @endsection

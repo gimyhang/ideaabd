@@ -16,12 +16,13 @@
         'upay' => 'উপায়', 'bank' => 'ব্যাংক', 'card' => 'কার্ড', 'sslcommerz' => 'কার্ড',
     ][$order->payment_method ?? 'cod'] ?? strtoupper((string) $order->payment_method);
     $area = ['dhaka' => 'ঢাকা সিটি', 'dhaka_sub' => 'ঢাকার আশপাশ', 'outside' => 'ঢাকার বাইরে'][$order->district] ?? $order->district;
+    $unit = collect($lines)->every(fn ($l) => in_array($l['type'], ['book', null], true)) ? ' কপি' : 'টি';
     $taka = fn ($v) => '৳' . \App\Support\Bn::num(round((float) $v));
 
     $data = [
         'id' => $order->id, 'no' => $no, 'total' => (float) $order->total_amount, 'paid' => $paid, 'due' => $due,
         'method' => $order->payment_method ?: 'cod', 'trx' => (string) $order->transaction_id, 'payPhone' => (string) $order->payment_phone,
-        'status' => $order->status, 'name' => $order->customer_name, 'phone' => $order->customer_phone,
+        'status' => $order->status, 'name' => $order->customer_name, 'phone' => $order->customer_phone, 'email' => (string) $order->customer_email,
         'address' => $order->customer_address, 'houseRoad' => $order->house_road, 'thana' => $order->thana, 'postCode' => $order->post_code,
         'district' => $order->district, 'courier' => $order->courier_name, 'tracking' => $order->tracking_code, 'notes' => $order->admin_notes,
         'payments' => $paid > 0 || $order->payment_status === 'refunded' ? $order->paymentLines()->map(fn ($l) => [
@@ -40,13 +41,13 @@
     <td class="op-tick"><input type="checkbox" class="form-check-input" data-tick value="{{ $order->id }}" aria-label="অর্ডার {{ $no }} বাছুন"></td>
     <td data-label="অর্ডার">
         <a href="{{ route('admin.ecommerce-orders.invoice', $order) }}" target="_blank" rel="noopener" class="op-no">#{{ $no }}</a>
-        <div class="op-sub">{{ $order->created_at?->format('d M, h:i A') }}</div>
+        <div class="op-sub">@bn($order->created_at?->format('d/m/Y, h:i A'))</div>
         @if($lines)
-            <div class="op-items" title="{{ collect($lines)->map(fn ($l) => $l['title'] . ' ×' . $l['qty'])->implode("\n") }}">
+            <div class="op-items" title="{{ collect($lines)->map(fn ($l) => $l['title'] . ' ×' . $l['qty'] . (empty($l['arrives']) ? '' : ' (আসবে ' . $l['arrives'] . ')'))->implode("\n") }}">
                 <span class="op-items__first">{{ $lines[0]['title'] }}</span>
-                @if($comes = collect($lines)->pluck('arrives')->filter()->first())<small class="d-block text-danger fw-semibold">প্রি-অর্ডার, আসবে {{ $comes }}</small>@endif
+                @if($comes = collect($lines)->pluck('arrives')->filter()->first())<small class="op-come">প্রি-অর্ডার, আসবে {{ $comes }}</small>@endif
                 @if(count($lines) > 1)<span class="op-more">+{{ \App\Support\Bn::num(count($lines) - 1) }}</span>@endif
-                <span class="op-sub">· {{ \App\Support\Bn::num($copies) }} কপি</span>
+                <span class="op-sub">· {{ \App\Support\Bn::num($copies) }}{{ $unit }}</span>
             </div>
         @endif
         @if($order->is_gift)<span class="op-tag">উপহার</span>@endif
@@ -107,7 +108,7 @@
     </td>
 
     <td class="op-actions">
-        <a href="{{ route('admin.ecommerce-orders.invoice', $order) }}" target="_blank" rel="noopener" class="op-icon" title="ইনভয়েস" aria-label="ইনভয়েস #{{ $no }}">
+        <a href="{{ route('admin.ecommerce-orders.invoice', $order) }}" target="_blank" rel="noopener" class="op-icon" title="ইনভয়েস ছাপুন" aria-label="ইনভয়েস #{{ $no }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
         </a>
         <div class="dropdown">
@@ -117,7 +118,6 @@
             <ul class="dropdown-menu dropdown-menu-end op-menu">
                 <li><button type="button" class="dropdown-item" data-action="edit">সম্পাদনা</button></li>
                 <li><a class="dropdown-item" href="{{ route('admin.ecommerce-orders.slip', $order) }}" target="_blank" rel="noopener">স্লিপ</a></li>
-                <li><a class="dropdown-item" href="{{ route('admin.ecommerce-orders.invoice', $order) }}" target="_blank" rel="noopener">ইনভয়েস</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button type="button" class="dropdown-item text-danger" data-action="delete">মুছুন</button></li>
             </ul>

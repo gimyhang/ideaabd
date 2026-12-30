@@ -11,7 +11,7 @@
 
 @section('actions')
     <div class="d-flex gap-2 align-items-center flex-wrap">
-        @if($user->role === 'author' || $user->reg_type === 'author')
+        @if($user->reg_status === 'approved' && \App\Support\AccountRole::has($user, 'author'))
             @php
                 $authorRec = $user->getAuthorRecord();
             @endphp
@@ -41,15 +41,13 @@
                 <h5 class="fw-bold mb-0 text-dark">
                     আবেদনকারীর তথ্য সম্পাদনা
                 </h5>
-                <small class="text-muted">ব্যবহারকারী আইডি: #{{ $user->id }} • Submitted: {{ $user->created_at ? $user->created_at->format('d M, Y') : 'N/A' }}</small>
+                <small class="text-muted">ব্যবহারকারী আইডি: #{{ $user->id }} · আবেদন: {{ $user->created_at ? \App\Support\Bn::digits($user->created_at->locale('bn')->translatedFormat('j F Y')) : '—' }}</small>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="badge {{ $user->reg_status === 'approved' ? 'bg-success' : ($user->reg_status === 'pending' ? 'bg-warning text-dark' : 'bg-danger') }} rounded-pill px-3 py-1.5 shadow-xs">
-                    {{ strtoupper($user->reg_status) }}
+                    {{ \App\Support\RegistrationSheet::statusLabel($user->reg_status) }}
                 </span>
-                <span class="badge bg-primary text-white rounded-pill px-3 py-1.5">
-                    {{ strtoupper($user->role) }}
-                </span>
+                @include('admin.registrations.role-badges')
             </div>
         </div>
 
@@ -162,24 +160,20 @@
                     </h6>
 
                     <div class="row g-3">
-                        {{-- Row 1: Author Name (Bangla) & Author Name (English) --}}
+                        {{-- Row 1: the account's name; a writer's name is asked in Bangla and English as well --}}
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">
-                                লেখকের নাম (বাংলা) <span class="text-danger">*</span>
-                            </label>
-                            <input type="text" name="name_bn" class="form-control rounded-3" 
-                                   value="{{ old('name_bn', $regData['name_bn'] ?? ($regData['name_bangla'] ?? (preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}" 
- required>
-                            <div class="form-text small text-muted" style="font-size: 11px;">(Displayed on books and author profiles)</div>
+                            <label class="form-label small fw-bold text-dark" for="nameInput">নাম <span class="text-danger">*</span></label>
+                            <input type="text" name="name" id="nameInput" class="form-control rounded-3" value="{{ old('name', $user->name) }}" required>
                         </div>
-
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">
-                                লেখকের নাম (ইংরেজি) <span class="text-danger">*</span>
-                            </label>
-                            <input type="text" name="name" class="form-control rounded-3" 
-                                   value="{{ old('name', $regData['name_en'] ?? ($regData['name_english'] ?? (!preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}" 
- required>
+                            <label class="form-label small fw-bold text-dark" for="nameBnInput">নাম (বাংলায়) <span class="text-danger" data-author-only>*</span></label>
+                            <input type="text" name="name_bn" id="nameBnInput" class="form-control rounded-3"
+                                   value="{{ old('name_bn', $regData['name_bn'] ?? ($regData['name_bangla'] ?? (preg_match('/[\x{0980}-\x{09FF}]/u', $user->name) ? $user->name : ''))) }}">
+                            <div class="form-text small text-muted" data-author-only>বই ও লেখকের পাতায় এই নাম দেখানো হয়</div>
+                        </div>
+                        <div class="col-md-6" data-for-role="author">
+                            <label class="form-label small fw-bold text-dark" for="nameEnInput">নাম (ইংরেজিতে)</label>
+                            <input type="text" name="name_en" id="nameEnInput" class="form-control rounded-3" value="{{ old('name_en', $regData['name_en'] ?? ($regData['name_english'] ?? '')) }}">
                         </div>
 
                         {{-- Row 2: Full Name & Pen Name --}}
@@ -190,13 +184,13 @@
                             <input type="text" name="full_name" class="form-control rounded-3" value="{{ old('full_name', $regData['full_name'] ?? '') }}" placeholder="পুরো নাম (NID অনুযায়ী)">
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" data-for-role="author">
                             <label class="form-label small fw-bold text-dark">
-                                কলম নাম:
+                                লেখকনাম:
                             </label>
                             <input type="text" name="pen_name" class="form-control rounded-3" 
                                    value="{{ old('pen_name', $regData['pen_name'] ?? '') }}" 
-                                   placeholder="কলম নাম">
+                                   placeholder="লেখকনাম">
                         </div>
 
                         {{-- Row 3: Email & Phone --}}
@@ -214,18 +208,43 @@
                             <input type="text" name="phone" class="form-control rounded-3 font-monospace" value="{{ old('phone', $user->phone) }}" required>
                         </div>
 
+                        {{-- NID No --}}
+                        <div class="col-md-6" data-for-role="author publisher seller">
+                            <label class="form-label small fw-bold text-dark">
+                                এনআইডি নম্বর:
+                            </label>
+                            <input type="text" name="nid" class="form-control rounded-3 font-monospace" 
+                                   value="{{ $currNid }}" 
+                                   placeholder="এনআইডি বা পাসপোর্ট নম্বর">
+                        </div>
+
+                        {{-- NID upload --}}
+                        <div class="col-md-6" data-for-role="author publisher seller">
+                            <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
+                                <span>এনআইডির ছবি:</span>
+                                @if(!empty($regData['nid_file']))
+                                    <a href="{{ route('admin.registrations.document-preview', $user) }}" target="_blank" rel="noopener noreferrer" class="badge bg-primary-subtle text-primary border text-decoration-none">
+                                        <i class="fa-regular fa-id-card me-1"></i> এনআইডি প্রিভিউ ও প্রিন্ট
+                                    </a>
+                                @endif
+                            </label>
+                            <input type="file" name="nid_file" class="form-control rounded-3" 
+                                   accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf">
+                        </div>
+
                         {{-- Row 4: Role & Status --}}
                         <div class="col-md-6">
                             <label class="form-label small fw-bold text-dark">
                                 ভূমিকা <span class="text-danger">*</span>
                             </label>
-                            @php $editType = $user->reg_type ?: $user->role; @endphp
+                            @php
+                                $editType = \App\Support\AccountRole::main($user);
+                                $held = array_map(\App\Support\AccountRole::label(...), \App\Support\AccountRole::granted($user));
+                            @endphp
                             <select name="role" class="form-select rounded-3" id="roleSelector">
-                                @if(in_array($editType, ['buyer', 'customer']))
-                                    <option value="buyer" selected>গ্রাহক</option>
-                                @endif
+                                <option value="buyer" @selected(old('role', $editType) === 'buyer')>ক্রেতা</option>
                                 <option value="author" @selected(old('role', $editType) === 'author')>লেখক</option>
-                                <option value="seller" @selected(old('role', $editType) === 'seller')>বিক্রেতা</option>
+                                <option value="seller" @selected(old('role', $editType) === 'seller')>সেলার</option>
                                 <option value="publisher" @selected(old('role', $editType) === 'publisher')>প্রকাশক</option>
                             </select>
                         </div>
@@ -234,16 +253,30 @@
                             <label class="form-label small fw-bold text-dark">
                                 অবস্থা <span class="text-danger">*</span>
                             </label>
-                            <select name="reg_status" class="form-select rounded-3">
+                            <select name="reg_status" class="form-select rounded-3" id="regStatusSelector">
                                 <option value="pending" @selected(old('reg_status', $user->reg_status) === 'pending')>অপেক্ষমাণ</option>
                                 <option value="approved" @selected(old('reg_status', $user->reg_status) === 'approved')>অনুমোদিত</option>
                                 <option value="rejected" @selected(old('reg_status', $user->reg_status) === 'rejected')>বাতিল হয়েছে</option>
                             </select>
                         </div>
 
+                        <div class="col-12" id="rejectReasonWrap">
+                            <label class="form-label small fw-bold text-dark" for="rejectReasonBox">বাতিলের কারণ <span class="text-danger">*</span></label>
+                            <textarea name="rejection_reason" id="rejectReasonBox" class="form-control rounded-3" rows="2" maxlength="500" placeholder="আবেদনকারীকে ইমেইলে জানানো হবে">{{ old('rejection_reason', $user->rejection_reason) }}</textarea>
+                        </div>
+                        @if($held)
+                            <div class="col-12" id="keepRolesWrap">
+                                <label class="form-check small">
+                                    <input type="checkbox" class="form-check-input" name="keep_roles" value="1" @checked(old('keep_roles', true))>
+                                    ভূমিকা বদলালে আগের {{ implode(', ', $held) }} ড্যাশবোর্ডও চালু থাকবে
+                                </label>
+                            </div>
+                        @endif
+
                         {{-- Active Switch --}}
                         <div class="col-12">
                             <div class="form-check form-switch p-2 bg-light rounded-3 border ps-5">
+                                <input type="hidden" name="is_active" value="0">
                                 <input class="form-check-input ms-n4" type="checkbox" name="is_active" id="isActiveSwitch" value="1" @checked(old('is_active', $user->is_active))>
                                 <label class="form-check-label small fw-semibold text-dark" for="isActiveSwitch">
                                     চালু (লগইন ও প্রোফাইল ব্যবহার করতে পারবেন)
@@ -256,37 +289,13 @@
                 {{-- ========================================================= --}}
                 {{-- 3. INFORMATION & PROFILE DETAILS                          --}}
                 {{-- ========================================================= --}}
-                <div id="authorDetailsCard" class="mb-4" style="{{ old('role', $user->role) === 'author' ? '' : 'display:none;' }}">
+                <div id="authorDetailsCard" class="mb-4" style="{{ old('role', $editType) === 'author' ? '' : 'display:none;' }}">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
                         <span>তথ্য</span>
                     </h6>
 
                     <div class="row g-3">
-
-                        {{-- NID No --}}
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">
-                                এনআইডি নম্বর:
-                            </label>
-                            <input type="text" name="nid" class="form-control rounded-3 font-monospace" 
-                                   value="{{ $currNid }}" 
-                                   placeholder="এনআইডি বা পাসপোর্ট নম্বর">
-                        </div>
-
-                        {{-- NID upload --}}
-                        <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark d-flex align-items-center justify-content-between">
-                                <span>এনআইডির ছবি:</span>
-                                @if(!empty($regData['nid_file']))
-                                    <a href="{{ route('admin.registrations.document-preview', $user) }}" target="_blank" rel="noopener noreferrer" class="badge bg-primary-subtle text-primary border text-decoration-none">
-                                        <i class="fa-regular fa-id-card me-1"></i> এনআইডি প্রিভিউ ও প্রিন্ট
-                                    </a>
-                                @endif
-                            </label>
-                            <input type="file" name="nid_file" class="form-control rounded-3" 
-                                   accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf">
-                        </div>
 
                         {{-- Writing Topics --}}
                         <div class="col-md-12">
@@ -404,7 +413,7 @@
                 {{-- ========================================================= --}}
                 {{-- 5. PUBLISHER / SELLER SPECIFIC DETAILS                     --}}
                 {{-- ========================================================= --}}
-                <div id="businessDetailsCard" class="mb-4" style="{{ in_array(old('role', $user->reg_type ?: $user->role), ['publisher', 'seller']) ? '' : 'display:none;' }}">
+                <div id="businessDetailsCard" class="mb-4" style="{{ in_array(old('role', $editType), ['publisher', 'seller']) ? '' : 'display:none;' }}">
                     <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
                         
                         <span>ব্যবসার তথ্য</span>
@@ -413,7 +422,7 @@
                     <div class="row g-3">
                         <div class="col-md-6" id="shopNameWrap">
                             <label class="form-label small fw-bold text-dark">
-                                স্টল বা দোকানের নাম (বিক্রেতা)
+                                স্টল বা দোকানের নাম (সেলার)
                             </label>
                             <input type="text" name="shop_name" class="form-control rounded-3" 
                                    value="{{ old('shop_name', $regData['shop_name'] ?? '') }}" 
@@ -452,14 +461,12 @@
                                 ব্যবসা বা বাসার ঠিকানা
                             </label>
                             <textarea name="address" rows="2" class="form-control rounded-3" 
-                                      placeholder="Address, Street, City...">{{ old('address', $regData['address'] ?? '') }}</textarea>
+                                      placeholder="বাড়ি, রাস্তা, শহর">{{ old('address', $regData['address'] ?? '') }}</textarea>
                         </div>
                     </div>
                 </div>
 
-                @if(($user->reg_type ?: $user->role) === 'seller')
-                    <div class="mb-4">@include('partials.seller-fields', ['regData' => $regData, 'skip' => ['shop_name', 'trade_license']])</div>
-                @endif
+                <div class="mb-4 {{ old('role', $editType) === 'seller' ? '' : 'd-none' }}" id="sellerFieldsCard">@include('partials.seller-fields', ['regData' => $regData, 'skip' => ['shop_name', 'trade_license']])</div>
 
                 {{-- ========================================================= --}}
                 {{-- 6. SUBMIT ACTIONS                                         --}}
@@ -893,6 +900,11 @@ function syncRoleForms() {
     const shopWrap = document.getElementById('shopNameWrap');
     const zoneWrap = document.getElementById('zoneWrap');
     const pubWrap = document.getElementById('publisherNameWrap');
+    document.querySelectorAll('[data-for-role]').forEach(box => { box.style.display = box.dataset.forRole.split(' ').includes(role) ? '' : 'none'; });
+    document.getElementById('nameBnInput').required = role === 'author';
+    document.querySelectorAll('[data-author-only]').forEach(mark => { mark.hidden = role !== 'author'; });
+    document.getElementById('sellerFieldsCard').classList.toggle('d-none', role !== 'seller');
+    window.syncSellerFields?.();
 
     if (role === 'author') {
         if (authorCard) authorCard.style.display = 'block';
@@ -915,12 +927,20 @@ function syncRoleForms() {
     }
 }
 
+function syncStatusBoxes(changed) {
+    const status = document.getElementById('regStatusSelector').value;
+    document.getElementById('rejectReasonWrap').style.display = status === 'rejected' ? '' : 'none';
+    document.getElementById('rejectReasonBox').required = status === 'rejected';
+    // an approved or waiting account can sign in, a refused one cannot
+    if (changed) document.getElementById('isActiveSwitch').checked = status !== 'rejected';
+}
+
 function syncThisAuthor() {
     const btn = document.getElementById('btnHeaderSyncAuthor');
     const originalText = btn ? btn.innerHTML : '';
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Syncing...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> হচ্ছে...';
     }
 
     fetch('{{ route("admin.registrations.sync-author", $user) }}', {
@@ -939,10 +959,10 @@ function syncThisAuthor() {
             btn.innerHTML = originalText;
         }
         if (data.success) {
-            alert(data.message || 'Author profile successfully synced to Directory!');
+            alert(data.message || 'লেখক তালিকা হালনাগাদ হয়েছে।');
             window.location.reload();
         } else {
-            (window.adminNotice || alert)(data.message || 'Error occurred while syncing author profile.');
+            (window.adminNotice || alert)(data.message || 'লেখক তালিকা হালনাগাদ হয়নি।');
         }
     })
     .catch(err => {
@@ -950,7 +970,7 @@ function syncThisAuthor() {
             btn.disabled = false;
             btn.innerHTML = originalText;
         }
-        (window.adminNotice || alert)('Server connection error. Please try again.');
+        (window.adminNotice || alert)('সার্ভারের সঙ্গে যোগাযোগ হয়নি। আবার চেষ্টা করুন।');
     });
 }
 
@@ -965,6 +985,8 @@ document.addEventListener('DOMContentLoaded', function() {
         roleSelector.addEventListener('change', syncRoleForms);
         syncRoleForms();
     }
+    document.getElementById('regStatusSelector').addEventListener('change', () => syncStatusBoxes(true));
+    syncStatusBoxes(false);
 });
 </script>
 

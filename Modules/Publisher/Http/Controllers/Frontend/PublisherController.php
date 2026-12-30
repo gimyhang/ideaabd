@@ -11,9 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Publisher\Models\Publisher;
 
@@ -64,7 +62,7 @@ class PublisherController extends Controller
             'email'                 => 'required|email|max:255',
             'country_code'          => 'nullable|string|max:10',
             'phone'                 => 'required|string|max:30',
-            'password'              => Auth::check() ? 'nullable|string|min:6' : 'required|string|min:6',
+            'password'              => [Auth::check() ? 'nullable' : 'required', 'string', 'max:128', new \App\Rules\StrongPassword($request->only('name', 'email', 'phone'))],
             'trade_license_no'      => 'nullable|string|max:100',
             'established_year'      => 'nullable|integer|min:1800|max:2030',
             'address'               => 'nullable|string|max:500',
@@ -83,8 +81,7 @@ class PublisherController extends Controller
             'email.required'            => 'অফিসিয়াল ইমেইল ঠিকানা প্রদান করুন।',
             'email.email'               => 'সঠিক ইমেইল ফরম্যাট প্রদান করুন।',
             'phone.required'            => 'অফিসিয়াল মোবাইল / ফোন নম্বর প্রদান করুন।',
-            'password.required'         => 'ড্যাশবোর্ডে প্রবেশের জন্য অন্তত ৬ অক্ষরের একটি পাসওয়ার্ড দিন।',
-            'password.min'              => 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।',
+            'password.required'         => 'ড্যাশবোর্ডে প্রবেশের জন্য একটি পাসওয়ার্ড দিন।',
             'logo.max'                  => 'লোগোর সাইজ ৫ মেগাবাইট (5MB)-এর কম হতে হবে।',
             'terms_agreed.accepted'     => 'প্রকাশনা ও পরিবেশনা নীতিমালা এবং শর্তাবলীতে সম্মতি প্রদান করুন।',
             'terms_agreed.required'     => 'প্রকাশনা ও পরিবেশনা নীতিমালা এবং শর্তাবলীতে সম্মতি প্রদান করুন।',
@@ -92,22 +89,10 @@ class PublisherController extends Controller
 
         $validated = $request->validate($rules, $messages);
 
-        // 3. Clean and Merge Phone Number with Country Code
-        $countryCode = trim((string) ($validated['country_code'] ?? '+880'));
-        if (!str_starts_with($countryCode, '+')) {
-            $countryCode = '+' . ltrim($countryCode, '+');
-        }
-        $rawPhone = trim((string) $validated['phone']);
+        \App\Support\PortalApplication::check('publisher', $validated['email'], $validated['phone'], $validated['country_code'] ?? '+880');
 
-        if (str_starts_with($rawPhone, '+')) {
-            $fullPhone = preg_replace('/[^\d+]/', '', $rawPhone);
-        } else {
-            $digitsOnly = preg_replace('/\D/', '', $rawPhone);
-            if ($countryCode === '+880' && str_starts_with($digitsOnly, '0')) {
-                $digitsOnly = substr($digitsOnly, 1);
-            }
-            $fullPhone = $countryCode . $digitsOnly;
-        }
+        // 3. Clean and Merge Phone Number with Country Code
+        $fullPhone = \App\Support\PhoneNormalizer::normalize($validated['phone'], $validated['country_code'] ?? '+880')['local_phone'];
 
         // 4. Handle Logo Upload
         $logoPath = null;
@@ -141,99 +126,22 @@ class PublisherController extends Controller
             'registered_at'     => now()->toIso8601String(),
         ];
 
-        // 6. User Account Creation / Upgrade
-        $user = Auth::user();
-        if (!$user) {
-            $existingUser = User::where('email', strtolower($validated['email']))
-                ->orWhere('phone', $fullPhone)
-                ->first();
+        // 6. The account: a customer who has asked to be a publisher, until an administrator approves
+        $user = \App\Support\PortalApplication::submit('publisher', [
+            'name' => $validated['name'], 'email' => strtolower($validated['email']), 'phone' => $fullPhone, 'password' => $validated['password'] ?? null,
+        ], $regData, $logoPath);
 
-            if ($existingUser) {
-                $user = $existingUser;
-                if ($user->role === User::ROLE_CUSTOMER || $user->role === User::ROLE_BUYER || empty($user->role)) {
-                    $user->role = User::ROLE_PUBLISHER;
-                }
-                $user->reg_type = User::ROLE_PUBLISHER;
-                $user->reg_status = User::STATUS_PENDING;
-                $user->reg_data = array_merge($user->reg_data ?? [], $regData);
-                if ($logoPath && empty($user->avatar)) {
-                    $user->avatar = $logoPath;
-                }
-                if (!empty($validated['password'])) {
-                    $user->password = Hash::make($validated['password']);
-                }
-                $user->is_active = false;
-                $user->save();
-            } else {
-                $user = User::create([
-                    'name'       => $validated['name'],
-                    'email'      => strtolower($validated['email']),
-                    'phone'      => $fullPhone,
-                    'password'   => Hash::make($validated['password'] ?? Str::random(12)),
-                    'role'       => User::ROLE_PUBLISHER,
-                    'reg_type'   => User::ROLE_PUBLISHER,
-                    'reg_status' => User::STATUS_PENDING,
-                    'avatar'     => $logoPath,
-                    'is_active'  => false,
-                    'reg_data'   => $regData,
-                ]);
-            }
-        } else {
-            // Logged in user registering publisher portal
-            if ($user->role === User::ROLE_CUSTOMER || $user->role === User::ROLE_BUYER || empty($user->role)) {
-                $user->role = User::ROLE_PUBLISHER;
-            }
-            $user->reg_type = User::ROLE_PUBLISHER;
-            $user->reg_status = User::STATUS_PENDING;
-            $user->is_active = false;
-            $user->reg_data = array_merge($user->reg_data ?? [], $regData);
-            if ($logoPath) {
-                $user->avatar = $logoPath;
-            }
-            $user->save();
-        }
-
-        // 7. Publisher Model Creation / Sync (is_active = false until admin approval)
-        $publisher = Publisher::where('name', $validated['name'])
-            ->orWhere('email', strtolower($validated['email']))
-            ->orWhere('phone', $fullPhone)
-            ->first();
-
-        $slug = Str::slug($validated['name']) ?: ('pub-' . Str::random(6));
-        $baseSlug = $slug;
-        $counter = 1;
-        while (Publisher::where('slug', $slug)->when($publisher, fn($q) => $q->where('id', '!=', $publisher->id))->exists()) {
-            $slug = $baseSlug . '-' . (++$counter);
-        }
-
-        if ($publisher) {
+        // 7. Its own entry in the publishers list, hidden until approval. Another house's entry is never touched.
+        $publisher = app(\App\Services\AccountApproval::class)->publisherEntry($user, $validated['name']);
+        if (!$publisher->is_verified) {
             $publisher->update([
                 'name'         => $validated['name'],
                 'description'  => $description ?: $publisher->description,
                 'logo'         => $logoPath ?: $publisher->logo,
-                'email'        => strtolower($validated['email']),
-                'phone'        => $fullPhone,
                 'website'      => $website ?: $publisher->website,
                 'address'      => $address ?: $publisher->address,
                 'country'      => $country ?: $publisher->country,
                 'social_links' => $socialLinks,
-                'is_active'    => false,
-                'is_verified'  => false,
-            ]);
-        } else {
-            $publisher = Publisher::create([
-                'name'         => $validated['name'],
-                'slug'         => $slug,
-                'description'  => $description,
-                'logo'         => $logoPath,
-                'email'        => strtolower($validated['email']),
-                'phone'        => $fullPhone,
-                'website'      => $website,
-                'address'      => $address,
-                'country'      => $country,
-                'social_links' => $socialLinks,
-                'is_active'    => false,
-                'is_verified'  => false,
             ]);
         }
 

@@ -1,443 +1,362 @@
-/* Cart drawer: list, totals, delivery fee and the quick order form (was inline in partials/cart-drawer.blade.php).
- * Loaded with defer; fees and addresses come from window.IDEA_CART, printed by the partial. */
-// Cart Drawer JS Handlers
-(function() {
-    const C = window.IDEA_CART || {};
-    const feeDhaka = (+C.feeDhaka || 0);
-    const feeSub = (+C.feeSub || 0);
-    const feeOutside = (+C.feeOutside || 0);
-    const freeThreshold = (+C.freeThreshold || 0);
+/* The cart that slides in (resources/views/partials/cart-drawer.blade.php): lines, totals and the quick order form.
+ * What the cart page needs too (reading the cart, prices, the payment box) lives in public/js/cart-sync.js. */
+(function () {
+    'use strict';
+    const C = window.IDEA_CART || {}, K = window.IdeaCart;
+    if (!K) return;
+    const $ = id => document.getElementById(id);
+    const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+    const show = (el, on) => { if (el) el.classList.toggle('d-none', !on); };
+    const isEbook = K.isEbook, tk = K.money;
+    const say = (text, kind) => window.siteNotice?.(text, kind);
 
-    function parsePrice(val) {
-        if (typeof val === 'number') return isNaN(val) ? 0 : val;
-        if (!val) return 0;
-        const cleaned = String(val).replace(/[^0-9.]/g, '');
-        const parsed = parseFloat(cleaned);
-        return isNaN(parsed) ? 0 : parsed;
+    let quote = null;                  // the shop's answer for this cart, area and coupon
+    let coupon = '', areaTouched = false, bad = [], sending = false, offline = false;
+    const pays = () => [...document.querySelectorAll('#drawerPay input[name="payment_method"]')];
+    const payNow = () => pays().find(r => r.checked)?.value;
+    const areaEl = () => $('drawerDeliveryAreaSelect');
+    const setArea = v => { const s = areaEl(); if (s) { s.value = v; s.classList.remove('is-invalid'); totals(); } };
+    const formOpen = () => !$('drawerInlineCheckoutForm')?.classList.contains('d-none');
+
+    /* ---------------------------------------------------------------- the lines */
+
+    function lineHtml(item, index) {
+        const info = K.info[K.key(item)] || {}, once = isEbook(item), title = K.esc(item.title);
+        const stop = (quote?.problems || []).find(p => p.index === index && !p.login);
+        const most = info.left > 0 ? Math.min(99, info.left) : 99;
+        const name = info.url ? `<a class="cd-item__title" href="${K.esc(info.url)}">${title}</a>` : `<span class="cd-item__title">${title}</span>`;
+        return `<li class="cd-item${stop ? ' is-stopped' : ''}">
+            <img src="${K.esc(item.image || K.noImage(item))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${K.noImage(item)}'">
+            <div>
+                ${name}
+                <div class="cd-item__meta">${K.kind(item)} · ${tk(item.price)}${info.arrives ? ' · আসবে ' + K.esc(info.arrives) : ''}</div>
+                ${stop ? `<p class="cd-item__note">${K.esc(stop.message)}</p>` : ''}
+                <div class="cd-item__row">
+                    ${once ? '' : `<div class="cd-qty">
+                        <button type="button" data-step="-1" data-index="${index}" aria-label="${title}: একটি কমান"${item.quantity <= 1 ? ' disabled' : ''}>−</button>
+                        <input type="text" inputmode="numeric" maxlength="2" value="${K.bn(item.quantity)}" data-index="${index}" aria-label="${title}: কয়টি">
+                        <button type="button" data-step="1" data-index="${index}" aria-label="${title}: একটি বাড়ান"${item.quantity >= most ? ' disabled' : ''}>+</button>
+                    </div>`}
+                    <button type="button" class="cd-off" data-off="${index}" aria-label="${title} কার্ট থেকে সরান">সরান</button>
+                    <strong>${tk(item.price * item.quantity)}</strong>
+                </div>
+            </div>
+        </li>`;
     }
 
-    /** Same test as the checkout: an e-book is one copy, needs an account and no delivery. */
-    const isEbook = item => String(item.id).indexOf('ebook_') === 0;
-    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-    function getSafeCart() {
-        try {
-            const raw = JSON.parse(localStorage.getItem('idea_cart') || '[]');
-            if (!Array.isArray(raw)) return [];
-            return raw.map(item => ({
-                id: item.id,
-                title: item.title || 'বই',
-                price: parsePrice(item.price),
-                image: item.image || '',
-                quantity: isEbook(item) ? 1 : Math.max(1, parseInt(item.quantity || item.qty || 1, 10) || 1),
-                type: item.type || '',
-                format: item.format || (item.type ? '' : 'paperback')
-            }));
-        } catch(e) {
-            return [];
-        }
-    }
-
-    function saveSafeCart(cart) {
-        try {
-            localStorage.setItem('idea_cart', JSON.stringify(cart));
-        } catch(e) {}
-        if (typeof updateHeaderCartBadge === 'function') {
-            updateHeaderCartBadge();
-        }
-        renderCartDrawer();
-    }
-
-    window.renderCartDrawer = function() {
-        const cart = getSafeCart();
-        const listEl = document.getElementById('drawerItemList');
-        const emptyEl = document.getElementById('drawerEmptyState');
-        const footerEl = document.getElementById('drawerFooterPanel');
-        const countTextEl = document.getElementById('drawerItemCountText');
-
-        if (!listEl || !emptyEl || !footerEl) return;
-
-        const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
-        if (countTextEl) {
-            countTextEl.textContent = (totalQty).toLocaleString('bn-BD') + ' টি পণ্য';
-        }
-
-        if (cart.length === 0) {
+    window.renderCartDrawer = function () {
+        const cart = K.items(), listEl = $('drawerItemList');
+        if (!listEl) return;
+        const n = cart.reduce((sum, i) => sum + i.quantity, 0);
+        setText('drawerItemCountText', n ? K.bn(n) + 'টি পণ্য' : '');
+        show($('drawerEmptyState'), !cart.length);
+        show($('drawerFooterPanel'), cart.length > 0);
+        if (!cart.length) {
             listEl.innerHTML = '';
-            emptyEl.classList.remove('d-none');
-            footerEl.classList.add('d-none');
+            show($('drawerOrderActions'), false);
+            openForm(false);
             return;
         }
-
-        emptyEl.classList.add('d-none');
-        footerEl.classList.remove('d-none');
-
-        let html = '';
-        cart.forEach((item, index) => {
-            const qty = item.quantity;
-            const price = item.price;
-            const itemTotal = price * qty;
-            const family = { electronics: 'গ্যাজেট', stationery: 'স্টেশনারি', appliance: 'যন্ত্রপাতি', grocery: 'গ্রোসারি' }[item.type];
-            const imgSrc = item.image || (family ? '/assets/images/placeholder-product.svg' : '/images/default-book.png');
-            let formatLabel = '';
-            if (family) {
-                formatLabel = family;
-            } else if (isEbook(item)) {
-                formatLabel = 'ই-বুক';
-            } else if (item.format) {
-                formatLabel = item.format === 'hardcover' ? 'হার্ডকভার' : 'পেপারব্যাক';
-            } else {
-                formatLabel = 'জেনুইন';
-            }
-
-            html += `
-                <div class="p-2.5 bg-white border rounded-3 shadow-2xs d-flex align-items-center gap-2.5">
-                    <img src="${esc(imgSrc)}" alt="${esc(item.title)}" class="rounded-2 object-fit-contain bg-light flex-shrink-0" style="width: 52px; height: 52px; border: 1px solid #eee;" onerror="this.onerror=null; this.src='/assets/images/placeholder-product.svg';">
-                    <div class="flex-grow-1 min-w-0">
-                        <h6 class="fw-bold text-dark mb-1 small text-truncate" title="${esc(item.title)}">${esc(item.title)}</h6>
-                        <div class="d-flex align-items-center gap-1.5 mb-1.5 flex-wrap">
-                            <span class="badge bg-light text-secondary border" style="font-size: 10px;">${formatLabel}</span>
-                            <span class="text-muted small" style="font-size: 11px;">একক দাম: ৳${price.toLocaleString('bn-BD')}</span>
-                        </div>
-                        <div class="d-flex align-items-center justify-content-between">
-                            <div class="input-group input-group-sm border rounded-pill bg-light overflow-hidden ${isEbook(item) ? 'd-none' : ''}" style="width: 95px;">
-                                <button class="btn btn-sm btn-light px-2 py-0" type="button" onclick="updateCartItemQty(${index}, -1)">
-                                    <i class="fa-solid fa-minus" style="font-size: 9px;"></i>
-                                </button>
-                                <span class="form-control form-control-sm text-center border-0 bg-light p-0 fw-bold" style="font-size: 12px; line-height: 24px;">${qty}</span>
-                                <button class="btn btn-sm btn-light px-2 py-0" type="button" onclick="updateCartItemQty(${index}, 1)">
-                                    <i class="fa-solid fa-plus" style="font-size: 9px;"></i>
-                                </button>
-                            </div>
-                            <div class="text-end">
-                                <span class="text-primary fw-bold small d-block">৳${itemTotal.toLocaleString('bn-BD')}</span>
-                                <span class="text-muted ${isEbook(item) ? 'd-none' : ''}" style="font-size: 10px;">(৳${price.toLocaleString('bn-BD')} × ${qty})</span>
-                            </div>
-                            <button type="button" class="btn btn-link text-danger p-0 text-decoration-none small" onclick="removeCartItem(${index})" title="মুছে ফেলুন">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
-
-        listEl.innerHTML = html;
-        fitFormToCart(cart);
-        updateDrawerTotals();
+        // keep the finger's place: the same button is there again after the list is drawn anew
+        const at = document.activeElement?.closest?.('#drawerItemList [data-index], #drawerItemList [data-off]');
+        const again = at ? (at.dataset.off !== undefined ? '[data-off="' + at.dataset.off + '"]' : at.tagName === 'INPUT' ? 'input[data-index="' + at.dataset.index + '"]' : '[data-step="' + at.dataset.step + '"][data-index="' + at.dataset.index + '"]') : null;
+        listEl.innerHTML = cart.map(lineHtml).join('');
+        if (again) listEl.querySelector(again)?.focus({ preventScroll: true });
+        fitForm(cart);
+        totals();
     };
 
     /** E-books alone: no address or area, paid first. Any e-book: the buyer must be signed in. */
-    function fitFormToCart(cart) {
-        const ebooks = cart.filter(isEbook), digital = ebooks.length > 0 && ebooks.length === cart.length;
+    function fitForm(cart) {
+        const ebooks = cart.filter(isEbook), digital = ebooks.length === cart.length;
         const mustLogin = ebooks.length > 0 && !C.signedIn;
-        const show = (el, on) => { if (el) el.classList.toggle('d-none', !on); };
         document.querySelectorAll('#siteCartDrawer [data-needs-delivery]').forEach(el => show(el, !digital));
-        const address = document.getElementById('drawerAddress');
-        if (address) address.required = !digital;
+        ['drawerAddress', 'drawerDeliveryAreaSelect'].forEach(id => { const el = $(id); if (el) { el.required = !digital; el.disabled = digital; } });
         const grocery = cart.some(i => i.type === 'grocery');
         document.querySelectorAll('#siteCartDrawer [data-drawer-grocery]').forEach(el => { show(el, grocery); el.querySelectorAll('select').forEach(s => { s.disabled = !grocery; }); });
         show(document.querySelector('#drawerEbookLogin [data-drop-ebooks]'), !digital);
-        const login = document.getElementById('drawerEbookLoginLink');
+        const login = $('drawerEbookLoginLink');
         if (login) login.href = C.login + '?redirect_to=' + encodeURIComponent(location.pathname + location.search);
-        show(document.getElementById('drawerEbookLogin'), mustLogin);
-        show(document.getElementById('drawerOrderActions'), !mustLogin);
-        if (mustLogin) document.getElementById('drawerInlineCheckoutForm')?.classList.add('d-none');
+        show($('drawerEbookLogin'), mustLogin);
+        show($('drawerOrderActions'), !mustLogin);
+        if (mustLogin) openForm(false);
 
-        // e-books alone are paid first: no cash at the door
-        const payFirst = digital && cart.some(i => i.price > 0);
-        const cod = document.querySelector('#drawerPay input[value="cod"]');
-        if (cod && document.querySelectorAll('#drawerPay input[type="radio"]').length > 1) {
+        // e-books alone are paid first: no cash at the door; free ones need no payment at all
+        const payFirst = digital && cart.some(i => i.price > 0), needed = !digital || payFirst;
+        const cod = pays().find(r => r.value === 'cod');
+        if (cod && pays().length > 1) {
             show(cod.closest('label'), !payFirst);
             if (payFirst && cod.checked) { cod.checked = false; payPicked = false; }
         }
-        autoPay(!digital || payFirst, payFirst);
-        show(document.getElementById('drawerPay'), !digital || payFirst);
-        document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => { r.required = !digital || payFirst; });
-        showWallet();
+        autoPay(needed, payFirst);
+        show($('drawerPay'), needed);
+        pays().forEach(r => { r.required = needed; r.disabled = !needed; });
     }
 
     /** Until the buyer picks: cash on delivery, or bKash when cash is off or the cart is paid first. */
     let payPicked = false;
     function autoPay(needed, payFirst) {
         if (payPicked && needed) return;
-        const all = [...document.querySelectorAll('#drawerPay input[type="radio"]')], of = v => all.find(r => r.value === v);
+        const all = pays(), of = v => all.find(r => r.value === v);
         const want = !needed ? null : (!payFirst && of('cod')) || of('bkash') || (all.length === 1 ? all[0] : null);
         all.forEach(r => { r.checked = r === want; });
     }
 
-    /** A wallet was picked: its number, the sum to send and the TrxID box. */
-    function showWallet() {
-        const method = document.querySelector('#drawerPay input[name="payment_method"]:checked')?.value;
-        const number = (C.wallets || {})[method], box = document.getElementById('drawerTrxInputBox'), trx = document.getElementById('drawerTrx');
-        if (!box) return;
-        box.classList.toggle('d-none', !number);
-        if (trx) trx.required = !!number;
-        if (!number) box.querySelectorAll('input').forEach(i => { i.value = ''; });
-        document.getElementById('drawerMfsNumber').textContent = number || '';
-        document.getElementById('drawerMfsAmount').textContent = document.getElementById('drawerTotalDisplay')?.textContent || '';
-    }
+    /* ---------------------------------------------------------------- the bill */
 
-    window.updateCartItemQty = function(index, delta) {
-        let cart = getSafeCart();
-        if (cart[index]) {
-            let current = cart[index].quantity;
-            let newQty = current + delta;
-            if (newQty <= 0) {
-                cart.splice(index, 1);
-            } else {
-                cart[index].quantity = Math.min(99, newQty);
-            }
-            saveSafeCart(cart);
-        }
-    };
-
-    window.removeCartItem = function(index) {
-        let cart = getSafeCart();
-        cart.splice(index, 1);
-        saveSafeCart(cart);
-    };
-
-    let drawerQuote = null;    // the shop's answer for this cart, area and coupon
-    let coupon = '', areaTouched = false, bad = [];
-    const tk = n => '৳' + (Math.round(n * 100) / 100).toLocaleString('bn-BD');
-    const areaEl = () => document.getElementById('drawerDeliveryAreaSelect');
-    const setArea = v => { const s = areaEl(); if (s) { s.value = v; updateDrawerTotals(); } };
-
-    window.updateDrawerTotals = function() {
-        const cart = getSafeCart(), set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-        const digital = cart.length > 0 && cart.every(isEbook), area = digital ? 'outside' : (areaEl()?.value || '');
+    function totals() {
+        const cart = K.items();
+        if (!cart.length) return;
+        const digital = cart.every(isEbook), area = digital ? 'outside' : (areaEl()?.value || '');
+        const address = $('drawerAddress')?.value || '', phone = $('drawerPhone')?.value || '';
+        const free = +C.freeThreshold || 0;
         let subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0), off = 0;
-        let fee = digital || (freeThreshold > 0 && subtotal >= freeThreshold) ? 0 : ({ dhaka: feeDhaka, dhaka_sub: feeSub, outside: feeOutside }[area] || 0);
+        let fee = digital || (free > 0 && subtotal >= free) ? 0 : ((C.fees || {})[area] || 0);
         let total = subtotal + fee;
-        const address = document.getElementById('drawerAddress')?.value || '';
-        const key = JSON.stringify([cart, area, coupon, address]);
-        if (drawerQuote && drawerQuote.for === key) {
-            subtotal = drawerQuote.subtotal; fee = drawerQuote.shipping; total = drawerQuote.total; off = Math.max(0, subtotal + fee - total);
-        } else if (window.IdeaCart && cart.length && document.getElementById('siteCartDrawer')?.classList.contains('show')) {
-            window.IdeaCart.quote(cart, { area: area || 'outside', address, coupon_code: coupon || null, phone: document.getElementById('drawerPhone')?.value || null }, a => {
-                if (window.IdeaCart.applyPrices(a.changed)) { window.siteNotice('কিছু পণ্যের দাম বদলেছে, নতুন দাম দেখানো হলো।'); renderCartDrawer(); return; }
-                drawerQuote = Object.assign(a, { for: key });
-                sayCoupon(a.coupon);
-                const s = areaEl();
-                if (s && a.area_guess && !areaTouched && s.value !== a.area_guess) s.value = a.area_guess;
-                if (s) window.IdeaCart.areaHint(document.getElementById('drawerAreaHint'), a.area_guess, s.value, s.querySelector('option[value="' + a.area_guess + '"]')?.textContent, () => setArea(a.area_guess));
-                bad = a.problems.filter(p => p.drop).map(p => p.index);
-                const stop = a.problems.filter(p => !p.login), box = document.getElementById('drawerStockNote');
-                if (box) {
-                    box.querySelector('[data-text]').textContent = stop.map(p => p.message).join(' ');
-                    box.classList.toggle('d-none', !stop.length);
-                    document.getElementById('drawerDropBad')?.classList.toggle('d-none', !bad.length || new Set(bad).size >= cart.length);
-                }
-                updateDrawerTotals();
-            });
+        const key = JSON.stringify([cart, area, coupon, address, coupon ? phone : '']);
+        if (quote && quote.for === key) {
+            subtotal = quote.subtotal; fee = quote.shipping; total = quote.total; off = Math.max(0, subtotal + fee - total);
+        } else if ($('siteCartDrawer')?.classList.contains('show')) {
+            K.quote(cart, { area: area || 'outside', address, coupon_code: coupon || null, phone: phone || null }, a => answered(a, key, cart), () => { offline = true; $('drawerOffline').hidden = false; });
         }
-        // until the area is known the bill cannot say what delivery costs
-        const known = area !== '' || fee === 0 && total === subtotal && freeThreshold > 0 && subtotal >= freeThreshold;
+        const freeNow = digital || (quote && quote.for === key ? quote.shipping === 0 && free > 0 : free > 0 && subtotal >= free);
+        const known = area !== '' || freeNow;                  // no area yet: the bill cannot say what delivery costs
         if (!known) total = Math.max(0, subtotal - off);
-        set('drawerSubtotalDisplay', tk(subtotal));
-        set('drawerDeliveryFeeDisplay', !known ? 'এলাকা বাছলে দেখাবে' : (fee === 0 ? 'ফ্রি' : tk(fee)));
-        set('drawerTotalDisplay', known ? tk(total) : tk(total) + ' + ডেলিভারি');
-        set('drawerDiscountDisplay', '−' + tk(off));
-        document.getElementById('drawerDiscountRow')?.classList.toggle('d-none', off < 0.5);
-        set('drawerMfsAmount', known ? tk(total) : 'মোট টাকা (আগে এলাকা বাছুন)');
-    };
+        setText('drawerSubtotalDisplay', tk(subtotal));
+        setText('drawerDeliveryFeeDisplay', !known ? 'এলাকা বাছলে দেখাবে' : (fee === 0 ? 'ফ্রি' : tk(fee)));
+        setText('drawerDiscountDisplay', '−' + tk(off));
+        show($('drawerDiscountRow'), off >= 0.5);
+        const box = $('drawerTotalDisplay');
+        if (box) {
+            box.textContent = tk(total);
+            if (!known) box.insertAdjacentHTML('beforeend', '<small>+ ডেলিভারি</small>');
+        }
+        const bar = $('drawerFree');
+        if (bar) {
+            bar.hidden = digital || free <= 0;
+            const goods = subtotal - off;
+            bar.querySelector('[data-text]').textContent = freeNow ? 'ফ্রি ডেলিভারি পাচ্ছেন।' : 'আর ' + tk(Math.max(1, free - goods)) + ' কিনলে ডেলিভারি ফ্রি।';
+            bar.querySelector('i').style.width = (freeNow ? 100 : Math.min(99, Math.round(goods / free * 100))) + '%';
+        }
+        const method = payNow(), m = (C.pay || {})[method];
+        K.payBox($('drawerTrxInputBox'), method, m, known ? tk(total) : 'আগে এলাকা বাছুন');
+        if (!sending) setText('drawerSubmitOrderBtn', K.orderWord(method, m));
+    }
+    window.updateDrawerTotals = totals;
+
+    function answered(a, key, cart) {
+        offline = false;
+        $('drawerOffline').hidden = true;
+        if (K.applyPrices(a.changed)) { say('কিছু পণ্যের দাম বদলেছে, নতুন দাম দেখানো হলো।'); quote = null; window.renderCartDrawer(); window.renderFullCartPage?.(); return; }
+        quote = Object.assign(a, { for: key });
+        sayCoupon(a.coupon);
+        // more than the shop has: bring it down to what is there
+        const over = a.problems.find(p => p.max > 0 && cart[p.index] && cart[p.index].quantity > p.max);
+        if (over) { cart[over.index].quantity = over.max; say(over.message, 'error'); K.save(cart); return; }
+        const s = areaEl();
+        if (s && !s.disabled) {
+            if (a.area_guess && !areaTouched && s.value !== a.area_guess) s.value = a.area_guess;
+            K.areaHint($('drawerAreaHint'), a.area_guess, s.value, s.querySelector('option[value="' + a.area_guess + '"]')?.dataset.word, () => setArea(a.area_guess));
+        }
+        bad = a.problems.filter(p => p.drop).map(p => p.index);
+        const stop = a.problems.filter(p => !p.login), box = $('drawerStockNote');
+        box.querySelector('[data-text]').textContent = stop.length ? 'লাল চিহ্নের পণ্যগুলো এভাবে অর্ডার করা যাবে না।' : '';
+        show(box, stop.length > 0);
+        show($('drawerDropBad'), bad.length > 0 && new Set(bad).size < cart.length);
+        window.renderCartDrawer();
+    }
 
     function sayCoupon(answer) {
-        const say = document.getElementById('drawerCouponSay'), field = document.getElementById('drawerCouponCode');
-        if (!say || !coupon) return;
+        const box = $('drawerCouponSay'), field = $('drawerCouponCode');
+        if (!box || !coupon) return;
         const ok = !!(answer && answer.ok);
-        say.textContent = ok ? 'কুপন ' + answer.code + ': ' + tk(answer.discount) + ' ছাড়' : (answer?.message || 'কুপনটি চলছে না।');
-        say.className = 'mt-1 ' + (ok ? 'text-success' : 'text-danger');
+        box.textContent = ok ? 'কুপন ' + answer.code + ': ' + tk(answer.discount) + ' ছাড়' : (answer?.message || 'কুপনটি চলছে না।');
+        box.className = 'mt-1 ' + (ok ? 'text-success' : 'text-danger');
+        show($('drawerCouponOff'), ok);
         if (field) field.value = ok ? answer.code : '';
-        if (!ok) coupon = '';
+        if (!ok) { coupon = ''; quote = null; }
     }
-    window.toggleDrawerCheckoutForm = function() {
-        const form = document.getElementById('drawerInlineCheckoutForm');
-        const chevron = document.getElementById('drawerCheckoutChevron');
-        if (form) {
-            form.classList.toggle('d-none');
-            if (chevron) {
-                chevron.classList.toggle('fa-chevron-up');
-                chevron.classList.toggle('fa-chevron-down');
-            }
-        }
-    };
+    function dropCoupon() {
+        coupon = ''; quote = null;
+        ['drawerCouponInput', 'drawerCouponCode'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+        setText('drawerCouponSay', '');
+        show($('drawerCouponOff'), false);
+        totals();
+    }
 
-    // Remember who ordered on this phone: the next order is one tap
-    const QUICK_KEY = 'idea_quick_customer';
-    function restoreQuickCustomer() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(QUICK_KEY) || 'null');
-            if (!saved) return;
-            const f = document.getElementById('drawerOrderForm');
-            ['customer_phone', 'customer_address', 'customer_name'].forEach(n => {
-                const el = f?.elements[n];
-                if (el && !el.value && saved[n]) el.value = saved[n];
+    /* ---------------------------------------------------------------- the form */
+
+    function openForm(on, move) {
+        const form = $('drawerInlineCheckoutForm');
+        if (!form) return;
+        show(form, on);
+        show($('drawerOpenForm'), !on);
+        show($('drawerSubmitOrderBtn'), on);
+        $('drawerOpenForm')?.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (on && move) {
+            const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            requestAnimationFrame(() => {
+                form.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+                const empty = [...$('drawerOrderForm').elements].find(el => el.required && !el.disabled && !el.value && el.type !== 'radio');
+                if (empty && matchMedia('(min-width: 768px)').matches) empty.focus({ preventScroll: true });   // on a phone the keyboard would cover the form
             });
-        } catch (e) { /* storage blocked */ }
+        }
     }
-    function rememberQuickCustomer(form) {
-        try {
-            localStorage.setItem(QUICK_KEY, JSON.stringify({
-                customer_phone: form.elements['customer_phone']?.value || '',
-                customer_address: form.elements['customer_address']?.value || '',
-                customer_name: form.elements['customer_name']?.value || '',
-            }));
-        } catch (e) { /* storage blocked */ }
+    window.toggleDrawerCheckoutForm = () => openForm(!formOpen(), true);
+
+    function fillKnown() {
+        const form = $('drawerOrderForm'), note = $('drawerKnown');
+        if (form && K.who.fill(form) && note) note.hidden = false;
     }
-    window.submitDrawerOrder = function(e) {
+
+    function showError(message, link) {
+        const box = $('drawerOrderError');
+        box.textContent = message;
+        if (link) {
+            const a = document.createElement(link.href ? 'a' : 'button');
+            if (link.href) { a.href = link.href; a.className = 'fw-bold d-block mt-1'; }
+            else { a.type = 'button'; a.className = 'btn btn-sm btn-danger d-block mt-2'; a.addEventListener('click', link.act); }
+            a.textContent = link.label;
+            box.appendChild(a);
+        }
+        show(box, true);
+        busy(false);
+    }
+    function busy(on) {
+        sending = on;
+        const btn = $('drawerSubmitOrderBtn');
+        btn.disabled = on;
+        btn.setAttribute('aria-busy', on ? 'true' : 'false');
+        btn.textContent = on ? 'অর্ডার হচ্ছে…' : K.orderWord(payNow(), (C.pay || {})[payNow()]);
+    }
+    /** Marks the fields the shop did not accept and goes to the first of them. */
+    function mark(errors) {
+        const form = $('drawerOrderForm');
+        const wrong = Object.keys(errors).map(n => form.elements[n]).filter(el => el && el.classList);
+        wrong.forEach(el => el.classList.add('is-invalid'));
+        wrong[0]?.scrollIntoView({ block: 'center' });
+        wrong[0]?.focus({ preventScroll: true });
+    }
+
+    window.submitDrawerOrder = async function (e) {
         e.preventDefault();
-        const cart = getSafeCart();
-        if (cart.length === 0) {
-            window.siteNotice('কার্ট এখনো খালি।', 'error');
+        const cart = K.items(), form = $('drawerOrderForm');
+        if (sending) return;
+        if (!cart.length) { say('কার্ট এখনো খালি।', 'error'); return; }
+        $('drawerCartItemsInput').value = JSON.stringify(cart);
+        show($('drawerOrderError'), false);
+        busy(true);
+
+        const body = new FormData(form);
+        body.set('prices_shown', '1');
+        if (cart.every(isEbook)) body.set('district', 'outside');
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || form.querySelector('input[name="_token"]')?.value;
+        let res, data = null;
+        try {
+            res = await fetch(C.checkout, { method: 'POST', credentials: 'same-origin', body, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf } });
+        } catch (err) {
+            // sending the same form again gives the same order back, never a second one (CartController::justPlaced)
+            showError('ইন্টারনেট সংযোগ কেটে গেছে। আবার চাপুন, একই অর্ডার দুবার হবে না।');
             return;
         }
+        try { data = await res.json(); } catch (err) { /* an HTML error page */ }
 
-        const form = document.getElementById('drawerOrderForm');
-        const areaSelect = document.getElementById('drawerDeliveryAreaSelect');
-        const districtInput = document.getElementById('drawerOrderDistrict');
-        const cartItemsInput = document.getElementById('drawerCartItemsInput');
-        const submitBtn = document.getElementById('drawerSubmitOrderBtn');
-
-        const digitalOnly = cart.every(isEbook);
-        if (areaSelect && !areaSelect.value && !digitalOnly) {
-            areaSelect.classList.add('is-invalid');
-            areaSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            areaSelect.focus({ preventScroll: true });
-            window.siteNotice('ডেলিভারির এলাকা বাছুন।', 'error');
+        if (res.ok && data && data.success) {
+            K.who.keep(form);
+            try { localStorage.removeItem('idea_cart'); } catch (err) { /* storage blocked */ }
+            window.updateHeaderCartBadge?.();
+            window.location.href = data.redirect || C.home;     // the button stays "busy" until the next page is there
             return;
         }
-        if (districtInput && areaSelect) {
-            districtInput.value = areaSelect.value || 'outside';
+        if (res.status === 419) {
+            showError('পাতাটি অনেকক্ষণ খোলা ছিল। একবার রিফ্রেশ করে আবার অর্ডার করুন, কার্ট থেকে যাবে।', { href: location.href, label: 'রিফ্রেশ করুন' });
+        } else if (res.status === 422 && data && data.errors) {
+            showError(Object.values(data.errors).flat().join(' '));
+            mark(data.errors);
+        } else if (res.status === 401 && data && data.login) {
+            showError(data.message, { href: data.login + '?redirect_to=' + encodeURIComponent(location.pathname + location.search), label: 'লগইন করুন' });
+        } else if (res.status === 403 && data && data.message) {
+            showError(data.message, data.requires_verification ? { href: C.account, label: 'যাচাই করুন' } : null);
+        } else if (res.status === 429) {
+            showError('খুব অল্প সময়ে অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার চাপুন।');
+        } else if (data && data.message) {
+            if (data.changed) { K.applyPrices(data.changed); quote = null; window.renderCartDrawer(); }
+            showError(data.message, data.area ? { label: 'এলাকা “' + data.area_label + '” করে দিন', act: () => { areaTouched = true; setArea(data.area); show($('drawerOrderError'), false); } } : null);
+            if (!data.area) { quote = null; totals(); }              // e.g. out of stock meanwhile: show which one
+        } else {
+            showError('অর্ডার সম্পন্ন করা যায়নি। আবার চেষ্টা করুন, না হলে ফোন করুন।', { href: 'tel:' + C.phone, label: C.phone });
         }
-        if (cartItemsInput) {
-            cartItemsInput.value = JSON.stringify(cart);
-        }
-
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> অর্ডার প্রক্রিয়াধীন...';
-        }
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || form.querySelector('input[name="_token"]')?.value;
-        const formData = new FormData(form);
-        formData.set('prices_shown', '1');
-
-        const errBox = document.getElementById('drawerOrderError');
-        const resetBtn = () => {
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>অর্ডার নিশ্চিত করুন</span>';
-            }
-        };
-        const showError = (message, link) => {
-            if (errBox) {
-                errBox.textContent = message;
-                if (link) {
-                    const a = document.createElement(link.href ? 'a' : 'button');
-                    if (link.href) { a.href = link.href; a.className = 'fw-bold'; }
-                    else { a.type = 'button'; a.className = 'btn btn-sm btn-danger d-block mt-2'; a.addEventListener('click', link.act); }
-                    a.textContent = ' ' + link.label;
-                    errBox.appendChild(a);
-                }
-                errBox.classList.remove('d-none');
-                errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else { window.siteNotice(message, 'error'); }
-            resetBtn();
-        };
-        if (errBox) errBox.classList.add('d-none');
-
-        fetch(C.checkout, {
-            method: 'POST',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': csrfToken
-            },
-            body: formData,
-            credentials: 'same-origin'
-        })
-        .then(async res => {
-            let data = null;
-            try { data = await res.json(); } catch (e) { /* HTML error page */ }
-
-            if (res.ok && data && data.success) {
-                rememberQuickCustomer(form);
-                localStorage.removeItem('idea_cart');
-                if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge();
-                const drawerEl = document.getElementById('siteCartDrawer');
-                if (drawerEl) { bootstrap.Offcanvas.getInstance(drawerEl)?.hide(); }
-                window.location.href = data.redirect || C.home;
-                return;
-            }
-            if (res.status === 419) {
-                showError('পেজের সেশন শেষ হয়ে গেছে। পেজটি রিফ্রেশ করে আবার অর্ডার করুন।', { href: location.href, label: 'রিফ্রেশ' });
-            } else if (res.status === 422 && data && data.errors) {
-                showError(Object.values(data.errors).flat().join(' '));       // e.g. the phone number is not valid
-            } else if (res.status === 401 && data && data.login) {
-                showError(data.message, { href: data.login + '?redirect_to=' + encodeURIComponent(location.pathname + location.search), label: 'লগইন করুন →' });
-            } else if (res.status === 403 && data && data.message) {
-                // signed in but not yet allowed to order (unverified phone / e-mail, awaiting approval)
-                showError(data.message, data.requires_verification ? { href: C.account, label: 'যাচাই করুন →' } : null);
-            } else if (data && data.message) {
-                if (data.changed && window.IdeaCart) { window.IdeaCart.applyPrices(data.changed); renderCartDrawer(); }
-                showError(data.message, data.area ? { label: 'এলাকা “' + data.area_label + '” করে দিন', act: () => { setArea(data.area); errBox.classList.add('d-none'); } } : null);
-            } else {
-                showError('অর্ডার সম্পন্ন করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন, না হলে ' + C.phone + ' নম্বরে কল করুন।');
-            }
-        })
-        .catch(err => {
-            console.error('Order submission error:', err);
-            showError('নেটওয়ার্ক সমস্যা হয়েছে। সংযোগ দেখে আবার চেষ্টা করুন।');
-        });
     };
 
-    // Open cart drawer helper
-    window.openCartDrawer = function(opts) {
-        renderCartDrawer();
-        restoreQuickCustomer();
-        const drawerEl = document.getElementById('siteCartDrawer');
-        if (!drawerEl || typeof bootstrap === 'undefined' || !bootstrap.Offcanvas) {
+    window.openCartDrawer = function (opts) {
+        const el = $('siteCartDrawer');
+        if (!el || typeof bootstrap === 'undefined' || !bootstrap.Offcanvas) {
             window.location.href = C.cart;      // no drawer available: the full cart page still takes the order
             return;
         }
-        {
-            const offcanvas = bootstrap.Offcanvas.getOrCreateInstance(drawerEl);
-            drawerEl.addEventListener('shown.bs.offcanvas', updateDrawerTotals, { once: true });   // now ask for today's prices
-            offcanvas.show();
-            // "Buy now": show the order form straight away instead of one more tap
-            if (opts && opts.checkout) {
-                const form = document.getElementById('drawerInlineCheckoutForm');
-                if (form && form.classList.contains('d-none') && getSafeCart().length && (C.signedIn || !getSafeCart().some(isEbook))) toggleDrawerCheckoutForm();
-            }
+        window.renderCartDrawer();
+        fillKnown();
+        const cart = K.items();
+        // "Buy now": show the order form straight away instead of one more tap
+        if (opts && opts.checkout && cart.length && (C.signedIn || !cart.some(isEbook))) {
+            openForm(true);
+            el.addEventListener('shown.bs.offcanvas', () => openForm(true, true), { once: true });
         }
+        bootstrap.Offcanvas.getOrCreateInstance(el).show();
     };
 
-    document.addEventListener('DOMContentLoaded', function() {
-        renderCartDrawer();
-        
-        const drawerEl = document.getElementById('siteCartDrawer');
-        restoreQuickCustomer();
-        const on = (id, type, fn) => document.getElementById(id)?.addEventListener(type, fn);
-        on('drawerDeliveryAreaSelect', 'change', e => { areaTouched = true; e.target.classList.remove('is-invalid'); updateDrawerTotals(); });
+    document.addEventListener('DOMContentLoaded', () => {
+        const el = $('siteCartDrawer');
+        if (!el) return;
+        const on = (id, type, fn) => $(id)?.addEventListener(type, fn);
+        window.renderCartDrawer();
+        fillKnown();
+        el.addEventListener('show.bs.offcanvas', () => window.renderCartDrawer());
+        el.addEventListener('shown.bs.offcanvas', totals);                         // now ask for today's prices
+
+        on('drawerItemList', 'click', e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            if (b.dataset.off !== undefined) { K.remove(+b.dataset.off); return; }
+            const item = K.items()[+b.dataset.index];
+            if (item) K.setQty(+b.dataset.index, item.quantity + Number(b.dataset.step));
+        });
+        on('drawerItemList', 'change', e => {
+            const n = parseInt(e.target.value.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)), 10);
+            K.setQty(+e.target.dataset.index, n > 0 ? n : 1);
+        });
+        on('drawerDeliveryAreaSelect', 'change', () => { areaTouched = true; totals(); });
         let typing;
-        on('drawerAddress', 'input', () => { clearTimeout(typing); typing = setTimeout(updateDrawerTotals, 500); });
-        on('drawerDropBad', 'click', () => { window.IdeaCart.drop(bad); renderCartDrawer(); window.renderFullCartPage?.(); });
+        const later = () => { clearTimeout(typing); typing = setTimeout(totals, 500); };
+        on('drawerAddress', 'input', later);
+        on('drawerPhone', 'input', () => { if (coupon) later(); });
+        on('drawerOrderForm', 'input', e => { e.target.classList?.remove('is-invalid'); if (e.target.type !== 'radio') show($('drawerOrderError'), false); });
+        on('drawerDropBad', 'click', () => { K.drop(bad); quote = null; window.renderCartDrawer(); window.renderFullCartPage?.(); });
         document.querySelector('#drawerEbookLogin [data-drop-ebooks]')?.addEventListener('click', () => {
-            window.IdeaCart.drop(getSafeCart().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)); renderCartDrawer(); window.renderFullCartPage?.();
+            K.drop(K.items().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0));
+            window.renderCartDrawer(); window.renderFullCartPage?.();
         });
-        document.querySelectorAll('#drawerPay input[type="radio"]').forEach(r => r.addEventListener('change', () => { payPicked = true; showWallet(); }));
-        on('drawerMfsCopy', 'click', () => {
-            const n = document.getElementById('drawerMfsNumber').textContent;
-            (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(n) : Promise.reject()).then(() => window.siteNotice('নম্বর কপি হয়েছে')).catch(() => window.prompt('নম্বরটি কপি করুন:', n));
+        pays().forEach(r => r.addEventListener('change', () => { payPicked = true; totals(); }));
+        document.querySelector('#drawerOffline button')?.addEventListener('click', () => { $('drawerOffline').hidden = true; quote = null; totals(); });
+        document.querySelector('#drawerKnown button')?.addEventListener('click', () => {
+            K.who.forget();
+            const f = $('drawerOrderForm');
+            ['customer_name', 'customer_phone', 'customer_address'].forEach(n => { f.elements[n].value = ''; });
+            $('drawerKnown').hidden = true;
+            f.elements.customer_name.focus();
         });
-        const useCoupon = () => { coupon = (document.getElementById('drawerCouponInput').value || '').trim().toUpperCase(); document.getElementById('drawerCouponCode').value = ''; drawerQuote = null; if (coupon) updateDrawerTotals(); };
+        const useCoupon = () => {
+            coupon = ($('drawerCouponInput').value || '').trim().toUpperCase();
+            $('drawerCouponCode').value = '';
+            quote = null;
+            if (coupon) { setText('drawerCouponSay', 'দেখা হচ্ছে…'); $('drawerCouponSay').className = 'mt-1 text-body-secondary'; totals(); }
+            else { setText('drawerCouponSay', 'কুপন কোড লিখুন।'); $('drawerCouponSay').className = 'mt-1 text-danger'; }
+        };
         on('drawerCouponBtn', 'click', useCoupon);
+        on('drawerCouponOff', 'click', dropCoupon);
         on('drawerCouponInput', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); useCoupon(); } });
-        showWallet();
-        if (drawerEl) {
-            drawerEl.addEventListener('show.bs.offcanvas', renderCartDrawer);
-        }
     });
+
+    // coming back with the browser's button must not leave the order button stuck
+    window.addEventListener('pageshow', e => { if (e.persisted && sending) { busy(false); window.renderCartDrawer(); } });
 })();

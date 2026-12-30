@@ -31,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\AbuseGuard::class);
 
         $middleware->web(prepend: [
+            \App\Http\Middleware\KeepBuyerSession::class,
             \App\Http\Middleware\PlainQuery::class,
             \App\Http\Middleware\AbuseGuard::class,
         ]);
@@ -58,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
+        $exceptions->dontFlash(['g.bkash.password', 'g.bkash.app_key', 'g.bkash.app_secret', 'g.sslcommerz.store_passwd']);
         // Gracefully handle expired CSRF session tokens from mobile browsers/PWA
         $exceptions->render(function (TokenMismatchException $e, $request) {
             if ($request->expectsJson()) {

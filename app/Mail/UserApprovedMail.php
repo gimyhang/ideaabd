@@ -15,7 +15,8 @@ class UserApprovedMail extends Mailable
     use Queueable, SerializesModels;
 
     public function __construct(
-        public User $user
+        public User $user,
+        public ?string $approvedRole = null,
     ) {}
 
     public function envelope(): Envelope

@@ -6,26 +6,27 @@
 (function () {
     'use strict';
 
-    window.siteNotice = function (message) {
+    window.siteNotice = function (message, kind) {
         var text = String(message == null ? '' : message);
         if (window.Swal && window.SwalToast) {
             var type = /সফল|হয়েছে|হয়েছে|কপি|সেভ|success|saved|copied/i.test(text) ? 'success'
                 : /ত্রুটি|ব্যর্থ|ভুল|পারেনি|সমস্যা|error|failed|invalid/i.test(text) ? 'error' : 'warning';
-            window.SwalToast(type, text);
+            window.SwalToast(kind || type, text);
             return;
         }
         var wrap = document.getElementById('site3dToastWrap');
         if (!wrap) {
             wrap = document.createElement('div');
             wrap.id = 'site3dToastWrap';
-            wrap.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:1090;display:flex;flex-direction:column;gap:8px;max-width:340px;pointer-events:none;';
+            wrap.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2700;display:flex;flex-direction:column;gap:8px;max-width:340px;pointer-events:none;';
             document.body.appendChild(wrap);
         }
         var el = document.createElement('div');
-        el.style.cssText = 'pointer-events:auto;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;font-size:13px;font-weight:600;box-shadow:0 12px 28px rgba(15,23,42,.32);';
+        el.style.cssText = 'pointer-events:auto;padding:10px 14px;border-radius:12px;background:' + (kind === 'error' ? '#b42318' : 'linear-gradient(135deg,#0f172a,#1e3a8a)') + ';color:#fff;font-size:14px;font-weight:600;box-shadow:0 12px 28px rgba(15,23,42,.32);';
+        el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
         el.textContent = text;
         wrap.appendChild(el);
-        setTimeout(function () { el.remove(); }, 3200);
+        setTimeout(function () { el.remove(); }, kind === 'error' ? 5500 : 3200);
     };
 
     // Cards that lean toward the pointer (styles: css/site-depth.css → .dp-tilt).

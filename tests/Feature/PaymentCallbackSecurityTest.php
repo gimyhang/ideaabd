@@ -25,11 +25,11 @@ class PaymentCallbackSecurityTest extends TestCase
         Http::fake(['*sslcommerz.com/*' => Http::response(['status' => 'INVALID_TRANSACTION'], 200)]);
         $order = $this->order();
 
-        $this->post('/payment/sslcommerz/success', ['tran_id' => 'ORD-SEC-1', 'val_id' => 'fake', 'amount' => '500'])->assertRedirect(route('payment.fail'));
+        $this->assertStringStartsWith(route('payment.fail'), $this->post('/payment/sslcommerz/success', ['tran_id' => 'ORD-SEC-1', 'val_id' => 'fake', 'amount' => '500'])->headers->get('Location'));
         $this->assertSame('unpaid', $order->fresh()->payment_status);
 
         // no validation id at all
-        $this->post('/payment/sslcommerz/success', ['tran_id' => 'ORD-SEC-1'])->assertRedirect(route('payment.fail'));
+        $this->assertStringStartsWith(route('payment.fail'), $this->post('/payment/sslcommerz/success', ['tran_id' => 'ORD-SEC-1'])->headers->get('Location'));
         $this->assertSame('unpaid', $order->fresh()->payment_status);
     }
 

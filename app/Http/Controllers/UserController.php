@@ -102,7 +102,7 @@ class UserController extends Controller
                     }
                 });
 
-                if ($user->role === 'author' || $user->reg_type === 'author' || $author || (clone $authorPostsQuery)->exists()) {
+                if ($user->isAuthor() || $author || (clone $authorPostsQuery)->exists()) {
                     $authorPosts = (clone $authorPostsQuery)
                         ->with('category')
                         ->latest('id')
@@ -179,7 +179,7 @@ class UserController extends Controller
                         $q->where('author_link_id', $author->id)
                           ->orWhere('author_name', $user->name);
                     })->count();
-                } elseif ($user->role === 'author' || $user->reg_type === 'author') {
+                } elseif ($user->isAuthor()) {
                     $publishedBooksCount = \Modules\Book\Models\Book::where('author_name', $user->name)->count();
                 }
             } catch (\Throwable $e) {
@@ -629,7 +629,7 @@ class UserController extends Controller
             'trade_license' => ['nullable', 'string', 'max:100'],
             'established'   => ['nullable', 'digits:4'],
         ]), [
-            'seller_type.required'          => 'বিক্রেতার ধরন বেছে নিন।',
+            'seller_type.required'          => 'সেলারের ধরন বেছে নিন।',
             'shop_name.required'            => 'প্রতিষ্ঠানের নাম দিন।',
             'seller_trade_license.required' => 'প্রতিষ্ঠানের জন্য ট্রেড লাইসেন্স নম্বর দিতে হবে।',
         ], $this->kycAttributeNames());
@@ -660,8 +660,9 @@ class UserController extends Controller
                     $user->reg_type = null;
                     $user->reg_status = 'approved';   // the normal state of a reader account
                 }
-            } elseif ($formRole === $user->role) {
-                $user->reg_type = $formRole;
+            } elseif ($formRole === $user->role || in_array($formRole, \App\Support\AccountRole::extras($user), true)) {
+                // it has this portal already; a switch that was waiting is dropped with it
+                $user->reg_type = $user->role;
             } else {
                 if ($approvedPortal && $user->reg_type !== $formRole && !$request->boolean('confirm_role_change')) {
                     throw \Illuminate\Validation\ValidationException::withMessages([
@@ -682,7 +683,7 @@ class UserController extends Controller
             $regData['avatar'] = $avatarPath;
 
             // An approved author's public page keeps the old photo until the admin approves the update.
-            if ($user->role === 'author' && $user->reg_status === 'approved') {
+            if ($user->isAuthor() && $user->reg_status === 'approved') {
                 $public = \Modules\Author\Models\Author::where('user_id', $user->id)->first();
                 if ($public && !$public->avatar) {
                     $oldAvatar ? $public->update(['avatar' => $oldAvatar]) : $regData['avatar_pending'] = true;

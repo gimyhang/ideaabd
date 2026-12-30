@@ -8,7 +8,7 @@
 
     if (!$document) {
         $reg = is_array($user->reg_data) ? $user->reg_data : [];
-        $type = $user->reg_type ?: $user->role;
+        $type = \App\Support\AccountRole::main($user);
         $typeLabel = RegistrationSheet::typeLabel($type);
         $sections = RegistrationSheet::sections($user, $reg, $canManage, true);
         // how a seller is paid is the administrator's business
@@ -142,7 +142,7 @@
 
             @if ($user->rejection_reason)
                 <table class="form-table">
-                    <caption>প্রত্যাখ্যানের কারণ</caption>
+                    <caption>বাতিলের কারণ</caption>
                     <tbody><tr><td>{{ $user->rejection_reason }}</td></tr></tbody>
                 </table>
             @endif
@@ -178,7 +178,7 @@
                 <colgroup><col class="c-label"><col></colgroup>
                 <tbody>
                     <tr><th scope="row">তথ্য যাচাই</th><td><span class="box"></span> সঠিক &nbsp;&nbsp; <span class="box"></span> সংশোধন প্রয়োজন</td></tr>
-                    <tr><th scope="row">সিদ্ধান্ত</th><td><span class="box"></span> অনুমোদিত &nbsp;&nbsp; <span class="box"></span> প্রত্যাখ্যাত</td></tr>
+                    <tr><th scope="row">সিদ্ধান্ত</th><td><span class="box"></span> অনুমোদিত &nbsp;&nbsp; <span class="box"></span> বাতিল</td></tr>
                     <tr><th scope="row">মন্তব্য</th><td class="blank"></td></tr>
                 </tbody>
             </table>

@@ -56,7 +56,7 @@ TXT;
     /** A sales representative (or a seller who has not said which kind): a shop or company is not an employee. */
     public static function appliesTo(User $user): bool
     {
-        return ($user->role === User::ROLE_SELLER || $user->reg_type === 'seller')
+        return AccountRole::has($user, 'seller')
             && SellerProfile::type(is_array($user->reg_data) ? $user->reg_data : []) !== 'business';
     }
 

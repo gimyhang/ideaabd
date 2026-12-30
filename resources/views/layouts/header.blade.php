@@ -357,7 +357,7 @@
                                 </div>
                             @else
                                 {{-- Role-specific links for standard non-admin users --}}
-                                @if ((($me->isSeller() || $me->isSubAdmin() || $me->reg_type === 'seller') && $isMeApproved) && Route::has('subadmin.dashboard'))
+                                @if ((($me->isSeller() || $me->isSubAdmin()) && $isMeApproved) && Route::has('subadmin.dashboard'))
                                     <li>
                                         <a class="dropdown-item py-2 fw-semibold text-primary" href="{{ route('subadmin.dashboard') }}">
                                             <i class="fas fa-store me-2 text-primary"></i>Seller
@@ -365,7 +365,7 @@
                                     </li>
                                 @endif
 
-                                @if ((($me->isPublisher() || $me->reg_type === 'publisher') && $isMeApproved) && Route::has('publisher.dashboard'))
+                                @if (($me->isPublisher() && $isMeApproved) && Route::has('publisher.dashboard'))
                                     <li>
                                         <a class="dropdown-item py-2 fw-semibold text-success" href="{{ route('publisher.dashboard') }}">
                                             <i class="fas fa-building me-2 text-success"></i>Publisher
@@ -373,7 +373,7 @@
                                     </li>
                                 @endif
 
-                                @if ((($me->isAuthor() || $me->reg_type === 'author') && $isMeApproved) && Route::has('author.dashboard'))
+                                @if (($me->isAuthor() && $isMeApproved) && Route::has('author.dashboard'))
                                     <li>
                                         <a class="dropdown-item py-2 fw-semibold text-success" href="{{ route('author.dashboard') }}">
                                             <i class="fas fa-feather-pointed me-2"></i>Author
@@ -385,9 +385,9 @@
                             @endif
 
                             @if (Route::has('wishlist'))
-                                <li><a class="dropdown-item py-2" href="{{ route('wishlist') }}"><i class="fas fa-heart text-danger me-2"></i>Wishlist</a></li>
+                                <li><a class="dropdown-item py-2" href="{{ route('wishlist') }}"><i class="fas fa-heart text-danger me-2"></i>পছন্দের তালিকা</a></li>
                             @endif
-                            <li><a class="dropdown-item py-2" href="{{ route('cart') }}"><i class="fas fa-bag-shopping text-info me-2"></i>Cart</a></li>
+                            <li><a class="dropdown-item py-2" href="{{ route('cart') }}"><i class="fas fa-bag-shopping text-info me-2"></i>কার্ট</a></li>
 
                             <li><hr class="dropdown-divider my-2"></li>
                             <li>
@@ -422,7 +422,7 @@
                 <a href="{{ route('cart') }}" class="btn btn-primary rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 shadow-xs fw-bold text-decoration-none hover-shadow" title="কার্ট" onclick="if(window.openCartDrawer){ event.preventDefault(); window.openCartDrawer(); }" style="min-height: 42px;">
                     <i class="fa-solid fa-bag-shopping" style="font-size: 16px;"></i>
                     <span class="d-none d-sm-inline" style="font-size: 13px;">কার্ট</span>
-                    <span class="badge bg-warning text-dark rounded-pill px-2 py-0.5 fw-bold font-monospace" id="siteCartCount" style="font-size: 11px;">০</span>
+                    <span class="badge bg-warning text-dark rounded-pill px-2 py-0.5 fw-bold" id="siteCartCount" style="font-size: 12px;" hidden>০</span>
                 </a>
 
 
@@ -945,10 +945,10 @@
 
                 {{-- Quick links: one word each, high contrast --}}
                 <div class="md-quick">
-                    <a href="{{ route('my-account') }}" class="md-quick__item"><i class="fa-solid fa-user"></i><span>Profile</span></a>
-                    <a href="{{ route('my-account', ['tab' => 'orders']) }}" class="md-quick__item"><i class="fa-solid fa-box-open"></i><span>Orders</span></a>
-                    <a href="{{ Route::has('wishlist') ? route('wishlist') : url('/wishlist') }}" class="md-quick__item"><i class="fa-solid fa-heart"></i><span>Wishlist</span></a>
-                    <a href="{{ route('cart') }}" class="md-quick__item"><i class="fa-solid fa-bag-shopping"></i><span>Cart</span></a>
+                    <a href="{{ route('my-account') }}" class="md-quick__item"><i class="fa-solid fa-user"></i><span>প্রোফাইল</span></a>
+                    <a href="{{ route('my-account', ['tab' => 'orders']) }}" class="md-quick__item"><i class="fa-solid fa-box-open"></i><span>অর্ডার</span></a>
+                    <a href="{{ Route::has('wishlist') ? route('wishlist') : url('/wishlist') }}" class="md-quick__item"><i class="fa-solid fa-heart"></i><span>পছন্দ</span></a>
+                    <a href="{{ route('cart') }}" class="md-quick__item"><i class="fa-solid fa-bag-shopping"></i><span>কার্ট <b data-cart-count hidden></b></span></a>
                 </div>
 
                 {{-- Portals: one word each --}}
@@ -956,15 +956,15 @@
                     @if ($me->isAdmin() && Route::has('admin.dashboard'))
                         <a href="{{ route('admin.dashboard') }}" class="md-portal md-portal--admin">এডমিন</a>
                     @endif
-                    @if (($me->isSeller() || $me->isSubAdmin() || $me->isAdmin() || $me->reg_type === 'seller') && Route::has('subadmin.dashboard'))
+                    @if (($me->isSeller() || $me->isSubAdmin() || $me->isAdmin()) && Route::has('subadmin.dashboard'))
                         <a href="{{ route('subadmin.dashboard') }}" class="md-portal md-portal--seller">Seller</a>
                     @elseif ($me->isSeller() && Route::has('subadmin.bills.index'))
                         <a href="{{ route('subadmin.bills.index') }}" class="md-portal md-portal--seller">Seller</a>
                     @endif
-                    @if (($me->isPublisher() || $me->isAdmin() || $me->reg_type === 'publisher') && Route::has('publisher.dashboard'))
+                    @if (($me->isPublisher() || $me->isAdmin()) && Route::has('publisher.dashboard'))
                         <a href="{{ route('publisher.dashboard') }}" class="md-portal md-portal--publisher">Publisher</a>
                     @endif
-                    @if (($me->isAuthor() || $me->isAdmin() || $me->reg_type === 'author') && Route::has('author.dashboard'))
+                    @if (($me->isAuthor() || $me->isAdmin()) && Route::has('author.dashboard'))
                         <a href="{{ route('author.dashboard') }}" class="md-portal md-portal--author">Author</a>
                     @endif
                 </div>

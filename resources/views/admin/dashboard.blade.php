@@ -1824,7 +1824,7 @@
                                 @php
                                     $regData = is_array($pUser->reg_data) ? $pUser->reg_data : [];
                                     $penName = $regData['pen_name'] ?? ($regData['name_bn'] ?? null);
-                                    $applied = $pUser->reg_type ?: $pUser->role;   // waiting applicants sign in as customers
+                                    $applied = \App\Support\AccountRole::main($pUser);   // waiting applicants sign in as customers
                                     $roleBadgeClass = match($applied) {
                                         'author'    => 'bg-primary-subtle text-primary border-primary-subtle',
                                         'publisher' => 'bg-info-subtle text-info border-info-subtle',

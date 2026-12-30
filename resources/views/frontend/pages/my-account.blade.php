@@ -12,9 +12,9 @@
     @include('partials.appointment-notice')
 @php
     $activeTab = request('tab');
-    $isAuthor = $user->role === 'author' || $user->reg_type === 'author' || !empty($author);
-    $isPublisher = $user->role === 'publisher' || $user->reg_type === 'publisher';
-    $isSeller = $user->role === 'seller' || $user->reg_type === 'seller';
+    $isAuthor = \App\Support\AccountRole::has($user, 'author') || !empty($author);
+    $isPublisher = \App\Support\AccountRole::has($user, 'publisher');
+    $isSeller = \App\Support\AccountRole::has($user, 'seller');
     $isAdmin = $user->isAdmin();
     $regData = is_array($user->reg_data) ? $user->reg_data : [];
     $portalRoles = ['author', 'publisher', 'seller'];
@@ -396,11 +396,12 @@
                             <div class="amz-order-header">
                                 <div>
                                     <span>অর্ডারের তারিখ</span>
-                                    <strong>{{ $order->created_at->format('d M, Y') }}</strong>
+                                    <strong>{{ \App\Support\Bn::date($order->created_at) }}</strong>
                                 </div>
                                 <div>
                                     <span>মোট মূল্য</span>
                                     <strong>৳@bn(number_format($order->total_amount ?? 0))</strong>
+                                    <span>{{ in_array($order->status, \App\Support\OrderEffects::DEAD, true) ? '' : ['paid' => 'টাকা পেয়েছি', 'partial' => 'বাকি ৳' . \App\Support\Bn::num($order->amountDue()), 'verify' => 'TrxID মিলিয়ে দেখছি', 'refunded' => 'টাকা ফেরত দেওয়া হয়েছে', 'due' => ($order->payment_method ?: 'cod') === 'cod' ? 'হাতে পেয়ে দেবেন' : 'টাকা এখনো পাইনি'][\App\Support\OrderPayment::state($order)] }}</span>
                                 </div>
                                 <div>
                                     <span>প্রাপক</span>
@@ -418,7 +419,7 @@
                                             <span class="acc-line-cover">@if($line['cover'])<img src="{{ $line['cover'] }}" alt="" loading="lazy">@else<span class="acc-cover-fallback">{{ $initial($line['title']) }}</span>@endif</span>
                                             <span class="min-w-0">
                                                 @if($line['url'])<a href="{{ $line['url'] }}">{{ $line['title'] }}</a>@else<b>{{ $line['title'] }}</b>@endif
-                                                <small>{{ $line['format'] === 'hardcover' ? 'হার্ডকভার · ' : '' }}@bn($line['qty'])টি{{ $line['price'] !== null ? ' × ৳' . \App\Support\Bn::num(number_format($line['price'])) : '' }}</small>
+                                                <small>{{ $line['format'] === 'hardcover' ? 'হার্ডকভার · ' : '' }}@bn($line['qty'])টি{{ $line['price'] !== null ? ' × ৳' . \App\Support\Bn::num(number_format($line['price'])) : '' }}@if(! empty($line['arrives'])) · আসবে {{ $line['arrives'] }}@endif</small>
                                             </span>
                                         </li>
                                     @endforeach
@@ -428,7 +429,7 @@
                                         অর্ডারের বিবরণ
                                     </button>
                                     <a href="{{ route('order.track', ['order_number' => $order->order_number ?: $order->id]) }}" class="amz-btn-silver acc-btn-sm">
-                                        ট্র্যাক পার্সেল
+                                        {{ $order->amountDue() > 0 && ! in_array($order->payment_method ?: 'cod', ['cod'], true) ? 'টাকা দিন বা ট্র্যাক করুন' : 'কোথায় আছে দেখুন' }}
                                     </a>
                                     @php $again = array_values(array_filter(array_column($orderLines[$order->id] ?? [], 'cart'))); @endphp
                                     @if($again)

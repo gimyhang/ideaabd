@@ -4,19 +4,25 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AccountApproval;
+use App\Support\AccountRole;
 use App\Services\SecurityAuditService;
 use App\Support\PrivateDocs;
-use App\Mail\UserApprovedMail;
+use App\Support\RegistrationColumns;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class RegistrationApprovalController extends Controller
 {
-    private const APPLICANT_ROLES = ['seller', 'publisher', 'author', 'buyer', 'customer'];
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
+
+    private function approval(): AccountApproval
+    {
+        return app(AccountApproval::class);
+    }
+
     // Dedicated role-specific & approval queue endpoints for separate admin menu navigation
     public function authors(Request $request)
     {
@@ -51,113 +57,104 @@ class RegistrationApprovalController extends Controller
     // List all registrations with rich filtering & stats
     public function index(Request $request)
     {
-        $allowedRoles = self::APPLICANT_ROLES;
-        $query = User::whereIn('role', $allowedRoles)->with('appointmentLetter');
-
-        $status = (string) $request->input('status');
-        $type = (string) $request->input('type');
+        $word = fn (string $key) => is_string($v = $request->input($key)) ? trim($v) : '';
+        $status = $word('status');
+        $type = $word('type');
+        $query = User::with('appointmentLetter');
         $this->filterStatus($query, $status);
         $this->filterType($query, $type);
-        $this->filterSearch($query, $request);
+        $this->filterSearch($query, $word);
+        $kind = AccountRole::key($type === '' ? 'all' : $type);   // one kind of account, with its own columns and filter
+        RegistrationColumns::filter($query, $kind, $word('more'));
 
-        // Sorting
-        $sort = $request->input('sort', 'pending_first');
+        $sort = $word('sort') ?: 'pending_first';
         match ($sort) {
-            'latest'        => $query->latest('created_at'),
-            'oldest'        => $query->oldest('created_at'),
-            'name_asc'      => $query->orderBy('name', 'asc'),
-            'name_desc'     => $query->orderBy('name', 'desc'),
-            'pending_first' => $query->orderByRaw("CASE reg_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")->latest('created_at'),
-            default         => $query->orderByRaw("CASE reg_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")->latest('created_at'),
+            'latest'    => $query->latest('created_at'),
+            'oldest'    => $query->oldest('created_at'),
+            'name_asc'  => $query->orderBy('name', 'asc'),
+            'name_desc' => $query->orderBy('name', 'desc'),
+            default     => $query->orderByRaw("CASE reg_status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")->latest('created_at'),
         };
+        $query->orderByDesc('id');
 
-        if ($request->input('export') === 'csv') {
-            return $this->exportCsv($query);
+        if ($word('export') === 'csv') {
+            return $this->exportCsv($query, $kind);
         }
 
-        $perPage = in_array((int) $request->input('per_page'), [10, 20, 25, 50, 100], true) ? (int) $request->input('per_page') : 20;
+        $perPage = in_array((int) $word('per_page'), [10, 20, 25, 50, 100], true) ? (int) $word('per_page') : 20;
         $registrations = $query->paginate($perPage)->withQueryString();
+        // rows left this page (approved, deleted, another filter): the last page there is, not "nothing found"
+        if ($registrations->isEmpty() && $registrations->total() > 0) {
+            return redirect()->to($registrations->url($registrations->lastPage()));
+        }
 
-        // the boxes count what the search, dates and the other filter leave, so they agree with the list
-        $scope = function (bool $withStatus, bool $withType) use ($request, $status, $type, $allowedRoles) {
-            $q = User::whereIn('role', $allowedRoles);
-            if ($withStatus) {
-                $this->filterStatus($q, $status);
-            }
-            if ($withType) {
-                $this->filterType($q, $type);
-            }
-            $this->filterSearch($q, $request);
+        // The boxes count what the search, dates and the other filter leave, so they agree with the list. Everybody is in
+        // exactly one group, so the groups add up to the total.
+        $scope = function (bool $withStatus, bool $withType) use ($word, $status, $type, $kind) {
+            $q = User::query();
+            $withStatus && $this->filterStatus($q, $status);
+            $this->filterType($q, $withType ? $type : '');
+            $this->filterSearch($q, $word);
+            $withType && RegistrationColumns::filter($q, $kind, $word('more'));
 
             return $q;
         };
+        $byStatus = $scope(false, true)->toBase()->selectRaw('reg_status, COUNT(*) AS n')->groupBy('reg_status')->pluck('n', 'reg_status');
+        $byRole = AccountRole::counts($scope(true, false));
         $counts = [
-            'all'      => $scope(false, true)->count(),
-            'pending'  => $scope(false, true)->where('reg_status', 'pending')->count(),
-            'approved' => $scope(false, true)->where('reg_status', 'approved')->count(),
-            'rejected' => $scope(false, true)->where('reg_status', 'rejected')->count(),
+            'all'        => (int) $byStatus->sum(),
+            'pending'    => (int) ($byStatus['pending'] ?? 0),
+            'approved'   => (int) ($byStatus['approved'] ?? 0),
+            'rejected'   => (int) ($byStatus['rejected'] ?? 0),
+            'roles'      => array_sum($byRole),
+            'customers'  => $byRole['buyer'],
+            'authors'    => $byRole['author'],
+            'publishers' => $byRole['publisher'],
+            'sellers'    => $byRole['seller'],
         ];
-        foreach (['customers' => 'buyer', 'authors' => 'author', 'publishers' => 'publisher', 'sellers' => 'seller'] as $key => $role) {
-            $q = $scope(true, false);
-            $this->filterType($q, $role);
-            $counts[$key] = $q->count();
-        }
 
-        $assignableRoles = app(\App\Services\AdminAccessService::class)->getAllAssignableRoles();
+        // the four boxes of the first page: every kind with its own numbers
+        $cards = isset(AccountRole::LABELS[$kind]) ? [] : AccountRole::countsByStatus($scope(false, false));
+        $cells = RegistrationColumns::values($registrations->getCollection(), $kind);
+        $assignableRoles = auth()->user()->isAdmin() ? app(\App\Services\AdminAccessService::class)->getAllAssignableRoles() : [];
 
-        return view('admin.registrations.index', compact('registrations', 'counts', 'sort', 'perPage', 'assignableRoles'));
+        return view('admin.registrations.index', compact('registrations', 'counts', 'sort', 'perPage', 'assignableRoles', 'cards', 'cells'));
     }
 
     private function filterStatus($query, string $status): void
     {
-        if ($status === '') {
-            return;
-        }
-        // "preliminary" is a pending account whose appointment letter has been opened to the candidate
-        if ($status === 'preliminary') {
-            $query->where('reg_status', 'pending')->whereHas('appointmentLetter', fn ($q) => $q->whereNotNull('released_at'));
-            return;
-        }
-        $query->where('reg_status', $status);
+        match ($status) {
+            '' => null,
+            // "preliminary" is a pending account whose appointment letter has been opened to the candidate
+            'preliminary' => $query->where('reg_status', 'pending')->whereHas('appointmentLetter', fn ($q) => $q->whereNotNull('released_at')),
+            // a portal is open, but nobody is on record as having opened it
+            'unrecorded' => AccountRole::whereMain($query->where('reg_status', 'approved')->whereNull('approved_by'), AccountRole::PORTAL),
+            default => $query->where('reg_status', $status),
+        };
     }
 
     private function filterType($query, string $type): void
     {
-        $roles = match ($type) {
-            'author', 'publisher', 'seller' => [$type],
-            'buyer', 'customer' => ['buyer', 'customer'],
-            default => [],
-        };
-        if ($roles) {
-            $query->where(fn ($q) => $q->whereIn('role', $roles)->orWhereIn('reg_type', $roles));
-        }
+        $type = AccountRole::key($type === '' ? 'all' : $type);
+        AccountRole::whereMain($query, isset(AccountRole::LABELS[$type]) && $type !== 'staff' ? $type : [...AccountRole::PORTAL, 'buyer']);
     }
 
-    private function filterSearch($query, Request $request): void
+    private function filterSearch($query, callable $word): void
     {
-        if ($request->filled('search')) {
-            $term = trim($request->search);
-            $query->where(function ($q) use ($term) {
-                $q->where('name', 'like', '%' . $term . '%')
-                    ->orWhere('email', 'like', '%' . $term . '%')
-                    ->orWhere('phone', 'like', '%' . $term . '%')
-                    ->orWhere('reg_data', 'like', '%' . $term . '%');
-            });
-        }
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
+        AccountRole::search($query, $word('search'));
+        foreach (['date_from' => '>=', 'date_to' => '<='] as $key => $sign) {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $word($key))) {
+                $query->whereDate('created_at', $sign, $word($key));
+            }
         }
     }
 
     /** Every row the filters match, not only the page on screen. */
-    private function exportCsv($query)
+    private function exportCsv($query, string $kind)
     {
         SecurityAuditService::log('REGISTRATIONS_EXPORTED', ['staff_id' => auth()->id(), 'rows' => (clone $query)->count()]);
 
-        return response()->streamDownload(function () use ($query) {
+        return response()->streamDownload(function () use ($query, $kind) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             $put = fn (array $row) => fputcsv($out, array_map(
@@ -165,15 +162,21 @@ class RegistrationApprovalController extends Controller
                 fn ($v) => preg_match('/^\s*[=+@-]|^[\t\r\n]/', (string) $v) ? "'" . $v : (string) $v,
                 $row
             ), ',', '"', '');
-            $put(['আইডি', 'নাম', 'ভূমিকা', 'ইমেইল', 'ফোন', 'অবস্থা', 'অ্যাকাউন্ট', 'তারিখ']);
-            foreach ($query->lazy(200) as $u) {
+            $put(['আইডি', 'নাম', 'ভূমিকা', 'এখন যা আছেন', 'ইমেইল', 'ফোন', 'অবস্থা', 'অ্যাকাউন্ট', 'তারিখ',
+                ...array_values(RegistrationColumns::COLUMNS[$kind] ?? []), ...($kind === 'buyer' ? [] : ['বাকি তথ্য'])]);
+            foreach ($query->lazy(200)->chunk(200) as $people) {
+            $cells = RegistrationColumns::values($people->collect()->values(), $kind);
+            foreach ($people as $u) {
                 $state = $u->reg_status === 'pending' && $u->appointmentLetter?->released_at ? 'preliminary' : $u->reg_status;
                 $put([
-                    $u->id, $u->name, $u->reg_type ?: $u->role, $u->email, $u->phone,
+                    $u->id, $u->name, AccountRole::label(AccountRole::main($u)),
+                    implode(' + ', array_map(AccountRole::label(...), array_unique([AccountRole::current($u), ...AccountRole::extras($u)]))), $u->email, $u->phone,
                     ['pending' => 'অপেক্ষমাণ', 'preliminary' => 'প্রাথমিক অনুমোদিত', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'][$state] ?? $state,
                     $u->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়',
                     $u->created_at?->format('Y-m-d H:i'),
+                    ...array_values($cells[$u->id] ?? []), ...($kind === 'buyer' ? [] : [implode(', ', RegistrationColumns::missing($u))]),
                 ]);
+            }
             }
             fclose($out);
         }, 'registrations_' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store, private']);
@@ -183,20 +186,20 @@ class RegistrationApprovalController extends Controller
     public function show(User $user)
     {
         $this->requireApplicant($user);
-        $assignableRoles = app(\App\Services\AdminAccessService::class)->getAllAssignableRoles();
-        return view('admin.registrations.show', compact('user', 'assignableRoles'));
+        return view('admin.registrations.show', compact('user'));
     }
 
     // Edit individual registration detail page
     public function edit(User $user)
     {
-        $assignableRoles = app(\App\Services\AdminAccessService::class)->getAllAssignableRoles();
-        return view('admin.registrations.edit', compact('user', 'assignableRoles'));
+        $this->requireApplicant($user);
+        return view('admin.registrations.edit', compact('user'));
     }
 
+    /** These pages are about the public's accounts only: an administrator or a member of staff is never changed from here. */
     private function requireApplicant(User $user): void
     {
-        abort_unless(in_array($user->role, self::APPLICANT_ROLES, true), 404);
+        abort_if(AccountRole::isStaff($user), 404);
     }
 
     private function documentPath(User $user): string
@@ -303,7 +306,10 @@ class RegistrationApprovalController extends Controller
                 'email'             => $user->email,
                 'phone'             => $user->phone,
                 'role'              => $user->role,
-                'reg_type'          => $user->reg_type ?? $user->role,
+                'reg_type'          => AccountRole::main($user),
+                'role_text'         => AccountRole::label(AccountRole::main($user)) . ($user->reg_status === User::STATUS_APPROVED ? '' : ' পদের আবেদন, এখন ' . AccountRole::label(AccountRole::current($user))),
+                'is_seller'         => AccountRole::main($user) === 'seller',
+                'held'              => implode(', ', array_map(AccountRole::label(...), array_diff(AccountRole::granted($user), [AccountRole::main($user)]))),
                 'reg_status'        => $user->reg_status,
                 'is_active'         => (bool) $user->is_active,
                 'rejection_reason'  => $user->rejection_reason,
@@ -330,14 +336,18 @@ class RegistrationApprovalController extends Controller
     // Update registration detail
     public function update(Request $request, User $user)
     {
+        $this->requireApplicant($user);
         \App\Support\SellerProfile::latinYear($request);
         $validated = $request->validate([
             'name'           => ['required', 'string', 'max:255'],
             'name_bn'        => ['nullable', 'string', 'max:255'],
+            'name_en'        => ['nullable', 'string', 'max:255'],
             'email'          => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone'          => ['required', 'string', 'max:30', 'unique:users,phone,' . $user->id],
             'role'           => ['required', 'in:author,seller,publisher,buyer'],
             'reg_status'     => ['required', 'in:pending,approved,rejected'],
+            'rejection_reason' => [\Illuminate\Validation\Rule::requiredIf(fn () => $request->input('reg_status') === 'rejected' && !$user->rejection_reason), 'nullable', 'string', 'max:500'],
+            'keep_roles'     => ['nullable', 'boolean'],
             'is_active'      => ['nullable', 'boolean'],
             'full_name'      => ['nullable', 'string', 'max:255'],
             'pen_name'       => ['nullable', 'string', 'max:255'],
@@ -356,7 +366,7 @@ class RegistrationApprovalController extends Controller
             'youtube'        => ['nullable', 'string', 'max:255'],
             'avatar'         => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,heic,heif', 'max:20480'],
             'avatar_cropped' => ['nullable', 'string'],
-        ]);
+        ], ['rejection_reason.required' => 'বাতিল করার কারণ লিখুন।']);
 
         $regData = is_array($user->reg_data) ? $user->reg_data : [];
 
@@ -443,111 +453,41 @@ class RegistrationApprovalController extends Controller
             }
         }
 
-        $wasPending = ($user->reg_status === 'pending');
-        $isNowApproved = ($validated['reg_status'] === 'approved');
-
-        // Author Name (English) is primary display name
         $user->name = trim($validated['name']);
         $user->email = $validated['email'];
         $user->phone = $validated['phone'];
-        // An applicant still waiting stays a signed-in customer (role changes on approval).
-        $waiting = $validated['reg_status'] === 'pending' && in_array($user->role, ['customer', 'buyer'], true)
-            && in_array($validated['role'], ['author', 'publisher', 'seller'], true);
-        $user->role = $waiting ? $user->role : $validated['role'];
-        $user->reg_type = $validated['role'];
-        $user->reg_status = $validated['reg_status'];
         $user->reg_data = $regData;
-        
-        // Ensure user is only active if approved or explicitly checked when approved
-        // Editing a waiting applicant's details must not lock them out of their own profile.
-        if (!$waiting) {
-            $user->is_active = ($validated['reg_status'] === 'approved') ? $request->boolean('is_active', true) : false;
-        }
-
-        if ($wasPending && $isNowApproved) {
-            $user->approved_by = auth()->id();
-            $user->approved_at = now();
-            $user->rejection_reason = null;
-        }
-
         $user->save();
 
-        // Update authors directory & linked blog posts if role is author
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            try {
-                $authorName = !empty($regData['pen_name']) ? trim($regData['pen_name']) : (!empty($regData['name_bn']) ? trim($regData['name_bn']) : $user->name);
-                $nameBn = !empty($regData['name_bn']) ? trim($regData['name_bn']) : (!empty($regData['name_bangla']) ? trim($regData['name_bangla']) : $authorName);
-                $nameEn = $user->name;
-                $authorAvatar = $user->avatar ?: ($avatarPath ?: ($regData['avatar'] ?? null));
-
-                $socialLinks = array_filter([
-                    'facebook' => $request->input('facebook') ?: ($regData['facebook'] ?? null),
-                    'twitter'  => $request->input('twitter') ?: ($regData['twitter'] ?? null),
-                    'youtube'  => $request->input('youtube') ?: ($regData['youtube'] ?? null),
-                ]);
-
-                $authorRecord = $user->getAuthorRecord();
-                if ($authorRecord) {
-                    if ($authorAvatar) {
-                        $authorRecord->avatar = $authorAvatar;
-                    }
-                    $authorRecord->name = $authorName;
-                    $authorRecord->name_bn = $nameBn;
-                    $authorRecord->name_en = $nameEn;
-                    $authorRecord->user_id = $user->id;
-                    $authorRecord->email = $user->email;
-                    $authorRecord->phone = $user->phone;
-                    if (isset($regData['bio'])) {
-                        $authorRecord->bio = $regData['bio'];
-                    }
-                    if (isset($regData['website'])) {
-                        $authorRecord->website = $regData['website'];
-                    }
-                    if (!empty($socialLinks)) {
-                        $authorRecord->social_links = $socialLinks;
-                    }
-                    $authorRecord->is_active = $user->is_active;
-                    $authorRecord->is_verified = ($user->reg_status === 'approved');
-                    $authorRecord->save();
-                } else {
-                    \Modules\Author\Models\Author::findOrCreateUnified([
-                        'name'         => $authorName,
-                        'name_en'      => $nameEn,
-                        'name_bn'      => $nameBn,
-                        'email'        => $user->email,
-                        'phone'        => $user->phone,
-                        'bio'          => $regData['bio'] ?? null,
-                        'avatar'       => $authorAvatar,
-                        'website'      => $regData['website'] ?? null,
-                        'social_links' => !empty($socialLinks) ? $socialLinks : null,
-                        'user_id'      => $user->id,
-                        'is_active'    => $user->is_active,
-                        'is_verified'  => ($user->reg_status === 'approved'),
-                    ]);
+        // The details are saved; the decision goes the same way as on the list, and only when it was changed.
+        $role = $validated['role'];
+        $status = $validated['reg_status'];
+        $sameRole = $role === AccountRole::main($user);
+        $note = null;
+        if ($status === User::STATUS_APPROVED) {
+            if ($sameRole && $user->reg_status === User::STATUS_APPROVED) {
+                if ($user->is_active !== $request->boolean('is_active', true)) {
+                    $this->approval()->setActive($user, !$user->is_active);
                 }
-
-                // Clear author caches
-                try {
-                    \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
-                    \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
-
-                // Sync blog posts owner_name
-                \Modules\Blog\Models\BlogPost::where('author_id', $user->id)
-                    ->orWhere('submitted_by', $user->id)
-                    ->update(['owner_name' => $authorName]);
-            } catch (\Throwable $e) {
-                Log::warning("Could not sync updated author directory: " . $e->getMessage());
+                $role === 'author' && $this->approval()->publishAuthor($user, true);
+                $role === 'publisher' && $note = $this->approval()->publishPublisher($user);
+            } else {
+                $note = $this->approval()->approve($user, $role, $request->boolean('keep_roles'));
+                if ($request->has('is_active') && !$request->boolean('is_active')) {
+                    $this->approval()->setActive($user, false);
+                }
             }
-        }
-
-        // Send approval email if newly approved
-        if ($wasPending && $isNowApproved && $user->email && !str_ends_with($user->email, '@buyer.ideaabd.com')) {
-            try {
-                Mail::to($user->email)->send(new UserApprovedMail($user));
-            } catch (\Throwable $e) {
-                Log::warning("Could not send user approval email on edit: " . $e->getMessage());
+        } elseif ($status === User::STATUS_REJECTED) {
+            $reason = trim((string) ($validated['rejection_reason'] ?? '')) ?: (string) $user->rejection_reason;
+            if (!$sameRole) {
+                $user->reg_type = $role;
+                in_array($user->role, AccountRole::PORTAL, true) && $user->role = User::ROLE_CUSTOMER;
             }
+            if (!$sameRole || $user->reg_status !== User::STATUS_REJECTED || $reason !== $user->rejection_reason) {
+                $this->approval()->reject($user, $reason);
+            }
+        } elseif (!$sameRole || $user->reg_status !== User::STATUS_PENDING) {
+            $this->approval()->putBack($user, $role);
         }
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -559,7 +499,7 @@ class RegistrationApprovalController extends Controller
         }
 
         return redirect()->route('admin.registrations.show', $user)
-            ->with('success', 'রেজিস্ট্রেশনের তথ্য সফলভাবে আপডেট করা হয়েছে।');
+            ->with('success', trim('রেজিস্ট্রেশনের তথ্য সফলভাবে আপডেট করা হয়েছে। ' . $note));
     }
 
     // Quick Update via AJAX modal
@@ -571,8 +511,8 @@ class RegistrationApprovalController extends Controller
     /** The status menu on a seller's row: pending, approved or rejected. */
     public function changeStatus(Request $request, User $user)
     {
-        abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
         $this->requireApplicant($user);
+        abort_unless(AccountRole::main($user) === 'seller', 404);
         $status = $request->validate(['status' => 'required|in:pending,preliminary,approved,rejected'])['status'];
         abort_if($status === 'preliminary' && !\App\Support\Appointment::appliesTo($user), 404);
 
@@ -584,15 +524,7 @@ class RegistrationApprovalController extends Controller
         }
 
         // waiting applicants sign in as customers; the seller portal opens only on approval
-        $user->update([
-            'role'             => 'customer',
-            'reg_type'         => 'seller',
-            'reg_status'       => User::STATUS_PENDING,
-            'approved_by'      => null,
-            'approved_at'      => null,
-            'rejection_reason' => null,
-            'is_active'        => true,
-        ]);
+        $this->approval()->putBack($user, 'seller');
         // preliminary approval opens the appointment letter to the candidate and nothing else; plain pending closes it
         $preliminary = $status === 'preliminary';
         if ($preliminary) {
@@ -623,201 +555,37 @@ class RegistrationApprovalController extends Controller
             'reg_status'  => $user->reg_status,
             'is_active'   => (bool) $user->is_active,
             'role_label'  => $user->role === 'customer' ? 'Customer' : ucfirst($user->role),
+            'role_html'   => view('admin.registrations.role-badges', compact('user'))->render(),
             'status_html' => view('admin.registrations.status-control', compact('user'))->render(),
             'actions_html' => view('admin.registrations.row-actions', compact('user'))->render(),
         ];
     }
 
-    // Approve Registration
+    // Approve Registration. keep_roles: portals the person already has stay open beside the new one.
     public function approve(Request $request, User $user)
     {
-        $targetRole = in_array($user->reg_type, ['author', 'publisher', 'seller', 'buyer', 'customer']) ? $user->reg_type : $user->role;
-        if ($targetRole === 'buyer') {
-            $targetRole = 'customer';
-        }
-
-        $user->update([
-            'role'             => $targetRole,
-            'reg_status'       => User::STATUS_APPROVED,
-            'is_active'        => true,
-            'approved_by'      => auth()->id(),
-            'approved_at'      => now(),
-            'rejection_reason' => null,
-            'email_verified_at'=> $user->email_verified_at ?: now(),
-        ]);
-
-        // If user is author, activate & sync their entry in authors table using unified resolution
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            try {
-                $regData = is_array($user->reg_data) ? $user->reg_data : [];
-                $authorName = !empty($regData['pen_name']) ? trim($regData['pen_name']) : (!empty($regData['name_bn']) ? trim($regData['name_bn']) : $user->name);
-                $nameBn = !empty($regData['name_bn']) ? trim($regData['name_bn']) : (!empty($regData['name_bangla']) ? trim($regData['name_bangla']) : $authorName);
-                $nameEn = $user->name;
-                $authorAvatar = $user->avatar ?: ($regData['avatar'] ?? null);
-
-                $socialLinks = array_filter([
-                    'facebook' => $regData['facebook'] ?? null,
-                    'twitter'  => $regData['twitter'] ?? null,
-                    'youtube'  => $regData['youtube'] ?? null,
-                ]);
-
-                $authorRecord = $user->getAuthorRecord();
-                if ($authorRecord) {
-                    $authorRecord->name = $authorName;
-                    $authorRecord->name_bn = $nameBn;
-                    $authorRecord->name_en = $nameEn;
-                    $authorRecord->user_id = $user->id;
-                    if (!empty($regData['bio'])) {
-                        $authorRecord->bio = $regData['bio'];
-                    }
-                    if (!empty($authorAvatar)) {
-                        $authorRecord->avatar = $authorAvatar;
-                    }
-                    if (!empty($regData['website'])) {
-                        $authorRecord->website = $regData['website'];
-                    }
-                    if (!empty($socialLinks)) {
-                        $authorRecord->social_links = $socialLinks;
-                    }
-                    $authorRecord->is_active = true;
-                    $authorRecord->is_verified = true;
-                    $authorRecord->save();
-                } else {
-                    \Modules\Author\Models\Author::findOrCreateUnified([
-                        'name'         => $authorName,
-                        'name_en'      => $nameEn,
-                        'name_bn'      => $nameBn,
-                        'email'        => $user->email,
-                        'phone'        => $user->phone,
-                        'bio'          => $regData['bio'] ?? null,
-                        'avatar'       => $authorAvatar,
-                        'website'      => $regData['website'] ?? null,
-                        'social_links' => !empty($socialLinks) ? $socialLinks : null,
-                        'user_id'      => $user->id,
-                        'is_active'    => true,
-                        'is_verified'  => true,
-                    ]);
-                }
-
-                // Clear author caches
-                try {
-                    \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
-                    \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-                } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
-
-                // Sync blog posts owner_name
-                \Modules\Blog\Models\BlogPost::where('author_id', $user->id)
-                    ->orWhere('submitted_by', $user->id)
-                    ->update(['owner_name' => $authorName]);
-            } catch (\Throwable $e) {
-                Log::warning("Could not sync author entry on approval: " . $e->getMessage());
-            }
-        }
-
-        // If user is publisher, sync/activate publisher record
-        if ($user->role === 'publisher' || $user->reg_type === 'publisher') {
-            try {
-                $regData = is_array($user->reg_data) ? $user->reg_data : [];
-                $pubName = !empty($regData['publisher_name']) ? trim($regData['publisher_name']) : (!empty($regData['company_name']) ? trim($regData['company_name']) : $user->name);
-                
-                $publisher = \Modules\Publisher\Models\Publisher::where('email', $user->email)
-                    ->orWhere('phone', $user->phone)
-                    ->orWhere('name', $pubName)
-                    ->first();
-                    
-                if ($publisher) {
-                    $publisher->update([
-                        'name'         => $pubName,
-                        'email'        => $user->email,
-                        'phone'        => $user->phone,
-                        'address'      => $regData['address'] ?? $publisher->address,
-                        'country'      => $regData['country'] ?? ($publisher->country ?? 'Bangladesh'),
-                        'is_active'    => true,
-                        'is_verified'  => true,
-                    ]);
-                } else {
-                    $slug = \Illuminate\Support\Str::slug($pubName) ?: 'pub-' . $user->id;
-                    if (\Modules\Publisher\Models\Publisher::where('slug', $slug)->exists()) {
-                        $slug .= '-' . $user->id;
-                    }
-                    \Modules\Publisher\Models\Publisher::create([
-                        'name'        => $pubName,
-                        'slug'        => $slug,
-                        'email'       => $user->email,
-                        'phone'       => $user->phone,
-                        'address'     => $regData['address'] ?? null,
-                        'country'     => $regData['country'] ?? 'Bangladesh',
-                        'is_active'   => true,
-                        'is_verified' => true,
-                    ]);
-                }
-                \Illuminate\Support\Facades\Cache::forget('publishers_directory_all');
-                \Illuminate\Support\Facades\Cache::forget('featured_publishers_home');
-            } catch (\Throwable $e) {
-                Log::warning("Could not sync publisher entry on approval: " . $e->getMessage());
-            }
-        }
-
-        // Send approval notification email
-        if ($user->email && !str_ends_with($user->email, '@buyer.ideaabd.com')) {
-            try {
-                Mail::to($user->email)->send(new UserApprovedMail($user));
-            } catch (\Throwable $e) {
-                Log::warning("Could not send user approval email: " . $e->getMessage());
-            }
-        }
+        $this->requireApplicant($user);
+        $note = $this->approval()->approve($user, null, $request->boolean('keep_roles'));
+        $note = $note ? ' ' . $note : '';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success'    => true,
-                'message'    => "{$user->name} এর রেজিস্ট্রেশন অনুমোদন করা হয়েছে এবং অ্যাকাউন্টটি সক্রিয় করা হয়েছে।",
+                'message'    => "{$user->name} এর রেজিস্ট্রেশন অনুমোদন করা হয়েছে এবং অ্যাকাউন্টটি সক্রিয় করা হয়েছে।{$note}",
                 'user'       => $user,
             ] + $this->rowState($user));
         }
 
         return redirect()->route('admin.registrations.index')
-            ->with('success', "{$user->name} এর রেজিস্ট্রেশন অনুমোদন করা হয়েছে এবং অ্যাকাউন্টটি সক্রিয় করা হয়েছে।");
-    }
-
-    /** Directory entries of this person. A missing phone or email must not match every entry that has none. */
-    private function directoryRows(string $table, User $user): \Illuminate\Database\Query\Builder
-    {
-        $keys = array_filter(['email' => $user->email, 'phone' => $user->phone]);
-
-        return DB::table($table)->where(function ($q) use ($keys) {
-            $keys ?: $q->whereRaw('1 = 0');
-            foreach ($keys as $column => $value) {
-                $q->orWhere($column, $value);
-            }
-        });
+            ->with('success', "{$user->name} এর রেজিস্ট্রেশন অনুমোদন করা হয়েছে এবং অ্যাকাউন্টটি সক্রিয় করা হয়েছে।{$note}");
     }
 
     // Reject Registration
     public function reject(Request $request, User $user)
     {
-        $request->validate(['reason' => 'required|string|max:500']);
-
-        $user->update([
-            'reg_status'       => User::STATUS_REJECTED,
-            'is_active'        => false,
-            'rejection_reason' => $request->reason,
-        ]);
-
-        // Deactivate linked directory entries
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            try {
-                $this->directoryRows('authors', $user)->update(['is_active' => false]);
-            } catch (\Throwable $e) {
-                Log::warning("Could not deactivate author on reject: " . $e->getMessage());
-            }
-        }
-        if ($user->role === 'publisher' || $user->reg_type === 'publisher') {
-            try {
-                $this->directoryRows('publishers', $user)->update(['is_active' => false, 'is_verified' => false]);
-            } catch (\Throwable $e) {
-                Log::warning("Could not deactivate publisher on reject: " . $e->getMessage());
-            }
-        }
+        $this->requireApplicant($user);
+        $request->validate(['reason' => 'required|string|max:500'], ['reason.required' => 'বাতিলের কারণ লিখুন।']);
+        $this->approval()->reject($user, $request->reason);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -835,19 +603,13 @@ class RegistrationApprovalController extends Controller
     // Toggle Active/Inactive Status
     public function toggleStatus(Request $request, User $user)
     {
-        $user->is_active = !$user->is_active;
-        $user->save();
+        $this->requireApplicant($user);
+        if (!$user->is_active && $user->reg_status === User::STATUS_REJECTED) {
+            $message = 'আবেদনটি বাতিল করা আছে। আগে অপেক্ষমাণ বা অনুমোদিত করুন, তারপর অ্যাকাউন্ট চালু হবে।';
 
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            try {
-                $this->directoryRows('authors', $user)->update(['is_active' => $user->is_active]);
-            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
+            return $request->expectsJson() ? response()->json(['success' => false, 'message' => $message], 422) : back()->with('error', $message);
         }
-        if ($user->role === 'publisher' || $user->reg_type === 'publisher') {
-            try {
-                $this->directoryRows('publishers', $user)->update(['is_active' => $user->is_active]);
-            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
-        }
+        $this->approval()->setActive($user, !$user->is_active);
 
         $statusText = $user->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
 
@@ -865,70 +627,23 @@ class RegistrationApprovalController extends Controller
     // Sync author profile directly to Authors Directory
     public function syncAuthor(Request $request, User $user)
     {
+        $this->requireApplicant($user);
+        // only an approved author has a place in the public list
+        if ($user->reg_status !== User::STATUS_APPROVED || !AccountRole::has($user, 'author')) {
+            $message = 'শুধু অনুমোদিত লেখককে লেখক তালিকায় যোগ করা যায়।';
+
+            return $request->expectsJson() ? response()->json(['success' => false, 'message' => $message], 422) : back()->with('error', $message);
+        }
+
         try {
             $regData = is_array($user->reg_data) ? $user->reg_data : [];
-            $authorName = $regData['pen_name'] ?? ($regData['name_bangla'] ?? ($regData['full_name'] ?? $user->name));
-            $authorAvatar = $user->avatar ?: ($regData['avatar'] ?? null);
-
-            $author = $user->getAuthorRecord();
-            if (!$author) {
-                $author = \Modules\Author\Models\Author::findOrCreateUnified([
-                    'user_id'     => $user->id,
-                    'name'        => $authorName,
-                    'name_bn'     => $regData['name_bn'] ?? ($regData['name_bangla'] ?? null),
-                    'name_en'     => $user->name,
-                    'email'       => $user->email,
-                    'phone'       => $user->phone,
-                    'bio'         => $regData['bio'] ?? null,
-                    'website'     => $regData['website'] ?? null,
-                    'avatar'      => $authorAvatar,
-                    'is_active'   => true,
-                    'is_verified' => true,
-                ]);
-            } else {
-                $author->name = $authorName;
-                $author->name_en = $user->name;
-                if (!empty($regData['name_bn']) || !empty($regData['name_bangla'])) {
-                    $author->name_bn = $regData['name_bn'] ?? $regData['name_bangla'];
-                }
-                if (!empty($regData['bio'])) {
-                    $author->bio = $regData['bio'];
-                }
-                if (!empty($authorAvatar)) {
-                    $author->avatar = $authorAvatar;
-                }
-                if (!empty($user->email)) {
-                    $author->email = $user->email;
-                }
-                if (!empty($user->phone)) {
-                    $author->phone = $user->phone;
-                }
-                if (!empty($regData['website'])) {
-                    $author->website = $regData['website'];
-                }
-                if (!empty($regData['payout_method'])) {
-                    $author->payout_account_type = $regData['payout_method'];
-                }
-                if (!empty($regData['payout_number'])) {
-                    $author->payout_account_details = $regData['payout_number'];
-                }
-                $author->is_active = true;
-                $author->is_verified = true;
-                $author->user_id = $user->id;
-                $author->save();
-            }
+            $author = $this->approval()->publishAuthor($user);
 
             // Mark status as synced
             $regData['profile_update_status'] = 'synced';
             $regData['last_synced_at'] = now()->toDateTimeString();
             $user->reg_data = $regData;
             $user->save();
-
-            // Clear author cache
-            try {
-                \Illuminate\Support\Facades\Cache::forget('authors_directory_all');
-                \Illuminate\Support\Facades\Cache::forget('featured_authors_home');
-            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
 
             $authorUrl = route('authors.show', $author->slug ?: $author->id);
 
@@ -958,7 +673,7 @@ class RegistrationApprovalController extends Controller
     public function payPlan(Request $request, User $user)
     {
         abort_unless(auth()->user()->isAdmin(), 403);
-        abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
+        abort_unless(AccountRole::has($user, 'seller'), 404);
 
         $data = $request->validate([
             'pay_type'           => ['required', 'in:' . implode(',', array_keys(\App\Models\SellerPayPlan::PAY_TYPES))],
@@ -1039,21 +754,16 @@ class RegistrationApprovalController extends Controller
         return $out;
     }
 
-    /** Applicants waiting for approval sign in as customers; an ordinary customer account is not deleted from here. */
-    private function isDeletableApplicant(User $user): bool
-    {
-        $unapprovedApplicant = $user->role === 'customer' && $user->reg_status !== User::STATUS_APPROVED
-            && in_array($user->reg_type, ['seller', 'publisher', 'author'], true);
-
-        return $unapprovedApplicant || in_array($user->role, ['seller', 'publisher', 'author', 'buyer'], true);
-    }
-
     /**
      * Removes the account. When bills, orders, writings and so on hang on it, erasing the row would erase those too (or leave
      * them without a name), so the account is closed and hidden instead: no login, in no list, but the records stay.
      */
     private function deleteAccount(User $user): void
     {
+        // a deleted publisher is not left on show in the public list; the house and its books stay on record
+        if (AccountRole::has($user, 'publisher')) {
+            $this->approval()->directoryRows('publishers', $user)->update(['is_active' => false, 'is_verified' => false]);
+        }
         if ($this->keptRecords($user)) {
             $user->forceFill(['is_active' => false, 'session_invalidated_at' => now(), 'remember_token' => null])->save();
             $user->delete();
@@ -1062,9 +772,9 @@ class RegistrationApprovalController extends Controller
         }
 
         // If author, clean up entry in authors directory
-        if ($user->role === 'author') {
+        if (AccountRole::has($user, 'author')) {
             try {
-                $this->directoryRows('authors', $user)->delete();
+                $this->approval()->directoryRows('authors', $user)->delete();
             } catch (\Throwable $e) {
                 Log::warning("Could not clean up author directory on delete: " . $e->getMessage());
             }
@@ -1100,7 +810,7 @@ class RegistrationApprovalController extends Controller
         if ((float) $user->affiliate_balance > 0) {
             return 'পাওনা টাকা';
         }
-        $profiles = $this->directoryRows('authors', $user)->pluck('id')->merge(DB::table('authors')->where('user_id', $user->id)->pluck('id'));
+        $profiles = $this->approval()->directoryRows('authors', $user)->pluck('id')->merge(DB::table('authors')->where('user_id', $user->id)->pluck('id'));
         foreach (['book_author' => 'বই', 'ebook_author' => 'ই-বুক'] as $table => $label) {
             if (\App\Support\SchemaCache::has($table) && DB::table($table)->whereIn('author_id', $profiles)->exists()) {
                 return $label;
@@ -1125,7 +835,7 @@ class RegistrationApprovalController extends Controller
                 if (!$user) {
                     return;
                 }
-                if ($user->isSubAdmin() || $user->is(auth()->user())) {
+                if (AccountRole::isStaff($user) || $user->is(auth()->user())) {
                     $kept[] = "{$user->name} (অ্যাডমিন বা কর্মকর্তা)";
                     return;
                 }
@@ -1155,18 +865,23 @@ class RegistrationApprovalController extends Controller
     // Cancel / Delete registration entirely
     public function cancel(Request $request, User $user)
     {
-        abort_unless($this->isDeletableApplicant($user), 404);
+        abort_unless($request->user()?->isAdmin(), 403, 'অ্যাকাউন্ট শুধু মূল অ্যাডমিন মুছতে পারেন।');
+        $this->requireApplicant($user);
         $name = $user->name;
         $this->deleteAccount($user);
+        app(\App\Services\AdminAccessService::class)->log('user_deleted', "অ্যাকাউন্ট মুছেছেন: {$name} (#{$user->id})" . ($user->trashed() ? ', রেকর্ড রাখা হয়েছে' : ''));
+        $message = $user->trashed()
+            ? "{$name} এর অ্যাকাউন্ট বন্ধ করে তালিকা থেকে সরানো হয়েছে। বিল, অর্ডার, বই বা লেখার রেকর্ড রাখা হয়েছে।"
+            : "{$name} এর আবেদন ও অ্যাকাউন্ট পুরোপুরি মুছে ফেলা হয়েছে।";
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "{$name} এর রেজিস্ট্রেশন আবেদন ও অ্যাকাউন্টটি সম্পূর্ণ মুছে ফেলা হয়েছে।",
+                'message' => $message,
             ]);
         }
 
         return redirect()->route('admin.registrations.index')
-            ->with('success', "{$name} এর রেজিস্ট্রেশন আবেদন ও অ্যাকাউন্টটি সম্পূর্ণ মুছে ফেলা হয়েছে।");
+            ->with('success', $message);
     }
 }

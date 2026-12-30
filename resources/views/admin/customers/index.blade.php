@@ -1,11 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', 'নিবন্ধিত গ্রাহক')
-@section('heading', 'গ্রাহক')
+@section('title', 'নিবন্ধিত ক্রেতা')
+@section('heading', 'ক্রেতা')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.users') }}">ব্যবহারকারী</a></li>
-    <li class="breadcrumb-item active" aria-current="page">গ্রাহক নিবন্ধন</li>
+    <li class="breadcrumb-item active" aria-current="page">ক্রেতা নিবন্ধন</li>
 @endsection
 
 @section('actions')
@@ -37,7 +37,7 @@
             <div class="card border-0 rounded-4 shadow-xs p-3 bg-white border-start border-4 border-primary h-100">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="small fw-semibold text-muted d-block mb-1">মোট গ্রাহক</span>
+                        <span class="small fw-semibold text-muted d-block mb-1">মোট ক্রেতা</span>
                         <h3 class="fw-bold mb-0 text-dark">{{ number_format($summary['total_customers']) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(2, 132, 199, 0.1);">
@@ -159,7 +159,7 @@
         <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 border-bottom">
             <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                 
-                নিবন্ধিত গ্রাহকের তালিকা
+                নিবন্ধিত ক্রেতার তালিকা
                 <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">{{ number_format($customers->total()) }} customers</span>
             </h6>
             <div class="d-flex align-items-center gap-2">
@@ -175,7 +175,7 @@
                     <thead class="table-light text-secondary text-uppercase" style="font-size: 11.5px; letter-spacing: 0.5px;">
                         <tr>
                             <th class="ps-3" style="width: 4%;">#</th>
-                            <th style="width: 22%;">গ্রাহকের প্রোফাইল</th>
+                            <th style="width: 22%;">ক্রেতার প্রোফাইল</th>
                             <th style="width: 20%;">যোগাযোগ</th>
                             <th style="width: 18%;">যাচাইয়ের অবস্থা</th>
                             <th class="text-center" style="width: 10%;">অর্ডার</th>
@@ -196,7 +196,7 @@
                             } else {
                                 $waNumber = $cleanPhone;
                             }
-                            $waMessage = urlencode("আসসালামু আলাইকুম " . ($customer->name ?: 'গ্রাহক') . ", আইডিয়া প্রকাশন থেকে আপনাকে শুভেচ্ছা। আপনার বইয়ের অর্ডার সম্পর্কে জানতে বা যেকোনো প্রয়োজনে আমাদের সাথে যোগাযোগ করতে পারেন।");
+                            $waMessage = urlencode("আসসালামু আলাইকুম " . ($customer->name ?: 'ক্রেতা') . ", আইডিয়া প্রকাশন থেকে আপনাকে শুভেচ্ছা। আপনার বইয়ের অর্ডার সম্পর্কে জানতে বা যেকোনো প্রয়োজনে আমাদের সাথে যোগাযোগ করতে পারেন।");
                             $isPhoneVer = $customer->isPhoneVerified();
                             $isEmailVer = $customer->isEmailVerified();
                             $canOrder = $customer->canCustomerOrder();
@@ -210,7 +210,7 @@
                                     </span>
                                     <div class="overflow-hidden">
                                         <div class="fw-bold text-dark text-truncate d-flex align-items-center gap-1.5" style="max-width: 220px;" title="{{ $customer->name }}">
-                                            <span>{{ $customer->name ?: 'Unnamed Customer' }}</span>
+                                            <span>{{ $customer->name ?: 'নাম নেই' }}</span>
                                             @if($customer->orders_count >= 3)
                                                 <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-1.5 py-0.5" style="font-size: 9px;" title="বিশেষ পাঠক">
                                                     <i class="fa-solid fa-crown"></i> বিশেষ
@@ -293,7 +293,7 @@
                                 <div class="d-inline-flex align-items-center gap-1">
                                     <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2.5 py-1 fw-semibold d-flex align-items-center gap-1 shadow-2xs" 
                                             onclick='openCustomerProfileModal(@json($customer))' 
-                                            title="গ্রাহকের প্রোফাইল ও অর্ডার">
+                                            title="ক্রেতার প্রোফাইল ও অর্ডার">
                                         বিস্তারিত
                                     </button>
 
@@ -340,7 +340,7 @@
                                             @if($isPhoneVer || $isEmailVer)
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
-                                                    <form action="{{ route('admin.customers.toggle-verification', $customer->id) }}" method="POST" onsubmit="return confirm('গ্রাহকের ভেরিফিকেশন বাতিল করতে চান? {{ config('shop.require_verified_customer_orders', false) === true ? 'এতে তিনি আবার যাচাই না করা পর্যন্ত অর্ডার করতে পারবেন না।' : 'অর্ডার করা এতে বন্ধ হবে না।' }}');">
+                                                    <form action="{{ route('admin.customers.toggle-verification', $customer->id) }}" method="POST" onsubmit="return confirm('ক্রেতার ভেরিফিকেশন বাতিল করতে চান? {{ config('shop.require_verified_customer_orders', false) === true ? 'এতে তিনি আবার যাচাই না করা পর্যন্ত অর্ডার করতে পারবেন না।' : 'অর্ডার করা এতে বন্ধ হবে না।' }}');">
                                                         @csrf
                                                         <input type="hidden" name="action" value="reset_both">
                                                         <button type="submit" class="dropdown-item py-1.5 text-danger">
@@ -359,7 +359,7 @@
                             <td colspan="8">
                                 <div class="py-5 text-center text-muted">
                                     <i class="fa-solid fa-users-slash fs-1 mb-2 d-block text-secondary opacity-50"></i>
-                                    <h6 class="fw-bold text-dark mb-1">কোনো গ্রাহক পাওয়া যায়নি</h6>
+                                    <h6 class="fw-bold text-dark mb-1">কোনো ক্রেতা পাওয়া যায়নি</h6>
                                     <p class="small text-muted mb-0">অন্য শব্দে খুঁজুন বা বিভাগ বদলান।</p>
                                 </div>
                             </td>
@@ -386,7 +386,7 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-3 px-4">
                 <h6 class="modal-title fw-bold text-white mb-0" id="customerProfileModalLabel">
-                    গ্রাহকের প্রোফাইল ও নিবন্ধনের তথ্য
+                    ক্রেতার প্রোফাইল ও নিবন্ধনের তথ্য
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
@@ -400,7 +400,7 @@
                                 C
                             </div>
                             <div>
-                                <h5 class="fw-bold text-dark mb-0" id="cModalName">গ্রাহকের নাম</h5>
+                                <h5 class="fw-bold text-dark mb-0" id="cModalName">ক্রেতার নাম</h5>
                                 <div class="d-flex align-items-center gap-3 text-muted small mt-1">
                                     <span id="cModalPhone"><i class="fa-solid fa-phone me-1"></i>-</span>
                                     <span id="cModalEmail"><i class="fa-solid fa-envelope me-1"></i>-</span>
@@ -503,7 +503,7 @@
             
             <div class="modal-header bg-primary text-white py-3 px-4">
                 <h6 class="modal-title fw-bold text-white mb-0" id="bulkMessageModalLabel">
-                    গ্রাহকদের একসঙ্গে জানান
+                    ক্রেতাদের একসঙ্গে জানান
                 </h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
@@ -593,7 +593,7 @@ function openCustomerProfileModal(customer) {
     if (!customer) return;
 
     document.getElementById('cModalAvatar').innerText = (customer.name || 'C').substring(0, 1).toUpperCase();
-    document.getElementById('cModalName').innerText = customer.name || 'Unnamed Customer';
+    document.getElementById('cModalName').innerText = customer.name || 'নাম নেই';
     document.getElementById('cModalPhone').innerHTML = '<i class="fa-solid fa-phone me-1 text-primary"></i> ' + (customer.phone || 'No Phone');
     document.getElementById('cModalEmail').innerHTML = '<i class="fa-solid fa-envelope me-1 text-info"></i> ' + (customer.email || 'No Email');
     
@@ -630,7 +630,7 @@ function openCustomerProfileModal(customer) {
     const clean = (customer.phone || '').replace(/[^0-9]/g, '');
     let wa = clean;
     if (clean.startsWith('01')) wa = '88' + clean;
-    const msg = encodeURIComponent("আসসালামু আলাইকুম " + (customer.name || 'গ্রাহক') + ", আইডিয়া প্রকাশন থেকে যোগাযোগ করা হচ্ছে।");
+    const msg = encodeURIComponent("আসসালামু আলাইকুম " + (customer.name || 'ক্রেতা') + ", আইডিয়া প্রকাশন থেকে যোগাযোগ করা হচ্ছে।");
     
     const waBtn = document.getElementById('cModalWaBtn');
     const callBtn = document.getElementById('cModalCallBtn');

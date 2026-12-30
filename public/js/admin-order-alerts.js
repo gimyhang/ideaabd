@@ -11,7 +11,7 @@
     if (!cfg || !window.fetch) return;
 
     var KEY = 'ideaabd.lastOrderId';
-    var baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
+    var baseTitle = document.title.replace(/^\([\d০-৯,]+\)\s*/, '');
     var timer = null;
     var audioCtx = null;
 
@@ -48,7 +48,7 @@
 
     // ── Bell badge + tab title ───────────────────────────────
     function setCount(n) {
-        document.title = (n > 0 ? '(' + n + ') ' : '') + baseTitle;
+        document.title = (n > 0 ? '(' + bn(n) + ') ' : '') + baseTitle;
         var bell = document.querySelector('.adm-iconbtn .fa-bell');
         var btn = bell && bell.closest('button');
         if (!btn) return;
@@ -60,9 +60,14 @@
                 badge.style.cssText = 'font-size:.65rem;padding:.25em .5em;';
                 btn.appendChild(badge);
             }
-            badge.textContent = n;
+            badge.hidden = false;
+            badge.textContent = bn(n);
             bell.classList.add('text-primary');
-            btn.title = bn(n) + " টি অর্ডার অপেক্ষায়";
+            btn.title = bn(n) + 'টি নতুন অর্ডার';
+        } else if (badge) {
+            badge.hidden = true;
+            bell.classList.remove('text-primary');
+            btn.title = 'নতুন অর্ডার নেই';
         }
     }
 
@@ -84,14 +89,14 @@
         var el = document.createElement('a');
         el.href = o.url;
         el.style.cssText = 'pointer-events:auto;display:block;text-decoration:none;color:#0f172a;background:#fff;border:1px solid #e2e8f0;border-left:5px solid #16a34a;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -16px rgba(15,23,42,.35);font-size:13px;line-height:1.45;';
-        el.innerHTML =
+        el.innerHTML = o.more ? '<strong style="color:#16a34a;">আরও ' + bn(o.more) + 'টি নতুন অর্ডার</strong><div style="color:#2563eb;font-weight:700;">সব দেখুন</div>' :
             '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:2px;">' +
                 '<strong style="color:#16a34a;">নতুন অর্ডার #' + esc(o.number) + '</strong>' +
                 '<span style="font-weight:800;">৳' + bn(Math.round(o.total)) + '</span>' +
             '</div>' +
             '<div style="font-weight:600;">' + esc(o.name) + ' · ' + esc(o.phone) + '</div>' +
             '<div style="color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(o.items) + '</div>' +
-            '<div style="color:#2563eb;font-weight:700;margin-top:4px;">অর্ডারটি দেখুন →</div>';
+            '<div style="color:#2563eb;font-weight:700;margin-top:4px;">অর্ডারটি দেখুন</div>';
         toastBox().appendChild(el);
         setTimeout(function () { el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 450); }, 60000);
     }
@@ -99,7 +104,7 @@
     function desktop(o) {
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
         try {
-            var n = new Notification('নতুন অর্ডার #' + o.number + ' — ৳' + Math.round(o.total), {
+            var n = new Notification('নতুন অর্ডার #' + o.number + ', ৳' + bn(Math.round(o.total)), {
                 body: o.name + ' · ' + o.phone + '\n' + o.items,
                 tag: 'order-' + o.id,
                 requireInteraction: true
@@ -142,6 +147,7 @@
                 if (d['new'] && d['new'].length) {
                     chime();
                     d['new'].slice().reverse().forEach(function (o) { toast(o); desktop(o); });
+                    if (d.more > 0) toast({ number: '', url: d.all, total: 0, more: d.more });
                 }
             })
             .catch(function () {})

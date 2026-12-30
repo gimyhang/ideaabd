@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', $user->name . ' — Registration Details')
+@section('title', $user->name . ' — আবেদনের বিস্তারিত')
 @section('heading', 'নিবন্ধন')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.registrations.index') }}" class="text-decoration-none">নিবন্ধন</a></li>
@@ -10,7 +10,7 @@
 @section('actions')
     <div class="d-flex gap-2 align-items-center flex-wrap">
         @include('admin.registrations.print-actions')
-        @if($user->role === 'author' || $user->reg_type === 'author')
+        @if($user->reg_status === 'approved' && \App\Support\AccountRole::has($user, 'author') && auth()->user()->hasPermission('users.manage'))
             @php
                 $authorRec = $user->getAuthorRecord();
             @endphp
@@ -36,6 +36,13 @@
 @endsection
 
 @section('content')
+@php
+    $mainRole = \App\Support\AccountRole::main($user);
+    $canManage = auth()->user()->hasPermission('users.manage');
+    $held = array_map(\App\Support\AccountRole::label(...), array_diff(\App\Support\AccountRole::granted($user), [$mainRole]));
+    $letterOpen = $user->reg_status === 'pending' && $user->appointmentLetter?->released_at;
+    $menu = ['pending' => 'অপেক্ষমাণ'] + (\App\Support\Appointment::appliesTo($user) ? ['preliminary' => 'প্রাথমিক অনুমোদন'] : []) + ['approved' => 'অনুমোদিত'];
+@endphp
 <div style="max-width:900px">
     <div class="row g-4">
         {{-- Profile card --}}
@@ -55,6 +62,7 @@
                     </div>
                 @endif
                 <h5 class="fw-bold mb-1 text-dark">{{ $user->name }}</h5>
+                <div class="mb-2">@include('admin.registrations.role-badges')</div>
                 <p class="text-muted small mb-2"><i class="fa-regular fa-envelope me-1"></i>{{ $user->email }}</p>
                 <p class="text-muted small mb-3 font-monospace"><i class="fa-solid fa-phone me-1"></i>{{ $user->phone }}</p>
 
@@ -66,11 +74,11 @@
                     <span class="badge bg-danger px-3 py-2 mb-3 rounded-pill">বাতিল হয়েছে</span>
                 @endif
 
-                <small class="text-muted d-block">নিবন্ধনের তারিখ:<br>{{ $user->created_at ? $user->created_at->format('d M Y, h:i A') : 'N/A' }}</small>
+                <small class="text-muted d-block">নিবন্ধনের তারিখ:<br>{{ $user->created_at ? \App\Support\Bn::digits($user->created_at->locale('bn')->translatedFormat('j F Y')) : '—' }}</small>
             </div>
         </div>
 
-        @if($user->role === 'seller' || $user->reg_type === 'seller')
+        @if(\App\Support\AccountRole::has($user, 'seller'))
             <div class="col-12 order-last">{!! \App\Support\SellerOffice::html($user) !!}</div>
         @endif
 
@@ -87,21 +95,41 @@
                     
                     @include('admin.registrations.summary')
 
+                    @if($canManage)
                     <hr class="my-4">
                     <h6 class="fw-bold text-dark mb-3">অনুমোদন ও কাজ</h6>
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        {{-- Approve Button --}}
-                        <form method="POST" action="{{ route('admin.registrations.approve', $user) }}" class="flex-grow-1">
-                            @csrf @method('PATCH')
-                            <button type="submit" class="btn {{ $user->reg_status === 'approved' ? 'btn-outline-success' : 'btn-success' }} w-100 rounded-pill fw-bold">
-                                <i class="fa-solid fa-check me-1"></i>{{ $user->reg_status === 'approved' ? 'অনুমোদিত (আবার অনুমোদন)' : 'অনুমোদন করে জানান' }}
-                            </button>
-                        </form>
+                    <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+                        {{-- A seller is approved from the status menu, here as on the list; the others with one button --}}
+                        @if($mainRole === 'seller')
+                            <form method="POST" action="{{ route('admin.registrations.status', $user) }}" class="flex-grow-1">
+                                @csrf
+                                <div class="input-group">
+                                    <select name="status" class="form-select" aria-label="অনুমোদনের অবস্থা">
+                                        @if($user->reg_status === 'rejected')<option value="" selected disabled>বাতিল</option>@endif
+                                        @foreach($menu as $value => $label)
+                                            <option value="{{ $value }}" @selected($user->reg_status !== 'rejected' && $value === ($letterOpen && isset($menu['preliminary']) ? 'preliminary' : $user->reg_status))>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="btn btn-success fw-bold">অবস্থা বদলান</button>
+                                </div>
+                                @include('admin.registrations.keep-roles')
+                            </form>
+                        @elseif($user->reg_status !== 'approved')
+                            <form method="POST" action="{{ route('admin.registrations.approve', $user) }}" class="flex-grow-1">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold"><i class="fa-solid fa-check me-1"></i>অনুমোদন করে জানান</button>
+                                @include('admin.registrations.keep-roles')
+                            </form>
+                        @endif
 
                         {{-- Reject Button (Collapse trigger) --}}
+                        @if($mainRole === 'buyer')
+                            <a href="{{ route('admin.ecommerce-orders', ['customer' => $user->id]) }}" class="btn btn-primary flex-grow-1 rounded-pill fw-semibold"><i class="fa-solid fa-bag-shopping me-1"></i>অর্ডার দেখুন</a>
+                        @else
                         <button type="button" class="btn {{ $user->reg_status === 'rejected' ? 'btn-outline-danger' : 'btn-danger' }} flex-grow-1 rounded-pill fw-semibold" data-bs-toggle="collapse" data-bs-target="#rejectForm">
                             <i class="fa-solid fa-times me-1"></i>{{ $user->reg_status === 'rejected' ? 'বাতিলের কারণ বদলান' : 'অনুরোধ বাতিল' }}
                         </button>
+                        @endif
 
                         {{-- Edit Button --}}
                         <a href="{{ route('admin.registrations.edit', $user) }}" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold">
@@ -109,13 +137,15 @@
                         </a>
 
                         {{-- Delete Button --}}
+                        @if(auth()->user()->isAdmin())
                         <form method="POST" action="{{ route('admin.registrations.cancel', $user) }}" 
-                              data-confirm="Are you sure you want to permanently delete the registration and account for {{ addslashes($user->name) }}?" data-confirm-title="অ্যাকাউন্ট মুছুন">
+                              data-confirm="{{ $user->name }} এর আবেদন ও অ্যাকাউন্ট মুছবেন? বিল, অর্ডার, বই বা লেখা থাকলে অ্যাকাউন্ট বন্ধ হবে, কিন্তু সেই রেকর্ড থাকবে।" data-confirm-title="অ্যাকাউন্ট মুছুন">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger rounded-pill px-4">
                                 চিরতরে মুছুন
                             </button>
                         </form>
+                        @endif
                     </div>
 
                     {{-- Collapsible Rejection Form --}}
@@ -123,13 +153,14 @@
                         <form method="POST" action="{{ route('admin.registrations.reject', $user) }}" class="p-3 bg-light rounded-4 border border-danger-subtle">
                             @csrf @method('PATCH')
                             <label class="form-label fw-bold small text-danger">বাতিলের কারণ <span class="text-danger">*</span></label>
-                            <textarea name="reason" class="form-control mb-2 rounded-3" rows="3" required placeholder="State reason for declining registration (user will be notified)...">{{ $user->rejection_reason ?? '' }}</textarea>
+                            <textarea name="reason" class="form-control mb-2 rounded-3" rows="3" required maxlength="500" placeholder="কেন বাতিল করা হচ্ছে লিখুন। কারণটি আবেদনকারীকে ইমেইলে জানানো হবে।">{{ $user->rejection_reason ?? '' }}</textarea>
                             <div class="d-flex justify-content-end gap-2">
-                                <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#rejectForm">বাতিল</button>
+                                <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#rejectForm">ফিরে যান</button>
                                 <button type="submit" class="btn btn-danger btn-sm rounded-pill px-4 fw-bold">বাতিল নিশ্চিত করুন</button>
                             </div>
                         </form>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>

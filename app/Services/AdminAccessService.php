@@ -6,6 +6,7 @@ use App\Models\AdminActivityLog;
 use App\Models\AdminPermission;
 use App\Models\AdminRole;
 use App\Models\User;
+use App\Support\AccountRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -719,7 +720,7 @@ class AdminAccessService
             ],
             [
                 'slug'        => 'buyer',
-                'name'        => 'সাধারণ গ্রাহক / পাঠক (General Buyer)',
+                'name'        => 'সাধারণ ক্রেতা / পাঠক (General Buyer)',
                 'department'  => 'General Public',
                 'badge_color' => '#64748b',
                 'icon'        => 'fas fa-bag-shopping',
@@ -752,10 +753,16 @@ class AdminAccessService
     /**
      * Dynamically assign / appoint any user (registered applicant/buyer/staff) to ANY role.
      */
-    public function assignUserRole(int $userId, string $roleSlug, ?int $customRoleId = null, ?string $regStatus = 'approved', ?bool $isActive = true, ?string $notes = null): User
+    public function assignUserRole(int $userId, string $roleSlug, ?int $customRoleId = null, ?string $regStatus = 'approved', ?bool $isActive = true, ?string $notes = null, bool $keepRoles = false): User
     {
         $user = User::findOrFail($userId);
         $oldRole = $user->getRoleDisplayName();
+        $regStatus ??= 'approved';
+        $isActive ??= true;
+
+        if (in_array($roleSlug, AccountRole::APPLICANT, true)) {
+            return $this->assignPublicRole($user, AccountRole::key($roleSlug), $regStatus, $isActive, $notes, $keepRoles);
+        }
 
         if ($customRoleId) {
             $customRole = AdminRole::find($customRoleId);
@@ -770,6 +777,10 @@ class AdminAccessService
             }
         }
 
+        // a member of staff holds no public portal beside the post
+        if (AccountRole::ready()) {
+            $user->forceFill(['extra_roles' => null]);
+        }
         $user->role = $roleSlug;
         $user->custom_role_id = $customRoleId;
         $user->reg_type = $roleSlug;
@@ -789,26 +800,54 @@ class AdminAccessService
 
         $user->save();
 
-        // If promoted to author, ensure author profile exists
-        if ($roleSlug === 'author') {
-            try {
-                \Modules\Author\Models\Author::findOrCreateUnified([
-                    'name'        => $user->name,
-                    'name_en'     => $user->name,
-                    'name_bn'     => $user->name,
-                    'email'       => $user->email,
-                    'phone'       => $user->phone,
-                    'user_id'     => $user->id,
-                    'is_active'   => true,
-                    'is_verified' => true,
-                ]);
-            } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
-        }
-
         $newRoleName = $user->getRoleDisplayName();
         $this->log('assign_user_role', "ইউজার '{$user->name}' (ID: #{$user->id}) কে '{$oldRole}' থেকে '{$newRoleName}' পদে পদায়ন/নিয়োগ দেওয়া হয়েছে।", 'User', $user->id);
 
         return $user;
+    }
+
+    /** Seller, publisher, author or customer: decided the same way as on the registrations page. */
+    private function assignPublicRole(User $user, string $role, string $status, bool $active, ?string $notes, bool $keep): User
+    {
+        $approval = app(AccountApproval::class);
+        if (AccountRole::isStaff($user)) {
+            // leaves the post first: no staff right may survive under a public role
+            $user->forceFill(['role' => User::ROLE_CUSTOMER, 'reg_type' => 'buyer', 'custom_role_id' => null])->save();
+            $this->dropDirectPermissions($user);
+        }
+        if ($notes) {
+            $user->reg_data = array_merge(is_array($user->reg_data) ? $user->reg_data : [], [
+                'appointment_notes' => $notes, 'appointed_by' => auth()->user()?->name ?? 'Admin', 'appointed_at' => now()->toDateTimeString()]);
+            $user->save();
+        }
+
+        $same = $role === AccountRole::main($user);
+        if ($status === User::STATUS_REJECTED) {
+            if (!$same) {
+                $user->reg_type = $role;
+                $user->role = User::ROLE_CUSTOMER;
+            }
+            if (!$same || $user->reg_status !== $status || $notes) {
+                $approval->reject($user, $notes ?: (string) $user->rejection_reason);
+            }
+
+            return $user;
+        }
+        if (!$same || $user->reg_status !== $status) {
+            $status === User::STATUS_APPROVED ? $approval->approve($user, $role, $keep) : $approval->putBack($user, $role);
+        }
+        if ($user->is_active !== $active) {
+            $approval->setActive($user, $active);
+        }
+
+        return $user;
+    }
+
+    private function dropDirectPermissions(User $user): void
+    {
+        if (\App\Support\SchemaCache::has('user_has_permissions')) {
+            DB::table('user_has_permissions')->where('user_id', $user->id)->delete();
+        }
     }
 
     /**
@@ -819,10 +858,15 @@ class AdminAccessService
         $user = User::findOrFail($userId);
         $oldRole = $user->getRoleDisplayName();
 
-        $user->role = 'buyer';
+        app(AccountApproval::class)->hideFromDirectories($user);
+        $user->role = User::ROLE_CUSTOMER;
         $user->custom_role_id = null;
         $user->reg_type = 'buyer';
-        $user->rejection_reason = $reason;
+        $user->reg_status = User::STATUS_APPROVED;   // an ordinary customer has nothing left to approve
+        $user->rejection_reason = null;
+        if (AccountRole::ready()) {
+            $user->forceFill(['extra_roles' => null]);
+        }
 
         $regData = is_array($user->reg_data) ? $user->reg_data : [];
         $regData['revoked_role'] = $oldRole;
@@ -834,9 +878,7 @@ class AdminAccessService
         $user->save();
 
         // Clear any direct permission overrides
-        if (\App\Support\SchemaCache::has('user_has_permissions')) {
-            DB::table('user_has_permissions')->where('user_id', $user->id)->delete();
-        }
+        $this->dropDirectPermissions($user);
 
         $this->log('revoke_user_role', "ইউজার '{$user->name}' (ID: #{$user->id}) এর '{$oldRole}' পদায়ন বাতিল করে সাধারণ ক্রেতা (Buyer) করা হয়েছে।" . ($reason ? " কারণ: {$reason}" : ''), 'User', $user->id);
 

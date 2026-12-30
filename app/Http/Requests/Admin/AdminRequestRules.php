@@ -43,6 +43,7 @@ class AdminRequestRules
             'updateEcommerceOrder' => [[
             'customer_name'          => 'sometimes|required|string|max:255',
             'customer_phone'         => 'sometimes|required|string|max:20',
+            'customer_email'         => 'sometimes|nullable|email|max:255',
             'district'               => 'sometimes|required|string|max:100',
             'thana'                  => 'sometimes|nullable|string|max:100',
             'post_code'              => 'sometimes|nullable|string|max:20',

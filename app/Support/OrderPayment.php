@@ -102,6 +102,14 @@ class OrderPayment
         'verify'  => 'যাচাই বাকি',
     ];
 
+    /** Every method an order can carry, on or off. */
+    public const ALL_METHODS = ['cod' => 'ক্যাশ অন ডেলিভারি', 'bkash' => 'বিকাশ', 'nagad' => 'নগদ', 'rocket' => 'রকেট', 'cellfin' => 'সেলফিন', 'upay' => 'উপায়', 'bank' => 'ব্যাংক', 'card' => 'কার্ড / অনলাইন'];
+
+    public static function word(?string $method): string
+    {
+        return self::ALL_METHODS[$method === 'sslcommerz' ? 'card' : ($method ?: 'cod')] ?? strtoupper((string) $method);
+    }
+
     private const MFS = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
 
     /**
@@ -153,7 +161,7 @@ class OrderPayment
             return 'partial';
         }
 
-        return filled($order->transaction_id) && self::isMobileBanking($order->payment_method) ? 'verify' : 'due';
+        return filled($order->transaction_id) && ($order->payment_method === 'bank' || self::isMobileBanking($order->payment_method)) ? 'verify' : 'due';
     }
 
     /**

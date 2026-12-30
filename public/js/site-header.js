@@ -947,32 +947,69 @@ if (typeof window.switchSiteLanguage !== 'function') window.switchSiteLanguage =
     }
 })();
 
-// Global Dynamic Cart Functions
-function updateHeaderCartBadge() {
-    try {
-        const cart = JSON.parse(localStorage.getItem('idea_cart') || '[]');
-        const badge = document.getElementById('siteCartCount');
-        if (badge) {
-            const totalQty = cart.reduce((sum, item) => sum + (item.quantity || item.qty || 1), 0);
-            if (totalQty > 0) {
-                badge.textContent = totalQty.toLocaleString('bn-BD');
-                badge.removeAttribute('hidden');
-                badge.classList.add('animate__animated', 'animate__bounceIn');
-            } else {
-                badge.setAttribute('hidden', 'true');
-            }
-        }
-    } catch(e) {}
-    window.dispatchEvent(new Event('idea:cart'));      // product cards and the running total follow the cart
+// The cart of this browser: header badge, add to cart, buy now
+var IDEA_CART_KEY = 'idea_cart';
+var cartQty = function (i) { return Math.min(99, Math.max(1, parseInt(i.quantity || i.qty, 10) || 1)); };
+function readIdeaCart() {
+    try { const v = JSON.parse(localStorage.getItem(IDEA_CART_KEY) || '[]'); return Array.isArray(v) ? v.filter(i => i && i.id) : []; } catch (e) { return []; }
+}
+function writeIdeaCart(cart) {
+    try { localStorage.setItem(IDEA_CART_KEY, JSON.stringify(cart)); return true; } catch (e) {
+        window.siteNotice('এই ব্রাউজারে কার্ট রাখা যাচ্ছে না। প্রাইভেট মোড বন্ধ করে দেখুন।', 'error');
+        return false;
+    }
 }
 
+function updateHeaderCartBadge() {
+    const n = readIdeaCart().reduce((sum, i) => sum + cartQty(i), 0);
+    const badge = document.getElementById('siteCartCount');
+    if (badge) {
+        const word = n > 99 ? '৯৯+' : n.toLocaleString('bn-BD');
+        if (badge.textContent !== word && n > 0 && !badge.hidden) {
+            badge.classList.remove('is-bumped');
+            void badge.offsetWidth;                        // let the small jump play again
+            badge.classList.add('is-bumped');
+        }
+        badge.textContent = word;
+        badge.hidden = n === 0;
+        badge.closest('a')?.setAttribute('aria-label', n ? 'কার্ট, ' + n.toLocaleString('bn-BD') + 'টি পণ্য আছে' : 'কার্ট, খালি');
+    }
+    document.querySelectorAll('[data-cart-count]').forEach(el => { el.textContent = n ? n.toLocaleString('bn-BD') : ''; el.hidden = !n; });
+    window.dispatchEvent(new Event('idea:cart'));      // product cards and the running total follow the cart
+}
 window.updateHeaderCartBadge = updateHeaderCartBadge;
+
+/** Same thing in the cart? A book and a gadget can carry the same number, and two bindings are two lines. */
+function sameCartLine(a, b) {
+    const family = i => (!i.type || i.type === 'book') ? 'book' : i.type;
+    const binding = i => family(i) === 'book' && !/^(ebook|bundle)_/.test(String(i.id)) ? (i.format || 'paperback') : '';
+    return String(a.id) === String(b.id) && family(a) === family(b) && binding(a) === binding(b);
+}
+
+/** Puts one more line into the cart, or raises the one that is there. Returns how many it holds now, 0 when it could not be kept. */
+function putInCart(item) {
+    const cart = readIdeaCart(), have = cart.find(i => sameCartLine(i, item));
+    const once = String(item.id).indexOf('ebook_') === 0;                       // an e-book is one copy
+    const now = once ? 1 : Math.min(99, (have ? cartQty(have) : 0) + cartQty(item));
+    if (have) {
+        have.quantity = have.qty = now;
+        have.price = item.price || have.price;
+        if (item.image) have.image = item.image;
+    } else {
+        cart.push(Object.assign({}, item, { quantity: now, qty: now }));
+    }
+    if (!writeIdeaCart(cart)) return 0;
+    updateHeaderCartBadge();
+    if (typeof window.renderCartDrawer === 'function') window.renderCartDrawer();
+    if (typeof window.renderFullCartPage === 'function') window.renderFullCartPage();
+    return now;
+}
 
 window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
     try {
-        let btn = null, id, title, price, image, qty = 1, itemType = '';
+        let btn = null, id, title, price, image, qty = 1, itemType = '', format = '';
 
-        if (arg1 && (arg1 instanceof HTMLElement || (typeof arg1 === 'object' && arg1.nodeType === 1))) {
+        if (arg1 && arg1.nodeType === 1) {
             btn = arg1;
             id = arg2;
             title = arg3;
@@ -981,13 +1018,14 @@ window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
             itemType = arguments[5] || '';
             // product pages also send a quantity: (button, id, title, price, image, quantity, family)
             if (typeof arguments[5] === 'number') { qty = Math.min(99, Math.max(1, arguments[5] || 1)); itemType = arguments[6] || ''; }
-        } else if (typeof arg1 === 'object' && arg1 !== null && !arg1.nodeType) {
+        } else if (typeof arg1 === 'object' && arg1 !== null) {
             id = arg1.id;
             title = arg1.title;
             price = arg1.price;
             image = arg1.image;
             qty = arg1.quantity || arg1.qty || 1;
             itemType = arg1.type || '';
+            format = arg1.format || '';
         } else {
             id = arg1;
             title = arg2;
@@ -997,73 +1035,42 @@ window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
             itemType = arguments[5] || '';
         }
 
-        if (!id) return;
+        if (!id || (btn && btn.dataset.busy)) return false;
 
         // book page: the chosen binding (hardcover / paperback) and the quantity box travel with the item
-        let format = '';
         if (!itemType) {
-            try { if (typeof currentSelectedFormat !== 'undefined') format = String(currentSelectedFormat || ''); } catch (e) {}
+            try { if (!format && typeof currentSelectedFormat !== 'undefined') format = String(currentSelectedFormat || ''); } catch (e) {}
             if (btn) { const q = parseInt(document.getElementById('bookQuantity')?.value || 1, 10); if (q > 0) qty = Math.min(99, q); }
         }
 
-        let cart = JSON.parse(localStorage.getItem('idea_cart') || '[]');
-        const numPrice = Number(price) || 0;
-        const existing = cart.find(item => item.id == id && (!itemType || item.type === itemType) && (!format || !item.format || item.format === format));
-        
-        if (existing) {
-            existing.quantity = (existing.quantity || existing.qty || 1) + qty;
-            existing.qty = existing.quantity;
-            if (itemType && !existing.type) existing.type = itemType;
-            if (format && !existing.format) existing.format = format;
-        } else {
-            cart.push({ id, title, price: numPrice, image, quantity: qty, qty: qty, type: itemType, format });
-        }
+        const now = putInCart({ id, title: title || 'বই', price: Number(price) || 0, image: image || '', quantity: qty, type: itemType, format });
+        if (!now) return false;
 
-        localStorage.setItem('idea_cart', JSON.stringify(cart));
-        updateHeaderCartBadge();
-
-        if (typeof window.renderCartDrawer === 'function') {
-            window.renderCartDrawer();
-        }
-
-        // Button Visual Feedback
+        // the button says so for a moment, then is exactly what it was
         if (btn) {
-            const originalHtml = btn.innerHTML;
-            btn.classList.remove('btn-outline-primary');
+            const html = btn.innerHTML, cls = btn.className;
+            btn.dataset.busy = '1';
+            btn.classList.remove('btn-outline-primary', 'btn-primary');
             btn.classList.add('btn-success', 'text-white');
-            btn.innerHTML = '<i class="fa-solid fa-check"></i> যোগ হয়েছে';
-            setTimeout(() => {
-                btn.classList.remove('btn-success', 'text-white');
-                btn.classList.add('btn-outline-primary');
-                btn.innerHTML = originalHtml;
-            }, 1600);
+            btn.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> যোগ হয়েছে';
+            setTimeout(() => { btn.className = cls; btn.innerHTML = html; delete btn.dataset.busy; }, 1400);
         }
 
-        // Interactive Toast Notification
-        const oldToast = document.getElementById('globalLiveCartToast');
-        if (oldToast) oldToast.remove();
-
+        document.getElementById('globalLiveCartToast')?.remove();
         const toast = document.createElement('div');
         toast.id = 'globalLiveCartToast';
-        toast.className = 'position-fixed bottom-0 end-0 m-3 p-3 bg-dark text-white rounded-4 shadow-lg d-flex align-items-center justify-content-between gap-3 border border-secondary border-opacity-50';
-        toast.style.zIndex = '99999';
-        toast.style.fontSize = '0.85rem';
-        toast.style.maxWidth = '380px';
-        toast.innerHTML = `
-            <div class="d-flex align-items-center gap-2 text-truncate">
-                <i class="fa-solid fa-circle-check text-success fs-5 flex-shrink-0"></i>
-                <div class="text-truncate">
-                    <strong class="d-block text-truncate text-white" style="max-width: 180px;"></strong>
-                    <span class="text-light opacity-75 small">${qty > 1 ? qty + ' কপি ' : ''}কার্টে যুক্ত হয়েছে</span>
-                </div>
-            </div>
-            <button type="button" class="btn btn-warning btn-sm rounded-pill fw-bold text-dark text-nowrap px-3 py-1" style="font-size: 0.76rem;" onclick="if(window.openCartDrawer){ window.openCartDrawer(); } this.parentElement.remove();">
-                কার্ট দেখুন →
-            </button>
-        `;
-        toast.querySelector('strong').textContent = title;
+        toast.className = 'cart-toast';
+        toast.setAttribute('role', 'status');
+        toast.innerHTML = '<div><strong></strong><span></span></div><button type="button" data-open>কার্ট দেখুন</button><button type="button" data-shut aria-label="বন্ধ করুন">×</button>';
+        toast.querySelector('strong').textContent = title || 'বই';
+        toast.querySelector('span').textContent = now > 1 ? 'কার্টে এখন ' + now.toLocaleString('bn-BD') + 'টি আছে' : 'কার্টে যোগ হয়েছে';
+        toast.querySelector('[data-open]').addEventListener('click', () => {
+            toast.remove();
+            if (window.openCartDrawer) window.openCartDrawer(); else window.location.href = IDEA_U.cart || '/cart';
+        });
+        toast.querySelector('[data-shut]').addEventListener('click', () => toast.remove());
         document.body.appendChild(toast);
-        setTimeout(() => { if (toast) toast.remove(); }, 4000);
+        setTimeout(() => toast.remove(), 5000);
         return true;
     } catch(e) {
         console.error(e);
@@ -1072,33 +1079,24 @@ window.addToCartLive = function(arg1, arg2, arg3, arg4, arg5) {
 };
 
 window.buyNowLive = function(id, title, price, image, slug) {
-    try {
-        let cart = JSON.parse(localStorage.getItem('idea_cart') || '[]');
-        const numPrice = Number(price) || 0;
-        let format = '';
-        try { if (typeof currentSelectedFormat !== 'undefined') format = String(currentSelectedFormat || ''); } catch (e) {}
-        const buyQty = Math.min(99, Math.max(1, parseInt(document.getElementById('bookQuantity')?.value || 1, 10) || 1));
-        const existing = cart.find(item => item.id == id && (!format || !item.format || item.format === format));
-        if (existing) {
-            existing.quantity = (existing.quantity || existing.qty || 1) + buyQty;
-            existing.qty = existing.quantity;
-            if (format && !existing.format) existing.format = format;
-        } else {
-            cart.push({ id, title, price: numPrice, image, quantity: buyQty, qty: buyQty, format });
-        }
-        localStorage.setItem('idea_cart', JSON.stringify(cart));
-        updateHeaderCartBadge();
+    let format = '';
+    try { if (typeof currentSelectedFormat !== 'undefined') format = String(currentSelectedFormat || ''); } catch (e) {}
+    const want = { id, title: title || 'বই', price: Number(price) || 0, image: image || '', type: '', format };
+    const qty = Math.min(99, Math.max(1, parseInt(document.getElementById('bookQuantity')?.value || 1, 10) || 1));
+    // pressed twice, or already in the cart: the number asked for, not one more every time
+    const have = readIdeaCart().find(i => sameCartLine(i, want));
+    if (!have) { if (!putInCart(Object.assign(want, { quantity: qty }))) return; }
+    else if (cartQty(have) < qty) putInCart(Object.assign(want, { quantity: qty - cartQty(have) }));
 
-        if (window.openCartDrawer) {
-            window.openCartDrawer({ checkout: true });      // straight to the order form
-        } else if (slug) {
-            window.location.href = IDEA_U.books + "/" + encodeURIComponent(slug) + "?buy_now=1";
-        } else {
-            window.location.href = IDEA_U.cart;
-        }
-    } catch(e) {
-        console.error(e);
+    if (window.openCartDrawer) {
+        window.openCartDrawer({ checkout: true });      // straight to the order form
+    } else {
+        window.location.href = IDEA_U.cart || '/cart';
     }
 };
+
+// another tab changed the cart, or this page came back from the browser's memory
+window.addEventListener('storage', e => { if (e.key === IDEA_CART_KEY) { updateHeaderCartBadge(); if (window.renderCartDrawer) window.renderCartDrawer(); } });
+window.addEventListener('pageshow', e => { if (e.persisted) { updateHeaderCartBadge(); if (window.renderCartDrawer) window.renderCartDrawer(); } });
 
 document.addEventListener('DOMContentLoaded', updateHeaderCartBadge);

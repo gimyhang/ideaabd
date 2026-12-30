@@ -38,7 +38,7 @@ class SellerDashboardController extends Controller
 
         // an applicant waiting for appointment signs in as a customer, but the administrator opens their page to appoint
         if ($isAdmin && $request->filled('seller_id') && !isset($sellersList[(int) $request->input('seller_id')])) {
-            $applicant = User::where('reg_type', 'seller')->find((int) $request->input('seller_id'));
+            $applicant = \App\Support\AccountRole::whereHas(User::query(), 'seller')->find((int) $request->input('seller_id'));
             if ($applicant) {
                 $sellersList[$applicant->id] = $applicant->name;
             }
@@ -185,7 +185,7 @@ class SellerDashboardController extends Controller
         // Whose shop the banner describes: the seller (or the admin's own account), or nobody for the all-sellers view.
         $owner = $profile ?? ($isAdmin ? null : $user);
 
-        $isSeller = $owner && !$owner->isAdmin() && ($owner->role === User::ROLE_SELLER || $owner->reg_type === 'seller');
+        $isSeller = $owner && !$owner->isAdmin() && \App\Support\AccountRole::has($owner, 'seller');
         $history = $isSeller ? SellerPayPlan::history($owner->id) : [];
 
         return view('seller.dashboard', [

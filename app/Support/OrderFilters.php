@@ -39,12 +39,13 @@ final class OrderFilters
             ->when($status === 'trash', fn ($x) => $x->onlyTrashed())
             ->when($status === 'return', fn ($x) => $x->where('return_status', 'asked'))
             ->when(! in_array($status, ['', 'all', 'trash', 'return'], true), fn ($x) => $x->where('status', $status))
+            ->when(ctype_digit($get('customer')), fn ($x) => $x->where('user_id', (int) $get('customer')))
             ->when($payment === 'paid', fn ($x) => $x->where('payment_status', 'paid'))
             ->when($payment === 'refunded', fn ($x) => $x->where('payment_status', 'refunded'))
             ->when($payment === 'partial', fn ($x) => $x->whereNotIn('payment_status', ['paid', 'refunded'])->whereRaw("{$received} > 0"))
             ->when($payment === 'due', fn ($x) => $x->counted()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0"))
             ->when($payment === 'verify', fn ($x) => $x->counted()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
-                ->whereIn('payment_method', self::MFS)->whereNotNull('transaction_id')->where('transaction_id', '!=', ''))
+                ->whereIn('payment_method', [...self::MFS, 'bank'])->whereNotNull('transaction_id')->where('transaction_id', '!=', ''))
             ->when($when === 'today', fn ($x) => $x->whereDate('created_at', today()))
             ->when($when === 'this_week', fn ($x) => $x->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]))
             ->when($when === 'this_month', fn ($x) => $x->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]))
@@ -66,7 +67,7 @@ final class OrderFilters
     /** Is anything besides the status tab chosen? */
     public static function active(Request $r): bool
     {
-        return collect(['search', 'payment', 'date_filter', 'from', 'to', 'area', 'kind'])->contains(fn ($k) => $r->filled($k));
+        return collect(['search', 'payment', 'date_filter', 'from', 'to', 'area', 'kind', 'customer'])->contains(fn ($k) => $r->filled($k));
     }
 
     private static function day(string $v): ?string

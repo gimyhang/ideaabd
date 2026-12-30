@@ -332,6 +332,7 @@
         'vendor/bootstrap-5.3.0/bootstrap.min.css',
         'css/site.css',
         'css/storefront-products.css',
+        'css/cart-drawer.css',
         'css/theme.css',
     ]) !!}
 
@@ -518,13 +519,6 @@
                     <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             </div>
-            <script>
-                // Clear localStorage cart on successful order
-                try {
-                    localStorage.removeItem('idea_cart');
-                    if (typeof updateHeaderCartBadge === 'function') updateHeaderCartBadge();
-                } catch(e) {}
-            </script>
         @endif
 
         @if (session('error'))

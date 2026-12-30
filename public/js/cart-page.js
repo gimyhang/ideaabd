@@ -1,379 +1,269 @@
 /**
- * Cart page (resources/views/frontend/pages/cart.blade.php): the item list, live total, coupon and payment box.
- * Items live in localStorage ('idea_cart'); prices, fees and offers come from <script id="cartConfig">.
- * The totals mirror App\Support\CartPricing; the checkout recalculates everything from the database.
- * Functions the markup calls (onclick/onchange) are exposed on window; the header badge and the
- * cart drawer call window.renderFullCartPage() after they change the cart.
+ * Cart page (resources/views/frontend/pages/cart.blade.php): lines, live total, coupon, payment box.
+ * Prices, fees and offers come from <script id="cartConfig">; the shop's own answer (cart.quote) replaces the sums
+ * made here, and the checkout prices everything once more from the database (App\Support\CartQuote).
+ * Reading and writing the cart is shared with the drawer: public/js/cart-sync.js.
  */
 (function () {
     'use strict';
-
-    const config = (() => {
-        try { return JSON.parse(document.getElementById('cartConfig')?.textContent || '{}'); } catch (e) { return {}; }
-    })();
-    const freeDeliveryLimit = Number(config.freeDelivery) || 0;
-    const giftWrapCharge = Number(config.giftFee) || 0;
-    const offer = config.offer || {};
-    const mfs = config.mfs || {};
-    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
-
-    let quote = null;          // the shop's last answer (IdeaCart.quote)
-    let appliedCoupon = null; // { code, amount, type, rate, min_order }
-
-    /* ---------------------------------------------------------------- helpers */
-
-    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-    const toBn = n => (n === null || n === undefined || isNaN(n)) ? '০' : String(n).replace(/[0-9]/g, d => bnDigits[+d]);
-    const taka = n => '৳' + toBn(Math.round(n));
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const K = window.IdeaCart;
     const $ = id => document.getElementById(id);
+    if (!K || !$('fullCartContentGrid')) return;
+
+    const config = (() => { try { return JSON.parse($('cartConfig')?.textContent || '{}'); } catch (e) { return {}; } })();
+    const freeLimit = Number(config.freeDelivery) || 0, giftFee = Number(config.giftFee) || 0, offer = config.offer || {}, pay = config.pay || {};
+    const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const { bn, money, esc, isEbook } = K;
     const setText = (id, text) => { const el = $(id); if (el) el.textContent = text; };
-    const notice = (message, type) => { if (window.siteNotice) window.siteNotice(message, type); };
+    const show = (el, on) => { if (el) el.classList.toggle('d-none', !on); };
+    const notice = (message, type) => window.siteNotice?.(message, type);
+    const form = $('fullCartCheckoutForm');
+    const radios = name => [...document.querySelectorAll('.ct-side input[name="' + name + '"]')];
+    const picked = name => radios(name).find(r => r.checked)?.value || '';
 
-    function parsePrice(val) {
-        if (typeof val === 'number') return isNaN(val) ? 0 : val;
-        const parsed = parseFloat(String(val || '').replace(/[^0-9.]/g, ''));
-        return isNaN(parsed) ? 0 : parsed;
-    }
+    let quote = null;            // the shop's last answer; quote.for says for which cart
+    let coupon = null;           // { code, amount, type, rate }
+    let bad = [], sending = false;
+    let areaTouched = !!picked('area_radio');
 
-    /** Same test as the checkout: e-books need no delivery. */
-    const isEbook = item => String(item.id).indexOf('ebook_') === 0;
-
-    function getCart() {
-        try {
-            const raw = JSON.parse(localStorage.getItem('idea_cart') || '[]');
-            if (!Array.isArray(raw)) return [];
-            return raw.map(item => ({
-                id: item.id,
-                title: item.title || 'বই',
-                price: parsePrice(item.price),
-                image: item.image || '',
-                quantity: isEbook(item) ? 1 : Math.min(99, Math.max(1, parseInt(item.quantity || item.qty || 1, 10) || 1)),
-                type: item.type || '',
-                format: item.format || (item.type ? '' : 'paperback'),
-            }));
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function saveCart(cart) {
-        try { localStorage.setItem('idea_cart', JSON.stringify(cart)); } catch (e) { /* private mode */ }
-        if (typeof window.updateHeaderCartBadge === 'function') window.updateHeaderCartBadge();
-        render();
-    }
-
-    /* ---------------------------------------------------------------- item list */
+    /* ---------------------------------------------------------------- lines */
 
     function itemHtml(item, index) {
-        const title = esc(item.title);
-        const format = isEbook(item) ? 'ই-বুক · ' : item.type ? '' : (item.format === 'hardcover' ? 'হার্ডকভার · ' : 'পেপারব্যাক · ');
+        const info = K.info[K.key(item)] || {}, once = isEbook(item), title = esc(item.title);
+        const stop = quote && quote.for === quoteKey() ? quote.problems.find(p => p.index === index && !p.login) : null;
+        const most = info.left > 0 ? Math.min(99, info.left) : 99;
+        const few = !stop && info.left > 0 && info.left <= 5 && !info.arrives;
         return `
-            <li class="ct-item">
-                <img class="ct-item__img" src="${esc(item.image || '/images/default-book.png')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/images/default-book.png'">
+            <li class="ct-item${stop ? ' is-stopped' : ''}">
+                <img class="ct-item__img" src="${esc(item.image || K.noImage(item))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${K.noImage(item)}'">
                 <div>
-                    <p class="ct-item__title" title="${title}">${title}</p>
-                    <div class="ct-item__meta">${format}${taka(item.price)}</div>
-                    <p class="ct-item__note d-none" data-note="${index}"></p>
+                    <p class="ct-item__title">${info.url ? `<a href="${esc(info.url)}">${title}</a>` : title}</p>
+                    <div class="ct-item__meta">${K.kind(item)} · ${money(item.price)}${once ? '' : ' প্রতিটি'}</div>
+                    ${info.arrives ? `<div class="ct-item__meta"><b>প্রি-অর্ডার, আসবে ${esc(info.arrives)}</b></div>` : ''}
+                    ${few ? `<div class="ct-item__few">আর ${bn(info.left)}টি নেওয়া যাবে</div>` : ''}
+                    ${stop ? `<p class="ct-item__note">${esc(stop.message)}</p>` : ''}
                     <div class="ct-item__row">
-                        <div class="ct-qty ${isEbook(item) ? 'd-none' : ''}">
-                            <button type="button" data-qty="-1" data-index="${index}" aria-label="কমান">−</button>
-                            <input type="number" min="1" max="99" value="${item.quantity}" data-index="${index}" aria-label="পরিমাণ">
-                            <button type="button" data-qty="1" data-index="${index}" aria-label="বাড়ান">+</button>
-                        </div>
-                        <span class="ct-item__total">${taka(item.price * item.quantity)}</span>
+                        ${once ? '<span></span>' : `<div class="ct-qty">
+                            <button type="button" data-qty="-1" data-index="${index}" aria-label="${title}: একটি কমান"${item.quantity <= 1 ? ' disabled' : ''}>−</button>
+                            <input type="text" inputmode="numeric" maxlength="2" value="${bn(item.quantity)}" data-index="${index}" aria-label="${title}: কয়টি">
+                            <button type="button" data-qty="1" data-index="${index}" aria-label="${title}: একটি বাড়ান"${item.quantity >= most ? ' disabled' : ''}>+</button>
+                        </div>`}
+                        <span class="ct-item__total">${money(item.price * item.quantity)}</span>
                     </div>
                 </div>
-                <button type="button" class="ct-item__remove" data-remove="${index}" aria-label="${title} সরান" title="সরান">×</button>
+                <button type="button" class="ct-item__remove" data-remove="${index}" aria-label="${title} কার্ট থেকে সরান" title="সরান">×</button>
             </li>`;
     }
 
+    function drawLines(cart) {
+        const list = $('fullCartItemsTable'), at = document.activeElement?.closest?.('#fullCartItemsTable [data-index]');
+        const again = at ? (at.tagName === 'INPUT' ? 'input[data-index="' + at.dataset.index + '"]' : '[data-qty="' + at.dataset.qty + '"][data-index="' + at.dataset.index + '"]') : null;
+        list.innerHTML = cart.map(itemHtml).join('');
+        if (again) list.querySelector(again)?.focus({ preventScroll: true });
+    }
+
     function render() {
-        const cart = getCart();
-        const emptyEl = $('fullCartEmptyState');
-        const gridEl = $('fullCartContentGrid');
-        if (!emptyEl || !gridEl) return;
-
-        const empty = cart.length === 0;
-        emptyEl.classList.toggle('d-none', !empty);
-        gridEl.classList.toggle('d-none', empty);
-        $('cartOfferBannerContainer')?.classList.toggle('d-none', empty);
-        setText('headerCartCountBadge', empty ? '' : '(' + toBn(cart.length) + ')');
+        const cart = K.items(), empty = !cart.length;
+        show($('fullCartEmptyState'), empty);
+        show($('fullCartContentGrid'), !empty);
+        show($('ctBar'), !empty);
+        const n = cart.reduce((sum, i) => sum + i.quantity, 0);
+        setText('headerCartCountBadge', empty ? '' : bn(n) + 'টি পণ্য');
         if (empty) return;
-
-        $('fullCartItemsTable').innerHTML = cart.map(itemHtml).join('');
-        fitFormToCart(cart);
-        setText('fullCartCountSummary', toBn(cart.reduce((n, i) => n + i.quantity, 0)) + ' কপি');
+        drawLines(cart);
+        fitForm(cart);
+        setText('fullCartCountSummary', bn(cart.length) + ' রকম, মোট ' + bn(n) + 'টি');
         calculate();
     }
 
     /** E-books alone: no address, area or gift wrap, and paid first. Any e-book: the buyer must be signed in. */
-    function fitFormToCart(cart) {
-        const ebooks = cart.filter(isEbook), digital = ebooks.length > 0 && ebooks.length === cart.length;
-        document.querySelectorAll('.ct-side [data-needs-delivery]').forEach(el => el.classList.toggle('d-none', digital));
+    function fitForm(cart) {
+        const ebooks = cart.filter(isEbook), digital = ebooks.length === cart.length;
+        document.querySelectorAll('.ct-side [data-needs-delivery]').forEach(el => show(el, !digital));
         const grocery = cart.some(i => i.type === 'grocery');
-        document.querySelectorAll('[data-needs-grocery]').forEach(el => el.classList.toggle('d-none', !grocery));
-        const address = $('ctAddress'), who = $('ctWhoTitle'), offer = $('cartOfferBannerContainer');
-        if (address) address.required = !digital;
-        if (who) who.textContent = digital ? 'আপনার তথ্য' : 'ডেলিভারি';
-        if (offer) offer.style.display = digital ? 'none' : '';
+        document.querySelectorAll('[data-needs-grocery]').forEach(el => { show(el, grocery); el.querySelectorAll('select').forEach(s => { s.disabled = !grocery; }); });
+        $('ctAddress').required = !digital;
+        setText('ctWhoTitle', digital ? 'আপনার তথ্য' : 'কোথায় পাঠাব');
+        show($('cartOfferBannerContainer'), !digital);
         const gift = $('fullCartGiftToggle');
-        if (digital && gift?.checked) { gift.checked = false; toggleGift(false); }
+        if (digital && gift?.checked) { gift.checked = false; fitGift(); }
+        radios('area_radio').forEach(r => { r.required = !digital; });
 
         const mustLogin = ebooks.length > 0 && !config.signedIn;
-        $('ctEbookLogin')?.classList.toggle('d-none', !mustLogin);
-        $('ctDropEbooks')?.classList.toggle('d-none', digital);
-        document.querySelectorAll('[data-area-required]').forEach(r => { r.required = !digital; });
-        const btn = $('fullCartSubmitBtn');
-        if (btn) btn.classList.toggle('d-none', mustLogin);
+        show($('ctEbookLogin'), mustLogin);
+        show($('ctDropEbooks'), !digital);
+        show($('fullCartSubmitBtn'), !mustLogin);
+        show($('ctBarGo'), !mustLogin);
 
-        const payFirst = digital && cart.some(i => i.price > 0);
-        const cod = document.querySelector('#fullCartCheckoutForm input[name="payment_method"][value="cod"]');
-        if (cod && document.querySelector('#fullCartCheckoutForm input[name="payment_method"]:not([value="cod"])')) {
-            cod.closest('.ct-opt').classList.toggle('d-none', payFirst);
+        const payFirst = digital && cart.some(i => i.price > 0), needed = !digital || payFirst;
+        const all = radios('payment_method'), cod = all.find(r => r.value === 'cod');
+        show($('ctPaySection'), needed);
+        all.forEach(r => { r.required = needed; r.disabled = !needed; });
+        if (cod && all.length > 1) {
+            show(cod.closest('.ct-opt'), !payFirst);
             if (payFirst && cod.checked) { cod.checked = false; payPicked = false; }
         }
-        autoPay(!digital || payFirst, payFirst);
+        autoPay(needed, payFirst);
     }
 
     /** Until the buyer picks: cash on delivery, or bKash when cash is off or the cart is paid first. */
     let payPicked = !!document.querySelector('#fullCartCheckoutForm[data-pay-picked]');
     function autoPay(needed, payFirst) {
         if (payPicked && needed) return;
-        const all = [...document.querySelectorAll('#fullCartCheckoutForm input[name="payment_method"]')], of = v => all.find(r => r.value === v);
+        const all = radios('payment_method'), of = v => all.find(r => r.value === v);
         const want = !needed ? null : (!payFirst && of('cod')) || of('bkash') || (all.length === 1 ? all[0] : null);
         all.forEach(r => { r.checked = r === want; });
-        selectPayment(want ? want.value : null);
-    }
-
-    function changeQty(index, qty) {
-        const cart = getCart();
-        if (!cart[index]) return;
-        if (qty <= 0) { removeItem(index); return; }
-        cart[index].quantity = Math.min(99, qty);
-        saveCart(cart);
-    }
-
-    function removeItem(index) {
-        const cart = getCart();
-        const [item] = cart.splice(index, 1);
-        saveCart(cart);
-        if (item) notice('“' + item.title + '” সরানো হয়েছে');
     }
 
     /* ---------------------------------------------------------------- totals */
 
     function calculate() {
-        const cart = getCart();
-        const subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
-        const copies = cart.reduce((n, i) => n + i.quantity, 0);
-        setText('fullCartSummaryItemCount', '(' + toBn(copies) + ' কপি)');
+        const cart = K.items();
+        if (!cart.length) return;
+        const digital = cart.every(isEbook), area = picked('area_radio');
+        let subtotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+        $('fullCartDistrictHidden').value = area || (digital ? 'outside' : '');
+        $('fullCartItemsHidden').value = JSON.stringify(cart);
 
-        const area = document.querySelector('input[name="area_radio"]:checked');
-        const district = $('fullCartDistrictHidden');
-        if (district) district.value = area ? area.value : (cart.length && cart.every(isEbook) ? 'outside' : '');
-
-        let fee = area ? parseFloat(area.dataset.fee) || 0 : 0;
-        const digitalOnly = cart.length > 0 && cart.every(isEbook);
-        let freeDelivery = digitalOnly || (freeDeliveryLimit > 0 && subtotal - (appliedCoupon ? appliedCoupon.amount : 0) >= freeDeliveryLimit);
-
-        let offerDiscount = 0;
+        let off = 0, couponOff = coupon ? Math.min(subtotal, coupon.amount) : 0, points = 0;
+        let free = digital || (freeLimit > 0 && subtotal - couponOff >= freeLimit);
         if (offer.enabled && subtotal >= offer.amount) {
-            if (offer.type === 'free_delivery') freeDelivery = true;
-            else if (offer.type === 'flat_discount') offerDiscount = Math.min(subtotal, offer.value);
-            else if (offer.type === 'percent_discount') offerDiscount = Math.round(subtotal * offer.value / 100);
+            if (offer.type === 'free_delivery') free = true;
+            else if (offer.type === 'flat_discount') off = Math.min(subtotal, offer.value);
+            else if (offer.type === 'percent_discount') off = Math.round(subtotal * offer.value / 100);
         }
-        if (freeDelivery) fee = 0;
-
-        // free delivery bar
-        const bar = $('freeDeliveryProgressBar');
-        if (bar && freeDeliveryLimit > 0) {
-            const percent = freeDelivery ? 100 : Math.min(100, Math.round(subtotal / freeDeliveryLimit * 100));
-            bar.style.width = percent + '%';
-            bar.parentElement.setAttribute('aria-valuenow', percent);
-            const msg = $('freeDeliveryMessage');
-            if (msg) {
-                msg.innerHTML = freeDelivery
-                    ? '<strong class="text-success">ফ্রি ডেলিভারি পাচ্ছেন</strong>'
-                    : `আর <strong>${taka(freeDeliveryLimit - subtotal)}</strong> কিনলে ডেলিভারি ফ্রি`;
-            }
-        }
-
-        let couponDiscount = 0;
-        if (appliedCoupon) {
-            if (subtotal >= appliedCoupon.min_order) {
-                couponDiscount = Math.min(subtotal, appliedCoupon.amount);   // the shop's answer follows and corrects it
-            } else {
-                const min = appliedCoupon.min_order;
-                removeCoupon(true);
-                notice('কুপনের জন্য অন্তত ' + taka(min) + ' কিনতে হবে', 'error');
-            }
-        }
-
-        const gift = $('fullCartGiftToggle')?.checked ? giftWrapCharge : 0;
-        let total = Math.max(0, subtotal - couponDiscount - offerDiscount) + fee + gift;
-        let pointsDiscount = 0;
+        let fee = free ? 0 : Number(radios('area_radio').find(r => r.checked)?.dataset.fee || 0);
+        const gift = $('fullCartGiftToggle')?.checked && !digital ? giftFee : 0;
+        let total = Math.max(0, subtotal - couponOff - off) + fee + gift;
 
         // the shop's own answer for this very cart replaces the sums made here
         if (quote && quote.for === quoteKey()) {
-            fee = quote.shipping; total = quote.total; pointsDiscount = quote.points.discount;
-            offerDiscount = quote.offer; couponDiscount = quote.coupon && quote.coupon.ok ? quote.coupon.discount : couponDiscount;
+            subtotal = quote.subtotal; fee = quote.shipping; total = quote.total; points = quote.points.discount;
+            off = quote.offer; couponOff = quote.coupon && quote.coupon.ok ? quote.coupon.discount : 0;
+            free = digital || fee === 0;
         } else {
             askShop(cart);
         }
-        const pointsRow = $('fullCartPointsRow');
-        if (pointsRow) { pointsRow.classList.toggle('d-none', pointsDiscount <= 0); setText('fullCartPointsValue', '−' + taka(pointsDiscount)); }
-
-        setText('fullCartSubtotal', taka(subtotal));
-        const known = !!area || digitalOnly;                 // no area yet: the bill cannot say what delivery costs
+        const known = !!area || digital || free;                 // no area yet: the bill cannot say what delivery costs
         if (!known) total = Math.max(0, total - fee);
-        setText('fullCartDeliveryFee', !known ? 'এলাকা বাছলে দেখাবে' : (fee === 0 ? 'ফ্রি' : taka(fee)));
-        setText('fullCartTotal', known ? taka(total) : taka(total) + ' + ডেলিভারি');
-        setText('fullCartMfsAmount', known ? taka(total) : 'মোট টাকা (আগে এলাকা বাছুন)');
-        const hidden = $('fullCartItemsHidden');
-        if (hidden) hidden.value = JSON.stringify(cart);
 
-        const couponRow = $('fullCartCouponDiscountRow');
-        if (couponRow) {
-            couponRow.classList.toggle('d-none', couponDiscount <= 0);
-            if (couponDiscount > 0) {
-                setText('fullCartCouponDiscountValue', '−' + taka(couponDiscount));
-                setText('couponDiscountRateLabel', appliedCoupon.type === 'percent' ? toBn(appliedCoupon.rate) + '%' : taka(appliedCoupon.amount));
-            }
+        const bar = $('freeDeliveryProgressBar');
+        if (bar && freeLimit > 0) {
+            const goods = subtotal - couponOff - off, percent = free ? 100 : Math.min(99, Math.round(goods / freeLimit * 100));
+            bar.style.width = percent + '%';
+            bar.parentElement.setAttribute('aria-valuenow', percent);
+            setText('freeDeliveryMessage', free ? 'ফ্রি ডেলিভারি পাচ্ছেন।' : 'আর ' + money(Math.max(1, freeLimit - goods)) + ' কিনলে ডেলিভারি ফ্রি।');
+            $('freeDeliveryMessage').classList.toggle('is-free', free);
         }
-        const offerRow = $('fullCartThresholdDiscountRow');
-        if (offerRow) {
-            offerRow.classList.toggle('d-none', offerDiscount <= 0);
-            if (offerDiscount > 0) setText('fullCartThresholdDiscountValue', '−' + taka(offerDiscount));
-        }
+
+        const row = (id, on, valueId, text) => { show($(id), on); if (on) setText(valueId, text); };
+        setText('fullCartSummaryItemCount', '(' + bn(cart.reduce((n, i) => n + i.quantity, 0)) + 'টি)');
+        setText('fullCartSubtotal', money(subtotal));
+        show($('fullCartDeliveryRow'), !digital);
+        setText('fullCartDeliveryFee', !known ? 'এলাকা বাছলে দেখাবে' : (fee === 0 ? 'ফ্রি' : money(fee)));
+        show($('fullCartGiftWrapRow'), gift > 0);
+        row('fullCartPointsRow', points > 0, 'fullCartPointsValue', '−' + money(points));
+        row('fullCartCouponDiscountRow', couponOff > 0, 'fullCartCouponDiscountValue', '−' + money(couponOff));
+        if (coupon) setText('couponDiscountRateLabel', coupon.type === 'percent' ? bn(coupon.rate) + '%' : coupon.code);
+        row('fullCartThresholdDiscountRow', off > 0, 'fullCartThresholdDiscountValue', '−' + money(off));
+        const words = money(total) + (known ? '' : ' + ডেলিভারি');
+        setText('fullCartTotal', words);
+        setText('ctBarTotal', words);
+
+        const method = picked('payment_method'), m = pay[method];
+        K.payBox($('fullCartTrxBox'), method, m, known ? money(total) : 'আগে এলাকা বাছুন');
+        if (!sending) ['fullCartSubmitBtn'].forEach(id => setText(id, K.orderWord(method, m)));
     }
 
     /* ---------------------------------------------------------------- the shop's answer */
 
     const ask = () => ({
-        area: document.querySelector('input[name="area_radio"]:checked')?.value || 'outside',
-        coupon_code: appliedCoupon ? appliedCoupon.code : null,
+        area: picked('area_radio') || 'outside',
+        coupon_code: coupon ? coupon.code : null,
         gift: !!$('fullCartGiftToggle')?.checked,
         points: !!$('ctUsePoints')?.checked,
-        phone: $('ctPhone')?.value || null,
+        phone: coupon ? ($('ctPhone')?.value || null) : null,
         address: $('ctAddress')?.value || null,
     });
-    let areaTouched = !!document.querySelector('input[name="area_radio"]:checked'), bad = [];
-    const setArea = v => { const r = document.querySelector('input[name="area_radio"][value="' + v + '"]'); if (r) { r.checked = true; calculate(); } };
-    const dropLines = indexes => { window.IdeaCart.drop(indexes); render(); };
-    const quoteKey = () => JSON.stringify([getCart(), ask()]);
+    const quoteKey = () => JSON.stringify([K.items(), ask()]);
+    const setArea = v => { const r = radios('area_radio').find(x => x.value === v); if (r) { r.checked = true; calculate(); } };
 
     function askShop(cart) {
-        if (!window.IdeaCart || !cart.length) return;
         const key = quoteKey();
-        window.IdeaCart.quote(cart, ask(), a => {
+        K.quote(cart, ask(), a => {
+            $('ctOffline').hidden = true;
             if (key !== quoteKey()) return;
-            quote = a;
-            if (window.IdeaCart.applyPrices(a.changed)) {
+            if (K.applyPrices(a.changed)) {
                 notice('কিছু পণ্যের দাম বদলেছে, নতুন দাম দেখানো হলো।');
-                quote.for = quoteKey();
+                quote = null;
                 render();
-            } else {
-                quote.for = key;
-                calculate();
+                window.renderCartDrawer?.();
+                return;
             }
-            document.querySelectorAll('[data-note]').forEach(el => { el.classList.add('d-none'); el.closest('.ct-item').classList.remove('is-stopped'); });
-            let fixed = false;
-            const now = getCart();
+            quote = Object.assign(a, { for: key });
+            const over = a.problems.find(p => p.max > 0 && cart[p.index] && cart[p.index].quantity > p.max);
+            if (over) { cart[over.index].quantity = over.max; notice(over.message, 'error'); K.save(cart); return; }
+            if (a.coupon && !a.coupon.ok && coupon) { const why = a.coupon.message; removeCoupon(); couponSays(why); return; }
+
             bad = a.problems.filter(p => p.drop).map(p => p.index);
-            $('ctBad')?.classList.toggle('d-none', !bad.length || new Set(bad).size >= now.length);
-            const picked = document.querySelector('input[name="area_radio"]:checked');
-            if (a.area_guess && !areaTouched && picked?.value !== a.area_guess) { setArea(a.area_guess); }
-            else window.IdeaCart.areaHint($('ctAreaHint'), a.area_guess, picked?.value, document.querySelector('input[name="area_radio"][value="' + a.area_guess + '"]')?.closest('.ct-opt').querySelector('.ct-opt__text').firstChild.textContent.trim(), () => setArea(a.area_guess));
-            a.problems.forEach(p => {
-                const el = document.querySelector('[data-note="' + p.index + '"]');
-                if (el && !p.login) { el.textContent = p.message; el.classList.remove('d-none'); el.closest('.ct-item').classList.add('is-stopped'); }
-                if (p.max > 0 && now[p.index] && now[p.index].quantity > p.max) { now[p.index].quantity = p.max; notice(p.message, 'error'); fixed = true; }
-            });
-            if (fixed) { saveCart(now); return; }
-            if (a.coupon && !a.coupon.ok && appliedCoupon) { removeCoupon(); notice(a.coupon.message, 'error'); }
-        });
+            show($('ctBad'), a.problems.some(p => !p.login));
+            show($('ctDropBad'), bad.length > 0 && new Set(bad).size < cart.length);
+            const now = picked('area_radio'), better = radios('area_radio').find(r => r.value === a.area_guess);
+            if (better && !areaTouched && now !== a.area_guess && !cart.every(isEbook)) { setArea(a.area_guess); return; }
+            K.areaHint($('ctAreaHint'), a.area_guess, now, better?.dataset.word, () => setArea(a.area_guess));
+            drawLines(cart);
+            calculate();
+        }, () => { $('ctOffline').hidden = false; });
     }
 
-    /* ---------------------------------------------------------------- coupon */
+    /* ---------------------------------------------------------------- coupon, gift */
 
+    function couponSays(text) {
+        const box = $('couponFeedbackMessage');
+        if (box) { box.textContent = text || ''; show(box, !!text); }
+    }
     async function applyCoupon() {
-        const input = $('couponCodeInput');
-        const feedback = $('couponFeedbackMessage');
-        const btn = $('btnApplyCoupon');
-        const code = (input?.value || '').trim().toUpperCase();
-        const fail = msg => { if (feedback) { feedback.textContent = msg; feedback.classList.remove('d-none'); } };
-
-        if (!code) { fail('কুপন কোড লিখুন।'); return; }
-        const subtotal = getCart().reduce((sum, i) => sum + i.price * i.quantity, 0);
-
-        if (btn) { btn.disabled = true; btn.textContent = '…'; }
+        const input = $('couponCodeInput'), btn = $('btnApplyCoupon'), code = (input?.value || '').trim().toUpperCase();
+        if (!code) { couponSays('কুপন কোড লিখুন।'); input?.focus(); return; }
+        if (btn.disabled) return;
+        const cart = K.items();
+        btn.disabled = true; btn.textContent = 'দেখছি…';
         try {
             const res = await fetch(config.couponUrl, {
-                method: 'POST',
+                method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-                body: JSON.stringify({ coupon_code: code, subtotal, items: getCart(), phone: $('ctPhone')?.value || null }),
-                credentials: 'same-origin',
+                body: JSON.stringify({ coupon_code: code, subtotal: cart.reduce((sum, i) => sum + i.price * i.quantity, 0), items: cart, phone: $('ctPhone')?.value || null }),
             });
             const body = await res.json().catch(() => ({}));
-            if (!res.ok || !body.valid) { fail(body.message || 'কুপনটি সঠিক নয়।'); return; }
-
-            appliedCoupon = { code: body.code, amount: body.discount_amount, type: body.discount_type, rate: body.discount_rate, min_order: 0 };
-            const hidden = $('fullCartCouponHidden');
-            if (hidden) hidden.value = body.code;
-            feedback?.classList.add('d-none');
-            $('couponInputContainer')?.classList.add('d-none');
-            $('couponAppliedContainer')?.classList.remove('d-none');
+            if (!res.ok || !body.valid) { couponSays(res.status === 429 ? 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার দেখুন।' : (body.message || 'কুপনটি সঠিক নয়।')); return; }
+            coupon = { code: body.code, amount: body.discount_amount, type: body.discount_type, rate: body.discount_rate };
+            $('fullCartCouponHidden').value = body.code;
+            couponSays('');
+            show($('couponInputContainer'), false);
+            show($('couponAppliedContainer'), true);
             setText('appliedCouponCodeText', body.code);
-            setText('appliedCouponDiscountBadge', (body.discount_type === 'percent' ? toBn(body.discount_rate) + '%' : taka(body.discount_amount)) + ' ছাড়');
+            setText('appliedCouponDiscountBadge', (body.discount_type === 'percent' ? bn(body.discount_rate) + '%' : money(body.discount_amount)) + ' ছাড়');
             calculate();
         } catch (e) {
-            fail('সার্ভারে পৌঁছানো যায়নি, আবার চেষ্টা করুন।');
+            couponSays('ইন্টারনেট সংযোগ নেই। আবার চেষ্টা করুন।');
         } finally {
-            if (btn) { btn.disabled = false; btn.textContent = 'প্রয়োগ'; }
+            btn.disabled = false; btn.textContent = 'প্রয়োগ';
         }
     }
-
-    function removeCoupon(silent) {
-        appliedCoupon = null;
-        const hidden = $('fullCartCouponHidden');
-        if (hidden) hidden.value = '';
+    function removeCoupon() {
+        coupon = null;
+        $('fullCartCouponHidden').value = '';
         const input = $('couponCodeInput');
         if (input) input.value = '';
-        $('couponFeedbackMessage')?.classList.add('d-none');
-        $('couponAppliedContainer')?.classList.add('d-none');
-        $('couponInputContainer')?.classList.remove('d-none');
-        if (silent !== true) calculate();
-    }
-
-    /* ---------------------------------------------------------------- payment & gift */
-
-    function selectPayment(method) {
-        const box = $('fullCartTrxBox');
-        const trx = $('fullCartTrxId');
-        const info = mfs[method];
-        if (!box) return;
-        box.classList.toggle('d-none', !info);
-        if (trx) trx.required = !!info;
-        if (info) {
-            setText('fullCartMfsTitle', info.title);
-            setText('fullCartMfsNumber', info.number);
-        }
-    }
-
-    function toggleGift(on) {
-        $('fullCartGiftFields')?.classList.toggle('d-none', !on);
-        $('fullCartGiftWrapRow')?.classList.toggle('d-none', !on);
-        document.querySelectorAll('#fullCartGiftFields [data-gift-required]').forEach(el => { el.required = on; });
+        couponSays('');
+        show($('couponAppliedContainer'), false);
+        show($('couponInputContainer'), true);
         calculate();
     }
-
-    function copyNumber() {
-        const num = $('fullCartMfsNumber')?.textContent.trim();
-        if (!num) return;
-        (navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(num) : Promise.reject())
-            .then(() => notice('নম্বর কপি হয়েছে'))
-            .catch(() => window.prompt('নম্বরটি কপি করুন:', num));
+    function fitGift() {
+        const on = !!$('fullCartGiftToggle')?.checked;
+        show($('fullCartGiftFields'), on);
+        document.querySelectorAll('#fullCartGiftFields input, #fullCartGiftFields textarea').forEach(el => { el.disabled = !on; el.required = on && el.hasAttribute('data-gift-required'); });
     }
 
     /* ---------------------------------------------------------------- wiring */
@@ -382,61 +272,72 @@
     window.updateFullCartCalculations = calculate;
 
     document.addEventListener('DOMContentLoaded', () => {
-        const list = $('fullCartItemsTable');
-        list?.addEventListener('click', e => {
+        const on = (id, type, fn) => $(id)?.addEventListener(type, fn);
+        on('fullCartItemsTable', 'click', e => {
             const btn = e.target.closest('button');
             if (!btn) return;
-            if (btn.dataset.remove !== undefined) { removeItem(+btn.dataset.remove); return; }
-            if (btn.dataset.qty !== undefined) {
-                const item = getCart()[+btn.dataset.index];
-                if (item) changeQty(+btn.dataset.index, item.quantity + Number(btn.dataset.qty));
-            }
+            if (btn.dataset.remove !== undefined) { K.remove(+btn.dataset.remove); return; }
+            const item = K.items()[+btn.dataset.index];
+            if (item) K.setQty(+btn.dataset.index, item.quantity + Number(btn.dataset.qty));
         });
-        list?.addEventListener('change', e => {
-            if (e.target.matches('input[type="number"]')) changeQty(+e.target.dataset.index, Math.max(1, parseInt(e.target.value, 10) || 1));
+        on('fullCartItemsTable', 'change', e => {
+            const n = parseInt(e.target.value.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)), 10);
+            K.setQty(+e.target.dataset.index, n > 0 ? n : 1);
         });
-
-        document.querySelectorAll('input[name="area_radio"]').forEach(r => r.addEventListener('change', () => { areaTouched = true; calculate(); }));
+        radios('area_radio').forEach(r => r.addEventListener('change', () => { areaTouched = true; calculate(); }));
         let typing;
-        $('ctAddress')?.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(calculate, 500); });
-        $('ctDropBad')?.addEventListener('click', () => dropLines(bad));
-        $('ctDropEbooks')?.addEventListener('click', () => dropLines(getCart().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)));
-        document.querySelector('[data-area-better]')?.addEventListener('click', e => { areaTouched = true; setArea(e.target.dataset.areaBetter); $('ctAreaBetter').remove(); });
-        document.querySelectorAll('#fullCartCheckoutForm input[name="payment_method"]').forEach(r => r.addEventListener('change', () => { payPicked = true; selectPayment(r.value); }));
-        $('fullCartGiftToggle')?.addEventListener('change', e => toggleGift(e.target.checked));
-        $('ctUsePoints')?.addEventListener('change', calculate);
-        $('btnApplyCoupon')?.addEventListener('click', applyCoupon);
-        $('couponCodeInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } });
-        $('btnRemoveCoupon')?.addEventListener('click', () => removeCoupon());
-        $('btnCopyMfs')?.addEventListener('click', copyNumber);
-        $('btnClearCart')?.addEventListener('click', () => {
-            if (!confirm('কার্টের সব পণ্য মুছে ফেলবেন?')) return;
-            removeCoupon(true);
-            saveCart([]);
+        const later = () => { clearTimeout(typing); typing = setTimeout(calculate, 500); };
+        on('ctAddress', 'input', later);
+        on('ctPhone', 'input', () => { if (coupon) later(); });
+        on('ctDropBad', 'click', () => { K.drop(bad); render(); window.renderCartDrawer?.(); });
+        on('ctDropEbooks', 'click', () => { K.drop(K.items().map((x, i) => isEbook(x) ? i : -1).filter(i => i >= 0)); render(); window.renderCartDrawer?.(); });
+        document.querySelector('[data-area-better]')?.addEventListener('click', e => { areaTouched = true; setArea(e.currentTarget.dataset.areaBetter); $('ctAreaBetter').remove(); });
+        document.querySelector('#ctOffline button')?.addEventListener('click', () => { quote = null; calculate(); });
+        radios('payment_method').forEach(r => r.addEventListener('change', () => { payPicked = true; calculate(); }));
+        on('fullCartGiftToggle', 'change', () => { fitGift(); calculate(); });
+        on('ctUsePoints', 'change', calculate);
+        on('btnApplyCoupon', 'click', applyCoupon);
+        on('couponCodeInput', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } });
+        on('btnRemoveCoupon', 'click', removeCoupon);
+        on('btnClearCart', 'click', () => { removeCoupon(); K.clear(); });
+        on('ctBarGo', 'click', () => form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+        document.querySelector('#ctKnown button')?.addEventListener('click', () => {
+            K.who.forget();
+            ['ctName', 'ctPhone', 'ctAddress', 'ctEmail'].forEach(id => { $(id).value = ''; });
+            $('ctKnown').hidden = true;
+            $('ctName').focus();
         });
+        if (K.who.fill(form)) $('ctKnown').hidden = false;
 
-        const firstPay = document.querySelector('#fullCartCheckoutForm input[name="payment_method"]:checked');
-        if (firstPay) selectPayment(firstPay.value);
-        toggleGift(!!$('fullCartGiftToggle')?.checked);
+        // the bar with the total steps aside once the real button is in sight
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(seen => $('ctBar').classList.toggle('is-away', seen[0].isIntersecting)).observe($('fullCartSubmitBtn'));
+        }
+
+        fitGift();
         render();
+        // a code that was in the form when the shop sent the buyer back to it
+        if (config.oldCoupon && $('couponCodeInput')) { $('couponCodeInput').value = config.oldCoupon; applyCoupon(); }
 
-        const form = $('fullCartCheckoutForm');
-        form?.addEventListener('submit', e => {
-            const cart = getCart();
-            if (cart.length === 0) { e.preventDefault(); notice('কার্ট এখনো খালি।', 'error'); return; }
-            const hidden = $('fullCartItemsHidden');
-            if (hidden) hidden.value = JSON.stringify(cart);
+        form.addEventListener('submit', e => {
+            const cart = K.items();
+            if (sending || !cart.length) { e.preventDefault(); if (!cart.length) notice('কার্ট এখনো খালি।', 'error'); return; }
+            $('fullCartItemsHidden').value = JSON.stringify(cart);
+            K.who.keep(form);
+            sending = true;
             const btn = $('fullCartSubmitBtn');
-            if (btn) { btn.disabled = true; btn.textContent = 'অর্ডার হচ্ছে…'; }
+            btn.disabled = true;
+            btn.textContent = 'অর্ডার হচ্ছে…';
         });
     });
 
     // coming back (browser back / bfcache) must not leave the order button stuck on "processing"
     window.addEventListener('pageshow', ev => {
-        const btn = $('fullCartSubmitBtn');
-        if (btn && ev.persisted) { btn.disabled = false; btn.textContent = 'অর্ডার নিশ্চিত করুন'; }
+        if (!ev.persisted) return;
+        sending = false;
+        $('fullCartSubmitBtn').disabled = false;
+        render();
     });
-
-    // another tab (or the cart drawer) changed the cart
+    // another tab changed the cart
     window.addEventListener('storage', ev => { if (ev.key === 'idea_cart') render(); });
 })();

@@ -67,7 +67,7 @@ class MobileCheckoutTest extends TestCase
     public function test_the_cart_drawer_keeps_type_and_format_and_shows_real_errors(): void
     {
         // markup lives in the partial, behaviour in public/js/cart-drawer.js
-        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
+        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js')) . file_get_contents(public_path('js/cart-sync.js')) . file_get_contents(public_path('css/cart-drawer.css'));
         $header = file_get_contents(resource_path('views/layouts/header.blade.php')) . file_get_contents(public_path('js/site-header.js'));
 
         $this->assertStringContainsString("type: item.type || ''", $drawer);                 // gadgets are no longer ordered as books
@@ -114,8 +114,8 @@ class MobileCheckoutTest extends TestCase
         $backdrop = (int) ($m[1] ?? 1040);
 
         // markup lives in the partial, behaviour in public/js/cart-drawer.js
-        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
-        preg_match('/id="siteCartDrawer"[^>]*z-index:\s*(\d+)\s*!important/', $drawer, $d);
+        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js')) . file_get_contents(public_path('js/cart-sync.js')) . file_get_contents(public_path('css/cart-drawer.css'));
+        preg_match('/\.cd\.offcanvas \{[^}]*z-index:\s*(\d+)\s*!important/', $drawer, $d);
         $this->assertNotEmpty($d, 'the drawer z-index must be !important to beat any stylesheet');
         $this->assertGreaterThan($backdrop, (int) $d[1], 'cart drawer is under the backdrop');
 
@@ -211,7 +211,7 @@ class MobileCheckoutTest extends TestCase
         $this->order()->assertOk()->assertJson(['success' => true]);
 
         // markup lives in the partial, behaviour in public/js/cart-drawer.js
-        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js'));
+        $drawer = file_get_contents(resource_path('views/partials/cart-drawer.blade.php')) . file_get_contents(public_path('js/cart-drawer.js')) . file_get_contents(public_path('js/cart-sync.js')) . file_get_contents(public_path('css/cart-drawer.css'));
         $this->assertStringContainsString('placeholder="আপনার নাম" required>', $drawer);
         $this->assertStringContainsString('placeholder="01XXXXXXXXX" required>', $drawer);
         $this->assertStringContainsString('placeholder="বাসা/গ্রাম, থানা, জেলা" required>', $drawer);

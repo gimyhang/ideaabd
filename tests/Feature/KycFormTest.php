@@ -51,7 +51,7 @@ class KycFormTest extends TestCase
         $hash = $owner->password;
 
         $this->post(route('author.store-registration'), [
-            'name' => 'Intruder', 'email' => $owner->email, 'phone' => '01799999999', 'password' => 'another-pass', 'terms_agreed' => '1',
+            'name' => 'Intruder', 'email' => $owner->email, 'phone' => '01799999999', 'password' => 'Zx9#Tq!mW4$vLr7', 'terms_agreed' => '1',
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();

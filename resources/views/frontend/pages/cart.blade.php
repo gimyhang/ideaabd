@@ -7,6 +7,7 @@
 --}}
 
 @section('title', 'শপিং কার্ট')
+@section('meta_robots', 'noindex, follow')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/cart-page.css') }}?v={{ @filemtime(public_path('css/cart-page.css')) }}">
@@ -19,6 +20,8 @@
     $area          = in_array(old('district'), array_column($areas, 'value'), true) && old('cart_items') ? old('district') : '';   // no area until the address or the buyer says which
     $payMethod     = array_key_exists((string) old('payment_method'), $methods) ? old('payment_method') : $firstMethod;
     $isGift        = (bool) old('is_gift');
+    $call          = \App\Support\SiteSetting::helplinePhone();
+    $star          = new \Illuminate\Support\HtmlString('<i class="ct-star" title="লাগবেই">*</i>');
 @endphp
 
 @section('content')
@@ -26,14 +29,25 @@
 
     <header class="ct-head">
         <h1>শপিং কার্ট<span class="ct-head__count" id="headerCartCountBadge"></span></h1>
-        <a href="{{ route('book.index') }}" class="ct-link">← আরও বই দেখুন</a>
+        <nav class="ct-shops" aria-label="আরও কেনাকাটা">
+            <span>আরও নিন:</span>
+            <a href="{{ route('book.index') }}">বই</a><a href="{{ route('products.grocery') }}">গ্রোসারি</a><a href="{{ route('products.stationery') }}">স্টেশনারি</a><a href="{{ route('products.electronics') }}">গ্যাজেট</a>
+        </nav>
     </header>
 
     <div id="fullCartEmptyState" class="ct-box ct-empty d-none">
         <h2>কার্ট খালি</h2>
         <p>পছন্দের বই বা পণ্য কার্টে যোগ করলে এখানে দেখাবে।</p>
-        <a href="{{ route('book.index') }}" class="btn btn-primary rounded-3 px-4 fw-semibold">বই দেখুন</a>
+        <div class="ct-empty__go">
+            <a href="{{ route('book.index') }}" class="btn btn-primary">বই দেখুন</a>
+            <a href="{{ route('products.grocery') }}" class="btn btn-outline-primary">গ্রোসারি</a>
+            <a href="{{ route('products.stationery') }}" class="btn btn-outline-primary">স্টেশনারি</a>
+            <a href="{{ route('products.electronics') }}" class="btn btn-outline-primary">গ্যাজেট</a>
+        </div>
+        <a href="{{ auth()->check() ? route('my-account', ['tab' => 'orders']) : route('order.track') }}" class="ct-link d-inline-block mt-3">আগের অর্ডার দেখুন</a>
     </div>
+
+    <noscript><div class="alert alert-warning">কার্ট দেখতে ব্রাউজারের জাভাস্ক্রিপ্ট চালু করুন, বা ফোনে অর্ডার করুন: <a href="tel:{{ $call }}">{{ $call }}</a></div></noscript>
 
     <div id="fullCartContentGrid" class="ct-grid d-none">
 
@@ -72,8 +86,9 @@
                     <a href="{{ route('login', ['redirect_to' => route('cart')]) }}" class="btn btn-primary w-100">লগইন / নতুন অ্যাকাউন্ট</a>
                     <button type="button" class="btn btn-outline-primary w-100 mt-2 d-none" id="ctDropEbooks">ই-বুক সরিয়ে বাকিটা লগইন ছাড়াই অর্ডার করুন</button>
                 </div>
-                <div id="ctBad" class="alert alert-danger small mb-3 d-none" role="alert"><div class="mb-2">কার্টের কিছু জিনিস এখন অর্ডার করা যাচ্ছে না।</div>
-                    <button type="button" class="btn btn-danger btn-sm w-100" id="ctDropBad">এগুলো সরিয়ে বাকিটা অর্ডার করুন</button></div>
+                <p id="ctOffline" class="ct-offline" role="status" hidden>ইন্টারনেট ধীর, তাই দাম মিলিয়ে দেখা যায়নি। <button type="button">আবার দেখুন</button></p>
+                <div id="ctBad" class="alert alert-danger small mb-3 d-none" role="alert"><div>কার্টে লাল চিহ্নের পণ্যগুলো এভাবে অর্ডার করা যাবে না।</div>
+                    <button type="button" class="btn btn-danger btn-sm w-100 mt-2" id="ctDropBad">এগুলো সরিয়ে বাকিটা অর্ডার করুন</button></div>
                 @if($better = session('area_better'))<div class="alert alert-warning small mb-3" id="ctAreaBetter"><button type="button" class="btn btn-warning btn-sm w-100 fw-bold" data-area-better="{{ $better[0] }}">এলাকা “{{ $better[1] }}” করে দিন</button></div>@endif
 
                 @if($errors->any())
@@ -83,14 +98,15 @@
                 @endif
 
                 <section class="ct-section">
-                    <h2 class="ct-h" id="ctWhoTitle">ডেলিভারি</h2>
+                    <h2 class="ct-h" id="ctWhoTitle">কোথায় পাঠাব</h2>
+                    <p id="ctKnown" class="ct-known" hidden>আগের বারের নাম-ঠিকানা বসানো আছে। <button type="button">মুছে নতুন দিন</button></p>
                     <div class="ct-field">
-                        <label class="ct-label" for="ctName">নাম</label>
+                        <label class="ct-label" for="ctName">নাম {{ $star }}</label>
                         <input type="text" id="ctName" name="customer_name" class="form-control" autocomplete="name" maxlength="255"
                                value="{{ old('customer_name', auth()->user()?->name) }}" required>
                     </div>
                     <div class="ct-field">
-                        <label class="ct-label" for="ctPhone">মোবাইল</label>
+                        <label class="ct-label" for="ctPhone">মোবাইল {{ $star }}</label>
                         <input type="tel" id="ctPhone" name="customer_phone" class="form-control" inputmode="numeric" autocomplete="tel" maxlength="20"
                                value="{{ old('customer_phone', auth()->user()?->phone) }}" placeholder="01XXXXXXXXX" required>
                     </div>
@@ -100,16 +116,16 @@
                                value="{{ old('customer_email', $buyerEmail) }}">
                     </div>
                     <div class="ct-field" data-needs-delivery>
-                        <label class="ct-label" for="ctAddress">ঠিকানা</label>
+                        <label class="ct-label" for="ctAddress">ঠিকানা {{ $star }}</label>
                         <textarea id="ctAddress" name="customer_address" class="form-control" rows="2" autocomplete="street-address" maxlength="1000"
                                   placeholder="বাসা, রোড, এলাকা, থানা, জেলা" required>{{ old('customer_address', auth()->user()?->address) }}</textarea>
                     </div>
                     <fieldset class="ct-field" data-needs-delivery>
-                        <legend class="ct-label">এলাকা</legend>
+                        <legend class="ct-label">এলাকা {{ $star }}</legend>
                         <div class="ct-options">
                             @foreach($areas as $a)
                             <label class="ct-opt">
-                                <input type="radio" name="area_radio" value="{{ $a['value'] }}" data-fee="{{ $a['fee'] }}" data-area-required required @checked($a['value'] === $area)>
+                                <input type="radio" name="area_radio" value="{{ $a['value'] }}" data-fee="{{ $a['fee'] }}" data-word="{{ $a['label'] }}" required @checked($a['value'] === $area)>
                                 <span class="ct-opt__dot"></span>
                                 <span class="ct-opt__text">{{ $a['label'] }}@if($a['note'])<small>{{ $a['note'] }}</small>@endif</span>
                                 <span class="ct-opt__end">৳@bn(round($a['fee']))</span>
@@ -139,18 +155,18 @@
                             <input class="form-check-input" type="checkbox" role="switch" name="is_gift" value="1" id="fullCartGiftToggle" @checked($isGift)>
                         </div>
                         <div id="fullCartGiftFields" class="mt-2 {{ $isGift ? '' : 'd-none' }}">
-                            <div class="ct-field"><input type="text" name="gift_recipient_name" class="form-control" maxlength="255" placeholder="প্রাপকের নাম" aria-label="প্রাপকের নাম" value="{{ old('gift_recipient_name') }}" data-gift-required></div>
-                            <div class="ct-field"><input type="tel" name="gift_recipient_phone" class="form-control" maxlength="20" inputmode="numeric" placeholder="প্রাপকের মোবাইল" aria-label="প্রাপকের মোবাইল" value="{{ old('gift_recipient_phone') }}" data-gift-required></div>
-                            <div class="ct-field"><textarea name="gift_recipient_address" class="form-control" rows="2" placeholder="প্রাপকের ঠিকানা" aria-label="প্রাপকের ঠিকানা" data-gift-required>{{ old('gift_recipient_address') }}</textarea></div>
-                            <div class="ct-field"><textarea name="gift_message" class="form-control" rows="2" placeholder="শুভেচ্ছাবার্তা (ঐচ্ছিক)" aria-label="শুভেচ্ছাবার্তা">{{ old('gift_message') }}</textarea></div>
+                            <div class="ct-field"><label class="ct-label" for="ctGiftName">যিনি পাবেন তাঁর নাম {{ $star }}</label><input type="text" id="ctGiftName" name="gift_recipient_name" class="form-control" maxlength="255" value="{{ old('gift_recipient_name') }}" data-gift-required></div>
+                            <div class="ct-field"><label class="ct-label" for="ctGiftPhone">তাঁর মোবাইল {{ $star }}</label><input type="tel" id="ctGiftPhone" name="gift_recipient_phone" class="form-control" maxlength="20" inputmode="numeric" placeholder="01XXXXXXXXX" value="{{ old('gift_recipient_phone') }}" data-gift-required></div>
+                            <div class="ct-field"><label class="ct-label" for="ctGiftAddress">তাঁর ঠিকানা {{ $star }}</label><textarea id="ctGiftAddress" name="gift_recipient_address" class="form-control" rows="2" maxlength="1000" data-gift-required>{{ old('gift_recipient_address') }}</textarea></div>
+                            <div class="ct-field"><label class="ct-label" for="ctGiftWords">শুভেচ্ছার কথা (না দিলেও চলবে)</label><textarea id="ctGiftWords" name="gift_message" class="form-control" rows="2" maxlength="500">{{ old('gift_message') }}</textarea></div>
                         </div>
                     </div>
                 </section>
 
-                <section class="ct-section">
-                    <h2 class="ct-h">পেমেন্ট</h2>
+                <section class="ct-section" id="ctPaySection">
+                    <h2 class="ct-h">টাকা যেভাবে দেবেন</h2>
                     @if(!$methods)<p class="text-danger mb-2">এখন অনলাইনে অর্ডার নেওয়া বন্ধ। অর্ডার করতে <a href="tel:{{ \App\Support\SiteSetting::helplinePhone() }}">{{ \App\Support\SiteSetting::helplinePhone() }}</a> নম্বরে ফোন করুন।</p>@endif
-                    <div class="ct-options {{ count($methods) > 1 ? 'ct-options--two' : '' }}" role="radiogroup" aria-label="পেমেন্ট">
+                    <div class="ct-options {{ count($methods) > 1 ? 'ct-options--two' : '' }}" role="radiogroup" aria-label="টাকা যেভাবে দেবেন">
                         @foreach($methods as $key => $m)
                         <label class="ct-opt {{ $key === 'cod' && count($methods) % 2 === 1 ? 'ct-opt--wide' : '' }}">
                             <input type="radio" name="payment_method" value="{{ $key }}" required @checked($key === $payMethod)>
@@ -161,26 +177,7 @@
                         @endforeach
                     </div>
 
-                    <div id="fullCartTrxBox" class="ct-pay d-none">
-                        <div class="ct-pay__num">
-                            <span id="fullCartMfsTitle">পেমেন্ট নম্বর</span>
-                            <span class="d-inline-flex align-items-center gap-2">
-                                <strong id="fullCartMfsNumber"></strong>
-                                <button type="button" class="ct-mini-btn" id="btnCopyMfs">কপি</button>
-                            </span>
-                        </div>
-                        <p class="ct-pay__hint">এই নম্বরে <b id="fullCartMfsAmount">মোট টাকা</b> সেন্ড মানি করুন। তারপর মেসেজে পাওয়া TrxID নিচে লিখুন, এটি ছাড়া অর্ডার হয় না।</p>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label class="ct-label" for="fullCartPaymentPhone">যে নম্বর থেকে</label>
-                                <input type="tel" name="payment_phone" id="fullCartPaymentPhone" class="form-control" inputmode="numeric" maxlength="20" placeholder="01XXXXXXXXX" value="{{ old('payment_phone') }}">
-                            </div>
-                            <div class="col-6">
-                                <label class="ct-label" for="fullCartTrxId">TrxID <span class="text-danger">*</span></label>
-                                <input type="text" name="transaction_id" id="fullCartTrxId" class="form-control text-uppercase" maxlength="40" autocomplete="off" placeholder="BL8X9Y2Z" value="{{ old('transaction_id') }}">
-                            </div>
-                        </div>
-                    </div>
+                    @include('partials.pay-box', ['box' => 'fullCartTrxBox', 'trxId' => 'fullCartTrxId', 'phoneId' => 'fullCartPaymentPhone'])
                 </section>
 
                 <section class="ct-section">
@@ -203,14 +200,14 @@
                         </div>
                         <div id="couponAppliedContainer" class="ct-coupon-ok d-none">
                             <span><strong id="appliedCouponCodeText"></strong> · <span id="appliedCouponDiscountBadge"></span></span>
-                            <button type="button" class="ct-mini-btn" id="btnRemoveCoupon">বাতিল</button>
+                            <button type="button" class="ct-mini-btn" id="btnRemoveCoupon">কুপন বাদ দিন</button>
                         </div>
                     </div>
                     @endif
 
                     <dl class="ct-rows">
                         <div><dt>পণ্য <span id="fullCartSummaryItemCount"></span></dt><dd id="fullCartSubtotal">৳০</dd></div>
-                        <div><dt>ডেলিভারি</dt><dd id="fullCartDeliveryFee"></dd></div>
+                        <div id="fullCartDeliveryRow"><dt>ডেলিভারি</dt><dd id="fullCartDeliveryFee"></dd></div>
                         <div class="d-none" id="fullCartGiftWrapRow"><dt>উপহার র‍্যাপিং</dt><dd>৳@bn(round($giftFee))</dd></div>
                         <div class="is-save d-none" id="fullCartCouponDiscountRow"><dt>কুপন (<span id="couponDiscountRateLabel"></span>)</dt><dd id="fullCartCouponDiscountValue"></dd></div>
                         <div class="is-save d-none" id="fullCartPointsRow"><dt>পয়েন্টের ছাড়</dt><dd id="fullCartPointsValue"></dd></div>
@@ -222,12 +219,16 @@
                     </div>
 
                     <button type="submit" id="fullCartSubmitBtn" @disabled(!$methods) class="btn btn-primary ct-submit">অর্ডার নিশ্চিত করুন</button>
-                    <p class="ct-fine">অর্ডারের পর এসএমএসে অর্ডার নম্বর পাবেন।</p>
+                    <p class="ct-fine">অর্ডার হলে পরের পাতায় অর্ডার নম্বর দেখাবে, এসএমএসেও পাঠাব। ফোনে অর্ডার করতে <a href="tel:{{ $call }}">{{ $call }}</a></p>
+                    @if($notice)<p class="ct-fine">{{ $notice }}</p>@endif
                 </section>
             </form>
         </aside>
     </div>
 </div>
+
+{{-- phones: the total and the way to the form, always in sight --}}
+<div class="ct-bar d-none" id="ctBar"><div><span>মোট</span><strong id="ctBarTotal"></strong></div><button type="button" class="cd-go" id="ctBarGo">অর্ডার করুন</button></div>
 
 <script type="application/json" id="cartConfig">@json($cartConfig)</script>
 @endsection

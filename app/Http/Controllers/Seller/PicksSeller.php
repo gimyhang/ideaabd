@@ -17,7 +17,7 @@ trait PicksSeller
         if (!$user->isAdmin()) {
             return $user;
         }
-        $seller = User::where(fn ($q) => $q->whereIn('role', [User::ROLE_SELLER, User::ROLE_SUB_ADMIN])->orWhere('reg_type', 'seller'))->find($request->integer('seller_id'));
+        $seller = User::where(fn ($q) => \App\Support\AccountRole::whereHas($q, 'seller')->orWhere('role', User::ROLE_SUB_ADMIN))->find($request->integer('seller_id'));
         if (!$seller) {
             throw new HttpResponseException($request->isMethod('GET')
                 ? response()->view('seller.pick', ['sellers' => User::where('role', User::ROLE_SELLER)->orderBy('name')->get(['id', 'name', 'phone', 'reg_status', 'is_active'])])

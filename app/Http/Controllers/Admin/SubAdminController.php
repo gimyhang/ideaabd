@@ -80,6 +80,8 @@ class SubAdminController extends Controller
             'is_active'  => true,
             'reg_status' => User::STATUS_APPROVED,
             'reg_type'   => $data['role'],
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
         ]);
 
         return redirect()

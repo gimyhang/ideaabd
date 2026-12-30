@@ -228,12 +228,10 @@ class AdminController extends Controller
                                 \App\Services\SmsService::send($user->phone, "অভিনন্দন {$user->name}! আইডিয়া প্রকাশনে আপনার {$role} অ্যাকাউন্ট অনুমোদিত হয়েছে।");
                             } catch (\Throwable $e) { \Illuminate\Support\Facades\Log::warning(__METHOD__ . ' suppressed error', ['error' => $e->getMessage()]); }
                         }
-                        $this->accessService->log('user_approved', "ড্যাশবোর্ড থেকে '{$user->name}' ({$role}) এর আবেদন অনুমোদন করা হয়েছে");
                         $message = "{$user->name} ({$role}) এর নিবন্ধন অনুমোদন করা হয়েছে।";
                     } elseif ($action === 'reject') {
                         $request->merge(['reason' => $reason ?: 'অসম্পূর্ণ বা ত্রুটিপূর্ণ তথ্য']);
                         $registrations->reject($request, $user);
-                        $this->accessService->log('user_rejected', "ড্যাশবোর্ড থেকে '{$user->name}' এর আবেদন বাতিল করা হয়েছে");
                         $message = "{$user->name} এর নিবন্ধন আবেদন বাতিল করা হয়েছে।";
                     } elseif ($action === 'delete' || $action === 'cancel') {
                         $userName = $user->name;
@@ -587,26 +585,12 @@ class AdminController extends Controller
 
         $query = User::query()
             ->with(['customRole'])
-            ->when($search, function ($q, $term) {
-                $q->where(function ($w) use ($term) {
-                    $like = '%' . $term . '%';
-                    $w->where('name', 'like', $like)
-                      ->orWhere('email', 'like', $like)
-                      ->orWhere('phone', 'like', $like)
-                      ->orWhere('reg_data', 'like', $like);
-                });
-            })
+            ->when($search, fn ($q, $term) => \App\Support\AccountRole::search($q, $term))
             // Role / Segment Filtering
             ->when($role !== 'all', function ($q) use ($role) {
-                if ($role === 'author') {
-                    $q->where(fn($sq) => $sq->where('role', 'author')->orWhere('reg_type', 'author'));
-                } elseif ($role === 'buyer' || $role === 'customer') {
-                    $q->where(fn($sq) => $sq->whereIn('role', ['buyer', 'customer'])->orWhereIn('reg_type', ['buyer', 'customer']));
-                } elseif ($role === 'staff' || $role === 'sub_admin') {
-                    $q->whereIn('role', ['admin', 'sub_admin']);
-                } else {
-                    $q->where('role', $role);
-                }
+                in_array($role, ['staff', 'sub_admin'], true)
+                    ? \App\Support\AccountRole::whereMain($q, 'staff')
+                    : \App\Support\AccountRole::whereMain($q, $role);
             })
             ->when($regStatus !== null && $regStatus !== '', fn($q) => $q->where('reg_status', $regStatus))
             ->when($isActive !== null && $isActive !== '', fn($q) => $q->where('is_active', (bool) $isActive));
@@ -632,19 +616,20 @@ class AdminController extends Controller
         $users = $query->paginate($perPage)->withQueryString();
 
         // Distinct KPI Counts for Clean Separation
-        $authorScope = User::where(fn($q) => $q->where('role', 'author')->orWhere('reg_type', 'author'));
-        $customerScope = User::where(fn($q) => $q->whereIn('role', ['buyer', 'customer'])->orWhereIn('reg_type', ['buyer', 'customer']));
+        // every account is in exactly one group, so the boxes add up and each opens the list it counts
+        $groups = \App\Support\AccountRole::counts(User::query());
+        $authorScope = \App\Support\AccountRole::whereMain(User::query(), 'author');
 
         $counts = [
-            'total'            => User::count(),
-            'authors'          => (clone $authorScope)->count(),
+            'total'            => array_sum($groups),
+            'authors'          => $groups['author'],
             'authors_pending'  => (clone $authorScope)->where('reg_status', 'pending')->count(),
             'authors_approved' => (clone $authorScope)->where('reg_status', 'approved')->count(),
-            'customers'        => (clone $customerScope)->count(),
-            'customers_active' => (clone $customerScope)->where('is_active', true)->count(),
-            'publishers'       => User::where('role', 'publisher')->orWhere('reg_type', 'publisher')->count(),
-            'sellers'          => User::where('role', 'seller')->orWhere('reg_type', 'seller')->count(),
-            'staff'            => User::whereIn('role', ['admin', 'sub_admin'])->count(),
+            'customers'        => $groups['buyer'],
+            'customers_active' => \App\Support\AccountRole::whereMain(User::query(), 'buyer')->where('is_active', true)->count(),
+            'publishers'       => $groups['publisher'],
+            'sellers'          => $groups['seller'],
+            'staff'            => $groups['staff'],
         ];
 
         $assignableRoles = app(\App\Services\AdminAccessService::class)->getAllAssignableRoles();
@@ -652,91 +637,64 @@ class AdminController extends Controller
         return view('admin.users', compact('users', 'counts', 'role', 'search', 'regStatus', 'isActive', 'sort', 'perPage', 'assignableRoles'));
     }
 
+    /** Staff may decide about the public's accounts; another member of staff, or oneself, only through the administrator's own pages. */
+    private function decidable(User $user): ?\Illuminate\Http\JsonResponse
+    {
+        $why = match (true) {
+            $user->is(auth()->user()) => 'নিজের অ্যাকাউন্ট এখান থেকে বদলানো যায় না।',
+            \App\Support\AccountRole::isStaff($user) && !auth()->user()->isAdmin() => 'কর্মকর্তার অ্যাকাউন্ট শুধু মূল অ্যাডমিন বদলাতে পারেন।',
+            default => null,
+        };
+
+        return $why ? response()->json(['success' => false, 'message' => $why], 403) : null;
+    }
+
     public function toggleUserStatus($id): \Illuminate\Http\JsonResponse
     {
         $user = User::findOrFail($id);
-        $user->is_active = !$user->is_active;
-        $user->save();
-
-        // If author, sync author active state
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            \Modules\Author\Models\Author::where('user_id', $user->id)->update(['is_active' => $user->is_active]);
+        if ($refused = $this->decidable($user)) {
+            return $refused;
         }
-
+        if (!$user->is_active && $user->reg_status === User::STATUS_REJECTED) {
+            return response()->json(['success' => false, 'message' => 'আবেদনটি বাতিল করা আছে। আগে নিবন্ধন পাতা থেকে অপেক্ষমাণ বা অনুমোদিত করুন।'], 422);
+        }
+        app(\App\Services\AccountApproval::class)->setActive($user, !$user->is_active);
         $statusText = $user->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
-        $this->accessService->log('user_status_toggle', "ইউজার '{$user->name}' কে {$statusText} করা হয়েছে");
 
         return response()->json([
             'success'   => true,
             'is_active' => $user->is_active,
-            'message'   => "ইউজার '{$user->name}' এখন {$statusText}!",
+            'message'   => "{$user->name} এর অ্যাকাউন্ট এখন {$statusText}।",
         ]);
     }
 
     public function approveUserRegistration($id): \Illuminate\Http\JsonResponse
     {
         $user = User::findOrFail($id);
-        // a sales representative is approved from the appointment page only (consent, salary and commission first)
+        if ($refused = $this->decidable($user)) {
+            return $refused;
+        }
+        abort_if(\App\Support\AccountRole::isStaff($user), 404);
+        // a sales representative is approved from the status menu of the registrations list or the appointment page only
         if ($user->reg_status !== User::STATUS_APPROVED && \App\Support\Appointment::appliesTo($user)) {
-            return response()->json(['success' => false, 'message' => "{$user->name} সেলার প্রার্থী। নিবন্ধন পাতা থেকে নিয়োগপত্রের মাধ্যমে অনুমোদন দিন।"], 422);
+            return response()->json(['success' => false, 'message' => "{$user->name} সেলার প্রার্থী। নিবন্ধন তালিকার অবস্থার মেনু বা নিয়োগপত্র পাতা থেকে অনুমোদন দিন।"], 422);
         }
-        $user->reg_status = User::STATUS_APPROVED;
-        $user->is_active = true;
-        $user->approved_by = auth()->id();
-        $user->approved_at = now();
-        $user->save();
+        $note = app(\App\Services\AccountApproval::class)->approve($user);
 
-        // If author, activate & approve author directory record
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            $author = \Modules\Author\Models\Author::where('user_id', $user->id)->first();
-            if ($author) {
-                $author->update([
-                    'is_active'   => true,
-                    'is_verified' => true,
-                    'mod_status'  => 'approved',
-                ]);
-            } else {
-                \Modules\Author\Models\Author::findOrCreateUnified([
-                    'name'        => $user->name,
-                    'email'       => $user->email,
-                    'phone'       => $user->phone,
-                    'user_id'     => $user->id,
-                    'is_active'   => true,
-                    'is_verified' => true,
-                ]);
-            }
-        }
-
-        $this->accessService->log('user_approved', "ইউজার '{$user->name}' (রোল: {$user->role}) এর আবেদন অনুমোদন করা হয়েছে");
-
-        return response()->json([
-            'success' => true,
-            'message' => "ইউজার '{$user->name}' এর রেজিস্ট্রেশন সফলভাবে অনুমোদন করা হয়েছে!",
-        ]);
+        return response()->json(['success' => true, 'message' => "{$user->name} এর আবেদন অনুমোদন করা হয়েছে।" . ($note ? ' ' . $note : '')]);
     }
 
     public function rejectUserRegistration(Request $request, $id): \Illuminate\Http\JsonResponse
     {
         $user = User::findOrFail($id);
-        $reason = $request->input('reason', 'এডমিন কর্তৃক আবেদন বাতিল করা হয়েছে');
-
-        $user->reg_status = User::STATUS_REJECTED;
-        $user->rejection_reason = $reason;
-        $user->save();
-
-        if ($user->role === 'author' || $user->reg_type === 'author') {
-            \Modules\Author\Models\Author::where('user_id', $user->id)->update([
-                'is_active'  => false,
-                'mod_status' => 'rejected',
-            ]);
+        if ($refused = $this->decidable($user)) {
+            return $refused;
         }
+        abort_if(\App\Support\AccountRole::isStaff($user), 404);
+        $reason = $request->validate(['reason' => 'required|string|max:500'], ['reason.required' => 'বাতিলের কারণ লিখুন।'])['reason'];
+        app(\App\Services\AccountApproval::class)->reject($user, $reason);
 
-        $this->accessService->log('user_rejected', "ইউজার '{$user->name}' এর আবেদন বাতিল করা হয়েছে। কারণ: {$reason}");
-
-        return response()->json([
-            'success' => true,
-            'message' => "ইউজার '{$user->name}' এর রেজিস্ট্রেশন বাতিল করা হয়েছে।",
-        ]);
+        return response()->json(['success' => true, 'message' => "{$user->name} এর আবেদন বাতিল করা হয়েছে।"]);
     }
 
     public function quickResetUserPassword(Request $request, $id): \Illuminate\Http\JsonResponse
@@ -821,7 +779,6 @@ class AdminController extends Controller
         $search = $request->string('search')->trim()->value();
         $dateFilter = $request->string('date_filter')->trim()->value();
         $received = \App\Support\SchemaCache::hasColumn('orders', 'paid_amount') ? 'COALESCE(paid_amount, 0)' : '0';
-        $mfs = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
 
         $query = \App\Support\OrderFilters::apply(\App\Models\Order::query()->with('book:id,title'), $request,
             $search ? $this->parseSearchKeywords($search)['tokens'] : [])->latest('id');
@@ -833,8 +790,7 @@ class AdminController extends Controller
             "SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE {$received} END) as received,
              SUM(CASE WHEN payment_status = 'paid' THEN 0 ELSE total_amount - {$received} END) as due"
         )->first();
-        $verify = \App\Models\Order::counted()->where('payment_status', '!=', 'paid')->whereRaw("{$received} <= 0")
-            ->whereIn('payment_method', $mfs)->whereNotNull('transaction_id')->where('transaction_id', '!=', '')->count();
+        $verify = \App\Support\OrderFilters::apply(\App\Models\Order::query(), new Request(['payment' => 'verify']), [])->count();
 
         $stats = [
             'counts'   => $counts,
@@ -1088,21 +1044,29 @@ class AdminController extends Controller
             return back()->with('error', $msg);
         }
 
-        if ($no = DB::transaction(fn () => \App\Support\OrderPayment::moveRefusal($order, $validated['status']))) {
+        // checked and saved under one lock: two admins, or an admin and the payment gateway, cannot cross each other
+        foreach (['courier_name', 'tracking_code'] as $k) {
+            if (($validated[$k] ?? null) === null || $validated[$k] === '') {
+                unset($validated[$k]);   // empty fields from the quick buttons must not wipe what was entered before
+            }
+        }
+        $statusBefore = $order->status;
+        $received = $request->has('money_received') ? $request->boolean('money_received') : null;
+        $no = DB::transaction(function () use ($order, $validated, $received, &$statusBefore) {
+            $order->setRawAttributes((array) DB::table('orders')->where('id', $order->id)->lockForUpdate()->first(), true);
+            $statusBefore = $order->status;
+            if ($no = \App\Support\OrderPayment::moveRefusal($order, $validated['status'])) {
+                return $no;
+            }
+            $order->update($validated + \App\Support\OrderPayment::paidOnDelivery($order, $validated['status'], $received));
+
+            return null;
+        });
+        if ($no) {
             return $request->ajax() || $request->wantsJson()
                 ? response()->json(['success' => false, 'message' => $no, 'status' => $order->status], 422) : back()->with('error', $no);
         }
 
-        $validated += \App\Support\OrderPayment::paidOnDelivery($order, $validated['status'], $request->has('money_received') ? $request->boolean('money_received') : null);
-        // Empty courier / tracking fields from the quick buttons must not wipe what was entered before.
-        foreach (['courier_name', 'tracking_code'] as $k) {
-            if (($validated[$k] ?? null) === null || $validated[$k] === '') {
-                unset($validated[$k]);
-            }
-        }
-
-        $statusBefore = $order->status;
-        $order->update($validated);
         $this->accessService->log('order_status_update', "অর্ডার #{$order->order_number} স্ট্যাটাস পরিবর্তন: {$order->status}");
         \Illuminate\Support\Facades\Cache::forget('admin_dash_pending_alerts');
 
@@ -2901,12 +2865,17 @@ class AdminController extends Controller
                 'phone'    => $author->phone,
                 'password' => \Illuminate\Support\Facades\Hash::make($newPassword),
                 'role'     => 'author',
+                'reg_type' => 'author',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
             ]);
             $author->update(['user_id' => $user->id, 'email' => $user->email]);
         } else {
             $user->password = \Illuminate\Support\Facades\Hash::make($newPassword);
-            if ($user->role !== 'admin' && $user->role !== 'author') {
-                $user->role = 'author';
+            // staff stay staff, and a seller who also writes stays a seller
+            if (!\App\Support\AccountRole::isStaff($user) && !in_array('author', \App\Support\AccountRole::granted($user), true)) {
+                \App\Support\AccountRole::grant($user, 'author', true);
+                $user->fill(['reg_status' => User::STATUS_APPROVED, 'approved_by' => auth()->id(), 'approved_at' => now()]);
             }
             $user->save();
             if ($author->user_id !== $user->id) {
@@ -3914,7 +3883,7 @@ class AdminController extends Controller
         $filter = $request->string('filter', 'all')->trim()->value();
 
         $query = User::query()
-            ->whereIn('role', ['buyer', 'customer'])
+            ->tap(fn ($q) => \App\Support\AccountRole::whereMain($q, 'buyer'))
             ->withCount('orders')
             ->withSum('orders as total_spent', 'total_amount')
             ->with(['orders' => fn($q) => $q->latest()->limit(5)->select('id', 'user_id', 'order_number', 'total_amount', 'status', 'payment_status', 'created_at')])
@@ -3975,7 +3944,7 @@ class AdminController extends Controller
 
         $hasLoyaltyPoints = Schema::hasColumn('users', 'loyalty_points');
 
-        $baseCustomerQuery = User::whereIn('role', ['buyer', 'customer']);
+        $baseCustomerQuery = \App\Support\AccountRole::whereMain(User::query(), 'buyer');
 
         $summary = [
             'total_customers' => (clone $baseCustomerQuery)->count(),
@@ -4032,7 +4001,7 @@ class AdminController extends Controller
     {
         $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('broadcastMessage'));
 
-        $query = User::whereIn('role', ['buyer', 'customer']);
+        $query = \App\Support\AccountRole::whereMain(User::query(), 'buyer');
         if ($validated['target_group'] === 'with_orders') {
             $query->has('orders');
         } elseif ($validated['target_group'] === 'high_value') {

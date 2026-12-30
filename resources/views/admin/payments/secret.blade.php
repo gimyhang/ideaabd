@@ -1,0 +1,1 @@
+<div><label class="op-label" for="{{ $gw }}_{{ $k }}">{{ $w }}</label><input type="password" id="{{ $gw }}_{{ $k }}" name="g[{{ $gw }}][{{ $k }}]" class="form-control op-mono" maxlength="300" autocomplete="new-password" placeholder="{{ in_array($k, $g[$gw]['kept'] ?? [], true) ? 'রাখা আছে, বদলাতে নতুনটি লিখুন' : '' }}"></div>

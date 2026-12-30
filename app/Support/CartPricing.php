@@ -71,14 +71,59 @@ class CartPricing
         $on = fn (string $k, bool $default) => (bool) ($gw[$k]['enabled'] ?? $default);
 
         $wallets = array_filter([
-            'bkash'   => $on('bkash', true)    ? ['label' => 'বিকাশ', 'note' => ucfirst($gw['bkash']['type'] ?? 'Personal'), 'color' => '#d82a6f', 'number' => $gw['bkash']['number'] ?? $s['bkash_number']] : null,
-            'nagad'   => $on('nagad', true)    ? ['label' => 'নগদ', 'note' => ucfirst($gw['nagad']['type'] ?? 'Personal'), 'color' => '#e8590c', 'number' => $gw['nagad']['number'] ?? $s['nagad_number']] : null,
-            'rocket'  => $on('rocket', false)  ? ['label' => 'রকেট', 'note' => 'DBBL', 'color' => '#8b5cf6', 'number' => $gw['rocket']['number'] ?? $s['rocket_number']] : null,
-            'cellfin' => $on('cellfin', false) ? ['label' => 'সেলফিন', 'note' => 'IBBL', 'color' => '#059669', 'number' => $gw['cellfin']['number'] ?? '01726976982'] : null,
-            'upay'    => $on('upay', false)    ? ['label' => 'উপায়', 'note' => 'UCB', 'color' => '#0284c7', 'number' => $gw['upay']['number'] ?? '01558712810'] : null,
+            'bkash'   => $on('bkash', true)    ? ['label' => 'বিকাশ', 'color' => '#d82a6f', 'number' => $gw['bkash']['number'] ?? $s['bkash_number']] : null,
+            'nagad'   => $on('nagad', true)    ? ['label' => 'নগদ', 'color' => '#e8590c', 'number' => $gw['nagad']['number'] ?? $s['nagad_number']] : null,
+            'rocket'  => $on('rocket', false)  ? ['label' => 'রকেট', 'color' => '#8b5cf6', 'number' => $gw['rocket']['number'] ?? $s['rocket_number']] : null,
+            'cellfin' => $on('cellfin', false) ? ['label' => 'সেলফিন', 'color' => '#059669', 'number' => $gw['cellfin']['number'] ?? ''] : null,
+            'upay'    => $on('upay', false)    ? ['label' => 'উপায়', 'color' => '#0284c7', 'number' => $gw['upay']['number'] ?? ''] : null,
         ]);
+        foreach ($wallets as $k => &$w) {
+            // a merchant number cannot take "send money", and an agent number only "cash out"
+            [$w['note'], $w['how']] = self::ACCOUNTS[$gw[$k]['type'] ?? 'personal'] ?? self::ACCOUNTS['personal'];
+            $w['number'] = trim((string) $w['number']);
+            $w['qr'] = empty($gw[$k]['qr_code']) ? null : (str_starts_with($gw[$k]['qr_code'], 'http') ? $gw[$k]['qr_code'] : asset($gw[$k]['qr_code']));
+            $w['help'] = self::ownWords($gw[$k]['instructions'] ?? null);
+        }
+        unset($w);
 
-        return array_filter($wallets, fn ($w) => trim((string) $w['number']) !== '');
+        return array_filter($wallets, fn ($w) => $w['number'] !== '');
+    }
+
+    /** Kind of wallet account => [what it is called, what the sender picks in the app]. */
+    public const ACCOUNTS = ['personal' => ['পার্সোনাল', 'সেন্ড মানি'], 'merchant' => ['মার্চেন্ট', 'পেমেন্ট'], 'agent' => ['এজেন্ট', 'ক্যাশ আউট']];
+
+    /** What the admin wrote for the buyers; the text the settings page came with says nothing new. */
+    private static function ownWords(?string $text): ?string
+    {
+        $text = trim((string) $text);
+
+        return $text === '' || ! preg_match('/[\x{0980}-\x{09FF}]/u', $text) || preg_match('/সেন্ড মানি করে ট্রান|একাউন্ট থেকে সেন্ড মানি|ডিপোজিট স্লিপ বা|ডিপোজিট করে রসিদ|উল্লেখিত নম্বরে বিল|TrxID ও নম্বর দিন/u', $text) ? null : $text;
+    }
+
+    /** The admin's note to everybody who is about to order (Admin → Gateways), or null. */
+    public static function notice(): ?string
+    {
+        $text = trim((string) ((self::gateways() ?? [])['global_scripts']['checkout_notice'] ?? ''));
+
+        return $text !== '' && preg_match('/[\x{0980}-\x{09FF}]/u', $text) ? $text : null;
+    }
+
+    /** The bank account buyers can pay into: label => value; empty while the account number is not filled in. */
+    public static function bankAccount(?array $gw = null): array
+    {
+        $b = ($gw ?? self::gateways() ?? [])['bank'] ?? [];
+        if (empty($b['enabled']) || ! preg_match('/^[\d\s\-]{6,}$/', trim((string) ($b['account_no'] ?? '')))) {
+            return [];
+        }
+
+        return array_filter(['ব্যাংক' => $b['bank_name'] ?? '', 'হিসাবের নাম' => $b['account_name'] ?? '', 'হিসাব নম্বর' => $b['account_no'], 'শাখা' => $b['branch'] ?? '',
+            'রাউটিং' => preg_match('/^\d+$/', (string) ($b['routing'] ?? '')) ? $b['routing'] : ''], fn ($v) => trim((string) $v) !== '');
+    }
+
+    /** Ways of paying where the TrxID must come with the order. */
+    public static function needsTrx(): array
+    {
+        return array_values(array_diff(self::MFS, \App\Http\Controllers\PaymentController::bkashReady() ? ['bkash'] : []));
     }
 
     /** Is cash on delivery on? (Admin → পেমেন্ট; on until switched off) */
@@ -95,7 +140,14 @@ class CartPricing
     {
         $gw = self::gateways() ?? [];
         $methods = self::codOn($gw) ? ['cod' => ['label' => $gw['cod']['name'] ?? 'ক্যাশ অন ডেলিভারি', 'note' => 'পণ্য হাতে পেয়ে টাকা', 'color' => '#16a34a']] : [];
-        $methods += self::wallets($s, $gw);
+        $wallets = self::wallets($s, $gw);
+        if (\App\Http\Controllers\PaymentController::bkashReady()) {   // bKash's own page takes the money: no number, no TrxID to type
+            $wallets = ['bkash' => ['label' => 'বিকাশ', 'note' => 'বিকাশের পাতায় এখনই পেমেন্ট', 'color' => '#d82a6f']] + $wallets;
+        }
+        $methods += $wallets;
+        if ($bank = self::bankAccount($gw)) {
+            $methods['bank'] = ['label' => 'ব্যাংক', 'note' => $bank['ব্যাংক'] ?? 'ব্যাংকে জমা', 'color' => '#475569', 'account' => $bank, 'help' => self::ownWords($gw['bank']['instructions'] ?? null)];
+        }
         if (\App\Http\Controllers\PaymentController::cardReady()) {
             $methods['card'] = ['label' => 'কার্ড / অনলাইন', 'note' => 'Visa, Mastercard ও ব্যাংক', 'color' => '#1d4ed8'];
         }
@@ -147,6 +199,12 @@ class CartPricing
         return array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $s['grocery_slots']) ?: [])));
     }
 
+    /** What the cart page and the drawer need to know about each way of paying. */
+    public static function forBrowser(array $methods): array
+    {
+        return array_map(fn ($m) => ['label' => $m['label'], 'number' => $m['number'] ?? null, 'how' => $m['how'] ?? null, 'qr' => $m['qr'] ?? null,
+            'help' => $m['help'] ?? null, 'account' => empty($m['account']) ? null : array_map(null, array_keys($m['account']), array_values($m['account']))], $methods);
+    }
     public static function deliveryFee(string $area, array $s): float
     {
         return (float) ($s[self::AREAS[$area] ?? 'delivery_outside'] ?? 0);

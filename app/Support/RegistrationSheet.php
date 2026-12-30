@@ -20,7 +20,7 @@ class RegistrationSheet
     private const SECTIONS = [
         'ব্যক্তিগত তথ্য' => [
             'পূর্ণ নাম' => ['full_name'], 'বাংলা নাম' => ['name_bn', 'name_bangla', 'author_name_bn', 'author_name'],
-            'ইংরেজি নাম' => ['name_en', 'name_english', 'author_name_en'], 'ছদ্মনাম' => ['pen_name'],
+            'ইংরেজি নাম' => ['name_en', 'name_english', 'author_name_en'], 'লেখকনাম' => ['pen_name'],
             'পিতার নাম' => ['father_name'], 'মাতার নাম' => ['mother_name'], 'জন্মতারিখ' => ['dob'], 'পেশা' => ['profession'],
         ],
         'যোগাযোগ ও ঠিকানা' => [
@@ -45,6 +45,15 @@ class RegistrationSheet
 
     public const OTHER = 'অন্যান্য তথ্য';
 
+    /** Answers that belong to one role only. What an account gave for a role it no longer has is listed apart. */
+    private const ROLE_FIELDS = [
+        'seller' => ['shop_name', 'seller_type', 'sales_area', 'experience', 'ownership_type', 'owner_name', 'seller_trade_license', 'zone'],
+        'publisher' => ['publisher_name', 'publishing_house_name', 'publisher_owner_name'],
+        'author' => ['pen_name', 'genre', 'genres'],
+    ];
+
+    public const EARLIER = 'অন্য ভূমিকার আগের তথ্য';
+
     private const IDENTITY_KEYS = ['nid', 'nid_or_passport', 'nid_number', 'identity'];
 
     /** Shown elsewhere on the form, or internal ids that mean nothing on paper. */
@@ -56,12 +65,12 @@ class RegistrationSheet
 
     public static function typeLabel(?string $type): ?string
     {
-        return ['author' => 'লেখক', 'publisher' => 'প্রকাশক', 'seller' => 'বিক্রেতা', 'buyer' => 'ক্রেতা', 'customer' => 'গ্রাহক'][$type] ?? $type;
+        return AccountRole::label($type);
     }
 
     public static function statusLabel(?string $status): ?string
     {
-        return ['approved' => 'অনুমোদিত', 'pending' => 'অপেক্ষমাণ', 'rejected' => 'প্রত্যাখ্যাত'][$status] ?? $status;
+        return ['approved' => 'অনুমোদিত', 'pending' => 'অপেক্ষমাণ', 'rejected' => 'বাতিল'][$status] ?? $status;
     }
 
     /** Application facts: type, status, dates, contact. */
@@ -69,7 +78,7 @@ class RegistrationSheet
     {
         return array_filter([
             'আবেদনকারী' => $user->name,
-            'আবেদনের ধরন' => self::typeLabel($user->reg_type ?: $user->role),
+            'আবেদনের ধরন' => AccountRole::label(AccountRole::main($user)),
             'আবেদনের অবস্থা' => self::statusLabel($user->reg_status),
             'অ্যাকাউন্ট' => $user->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়',
             'আবেদনের তারিখ' => $user->created_at?->format('d-m-Y'),
@@ -90,10 +99,23 @@ class RegistrationSheet
 
         // A seller's own questions (see SellerProfile) are listed under their Bangla labels; on the printed form an
         // unanswered one stays as an empty row, so it can be seen (and written in) rather than silently missing.
-        $seller = ($user->reg_type ?: $user->role) === 'seller';
+        $seller = AccountRole::main($user) === 'seller' || in_array('seller', AccountRole::extras($user), true);
         $sellerType = $seller ? SellerProfile::type($fields) : null;
         $sellerKeys = $seller ? array_merge(array_keys(SellerProfile::FIELDS), ['seller_type', 'seller_trade_license']) : [];
         $used = array_merge($used, $sellerKeys);
+
+        $earlier = [];
+        foreach (AccountRole::isStaff($user) ? [] : self::ROLE_FIELDS as $role => $keys) {
+            if ($role === AccountRole::main($user) || in_array($role, AccountRole::extras($user), true)) {
+                continue;
+            }
+            foreach ($keys as $key) {
+                if (($value = self::text($fields[$key] ?? null)) !== null) {
+                    $earlier[self::fieldLabel($key) . ' (' . AccountRole::label($role) . ')'] ??= $key === 'seller_type' ? (SellerProfile::TYPES[$value] ?? $value) : $value;
+                    unset($fields[$key]);
+                }
+            }
+        }
 
         foreach (self::SECTIONS as $title => $labels) {
             foreach ($labels as $label => $keys) {
@@ -112,7 +134,7 @@ class RegistrationSheet
 
         if ($seller) {
             if ($sellerType || $withBlanks) {
-                $out['প্রতিষ্ঠান ও পেশাগত তথ্য']['বিক্রেতার ধরন'] = SellerProfile::TYPES[$sellerType] ?? '';
+                $out['প্রতিষ্ঠান ও পেশাগত তথ্য']['সেলারের ধরন'] = SellerProfile::TYPES[$sellerType] ?? '';
             }
             foreach (SellerProfile::FIELDS as $key => [$group, $label]) {
                 if (!SellerProfile::appliesTo($key, $sellerType)) {
@@ -148,7 +170,20 @@ class RegistrationSheet
         // keep the paper order: the fixed sections first, then "other"
         $order = ['ব্যক্তিগত তথ্য', 'যোগাযোগ ও ঠিকানা', 'প্রতিষ্ঠান ও পেশাগত তথ্য', 'জরুরি যোগাযোগ ও জামিনদার', 'অনলাইন ও পেমেন্ট', self::OTHER];
 
-        return array_filter(array_merge(array_fill_keys($order, []), $out));
+        return array_filter(array_merge(array_fill_keys($order, []), $out, [self::EARLIER => $earlier]));
+    }
+
+    private static function fieldLabel(string $key): string
+    {
+        foreach (self::SECTIONS as $labels) {
+            foreach ($labels as $label => $keys) {
+                if (in_array($key, $keys, true)) {
+                    return $label;
+                }
+            }
+        }
+
+        return SellerProfile::FIELDS[$key][1] ?? ['seller_type' => 'সেলারের ধরন', 'seller_trade_license' => 'ট্রেড লাইসেন্স'][$key] ?? $key;
     }
 
     private static function masked(string $identity): string

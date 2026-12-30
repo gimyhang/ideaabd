@@ -50,7 +50,7 @@ class SellerControlController extends Controller
     private function one(User $user): void
     {
         $this->admin();
-        abort_unless($user->role === User::ROLE_SELLER || $user->reg_type === 'seller', 404);
+        abort_unless(\App\Support\AccountRole::has($user, 'seller'), 404);
     }
 
     public function index(Request $request)

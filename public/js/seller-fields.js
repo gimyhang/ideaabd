@@ -4,7 +4,7 @@
         document.querySelectorAll('[data-seller-form]').forEach(function (form) {
             var checked = form.querySelector('input[name="seller_type"]:checked');
             var type = checked ? checked.value : null;
-            var roleHidden = !!form.closest('#kycSellerFields.d-none');
+            var roleHidden = !!form.closest('#kycSellerFields.d-none, #sellerFieldsCard.d-none');
             form.querySelectorAll('[data-only]').forEach(function (box) {
                 box.classList.toggle('d-none', !!type && box.dataset.only !== type);
             });

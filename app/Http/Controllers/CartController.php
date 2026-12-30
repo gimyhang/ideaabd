@@ -40,6 +40,7 @@ class CartController extends Controller
         $methods = CartPricing::payMethods($s);
 
         // what public/js/cart-page.js needs to show the same total the checkout will charge
+        $notice = CartPricing::notice();
         $config = [
             'freeDelivery' => (float) $s['free_delivery_threshold'],
             'giftFee'      => (float) $s['gift_wrap_fee'],
@@ -50,10 +51,9 @@ class CartController extends Controller
                 'value'   => (float) $s['threshold_offer_discount'],
             ],
             'signedIn'     => auth()->check(),
-            'couponMin'    => (float) $s['coupon_min_order'],
+            'oldCoupon'    => (string) old('coupon_code'),
             'couponUrl'    => route('cart.validate-coupon'),
-            'mfs'          => array_map(fn ($m) => ['title' => $m['label'] . ' নম্বর', 'number' => (string) $m['number']],
-                array_filter($methods, fn ($m) => isset($m['number']))),
+            'pay'          => CartPricing::forBrowser($methods),
         ];
 
         return view('frontend.pages.cart', [
@@ -62,6 +62,7 @@ class CartController extends Controller
             'methods'     => $methods,
             'firstMethod' => CartPricing::firstMethod($methods),
             'cartConfig'  => $config,
+            'notice'      => $notice,
             'slots'       => CartPricing::grocerySlots($s),
             'couponsOn'   => CartPricing::couponsOn($s),
             'points'      => (int) (auth()->user()?->loyalty_points ?? 0),
@@ -163,7 +164,7 @@ class CartController extends Controller
             'post_code'              => 'nullable|string|max:20',
             'payment_method'         => 'nullable|string|in:cod,card,bank,' . implode(',', CartPricing::MFS),
             // mobile banking: the money is sent first, so the TrxID is what the shop checks it against
-            'transaction_id'         => 'nullable|required_if:payment_method,' . implode(',', CartPricing::MFS) . '|string|min:6|max:40|regex:/^[A-Z0-9\-]+$/',
+            'transaction_id'         => 'nullable|required_if:payment_method,' . implode(',', CartPricing::needsTrx()) . '|string|min:6|max:40|regex:/^[A-Z0-9\-]+$/',
             'payment_phone'          => 'nullable|string|max:30',
             'coupon_code'            => 'nullable|string|max:50',
             'use_points'             => 'nullable|boolean',
@@ -173,8 +174,8 @@ class CartController extends Controller
             'is_gift'                => 'nullable|boolean',
             'gift_recipient_name'    => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:255',
             'gift_recipient_phone'   => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:20',
-            'gift_recipient_address' => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string',
-            'gift_message'           => 'nullable|string',
+            'gift_recipient_address' => 'nullable|' . ($digitalOnly ? '' : 'required_if:is_gift,1|') . 'string|max:1000',
+            'gift_message'           => 'nullable|string|max:500',
             'cart_items'             => 'required|string', // JSON array of items: [{id, title, price, qty/quantity}]
         ], [
             'customer_phone.regex'      => 'মোবাইল নম্বরটি সঠিক নয়। ১১ ডিজিটের নম্বর দিন (যেমন 01XXXXXXXXX)।',
@@ -228,7 +229,13 @@ class CartController extends Controller
         if ($no = $this->methodRefusal($method)) {
             return $this->refuse($request, $no);
         }
-        $trx = strtoupper(preg_replace('/\s+/', '', (string) ($validated['transaction_id'] ?? ''))) ?: null;
+        // a TrxID typed before the buyer changed to cash belongs to no payment of this order
+        $takesTrx = in_array($method, CartPricing::needsTrx(), true) || $method === 'bank';
+        $trx = $takesTrx ? (strtoupper(preg_replace('/\s+/', '', (string) ($validated['transaction_id'] ?? ''))) ?: null) : null;
+        if (! $takesTrx) {
+            unset($validated['payment_phone']);
+        }
+        $online = $method === 'card' || ($method === 'bkash' && PaymentController::bkashReady());
 
         // Two taps, or a second try after the card page did not open: the order that was just made is the answer
         $lock = \Illuminate\Support\Facades\Cache::lock('checkout:' . sha1($validated['customer_phone']), 30);
@@ -266,8 +273,8 @@ class CartController extends Controller
                 return ['changed' => $quote->changed, 'message' => "“{$c['title']}”-এর দাম বদলে ৳" . Bn::num(round($c['now'])) . ' হয়েছে (আগে ৳' . Bn::num(round($c['was'])) . ')। নতুন দামে রাজি থাকলে আবার অর্ডার করুন।'];
             }
             // nothing is delivered to a door, so there is no moment to take cash: e-books alone are paid first
-            if (! $quote->physical && $quote->total > 0 && $method === 'cod' && CartPricing::wallets()) {
-                return 'শুধু ই-বুকের অর্ডারে ক্যাশ অন ডেলিভারি নেই। বিকাশ বা নগদে টাকা পাঠিয়ে TrxID দিন।';
+            if (! $quote->physical && $quote->total > 0 && $method === 'cod' && CartPricing::payLine(false) !== '') {
+                return 'শুধু ই-বুকের অর্ডারে ক্যাশ অন ডেলিভারি নেই। আগে টাকা দিন: ' . CartPricing::payLine(false) . '।';
             }
 
             return [$quote, $this->place($quote, $validated, $method, $trx, $user)];
@@ -281,7 +288,7 @@ class CartController extends Controller
                 try {
                     $made = DB::transaction($make);
                     if (is_array($made) && ($made[1] ?? null) instanceof Order) {
-                        \Illuminate\Support\Facades\Cache::put($print, $made[1]->id, now()->addMinutes($method === 'card' ? 60 : 3));
+                        \Illuminate\Support\Facades\Cache::put($print, $made[1]->id, now()->addMinutes($online ? 60 : 3));
                     }
                 } catch (UniqueConstraintViolationException $e) {   // two orders took the same number in the same moment
                     if ($try >= 5) {
@@ -317,8 +324,11 @@ class CartController extends Controller
         // the last number placed from this browser can be opened without signing in
         $request->session()->put('placed_orders', array_slice(array_merge([$order->id], (array) $request->session()->get('placed_orders', [])), 0, 10));
 
-        if ($method === 'card') {
-            $go = app(PaymentController::class)->openCard($order);
+        // the next page of the shop this browser opens empties its cart (partials/cart-sent): it is in the order now
+        $request->session()->put('cart_sent', true);
+
+        if ($online && $order->amountDue() > 0) {
+            $go = $method === 'card' ? app(PaymentController::class)->openCard($order) : app(PaymentController::class)->openBkash($order);
 
             return $request->expectsJson()
                 ? response()->json(['success' => true, 'order_number' => $order->order_number, 'message' => 'অর্ডার হয়েছে। অর্ডার নম্বর: #' . $order->order_number, 'redirect' => $go->getTargetUrl()])

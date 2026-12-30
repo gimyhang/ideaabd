@@ -1,0 +1,1 @@
+<label class="pg-switch form-check form-switch"><input type="hidden" name="g[{{ $gw }}][enabled]" value="0"><input class="form-check-input" type="checkbox" role="switch" name="g[{{ $gw }}][enabled]" value="1" aria-label="{{ $name }} চালু" @checked($was($gw, 'enabled'))><span></span></label>

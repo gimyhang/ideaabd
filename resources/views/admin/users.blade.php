@@ -10,7 +10,7 @@
 @section('actions')
     <div class="d-flex flex-wrap align-items-center gap-2">
         <a href="{{ route('admin.customers') }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-tag me-1.5"></i> গ্রাহক
+            <i class="fa-solid fa-user-tag me-1.5"></i> ক্রেতা
         </a>
         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs">
             <i class="fa-solid fa-calendar-check me-1.5"></i> অনুষ্ঠান
@@ -79,7 +79,7 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-cart-shopping text-info"></i>
-                            <span>গ্রাহক</span>
+                            <span>ক্রেতা</span>
                         </span>
                         <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5" style="font-size: 10px;">ক্রেতা</span>
                     </div>
@@ -116,12 +116,12 @@
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="small fw-bold text-dark d-flex align-items-center gap-1.5">
                             <i class="fa-solid fa-store text-success"></i>
-                            <span>বিক্রেতা</span>
+                            <span>সেলার</span>
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['sellers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">বিক্রেতা</small>
+                        <small class="text-muted" style="font-size: 0.72rem;">সেলার</small>
                     </div>
                 </div>
             </a>
@@ -258,7 +258,7 @@
                     <span class="rounded-circle bg-info-subtle text-info p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-cart-shopping"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">গ্রাহক</h6>
+                    <h6 class="fw-bold mb-0 text-dark">ক্রেতা</h6>
                 @elseif($role === 'publisher')
                     <span class="rounded-circle bg-purple-subtle text-purple p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: #ede9fe; color: #8b5cf6;">
                         <i class="fa-solid fa-building"></i>
@@ -268,7 +268,7 @@
                     <span class="rounded-circle bg-success-subtle text-success p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-store"></i>
                     </span>
-                    <h6 class="fw-bold mb-0 text-dark">বিক্রেতা</h6>
+                    <h6 class="fw-bold mb-0 text-dark">সেলার</h6>
                 @elseif($role === 'staff')
                     <span class="rounded-circle bg-danger-subtle text-danger p-2 d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
                         <i class="fa-solid fa-crown"></i>
@@ -312,7 +312,7 @@
                                 <th>তারিখ</th>
                             @elseif(in_array($role, ['buyer', 'customer']))
                                 {{-- Customer Columns (One Word) --}}
-                                <th style="min-width: 220px;">গ্রাহক</th>
+                                <th style="min-width: 220px;">ক্রেতা</th>
                                 <th style="min-width: 140px;">যোগাযোগ</th>
                                 <th>অর্ডার</th>
                                 <th>পয়েন্ট</th>
@@ -461,7 +461,7 @@
                                             <div class="min-w-0">
                                                 <div class="fw-bold text-dark text-truncate">{{ $user->name }}</div>
                                                 <div class="small text-muted text-truncate">{{ $user->email ?? '—' }}</div>
-                                                <span class="badge bg-info-subtle text-info rounded-pill px-1.5" style="font-size: 9.5px;">গ্রাহক</span>
+                                                <span class="badge bg-info-subtle text-info rounded-pill px-1.5" style="font-size: 9.5px;">ক্রেতা</span>
                                             </div>
                                         </div>
                                     </td>
@@ -483,7 +483,7 @@
 
                                     {{-- Orders --}}
                                     <td>
-                                        <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1">
+                                        <a href="{{ route('admin.ecommerce-orders', ['customer' => $user->id]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1">
                                             <i class="fa-solid fa-box-archive me-1"></i>{{ $ordersCount }} অর্ডার
                                         </a>
                                     </td>
@@ -533,19 +533,7 @@
 
                                     {{-- Role --}}
                                     <td>
-                                        @php
-                                            $roleBadge = match($user->role) {
-                                                'admin' => ['badge' => 'danger', 'icon' => 'crown', 'text' => 'Super Admin'],
-                                                'sub_admin' => ['badge' => 'primary', 'icon' => 'user-shield', 'text' => 'Sub-Admin'],
-                                                'seller' => ['badge' => 'success', 'icon' => 'shop', 'text' => 'Seller'],
-                                                'author' => ['badge' => 'warning text-dark', 'icon' => 'pen-fancy', 'text' => 'Author'],
-                                                'publisher' => ['badge' => 'info text-dark', 'icon' => 'building', 'text' => 'Publisher'],
-                                                default => ['badge' => 'secondary', 'icon' => 'cart-shopping', 'text' => 'Customer'],
-                                            };
-                                        @endphp
-                                        <span class="badge bg-{{ $roleBadge['badge'] }} rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;">
-                                            <i class="fa-solid fa-{{ $roleBadge['icon'] }} me-1"></i> {{ $roleBadge['text'] }}
-                                        </span>
+                                        <div class="d-flex flex-wrap gap-1">@include('admin.registrations.role-badges')</div>
                                     </td>
 
                                     {{-- Approval --}}
@@ -594,21 +582,23 @@
                                             </form>
                                         @endif
 
-                                        {{-- 2. Role Assignment --}}
+                                        {{-- 2. Role Assignment (administrator only, as on the server) --}}
+                                        @if (auth()->user()->isAdmin() && $user->id !== auth()->id())
                                         <button type="button" class="action-pill-btn bg-light text-success" 
-                                                onclick="openAssignRoleModal('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ $user->role }}', '{{ $user->custom_role_id ?? '' }}', '{{ $user->reg_status }}', {{ $user->is_active ? 'true' : 'false' }})" 
+                                                onclick="openAssignRoleModal('{{ $user->id }}', '{{ addslashes($user->name) }}', '{{ ($group = \App\Support\AccountRole::main($user)) === 'staff' ? $user->role : $group }}', '{{ $user->custom_role_id ?? '' }}', '{{ $user->reg_status }}', {{ $user->is_active ? 'true' : 'false' }})" 
                                                 title="ভূমিকা দিন">
                                             <i class="fa-solid fa-user-gear"></i>
                                             <span>ভূমিকা</span>
                                         </button>
+                                        @endif
 
                                         {{-- 3. Direct Link depending on Role --}}
-                                        @if($user->role === 'author' || $user->reg_type === 'author')
+                                        @if(\App\Support\AccountRole::has($user, 'author'))
                                             <a href="{{ route('admin.authors', ['search' => $user->name]) }}" class="action-pill-btn bg-light text-dark" title="তালিকা দেখুন">
                                                 <i class="fa-solid fa-arrow-up-right-from-square text-muted"></i>
                                             </a>
-                                        @elseif($user->role === 'buyer' || $user->role === 'customer')
-                                            <a href="{{ route('admin.orders', ['customer_id' => $user->id]) }}" class="action-pill-btn bg-light text-dark" title="অর্ডার দেখুন">
+                                        @elseif(\App\Support\AccountRole::main($user) === 'buyer')
+                                            <a href="{{ route('admin.ecommerce-orders', ['customer' => $user->id]) }}" class="action-pill-btn bg-light text-dark" title="অর্ডার দেখুন">
                                                 <i class="fa-solid fa-bag-shopping text-muted"></i>
                                             </a>
                                         @endif
@@ -626,7 +616,7 @@
                                                 </li>
                                                 <li>
                                                     <form action="{{ route('admin.users.security.generate-otp') }}" method="POST" class="m-0"
-                                                          data-confirm="Generate onetime OTP for {{ addslashes($user->name) }}?">
+                                                          data-confirm="{{ $user->name }} এর জন্য একবারের ওটিপি তৈরি করবেন?">
                                                         @csrf
                                                         <input type="hidden" name="user_id" value="{{ $user->id }}">
                                                         <button type="submit" class="dropdown-item py-1.5 text-warning">
@@ -634,11 +624,11 @@
                                                         </button>
                                                     </form>
                                                 </li>
-                                                @if($user->role !== 'buyer' && $user->role !== 'admin')
+                                                @if(auth()->user()->isAdmin() && !$user->isAdmin() && \App\Support\AccountRole::main($user) !== 'buyer')
                                                     <li><hr class="dropdown-divider my-1"></li>
                                                     <li>
                                                         <form action="{{ route('admin.users.revoke-role', $user->id) }}" method="POST" class="m-0"
-                                                              data-confirm="Are you sure you want to demote {{ addslashes($user->name) }} to Customer?">
+                                                              data-confirm="{{ $user->name }} কে সাধারণ ক্রেতা করবেন? আগের পদ ও ড্যাশবোর্ড বন্ধ হবে।">
                                                             @csrf
                                                             <button type="submit" class="dropdown-item py-1.5 text-danger">
                                                                 <i class="fa-solid fa-user-xmark me-2"></i> পদ কমান
@@ -763,7 +753,7 @@
                     <p class="small text-muted mb-2">
                         নিবন্ধন বাতিল হচ্ছে: <strong id="rejectUserNameTitle" class="text-dark">ব্যবহারকারী</strong>
                     </p>
-                    <textarea id="rejectUserReason" class="form-control form-control-sm rounded-3" rows="3" placeholder="Enter reason..."></textarea>
+                    <textarea id="rejectUserReason" class="form-control form-control-sm rounded-3" rows="3" placeholder="কারণ লিখুন" required maxlength="500"></textarea>
                 </div>
                 <div class="modal-footer bg-light border-top py-2 px-3">
                     <button type="button" class="btn btn-xs btn-light border rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
@@ -799,20 +789,7 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">ভূমিকা</label>
                         <select name="role" id="assignRoleSelect" class="form-select rounded-3 py-2 fw-semibold" required onchange="handleRoleSelectChange(this)">
-                            @foreach($assignableRoles ?? [] as $r)
-                                @php
-                                    $rawRoleName = $r['name'] ?? '';
-                                    if (preg_match('/\(([^)]+)\)/', $rawRoleName, $matches)) {
-                                        $cleanRoleName = trim($matches[1]);
-                                    } else {
-                                        $cleanRoleName = preg_replace('/[\x{0980}-\x{09FF}]/u', '', $rawRoleName);
-                                        $cleanRoleName = trim(preg_replace('/[—\-\s]+/', ' ', $cleanRoleName)) ?: ($r['slug'] ?? 'Role');
-                                    }
-                                @endphp
-                                <option value="{{ $r['slug'] }}" data-custom-id="{{ $r['id'] ?? '' }}" data-dept="{{ $r['department'] }}">
-                                    {{ $cleanRoleName }} — ({{ $r['department'] }})
-                                </option>
-                            @endforeach
+                            @include('admin.registrations.role-options')
                         </select>
                         <input type="hidden" name="custom_role_id" id="assignCustomRoleId" value="">
                     </div>
@@ -836,8 +813,12 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">নোট (ঐচ্ছিক)</label>
-                        <textarea name="notes" class="form-control rounded-3" rows="2" placeholder="Assignment reference..."></textarea>
+                        <label class="form-label small fw-bold text-dark" for="assignNote">নোট (বাতিল করলে কারণ লিখতেই হবে)</label>
+                        <textarea name="notes" id="assignNote" class="form-control rounded-3" rows="2" maxlength="500"></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="keep_roles" value="1" id="assignKeep">
+                        <label class="form-check-label small" for="assignKeep">আগের ড্যাশবোর্ডও চালু থাকবে (যেমন একজন একই সঙ্গে সেলার ও লেখক)</label>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2.5 px-4 border-top">
@@ -868,6 +849,7 @@
 
 @push('scripts')
 <script>window.__USERS_CFG__={loginUrl:@json(route("login"))};</script>
-<script src="{{ asset('js/extracted/admin-users.js') }}"></script>
+<script>window.__ROLE_NAMES__=@json(\App\Support\AccountRole::LABELS);</script>
+<script src="{{ asset('js/extracted/admin-users.js') }}?v={{ @filemtime(public_path('js/extracted/admin-users.js')) }}"></script>
 <script src="{{ asset('js/admin-delete-accounts.js') }}?v={{ @filemtime(public_path('js/admin-delete-accounts.js')) }}"></script>
 @endpush

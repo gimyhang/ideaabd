@@ -18,11 +18,22 @@ class ProfileCompletion
         'seller'    => ['shop' => ['প্রতিষ্ঠান', ['shop_name']], 'license' => ['ট্রেড লাইসেন্স', ['trade_license']], 'nid' => ['NID', ['nid', 'nid_file']]],
     ];
 
+    private const REPRESENTATIVE_ITEMS = [
+        'emergency' => ['জরুরি যোগাযোগ', ['emergency_phone']], 'guarantor' => ['জামিনদার', ['guarantor_phone']],
+        'nid' => ['NID', ['nid', 'nid_file']], 'payout' => ['পেমেন্ট', ['payout_details']],
+    ];
+
+    /** What the office needs from each kind before approval, for the sign-up page: read from the same lists, so both always agree. */
+    public static function needs(string $role): array
+    {
+        return array_column($role === 'seller' ? self::REPRESENTATIVE_ITEMS : (self::ROLE_ITEMS[$role] ?? []), 0);
+    }
+
     public static function role(User $user): string
     {
-        $role = in_array($user->reg_type, ['author', 'publisher', 'seller'], true) ? $user->reg_type : $user->role;
+        $role = AccountRole::main($user);
 
-        return in_array($role, ['author', 'publisher', 'seller'], true) ? $role : 'buyer';
+        return in_array($role, AccountRole::PORTAL, true) ? $role : 'buyer';
     }
 
     /**
@@ -43,8 +54,7 @@ class ProfileCompletion
         $roleItems = self::ROLE_ITEMS[self::role($user)] ?? [];
         // a sales representative has no shop or trade licence; who to call and who vouches for them instead
         if (self::role($user) === 'seller' && SellerProfile::type($data) === 'representative') {
-            $roleItems = ['emergency' => ['জরুরি যোগাযোগ', ['emergency_phone']], 'guarantor' => ['জামিনদার', ['guarantor_phone']],
-                          'nid' => ['NID', ['nid', 'nid_file']], 'payout' => ['পেমেন্ট', ['payout_details']]];
+            $roleItems = self::REPRESENTATIVE_ITEMS;
         }
         foreach ($roleItems as $key => [$label, $keys]) {
             $items[$key] = ['label' => $label, 'done' => $has($keys)];

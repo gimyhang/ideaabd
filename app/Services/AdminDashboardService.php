@@ -167,9 +167,7 @@ class AdminDashboardService
     public function pendingRegistrations(): int
     {
         return $this->swr('admin_pending_registrations_count', 180, function () {
-            return $this->safe(fn () => User::where(fn ($q) => $q->whereIn('role', ['seller', 'publisher', 'author'])->orWhereIn('reg_type', ['seller', 'publisher', 'author']))
-                ->where('reg_status', User::STATUS_PENDING)
-                ->count(), 0);
+            return $this->safe(fn () => \App\Support\AccountRole::waiting(User::query())->count(), 0);
         });
     }
 
@@ -215,7 +213,7 @@ class AdminDashboardService
             $authorUpdates = 0;
             if ($this->hasTable('users')) {
                 $uRow = $this->safe(fn () => User::selectRaw("
-                    SUM(CASE WHEN (role IN ('seller', 'publisher', 'author') OR reg_type IN ('seller', 'publisher', 'author')) AND reg_status = ? THEN 1 ELSE 0 END) as pending_regs,
+                    SUM(CASE WHEN (" . \App\Support\AccountRole::mainSql() . ") IN ('seller', 'publisher', 'author') AND reg_status = ? THEN 1 ELSE 0 END) as pending_regs,
                     SUM(CASE WHEN role = 'author' AND (reg_data LIKE ? OR reg_data LIKE ? OR reg_data LIKE ? OR reg_data LIKE ?) THEN 1 ELSE 0 END) as author_upd
                 ", [
                     User::STATUS_PENDING,
@@ -268,8 +266,7 @@ class AdminDashboardService
             : collect();
 
         $registrations = ($alerts['registrations'] ?? 0) > 0
-            ? $this->safe(fn () => User::where(fn ($q) => $q->whereIn('role', ['seller', 'publisher', 'author'])->orWhereIn('reg_type', ['seller', 'publisher', 'author']))
-                ->where('reg_status', User::STATUS_PENDING)
+            ? $this->safe(fn () => \App\Support\AccountRole::waiting(User::query())
                 ->latest()
                 ->limit($limit)
                 ->get(), collect())
@@ -989,8 +986,7 @@ class AdminDashboardService
 
     public function recentRegistrations(int $limit = 6)
     {
-        return $this->swr('admin_dash_recent_regs_' . $limit, 180, fn () => $this->safe(fn () => User::where(fn ($q) => $q->whereIn('role', ['seller', 'publisher', 'author'])->orWhereIn('reg_type', ['seller', 'publisher', 'author']))
-            ->where('reg_status', User::STATUS_PENDING)
+        return $this->swr('admin_dash_recent_regs_' . $limit, 180, fn () => $this->safe(fn () => \App\Support\AccountRole::waiting(User::query())
             ->latest()->limit($limit)->get(), collect()));
     }
 
@@ -1072,7 +1068,7 @@ class AdminDashboardService
             // what the shop and the seller owe each other, from the same source as the seller's own page
             $owed = \App\Support\SellerLedger::ready();
             foreach ($sellersBreakdown as $row) {
-                $isSeller = $owed && $row->seller && ($row->seller->role === User::ROLE_SELLER || $row->seller->reg_type === 'seller');
+                $isSeller = $owed && $row->seller && \App\Support\AccountRole::has($row->seller, 'seller');
                 $history = $isSeller ? \App\Models\SellerPayPlan::history((int) $row->seller_id) : [];
                 $row->is_seller = $isSeller;
                 $row->commission = (float) ($history[now()->format('Y-m')]['commission'] ?? 0);

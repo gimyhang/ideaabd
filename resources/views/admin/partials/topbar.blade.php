@@ -242,7 +242,7 @@
                 <span class="text-start d-none d-lg-block lh-sm">
                     <span class="d-block fw-semibold small">{{ $me->name ?? 'Admin' }}</span>
                     <span class="d-block text-muted" style="font-size:.72rem">
-                        {{ ['admin' => 'প্রধান অ্যাডমিন', 'sub_admin' => 'কর্মকর্তা', 'seller' => 'বিক্রেতা'][$me->role ?? 'admin'] ?? ($me->role ?? 'Admin') }}
+                        {{ ['admin' => 'প্রধান অ্যাডমিন', 'sub_admin' => 'কর্মকর্তা', 'seller' => 'সেলার'][$me->role ?? 'admin'] ?? ($me->role ?? 'Admin') }}
                     </span>
                 </span>
                 <i class="fa-solid fa-chevron-down text-muted small"></i>
@@ -287,7 +287,7 @@
                     <li class="dropdown-header text-uppercase small text-muted px-3" style="font-size: 10px;">অন্য ড্যাশবোর্ড</li>
                     <li><a class="dropdown-item py-1.5 text-success fw-semibold" href="{{ route('author.dashboard') }}">লেখক</a></li>
                     <li><a class="dropdown-item py-1.5 text-primary fw-semibold" href="{{ route('publisher.dashboard') }}">প্রকাশক</a></li>
-                    <li><a class="dropdown-item py-1.5 text-warning fw-semibold" href="{{ route('subadmin.dashboard') }}">বিক্রেতা</a></li>
+                    <li><a class="dropdown-item py-1.5 text-warning fw-semibold" href="{{ route('subadmin.dashboard') }}">সেলার</a></li>
                     <li><a class="dropdown-item py-1.5 text-dark fw-semibold" href="{{ route('my-account') }}">ক্রেতা</a></li>
                 @endif
 

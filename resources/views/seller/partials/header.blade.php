@@ -11,7 +11,7 @@
     $license     = $tradeLicense ?? ($owner ? ($owner->reg_data['trade_license'] ?? null) : null);
     $unpaidView  = request()->routeIs('subadmin.bills.index') && in_array(request('payment_status'), ['due', 'unpaid'], true);
     $of          = $asAdmin && $owner ? ['seller_id' => $owner->id] : [];
-    $isRep       = $owner && !$owner->isAdmin() && ($owner->role === 'seller' || $owner->reg_type === 'seller');
+    $isRep       = $owner && !$owner->isAdmin() && \App\Support\AccountRole::has($owner, 'seller');
     $own         = !$asAdmin || $isRep;   // pages of one seller; the administrator needs to have chosen one
     // [route, params, icon, label, colour, is this the current page, folded away on a phone]
     $on  = fn (string ...$r) => request()->routeIs(...$r);

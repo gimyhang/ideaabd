@@ -47,7 +47,7 @@ class PaymentController extends Controller
     {
         $config = $this->getBkashConfig();
 
-        $response = Http::withHeaders([
+        $response = Http::timeout(20)->withHeaders([
             'username' => $config['username'],
             'password' => $config['password'],
         ])->post($config['base_url'] . '/checkout/token/grant', [
@@ -74,14 +74,54 @@ class PaymentController extends Controller
 
         $order = $this->payable($request);
         if (is_string($order)) {
-            return response()->json(['status' => 'error', 'message' => $order], 422);
+            return $request->expectsJson() ? response()->json(['status' => 'error', 'message' => $order], 422) : back()->with('error', $order);
+        }
+        [$url, $why] = $this->startBkash($order);
+        if (! $request->expectsJson()) {
+            return $url ? redirect()->away($url) : back()->with('error', $why);
+        }
+
+        return $url ? response()->json(['status' => 'success', 'redirect_url' => $url]) : response()->json(['status' => 'error', 'message' => $why], 502);
+    }
+
+    /** Can buyers pay on bKash's own page? (Admin → Gateways: "automated", with all four keys) */
+    public static function bkashReady(): bool
+    {
+        if ((\App\Support\CartPricing::gateways()['bkash']['mode'] ?? '') !== 'automated' || empty(\App\Support\CartPricing::gateways()['bkash']['enabled'])) {
+            return false;
+        }
+        $config = (new self)->getBkashConfig();
+
+        return self::mayUse($config['sandbox']) && ! in_array('', array_map(fn ($k) => trim((string) $config[$k]), ['app_key', 'app_secret', 'username', 'password']), true);
+    }
+
+    /** On the live site a test gateway would mark orders paid without any money. */
+    private static function mayUse(bool $sandbox): bool
+    {
+        return ! $sandbox || ! app()->isProduction();
+    }
+
+    /** Sends the buyer to bKash; when that cannot be opened, to their order, where they can try again. */
+    public function openBkash(Order $order)
+    {
+        [$url, $why] = $this->startBkash($order);
+
+        return $url ? redirect()->away($url) : redirect()->route('order.placed', $order->order_number)->with('error', 'অর্ডার রাখা হয়েছে। ' . $why);
+    }
+
+    /** @return array{0: ?string, 1: string} the address of bKash's page, or why there is none */
+    private function startBkash(Order $order): array
+    {
+        $sorry = 'বিকাশের পাতা খোলা যায়নি। একটু পরে আবার চেষ্টা করুন।';
+        if (! self::bkashReady()) {
+            return [null, 'বিকাশের অনলাইন পেমেন্ট এখন চালু নেই।'];
         }
         $config = $this->getBkashConfig();
 
         try {
             $token = $this->getBkashToken();
 
-            $response = Http::withHeaders([
+            $response = Http::timeout(20)->withHeaders([
                 'Authorization' => $token,
                 'X-APP-Key'     => $config['app_key'],
             ])->post($config['base_url'] . '/checkout/create', [
@@ -100,17 +140,16 @@ class PaymentController extends Controller
                 // ডাটাবেজে বিকাশ পেমেন্ট আইডি সেভ রাখা
                 $order->update(['payment_id' => $resData['paymentID']]);
 
-                return response()->json([
-                    'status'       => 'success',
-                    'redirect_url' => $resData['bkashURL'],
-                ]);
+                return [$resData['bkashURL'], ''];
             }
+            Log::channel('json')->error('bKash refused to open', ['order' => $order->id, 'why' => $resData['statusMessage'] ?? null]);
 
-            return response()->json(['status' => 'error', 'message' => $resData['statusMessage'] ?? 'bKash initiation failed'], 400);
+            return [null, $sorry];
 
         } catch (Exception $e) {
             Log::channel('json')->error('bKash Create Payment Error', ['error' => $e->getMessage()]);
-            return response()->json(['status' => 'error', 'message' => 'Payment initialization failed.'], 500);
+
+            return [null, $sorry];
         }
     }
 
@@ -129,14 +168,15 @@ class PaymentController extends Controller
             try {
                 $token = $this->getBkashToken();
 
-                $response = Http::withHeaders([
+                $say = fn (string $path) => Http::timeout(30)->withHeaders([
                     'Authorization' => $token,
                     'X-APP-Key'     => $config['app_key'],
-                ])->post($config['base_url'] . '/checkout/execute', [
-                    'paymentID' => $paymentID,
-                ]);
+                ])->post($config['base_url'] . $path, ['paymentID' => $paymentID])->json();
 
-                $resData = $response->json();
+                $resData = rescue(fn () => $say('/checkout/execute'), null, false);
+                if (($resData['transactionStatus'] ?? '') !== 'Completed') {
+                    $resData = $say('/checkout/payment/status');      // no clear answer: ask whether the money was taken after all
+                }
 
                 if (isset($resData['transactionStatus']) && $resData['transactionStatus'] === 'Completed') {
                     // the amount bKash says it took is what counts: less than the bill leaves the order part paid
@@ -153,14 +193,14 @@ class PaymentController extends Controller
                         'amount'   => $took,
                     ]);
 
-                    return redirect()->route('payment.success')->with(['message' => self::thanks($order, 'বিকাশ'), 'order_number' => $order->order_number]);
+                    return self::result($order, true);
                 }
             } catch (Exception $e) {
                 Log::channel('json')->error('bKash Execute Payment Exception', ['error' => $e->getMessage()]);
             }
         }
 
-        return redirect()->route('payment.fail')->with('error', 'বিকাশ পেমেন্ট ব্যর্থ বা বাতিল করা হয়েছে।');
+        return self::result($order, false, $status === 'cancel' ? 'cancel' : 'bkash');
     }
 
 
@@ -185,7 +225,7 @@ class PaymentController extends Controller
     {
         Log::channel('audit')->warning('Nagad redirect received', ['order_id' => mb_substr((string) $request->input('order_id'), 0, 60), 'ref' => mb_substr((string) $request->input('payment_ref_id'), 0, 60), 'ip' => $request->ip()]);
 
-        return redirect()->route('payment.fail')->with('error', 'নগদ পেমেন্ট এখান থেকে নিশ্চিত হয় না। টাকা পাঠিয়ে থাকলে অর্ডার ট্র্যাকিং পাতায় TrxID দিন, আমরা মিলিয়ে নেব।');
+        return self::result(null, false, 'nagad');
     }
 
 
@@ -237,7 +277,7 @@ class PaymentController extends Controller
     {
         $config = (new self)->getSslcommerzConfig();
 
-        return ! empty(\App\Support\CartPricing::gateways()['sslcommerz']['enabled']) && ! empty($config['store_id']) && ! empty($config['store_passwd']);
+        return ! empty(\App\Support\CartPricing::gateways()['sslcommerz']['enabled']) && ! empty($config['store_id']) && ! empty($config['store_passwd']) && self::mayUse($config['sandbox']);
     }
 
     /** Sends the buyer to the card page; when it cannot be opened, to their order, where they can try again. */
@@ -272,8 +312,8 @@ class PaymentController extends Controller
             // Shipment Information
             'shipping_method'  => 'Courier',
             'num_of_item'      => $order->quantity ?? 1,
-            'product_name'     => $order->book->title ?? 'Idea Publication Books',
-            'product_category' => 'Books',
+            'product_name'     => mb_substr(implode(', ', array_column($order->lineItems(), 'title')) ?: 'Idea Prokashon', 0, 250),
+            'product_category' => 'Shop',
             'product_profile'  => 'physical-goods',
         ];
 
@@ -307,39 +347,44 @@ class PaymentController extends Controller
         $card_type = mb_substr(strip_tags((string) $request->input('card_type')), 0, 60);
 
         if ($tran_id === '') {
-            return redirect()->route('payment.fail')->with('error', 'পেমেন্ট রেফারেন্স পাওয়া যায়নি।');
+            return self::result(self::namedOrder($request), false, 'unproved');
         }
 
         $order = self::orderOfTran($tran_id);
 
         if ($order && $order->payment_status === 'paid') {
-            return redirect()->route('payment.success')->with(['message' => 'পেমেন্ট ইতিমধ্যে সম্পন্ন হয়েছে।', 'order_number' => $order->order_number]);
+            return self::result($order, true);
         }
 
         $took = $order ? $this->sslcommerzPaid($tran_id, $val_id) : null;
         if (! $took) {
             Log::channel('audit')->warning('SSLCommerz success callback rejected (not confirmed by gateway)', ['order' => $order?->id, 'ip' => $request->ip()]);
 
-            return redirect()->route('payment.fail')->with('error', 'পেমেন্ট যাচাই করা যায়নি। টাকা কেটে থাকলে আমাদের সাথে যোগাযোগ করুন।');
+            return self::result(self::namedOrder($request), false, 'unproved');
         }
 
         $order = \App\Support\OrderPayment::received($order->id, $took, 'card', $val_id, "Card: {$card_type}");
 
-        return redirect()->route('payment.success')->with([
-            'message'      => self::thanks($order, 'কার্ড/অনলাইন') . ($card_type ? " (পদ্ধতি: {$card_type})" : ''),
-            'order_number' => $order->order_number,
-        ]);
+        return self::result($order, true);
     }
 
     public function sslcommerzFail(Request $request)
     {
         // Anyone can post here, and a try that failed took no money: nothing on the order changes.
-        return redirect()->route('payment.fail')->with('error', 'অনলাইন কার্ড পেমেন্ট সম্পন্ন করা যায়নি।');
+        return self::result(self::namedOrder($request), false, 'card');
+    }
+
+    /** Only so that its buyer can try again; failed() shows it to nobody else. */
+    private static function namedOrder(Request $request): ?Order
+    {
+        $tran = $request->input('tran_id');
+
+        return is_string($tran) && $tran !== '' ? self::orderOfTran($tran) : null;
     }
 
     public function sslcommerzCancel(Request $request)
     {
-        return redirect()->route('payment.fail')->with('error', 'আপনি অনলাইন পেমেন্টটি বাতিল করেছেন।');
+        return self::result(self::namedOrder($request), false, 'cancel');
     }
 
     public function sslcommerzIpn(Request $request)
@@ -363,19 +408,63 @@ class PaymentController extends Controller
      | ৪. সার্বজনীন রেসপন্স ভিউ
      | ========================================================================= */
 
-    public function success()
+    /**
+     * Where the buyer lands after paying. The order travels in a signed address, because the gateway's own form post
+     * brings no session along to remember it in.
+     */
+    private static function result(?Order $order, bool $paid, ?string $why = null)
     {
-        return view('payment.success');
+        return redirect()->to(url(\Illuminate\Support\Facades\URL::signedRoute($paid ? 'payment.success' : 'payment.fail',
+            array_filter(['order' => $order?->order_number, 'why' => $why]), null, false)));
     }
 
-    public function fail()
+    private const WHY = [
+        'cancel'   => 'আপনি পেমেন্টটি বাতিল করেছেন। টাকা কাটা হয়নি।',
+        'card'     => 'কার্ডের পেমেন্ট সম্পন্ন হয়নি।',
+        'bkash'    => 'বিকাশের পেমেন্ট সম্পন্ন হয়নি।',
+        'nagad'    => 'নগদের পেমেন্ট এখান থেকে নিশ্চিত হয় না। টাকা পাঠিয়ে থাকলে অর্ডার ট্র্যাকিং পাতায় TrxID দিন, আমরা মিলিয়ে নেব।',
+        'unproved' => 'পেমেন্টটি যাচাই করা যায়নি। টাকা কেটে থাকলে আমাদের জানান, আমরা মিলিয়ে দেব।',
+    ];
+
+    /** Anybody can make the gateway's "failed" address name an order, so its details are only for the one who placed it. */
+    private function failed(Request $request, ?string $why): \Illuminate\Contracts\View\View
     {
-        return view('payment.fail');
+        $order = $this->signedOrder($request);
+
+        return view('payment.fail', ['order' => $order && $this->isMine($request, $order) ? $order : null, 'why' => $why]);
     }
 
-    public function cancel()
+    private function isMine(Request $request, Order $order): bool
     {
-        return view('payment.fail')->with('error', 'পেমেন্ট বাতিল করা হয়েছে।');
+        $user = $request->user();
+
+        return ($request->hasSession() && in_array($order->id, (array) $request->session()->get('placed_orders', []), true))
+            || ($user && ($user->isAdmin() || Order::ownedBy($user)->whereKey($order->id)->exists()));
+    }
+
+    /** The order named in the address, only when we signed that address ourselves. */
+    private function signedOrder(Request $request): ?Order
+    {
+        return $request->filled('order') && $request->hasValidSignature(false) ? Order::where('order_number', (string) $request->query('order'))->first() : null;
+    }
+
+    public function success(Request $request)
+    {
+        $order = $this->signedOrder($request);
+
+        $order = $order && $order->amountPaid() > 0 ? $order : null;
+
+        return view('payment.success', ['order' => $order, 'mine' => $order && $this->isMine($request, $order)]);
+    }
+
+    public function fail(Request $request)
+    {
+        return $this->failed($request, self::WHY[(string) $request->query('why')] ?? null);
+    }
+
+    public function cancel(Request $request)
+    {
+        return $this->failed($request, self::WHY['cancel']);
     }
 
     /**
@@ -425,10 +514,7 @@ class PaymentController extends Controller
     private function payable(Request $request): Order|string
     {
         $order = Order::findOrFail($request->integer('order_id'));
-        $user = $request->user();
-        $mine = ($request->hasSession() && in_array($order->id, (array) $request->session()->get('placed_orders', []), true))
-            || ($user && ($user->isAdmin() || Order::ownedBy($user)->whereKey($order->id)->exists()));
-        abort_unless($mine, 403);
+        abort_unless($this->isMine($request, $order), 403);
         if (in_array($order->status, \App\Support\OrderEffects::DEAD, true) || $order->amountDue() <= 0) {
             return 'এই অর্ডারে আর টাকা দেওয়ার দরকার নেই।';
         }
@@ -436,8 +522,4 @@ class PaymentController extends Controller
         return $order;
     }
 
-    private static function thanks(Order $order, string $by): string
-    {
-        return "আপনার {$by} পেমেন্ট পেয়েছি।" . ($order->amountDue() > 0 ? ' বাকি আছে ৳' . number_format($order->amountDue(), 2) . '।' : '');
-    }
 }

@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 
 <div class="s3d-card" style="--c:#0ea5e9">
-    <h3>বিক্রেতার ইনভয়েস</h3>
+    <h3>সেলারের ইনভয়েস</h3>
     <p class="mb-3">মোট <b>{{ $billCount }}</b>টি বিল · বিক্রি <b>৳{{ number_format($sales, 2) }}</b> · বকেয়া <b class="text-danger">৳{{ number_format($due, 2) }}</b></p>
     <div class="d-flex flex-wrap gap-2">
         <a class="s3d-btn s3d-btn--blue" href="{{ route('subadmin.bills.index', ['seller_id' => $seller->id]) }}">সব ইনভয়েস</a>
@@ -84,7 +84,7 @@
                 </select>
             </div>
             <div class="col-md-6">
-                <label class="form-label small fw-semibold" for="pay_note">মন্তব্য (বিক্রেতা দেখতে পাবেন)</label>
+                <label class="form-label small fw-semibold" for="pay_note">মন্তব্য (সেলার দেখতে পাবেন)</label>
                 <input type="text" name="note" id="pay_note" class="form-control" maxlength="500" value="{{ $val('note') }}">
             </div>
             <div class="col-md-6">

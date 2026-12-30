@@ -8,10 +8,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Author\Models\Author;
 
@@ -56,7 +54,7 @@ class AuthorController extends Controller
             'email'                 => 'required|email|max:255',
             'country_code'          => 'nullable|string|max:10',
             'phone'                 => 'required|string|max:30',
-            'password'              => Auth::check() ? 'nullable|string|min:6' : 'required|string|min:6',
+            'password'              => [Auth::check() ? 'nullable' : 'required', 'string', 'max:128', new \App\Rules\StrongPassword($request->only('name', 'email', 'phone'))],
             'bio'                   => 'nullable|string|max:5000',
             'genres'                => 'nullable|array',
             'genres.*'              => 'string|max:100',
@@ -73,8 +71,7 @@ class AuthorController extends Controller
             'email.required'        => 'সচল ইমেইল ঠিকানা প্রদান করুন।',
             'email.email'           => 'সঠিক ইমেইল ফরম্যাট প্রদান করুন।',
             'phone.required'        => 'সচল মোবাইল নম্বর প্রদান করুন।',
-            'password.required'     => 'ড্যাশবোর্ডে প্রবেশের জন্য অন্তত ৬ অক্ষরের একটি পাসওয়ার্ড দিন।',
-            'password.min'          => 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।',
+            'password.required'     => 'ড্যাশবোর্ডে প্রবেশের জন্য একটি পাসওয়ার্ড দিন।',
             'avatar.max'            => 'প্রোফাইল ছবির সাইজ ৫ মেগাবাইট (5MB)-এর কম হতে হবে।',
             'terms_agreed.accepted' => 'লেখক নীতিমালা ও শর্তাবলীতে সম্মতি প্রদান করুন।',
             'terms_agreed.required' => 'লেখক নীতিমালা ও শর্তাবলীতে সম্মতি প্রদান করুন।',
@@ -82,15 +79,7 @@ class AuthorController extends Controller
 
         $validated = $request->validate($rules, $messages);
 
-        // An email or phone number alone never opens an existing account: its owner has to sign in first.
-        if (!Auth::check()) {
-            $typed = \App\Support\PhoneNormalizer::normalize($validated['phone'], $validated['country_code'] ?? '+880')['local_phone'];
-            if (User::withTrashed()->where('email', strtolower($validated['email']))->orWhere('phone', $typed)->exists()) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'email' => 'এই ইমেইল বা মোবাইল নম্বরে আগে থেকেই অ্যাকাউন্ট আছে। লগইন করে লেখক আবেদন করুন।',
-                ]);
-            }
-        }
+        \App\Support\PortalApplication::check('author', $validated['email'], $validated['phone'], $validated['country_code'] ?? '+880');
 
         // 3. Clean and Merge Phone Number using universal PhoneNormalizer
         $pInfo = \App\Support\PhoneNormalizer::normalize($validated['phone'], $validated['country_code'] ?? '+880');
@@ -130,56 +119,13 @@ class AuthorController extends Controller
             'registered_at'   => now()->toIso8601String(),
         ];
 
-        // 6. User Account Creation or Role Upgrade
-        $user = Auth::user();
-        if (!$user) {
-            $existingUser = User::where('email', strtolower($validated['email']))
-                ->orWhere('phone', $fullPhone)
-                ->first();
-
-            if ($existingUser) {
-                $user = $existingUser;
-                // Upgrade to author role if customer/buyer
-                if ($user->role === User::ROLE_CUSTOMER || $user->role === User::ROLE_BUYER || empty($user->role)) {
-                    $user->role = User::ROLE_AUTHOR;
-                }
-                $user->reg_type = User::ROLE_AUTHOR;
-                $user->reg_status = User::STATUS_PENDING;
-                $user->reg_data = array_merge($user->reg_data ?? [], $regData);
-                if ($avatarPath && empty($user->avatar)) {
-                    $user->avatar = $avatarPath;
-                }
-                if (!empty($validated['password'])) {
-                    $user->password = Hash::make($validated['password']);
-                }
-                $user->save();
-            } else {
-                $user = User::create([
-                    'name'       => $validated['name'],
-                    'email'      => strtolower($validated['email']),
-                    'phone'      => $fullPhone,
-                    'password'   => Hash::make($validated['password'] ?? Str::random(12)),
-                    'role'       => User::ROLE_AUTHOR,
-                    'reg_type'   => User::ROLE_AUTHOR,
-                    'reg_status' => User::STATUS_PENDING,
-                    'avatar'     => $avatarPath,
-                    'is_active'  => true,
-                    'reg_data'   => $regData,
-                ]);
-            }
-
+        // 6. The account: a customer who has asked to be an author, until an administrator approves
+        $guest = !Auth::check();
+        $user = \App\Support\PortalApplication::submit('author', [
+            'name' => $validated['name'], 'email' => strtolower($validated['email']), 'phone' => $fullPhone, 'password' => $validated['password'] ?? null,
+        ], $regData, $avatarPath);
+        if ($guest) {
             Auth::login($user);
-        } else {
-            // Already logged in user registering as author
-            if ($user->role === User::ROLE_CUSTOMER || $user->role === User::ROLE_BUYER || empty($user->role)) {
-                $user->role = User::ROLE_AUTHOR;
-            }
-            $user->reg_type = User::ROLE_AUTHOR;
-            $user->reg_data = array_merge($user->reg_data ?? [], $regData);
-            if ($avatarPath) {
-                $user->avatar = $avatarPath;
-            }
-            $user->save();
         }
 
         // 7. Author Profile Creation / Unified Sync
@@ -199,7 +145,7 @@ class AuthorController extends Controller
             'payout_account_details' => $payoutDetails,
             'owner_name'             => $validated['name'],
             'owner_phone'            => $fullPhone,
-            'is_active'              => true,
+            'is_active'              => false,   // shown once an administrator approves
             'is_verified'            => false,
         ], false);
 

@@ -55,6 +55,23 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        // one spelling each for a plain account, and no approval date on an account that is not approved
+        static::saving(function (self $user) {
+            if ($user->role === self::ROLE_BUYER) {
+                $user->role = self::ROLE_CUSTOMER;
+            }
+            if ($user->reg_type === self::ROLE_CUSTOMER) {
+                $user->reg_type = self::ROLE_BUYER;
+            }
+            if ($user->reg_status !== null && $user->reg_status !== self::STATUS_APPROVED && $user->isDirty(['reg_status', 'approved_at'])) {
+                $user->approved_at = null;
+                $user->approved_by = null;
+            }
+        });
+    }
+
     // ─── Role & Permission IAM helpers ───────────────────────────────
     public function customRole()
     {
@@ -117,7 +134,7 @@ class User extends Authenticatable
             self::ROLE_SELLER    => 'সেলার / আউটলেট',
             self::ROLE_PUBLISHER => 'প্রকাশক (Publisher)',
             self::ROLE_AUTHOR    => 'লেখক (Author)',
-            self::ROLE_BUYER     => 'ক্রেতা / পাঠক',
+            self::ROLE_BUYER, self::ROLE_CUSTOMER => 'ক্রেতা / পাঠক',
             default              => ucfirst(str_replace('_', ' ', $this->role)),
         };
     }
@@ -131,9 +148,9 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool { return $this->isAdmin(); }
     public function hasAdminPermission(string $permissionKey): bool { return $this->hasPermission($permissionKey); }
     public function isSubAdmin(): bool   { return $this->isAdmin() || in_array($this->role, [self::ROLE_SUB_ADMIN, self::ROLE_ADMIN], true) || ($this->custom_role_id !== null); }
-    public function isSeller(): bool     { return $this->isAdmin() || in_array($this->role, [self::ROLE_SELLER, self::ROLE_SUB_ADMIN], true) || ($this->reg_type === 'seller'); }
-    public function isPublisher(): bool  { return $this->isAdmin() || $this->role === self::ROLE_PUBLISHER || ($this->reg_type === 'publisher'); }
-    public function isAuthor(): bool     { return $this->isAdmin() || $this->role === self::ROLE_AUTHOR || ($this->reg_type === 'author'); }
+    public function isSeller(): bool     { return $this->isAdmin() || in_array($this->role, [self::ROLE_SELLER, self::ROLE_SUB_ADMIN], true) || \App\Support\AccountRole::has($this, 'seller'); }
+    public function isPublisher(): bool  { return $this->isAdmin() || \App\Support\AccountRole::has($this, 'publisher'); }
+    public function isAuthor(): bool     { return $this->isAdmin() || \App\Support\AccountRole::has($this, 'author'); }
     public function isBuyer(): bool      { return true; }
     public function isCustomer(): bool   { return in_array($this->role, [self::ROLE_BUYER, self::ROLE_CUSTOMER], true); }
     public function hasRole(string $role): bool { return $this->isAdmin() || $this->role === $role || ($this->customRole && $this->customRole->slug === $role); }
@@ -294,7 +311,7 @@ class User extends Authenticatable
         }
 
         // Auto-create publisher record if not found but user is approved publisher
-        if (!$publisher && $this->isPublisher()) {
+        if (!$publisher && $this->isPublisher() && $this->isApproved()) {
             $pName = !empty($this->reg_data['publisher_name']) ? $this->reg_data['publisher_name'] : $this->name;
             $slug = \Illuminate\Support\Str::slug($pName) ?: 'publisher-' . $this->id;
             if (\Modules\Publisher\Models\Publisher::where('slug', $slug)->exists()) {
@@ -406,7 +423,7 @@ class User extends Authenticatable
                 $author = \Modules\Author\Models\Author::whereNull('user_id')->where(fn ($q) => $q->where('name', $this->name)->orWhere('name_en', $this->name))->first();
             }
 
-            if (!$author && $this->exists && ($this->isAuthor() || $this->isAdmin() || $this->reg_type === 'author')) {
+            if (!$author && $this->exists && $this->isAuthor()) {
                 $displayName = $penName ?: $this->name;
                 $slug = \Illuminate\Support\Str::slug($this->name ?: $displayName) ?: 'author-' . $this->id;
                 if (\Modules\Author\Models\Author::where('slug', $slug)->exists()) {

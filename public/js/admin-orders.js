@@ -9,8 +9,8 @@
     const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
     const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
     const toBn = n => String(n).replace(/[0-9]/g, d => bnDigits[+d]);
-    const taka = n => '৳' + toBn(Math.round(Number(n) || 0));
-    const MFS = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay'];
+    const taka = n => '৳' + toBn((Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US'));
+    const MFS = ['bkash', 'nagad', 'rocket', 'cellfin', 'upay', 'bank'];   // these come with a TrxID or a reference
 
     function notice(message, type) {
         if (typeof window.SwalToast === 'function') { window.SwalToast(type || 'success', message); return; }
@@ -27,8 +27,9 @@
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
             body: JSON.stringify(body),
             credentials: 'same-origin',
-        });
+        }).catch(() => { throw new Error('ইন্টারনেট সংযোগ নেই। কিছু বদলানো হয়নি।'); });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 419 || res.status === 401) throw new Error('লগইনের সময় শেষ। পাতাটি আবার খুলুন।');
         if (!res.ok || data.success === false) {
             const first = data.errors ? Object.values(data.errors).flat()[0] : null;
             const err = new Error(first || data.message || 'সংরক্ষণ করা যায়নি।');
@@ -160,6 +161,7 @@
         const total = Number(payFor.total) || 0;
         const typed = Math.max(0, Number(form.elements.amount.value) || 0);
         const amount = Math.round((typed + (mode === 'add' ? Number(payFor.paid) || 0 : 0)) * 100) / 100;
+        fill(form, 'trxWord', form.elements.method.value === 'bank' ? 'জমার রেফারেন্স' : 'TrxID');
         fill(form, 'amountLabel', mode === 'total' ? 'মোট পাওয়া টাকা' : 'এখন পাওয়া টাকা');
         form.querySelector('.op-amount').hidden = form.querySelector('[data-f="amountLabel"]').hidden = mode === 'refund';
         let text;
@@ -182,6 +184,7 @@
         fill(modal, 'no', '#' + order.no);
         f.customer_name.value = order.name || '';
         f.customer_phone.value = order.phone || '';
+        f.customer_email.value = order.email || '';
         f.customer_address.value = order.address || '';
         f.house_road.value = order.houseRoad || '';
         f.thana.value = order.thana || '';
@@ -258,7 +261,19 @@
             all?.addEventListener('change', () => { document.querySelectorAll('[data-tick]').forEach(t => { t.checked = all.checked; }); show(); });
             rows?.addEventListener('change', e => { if (e.target.matches('[data-tick]')) show(); });
             bulk.elements.status.addEventListener('change', () => { bulk.elements.cancel_reason.hidden = bulk.elements.status.value !== 'cancelled'; });
-            bulk.addEventListener('submit', () => {
+            let sure = false;
+            bulk.addEventListener('submit', async e => {
+                if (!sure) {   // many orders and their SMS go out at once: ask first
+                    e.preventDefault();
+                    const s = bulk.elements.status, text = toBn(ticked().length) + 'টি অর্ডার “' + s.options[s.selectedIndex].text + '” হবে' + (notifyCustomer() ? ', গ্রাহকেরা এসএমএস পাবেন।' : '।');
+                    const ok = typeof window.SwalConfirm === 'function'
+                        ? (await window.SwalConfirm({ title: 'সবগুলো বদলাবেন?', text, icon: 'question', confirmButtonText: 'হ্যাঁ', cancelButtonText: 'না' })).isConfirmed : window.confirm(text);
+                    if (!ok) return;
+                    sure = true;
+                    bulk.requestSubmit();
+                    return;
+                }
+                bulk.querySelector('button').disabled = true;
                 bulk.elements.notify_customer.value = notifyCustomer() ? 1 : 0;
                 bulk.querySelectorAll('[name="ids[]"]').forEach(i => i.remove());
                 ticked().forEach(t => { const i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids[]'; i.value = t.value; bulk.appendChild(i); });
@@ -339,6 +354,7 @@
             e.preventDefault();
             if (!editFor) return;
             if (!editForm.reportValidity()) return;
+            editForm.elements.customer_phone.value = editForm.elements.customer_phone.value.replace(/[০-৯]/g, d => bnDigits.indexOf(d)).replace(/[\s-]/g, '');
             const body = Object.fromEntries(new FormData(editForm).entries());
             busy(editForm, true);
             try {

@@ -16,6 +16,6 @@
         @endif
     @endforeach
     @if ($user->rejection_reason)
-        <div class="col-12"><dt>প্রত্যাখ্যানের কারণ</dt><dd>{{ $user->rejection_reason }}</dd></div>
+        <div class="col-12"><dt>বাতিলের কারণ</dt><dd>{{ $user->rejection_reason }}</dd></div>
     @endif
 </dl>

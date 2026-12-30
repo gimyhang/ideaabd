@@ -1,1131 +1,164 @@
 @extends('layouts.admin')
 
-@section('title', 'টাকা ও গেটওয়ে')
-@section('heading', 'পেমেন্ট গেটওয়ে')
+{{-- Two tabs: how the shop takes money (App\Support\PayGateways) and the list of payments. Each is its own form. --}}
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/admin-payments.css') }}">
-@endpush
+@section('title', 'পেমেন্ট গেটওয়ে')
+@section('heading', $list ? 'টাকার তালিকা' : 'পেমেন্ট গেটওয়ে')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active">টাকা ও গেটওয়ে</li>
+    <li class="breadcrumb-item active">পেমেন্ট গেটওয়ে</li>
 @endsection
 
 @section('actions')
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a href="#tab-trx" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs" onclick="switchTab('tab-trx-btn')">
-            <i class="fa-solid fa-receipt me-1.5 text-success"></i> লেনদেনের তালিকা
-        </a>
-        <a href="{{ route('admin.gateway-reports') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-chart-pie me-1.5"></i> গেটওয়ের প্রতিবেদন
-        </a>
-    </div>
+    <a href="{{ route('admin.gateway-reports') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">কোন পথে কত টাকা</a>
 @endsection
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/admin-orders.css') }}?v={{ @filemtime(public_path('css/admin-orders.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-payments.css') }}?v={{ @filemtime(public_path('css/admin-payments.css')) }}">
+@endpush
+
+@php
+    $taka = fn ($v) => '৳' . \App\Support\Bn::num(round((float) $v));
+    $num = fn ($v) => \App\Support\Bn::num((int) $v);
+    $url = fn (array $q = []) => route('admin.payments.index', ['tab' => 'trx'] + $q);
+    $was = fn (string $gw, string $k) => old("g.$gw.$k", $g[$gw][$k] ?? '');
+    $kinds = array_map(fn ($a) => $a[0] . ' (' . $a[1] . ')', \App\Support\CartPricing::ACCOUNTS);
+@endphp
+
 @section('content')
-<div class="d-flex flex-column gap-4">
-
-    {{-- Flash Messages --}}
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center mb-0 rounded-4 shadow-xs border-0 p-3" role="alert">
-            <i class="fa-solid fa-circle-check me-2.5 text-success fs-5"></i>
-            <div class="fw-semibold">{{ session('success') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center mb-0 rounded-4 shadow-xs border-0 p-3" role="alert">
-            <i class="fa-solid fa-triangle-exclamation me-2.5 text-danger fs-5"></i>
-            <div class="fw-semibold">{{ session('error') }}</div>
-            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
-        </div>
-    @endif
-
-    {{-- KPI Stat Cards --}}
-    <div class="row g-3">
-        {{-- Total Revenue --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="pay-kpi-card pay-kpi-revenue">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="small text-muted fw-semibold">মোট আয়</span>
-                    <div class="rounded-circle bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
-                        <i class="fa-solid fa-sack-dollar"></i>
-                    </div>
-                </div>
-                <h3 class="text-dark fs-4 fw-bold mb-1">৳{{ number_format($stats['total_online_revenue'], 2) }}</h3>
-                <p class="text-muted small mb-0"><i class="fa-solid fa-circle-check text-success me-1"></i> অনলাইন ও হাতে পেয়ে পরিশোধ</p>
-            </div>
-        </div>
-
-        {{-- Paid Orders --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="pay-kpi-card pay-kpi-paid">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="small text-muted fw-semibold">পরিশোধিত অর্ডার</span>
-                    <div class="rounded-circle bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
-                        <i class="fa-solid fa-clipboard-check"></i>
-                    </div>
-                </div>
-                <h3 class="text-dark fs-4 fw-bold mb-1">{{ number_format($stats['paid_orders_count']) }}</h3>
-                <p class="text-muted small mb-0"><i class="fa-solid fa-shield-halved text-primary me-1"></i> যাচাই করা টাকা</p>
-            </div>
-        </div>
-
-        {{-- Pending Verification --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="pay-kpi-card pay-kpi-pending">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="small text-muted fw-semibold">যাচাই বাকি</span>
-                    <div class="rounded-circle bg-warning-subtle text-warning p-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
-                        <i class="fa-solid fa-hourglass-half"></i>
-                    </div>
-                </div>
-                <h3 class="text-dark fs-4 fw-bold mb-1">{{ number_format($stats['pending_orders_count']) }}</h3>
-                <p class="text-muted small mb-0"><i class="fa-solid fa-bell text-warning me-1"></i> TrxID দেখা বাকি</p>
-            </div>
-        </div>
-
-        {{-- MFS Revenue --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="pay-kpi-card pay-kpi-mfs">
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <span class="small text-muted fw-semibold">মোবাইল ব্যাংকিংয়ে আয়</span>
-                    <div class="rounded-circle bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center" style="width:36px;height:36px;">
-                        <i class="fa-solid fa-mobile-screen-button"></i>
-                    </div>
-                </div>
-                <h3 class="text-dark fs-4 fw-bold mb-1">৳{{ number_format($stats['bkash_revenue'] + $stats['nagad_revenue'], 2) }}</h3>
-                <p class="text-muted small mb-0"><i class="fa-solid fa-wallet text-danger me-1"></i> bKash & Nagad Direct</p>
-            </div>
-        </div>
+<div class="op pg">
+    <div class="op-stats pg-stats">
+        <a class="op-stat" href="{{ $url(['payment' => 'paid']) }}"><span>টাকা পাওয়া গেছে</span><strong class="text-success">{{ $taka($stats['got']) }}</strong></a>
+        <a class="op-stat {{ $stats['verify'] ? 'is-warn' : '' }}" href="{{ $url(['payment' => 'verify']) }}"><span>TrxID মেলানো বাকি</span><strong>{{ $num($stats['verify']) }}টি</strong></a>
+        <a class="op-stat" href="{{ $url(['payment' => 'verify']) }}"><span>মেলানো বাকি টাকা</span><strong>{{ $taka($stats['verifySum']) }}</strong></a>
+        <a class="op-stat" href="{{ $url(['payment' => 'due']) }}"><span>ক্রেতার কাছে বাকি</span><strong>{{ $taka($stats['due']) }}</strong></a>
     </div>
 
-    {{-- Main Gateway Settings Form --}}
-    <form action="{{ route('admin.payments.update') }}" method="POST" enctype="multipart/form-data">
-        @csrf
+    <nav class="op-tabs pg-tabs" aria-label="পাতার ভাগ">
+        <a class="op-tab {{ $list ? '' : 'is-active' }}" href="{{ route('admin.payments.index') }}" @if(! $list) aria-current="page" @endif>টাকা নেওয়ার উপায়</a>
+        <a class="op-tab {{ $list ? 'is-active' : '' }}" href="{{ $url() }}" @if($list) aria-current="page" @endif>টাকার তালিকা</a>
+    </nav>
 
-        <div class="card bg-white rounded-4 shadow-sm border-0 overflow-hidden">
-            <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-3 py-3 px-4 border-bottom">
-                <div class="pay-master-nav">
-                    <ul class="nav nav-pills gap-2" id="paymentTab" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="tab-mfs-btn" data-bs-toggle="pill" data-bs-target="#tab-mfs" type="button" role="tab">
-                                <i class="fa-solid fa-mobile-screen-button me-1.5 text-danger"></i> মোবাইল
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="tab-online-btn" data-bs-toggle="pill" data-bs-target="#tab-online" type="button" role="tab">
-                                <i class="fa-solid fa-credit-card me-1.5 text-primary"></i> কার্ড
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="tab-cod-btn" data-bs-toggle="pill" data-bs-target="#tab-cod" type="button" role="tab">
-                                <i class="fa-solid fa-hand-holding-dollar me-1.5 text-success"></i> হাতে পেয়ে টাকা
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="tab-scripts-btn" data-bs-toggle="pill" data-bs-target="#tab-scripts" type="button" role="tab">
-                                <i class="fa-solid fa-code me-1.5 text-dark"></i> Scripts
-                            </button>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="tab-trx-btn" data-bs-toggle="pill" data-bs-target="#tab-trx" type="button" role="tab">
-                                <i class="fa-solid fa-receipt me-1.5 text-info"></i> কাজের তালিকা
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-
-                <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-xs">
-                    সংরক্ষণ করুন
-                </button>
-            </div>
-
-            <div class="card-body p-3 p-md-4">
-                <div class="tab-content" id="paymentTabContent">
-                    
-                    {{-- ========================================================================= --}}
-                    {{-- TAB 1: MOBILE BANKING (MFS: bKash, Nagad, Rocket, Upay, Cellfin)          --}}
-                    {{-- ========================================================================= --}}
-                    <div class="tab-pane fade show active" id="tab-mfs" role="tabpanel">
-                        <div class="row g-4">
-                            
-                            {{-- 1. BKASH --}}
-                            <div class="col-12 col-xl-6">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-bkash px-2.5 py-1 fw-bold rounded-pill">
-                                                <i class="fa-solid fa-bolt me-1"></i> bKash
-                                            </span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">bKash</h6>
-                                                <small class="text-muted" style="font-size: 11px;">মোবাইল ব্যাংকিং ও গেটওয়ে</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[bkash][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_bkash_enabled" 
-                                                   name="payment_gateways[bkash][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['bkash']['enabled']))>
-                                            <label class="form-check-label small fw-semibold text-dark" for="gw_bkash_enabled">চালু</label>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        
-                                        <div class="mb-3">
-                                            <label class="form-label small fw-bold text-dark mb-1">কীভাবে চলবে</label>
-                                            <select class="form-select form-select-sm pay-form-control fw-semibold" name="payment_gateways[bkash][mode]" onchange="toggleGwMode('bkash', this.value)">
-                                                <option value="manual" @selected(($paymentGateways['bkash']['mode'] ?? 'manual') === 'manual')>
-                                                    হাতে (সেন্ড মানি ও TrxID)
-                                                </option>
-                                                <option value="automated" @selected(($paymentGateways['bkash']['mode'] ?? '') === 'automated')>
-                                                    Automated (Tokenized Direct PGW)
-                                                </option>
-                                                <option value="custom_code" @selected(($paymentGateways['bkash']['mode'] ?? '') === 'custom_code')>
-                                                    নিজের বাটনের কোড
-                                                </option>
-                                            </select>
-                                        </div>
-
-                                        {{-- Mode 1: Manual --}}
-                                        <div id="bkash_mode_manual" class="gw-mode-sec {{ ($paymentGateways['bkash']['mode'] ?? 'manual') === 'manual' ? '' : 'd-none' }}">
-                                            <div class="row g-2 mb-2.5">
-                                                <div class="col-7">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">bKash Number</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace fw-bold" name="payment_gateways[bkash][number]" 
-                                                           value="{{ $paymentGateways['bkash']['number'] ?? '01558712810' }}" placeholder="01XXXXXXXXX">
-                                                </div>
-                                                <div class="col-5">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">অ্যাকাউন্টের ধরন</label>
-                                                    <select class="form-select form-select-sm pay-form-control" name="payment_gateways[bkash][type]">
-                                                        <option value="personal" @selected(($paymentGateways['bkash']['type'] ?? '') === 'personal')>ব্যক্তিগত</option>
-                                                        <option value="merchant" @selected(($paymentGateways['bkash']['type'] ?? '') === 'merchant')>মার্চেন্ট</option>
-                                                        <option value="agent" @selected(($paymentGateways['bkash']['type'] ?? '') === 'agent')>এজেন্ট</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 mb-2.5">
-                                                <div class="col-6">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">ফি (%)</label>
-                                                    <div class="input-group input-group-sm">
-                                                        <input type="number" step="0.01" class="form-control pay-form-control rounded-start-3 font-monospace" name="payment_gateways[bkash][fee_percent]" 
-                                                               value="{{ $paymentGateways['bkash']['fee_percent'] ?? 0 }}" placeholder="0.00">
-                                                        <span class="input-group-text rounded-end-3">%</span>
-                                                    </div>
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">QR কোডের ছবি</label>
-                                                    <input type="file" class="form-control form-control-sm pay-form-control" name="qr_codes[bkash]" accept="image/*" onchange="previewQr(this, 'bkash_qr_preview')">
-                                                </div>
-                                            </div>
-
-                                            @if(!empty($paymentGateways['bkash']['qr_code']))
-                                                <div class="pay-qr-box mb-2.5" id="bkash_qr_box">
-                                                    <img src="{{ asset($paymentGateways['bkash']['qr_code']) }}" id="bkash_qr_preview" class="pay-qr-thumb">
-                                                    <div class="small flex-grow-1">
-                                                        <div class="fw-bold text-dark">QR কোড যুক্ত আছে</div>
-                                                        <div class="text-muted" style="font-size:11px;">অর্ডারের সময় স্ক্যান করা যাবে</div>
-                                                    </div>
-                                                    <div class="form-check mb-0">
-                                                        <input class="form-check-input" type="checkbox" name="remove_qr[bkash]" value="1" id="rm_bkash_qr">
-                                                        <label class="form-check-label small text-danger fw-semibold" for="rm_bkash_qr">সরান</label>
-                                                    </div>
-                                                </div>
-                                            @endif
-
-                                            <div class="mb-2">
-                                                <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                                <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[bkash][instructions]" rows="2">{{ $paymentGateways['bkash']['instructions'] ?? 'Send Money to the bKash number and provide TrxID.' }}</textarea>
-                                            </div>
-                                        </div>
-
-                                        {{-- Mode 2: Automated Direct PGW --}}
-                                        <div id="bkash_mode_automated" class="gw-mode-sec p-3 bg-light rounded-3 border {{ ($paymentGateways['bkash']['mode'] ?? '') === 'automated' ? '' : 'd-none' }}">
-                                            <div class="small fw-bold text-danger mb-2 d-flex align-items-center justify-content-between">
-                                                <span><i class="fa-solid fa-key me-1"></i> bKash API Credentials</span>
-                                                <span class="badge bg-danger text-white">Tokenized PGW</span>
-                                            </div>
-                                            <div class="mb-2">
-                                                <label class="form-label small text-muted mb-0.5">App Key</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[bkash][app_key]" value="{{ $paymentGateways['bkash']['app_key'] ?? '' }}" placeholder="App Key">
-                                            </div>
-                                            <div class="mb-2">
-                                                <label class="form-label small text-muted mb-0.5">App Secret</label>
-                                                <input type="password" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[bkash][app_secret]" value="{{ $paymentGateways['bkash']['app_secret'] ?? '' }}" placeholder="••••••••••••">
-                                            </div>
-                                            <div class="row g-2 mb-2">
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">ব্যবহারকারীর নাম</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[bkash][username]" value="{{ $paymentGateways['bkash']['username'] ?? '' }}" placeholder="ব্যবহারকারীর নাম">
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">পাসওয়ার্ড</label>
-                                                    <input type="password" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[bkash][password]" value="{{ $paymentGateways['bkash']['password'] ?? '' }}" placeholder="••••••••">
-                                                </div>
-                                            </div>
-                                            <div class="row g-2">
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">পরিবেশ</label>
-                                                    <select class="form-select form-select-sm pay-form-control" name="payment_gateways[bkash][sandbox]">
-                                                        <option value="0" @selected(($paymentGateways['bkash']['sandbox'] ?? '0') === '0')>চলছে</option>
-                                                        <option value="1" @selected(($paymentGateways['bkash']['sandbox'] ?? '') === '1')>পরীক্ষামূলক (Sandbox)</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">Callback URL</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace text-muted" value="{{ route('bkash.callback') }}" readonly>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {{-- Mode 3: Custom Embed Code --}}
-                                        <div id="bkash_mode_custom_code" class="gw-mode-sec pay-code-box {{ ($paymentGateways['bkash']['mode'] ?? '') === 'custom_code' ? '' : 'd-none' }}">
-                                            <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                <span class="small fw-bold text-warning"><i class="fa-solid fa-code me-1"></i> Custom HTML/JS Snippet</span>
-                                                <span class="badge bg-warning text-dark" style="font-size:10px;">সরাসরি বসানো</span>
-                                            </div>
-                                            <textarea class="form-control form-control-sm rounded-3 font-monospace bg-black text-light border-secondary" rows="4" 
-                                                      name="payment_gateways[bkash][custom_code]" placeholder="<!-- bKash Button Code -->">{{ $paymentGateways['bkash']['custom_code'] ?? '' }}</textarea>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 2. NAGAD --}}
-                            <div class="col-12 col-xl-6">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-nagad px-2.5 py-1 fw-bold rounded-pill">
-                                                <i class="fa-solid fa-bolt me-1"></i> নগদ
-                                            </span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">নগদ</h6>
-                                                <small class="text-muted" style="font-size: 11px;">মোবাইল ব্যাংকিং ও গেটওয়ে</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[nagad][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_nagad_enabled" 
-                                                   name="payment_gateways[nagad][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['nagad']['enabled']))>
-                                            <label class="form-check-label small fw-semibold text-dark" for="gw_nagad_enabled">চালু</label>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        
-                                        <div class="mb-3">
-                                            <label class="form-label small fw-bold text-dark mb-1">কীভাবে চলবে</label>
-                                            <select class="form-select form-select-sm pay-form-control fw-semibold" name="payment_gateways[nagad][mode]" onchange="toggleGwMode('nagad', this.value)">
-                                                <option value="manual" @selected(($paymentGateways['nagad']['mode'] ?? 'manual') === 'manual')>
-                                                    হাতে (সেন্ড মানি ও TrxID)
-                                                </option>
-                                                <option value="automated" @selected(($paymentGateways['nagad']['mode'] ?? '') === 'automated')>
-                                                    Automated (Direct Nagad PGW)
-                                                </option>
-                                                <option value="custom_code" @selected(($paymentGateways['nagad']['mode'] ?? '') === 'custom_code')>
-                                                    নিজের বাটনের কোড
-                                                </option>
-                                            </select>
-                                        </div>
-
-                                        {{-- Mode 1: Manual --}}
-                                        <div id="nagad_mode_manual" class="gw-mode-sec {{ ($paymentGateways['nagad']['mode'] ?? 'manual') === 'manual' ? '' : 'd-none' }}">
-                                            <div class="row g-2 mb-2.5">
-                                                <div class="col-7">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">নগদ নম্বর</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace fw-bold" name="payment_gateways[nagad][number]" 
-                                                           value="{{ $paymentGateways['nagad']['number'] ?? '01558712810' }}" placeholder="01XXXXXXXXX">
-                                                </div>
-                                                <div class="col-5">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">অ্যাকাউন্টের ধরন</label>
-                                                    <select class="form-select form-select-sm pay-form-control" name="payment_gateways[nagad][type]">
-                                                        <option value="personal" @selected(($paymentGateways['nagad']['type'] ?? '') === 'personal')>ব্যক্তিগত</option>
-                                                        <option value="merchant" @selected(($paymentGateways['nagad']['type'] ?? '') === 'merchant')>মার্চেন্ট</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 mb-2.5">
-                                                <div class="col-6">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">ফি (%)</label>
-                                                    <div class="input-group input-group-sm">
-                                                        <input type="number" step="0.01" class="form-control pay-form-control rounded-start-3 font-monospace" name="payment_gateways[nagad][fee_percent]" 
-                                                               value="{{ $paymentGateways['nagad']['fee_percent'] ?? 0 }}" placeholder="0.00">
-                                                        <span class="input-group-text rounded-end-3">%</span>
-                                                    </div>
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label small fw-semibold text-muted mb-1">QR কোডের ছবি</label>
-                                                    <input type="file" class="form-control form-control-sm pay-form-control" name="qr_codes[nagad]" accept="image/*" onchange="previewQr(this, 'nagad_qr_preview')">
-                                                </div>
-                                            </div>
-
-                                            @if(!empty($paymentGateways['nagad']['qr_code']))
-                                                <div class="pay-qr-box mb-2.5" id="nagad_qr_box">
-                                                    <img src="{{ asset($paymentGateways['nagad']['qr_code']) }}" id="nagad_qr_preview" class="pay-qr-thumb">
-                                                    <div class="small flex-grow-1">
-                                                        <div class="fw-bold text-dark">QR কোড যুক্ত আছে</div>
-                                                        <div class="text-muted" style="font-size:11px;">অর্ডারের সময় স্ক্যান করা যাবে</div>
-                                                    </div>
-                                                    <div class="form-check mb-0">
-                                                        <input class="form-check-input" type="checkbox" name="remove_qr[nagad]" value="1" id="rm_nagad_qr">
-                                                        <label class="form-check-label small text-danger fw-semibold" for="rm_nagad_qr">সরান</label>
-                                                    </div>
-                                                </div>
-                                            @endif
-
-                                            <div class="mb-2">
-                                                <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                                <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[nagad][instructions]" rows="2">{{ $paymentGateways['nagad']['instructions'] ?? 'Send Money to the Nagad number and provide TrxID.' }}</textarea>
-                                            </div>
-                                        </div>
-
-                                        {{-- Mode 2: Automated Direct PGW --}}
-                                        <div id="nagad_mode_automated" class="gw-mode-sec p-3 bg-light rounded-3 border {{ ($paymentGateways['nagad']['mode'] ?? '') === 'automated' ? '' : 'd-none' }}">
-                                            <div class="small fw-bold text-warning mb-2 d-flex align-items-center justify-content-between">
-                                                <span><i class="fa-solid fa-key me-1"></i> Nagad PGW Credentials</span>
-                                                <span class="badge bg-warning text-dark">সরাসরি গেটওয়ে</span>
-                                            </div>
-                                            <div class="row g-2 mb-2">
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">Merchant ID</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[nagad][merchant_id]" value="{{ $paymentGateways['nagad']['merchant_id'] ?? '' }}" placeholder="Merchant ID">
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">মার্চেন্ট নম্বর</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[nagad][merchant_number]" value="{{ $paymentGateways['nagad']['merchant_number'] ?? '' }}" placeholder="01XXXXXXXXX">
-                                                </div>
-                                            </div>
-                                            <div class="mb-2">
-                                                <label class="form-label small text-muted mb-0.5">Public Key (PGW)</label>
-                                                <textarea class="form-control form-control-sm pay-form-control font-monospace" rows="2" name="payment_gateways[nagad][public_key]" placeholder="-----BEGIN PUBLIC KEY...">{{ $paymentGateways['nagad']['public_key'] ?? '' }}</textarea>
-                                            </div>
-                                            <div class="mb-2">
-                                                <label class="form-label small text-muted mb-0.5">Private Key (Merchant)</label>
-                                                <textarea class="form-control form-control-sm pay-form-control font-monospace" rows="2" name="payment_gateways[nagad][private_key]" placeholder="-----BEGIN RSA PRIVATE KEY...">{{ $paymentGateways['nagad']['private_key'] ?? '' }}</textarea>
-                                            </div>
-                                            <div class="row g-2">
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">পরিবেশ</label>
-                                                    <select class="form-select form-select-sm pay-form-control" name="payment_gateways[nagad][sandbox]">
-                                                        <option value="0" @selected(($paymentGateways['nagad']['sandbox'] ?? '0') === '0')>চলছে</option>
-                                                        <option value="1" @selected(($paymentGateways['nagad']['sandbox'] ?? '') === '1')>পরীক্ষামূলক (Sandbox)</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-6">
-                                                    <label class="form-label small text-muted mb-0.5">Callback URL</label>
-                                                    <input type="text" class="form-control form-control-sm pay-form-control font-monospace text-muted" value="{{ route('nagad.callback') }}" readonly>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {{-- Mode 3: Custom Embed Code --}}
-                                        <div id="nagad_mode_custom_code" class="gw-mode-sec pay-code-box {{ ($paymentGateways['nagad']['mode'] ?? '') === 'custom_code' ? '' : 'd-none' }}">
-                                            <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                <span class="small fw-bold text-warning"><i class="fa-solid fa-code me-1"></i> Custom Nagad HTML/JS Snippet</span>
-                                                <span class="badge bg-warning text-dark" style="font-size:10px;">সরাসরি বসানো</span>
-                                            </div>
-                                            <textarea class="form-control form-control-sm rounded-3 font-monospace bg-black text-light border-secondary" rows="4" 
-                                                      name="payment_gateways[nagad][custom_code]" placeholder="<!-- Nagad Snippet -->">{{ $paymentGateways['nagad']['custom_code'] ?? '' }}</textarea>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 3. ROCKET (DBBL) --}}
-                            <div class="col-12 col-md-6 col-xl-4">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-rocket px-2.5 py-1 fw-bold rounded-pill">রকেট</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">রকেট</h6>
-                                                <small class="text-muted" style="font-size: 11px;">ডাচ্-বাংলা মোবাইল ব্যাংকিং</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[rocket][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_rocket_enabled" 
-                                                   name="payment_gateways[rocket][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['rocket']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="mb-2.5">
-                                            <label class="form-label small fw-semibold text-muted mb-1">রকেট নম্বর (১২ সংখ্যা)</label>
-                                            <input type="text" class="form-control form-control-sm pay-form-control font-monospace fw-bold" name="payment_gateways[rocket][number]" 
-                                                   value="{{ $paymentGateways['rocket']['number'] ?? '01558712810' }}" placeholder="01XXXXXXXXXX">
-                                        </div>
-                                        <div class="mb-2.5">
-                                            <label class="form-label small fw-semibold text-muted mb-1">QR কোডের ছবি</label>
-                                            <input type="file" class="form-control form-control-sm pay-form-control" name="qr_codes[rocket]" accept="image/*">
-                                        </div>
-                                        @if(!empty($paymentGateways['rocket']['qr_code']))
-                                            <div class="pay-qr-box mb-2.5">
-                                                <img src="{{ asset($paymentGateways['rocket']['qr_code']) }}" class="pay-qr-thumb">
-                                                <span class="small text-muted flex-grow-1">QR কোড যুক্ত আছে</span>
-                                                <input class="form-check-input" type="checkbox" name="remove_qr[rocket]" value="1">
-                                            </div>
-                                        @endif
-                                        <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                            <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[rocket][instructions]" rows="2">{{ $paymentGateways['rocket']['instructions'] ?? 'Send Money to the Rocket number and provide TrxID.' }}</textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 4. UPAY (UCB) --}}
-                            <div class="col-12 col-md-6 col-xl-4">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-upay px-2.5 py-1 fw-bold rounded-pill">উপায়</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">উপায়</h6>
-                                                <small class="text-muted" style="font-size: 11px;">ইউসিবি মোবাইল ব্যাংকিং</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[upay][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_upay_enabled" 
-                                                   name="payment_gateways[upay][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['upay']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="mb-2.5">
-                                            <label class="form-label small fw-semibold text-muted mb-1">উপায় নম্বর</label>
-                                            <input type="text" class="form-control form-control-sm pay-form-control font-monospace fw-bold" name="payment_gateways[upay][number]" 
-                                                   value="{{ $paymentGateways['upay']['number'] ?? '01558712810' }}" placeholder="01XXXXXXXXX">
-                                        </div>
-                                        <div class="mb-2.5">
-                                            <label class="form-label small fw-semibold text-muted mb-1">QR কোডের ছবি</label>
-                                            <input type="file" class="form-control form-control-sm pay-form-control" name="qr_codes[upay]" accept="image/*">
-                                        </div>
-                                        @if(!empty($paymentGateways['upay']['qr_code']))
-                                            <div class="pay-qr-box mb-2.5">
-                                                <img src="{{ asset($paymentGateways['upay']['qr_code']) }}" class="pay-qr-thumb">
-                                                <span class="small text-muted flex-grow-1">QR কোড যুক্ত আছে</span>
-                                                <input class="form-check-input" type="checkbox" name="remove_qr[upay]" value="1">
-                                            </div>
-                                        @endif
-                                        <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                            <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[upay][instructions]" rows="2">{{ $paymentGateways['upay']['instructions'] ?? 'Send Money to the Upay number and provide TrxID.' }}</textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 5. CELLFIN (IBBL) --}}
-                            <div class="col-12 col-md-6 col-xl-4">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-cellfin px-2.5 py-1 fw-bold rounded-pill">সেলফিন</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">সেলফিন</h6>
-                                                <small class="text-muted" style="font-size: 11px;">ইসলামী ব্যাংক ডিজিটাল</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[cellfin][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_cellfin_enabled" 
-                                                   name="payment_gateways[cellfin][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['cellfin']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="mb-2.5">
-                                            <label class="form-label small fw-semibold text-muted mb-1">সেলফিন নম্বর</label>
-                                            <input type="text" class="form-control form-control-sm pay-form-control font-monospace fw-bold" name="payment_gateways[cellfin][number]" 
-                                                   value="{{ $paymentGateways['cellfin']['number'] ?? '01726976982' }}" placeholder="01XXXXXXXXX">
-                                        </div>
-                                        <div class="mb-2.5">
-                                            <label class="form-label small fw-semibold text-muted mb-1">QR কোডের ছবি</label>
-                                            <input type="file" class="form-control form-control-sm pay-form-control" name="qr_codes[cellfin]" accept="image/*">
-                                        </div>
-                                        @if(!empty($paymentGateways['cellfin']['qr_code']))
-                                            <div class="pay-qr-box mb-2.5">
-                                                <img src="{{ asset($paymentGateways['cellfin']['qr_code']) }}" class="pay-qr-thumb">
-                                                <span class="small text-muted flex-grow-1">QR কোড যুক্ত আছে</span>
-                                                <input class="form-check-input" type="checkbox" name="remove_qr[cellfin]" value="1">
-                                            </div>
-                                        @endif
-                                        <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                            <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[cellfin][instructions]" rows="2">{{ $paymentGateways['cellfin']['instructions'] ?? 'Transfer via Cellfin and provide transaction reference.' }}</textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    {{-- ========================================================================= --}}
-                    {{-- TAB 2: ONLINE BANKING & CARD GATEWAYS (SSLCommerz, ShurjoPay, AamarPay)   --}}
-                    {{-- ========================================================================= --}}
-                    <div class="tab-pane fade" id="tab-online" role="tabpanel">
-                        <div class="row g-4">
-                            
-                            {{-- 1. SSLCOMMERZ --}}
-                            <div class="col-12">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-ssl px-2.5 py-1 fw-bold rounded-pill"><i class="fa-solid fa-credit-card me-1"></i> SSLCommerz</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">SSLCommerz</h6>
-                                                <small class="text-muted" style="font-size: 11px;">কার্ড ও নেট ব্যাংকিং</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[sslcommerz][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_sslcommerz_enabled" 
-                                                   name="payment_gateways[sslcommerz][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['sslcommerz']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="row g-3">
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">Store ID</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[sslcommerz][store_id]" 
-                                                       value="{{ $paymentGateways['sslcommerz']['store_id'] ?? '' }}" placeholder="Store ID">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">Store Password</label>
-                                                <input type="password" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[sslcommerz][store_passwd]" 
-                                                       value="{{ $paymentGateways['sslcommerz']['store_passwd'] ?? '' }}" placeholder="••••••••••••">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">পরিবেশ</label>
-                                                <select class="form-select form-select-sm pay-form-control" name="payment_gateways[sslcommerz][sandbox]">
-                                                    <option value="0" @selected(($paymentGateways['sslcommerz']['sandbox'] ?? '0') === '0')>চলছে</option>
-                                                    <option value="1" @selected(($paymentGateways['sslcommerz']['sandbox'] ?? '') === '1')>পরীক্ষামূলক (Sandbox)</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-12">
-                                                <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                                <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[sslcommerz][instructions]" rows="2">{{ $paymentGateways['sslcommerz']['instructions'] ?? 'Pay securely via Debit/Credit Card or Online Banking.' }}</textarea>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 2. SHURJOPAY --}}
-                            <div class="col-12 col-md-6">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-shurjo px-2.5 py-1 fw-bold rounded-pill">ShurjoPay</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">ShurjoPay</h6>
-                                                <small class="text-muted" style="font-size: 11px;">কার্ড ও মোবাইল ব্যাংকিং</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[shurjopay][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_shurjopay_enabled" 
-                                                   name="payment_gateways[shurjopay][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['shurjopay']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="row g-2 mb-2">
-                                            <div class="col-6">
-                                                <label class="form-label small text-muted mb-1">Merchant Username</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[shurjopay][merchant_username]" 
-                                                       value="{{ $paymentGateways['shurjopay']['merchant_username'] ?? '' }}" placeholder="ব্যবহারকারীর নাম">
-                                            </div>
-                                            <div class="col-6">
-                                                <label class="form-label small text-muted mb-1">Merchant Password</label>
-                                                <input type="password" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[shurjopay][merchant_password]" 
-                                                       value="{{ $paymentGateways['shurjopay']['merchant_password'] ?? '' }}" placeholder="••••••••">
-                                            </div>
-                                        </div>
-                                        <div class="row g-2">
-                                            <div class="col-6">
-                                                <label class="form-label small text-muted mb-1">অর্ডার নম্বরের শুরু</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[shurjopay][prefix]" 
-                                                       value="{{ $paymentGateways['shurjopay']['prefix'] ?? 'IDEA' }}" placeholder="IDEA">
-                                            </div>
-                                            <div class="col-6">
-                                                <label class="form-label small text-muted mb-1">পরিবেশ</label>
-                                                <select class="form-select form-select-sm pay-form-control" name="payment_gateways[shurjopay][sandbox]">
-                                                    <option value="0" @selected(($paymentGateways['shurjopay']['sandbox'] ?? '0') === '0')>চলছে</option>
-                                                    <option value="1" @selected(($paymentGateways['shurjopay']['sandbox'] ?? '') === '1')>পরীক্ষামূলক (Sandbox)</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 3. AAMARPAY --}}
-                            <div class="col-12 col-md-6">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-aamar px-2.5 py-1 fw-bold rounded-pill">AamarPay</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">AamarPay</h6>
-                                                <small class="text-muted" style="font-size: 11px;">কার্ড ও মোবাইল ব্যাংকিং</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[aamarpay][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_aamarpay_enabled" 
-                                                   name="payment_gateways[aamarpay][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['aamarpay']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">Store ID</label>
-                                            <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[aamarpay][store_id]" 
-                                                   value="{{ $paymentGateways['aamarpay']['store_id'] ?? '' }}" placeholder="Store ID">
-                                        </div>
-                                        <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">Signature Key</label>
-                                            <input type="password" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[aamarpay][signature_key]" 
-                                                   value="{{ $paymentGateways['aamarpay']['signature_key'] ?? '' }}" placeholder="••••••••••••">
-                                        </div>
-                                        <div class="mb-2">
-                                            <label class="form-label small text-muted mb-1">পরিবেশ</label>
-                                            <select class="form-select form-select-sm pay-form-control" name="payment_gateways[aamarpay][sandbox]">
-                                                <option value="0" @selected(($paymentGateways['aamarpay']['sandbox'] ?? '0') === '0')>চলছে</option>
-                                                <option value="1" @selected(($paymentGateways['aamarpay']['sandbox'] ?? '') === '1')>পরীক্ষামূলক (Sandbox)</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- 4. BANK WIRE TRANSFER --}}
-                            <div class="col-12">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-bank px-2.5 py-1 fw-bold rounded-pill"><i class="fa-solid fa-building-columns me-1"></i> ব্যাংক অ্যাকাউন্ট</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">ব্যাংক ট্রান্সফার</h6>
-                                                <small class="text-muted" style="font-size: 11px;">সরাসরি ব্যাংকে জমা</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[bank][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_bank_enabled" 
-                                                   name="payment_gateways[bank][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['bank']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <div class="row g-3">
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">ব্যাংকের নাম</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control" name="payment_gateways[bank][bank_name]" 
-                                                       value="{{ $paymentGateways['bank']['bank_name'] ?? 'Islami Bank Bangladesh Ltd' }}">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">অ্যাকাউন্টের নাম</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control" name="payment_gateways[bank][account_name]" 
-                                                       value="{{ $paymentGateways['bank']['account_name'] ?? 'Idea Prokashon' }}">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">অ্যাকাউন্ট নম্বর</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace fw-bold" name="payment_gateways[bank][account_no]" 
-                                                       value="{{ $paymentGateways['bank']['account_no'] ?? '2050XXXXXXXXX' }}">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">শাখা</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control" name="payment_gateways[bank][branch]" 
-                                                       value="{{ $paymentGateways['bank']['branch'] ?? 'Rangpur Branch' }}">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">রাউটিং নম্বর</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[bank][routing]" 
-                                                       value="{{ $paymentGateways['bank']['routing'] ?? '125XXXXXXXX' }}">
-                                            </div>
-                                            <div class="col-12 col-md-4">
-                                                <label class="form-label small fw-semibold text-muted mb-1">SWIFT / BIC</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control font-monospace" name="payment_gateways[bank][swift_code]" 
-                                                       value="{{ $paymentGateways['bank']['swift_code'] ?? '' }}" placeholder="IBBLBDDHXXX">
-                                            </div>
-                                            <div class="col-12">
-                                                <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                                <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[bank][instructions]" rows="2">{{ $paymentGateways['bank']['instructions'] ?? 'Deposit money into the bank account and provide transaction reference.' }}</textarea>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    {{-- ========================================================================= --}}
-                    {{-- TAB 3: CASH ON DELIVERY (COD) & CHECKOUT SETTINGS                         --}}
-                    {{-- ========================================================================= --}}
-                    <div class="tab-pane fade" id="tab-cod" role="tabpanel">
-                        <div class="row g-4">
-                            <div class="col-12 col-xl-8">
-                                <div class="pay-gw-card">
-                                    <div class="pay-gw-header d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span class="badge badge-cod px-2.5 py-1 fw-bold rounded-pill"><i class="fa-solid fa-hand-holding-dollar me-1"></i> হাতে পেয়ে টাকা</span>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold text-dark">হাতে পেয়ে টাকা</h6>
-                                                <small class="text-muted" style="font-size: 11px;">পেয়ে টাকা</small>
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch mb-0">
-                                            <input type="hidden" name="payment_gateways[cod][enabled]" value="0">
-                                            <input class="form-check-input" type="checkbox" role="switch" id="gw_cod_enabled" 
-                                                   name="payment_gateways[cod][enabled]" value="1" 
-                                                   @checked(!empty($paymentGateways['cod']['enabled']))>
-                                        </div>
-                                    </div>
-                                    <div class="pay-gw-body">
-                                        <p class="small text-muted">সিস্টেম সেটিংস → পেমেন্ট পাতার সুইচ আর এটি একই। এক জায়গায় বদলালে দুই জায়গাতেই বদলায়। বন্ধ রাখলে ক্রেতাকে আগে টাকা পাঠিয়ে অর্ডার করতে হবে।</p>
-                                        <div class="row g-3 mb-3">
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label small fw-semibold text-muted mb-1">যে নামে দেখাবে</label>
-                                                <input type="text" class="form-control form-control-sm pay-form-control" name="payment_gateways[cod][name]" 
-                                                       value="{{ $paymentGateways['cod']['name'] ?? 'Cash on Delivery (COD)' }}">
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label small fw-semibold text-muted mb-1">অগ্রিম ডেলিভারি খরচ</label>
-                                                <div class="form-check form-switch pt-1">
-                                                    <input type="hidden" name="payment_gateways[cod][advance_charge_required]" value="0">
-                                                    <input class="form-check-input" type="checkbox" role="switch" id="cod_adv_chk" 
-                                                           name="payment_gateways[cod][advance_charge_required]" value="1" 
-                                                           @checked(!empty($paymentGateways['cod']['advance_charge_required']))>
-                                                    <label class="form-check-label small text-dark" for="cod_adv_chk">আগে ডেলিভারি খরচ নিন</label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-1">গ্রাহকের জন্য নির্দেশনা</label>
-                                            <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[cod][instructions]" rows="2">{{ $paymentGateways['cod']['instructions'] ?? 'Pay in cash when you receive the books.' }}</textarea>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-xl-4">
-                                <div class="pay-gw-card p-3 bg-light">
-                                    <h6 class="fw-bold text-dark small mb-2">অর্ডারের নোটিশ ও হেল্পলাইন</h6>
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-semibold text-muted mb-1">নোটিশের লেখা</label>
-                                        <textarea class="form-control form-control-sm pay-form-control" name="payment_gateways[global_scripts][checkout_notice]" rows="4">{{ $paymentGateways['global_scripts']['checkout_notice'] ?? 'For secure payment assistance, call our helpline: 01726-976982.' }}</textarea>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- ========================================================================= --}}
-                    {{-- TAB 4: GLOBAL PAYMENT SCRIPTS & CUSTOM CODE INJECTION                     --}}
-                    {{-- ========================================================================= --}}
-                    <div class="tab-pane fade" id="tab-scripts" role="tabpanel">
-                        <div class="row g-4">
-                            
-                            <div class="col-12 col-xl-6">
-                                <div class="pay-gw-card overflow-hidden">
-                                    <div class="pay-gw-header bg-dark text-white d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <i class="fa-solid fa-code text-warning"></i>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold">Header Scripts (&lt;head&gt;)</h6>
-                                                <small class="text-white-50" style="font-size: 11px;">SDK & Tracking Pixels</small>
-                                            </div>
-                                        </div>
-                                        <span class="badge bg-warning text-dark font-monospace">&lt;head&gt;</span>
-                                    </div>
-                                    <div class="pay-gw-body bg-black">
-                                        <textarea class="form-control form-control-sm rounded-3 font-monospace bg-dark text-light border-secondary" rows="10" 
-                                                  name="payment_gateways[global_scripts][header_script]" placeholder="<!-- Payment SDK Code -->">{{ $paymentGateways['global_scripts']['header_script'] ?? '' }}</textarea>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-xl-6">
-                                <div class="pay-gw-card overflow-hidden">
-                                    <div class="pay-gw-header bg-dark text-white d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <i class="fa-solid fa-code text-info"></i>
-                                            <div>
-                                                <h6 class="mb-0 fw-bold">Footer Scripts (&lt;/body&gt;)</h6>
-                                                <small class="text-white-50" style="font-size: 11px;">উইজেট ও পপআপের কোড</small>
-                                            </div>
-                                        </div>
-                                        <span class="badge bg-info text-dark font-monospace">&lt;/body&gt;</span>
-                                    </div>
-                                    <div class="pay-gw-body bg-black">
-                                        <textarea class="form-control form-control-sm rounded-3 font-monospace bg-dark text-light border-secondary" rows="10" 
-                                                  name="payment_gateways[global_scripts][footer_script]" placeholder="<!-- Custom Footer Scripts -->">{{ $paymentGateways['global_scripts']['footer_script'] ?? '' }}</textarea>
-                                    </div>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    {{-- ========================================================================= --}}
-                    {{-- TAB 5: TRANSACTIONS & ORDER LOGS                                          --}}
-                    {{-- ========================================================================= --}}
-                    <div class="tab-pane fade" id="tab-trx" role="tabpanel">
-                        
-                        {{-- Filters --}}
-                        <div class="card bg-light rounded-4 border-0 shadow-xs p-3 mb-4">
-                            <div class="row g-2 align-items-center">
-                                <div class="col-12 col-md-4">
-                                    <div class="input-group input-group-sm">
-                                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
-                                        <input type="text" id="trxSearchInput" class="form-control pay-form-control border-start-0 ps-0" 
-                                               placeholder="অর্ডার নম্বর, TrxID, ফোন বা নাম" value="{{ request('search') }}">
-                                    </div>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <select id="trxMethodFilter" class="form-select form-select-sm pay-form-control">
-                                        <option value="">সব মাধ্যম</option>
-                                        <option value="bkash" @selected(request('method') === 'bkash')>bKash</option>
-                                        <option value="nagad" @selected(request('method') === 'nagad')>নগদ</option>
-                                        <option value="rocket" @selected(request('method') === 'rocket')>রকেট</option>
-                                        <option value="cod" @selected(request('method') === 'cod')>হাতে পেয়ে টাকা</option>
-                                        <option value="card" @selected(request('method') === 'card')>কার্ড / গেটওয়ে</option>
-                                    </select>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <select id="trxStatusFilter" class="form-select form-select-sm pay-form-control">
-                                        <option value="">সব অবস্থা</option>
-                                        <option value="paid" @selected(request('status') === 'paid')>পরিশোধিত</option>
-                                        <option value="pending" @selected(request('status') === 'pending')>অপেক্ষমাণ</option>
-                                        <option value="failed" @selected(request('status') === 'failed')>ব্যর্থ</option>
-                                    </select>
-                                </div>
-                                <div class="col-12 col-md-2 d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-primary flex-fill fw-semibold rounded-pill" onclick="applyTrxFilter()">বাছাই</button>
-                                    <a href="{{ route('admin.payments.index') }}?tab=trx" class="btn btn-sm btn-outline-secondary rounded-pill" title="মুছে দিন"><i class="fa-solid fa-rotate-left"></i></a>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Transactions Table --}}
-                        <div class="table-responsive rounded-4 border bg-white shadow-xs">
-                            <table class="table pay-trx-table table-hover align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th class="ps-3">অর্ডার নম্বর</th>
-                                        <th>গ্রাহক</th>
-                                        <th>মাধ্যম</th>
-                                        <th>TrxID / প্রেরক</th>
-                                        <th>মোট টাকা</th>
-                                        <th>পরিশোধের অবস্থা</th>
-                                        <th>তারিখ ও সময়</th>
-                                        <th class="text-end pe-3">কাজ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($transactions as $order)
-                                        @php
-                                            $searchRow = strtolower(implode(' ', array_filter([
-                                                $order->order_number ?? '',
-                                                $order->customer_name ?? '',
-                                                $order->customer_phone ?? '',
-                                                $order->transaction_id ?? '',
-                                                $order->payment_phone ?? '',
-                                                $order->payment_method ?? ''
-                                            ])));
-                                        @endphp
-                                        <tr class="trx-row" data-search="{{ $searchRow }}">
-                                            <td class="ps-3 fw-bold">
-                                                <a href="{{ route('admin.ecommerce-orders', ['search' => $order->order_number ?? $order->id]) }}" class="text-primary text-decoration-none font-monospace">
-                                                    #{{ $order->order_number ?? 'ORD-' . $order->id }}
-                                                </a>
-                                            </td>
-                                            <td>
-                                                <div class="fw-semibold text-dark">{{ $order->customer_name ?? 'Customer' }}</div>
-                                                <small class="text-muted font-monospace">{{ $order->customer_phone ?? '—' }}</small>
-                                            </td>
-                                            <td>
-                                                @php
-                                                    $pm = strtolower($order->payment_method ?? 'cod');
-                                                @endphp
-                                                @if(str_contains($pm, 'bkash'))
-                                                    <span class="badge badge-bkash rounded-pill px-2.5 py-1">bKash</span>
-                                                @elseif(str_contains($pm, 'nagad'))
-                                                    <span class="badge badge-nagad rounded-pill px-2.5 py-1">নগদ</span>
-                                                @elseif(str_contains($pm, 'rocket'))
-                                                    <span class="badge badge-rocket rounded-pill px-2.5 py-1">রকেট</span>
-                                                @elseif(str_contains($pm, 'card') || str_contains($pm, 'ssl'))
-                                                    <span class="badge badge-ssl rounded-pill px-2.5 py-1">কার্ড / গেটওয়ে</span>
-                                                @else
-                                                    <span class="badge badge-cod rounded-pill px-2.5 py-1">হাতে পেয়ে টাকা</span>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                @if($order->transaction_id)
-                                                    <div class="d-flex align-items-center gap-1.5 font-monospace fw-bold text-dark">
-                                                        <span>{{ $order->transaction_id }}</span>
-                                                        <button type="button" class="btn btn-xs btn-outline-secondary border-0 p-0" onclick="copyTrx('{{ $order->transaction_id }}', this)" title="TrxID কপি">
-                                                            <i class="fa-regular fa-copy" style="font-size:11px;"></i>
-                                                        </button>
-                                                    </div>
-                                                @else
-                                                    <span class="text-muted small">হাতে / পেয়ে টাকা</span>
-                                                @endif
-                                                @if($order->payment_phone)
-                                                    <div class="text-muted small font-monospace" style="font-size: 11px;">প্রেরক: {{ $order->payment_phone }}</div>
-                                                @endif
-                                            </td>
-                                            <td class="fw-bold text-dark font-monospace">
-                                                ৳{{ number_format($order->total_amount, 2) }}
-                                            </td>
-                                            <td>
-                                                @if(($order->payment_status ?? 'pending') === 'paid')
-                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-semibold">
-                                                        <i class="fa-solid fa-circle-check me-1"></i> পরিশোধিত
-                                                    </span>
-                                                @elseif(($order->payment_status ?? 'pending') === 'failed')
-                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 fw-semibold">
-                                                        <i class="fa-solid fa-circle-xmark me-1"></i> ব্যর্থ
-                                                    </span>
-                                                @else
-                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2.5 py-1 fw-semibold">
-                                                        <i class="fa-solid fa-hourglass-half me-1"></i> অপেক্ষমাণ
-                                                    </span>
-                                                @endif
-                                            </td>
-                                            <td class="small text-muted">
-                                                {{ $order->created_at?->format('d M, Y h:i A') ?? '—' }}
-                                            </td>
-                                            <td class="text-end pe-3">
-                                                <div class="dropdown">
-                                                    <button class="btn btn-sm btn-light rounded-pill border px-2 py-1" type="button" data-bs-toggle="dropdown">
-                                                        <i class="fa-solid fa-ellipsis-vertical"></i>
-                                                    </button>
-                                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1.5" style="min-width: 170px;">
-                                                        <li>
-                                                            <button type="button" class="dropdown-item rounded-2 small text-success fw-semibold py-1.5" onclick="changePaymentStatus({{ $order->id }}, 'paid')">
-                                                                <i class="fa-solid fa-circle-check me-2"></i> পরিশোধিত চিহ্নিত করুন
-                                                            </button>
-                                                        </li>
-                                                        <li>
-                                                            <button type="button" class="dropdown-item rounded-2 small text-warning py-1.5" onclick="changePaymentStatus({{ $order->id }}, 'pending')">
-                                                                <i class="fa-solid fa-hourglass-half me-2"></i> অপেক্ষমাণ চিহ্নিত করুন
-                                                            </button>
-                                                        </li>
-                                                        <li>
-                                                            <button type="button" class="dropdown-item rounded-2 small text-danger py-1.5" onclick="changePaymentStatus({{ $order->id }}, 'failed')">
-                                                                <i class="fa-solid fa-circle-xmark me-2"></i> ব্যর্থ চিহ্নিত করুন
-                                                            </button>
-                                                        </li>
-                                                    </ul>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="8" class="text-center py-5 text-muted">
-                                                <i class="fa-solid fa-receipt fs-2 mb-2 text-secondary"></i>
-                                                <div>কোনো লেনদেন নেই</div>
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-
-                        @if($transactions->hasPages())
-                            <div class="d-flex justify-content-between align-items-center mt-3">
-                                <span class="small text-muted">দেখানো হচ্ছে {{ $transactions->firstItem() }} to {{ $transactions->lastItem() }} of {{ $transactions->total() }} entries</span>
-                                {{ $transactions->links() }}
-                            </div>
-                        @endif
-
-                    </div>
-
-                </div>
-            </div>
-
-            <div class="card-footer bg-light d-flex align-items-center justify-content-between py-3 px-4 border-top">
-                <span class="small text-muted">
-                    <i class="fa-solid fa-circle-info me-1 text-primary"></i> ক্লিক <strong>সংরক্ষণ করুন</strong> to apply your gateway configurations.
-                </span>
-                <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-xs">
-                    সংরক্ষণ করুন
-                </button>
-            </div>
+@if($list)
+    <div class="op-card">
+        <form method="GET" action="{{ route('admin.payments.index') }}" class="op-filters">
+            <input type="hidden" name="tab" value="trx">
+            <input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="TrxID, অর্ডার নম্বর, নাম বা ফোন" aria-label="খুঁজুন">
+            <select name="method" class="form-select" aria-label="কোন পথে" onchange="this.form.submit()">
+                <option value="">সব পথ</option>
+                @foreach(\App\Support\OrderPayment::ALL_METHODS as $k => $w)<option value="{{ $k }}" @selected(request('method') === $k)>{{ $w }}</option>@endforeach
+            </select>
+            <select name="payment" class="form-select" aria-label="টাকার অবস্থা" onchange="this.form.submit()">
+                <option value="">সব অবস্থা</option>
+                @foreach(\App\Support\OrderPayment::STATES as $k => $w)<option value="{{ $k }}" @selected(request('payment') === $k)>{{ $w }}</option>@endforeach
+            </select>
+            <button class="btn btn-primary">খুঁজুন</button>
+            @if(request()->hasAny(['search', 'method', 'payment']))<a href="{{ $url() }}" class="btn btn-link text-decoration-none px-1">মুছুন</a>@endif
+        </form>
+        <div class="table-responsive">
+            <table class="op-table pg-table">
+                <thead><tr><th>অর্ডার</th><th>গ্রাহক</th><th>কোন পথে</th><th class="text-end">টাকা</th><th>অবস্থা</th><th>মিলিয়ে দেখুন</th></tr></thead>
+                <tbody>
+                @forelse($orders as $o)
+                    @php
+                        $state = \App\Support\OrderPayment::state($o);
+                        $dead = in_array($o->status, \App\Support\OrderEffects::DEAD, true);
+                    @endphp
+                    <tr class="op-row">
+                        <td><a class="op-no" href="{{ route('admin.ecommerce-orders', ['search' => $o->order_number]) }}">#{{ $o->order_number }}</a><div class="op-sub">@bn($o->created_at?->format('d/m/Y')) · {{ $o->statusWord() }}</div></td>
+                        <td data-label="গ্রাহক">{{ $o->customer_name }}<div class="op-sub"><a class="op-phone" href="tel:{{ $o->customer_phone }}">{{ $o->customer_phone }}</a></div></td>
+                        <td>{{ \App\Support\OrderPayment::word($o->payment_method) }}
+                            @if($o->transaction_id)<div class="op-trx">{{ $o->transaction_id }} <button type="button" class="pg-copy" data-copy="{{ $o->transaction_id }}">কপি</button></div>@endif
+                            @if($o->payment_phone)<div class="op-sub">{{ $o->payment_phone }} থেকে</div>@endif</td>
+                        <td class="op-money"><strong>{{ $taka($o->total_amount) }}</strong>@if($state === 'partial')<div class="op-sub">পেয়েছি {{ $taka($o->amountPaid()) }}</div><div class="op-sub op-due">বাকি {{ $taka($o->amountDue()) }}</div>@endif</td>
+                        <td data-label="পেমেন্ট"><span class="op-pay op-pay--{{ $state }} pg-still">{{ $dead && $state === 'due' ? 'নিতে হবে না' : \App\Support\OrderPayment::STATES[$state] }}</span></td>
+                        <td data-label="অবস্থা">
+                            @if((! $dead && in_array($state, ['verify', 'due', 'partial'], true)) || in_array($state, ['paid', 'partial'], true))
+                            <form method="POST" action="{{ route('admin.payments.status', $o) }}" class="pg-do" data-no="{{ $o->order_number }}" data-sum="{{ $taka($state === 'paid' ? $o->amountPaid() : $o->amountDue()) }}">
+                                @csrf @method('PATCH')
+                                @if(! $dead && $state !== 'paid')<button name="payment_status" value="paid" class="btn btn-sm btn-success" data-ask="টাকা পাওয়া গেছে লেখা হবে">{{ $state === 'partial' ? 'বাকিটা পেয়েছি' : 'টাকা পেয়েছি' }}</button>@endif
+                                @if(! $dead && $state === 'verify')<button name="payment_status" value="failed" class="btn btn-sm btn-outline-danger" data-ask="TrxID মেলেনি লেখা হবে, ক্রেতা আবার TrxID দিতে পারবেন">মেলেনি</button>@endif
+                                @if(in_array($state, ['paid', 'partial'], true))<button name="payment_status" value="refunded" class="btn btn-sm btn-outline-secondary" data-ask="জমা থাকা টাকা ফেরত দেওয়া হয়েছে লেখা হবে">টাকা ফেরত</button>@endif
+                            </form>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr class="op-empty"><td colspan="6"><strong>কিছু পাওয়া যায়নি</strong>@if(request()->hasAny(['search', 'method', 'payment']))<a href="{{ $url() }}">সব দেখুন</a>@endif</td></tr>
+                @endforelse
+                </tbody>
+            </table>
         </div>
+        @if($orders->hasPages())<div class="op-foot"><span>{{ $num($orders->firstItem()) }}–{{ $num($orders->lastItem()) }} / {{ $num($orders->total()) }}</span>{{ $orders->links('pagination::bootstrap-5') }}</div>@endif
+    </div>
+@else
+    <form method="POST" action="{{ route('admin.payments.update') }}" enctype="multipart/form-data" id="payForm" class="pg-form" autocomplete="off">
+        @csrf @method('PUT')
 
+        <section class="op-card pg-way" style="--way:#16a34a">
+            <header><h2>ক্যাশ অন ডেলিভারি</h2>@include('admin.payments.switch', ['gw' => 'cod', 'name' => 'ক্যাশ অন ডেলিভারি'])</header>
+            <p>পণ্য হাতে পেয়ে টাকা। বন্ধ থাকলে ক্রেতার জন্য বিকাশ আগে থেকে বাছা থাকবে।</p>
+        </section>
+
+        @foreach(\App\Support\PayGateways::WALLETS as $gw => [$name, $color])
+        <section class="op-card pg-way" style="--way:{{ $color }}">
+            <header><h2>{{ $name }}</h2>@include('admin.payments.switch', ['gw' => $gw, 'name' => $name])</header>
+            <div class="pg-grid">
+                <div><label class="op-label" for="n_{{ $gw }}">যে নম্বরে টাকা আসবে</label><input id="n_{{ $gw }}" name="g[{{ $gw }}][number]" value="{{ $was($gw, 'number') }}" class="form-control op-mono @error("g.$gw.number") is-invalid @enderror" inputmode="tel" maxlength="16" placeholder="01XXXXXXXXX"></div>
+                <div><label class="op-label" for="t_{{ $gw }}">অ্যাকাউন্টের ধরন</label><select id="t_{{ $gw }}" name="g[{{ $gw }}][type]" class="form-select">@foreach($kinds as $k => $w)<option value="{{ $k }}" @selected($was($gw, 'type') === $k)>{{ $w }}</option>@endforeach</select></div>
+                @include('admin.payments.qr', ['gw' => $gw, 'name' => $name])
+                <div class="pg-wide"><label class="op-label" for="i_{{ $gw }}">ক্রেতাকে বাড়তি কথা (না দিলেও চলবে)</label><input id="i_{{ $gw }}" name="g[{{ $gw }}][instructions]" value="{{ $was($gw, 'instructions') }}" class="form-control" maxlength="300"></div>
+            </div>
+            @if($gw === 'bkash')
+                <fieldset class="pg-mode">
+                    <legend class="op-label">ক্রেতা যেভাবে টাকা দেবেন</legend>
+                    <label><input type="radio" name="g[bkash][mode]" value="manual" @checked($was('bkash', 'mode') !== 'automated')> নম্বরে টাকা পাঠিয়ে TrxID লিখবেন</label>
+                    <label><input type="radio" name="g[bkash][mode]" value="automated" @checked($was('bkash', 'mode') === 'automated')> বিকাশের নিজের পাতায় (মার্চেন্ট API লাগে)</label>
+                </fieldset>
+                <div class="pg-grid" id="bkashKeys" @if($was('bkash', 'mode') !== 'automated') hidden @endif>
+                    <div><label class="op-label" for="bk_u">Username</label><input id="bk_u" name="g[bkash][username]" value="{{ $was('bkash', 'username') }}" class="form-control op-mono" maxlength="200" autocomplete="off"></div>
+                    @foreach(['password' => 'Password', 'app_key' => 'App Key', 'app_secret' => 'App Secret'] as $k => $w)
+                        @include('admin.payments.secret', ['gw' => 'bkash', 'k' => $k, 'w' => $w])
+                    @endforeach
+                    @include('admin.payments.sandbox', ['gw' => 'bkash'])
+                </div>
+            @endif
+        </section>
+        @endforeach
+
+        <section class="op-card pg-way" style="--way:#1d4ed8">
+            <header><h2>কার্ড ও অনলাইন ব্যাংকিং (SSLCommerz)</h2>@include('admin.payments.switch', ['gw' => 'sslcommerz', 'name' => 'কার্ড'])</header>
+            <div class="pg-grid">
+                <div><label class="op-label" for="ssl_id">Store ID</label><input id="ssl_id" name="g[sslcommerz][store_id]" value="{{ $was('sslcommerz', 'store_id') }}" class="form-control op-mono" maxlength="200" autocomplete="off"></div>
+                @include('admin.payments.secret', ['gw' => 'sslcommerz', 'k' => 'store_passwd', 'w' => 'Store Password'])
+                @include('admin.payments.sandbox', ['gw' => 'sslcommerz'])
+            </div>
+        </section>
+
+        <section class="op-card pg-way" style="--way:#475569">
+            <header><h2>ব্যাংকে জমা</h2>@include('admin.payments.switch', ['gw' => 'bank', 'name' => 'ব্যাংক'])</header>
+            <div class="pg-grid">
+                @foreach(['bank_name' => 'ব্যাংকের নাম', 'account_name' => 'হিসাবের নাম', 'account_no' => 'হিসাব নম্বর', 'branch' => 'শাখা', 'routing' => 'রাউটিং নম্বর'] as $k => $w)
+                    <div><label class="op-label" for="b_{{ $k }}">{{ $w }}</label><input id="b_{{ $k }}" name="g[bank][{{ $k }}]" value="{{ $was('bank', $k) }}" class="form-control @error("g.bank.$k") is-invalid @enderror" maxlength="120"></div>
+                @endforeach
+                <div class="pg-wide"><label class="op-label" for="b_i">ক্রেতাকে বাড়তি কথা (না দিলেও চলবে)</label><input id="b_i" name="g[bank][instructions]" value="{{ $was('bank', 'instructions') }}" class="form-control" maxlength="300"></div>
+            </div>
+        </section>
+
+        <section class="op-card pg-way">
+            <header><h2>কার্ট পাতার নোটিশ</h2></header>
+            <label class="op-label" for="pg_notice">অর্ডার বোতামের নিচে দেখাবে। খালি রাখলে কিছু দেখাবে না।</label>
+            <textarea id="pg_notice" name="g[global_scripts][checkout_notice]" class="form-control" rows="2" maxlength="300">{{ $was('global_scripts', 'checkout_notice') }}</textarea>
+        </section>
+
+        <p class="op-sub">সূর্যপে ও আমারপে সাইটে যুক্ত নেই, তাই এখানে রাখা হয়নি। আগে লেখা তথ্য মোছা হয়নি।</p>
+        <div class="pg-save"><span id="pgDirty" hidden>সংরক্ষণ করা হয়নি</span><button class="btn btn-primary px-4">সংরক্ষণ করুন</button></div>
     </form>
-
+@endif
 </div>
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/admin-payments.js') }}"></script>
-    <script>
-        function applyTrxFilter() {
-            const search = document.getElementById('trxSearchInput') ? document.getElementById('trxSearchInput').value : '';
-            const method = document.getElementById('trxMethodFilter') ? document.getElementById('trxMethodFilter').value : '';
-            const status = document.getElementById('trxStatusFilter') ? document.getElementById('trxStatusFilter').value : '';
-
-            const url = new URL(window.location.href);
-            url.searchParams.set('tab', 'trx');
-            if (search) url.searchParams.set('search', search); else url.searchParams.delete('search');
-            if (method) url.searchParams.set('method', method); else url.searchParams.delete('method');
-            if (status) url.searchParams.set('status', status); else url.searchParams.delete('status');
-
-            window.location.href = url.toString();
-        }
-
-        function changePaymentStatus(orderId, status) {
-            if (typeof SwalConfirm === 'function') {
-                SwalConfirm({
-                    title: 'Update Payment Status',
-                    text: 'Are you sure you want to mark this payment status as ' + status + '?',
-                    icon: 'question',
-                    confirmButtonText: '<i class="fa-solid fa-check me-1"></i> Yes, Update',
-                    cancelButtonText: '<i class="fa-solid fa-times me-1"></i> Cancel'
-                }).then(function(result) {
-                    if (!result.isConfirmed) return;
-                    submitStatusChange(orderId, status);
-                });
-            } else if (confirm('Are you sure you want to mark this payment status as ' + status + '?')) {
-                submitStatusChange(orderId, status);
-            }
-        }
-
-        function submitStatusChange(orderId, status) {
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = `/admin/payments/${orderId}/status`;
-            form.innerHTML = `
-                <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="_method" value="PATCH">
-                <input type="hidden" name="payment_status" value="${status}">
-            `;
-            document.body.appendChild(form);
-            form.submit();
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('tab') === 'trx') {
-                switchTab('tab-trx-btn');
-            }
-        });
-    </script>
+    <script src="{{ asset('js/admin-payments.js') }}?v={{ @filemtime(public_path('js/admin-payments.js')) }}" defer></script>
 @endpush
