@@ -63,6 +63,16 @@
 .dord--compact .dord-btn { min-height: 28px; min-width: 28px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
 .dord--compact .dord-btn--next { padding: 0 11px; }
 
+/* Five seconds to take a step back: the button drains from right to left, then the order is sent */
+.dord-btn.is-holding { --c1: #1e293b; --c2: #1e293b; --edge: #0b1220; --ink: #fff; overflow: hidden; isolation: isolate; }
+.dord-btn.is-holding::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; background: #0f7a52;
+    transform-origin: left; animation: dord-drain var(--hold, 5s) linear forwards;
+}
+.dord-btn.is-holding:hover i { transform: none; }
+.dord-secs { min-width: 1.5em; padding: 3px 0; border-radius: 6px; background: rgba(255, 255, 255, .2); font-weight: 700; text-align: center; }
+@keyframes dord-drain { to { transform: scaleX(0); } }
+
 /* Status chip: colour follows Order::status_badge */
 .dord-chip {
     --t: #55637a;
@@ -163,7 +173,7 @@ body.dark-mode .dord-btn--ghost { --c1: #1f2937; --c2: #111827; --edge: #374151;
 
 @media (prefers-reduced-motion: reduce) {
     .dord-btn, .dord-row, .dord-btn--next i { transition: none; }
-    .dord-chip::before, .dord-live::before, .dord-row.dord-new, .dord-flash { animation: none; }
+    .dord-chip::before, .dord-live::before, .dord-row.dord-new, .dord-flash, .dord-btn.is-holding::after { animation: none; }
 }
 @media print { .dord { display: none; } }
 
