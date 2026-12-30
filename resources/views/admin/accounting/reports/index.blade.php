@@ -155,7 +155,7 @@
         <!-- 4. Profit -->
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-2xs rounded-4 p-4 text-white" 
-                 style="background: {{ $netProfit >= 0 ? 'linear-gradient(135deg, #059669 0%, #047857 100%)' : 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' }};">
+                 style="background: {{ $netProfit >= 0 ? 'linear-gradient(135deg, #047857 0%, #065f46 100%)' : 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)' }};">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px;">নিট লাভ</span>
                     <span class="rounded-circle bg-white bg-opacity-25 text-white p-2 d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
@@ -226,7 +226,7 @@
                                     @endphp
                                     <tr>
                                         <td class="ps-4 fw-bold text-dark">
-                                            <i class="fa-solid fa-circle-dot text-warning me-2" style="font-size: 8px;"></i>
+                                            <i class="fa-solid fa-circle-dot text-warning me-2" style="font-size: 12px;"></i>
                                             {{ $pItem->category }}
                                         </td>
                                         <td class="text-center small text-muted">{{ $pItem->count }}</td>
@@ -285,7 +285,7 @@
                                     @endphp
                                     <tr>
                                         <td class="ps-4 fw-bold text-dark">
-                                            <i class="fa-solid fa-circle-dot text-danger me-2" style="font-size: 8px;"></i>
+                                            <i class="fa-solid fa-circle-dot text-danger me-2" style="font-size: 12px;"></i>
                                             {{ $oItem->category }}
                                         </td>
                                         <td class="text-center small text-muted">{{ $oItem->count }}</td>
@@ -369,18 +369,18 @@
                                 </td>
                                 <td>
                                     <div class="fw-bold text-dark small mb-1">{{ $trx->title }}</div>
-                                    <span class="badge {{ $trx->type === 'income' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} rounded-pill px-2.5 py-0.5" style="font-size: 10.5px;">
+                                    <span class="badge {{ $trx->type === 'income' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} rounded-pill px-2.5 py-0.5" style="font-size: 12px;">
                                         {{ $trx->category }}
                                     </span>
                                     @if($trx->notes)
-                                        <span class="small text-muted ms-1.5" style="font-size: 11px;">({{ Str::limit($trx->notes, 35) }})</span>
+                                        <span class="small text-muted ms-1.5" style="font-size: 12px;">({{ Str::limit($trx->notes, 35) }})</span>
                                     @endif
                                 </td>
                                 <td class="small text-muted">
                                     <div class="text-truncate fw-semibold text-dark mb-0.5" style="max-width: 150px;">
                                         {{ $trx->party_name ?: 'General' }}
                                     </div>
-                                    <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 10px;">
+                                    <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 12px;">
                                         {{ strtoupper($trx->payment_method) }}
                                     </span>
                                 </td>
@@ -424,7 +424,7 @@
 <link rel="stylesheet" href="{{ asset('css/extracted/admin-accounting-reports-index.css') }}">
 
 <!-- Chart.js Script & Utilities -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}"></script>
 <script>window.__REPORT_CFG__={trendData:@json($trendDataset ?? []),filename:@json("financial-report-" . $startDate->format("Ymd") . "-" . $endDate->format("Ymd") . ".csv")};</script>
 <script src="{{ asset('js/extracted/admin-accounting-reports-index.js') }}"></script>
 @endsection

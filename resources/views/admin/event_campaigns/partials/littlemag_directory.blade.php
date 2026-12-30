@@ -13,7 +13,7 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <a href="{{ route('admin.event-campaigns.print-all', ['campaign' => $campaign->id, 'type' => 'littlemag']) }}" target="_blank" class="btn btn-sm btn-light text-dark rounded-pill px-3 py-1.5 fw-bold shadow-sm" title="এক ক্লিকে সকল লিটিলম্যাগ সম্পাদকের পূর্ণ তালিকা প্রিন্ট করুন">
+                <a href="{{ route('admin.event-campaigns.print-all', ['campaign' => $campaign->id, 'type' => 'littlemag']) }}" target="_blank" rel="noopener" class="btn btn-sm btn-light text-dark rounded-pill px-3 py-1.5 fw-bold shadow-sm" title="এক ক্লিকে সকল লিটিলম্যাগ সম্পাদকের পূর্ণ তালিকা প্রিন্ট করুন">
                     সকল সম্পাদক প্রিন্ট (Print All)
                 </a>
                 <a href="{{ route('admin.event-campaigns.export', ['campaign' => $campaign->id, 'type' => 'littlemag']) }}" class="btn btn-sm btn-success rounded-pill px-3 py-1.5 fw-bold shadow-sm">
@@ -117,15 +117,15 @@
                                 <div>
                                     <div class="fw-bold text-dark">{{ $lm->name }}</div>
                                     <div class="d-flex align-items-center gap-1 mt-0.5 flex-wrap">
-                                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle py-0.5 px-1.5" style="font-size: 10.5px;">
+                                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle py-0.5 px-1.5" style="font-size: 12px;">
                                             <i class="fa-solid fa-book-open me-0.5"></i> {{ $magName }}
                                         </span>
                                         @if($issueCount !== '-')
-                                            <span class="badge bg-light text-muted border py-0.5 px-1.5 font-monospace" style="font-size: 10px;">{{ $issueCount }} সংখ্যা</span>
+                                            <span class="badge bg-light text-muted border py-0.5 px-1.5 font-monospace" style="font-size: 12px;">{{ $issueCount }} সংখ্যা</span>
                                         @endif
                                     </div>
                                     @if(!empty($lm->form_data['pen_name']))
-                                        <small class="text-muted d-block" style="font-size: 10.5px;">কলমী নাম: {{ $lm->form_data['pen_name'] }}</small>
+                                        <small class="text-muted d-block" style="font-size: 12px;">কলমী নাম: {{ $lm->form_data['pen_name'] }}</small>
                                     @endif
                                 </div>
                             </div>
@@ -137,12 +137,12 @@
                                 <a href="tel:{{ $lm->phone }}" class="text-decoration-none fw-semibold text-dark font-monospace small">
                                     {{ $lm->phone }}
                                 </a>
-                                <a href="https://wa.me/{{ $cleanPhoneLm }}" target="_blank" class="text-success small" title="হোয়াটসঅ্যাপ মেসেজ পাঠান">
+                                <a href="https://wa.me/{{ $cleanPhoneLm }}" target="_blank" rel="noopener" class="text-success small" title="হোয়াটসঅ্যাপ মেসেজ পাঠান">
                                     <i class="fa-brands fa-whatsapp"></i>
                                 </a>
                             </div>
                             @if($lm->email)
-                                <small class="text-muted d-block text-truncate" style="font-size: 11px; max-width: 130px;" title="{{ $lm->email }}">
+                                <small class="text-muted d-block text-truncate" style="font-size: 12px; max-width: 130px;" title="{{ $lm->email }}">
                                     {{ $lm->email }}
                                 </small>
                             @endif
@@ -151,7 +151,7 @@
                         {{-- ঠিকানা --}}
                         <td>
                             <div class="fw-semibold text-dark small">{{ $dist }}</div>
-                            <small class="text-muted d-block" style="font-size: 11px;">{{ $thana !== '-' ? $thana : $div }}</small>
+                            <small class="text-muted d-block" style="font-size: 12px;">{{ $thana !== '-' ? $thana : $div }}</small>
                         </td>
 
                         {{-- ফি --}}
@@ -171,7 +171,7 @@
                         {{-- পেমেন্ট --}}
                         <td>
                             @if($campaign->has_fee_or_donation)
-                                <span class="badge {{ $lm->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-0.5" style="font-size: 10.5px;">
+                                <span class="badge {{ $lm->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-0.5" style="font-size: 12px;">
                                     {{ $lm->payment_status === 'verified' ? 'যাচাই করা' : ucfirst($lm->payment_status) }}
                                 </span>
                             @else
@@ -207,7 +207,7 @@
                         {{-- তারিখ --}}
                         <td>
                             <span class="text-muted small">{{ $lm->created_at->format('d M, Y') }}</span>
-                            <small class="text-muted d-block" style="font-size: 10px;">{{ $lm->created_at->format('h:i A') }}</small>
+                            <small class="text-muted d-block" style="font-size: 12px;">{{ $lm->created_at->format('h:i A') }}</small>
                         </td>
 
                         {{-- অ্যাকশন --}}
@@ -218,11 +218,11 @@
                                     @csrf
                                     <input type="hidden" name="status" value="{{ in_array($lm->status, ['confirmed', 'approved', 'selected']) ? 'pending' : 'confirmed' }}">
                                     @if(in_array($lm->status, ['confirmed', 'approved', 'selected']))
-                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="অনুমোদিত (চাপ দিলে অপেক্ষমাণ হবে)">
+                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="অনুমোদিত (চাপ দিলে অপেক্ষমাণ হবে)">
                                             <i class="fa-solid fa-circle-check"></i>
                                         </button>
                                     @else
-                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="এপ্রুভ করুন (স্বাগত ও কার্ড ডাউনলোড এসএমএস যাবে)">
+                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="এপ্রুভ করুন (স্বাগত ও কার্ড ডাউনলোড এসএমএস যাবে)">
                                             এপ্রুভ
                                         </button>
                                     @endif
@@ -233,11 +233,11 @@
                                     @csrf
                                     <input type="hidden" name="status" value="{{ $lm->status === 'rejected' ? 'pending' : 'rejected' }}">
                                     @if($lm->status === 'rejected')
-                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="বাতিল (চাপ দিলে অপেক্ষমাণ হবে)">
+                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="বাতিল (চাপ দিলে অপেক্ষমাণ হবে)">
                                             <i class="fa-solid fa-circle-xmark"></i>
                                         </button>
                                     @else
-                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 10.5px;" title="আবেদন বাতিল করুন (নোটিশ এসএমএস যাবে)">
+                                        <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-0.5 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="আবেদন বাতিল করুন (নোটিশ এসএমএস যাবে)">
                                             বাতিল
                                         </button>
                                     @endif
@@ -264,7 +264,7 @@
                                 </button>
 
                                 {{-- Print Application Pass / Card --}}
-                                <a href="{{ route('admin.event-campaigns.registrations.print', $lm->id) }}" target="_blank" class="btn-action-icon btn-action-print" title="আমন্ত্রণপত্র / কার্ড প্রিন্ট">
+                                <a href="{{ route('admin.event-campaigns.registrations.print', $lm->id) }}" target="_blank" rel="noopener" class="btn-action-icon btn-action-print" title="আমন্ত্রণপত্র / কার্ড প্রিন্ট">
                                     <i class="fa-solid fa-print"></i>
                                 </a>
 
@@ -343,7 +343,7 @@
                                                 তথ্য এডিট করুন
                                             </button>
                                             <div class="d-flex gap-2">
-                                                <a href="{{ route('admin.event-campaigns.registrations.print', $lm->id) }}" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3">
+                                                <a href="{{ route('admin.event-campaigns.registrations.print', $lm->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-dark rounded-pill px-3">
                                                     প্রিন্ট কার্ড
                                                 </a>
                                                 <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
@@ -389,7 +389,7 @@
                                                             </div>
                                                             <input type="file" name="photo" id="editPhotoInputLm{{ $lm->id }}" class="d-none" accept="image/*" onchange="initParticipantPhotoAdjust(this, {{ $lm->id }}, 'editPhotoPreviewLm{{ $lm->id }}')">
                                                             <input type="hidden" name="cropped_photo_data" id="croppedPhotoData_editPhotoPreviewLm{{ $lm->id }}" value="">
-                                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1 w-100 fw-semibold" style="font-size: 11px;" onclick="document.getElementById('editPhotoInputLm{{ $lm->id }}').click()">
+                                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1 w-100 fw-semibold" style="font-size: 12px;" onclick="document.getElementById('editPhotoInputLm{{ $lm->id }}').click()">
                                                                 <i class="fa-solid fa-camera me-1"></i> ছবি পরিবর্তন
                                                             </button>
                                                         </div>
@@ -424,7 +424,7 @@
                                                                 <label class="form-label small fw-bold text-dark mb-0">
                                                                     <i class="fa-solid fa-tags text-primary me-1"></i> সাহিত্যিক ক্যাটাগরি (লেখক / সম্পাদক নির্বাচন) <span class="text-danger">*</span>
                                                                 </label>
-                                                                <span class="badge bg-info-subtle text-info border" style="font-size: 10px;">
+                                                                <span class="badge bg-info-subtle text-info border" style="font-size: 12px;">
                                                                     'সম্পাদক' পরিবর্তন করে 'লেখক' নির্বাচন করলে স্বয়ংক্রিয়ভাবে লেখক তালিকায় যুক্ত হবে
                                                                 </span>
                                                             </div>

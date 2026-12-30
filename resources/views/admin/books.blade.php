@@ -654,7 +654,7 @@
 
                             {{-- Theme Chooser --}}
                             <div id="qaCoverThemeSection" class="mb-3">
-                                <label class="form-label small fw-semibold text-muted d-block mb-1.5" style="font-size: 11px;">
+                                <label class="form-label small fw-semibold text-muted d-block mb-1.5" style="font-size: 12px;">
                                     সাজ
                                 </label>
                                 <div class="d-flex align-items-center justify-content-center gap-1.5 flex-wrap">
@@ -676,7 +676,7 @@
                                     আরও ছবি
                                 </label>
                                 <input type="file" id="qaCoverInput" name="cover_image_file" accept="image/*" class="d-none" data-cover-camera onchange="previewQaSelectedCover(this)">
-                                <button type="button" id="qaResetAutoCoverBtn" class="btn btn-xs btn-link text-muted d-none text-decoration-none mt-1" onclick="resetToQaAutoCover()" style="font-size: 11px;">
+                                <button type="button" id="qaResetAutoCoverBtn" class="btn btn-xs btn-link text-muted d-none text-decoration-none mt-1" onclick="resetToQaAutoCover()" style="font-size: 12px;">
                                     মুছে দিন
                                 </button>
                             </div>
@@ -701,7 +701,7 @@
                                         <label class="form-label small fw-bold text-dark mb-0">
                                             বিভাগ <span class="text-danger">*</span>
                                         </label>
-                                        <button type="button" class="btn btn-link p-0 text-primary small text-decoration-none fw-semibold" onclick="toggleQaNewCategory()" style="font-size: 11px;">
+                                        <button type="button" class="btn btn-link p-0 text-primary small text-decoration-none fw-semibold" onclick="toggleQaNewCategory()" style="font-size: 12px;">
                                             + New
                                         </button>
                                     </div>
@@ -717,7 +717,7 @@
                                             <input type="text" id="qaNewCatName" name="category_name" class="form-control form-control-sm" placeholder="" onkeydown="if(event.key==='Enter'){event.preventDefault();quickSaveNewCat();}">
                                             <button type="button" class="btn btn-primary btn-sm px-2" onclick="quickSaveNewCat()" id="qaSaveNewCatBtn">যোগ করুন</button>
                                         </div>
-                                        <div id="qaNewCatErr" class="text-danger small mt-1 d-none" style="font-size: 10px;"></div>
+                                        <div id="qaNewCatErr" class="text-danger small mt-1 d-none" style="font-size: 12px;"></div>
                                     </div>
                                 </div>
                                 <div class="col-6 col-sm-4">
@@ -944,7 +944,7 @@
                                     আরও ছবি
                                 </label>
                             </div>
-                            <div class="text-muted mt-1" style="font-size: 11px;">বড় ছবি নিজে নিজে ছোট হবে।</div>
+                            <div class="text-muted mt-1" style="font-size: 12px;">বড় ছবি নিজে নিজে ছোট হবে।</div>
                             <input type="file" id="qeCoverInput" name="cover_image_file" accept="image/*" class="d-none" data-cover-camera onchange="previewSelectedCover(this)">
                         </div>
 
@@ -1081,7 +1081,7 @@
 
                 {{-- Barcode (Code 128) Container --}}
                 <div class="bg-white p-3 rounded-3 border mb-3 text-center">
-                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">বারকোড</small>
+                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 12px; letter-spacing: 0.5px;">বারকোড</small>
                     <div id="barcodeModalSvgBox" class="d-flex justify-content-center align-items-center" style="min-height: 70px;">
                         <!-- SVG injected here -->
                     </div>
@@ -1093,7 +1093,7 @@
 
                 {{-- QR Code Container --}}
                 <div class="bg-white p-3 rounded-3 border text-center">
-                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">QR কোড</small>
+                    <small class="text-muted d-block mb-2 fw-semibold text-uppercase" style="font-size: 12px; letter-spacing: 0.5px;">QR কোড</small>
                     <div id="barcodeModalQrBox" class="d-flex justify-content-center align-items-center" style="min-height: 110px;">
                         <!-- SVG injected here -->
                     </div>
@@ -1105,14 +1105,14 @@
                 </div>
             </div>
             <div class="modal-footer bg-white py-2.5 d-flex justify-content-between">
-                <a href="#" target="_blank" id="barcodeModalStoreLink" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                <a href="#" target="_blank" rel="noopener" id="barcodeModalStoreLink" class="btn btn-sm btn-outline-dark rounded-pill px-3">
                     বই দেখুন
                 </a>
                 <div class="d-flex gap-2">
-                    <a href="#" target="_blank" id="barcodeModalPrint1x" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    <a href="#" target="_blank" rel="noopener" id="barcodeModalPrint1x" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                         ১টি লেবেল প্রিন্ট
                     </a>
-                    <a href="#" target="_blank" id="barcodeModalPrint5x" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
+                    <a href="#" target="_blank" rel="noopener" id="barcodeModalPrint5x" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold">
                         ৫টি লেবেল প্রিন্ট
                     </a>
                 </div>
@@ -1522,7 +1522,7 @@ function handleQuickBookEditSubmit(e) {
         const data = await res.json().catch(() => ({ success: false, message: 'Server response error' }));
         if (res.ok && data.success) {
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs">${data.message || 'বইয়ের তথ্য সফলভাবে আপডেট হয়েছে!'}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs">${admEsc(data.message || 'বইয়ের তথ্য সফলভাবে আপডেট হয়েছে!')}</div>`;
             }
             if (typeof window.SwalToast === 'function') {
                 window.SwalToast('success', data.message || 'বইয়ের তথ্য সফলভাবে আপডেট হয়েছে!');
@@ -1536,10 +1536,10 @@ function handleQuickBookEditSubmit(e) {
             let errorText = data.message || 'তথ্য আপডেট করতে ব্যর্থ হয়েছে।';
             if (data.errors) {
                 const errorList = Object.values(data.errors).flat();
-                errorText = errorList.join('<br>');
+                errorText = errorList.join(' · ');
             }
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">${errorText}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">${admEsc(errorText)}</div>`;
             }
             if (btn) {
                 btn.disabled = false;
@@ -1940,12 +1940,12 @@ function renderReviewState(bookId, status, reason) {
     const id = parseInt(bookId, 10);
     if (status === 'pending') {
         return `<span class="bk-state is-wait"><span class="bk-dot is-pulse" aria-hidden="true"></span>Pending</span>`
-            + `<button type="button" class="bk-mini is-ok" onclick="ajaxApproveBook(${id})" title="Approve & publish">Approve</button>`
-            + `<button type="button" class="bk-mini is-bad" onclick="openBookRejectModal(${id})" title="Reject / ask for changes">Reject</button>`;
+            + `<button type="button" class="bk-mini is-ok" onclick="ajaxApproveBook(${id})" title="অনুমোদন দিয়ে প্রকাশ">অনুমোদন</button>`
+            + `<button type="button" class="bk-mini is-bad" onclick="openBookRejectModal(${id})" title="ফেরত বা সংশোধন চাওয়া">ফেরত</button>`;
     }
     if (status === 'rejected') {
         return `<span class="bk-state is-bad" title="${escapeHtml(reason || 'Rejected')}"><span class="bk-dot" aria-hidden="true"></span>Rejected</span>`
-            + `<button type="button" class="bk-mini is-ok" onclick="ajaxApproveBook(${id})" title="Approve & publish">Approve</button>`;
+            + `<button type="button" class="bk-mini is-ok" onclick="ajaxApproveBook(${id})" title="অনুমোদন দিয়ে প্রকাশ">অনুমোদন</button>`;
     }
     return `<div class="dropdown">
         <button type="button" class="bk-state is-ok dropdown-toggle" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Review: approved"><span class="bk-dot" aria-hidden="true"></span>Approved</button>
@@ -2726,7 +2726,7 @@ function handleQuickAddBookSubmit(e) {
         const data = await res.json().catch(() => ({ success: false, message: 'Server response error' }));
         if (res.ok && data.success) {
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs">${data.message || 'বইটি সফলভাবে ক্যাটালগে যুক্ত হয়েছে!'}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-success p-2.5 small mb-3 rounded-3 shadow-xs">${admEsc(data.message || 'বইটি সফলভাবে ক্যাটালগে যুক্ত হয়েছে!')}</div>`;
             }
             if (typeof window.SwalToast === 'function') {
                 window.SwalToast('success', data.message || 'বইটি সফলভাবে ক্যাটালগে যুক্ত হয়েছে!');
@@ -2740,10 +2740,10 @@ function handleQuickAddBookSubmit(e) {
             let errorText = data.message || 'বই যুক্ত করতে ব্যর্থ হয়েছে।';
             if (data.errors) {
                 const errorList = Object.values(data.errors).flat();
-                errorText = errorList.join('<br>');
+                errorText = errorList.join(' · ');
             }
             if (alertBox) {
-                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">${errorText}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-danger p-2.5 small mb-3 rounded-3 shadow-xs">${admEsc(errorText)}</div>`;
             }
             if (btn) {
                 btn.disabled = false;

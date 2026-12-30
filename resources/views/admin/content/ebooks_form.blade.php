@@ -44,8 +44,8 @@
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <label for="f-category_id" class="form-label small fw-bold text-dark mb-0">বিভাগ <span class="text-danger">*</span></label>
                     <button type="button" class="btn btn-xs btn-link text-primary text-decoration-none p-0 fw-semibold" 
-                            data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal" style="font-size: 11px;">
-                        + Add
+                            data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal" style="font-size: 12px;">
+                        + নতুন
                     </button>
                 </div>
                 <select id="f-category_id" name="category_id" required
@@ -62,8 +62,8 @@
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <label for="f-publisher_id" class="form-label small fw-bold text-dark mb-0">প্রকাশক</label>
                     <button type="button" class="btn btn-xs btn-link text-primary text-decoration-none p-0 fw-semibold" 
-                            data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal" style="font-size: 11px;">
-                        + Add
+                            data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal" style="font-size: 12px;">
+                        + নতুন
                     </button>
                 </div>
                 <select id="f-publisher_id" name="publisher_id"
@@ -174,8 +174,8 @@
                     <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
                         <label class="form-label small fw-bold text-dark mb-0">দল <span class="text-danger">*</span></label>
                         <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2.5 rounded-pill fw-semibold" 
-                                data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" style="font-size: 11.5px;">
-                            + Add
+                                data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" style="font-size: 12px;">
+                            + নতুন
                         </button>
                     </div>
 
@@ -236,7 +236,7 @@
             <div class="col-12 mt-3">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <label for="f-description" class="form-label small fw-bold text-dark mb-0">বিবরণ</label>
-                    <span class="text-muted small" style="font-size: 11px;">HTML ও সাজানো লেখা দেওয়া যাবে</span>
+                    <span class="text-muted small" style="font-size: 12px;">HTML ও সাজানো লেখা দেওয়া যাবে</span>
                 </div>
                 <textarea id="f-description" name="description" rows="7" 
                           class="form-control rounded-3 @error('description') is-invalid @enderror">{{ $val('description') }}</textarea>
@@ -317,20 +317,20 @@
 
             <div id="ebookCoverPlaceholder" class="w-100 h-100 d-flex flex-column justify-content-between p-3 text-start {{ $existingCover ? 'd-none' : '' }}" style="border-left: 4px solid #38bdf8;">
                 <div class="d-flex justify-content-between align-items-start">
-                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-1.5 py-0.5 rounded-pill" style="font-size: 0.6rem;">E-Book</span>
-                    <i class="fa-solid fa-bookmark text-warning opacity-75" style="font-size: 0.7rem;"></i>
+                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-1.5 py-0.5 rounded-pill" style="font-size: 12px;">E-Book</span>
+                    <i class="fa-solid fa-bookmark text-warning opacity-75" style="font-size: 12px;"></i>
                 </div>
                 <div class="my-auto py-1">
                     <h6 id="mockupEbookTitle" class="fw-bold text-white mb-1" style="font-size: 0.8rem; line-height: 1.35; font-family: 'Hind Siliguri', 'Inter', sans-serif; color: #f8fafc !important;">
                         {{ $val('title') ?: 'E-Book Title' }}
                     </h6>
-                    <p id="mockupEbookAuthor" class="text-white-50 small mb-0 text-truncate" style="font-size: 0.68rem;">
+                    <p id="mockupEbookAuthor" class="text-white-50 small mb-0 text-truncate" style="font-size: 12px;">
                         আইডিয়া প্রকাশন
                     </p>
                 </div>
                 <div class="d-flex justify-content-between align-items-center pt-1.5 border-top border-secondary border-opacity-25">
-                    <span class="text-white-50 small" style="font-size: 0.6rem;">আইডিয়া ডিজিটাল</span>
-                    <i class="fa-solid fa-feather-pointed text-info opacity-75" style="font-size: 0.6rem;"></i>
+                    <span class="text-white-50 small" style="font-size: 12px;">আইডিয়া ডিজিটাল</span>
+                    <i class="fa-solid fa-feather-pointed text-info opacity-75" style="font-size: 12px;"></i>
                 </div>
             </div>
         </div>

@@ -70,7 +70,7 @@ class ImageOptimizerService
                 }
                 // Not a picture (PDF / EPUB …): stored as it is
                 if (!str_starts_with((string) $source->getMimeType(), 'image/')) {
-                    return $source->store($folder, $disk);
+                    return self::keepUpload($source, $folder, $disk);
                 }
                 $binary = file_get_contents($source->getRealPath());
                 $name = pathinfo($source->getClientOriginalName(), PATHINFO_FILENAME);
@@ -88,7 +88,7 @@ class ImageOptimizerService
 
             if (empty($binary)) {
                 if ($source instanceof UploadedFile) {
-                    $stored = $source->store($folder, $disk);
+                    $stored = self::keepUpload($source, $folder, $disk);
                     self::mirrorToPublicIfApplicable($disk, $stored);
                     return $stored;
                 }
@@ -100,7 +100,7 @@ class ImageOptimizerService
                 return $path;
             }
             if ($source instanceof UploadedFile) {          // not a picture GD can read (e.g. SVG, HEIC): kept as uploaded
-                $stored = $source->store($folder, $disk);
+                $stored = self::keepUpload($source, $folder, $disk);
                 self::mirrorToPublicIfApplicable($disk, $stored);
                 return $stored;
             }
@@ -110,7 +110,7 @@ class ImageOptimizerService
         } catch (\Throwable $e) {
             Log::warning('ImageOptimizerService failed to convert image: ' . $e->getMessage());
             if ($source instanceof UploadedFile && !($e instanceof \InvalidArgumentException)) {
-                $stored = $source->store($folder, $disk);
+                $stored = self::keepUpload($source, $folder, $disk);
                 self::mirrorToPublicIfApplicable($disk, $stored);
                 return $stored;
             }
@@ -119,6 +119,32 @@ class ImageOptimizerService
             }
             return (string) $source;
         }
+    }
+
+    /** The extension a picture deserves by its content; its name or data: label is only what the sender claims. */
+    public static function extensionOf(string $bytes): string
+    {
+        $type = @getimagesizefromstring($bytes)[2] ?? null;
+
+        return match ($type) {
+            IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif', IMAGETYPE_BMP => 'bmp',
+            default => throw new \InvalidArgumentException('ছবির ফাইলটি পড়া যায়নি। PNG, JPG বা WebP দিন।'),
+        };
+    }
+
+    /** An upload GD cannot rewrite is kept as it came, except an SVG: that is a document, so its scripts are removed first. */
+    private static function keepUpload(UploadedFile $source, string $folder, string $disk): string
+    {
+        $raw = (string) file_get_contents($source->getRealPath());
+        if (str_contains((string) $source->getMimeType(), 'svg') || preg_match('/<svg[\s>]/i', substr($raw, 0, 4096))) {
+            $clean = \App\Support\SafeSvg::clean($raw) ?? throw new \InvalidArgumentException('SVG ফাইলটি নিরাপদ নয়। PNG বা WebP দিন।');
+            $path = trim($folder, '/') . '/' . Str::random(40) . '.svg';
+            Storage::disk($disk)->put($path, $clean);
+
+            return $path;
+        }
+
+        return $source->store($folder, $disk);
     }
 
     /**
@@ -315,11 +341,9 @@ class ImageOptimizerService
                 $binary = @file_get_contents($source->getRealPath());
             } elseif (is_string($source)) {
                 if (str_starts_with($source, 'http://') || str_starts_with($source, 'https://')) {
-                    $context = stream_context_create([
-                        'http' => ['timeout' => 15, 'user_agent' => 'Mozilla/5.0'],
-                        'ssl'  => ['verify_peer' => false, 'verify_peer_name' => false]
-                    ]);
-                    $binary = @file_get_contents($source, false, $context);
+                    // public addresses only, certificate checked, pictures only
+                    $fetched = \App\Support\RemoteImage::fetch($source);
+                    $binary = $fetched ? base64_decode(substr($fetched, strpos($fetched, ',') + 1)) : null;
                     $urlPath = parse_url($source, PHP_URL_PATH);
                     $origFilename = $urlPath ? pathinfo($urlPath, PATHINFO_FILENAME) : 'product';
                 } elseif (str_starts_with($source, 'data:image')) {
@@ -338,7 +362,7 @@ class ImageOptimizerService
 
             if (empty($binary)) {
                 if ($source instanceof UploadedFile) {
-                    $stored = $source->store($folder, $disk);
+                    $stored = self::keepUpload($source, $folder, $disk);
                     self::mirrorToPublicIfApplicable($disk, $stored);
                     return $stored;
                 }
@@ -349,7 +373,7 @@ class ImageOptimizerService
             $gdImage = @imagecreatefromstring($binary);
             if (!$gdImage) {
                 if ($source instanceof UploadedFile) {
-                    $stored = $source->store($folder, $disk);
+                    $stored = self::keepUpload($source, $folder, $disk);
                     self::mirrorToPublicIfApplicable($disk, $stored);
                     return $stored;
                 }
@@ -430,7 +454,7 @@ class ImageOptimizerService
         } catch (\Throwable $e) {
             Log::warning('Product image optimization error: ' . $e->getMessage());
             if ($source instanceof UploadedFile) {
-                $stored = $source->store($folder, $disk);
+                $stored = self::keepUpload($source, $folder, $disk);
                 self::mirrorToPublicIfApplicable($disk, $stored);
                 return $stored;
             }

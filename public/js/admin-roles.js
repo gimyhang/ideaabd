@@ -67,7 +67,7 @@
                 + '<span class="iam-role-txt"><b>' + esc(r.name) + '</b><small>' + esc(r.department) + '</small>'
                 + '<span class="iam-bar"><i style="width:' + pct + '%;background:' + esc(r.color) + '"></i></span></span>'
                 + '<span class="iam-role-n">' + on + '</span></button>';
-        }).join('') || '<div class="iam-empty">No role matches.</div>';
+        }).join('') || '<div class="iam-empty">কোনো ভূমিকা মেলেনি।</div>';
     }
 
     /* ---------- editor ---------- */
@@ -79,7 +79,7 @@
 
     function renderEditor() {
         var r = roleBy(cur);
-        if (!r) { $('#iamEditor').innerHTML = '<div class="iam-empty">No roles yet.</div>'; return; }
+        if (!r) { $('#iamEditor').innerHTML = '<div class="iam-empty">এখনো কোনো ভূমিকা নেই।</div>'; return; }
         var set = state[cur], locked = isLocked(cur);
 
         var head = '<div class="iam-editor-head"><span class="iam-role-ico lg" style="background:' + esc(r.color) + '"><i class="' + esc(r.icon) + '"></i></span>'
@@ -87,13 +87,13 @@
             + '<div class="iam-count"><b id="iamCurCount">' + set.size + '</b><span>/ ' + allIds.length + '</span></div></div>';
 
         if (locked) {
-            $('#iamEditor').innerHTML = head + '<div class="iam-lock"><i class="fa-solid fa-crown"></i><div><b>Full access</b><br><small>The admin role always has every permission and cannot be changed.</small></div></div>';
+            $('#iamEditor').innerHTML = head + '<div class="iam-lock"><i class="fa-solid fa-crown"></i><div><b>সব অনুমতি</b><br><small>এডমিনের সব অনুমতি সব সময় থাকে, বদলানো যায় না।</small></div></div>';
             return;
         }
 
-        var tools = '<div class="iam-tools"><button type="button" class="iam-btn sm" data-act="role-all"><i class="fa-solid fa-check-double"></i> All</button>'
-            + '<button type="button" class="iam-btn sm" data-act="role-none"><i class="fa-solid fa-xmark"></i> None</button>'
-            + '<select class="iam-select sm" id="iamCopyFrom" title="Copy permissions from another role"><option value="">Copy from…</option>'
+        var tools = '<div class="iam-tools"><button type="button" class="iam-btn sm" data-act="role-all"><i class="fa-solid fa-check-double"></i> সব</button>'
+            + '<button type="button" class="iam-btn sm" data-act="role-none"><i class="fa-solid fa-xmark"></i> কিছুই না</button>'
+            + '<select class="iam-select sm" id="iamCopyFrom" title="অন্য ভূমিকার অনুমতি এখানে আনুন"><option value="">অন্য ভূমিকা থেকে আনুন…</option>'
             + roles.filter(function (x) { return x.slug !== cur; }).map(function (x) { return '<option value="' + esc(x.slug) + '">' + esc(x.name) + '</option>'; }).join('')
             + '</select></div>';
 
@@ -104,8 +104,8 @@
             return '<section class="iam-mod" data-mod="' + esc(m.key) + '" style="--c:' + esc(m.color) + '">'
                 + '<header><span class="iam-mod-ico" style="background:' + esc(m.color) + '"><i class="' + esc(m.icon) + '"></i></span>'
                 + '<b>' + esc(m.title) + '</b><span class="iam-pill">' + on + '/' + m.perms.length + '</span>'
-                + '<span class="ms-auto"><button type="button" class="iam-link" data-act="mod-all" data-mod="' + esc(m.key) + '">All</button>'
-                + '<button type="button" class="iam-link" data-act="mod-none" data-mod="' + esc(m.key) + '">None</button></span></header>'
+                + '<span class="ms-auto"><button type="button" class="iam-link" data-act="mod-all" data-mod="' + esc(m.key) + '">সব</button>'
+                + '<button type="button" class="iam-link" data-act="mod-none" data-mod="' + esc(m.key) + '">কিছুই না</button></span></header>'
                 + perms.map(function (p) {
                     return '<label class="iam-perm"><span><b>' + esc(p.name) + '</b><code>' + esc(p.key) + '</code>'
                         + (p.description ? '<small>' + esc(p.description) + '</small>' : '') + '</span>'
@@ -113,14 +113,14 @@
                 }).join('') + '</section>';
         }).join('');
 
-        $('#iamEditor').innerHTML = head + tools + '<div class="iam-mods">' + (mods || '<div class="iam-empty">No permission matches your filter.</div>') + '</div>';
+        $('#iamEditor').innerHTML = head + tools + '<div class="iam-mods">' + (mods || '<div class="iam-empty">এই বাছাইয়ে কোনো অনুমতি নেই।</div>') + '</div>';
     }
 
     /* ---------- compare table ---------- */
     function renderMatrix() {
         var th = roles.map(function (r) {
             return '<th class="text-center"><span class="iam-chip" style="background:' + esc(r.color) + '"><i class="' + esc(r.icon) + '"></i> ' + esc(r.name) + '</span>'
-                + (isLocked(r.slug) ? '<div class="iam-muted small">Full</div>' : '<div><button type="button" class="iam-link" data-act="col-toggle" data-role="' + esc(r.slug) + '">Toggle all</button></div>') + '</th>';
+                + (isLocked(r.slug) ? '<div class="iam-muted small">সব</div>' : '<div><button type="button" class="iam-link" data-act="col-toggle" data-role="' + esc(r.slug) + '">সব বদলান</button></div>') + '</th>';
         }).join('');
 
         var body = D.modules.map(function (m) {
@@ -135,7 +135,7 @@
                 }).join('');
         }).join('');
 
-        $('#iamMatrix').innerHTML = '<div class="table-responsive"><table class="iam-table"><thead><tr><th>Permission</th>' + th + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+        $('#iamMatrix').innerHTML = '<div class="table-responsive"><table class="iam-table"><thead><tr><th>অনুমতি</th>' + th + '</tr></thead><tbody>' + body + '</tbody></table></div>';
     }
 
     function renderAll() {
@@ -181,7 +181,7 @@
         var t = e.target;
         if (t.id === 'iamCopyFrom' && t.value) {
             var from = roleBy(t.value);
-            if (confirm('Replace ' + roleBy(cur).name + ' permissions with those of ' + from.name + '?')) { setRole(cur, Array.from(state[t.value])); }
+            if (confirm(roleBy(cur).name + '-এর অনুমতি বাদ দিয়ে ' + from.name + '-এর অনুমতি বসবে। ঠিক আছে?')) { setRole(cur, Array.from(state[t.value])); }
             renderAll(); return;
         }
         if (t.matches('input[type="checkbox"][data-id]')) {
@@ -215,11 +215,11 @@
             body: JSON.stringify({ permissions: payload })
         }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
-              if (!res.ok || !res.d.success) throw new Error(res.d.message || 'Save failed');
+              if (!res.ok || !res.d.success) throw new Error(res.d.message || 'সংরক্ষণ হয়নি');
               roles.forEach(function (r) { saved[r.slug] = new Set(state[r.slug]); });
-              toast(res.d.message || 'Saved'); renderAll();
+              toast(res.d.message || 'সংরক্ষণ হয়েছে'); renderAll();
           })
-          .catch(function (err) { toast(err.message || 'Save failed', true); })
+          .catch(function (err) { toast(err.message || 'সংরক্ষণ হয়নি', true); })
           .finally(function () { btn.disabled = false; btn.innerHTML = old; });
     }
 
@@ -241,7 +241,7 @@
             var edit = !!(r && r.id);
             rf.action = edit ? D.urls.roleBase + '/' + r.id : D.urls.roleStore;
             method.disabled = !edit; method.value = 'PUT';
-            roleModal.querySelector('.modal-title span').textContent = edit ? 'Edit role' : 'New role';
+            roleModal.querySelector('.modal-title span').textContent = edit ? 'ভূমিকা সম্পাদনা' : 'নতুন ভূমিকা';
             roleModal.querySelector('[data-when="create"]').hidden = edit;
             rf.elements.slug.closest('.col-md-6, .col-12').hidden = edit;
             rf.elements.slug.disabled = edit;
@@ -301,7 +301,7 @@
     function inspect(u) {
         var m = document.getElementById('iamInspector'), loader = $('#iamInspLoader', m), body = $('#iamInspBody', m);
         $('.iam-insp-name', m).textContent = u.name;
-        $('.iam-insp-sub', m).textContent = 'Loading…';
+        $('.iam-insp-sub', m).textContent = 'আনা হচ্ছে…';
         loader.hidden = false; body.hidden = true;
         m.querySelector('form').action = D.urls.staffBase + '/' + u.id + '/direct-permissions';
         bootstrap.Modal.getOrCreateInstance(m).show();
@@ -311,25 +311,25 @@
             .then(function (j) {
                 if (!j.success) throw new Error();
                 var d = j.data, groups = {};
-                $('.iam-insp-sub', m).textContent = 'Role: ' + d.role_name + ' · ' + d.total_effective + ' effective permissions';
+                $('.iam-insp-sub', m).textContent = 'ভূমিকা: ' + d.role_name + ' · ' + d.total_effective + ' effective permissions';
                 Object.keys(d.matrix).forEach(function (pid) { var it = d.matrix[pid], k = it.permission.module || 'general'; (groups[k] = groups[k] || []).push(it); });
                 body.querySelector('.iam-insp-list').innerHTML = Object.keys(groups).map(function (k) {
                     return '<section class="iam-mod"><header><b>' + esc(k.toUpperCase()) + '</b><span class="iam-pill">' + groups[k].length + '</span></header>'
                         + groups[k].map(function (it) {
                             var p = it.permission, g = it.override === 'grant', n = it.override === 'deny';
                             return '<div class="iam-perm insp-row" data-s="' + esc((p.name + ' ' + p.key).toLowerCase()) + '"><span><b>' + esc(p.name) + '</b><code>' + esc(p.key) + '</code>'
-                                + '<small>' + (it.inherited ? 'In role' : 'Not in role') + '</small></span>'
+                                + '<small>' + (it.inherited ? 'ভূমিকায় আছে' : 'ভূমিকায় নেই') + '</small></span>'
                                 + '<span class="iam-seg" data-pid="' + p.id + '">'
-                                + '<label><input type="radio" name="o' + p.id + '" value="default"' + (!g && !n ? ' checked' : '') + '><span>Default</span></label>'
-                                + '<label class="g"><input type="radio" name="o' + p.id + '" value="grant"' + (g ? ' checked' : '') + '><span>Grant</span></label>'
-                                + '<label class="d"><input type="radio" name="o' + p.id + '" value="deny"' + (n ? ' checked' : '') + '><span>Deny</span></label></span>'
+                                + '<label><input type="radio" name="o' + p.id + '" value="default"' + (!g && !n ? ' checked' : '') + '><span>ভূমিকামতো</span></label>'
+                                + '<label class="g"><input type="radio" name="o' + p.id + '" value="grant"' + (g ? ' checked' : '') + '><span>দিন</span></label>'
+                                + '<label class="d"><input type="radio" name="o' + p.id + '" value="deny"' + (n ? ' checked' : '') + '><span>বন্ধ</span></label></span>'
                                 + '<span class="hid"></span></div>';
                         }).join('') + '</section>';
                 }).join('');
                 body.querySelectorAll('.iam-seg').forEach(function (seg) { syncOverride(seg); });
                 loader.hidden = true; body.hidden = false;
             })
-            .catch(function () { loader.innerHTML = '<div class="text-danger py-4 text-center">Could not load permissions.</div>'; });
+            .catch(function () { loader.innerHTML = '<div class="text-danger py-4 text-center">অনুমতি আনা যায়নি।</div>'; });
     }
     function syncOverride(seg) {
         var pid = seg.dataset.pid, val = seg.querySelector('input:checked').value, hid = seg.parentNode.querySelector('.hid');

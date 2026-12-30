@@ -222,7 +222,7 @@
                                 <div class="lib-field-group">
                                     <label class="lib-field-label d-flex justify-content-between align-items-center">
                                         <span><i class="fa-solid fa-lock text-success me-1"></i> পাসওয়ার্ড <span class="text-danger">*</span></span>
-                                        <a href="{{ route('password.request') }}" target="_blank" class="text-success small text-decoration-none fw-semibold">পাসওয়ার্ড ভুলে গেছেন?</a>
+                                        <a href="{{ route('password.request') }}" target="_blank" rel="noopener" class="text-success small text-decoration-none fw-semibold">পাসওয়ার্ড ভুলে গেছেন?</a>
                                     </label>
                                     <div class="lib-pwd-wrap">
                                         <input type="password" name="password" id="gateLoginPassword" class="lib-input" placeholder="আপনার একাউন্টের পাসওয়ার্ড লিখুন" required autocomplete="current-password">

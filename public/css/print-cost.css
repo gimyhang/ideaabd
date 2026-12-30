@@ -15,12 +15,14 @@
     color: #1e293b;
     font-family: inherit;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc { background: #1e293b; color: #d2dce8; }
 
 #printCostCalculatorModal .modal-header {
     background: #ffffff;
     border-bottom: 1px solid #e2e8f0;
     padding: 1rem 1.5rem;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .modal-header { background: #1c2738; border-bottom: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .modal-title {
     font-weight: 700;
@@ -28,6 +30,7 @@
     font-size: 1.2rem;
     color: #0f172a;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .modal-title { color: #dae2ec; }
 
 #printCostCalculatorModal .pc-header-icon {
     width: 38px;
@@ -36,6 +39,7 @@
     background: #eff6ff;
     color: #2563eb;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-header-icon { background: #1b2f48; color: #9db9f6; }
 
 #printCostCalculatorModal .pc-head-actions {
     display: flex;
@@ -80,6 +84,7 @@
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     margin: 0;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-card { background: #1c2738; border: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .pc-card-head {
     display: flex;
@@ -95,6 +100,7 @@
     text-transform: uppercase;
     color: #475569;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-h { color: #becbdd; }
 
 #printCostCalculatorModal .pc-label {
     margin: 0 0 0.35rem 0;
@@ -105,6 +111,7 @@
     color: #475569;
     display: block;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-label { color: #becbdd; }
 
 /* Segmented Job Types Tab Bar */
 #printCostCalculatorModal .pc-types {
@@ -118,6 +125,7 @@
     min-height: 48px;
     align-items: center;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-types { background: #202b3f; border: 1px solid #4f5b68; }
 
 #printCostCalculatorModal .pc-type {
     border: 0;
@@ -138,12 +146,14 @@
     user-select: none;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-type { background: #1c2738; color: #c7d3e2; }
 
 #printCostCalculatorModal .pc-type:hover {
     background: #e2e8f0;
     color: #0f172a;
     box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-type:hover { background: #313841; color: #dae2ec; }
 
 #printCostCalculatorModal .pc-type.is-active {
     background: #2563eb;
@@ -237,6 +247,7 @@
     border-color: #cbd5e1;
     font-size: 0.88rem;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-job input.form-control, :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-job select.form-select, :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-job .input-group-text { border-color: #4f5b68; }
 
 #printCostCalculatorModal .pc-job .input-group .form-control {
     border-top-left-radius: 0;
@@ -268,7 +279,7 @@
     border-radius: 4px;
     padding: 0 0.5rem;
     height: 24px;
-    font-size: 0.74rem;
+    font-size: 12px;
     font-family: monospace;
     font-weight: 600;
     color: #475569;
@@ -277,12 +288,14 @@
     display: inline-flex;
     align-items: center;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-quick-chip { background: #1c2738; border: 1px solid #4d5a6a; color: #becbdd; }
 
 #printCostCalculatorModal .pc-quick-chip:hover {
     background: #eff6ff;
     border-color: #93c5fd;
     color: #1d4ed8;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-quick-chip:hover { background: #1b2f48; border-color: #325985; color: #a1b6f2; }
 
 #printCostCalculatorModal .pc-profit-chip {
     border: 1px solid #dcfce7;
@@ -290,16 +303,17 @@
     border-radius: 4px;
     padding: 0 0.5rem;
     height: 24px;
-    font-size: 0.74rem;
+    font-size: 12px;
     font-family: monospace;
     font-weight: 700;
     color: #166534;
     cursor: pointer;
     transition: all 0.12s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-profit-chip { background: #21432c; border: 1px solid #358250; color: #a7ecc1; }
 
 #printCostCalculatorModal .pc-profit-chip:hover {
-    background: #16a34a;
+    background: #15803d;
     border-color: #16a34a;
     color: #ffffff;
 }
@@ -318,12 +332,14 @@
     padding: 0.75rem 0.95rem;
     transition: all 0.15s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-kpi-item { background: #1e293b; border: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .pc-kpi-item:hover {
     border-color: #cbd5e1;
     background: #ffffff;
     box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-kpi-item:hover { background: #1c2738; border-color: #4f5b68; }
 
 #printCostCalculatorModal .pc-kpi-val {
     font-size: 1.15rem;
@@ -331,9 +347,10 @@
     color: #0f172a;
     letter-spacing: -0.01em;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-kpi-val { color: #dae2ec; }
 
 #printCostCalculatorModal .pc-kpi-sub {
-    font-size: 0.72rem;
+    font-size: 12px;
     line-height: 1.35;
 }
 
@@ -348,6 +365,7 @@
     padding: 0.75rem 1.1rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-addbar { background: #1c2738; border: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .pc-addlabel {
     font-size: 0.75rem;
@@ -357,6 +375,7 @@
     color: #475569;
     white-space: nowrap;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-addlabel { color: #becbdd; }
 
 #printCostCalculatorModal .pc-addbtns {
     display: flex;
@@ -378,6 +397,7 @@
     align-items: center;
     gap: 0.35rem;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-addbtn { background: #1e293b; border: 1px solid #4d5a6a; color: #c7d3e2; }
 
 #printCostCalculatorModal .pc-addbtn:hover {
     background: #eff6ff;
@@ -385,6 +405,7 @@
     color: #1d4ed8;
     box-shadow: 0 1px 2px rgba(37, 99, 235, 0.1);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-addbtn:hover { background: #1b2f48; border-color: #325985; color: #a1b6f2; }
 
 /* Component Groups & Accordion Cards */
 #printCostCalculatorModal .pc-groups {
@@ -401,10 +422,12 @@
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     transition: border-color 0.15s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-group-card { background: #1c2738; border: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .pc-group-card:hover {
     border-color: #cbd5e1;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-group-card:hover { border-color: #4f5b68; }
 
 #printCostCalculatorModal .pc-group-head {
     padding: 0.75rem 1.15rem;
@@ -414,10 +437,12 @@
     user-select: none;
     transition: background-color 0.12s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-group-head { background: #1e293b; border-bottom: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .pc-group-head:hover {
     background: #f1f5f9;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-group-head:hover { background: #202b3f; }
 
 #printCostCalculatorModal .pc-group-chevron {
     transition: transform 0.2s ease;
@@ -469,6 +494,7 @@
     border-right: 1px solid #e2e8f0;
     white-space: nowrap;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table th { background: #1e293b; color: #c7d3e2; border-bottom: 1px solid #4f5b68; border-right: 1px solid #4d5a6a; }
 #printCostCalculatorModal .pc-comp-table th:last-child {
     border-right: none;
 }
@@ -479,6 +505,7 @@
     border-right: 1px solid #f1f5f9;
     overflow: visible;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table td { border-right: 1px solid #404f68; }
 #printCostCalculatorModal .pc-comp-table td:last-child {
     border-right: none;
 }
@@ -487,6 +514,7 @@
     transition: background-color 0.12s ease;
     border-bottom: 1px solid #e2e8f0;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal tr.pc-row { border-bottom: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal tr.pc-row:last-child {
     border-bottom: 0;
@@ -495,10 +523,12 @@
 #printCostCalculatorModal tr.pc-row:hover {
     background: #f8fafc;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal tr.pc-row:hover { background: #1e293b; }
 
 #printCostCalculatorModal tr.pc-row.is-off {
     background: #fafafa;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal tr.pc-row.is-off { background: #1e293b; }
 
 #printCostCalculatorModal tr.pc-row.is-off > td:not(:first-child):not(:last-child) {
     opacity: 0.45;
@@ -559,6 +589,7 @@
     width: 100%;
     padding: 0 10px;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-name { background-color: #1c2738; border: 1px solid #4f5b68; color: #dae2ec; }
 
 #printCostCalculatorModal .pc-comp-table .pc-stock {
     height: 36px;
@@ -568,6 +599,7 @@
     background-color: #ffffff;
     padding: 0 10px;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-stock { background-color: #1c2738; border: 1px solid #4f5b68; }
 
 #printCostCalculatorModal .pc-comp-table .pc-group-select {
     height: 38px;
@@ -582,6 +614,7 @@
     background-position: right 8px center;
     white-space: nowrap;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-group-select { background-color: #1e293b; border: 1px solid #4f5b68; color: #c7d3e2; }
 
 #printCostCalculatorModal .pc-comp-table .pc-qty,
 #printCostCalculatorModal .pc-comp-table .pc-rate {
@@ -594,6 +627,7 @@
     background-color: #ffffff;
     width: 100%;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-qty, :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-rate { background-color: #1c2738; border: 1px solid #4f5b68; }
 
 #printCostCalculatorModal .pc-comp-table .pc-qty:focus,
 #printCostCalculatorModal .pc-comp-table .pc-rate:focus {
@@ -601,6 +635,7 @@
     background-color: #f8fafc !important;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-qty:focus, :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-rate:focus { background-color: #1e293b !important; }
 
 #printCostCalculatorModal .pc-rate.is-invalid {
     border-color: #f59e0b !important;
@@ -613,6 +648,7 @@
     color: #0f172a !important;
     letter-spacing: -0.01em;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-total { color: #dae2ec !important; }
 
 /* Specification Micro Controls */
 #printCostCalculatorModal .pc-spec-mini {
@@ -622,12 +658,13 @@
 #printCostCalculatorModal .pc-spec-mini .input-group-text {
     height: 36px;
     padding: 0 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     background-color: #f1f5f9;
     border-color: #cbd5e1;
-    color: #64748b;
+    color: #55637a;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-spec-mini .input-group-text { background-color: #202b3f; border-color: #4f5b68; color: #b6c6da; }
 
 #printCostCalculatorModal .pc-spec-mini .form-control {
     height: 36px;
@@ -635,6 +672,7 @@
     font-size: 12px;
     border-color: #cbd5e1;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-spec-mini .form-control { border-color: #4f5b68; }
 
 /* Item Picks & Variant Dropdowns */
 #printCostCalculatorModal .pc-var {
@@ -650,6 +688,7 @@
     background-color: #ffffff !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-var { background-color: #1c2738 !important; border: 1px solid #4f5b68 !important; color: #d2dce8 !important; }
 
 #printCostCalculatorModal .pc-var:focus {
     border-color: #2563eb !important;
@@ -663,7 +702,7 @@
 #printCostCalculatorModal .pc-comp-table .pc-del {
     border: 0;
     background: transparent;
-    color: #586a7e;
+    color: #4f6074;
     font-size: 1.15rem;
     width: 36px;
     height: 36px;
@@ -674,16 +713,19 @@
     cursor: pointer;
     transition: all 0.15s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-del { color: #b9c8db; }
 
 #printCostCalculatorModal .pc-comp-table .pc-del:hover {
     background: #fee2e2;
     color: #dc2626;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-comp-table .pc-del:hover { background: #4c1f1f; color: #f0a3a3; }
 
 /* Specification Preview Box */
 #printCostCalculatorModal .pc-spec-preview {
     border: 1px solid #e2e8f0;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-spec-preview { border: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal #pcSpecTextarea {
     border: 1px solid #cbd5e1;
@@ -695,6 +737,7 @@
     line-height: 1.55;
     transition: all 0.15s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal #pcSpecTextarea { background: #1e293b; border: 1px solid #4f5b68; color: #dae2ec; }
 
 /* Side Summary Panel */
 #printCostCalculatorModal .pc-summary {
@@ -727,6 +770,7 @@
     border-color: #cbd5e1;
     height: 30px;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-sum-input input, :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-sum-input select { border-color: #4f5b68; }
 
 #printCostCalculatorModal .pc-unitbox {
     padding: 0.7rem 0.9rem;
@@ -762,12 +806,14 @@
     cursor: pointer;
     transition: all 0.15s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-tier { background: #1c2738; border: 1px solid #4d5a6a; color: #c7d3e2; }
 
 #printCostCalculatorModal .pc-tier:hover {
     background: #eff6ff;
     border-color: #93c5fd;
     color: #1d4ed8;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-tier:hover { background: #1b2f48; border-color: #325985; color: #a1b6f2; }
 
 #printCostCalculatorModal .pc-tier.is-current {
     background: #2563eb;
@@ -783,6 +829,7 @@
     padding: 0.95rem 1.5rem;
     justify-content: space-between;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-foot { background: #1c2738; border-top: 1px solid #4d5a6a; }
 
 #printCostCalculatorModal .pc-foot-sum {
     display: flex;
@@ -791,8 +838,9 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #55637a;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-foot-sum { color: #b6c6da; }
 
 #printCostCalculatorModal .pc-foot-sum b {
     display: inline-block;
@@ -801,6 +849,7 @@
     color: #0f172a;
     font-variant-numeric: tabular-nums;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-foot-sum b { color: #dae2ec; }
 
 #printCostCalculatorModal .pc-foot-actions {
     display: flex;
@@ -846,6 +895,7 @@
     border-radius: 8px;
     border: 1px solid #e2e8f0;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-rates-table { border: 1px solid #4d5a6a; }
 
 /* Responsive Styles across All Devices */
 @media (max-width: 1199.98px) {
@@ -1040,7 +1090,7 @@ body.dark-mode #printCostCalculatorModal .pc-var {
    ══════════════════════════════════════════════════════════════════════════ */
 #printCostCalculatorModal {
     --pc-ink: #0f172a;
-    --pc-mute: #64748b;
+    --pc-mute: #55637a;
     --pc-line: #e2e8f0;
     --pc-line-2: #cbd5e1;
     --pc-brand: #2563eb;
@@ -1050,6 +1100,7 @@ body.dark-mode #printCostCalculatorModal .pc-var {
     --pc-fs-body: 0.84rem;
     --pc-fs-fig: 0.94rem;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal { --pc-ink: #dae2ec; --pc-mute: #b6c6da; --pc-line: #4d5a6a; }
 
 #printCostCalculatorModal .pc,
 #printCostCalculatorModal .pc * {
@@ -1067,6 +1118,7 @@ body.dark-mode #printCostCalculatorModal .pc-var {
     padding: 1rem 1.25rem;
     background: #f8fafc;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .modal-body { background: #1e293b; }
 
 /* Captions: every label, header and section name shares one style */
 #printCostCalculatorModal .pc-label,
@@ -1134,6 +1186,7 @@ body.dark-mode #printCostCalculatorModal .pc-var {
     background: #f1f5f9;
     border-color: var(--pc-line);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-types { background: #202b3f; }
 #printCostCalculatorModal .pc-type {
     min-height: 30px;
     padding: 0.25rem 0.8rem;
@@ -1143,7 +1196,9 @@ body.dark-mode #printCostCalculatorModal .pc-var {
     background: transparent;
     color: #475569;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-type { color: #becbdd; }
 #printCostCalculatorModal .pc-type:hover { background: #e2e8f0; box-shadow: none; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-type:hover { background: #313841; }
 #printCostCalculatorModal .pc-type.is-active {
     background: var(--pc-brand);
     color: #fff;
@@ -1195,6 +1250,7 @@ body.dark-mode #printCostCalculatorModal .pc-var {
     margin-bottom: 0.75rem;
     font-size: var(--pc-fs-ctl);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-target { background: #1b2f48; border: 1px solid #325785; color: #a7b9ec; }
 
 /* Footer */
 #printCostCalculatorModal .pc-foot { padding: 0.6rem 1.25rem; }
@@ -1270,6 +1326,7 @@ body.dark-mode #printCostCalculatorModal .pc-var {
     border: 1px solid var(--pc-line);
     border-radius: var(--pc-r);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #printCostCalculatorModal .pc-stat { background: #1e293b; }
 
 #printCostCalculatorModal .pc-stat-label {
     font-size: var(--pc-fs-cap);

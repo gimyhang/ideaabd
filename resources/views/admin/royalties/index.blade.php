@@ -37,7 +37,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <small class="text-muted d-block font-sans">সর্বমোট অর্জিত রয়্যালটি (৫০%)</small>
                 <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($stats['total_earned'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">লেখকদের মোট প্রাপ্য আয়</small>
+                <small class="text-muted" style="font-size: 12px;">লেখকদের মোট প্রাপ্য আয়</small>
             </div>
         </div>
 
@@ -45,7 +45,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
                 <small class="text-muted d-block font-sans">ইতিমধ্যে পরিশোধিত (Paid Out)</small>
                 <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($stats['total_paid'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">বিকাশ/নগদ/ব্যাংকে পরিশোধ</small>
+                <small class="text-muted" style="font-size: 12px;">বিকাশ/নগদ/ব্যাংকে পরিশোধ</small>
             </div>
         </div>
 
@@ -53,7 +53,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-warning">
                 <small class="text-muted d-block font-sans">বর্তমান বকেয়া / ওয়ালেট ব্যালেন্স</small>
                 <h4 class="fw-bold text-warning-emphasis mb-0 font-monospace">৳{{ number_format($stats['current_balance'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">লেখকদের ওয়ালেটে জমা</small>
+                <small class="text-muted" style="font-size: 12px;">লেখকদের ওয়ালেটে জমা</small>
             </div>
         </div>
 
@@ -61,7 +61,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-danger">
                 <small class="text-muted d-block font-sans">পেন্ডিং উত্তোলনের আবেদন</small>
                 <h4 class="fw-bold text-danger mb-0 font-monospace">৳{{ number_format($stats['pending_payouts'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">
+                <small class="text-muted" style="font-size: 12px;">
                     <a href="{{ route('admin.author-payouts.index') }}" class="text-danger text-decoration-none fw-semibold">ক্লিয়ার করুন &rarr;</a>
                 </small>
             </div>
@@ -79,7 +79,7 @@
             <form method="GET" action="{{ route('admin.author-royalties.index') }}" class="d-flex align-items-center gap-2">
                 <div class="input-group input-group-sm">
                     <input type="text" name="search" value="{{ request('search') }}" class="form-control rounded-start-pill" placeholder="লেখকের নাম বা ফোন">
-                    <button type="submit" class="btn btn-outline-secondary rounded-end-pill px-3"><i class="fa-solid fa-magnifying-glass"></i></button>
+                    <button type="submit" class="btn btn-outline-secondary rounded-end-pill px-3" aria-label="খুঁজুন"><i class="fa-solid fa-magnifying-glass"></i></button>
                 </div>
             </form>
         </div>

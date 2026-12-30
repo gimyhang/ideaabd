@@ -67,8 +67,8 @@
             <div class="inv-tax-manual" data-tax-show="manual">
                 <label for="taxInput" class="text-muted">মোট VAT / Tax (৳)</label>
                 <div class="input-group input-group-sm" style="width: 120px;">
-                    <span class="input-group-text p-1 text-muted" style="font-size: 10px;">৳</span>
-                    <input type="number" step="0.01" name="tax" id="taxInput" class="form-control form-control-sm font-monospace text-end p-1" value="{{ number_format($savedTax, 2, '.', '') }}" min="0" style="height: 28px; font-size: 11px;">
+                    <span class="input-group-text p-1 text-muted" style="font-size: 12px;">৳</span>
+                    <input type="number" step="0.01" name="tax" id="taxInput" class="form-control form-control-sm font-monospace text-end p-1" value="{{ number_format($savedTax, 2, '.', '') }}" min="0" style="height: 28px; font-size: 12px;">
                 </div>
             </div>
             <div class="inv-tax-note" id="taxNote" data-tax-show="inclusive">মূল্যের মধ্যেই ভ্যাট/ট্যাক্স ধরা আছে — গ্র্যান্ড টোটাল বদলাবে না, শুধু ভেঙে দেখানো হবে।</div>

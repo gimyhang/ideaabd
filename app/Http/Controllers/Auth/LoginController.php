@@ -610,7 +610,6 @@ class LoginController extends Controller
             \Illuminate\Support\Facades\Log::error('Login process error: ' . $e->getMessage(), [
                 'file'  => $e->getFile(),
                 'line'  => $e->getLine(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             $msg = 'Sign in failed. Try again.';
@@ -638,18 +637,21 @@ class LoginController extends Controller
             if ($firstCandidate) {
                 return response()->json([
                     'success'          => false,
-                    'requires_otp'     => true,
+                    // never the account's name or number: whoever typed a stranger's e-mail used to get both
+                    'requires_otp'     => (bool) $isUnverifiedAccount,
                     'is_unverified'    => (bool) $isUnverifiedAccount,
-                    'phone'            => $firstCandidate->phone,
-                    'name'             => $firstCandidate->name,
+                    'show_captcha'     => $showCaptcha,
+                    'captcha_required' => (bool) ($failResult['requires_captcha'] ?? false),
                     'message'          => $isUnverifiedAccount
                         ? 'Set a password or verify your phone.'
-                        : ($failResult['message'] ?? 'Wrong password. Use OTP to reset.'),
+                        : ($failResult['message'] ?? 'Wrong email or password.'),
                 ], 422);
             }
 
             return response()->json([
                 'success'          => false,
+                'requires_otp'     => false,
+                'is_unverified'    => false,
                 'show_captcha'     => $showCaptcha,
                 'captcha_required' => (bool) ($failResult['requires_captcha'] ?? false),
                 'attempts'         => $failResult['count'] ?? 1,
@@ -797,8 +799,7 @@ class LoginController extends Controller
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success'      => true,
-                'phone'        => $targetPhone,
-                'user_name'    => $user->name,
+                'phone'        => $isEmail ? $maskedPhone : $targetPhone,
                 'message'      => $msg,
                 'countdown'    => 120,
                 'sms_status'   => $smsResult['response_code'] ?? null,
@@ -964,6 +965,11 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
+        // a picture or link on another site must not be able to sign people out
+        if ($request->isMethod('GET') && $request->headers->get('Sec-Fetch-Site') === 'cross-site') {
+            return redirect()->to(url('/'));
+        }
+
         try {
             if (Auth::check()) {
                 Auth::logout();

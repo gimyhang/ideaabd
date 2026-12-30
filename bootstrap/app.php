@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\MaintenanceGuard::class,
             \Modules\SEO\Http\Middleware\SeoRedirectMiddleware::class,
             \App\Http\Middleware\SecurityHeaders::class,
+            \App\Http\Middleware\TwoStepLogin::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\AffiliateTracking::class,
             \App\Http\Middleware\TrackVisitor::class,
@@ -50,6 +51,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\GuestPageCache::class,
             \App\Http\Middleware\MinifyHtmlResponse::class,
         ]);
+
+        $middleware->api(append: [\App\Http\Middleware\SecurityHeaders::class]);
 
         $middleware->alias([
             'role'       => \App\Http\Middleware\RoleMiddleware::class,

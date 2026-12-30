@@ -31,9 +31,12 @@
         .sl-scroll { overflow: auto; max-height: 70vh; }
         .sl-sheet { font-size: 13px; white-space: nowrap; }
         .sl-sheet thead th { position: sticky; top: 0; background: var(--bs-body-bg, #fff); z-index: 2; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sl-sheet thead th { background: var(--bs-body-bg, #1c2738); }
         .sl-sheet td:first-child, .sl-sheet th:first-child { position: sticky; left: 0; background: var(--bs-body-bg, #fff); z-index: 1; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sl-sheet td:first-child, :where(.dark-mode body, body.dark-mode) .sl-sheet th:first-child { background: var(--bs-body-bg, #1c2738); }
         .sl-sheet thead th:first-child { z-index: 3; }
         .sl-bad { color: #dc2626; font-weight: 800; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sl-bad { color: #f0a3a3; }
     </style>
 
     <div data-no-brief>
@@ -59,7 +62,7 @@
         </div>
         @if($uncosted > 0)<p class="small sl-bad">{{ Bn::num($uncosted) }} কপি বিক্রীত বইয়ের ক্রয়মূল্য দেওয়া নেই, তাই লাভ বেশি দেখাচ্ছে।</p>@endif
 
-        <section class="s3d-card" style="--c:#e11d48">
+        <section class="s3d-card" style="--c:#be123c">
             <h3>অপেক্ষমাণ কাজ</h3>
             @php
                 $toPay = collect($rows)->where('payable', '>', 0);
@@ -91,7 +94,7 @@
             @endforeach
         </section>
 
-        <section class="s3d-card" style="--c:#0ea5e9">
+        <section class="s3d-card" style="--c:#0369a1">
             <h3>সব সেলার — {{ $from === $to ? $monthName($from) : $monthName($from) . ' থেকে ' . $monthName($to) }}</h3>
             @if(!$rows)
                 <p class="mb-0 small text-muted">এখনো কোনো সেলার নেই।</p>
@@ -115,7 +118,7 @@
             @endif
         </section>
 
-        <section class="s3d-card" style="--c:#059669" id="main">
+        <section class="s3d-card" style="--c:#047857" id="main">
             <h3>মূল হিসাবের সঙ্গে মিল — {{ $from === $to ? $monthName($from) : $monthName($from) . ' থেকে ' . $monthName($to) }}</h3>
             <p class="small">প্রত্যেক সেলারের বিলের টাকা আলাদা থাকে, আর অফিসে যা এসেছে তা যোগ হয়ে মূল হিসাবে বসে। সেলারের লিংকের অনলাইন অর্ডার মূল হিসাবে “অনলাইন অর্ডার” ঘরে আগেই ধরা, তাই এখানে আবার যোগ হয় না।</p>
             @if($main['same'])<p class="fw-bold text-success">মিলেছে: সেলারদের যোগফল আর মূল হিসাব একই।</p>
@@ -136,7 +139,7 @@
             @if($main['both']->isNotEmpty())<p class="small mt-3 mb-0"><b>সেলার আর কর্মচারী, দুই তালিকাতেই আছেন:</b> {{ $main['both']->implode(', ') }}। এক মাসের বেতন দুই জায়গা থেকে যেন না যায়; লেখার সময় সাইট সতর্ক করবে।</p>@endif
         </section>
 
-        <section class="s3d-card d-print-none" style="--c:#0891b2">
+        <section class="s3d-card d-print-none" style="--c:#0e7490">
             <h3>সেলারদের সর্বোচ্চ ছাড়</h3>
             <p class="small">সেলার বইয়ের গায়ের দামের ওপর এর বেশি ছাড় দিয়ে বিল করতে পারবেন না। সাইটের নিজের অফার দাম সবসময় চলবে। আপনার করা বিলে এই সীমা নেই।</p>
             <form method="POST" action="{{ route('admin.seller-ledger.discount-limit') }}" class="d-flex flex-wrap gap-2 align-items-center">

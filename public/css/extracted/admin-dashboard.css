@@ -24,6 +24,7 @@
     .adm-content .kpi::before {
         background: linear-gradient(100deg, transparent -55%, var(--bar, var(--brand)) 65%), var(--card-bg, #fff);
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-content .kpi::before { background: linear-gradient(100deg, transparent -55%, var(--bar, var(--brand)) 65%), var(--card-bg, #1c2738); }
     .adm-content .kpi, body.dark-mode .adm-content .kpi {
         background-image: linear-gradient(155deg, rgba(148, 163, 184, .10), transparent 54%, rgba(15, 23, 42, .05));
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 5px rgba(15, 23, 42, .11);
@@ -43,6 +44,7 @@
     border-color: #cbd5e1 !important;
     box-shadow: 0 4px 12px rgba(0,0,0,0.06);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .pending-row-item:hover { border-color: #4f5b68 !important; }
 .pending-row-item.item-removing {
     opacity: 0;
     transform: translateX(30px) scale(0.95);
@@ -65,10 +67,12 @@
     border: 1px solid transparent;
     color: #475569;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #pendingActionTabs .nav-link { color: #becbdd; }
 #pendingActionTabs .nav-link:hover {
     background-color: #f1f5f9;
     color: #0f172a;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #pendingActionTabs .nav-link:hover { background-color: #202b3f; color: #dae2ec; }
 #pendingActionTabs .nav-link.active {
     background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
     color: #ffffff !important;
@@ -79,6 +83,7 @@
     background-color: #ffffff !important;
     color: #0f172a !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #pendingActionTabs .nav-link.active .badge { background-color: #1c2738 !important; color: #dae2ec !important; }
 .custom-scrollbar::-webkit-scrollbar {
     height: 4px;
 }

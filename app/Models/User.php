@@ -38,7 +38,7 @@ class User extends Authenticatable
     ];
 
     // Never sent along when a user is turned into JSON (API answers, model dumps): secrets and the identity details in reg_data.
-    protected $hidden = ['password', 'remember_token', 'reg_data', 'ip_whitelist', 'otp_expires_at', 'session_invalidated_at', 'must_change_password', 'force_password_reset'];
+    protected $hidden = ['password', 'remember_token', 'reg_data', 'ip_whitelist', 'otp_expires_at', 'session_invalidated_at', 'must_change_password', 'force_password_reset', 'two_step_secret', 'two_step_codes'];
 
     protected function casts(): array
     {
@@ -52,6 +52,9 @@ class User extends Authenticatable
             'affiliate_balance'      => 'decimal:2',
             'force_password_reset'   => 'boolean',
             'session_invalidated_at' => 'datetime',
+            'two_step_secret'        => 'encrypted',
+            'two_step_codes'         => 'array',
+            'two_step_at'            => 'datetime',
         ];
     }
 

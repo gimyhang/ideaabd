@@ -225,7 +225,7 @@
                                             <a href="{{ route('subadmin.bills.show', $bill) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 text-nowrap fw-semibold" title="বিস্তারিত">
                                                 <i class="fas fa-eye me-1"></i>দেখুন
                                             </a>
-                                            <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-sm btn-light border rounded-pill px-2 text-muted" title="রসিদ">
+                                            <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" rel="noopener" class="btn btn-sm btn-light border rounded-pill px-2 text-muted" title="রসিদ">
                                                 <i class="fas fa-print"></i>
                                             </a>
                                         </div>

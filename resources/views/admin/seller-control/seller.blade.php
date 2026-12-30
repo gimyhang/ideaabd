@@ -10,18 +10,18 @@
 
     <form method="POST" action="{{ route('admin.seller-control.save', $seller) }}" class="sb-two">@csrf
         <section class="s3d-card" style="--c:#4338ca"><h3>সীমা</h3><p class="small text-muted">খালি রাখলে সবার নিয়ম চলবে।</p><div class="sb-form">@include('admin.seller-control._limits', ['common' => false, 'rules' => $common])</div></section>
-        <section class="s3d-card" style="--c:#059669"><h3>কী কী করতে পারবেন</h3>
+        <section class="s3d-card" style="--c:#047857"><h3>কী কী করতে পারবেন</h3>
             @foreach(SellerRules::ABILITIES as $k => $w)<div class="form-check mb-1"><input type="checkbox" class="form-check-input" id="may{{ $k }}" name="may[]" value="{{ $k }}" @checked(!in_array($k, $off, true))><label for="may{{ $k }}">{{ $w }}</label></div>@endforeach
             <button class="s3d-btn s3d-btn--green mt-3">সংরক্ষণ</button>
         </section>
     </form>
 
     <div class="sb-two">
-        <section class="s3d-card" style="--c:#d97706"><h3>ব্যাজ</h3>
+        <section class="s3d-card" style="--c:#a14f06"><h3>ব্যাজ</h3>
             @foreach($badges as $b)<div class="sb-line small"><span><b>{{ $b->title }}</b> · {{ $b->reason }}</span><span class="d-flex gap-2"><a target="_blank" rel="noopener" href="{{ route('subadmin.goals.certificate', $b) }}">সনদ</a><form method="POST" action="{{ route('admin.seller-control.badge-delete', $b) }}" onsubmit="return confirm('সরাবেন?')">@csrf @method('DELETE')<button class="btn btn-sm btn-link text-danger p-0">সরান</button></form></span></div>@endforeach
             <form method="POST" action="{{ route('admin.seller-control.badge', $seller) }}" class="sb-form mt-2">@csrf<label>নাম<input name="title" class="form-control" maxlength="191" required></label><label>কেন<input name="reason" class="form-control" maxlength="255"></label><button class="s3d-btn s3d-btn--amber s3d-btn--sm">ব্যাজ দিন</button></form>
         </section>
-        <section class="s3d-card" style="--c:#e11d48"><h3>চূড়ান্ত হিসাব ও ছাড়পত্র</h3>
+        <section class="s3d-card" style="--c:#be123c"><h3>চূড়ান্ত হিসাব ও ছাড়পত্র</h3>
             @foreach(['হাতে নগদ' => Bn::tk($final['cash']), 'হাতে বই' => Bn::num($final['copies']) . ' কপি', 'বেতন-কমিশনের বাকি' => Bn::tk($final['payable']), 'ক্রেতাদের বাকি' => Bn::tk($final['customers_due']), 'অপেক্ষমাণ আবেদন' => Bn::num($final['pending']) . 'টি'] as $k => $v)<div class="sb-line small"><span>{{ $k }}</span><b>{{ $v }}</b></div>@endforeach
             @if($final['titles'])<details class="small my-2"><summary>কোন কোন বই</summary>{{ implode(', ', $final['titles']) }}</details>@endif
             <details class="mt-2" @if($errors->has('left_on')) open @endif><summary>ছাড়পত্র তৈরি করুন</summary>

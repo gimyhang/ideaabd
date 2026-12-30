@@ -54,9 +54,9 @@
     {{-- print header --}}
     <div class="tx-print-only">
         <h4 style="margin:0">{{ $settings['business_name'] ?? '' }}</h4>
-        <div style="font-size:11px">{{ $settings['address'] ?? '' }}@if(!empty($settings['own_bin'])) · BIN {{ $settings['own_bin'] }}@endif @if(!empty($settings['own_tin'])) · TIN {{ $settings['own_tin'] }}@endif</div>
+        <div style="font-size: 12px">{{ $settings['address'] ?? '' }}@if(!empty($settings['own_bin'])) · BIN {{ $settings['own_bin'] }}@endif @if(!empty($settings['own_tin'])) · TIN {{ $settings['own_tin'] }}@endif</div>
         <h5 style="margin:8px 0 2px">উৎসে মূসক (VDS) ও উৎসে আয়কর (TDS) কর্তন রেজিস্টার — {{ $periodLabel }}</h5>
-        <div style="font-size:11px">ছাপা হয়েছে {{ now()->format('d/m/Y h:i A') }}</div>
+        <div style="font-size: 12px">ছাপা হয়েছে {{ now()->format('d/m/Y h:i A') }}</div>
     </div>
 
     {{-- needs attention: all time --}}
@@ -236,11 +236,11 @@
                         <td>
                             <div class="tx-cell">
                                 @if($inv)
-                                    <a class="tx-mono" href="{{ route('admin.accounting.invoices.show', $inv->id) }}" target="_blank">#{{ $inv->invoice_no }}</a>
+                                    <a class="tx-mono" href="{{ route('admin.accounting.invoices.show', $inv->id) }}" target="_blank" rel="noopener">#{{ $inv->invoice_no }}</a>
                                 @else
                                     <span class="tx-mute">চলতি খতিয়ান</span>
                                 @endif
-                                <a class="tx-mute tx-mono" href="{{ route('admin.accounting.invoices.payments.receipt', $p->id) }}" target="_blank">{{ $p->payment_no }}</a>
+                                <a class="tx-mute tx-mono" href="{{ route('admin.accounting.invoices.payments.receipt', $p->id) }}" target="_blank" rel="noopener">{{ $p->payment_no }}</a>
                             </div>
                         </td>
                         <td class="tx-num">{{ $tk($p->amount) }}</td>
@@ -387,7 +387,7 @@
 
     {{-- print signatures --}}
     <div class="tx-print-only" style="margin-top:50px">
-        <table style="width:100%;text-align:center;font-size:11px"><tr>
+        <table style="width:100%;text-align:center;font-size: 12px"><tr>
             <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">যিনি তৈরি করেছেন</div></td>
             <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">যিনি যাচাই করেছেন</div></td>
             <td style="width:33%"><div style="border-top:1px solid #000;margin:0 20px;padding-top:4px">অনুমোদিত স্বাক্ষরকারী</div></td>

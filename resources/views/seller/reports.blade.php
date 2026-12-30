@@ -40,7 +40,7 @@
     <div class="sb-two">
         <section class="s3d-card" style="--c:#059669">
             <h3>মাসের রিপোর্ট কাগজে বা PDF-এ</h3>
-            <form method="GET" action="{{ route('subadmin.reports.month') }}" target="_blank" class="d-flex flex-wrap gap-2">
+            <form method="GET" action="{{ route('subadmin.reports.month') }}" target="_blank" rel="noopener" class="d-flex flex-wrap gap-2">
                 @foreach($of as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
                 <input type="month" name="month" class="form-control w-auto" value="{{ now()->format('Y-m') }}" max="{{ now()->format('Y-m') }}" aria-label="মাস">
                 <button class="s3d-btn s3d-btn--green s3d-btn--sm">খুলুন</button>

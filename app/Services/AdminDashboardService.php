@@ -100,12 +100,13 @@ class AdminDashboardService
                 return;
             }
             $data = serialize($value);
+            $data = hash_hmac('sha256', $data, (string) config('app.key')) . $data;
             if (strlen($data) > 2 * 1024 * 1024) {
                 return;                      // only small summaries belong here
             }
             $tmp = $path . '.' . getmypid() . '.tmp';
             if (@file_put_contents($tmp, $data) !== false) {
-                @rename($tmp, $path);
+                @rename($tmp, $path) || @unlink($tmp);
             }
         } catch (\Throwable) {
         }
@@ -120,6 +121,11 @@ class AdminDashboardService
             }
             $raw = @file_get_contents($path);
             if ($raw === false || $raw === '') {
+                return null;
+            }
+            // only what this app wrote itself is turned back into objects
+            [$seal, $raw] = [substr($raw, 0, 64), substr($raw, 64)];
+            if (! hash_equals(hash_hmac('sha256', $raw, (string) config('app.key')), $seal)) {
                 return null;
             }
             $value = @unserialize($raw);

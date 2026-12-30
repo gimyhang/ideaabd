@@ -193,7 +193,7 @@
                     </div>
 
                     {{-- 100px Stage: Full-bleed Cover Area --}}
-                    <div class="cat-stage-box" id="stage_{{ $cat->id }}" data-total="{{ $totalCovers }}" 
+                    <div class="cat-stage-box" role="link" tabindex="0" id="stage_{{ $cat->id }}" data-total="{{ $totalCovers }}" 
                          onclick="window.location.href='{{ route('admin.content.edit', ['type' => 'categories', 'id' => $cat->id]) }}'"
                          title="{{ $cat->name }}">
                         @if($totalCovers > 0)
@@ -216,9 +216,9 @@
                         @else
                             {{-- Modern Gradient Folder Graphic (100px full area) --}}
                             <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-white" 
-                                 style="background: {{ $isRoot ? 'linear-gradient(135deg, #f59e0b, #d97706)' : 'linear-gradient(135deg, #3b82f6, #1d4ed8)' }}; padding: 6px;">
+                                 style="background: {{ $isRoot ? 'linear-gradient(135deg, #b45309, #92400e)' : 'linear-gradient(135deg, #2563eb, #1d4ed8)' }}; padding: 6px;">
                                 <i class="fas {{ $isRoot ? 'fa-folder-open' : 'fa-folder' }} fs-4 mb-1 opacity-90"></i>
-                                <span style="font-size: 8.5px; font-weight: 800; line-height: 1.1; opacity: 0.95; text-transform: uppercase;">
+                                <span style="font-size: 12px; font-weight: 700; line-height: 1.1; opacity: 0.95; text-transform: uppercase;">
                                     {{ Str::limit($cat->slug, 10, '') }}
                                 </span>
                             </div>

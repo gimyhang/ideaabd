@@ -4,8 +4,9 @@
  */
 :root {
     --bf-line: #e2e8f0; --bf-line-2: #cbd5e1; --bf-soft: #f8fafc; --bf-head: #f1f5f9;
-    --bf-ink: #0f172a; --bf-mute: #64748b; --bf-blue: #2563eb; --bf-radius: 12px;
+    --bf-ink: #0f172a; --bf-mute: #55637a; --bf-blue: #2563eb; --bf-radius: 12px;
 }
+/*dm*/ :root:where(.dark-mode) { --bf-line: #4d5a6a; --bf-head: #202b3f; --bf-ink: #dae2ec; --bf-mute: #b6c6da; }
 body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; --bf-head: #1e293b; --bf-ink: #f1f5f9; --bf-mute: #94a3b8; --bf-blue: #60a5fa; }
 
 /* ── cards: one border, one radius, no coloured side bars ─────────────── */
@@ -40,9 +41,10 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
     --bs-btn-color: var(--bf-blue); --bs-btn-border-color: var(--bf-line-2); --bs-btn-bg: transparent;
     --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--bf-blue); --bs-btn-hover-border-color: var(--bf-blue);
     color: var(--bf-blue) !important; background: transparent !important; border: 1px solid var(--bf-line-2) !important;
-    font-size: 11.5px !important; font-weight: 600 !important; line-height: 1.2 !important;
-    padding: 3px 10px !important; border-radius: 999px !important; box-shadow: none !important;
+    font-size: 12px !important; font-weight: 600 !important; line-height: 1.2 !important;
+    padding: 3px 10px !important; border-radius: 999px !important; box-shadow: 0 2px 0 var(--key-soft, #c3cedb) !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .a4-doc-sheet .btn-xs.rounded-pill, :where(.dark-mode body, body.dark-mode) #quickAddBookModal .btn-xs.rounded-pill, :where(.dark-mode body, body.dark-mode) .bf-add { color: color-mix(in srgb, var(--bf-blue) 50%, #fff) !important; }
 .a4-doc-sheet .btn-xs.rounded-pill:hover,
 #quickAddBookModal .btn-xs.rounded-pill:hover,
 .bf-add:hover { color: #fff !important; background: var(--bf-blue) !important; border-color: var(--bf-blue) !important; }
@@ -56,12 +58,13 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
     background: var(--bs-body-bg, #fff);
     box-shadow: none !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .bf-table-wrap, :where(.dark-mode body, body.dark-mode) .contributor-matrix-table { background: var(--bs-body-bg, #1c2738); }
 .bf-table,
 #authorshipCreditsTable { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; }
 .bf-table thead th,
 #authorshipCreditsTable thead th {
     background: var(--bf-head) !important; color: var(--bf-mute) !important;
-    font-size: 11px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase;
+    font-size: 12px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase;
     padding: 9px 10px !important; border-bottom: 1px solid var(--bf-line) !important; border-right: 0 !important; white-space: nowrap;
 }
 .bf-table tbody td, .bf-table tbody th,
@@ -78,7 +81,7 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
 .bpg { min-width: 620px; table-layout: fixed; }
 .bpg td, .bpg th { overflow: hidden; }
 .bpg .bpg-col-bind { width: 92px; font-size: 12.5px; font-weight: 700; color: var(--bf-ink); text-transform: none; letter-spacing: 0; }
-.bpg thead .bpg-col-bind { font-size: 11px; color: var(--bf-mute); text-transform: uppercase; letter-spacing: .05em; }
+.bpg thead .bpg-col-bind { font-size: 12px; color: var(--bf-mute); text-transform: uppercase; letter-spacing: .05em; }
 .bpg-money, .bpg-pct { position: relative; }
 .bpg-money::before { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--bf-mute); pointer-events: none; }
 .bpg-money::before { content: '৳'; left: 10px; }
@@ -87,11 +90,13 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
 .bpg-in { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; min-width: 0; width: 100%; }
 .bpg td:last-child, .bpg th:last-child { width: 96px; }
 .bpg-money::before { left: 8px !important; }
-.bpg-in::placeholder { font-weight: 400; color: #586a7e; }
+.bpg-in::placeholder { font-weight: 400; color: #4f6074; }
 .bpg-in.is-warn { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .15); }
 .bpg-margin { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 700; color: var(--bf-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bpg-margin.is-gain { color: #059669; }
+.bpg-margin.is-gain { color: #047857; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .bpg-margin.is-gain { color: #97fcdf; }
 .bpg-margin.is-loss { color: #dc2626; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .bpg-margin.is-loss { color: #f0a3a3; }
 .bpg-note { min-height: 0; margin-top: 8px; font-size: 12px; }
 .bpg-note:empty { display: none; }
 /* number spinners add noise in a money table */
@@ -108,7 +113,7 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
     .bpg tr[data-bpg-row]:last-child { border-bottom: 0; }
     .bpg tr[data-bpg-row] > * { display: block; padding: 0 !important; border: 0 !important; }
     .bpg .bpg-col-bind { grid-column: 1 / -1; width: auto; }
-    .bpg td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: var(--bf-mute); text-transform: uppercase; letter-spacing: .04em; }
+    .bpg td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--bf-mute); text-transform: uppercase; letter-spacing: .04em; }
     .bpg td[data-label="Margin"] { grid-column: 1 / -1; text-align: left !important; }
     .bpg-in { min-width: 0; }
 }
@@ -116,6 +121,7 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
 /* ── Quick Add modal: same cards / labels as the full form ─────────────── */
 #quickAddBookModal .modal-content { border-radius: 16px; }
 #quickAddBookModal .modal-header { background: var(--bs-body-bg, #fff) !important; color: var(--bf-ink) !important; border-bottom: 1px solid var(--bf-line); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #quickAddBookModal .modal-header { background: var(--bs-body-bg, #1c2738) !important; }
 #quickAddBookModal .modal-header .modal-title { color: var(--bf-ink) !important; font-size: 16px !important; }
 #quickAddBookModal .modal-header .btn-close-white { filter: none; }
 #quickAddBookModal .form-label { font-size: 12px !important; font-weight: 600 !important; color: var(--bf-mute) !important; margin-bottom: 4px !important; }
@@ -130,6 +136,7 @@ body.dark-mode { --bf-line: #334155; --bf-line-2: #475569; --bf-soft: #111827; -
 /* Quick edit: same frame as Quick add */
 #quickBookEditModal .modal-content { border-radius: 16px; }
 #quickBookEditModal .modal-header { background: var(--bs-body-bg, #fff) !important; color: var(--bf-ink) !important; border-bottom: 1px solid var(--bf-line); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #quickBookEditModal .modal-header { background: var(--bs-body-bg, #1c2738) !important; }
 #quickBookEditModal .modal-header .modal-title { color: var(--bf-ink) !important; font-size: 16px !important; }
 #quickBookEditModal .modal-header .btn-close-white { filter: none; }
 #quickBookEditModal .form-label { font-size: 12px !important; font-weight: 600 !important; color: var(--bf-mute) !important; }

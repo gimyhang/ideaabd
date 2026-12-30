@@ -144,7 +144,7 @@
                         </div>
                     @endif
                     <div>
-                        <a href="{{ route('admin.libraries.print', $registration->id) }}" target="_blank" class="btn btn-outline-success rounded-pill px-4 fw-semibold">
+                        <a href="{{ route('admin.libraries.print', $registration->id) }}" target="_blank" rel="noopener" class="btn btn-outline-success rounded-pill px-4 fw-semibold">
                             <i class="fa-solid fa-print me-1"></i> Print Receipt Token
                         </a>
                     </div>

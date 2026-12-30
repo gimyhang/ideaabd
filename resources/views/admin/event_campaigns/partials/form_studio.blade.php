@@ -107,7 +107,7 @@
             <small class="text-light opacity-75">লাইভ ফর্ম কাস্টমাইজেশন — লোগো, হেডার টেক্সট, ক্যাটাগরি, কালার, নোটিশ ও সকল ফিচার নিয়ন্ত্রণ</small>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
+            <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
                 লাইভ ফরম দেখুন
             </a>
             <button type="button" class="btn btn-sm btn-light rounded-pill px-3 fw-bold" onclick="resetStudioDefaults()">
@@ -156,7 +156,7 @@
                                             <button type="button" class="btn btn-outline-danger btn-sm py-0.5 px-2.5 rounded-pill small" onclick="removeStudioLogo()">
                                                 লোগো মুছুন
                                             </button>
-                                            <span class="text-muted" style="font-size: 10.5px;">PNG, SVG, JPG, WebP</span>
+                                            <span class="text-muted" style="font-size: 12px;">PNG, SVG, JPG, WebP</span>
                                         </div>
                                     </div>
                                 </div>
@@ -197,9 +197,9 @@
                                             </div>
                                         </div>
                                         <div class="d-flex align-items-center gap-2">
-                                            <span class="small text-muted font-monospace" style="font-size: 10px;">30px</span>
+                                            <span class="small text-muted font-monospace" style="font-size: 12px;">30px</span>
                                             <input type="range" id="studioLogoWidthSlider" class="form-range flex-grow-1" min="30" max="350" value="{{ $studioLogoWidth }}" oninput="updateStudioLogoWidth(this.value, false)">
-                                            <span class="small text-muted font-monospace" style="font-size: 10px;">350px</span>
+                                            <span class="small text-muted font-monospace" style="font-size: 12px;">350px</span>
                                         </div>
                                     </div>
 
@@ -219,9 +219,9 @@
                                             </div>
                                         </div>
                                         <div class="d-flex align-items-center gap-2">
-                                            <span class="small text-muted font-monospace" style="font-size: 10px;">30px</span>
+                                            <span class="small text-muted font-monospace" style="font-size: 12px;">30px</span>
                                             <input type="range" id="studioLogoHeightSlider" class="form-range flex-grow-1" min="30" max="250" value="{{ $studioLogoHeight }}" oninput="updateStudioLogoHeight(this.value, false)">
-                                            <span class="small text-muted font-monospace" style="font-size: 10px;">250px</span>
+                                            <span class="small text-muted font-monospace" style="font-size: 12px;">250px</span>
                                         </div>
                                     </div>
 
@@ -242,7 +242,7 @@
                                     {{-- ৪. এক-ক্লিক সাইজ প্রিসেট --}}
                                     <div class="pt-1.5 border-top">
                                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-1">
-                                            <span class="text-muted" style="font-size: 11px; font-weight: 600;">এক ক্লিকে প্রিসেট:</span>
+                                            <span class="text-muted" style="font-size: 12px; font-weight: 600;">এক ক্লিকে প্রিসেট:</span>
                                             <div class="logo-preset-bar m-0">
                                                 <button type="button" class="logo-preset-btn" onclick="setStudioDimensions(55, 55)">
                                                     বর্গাকার <span class="badge-val">55x55</span>
@@ -307,7 +307,7 @@
                                         <div class="col-sm-7">
                                             <div class="mb-1.5">
                                                 <div class="d-flex align-items-center justify-content-between mb-0.5">
-                                                    <span class="text-muted" style="font-size: 11px;">উপরে / নিচে (Y):</span>
+                                                    <span class="text-muted" style="font-size: 12px;">উপরে / নিচে (Y):</span>
                                                     <span class="font-monospace small fw-bold text-dark" id="dispStudioOffsetY">{{ $studioLogoOffsetY > 0 ? '+' : '' }}{{ $studioLogoOffsetY }}px</span>
                                                 </div>
                                                 <input type="range" class="form-range" id="studioLogoOffsetYSlider" min="-60" max="60" value="{{ $studioLogoOffsetY }}" oninput="updateStudioLogoOffsetY(this.value)">
@@ -316,7 +316,7 @@
 
                                             <div>
                                                 <div class="d-flex align-items-center justify-content-between mb-0.5">
-                                                    <span class="text-muted" style="font-size: 11px;">ডানে / বামে (X):</span>
+                                                    <span class="text-muted" style="font-size: 12px;">ডানে / বামে (X):</span>
                                                     <span class="font-monospace small fw-bold text-dark" id="dispStudioOffsetX">{{ $studioLogoOffsetX > 0 ? '+' : '' }}{{ $studioLogoOffsetX }}px</span>
                                                 </div>
                                                 <input type="range" class="form-range" id="studioLogoOffsetXSlider" min="-60" max="60" value="{{ $studioLogoOffsetX }}" oninput="updateStudioLogoOffsetX(this.value)">
@@ -556,7 +556,7 @@
                         </h2>
                         <div id="collapseCategories" class="accordion-collapse collapse" aria-labelledby="headingCategories" data-bs-parent="#studioAccordion">
                             <div class="accordion-body bg-white p-3 pt-2">
-                                <p class="text-muted small mb-2" style="font-size: 11.5px;">
+                                <p class="text-muted small mb-2" style="font-size: 12px;">
                                     ফরমে লেখকরা কোন কোন ক্যাটাগরি বেছে নিতে পারবে তা যোগ বা মুছে নিয়ন্ত্রণ করুন:
                                 </p>
 
@@ -572,7 +572,7 @@
                                 </div>
 
                                 <div class="d-flex justify-content-end">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" style="font-size: 11px;" onclick="resetStudioCategories()">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0.5 px-2" style="font-size: 12px;" onclick="resetStudioCategories()">
                                         <i class="fa-solid fa-rotate-left me-1"></i> ডিফল্ট ক্যাটাগরি রিসেট
                                     </button>
                                 </div>
@@ -758,13 +758,13 @@
                         <div class="fw-bold mt-0.5" id="prevPadSubhead" style="font-size: 12px; color: #475569; {{ empty($studioSubhead) ? 'display: none;' : '' }}">
                             {{ $studioSubhead }}
                         </div>
-                        <div class="fw-bold mt-0.5" id="prevPadVenue" style="font-size: 11.5px; color: #0f172a;">
+                        <div class="fw-bold mt-0.5" id="prevPadVenue" style="font-size: 12px; color: #0f172a;">
                             {{ $studioVenue }}
                         </div>
                         <div class="fw-bold mt-0.5" id="prevPadDate" style="font-size: 12px; color: var(--preview-accent);">
                             {{ $studioDate }}
                         </div>
-                        <div class="mt-0.5 text-muted" id="prevPadOrg" style="font-size: 10px;">
+                        <div class="mt-0.5 text-muted" id="prevPadOrg" style="font-size: 12px;">
                             {{ $studioOrg }}
                         </div>
                     </div>
@@ -774,7 +774,7 @@
                         <span class="badge bg-dark text-white px-2 py-1 font-monospace" id="prevPadCopyTag" style="font-size: 9.5px;">
                             {{ $studioCopyTag }}
                         </span>
-                        <div class="mt-1 font-monospace text-dark fw-bold" style="font-size: 9px;">
+                        <div class="mt-1 font-monospace text-dark fw-bold" style="font-size: 12px;">
                             #RSU-PREVIEW
                         </div>
                     </div>
@@ -805,7 +805,7 @@
                         <td rowspan="4" class="text-center" id="prevPhotoCell" style="vertical-align: middle; background: #fafafa; {{ $studioPhotoReq === 'hidden' ? 'display: none;' : '' }}">
                             <div class="border rounded p-2 text-center" style="width: 90px; height: 105px; margin: 0 auto; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-camera text-primary fs-4 mb-1"></i>
-                                <div style="font-size: 10px; font-weight: 700;">ছবি আপলোড</div>
+                                <div style="font-size: 12px; font-weight: 700;">ছবি আপলোড</div>
                                 <div id="prevPhotoBadge" style="font-size: 8.5px; color: {{ $studioPhotoReq === 'required' ? '#dc2626' : '#64748b' }}; font-weight: 600;">
                                     ({{ $studioPhotoReq === 'required' ? 'বাধ্যতামূলক' : 'ঐচ্ছিক' }})
                                 </div>
@@ -912,7 +912,7 @@
                 {{-- স্বাক্ষর --}}
                 <div id="prevSigWrap" style="display: flex; justify-content: flex-end; margin-top: 25px; margin-bottom: 15px; {{ $studioEnableSignature ? '' : 'display: none;' }}">
                     <div style="text-align: center; min-width: 170px;">
-                        <div style="border-top: 1.5px solid var(--preview-border); padding-top: 3px; font-size: 11px; font-weight: 700;">স্বাক্ষর</div>
+                        <div style="border-top: 1.5px solid var(--preview-border); padding-top: 3px; font-size: 12px; font-weight: 700;">স্বাক্ষর</div>
                     </div>
                 </div>
 
@@ -949,14 +949,14 @@ function renderStudioCategoriesManager() {
         // Manager badge
         const badge = document.createElement('span');
         badge.className = 'cat-manager-badge';
-        badge.innerHTML = `<span>${cat}</span><button type="button" class="btn-del-cat" onclick="removeStudioCategory(${idx})" title="মুছুন">&times;</button>`;
+        badge.innerHTML = `<span>${admEsc(cat)}</span><button type="button" class="btn-del-cat" onclick="removeStudioCategory(${idx})" title="মুছুন">&times;</button>`;
         container.appendChild(badge);
 
         // Preview badge
         if (previewWrap) {
             const pill = document.createElement('span');
             pill.className = 'cat-pill' + (idx === 0 ? ' active' : '');
-            pill.innerHTML = `<i class="fa-regular ${idx === 0 ? 'fa-circle-dot text-danger' : 'fa-circle text-muted'} me-1 small"></i> ${cat}`;
+            pill.innerHTML = `<i class="fa-regular ${idx === 0 ? 'fa-circle-dot text-danger' : 'fa-circle text-muted'} me-1 small"></i> ${admEsc(cat)}`;
             previewWrap.appendChild(pill);
         }
     });
@@ -1453,7 +1453,7 @@ function saveFormStudioAjax() {
             }
             if (data.badge_text) {
                 const hb = document.getElementById('headerBadge');
-                if (hb) hb.innerHTML = '<i class="fa-solid fa-tag"></i> ' + data.badge_text;
+                if (hb) hb.innerHTML = '<i class="fa-solid fa-tag"></i> ' + admEsc(data.badge_text);
             }
             // Hero logo & Studio logo sync
             const heroImg = document.getElementById('heroFormLogoImg');

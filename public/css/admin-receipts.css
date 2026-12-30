@@ -1,17 +1,18 @@
 /* Money receipts (modal + /admin/receipts) */
 .mr-modal, .mr-page {
     --mr-bg: #ffffff; --mr-soft: #f6f8fb; --mr-line: #e5e9f2; --mr-line2: #eef1f7;
-    --mr-ink: #0f172a; --mr-ink2: #475569; --mr-mute: #586a7e;
+    --mr-ink: #0f172a; --mr-ink2: #475569; --mr-mute: #4f6074;
     --mr-pay: #7c3aed; --mr-pay-soft: rgba(124, 58, 237, .1);
     --mr-get: #059669; --mr-get-soft: rgba(5, 150, 105, .12);
     --mr-acc: var(--mr-pay); --mr-acc-soft: var(--mr-pay-soft);
-    --mr-red: #e11d48; --mr-amber: #d97706;
+    --mr-red: #be123c; --mr-amber: #a14f06;
     color: var(--mr-ink);
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-modal, :where(.dark-mode body, body.dark-mode) .mr-page { --mr-bg: #1c2738; --mr-soft: #1e2a3c; --mr-line: #4d566b; --mr-line2: #404f68; --mr-ink: #dae2ec; --mr-ink2: #becbdd; --mr-mute: #b9c8db; --mr-red: #f69db3; }
 .mr-modal.is-bill, #mrModal.is-bill .mr-modal { --mr-acc: var(--mr-get); --mr-acc-soft: var(--mr-get-soft); }
 body.dark-mode .mr-modal, body.dark-mode .mr-page {
     --mr-bg: #111a2c; --mr-soft: #0d1524; --mr-line: #1f2a40; --mr-line2: #19233a;
-    --mr-ink: #e8edf6; --mr-ink2: #aab6cc; --mr-mute: #6f7e99;
+    --mr-ink: #e8edf6; --mr-ink2: #aab6cc; --mr-mute: #9aa9c1;
     --mr-pay: #a78bfa; --mr-pay-soft: rgba(167, 139, 250, .15);
     --mr-get: #34d399; --mr-get-soft: rgba(52, 211, 153, .14);
 }
@@ -28,7 +29,7 @@ body.dark-mode .mr-head .btn-close { filter: invert(1); }
 .mr-tabs button i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--mr-soft); font-size: 14px; }
 .mr-tabs button span { display: flex; flex-direction: column; line-height: 1.25; }
 .mr-tabs button b { font-size: 14px; color: var(--mr-ink); }
-.mr-tabs button small { font-size: 11.5px; color: var(--mr-mute); }
+.mr-tabs button small { font-size: 12px; color: var(--mr-mute); }
 .mr-tabs button[data-mr-kind="honorarium"].is-on { border-color: var(--mr-pay); background: var(--mr-pay-soft); }
 .mr-tabs button[data-mr-kind="honorarium"].is-on i { background: var(--mr-pay); color: #fff; }
 .mr-tabs button[data-mr-kind="bill"].is-on { border-color: var(--mr-get); background: var(--mr-get-soft); }
@@ -55,9 +56,10 @@ body.dark-mode .mr-head .btn-close { filter: invert(1); }
 .mr-suggest button { display: flex; flex-direction: column; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 9px; color: var(--mr-ink); cursor: pointer; }
 .mr-suggest button:hover { background: var(--mr-acc-soft); }
 .mr-suggest b { font-size: 13.5px; }
-.mr-suggest small { font-size: 11.5px; color: var(--mr-mute); }
+.mr-suggest small { font-size: 12px; color: var(--mr-mute); }
 .mr-linked { display: flex; gap: 11px; align-items: center; margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: var(--mr-get-soft); border: 1px dashed var(--mr-get); font-size: 13px; }
 .mr-linked > i { color: var(--mr-get); font-size: 18px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-linked > i { color: color-mix(in srgb, var(--mr-get) 50%, #fff); }
 .mr-linked small { display: block; color: var(--mr-ink2); font-size: 12px; }
 .mr-linked strong { color: var(--mr-red); }
 
@@ -88,6 +90,7 @@ body.dark-mode .mr-head .btn-close { filter: invert(1); }
 
 .mr-done { text-align: center; padding: 30px 20px 26px; }
 .mr-done-icon { font-size: 54px; color: var(--mr-get); animation: mr-pop .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-done-icon { color: color-mix(in srgb, var(--mr-get) 50%, #fff); }
 @keyframes mr-pop { from { transform: scale(.4); opacity: 0; } }
 .mr-done h5 { font-size: 18px; font-weight: 800; margin: 8px 0 4px; }
 .mr-done p { color: var(--mr-ink2); font-size: 14px; }
@@ -123,16 +126,18 @@ body.dark-mode .mr-head .btn-close { filter: invert(1); }
 .mr-filter input { height: 36px; border-radius: 10px; border: 1px solid var(--mr-line); background: var(--mr-bg); color: var(--mr-ink); padding: 0 11px; font-size: 13px; }
 .mr-filter input[type="search"] { flex: 1 1 200px; }
 .mr-table { margin: 0; --bs-table-bg: transparent; color: var(--mr-ink); }
-.mr-table th { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--mr-mute); background: var(--mr-soft); padding: 9px 14px; white-space: nowrap; border-bottom: 1px solid var(--mr-line2); }
+.mr-table th { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--mr-mute); background: var(--mr-soft); padding: 9px 14px; white-space: nowrap; border-bottom: 1px solid var(--mr-line2); }
 .mr-table td { padding: 10px 14px; font-size: 13px; vertical-align: middle; border-color: var(--mr-line2); color: var(--mr-ink); }
 .mr-no { font-family: var(--bs-font-monospace); font-weight: 700; font-size: 12.5px; }
-.mr-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+.mr-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
 .mr-badge.is-pay { background: var(--mr-pay-soft); color: var(--mr-pay); }
 .mr-badge.is-get { background: var(--mr-get-soft); color: var(--mr-get); }
 .mr-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mr-amt.is-pay { color: var(--mr-pay); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-amt.is-pay { color: color-mix(in srgb, var(--mr-pay) 50%, #fff); }
 .mr-amt.is-get { color: var(--mr-get); }
-.mr-sub { display: block; font-size: 11.5px; color: var(--mr-mute); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-amt.is-get { color: color-mix(in srgb, var(--mr-get) 50%, #fff); }
+.mr-sub { display: block; font-size: 12px; color: var(--mr-mute); }
 .mr-icon { width: 32px; height: 32px; border-radius: 9px; border: 0; background: transparent; color: var(--mr-ink2); display: inline-grid; place-items: center; text-decoration: none; cursor: pointer; }
 .mr-icon:hover { background: var(--mr-soft); color: var(--mr-acc); }
 .mr-icon.is-danger:hover { color: var(--mr-red); background: rgba(225, 29, 72, .08); }
@@ -172,19 +177,21 @@ body.dark-mode .mr-head .btn-close { filter: invert(1); }
 .mr-bk-del:hover { background: rgba(225, 29, 72, .08); color: var(--mr-red); }
 .mr-bk-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mr-bk-f { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.mr-bk-f span { font-size: 11.5px; font-weight: 700; color: var(--mr-ink2); }
+.mr-bk-f span { font-size: 12px; font-weight: 700; color: var(--mr-ink2); }
 .mr-bk-f input { font-variant-numeric: tabular-nums; }
 .mr-bk-calc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .mr-bk-calc div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--mr-soft); }
-.mr-bk-calc span { font-size: 11px; font-weight: 700; color: var(--mr-mute); }
+.mr-bk-calc span { font-size: 12px; font-weight: 700; color: var(--mr-mute); }
 .mr-bk-calc b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; transition: color .2s; }
 .mr-bk-calc .is-net { background: var(--mr-pay-soft); }
 .mr-bk-calc .is-net b { color: var(--mr-pay); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-bk-calc .is-net b { color: color-mix(in srgb, var(--mr-pay) 50%, #fff); }
 .mr-bk-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; border-radius: 14px; border: 1px dashed var(--mr-pay); }
 .mr-bk-sum div { display: flex; flex-direction: column; gap: 2px; }
-.mr-bk-sum span { font-size: 11.5px; font-weight: 700; color: var(--mr-mute); }
+.mr-bk-sum span { font-size: 12px; font-weight: 700; color: var(--mr-mute); }
 .mr-bk-sum b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mr-bk-sum .is-net b { color: var(--mr-pay); font-size: 18px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .mr-bk-sum .is-net b { color: color-mix(in srgb, var(--mr-pay) 50%, #fff); }
 .mr-amount.is-auto input { background: var(--mr-soft); color: var(--mr-pay); }
 @media (max-width: 575.98px) {
     .mr-bk-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

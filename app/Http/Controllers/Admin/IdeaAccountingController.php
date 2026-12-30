@@ -1609,7 +1609,7 @@ class IdeaAccountingController extends Controller
                 'details' => $res,
             ]);
         } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'message' => 'SMS প্রেরণ ত্রুটি: ' . $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'SMS প্রেরণ ত্রুটি: ' . \App\Support\SafeError::text($e)], 500);
         }
     }
 
@@ -2401,7 +2401,7 @@ class IdeaAccountingController extends Controller
                     ->with('success', "{$invoice->type_label} #{$invoice->invoice_no} সফলভাবে তৈরি হয়েছে।");
             });
         } catch (\Throwable $e) {
-            return back()->withInput()->with('error', 'ডকুমেন্ট তৈরিতে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'ডকুমেন্ট তৈরিতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -2588,7 +2588,7 @@ class IdeaAccountingController extends Controller
                     ->with('success', "{$invoice->type_label} #{$invoice->invoice_no} সফলভাবে আপডেট হয়েছে।");
             });
         } catch (\Throwable $e) {
-            return back()->withInput()->with('error', 'ডকুমেন্ট আপডেটে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'ডকুমেন্ট আপডেটে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -2739,7 +2739,7 @@ class IdeaAccountingController extends Controller
                 return back()->with('success', $msg);
             });
         } catch (\Throwable $e) {
-            return back()->withInput()->with('error', 'কিস্তি জমা রেকর্ডে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'কিস্তি জমা রেকর্ডে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -2848,7 +2848,7 @@ class IdeaAccountingController extends Controller
                 return back()->with('success', $msg);
             });
         } catch (\Throwable $e) {
-            return back()->withInput()->with('error', 'পেমেন্ট আপডেট করতে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'পেমেন্ট আপডেট করতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -2872,7 +2872,7 @@ class IdeaAccountingController extends Controller
                 return back()->with('success', "জমা রসিদ #{$payNo} (৳" . number_format($amount, 2) . ") সফলভাবে মুছে ফেলা হয়েছে।");
             });
         } catch (\Throwable $e) {
-            return back()->with('error', 'পেমেন্ট রেকর্ড মুছতে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->with('error', 'পেমেন্ট রেকর্ড মুছতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -3514,8 +3514,7 @@ class IdeaAccountingController extends Controller
                     $base64Data = substr($base64, strpos($base64, ',') + 1);
                     $decoded = base64_decode($base64Data);
                     if ($decoded !== false) {
-                        $ext = strtolower($type[1] ?? 'png');
-                        if ($ext === 'jpeg') $ext = 'jpg';
+                        $ext = \App\Services\ImageOptimizerService::extensionOf($decoded);
                         $filename = 'invoice_logo_' . time() . '.' . $ext;
 
                         // Primary target: public/images/settings
@@ -3545,7 +3544,7 @@ class IdeaAccountingController extends Controller
                 }
             } elseif ($request->hasFile('logo_file')) {
                 $file = $request->file('logo_file');
-                $ext = $file->getClientOriginalExtension() ?: 'png';
+                $ext = \App\Services\ImageOptimizerService::extensionOf((string) file_get_contents($file->getRealPath()));
                 $filename = 'invoice_logo_' . time() . '.' . $ext;
                 
                 $targetDir = public_path('images/settings');
@@ -3573,7 +3572,7 @@ class IdeaAccountingController extends Controller
                 unset($settings['mfs_qr_image']);
             } elseif ($request->hasFile('mfs_qr_file')) {
                 $file = $request->file('mfs_qr_file');
-                $ext = $file->getClientOriginalExtension() ?: 'png';
+                $ext = \App\Services\ImageOptimizerService::extensionOf((string) file_get_contents($file->getRealPath()));
                 $filename = 'mfs_qr_' . time() . '.' . $ext;
                 $targetDir = public_path('images/settings');
                 if (!is_dir($targetDir)) { (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true); }
@@ -3589,7 +3588,7 @@ class IdeaAccountingController extends Controller
                 unset($settings['bank_qr_image']);
             } elseif ($request->hasFile('bank_qr_file')) {
                 $file = $request->file('bank_qr_file');
-                $ext = $file->getClientOriginalExtension() ?: 'png';
+                $ext = \App\Services\ImageOptimizerService::extensionOf((string) file_get_contents($file->getRealPath()));
                 $filename = 'bank_qr_' . time() . '.' . $ext;
                 $targetDir = public_path('images/settings');
                 if (!is_dir($targetDir)) { (!is_dir($targetDir) ? mkdir($targetDir, 0755, true) : true); }
@@ -3606,7 +3605,7 @@ class IdeaAccountingController extends Controller
                 unset($settings['payment_qr_image']);
             } elseif ($request->hasFile('payment_qr_file')) {
                 $file = $request->file('payment_qr_file');
-                $ext = $file->getClientOriginalExtension() ?: 'png';
+                $ext = \App\Services\ImageOptimizerService::extensionOf((string) file_get_contents($file->getRealPath()));
                 $filename = 'payment_qr_' . time() . '.' . $ext;
 
                 $targetDir = public_path('images/settings');
@@ -3621,8 +3620,7 @@ class IdeaAccountingController extends Controller
                     $base64Data = substr($base64, strpos($base64, ',') + 1);
                     $decoded = base64_decode($base64Data);
                     if ($decoded !== false) {
-                        $ext = strtolower($type[1] ?? 'png');
-                        if ($ext === 'jpeg') $ext = 'jpg';
+                        $ext = \App\Services\ImageOptimizerService::extensionOf($decoded);
                         $filename = 'payment_qr_' . time() . '.' . $ext;
 
                         $targetDir = public_path('images/settings');
@@ -3670,10 +3668,10 @@ class IdeaAccountingController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'তথ্য সংরক্ষণে সমস্যা হয়েছে: ' . $e->getMessage()
+                    'message' => 'তথ্য সংরক্ষণে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e)
                 ], 500);
             }
-            return back()->with('error', 'তথ্য সংরক্ষণে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->with('error', 'তথ্য সংরক্ষণে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -3960,8 +3958,8 @@ class IdeaAccountingController extends Controller
                     ));
                     $successRecipients[] = $singleRecipient;
                 } catch (\Throwable $sendEx) {
-                    Log::error("Failed sending invoice email to {$singleRecipient}: " . $sendEx->getMessage());
-                    $failedRecipients[] = $singleRecipient . " (" . $sendEx->getMessage() . ")";
+                    Log::error("Failed sending invoice email to {$singleRecipient}: " . \App\Support\SafeError::text($sendEx));
+                    $failedRecipients[] = $singleRecipient . " (" . \App\Support\SafeError::text($sendEx) . ")";
                 }
             }
 
@@ -4000,7 +3998,7 @@ class IdeaAccountingController extends Controller
             return back()->with('success', $successMsg);
         } catch (\Throwable $e) {
             Log::error("Invoice email failed for #{$invoice->invoice_no}: " . $e->getMessage());
-            return back()->with('error', 'ইমেইল পাঠাতে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->with('error', 'ইমেইল পাঠাতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -4038,10 +4036,10 @@ class IdeaAccountingController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'লগ মুছতে সমস্যা হয়েছে: ' . $e->getMessage()
+                    'message' => 'লগ মুছতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e)
                 ], 500);
             }
-            return back()->with('error', 'লগ মুছতে সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->with('error', 'লগ মুছতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 

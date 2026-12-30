@@ -77,7 +77,7 @@ class TagController
             $tag = $this->tagService->create($validated);
             return response()->json(['message' => 'Tag created successfully', 'tag' => $tag], 201);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => \App\Support\SafeError::text($e)], 500);
         }
     }
 
@@ -125,7 +125,7 @@ class TagController
             $updatedTag = $this->tagService->update($tag, $validated);
             return response()->json(['message' => 'Tag updated successfully', 'tag' => $updatedTag]);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => \App\Support\SafeError::text($e)], 500);
         }
     }
 
@@ -141,7 +141,7 @@ class TagController
             $this->tagService->delete($tag);
             return response()->json(['message' => 'Tag deleted successfully']);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => \App\Support\SafeError::text($e)], 500);
         }
     }
 }

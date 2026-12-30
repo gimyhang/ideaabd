@@ -120,7 +120,7 @@
 
                 @if(!empty($actionUrl) && !empty($actionText))
                     <div class="btn-wrapper">
-                        <a href="{{ $actionUrl }}" target="_blank" class="btn-action">{{ $actionText }}</a>
+                        <a href="{{ $actionUrl }}" target="_blank" rel="noopener" class="btn-action">{{ $actionText }}</a>
                     </div>
                 @endif
 
@@ -132,7 +132,7 @@
 
             {{-- Footer Section --}}
             <div class="footer">
-                <div>ওয়েবসাইট: <a href="{{ $siteUrl }}" target="_blank">{{ $siteUrl }}</a></div>
+                <div>ওয়েবসাইট: <a href="{{ $siteUrl }}" target="_blank" rel="noopener">{{ $siteUrl }}</a></div>
                 <div class="footer-note">
                     © {{ date('Y') }} {{ $siteName }}। সর্বস্বত্ব সংরক্ষিত। আপনি এই প্ল্যাটফর্মের একজন নিবন্ধিত গ্রাহক বা ব্যবহারকারী হওয়ায় বার্তাটি পাঠানো হয়েছে।
                 </div>

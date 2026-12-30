@@ -46,7 +46,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">মোট কর্মী</span>
                             <h5 class="fw-bold text-dark mb-0 font-monospace">{{ $totalEmployees }} জন</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">চালু: <strong class="text-success">{{ $activeEmployees }}</strong></span>
+                            <span class="text-muted" style="font-size: 12px;">চালু: <strong class="text-success">{{ $activeEmployees }}</strong></span>
                         </div>
                         <span class="badge bg-white text-dark border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-users"></i></span>
                     </div>
@@ -56,7 +56,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">মাসিক বেতন</span>
                             <h5 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($monthlyPayroll, 2) }}</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">মাসিক বাজেট</span>
+                            <span class="text-muted" style="font-size: 12px;">মাসিক বাজেট</span>
                         </div>
                         <span class="badge bg-white text-primary border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                     </div>
@@ -66,7 +66,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">কাজ অনুযায়ী / বাঁধাইকারী</span>
                             <h5 class="fw-bold mb-0 font-monospace" style="color: #7e22ce;">{{ $pieceRateCount }} জন</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">বই ও ফর্মা বাঁধাই</span>
+                            <span class="text-muted" style="font-size: 12px;">বই ও ফর্মা বাঁধাই</span>
                         </div>
                         <span class="badge bg-white border p-2.5 rounded-circle fs-5" style="color: #7e22ce;"><i class="fa-solid fa-book-bookmark"></i></span>
                     </div>
@@ -76,7 +76,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">দৈনিক মজুরির কর্মী</span>
                             <h5 class="fw-bold text-warning mb-0 font-monospace">{{ $dailyWageCount }} জন</h5>
-                            <span class="text-muted" style="font-size: 11.5px;">উপস্থিতি অনুযায়ী</span>
+                            <span class="text-muted" style="font-size: 12px;">উপস্থিতি অনুযায়ী</span>
                         </div>
                         <span class="badge bg-white text-warning border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-business-time"></i></span>
                     </div>
@@ -204,11 +204,11 @@
                                 <td>
                                     <div>
                                         <span class="badge rounded-pill px-2.5 py-1 small fw-semibold" 
-                                              style="background-color: {{ $roleCfg['bg_color'] }}; color: {{ $roleCfg['text_color'] }}; border: 1px solid {{ $roleCfg['border_color'] }}; font-size: 11px;">
+                                              style="background-color: {{ $roleCfg['bg_color'] }}; color: {{ $roleCfg['text_color'] }}; border: 1px solid {{ $roleCfg['border_color'] }}; font-size: 12px;">
                                             <i class="{{ $roleCfg['icon'] }} me-1"></i>{{ $emp->department }}
                                         </span>
                                     </div>
-                                    <span class="text-muted d-block mt-1" style="font-size: 11px;">
+                                    <span class="text-muted d-block mt-1" style="font-size: 12px;">
                                         সময়: <strong>{{ ucfirst($emp->payment_schedule ?: 'monthly') }}</strong>
                                     </span>
                                 </td>
@@ -240,31 +240,31 @@
                                         {{ $emp->formatted_rate }}
                                     </div>
                                     @if($emp->salary_payments_sum_net_paid > 0)
-                                        <span class="text-muted" style="font-size: 10.5px;">Paid: ৳{{ number_format($emp->salary_payments_sum_net_paid, 2) }}</span>
+                                        <span class="text-muted" style="font-size: 12px;">Paid: ৳{{ number_format($emp->salary_payments_sum_net_paid, 2) }}</span>
                                     @endif
                                 </td>
                                 <td class="small text-muted">
                                     <div class="d-flex align-items-center gap-1.5">
                                         @if($emp->phone)
                                             <a href="tel:{{ $emp->phone }}" class="btn btn-xs btn-outline-success rounded-circle p-1" title="Call {{ $emp->phone }}" style="width: 26px; height: 26px; display: grid; place-items: center;">
-                                                <i class="fa-solid fa-phone" style="font-size: 11px;"></i>
+                                                <i class="fa-solid fa-phone" style="font-size: 12px;"></i>
                                             </a>
-                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" class="btn btn-xs btn-outline-success rounded-circle p-1" title="হোয়াটসঅ্যাপ" style="width: 26px; height: 26px; display: grid; place-items: center; border-color: #25d366; color: #25d366;">
+                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-success rounded-circle p-1" title="হোয়াটসঅ্যাপ" style="width: 26px; height: 26px; display: grid; place-items: center; border-color: #25d366; color: #25d366;">
                                                 <i class="fab fa-whatsapp" style="font-size: 12px;"></i>
                                             </a>
-                                            <span class="font-monospace text-dark fw-semibold" style="font-size: 11px;">{{ $emp->phone }}</span>
+                                            <span class="font-monospace text-dark fw-semibold" style="font-size: 12px;">{{ $emp->phone }}</span>
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
                                     </div>
                                     @if($emp->email)
-                                        <div class="mt-0.5 text-muted" style="font-size: 10.5px;"><i class="fa-solid fa-envelope me-1 text-primary"></i>{{ $emp->email }}</div>
+                                        <div class="mt-0.5 text-muted" style="font-size: 12px;"><i class="fa-solid fa-envelope me-1 text-primary"></i>{{ $emp->email }}</div>
                                     @endif
                                 </td>
                                 <td class="text-center" id="staff-status-cell-{{ $emp->id }}">
                                     <div class="dropdown d-inline-block">
                                         <button class="btn btn-xs rounded-pill px-2.5 py-0.5 border dropdown-toggle fw-semibold status-toggle-btn-{{ $emp->id }}" 
-                                                type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 11px;">
+                                                type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 12px;">
                                             @if($emp->status === 'active')
                                                 <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>চালু</span>
                                             @elseif($emp->status === 'on_leave')
@@ -282,7 +282,7 @@
                                 </td>
                                 <td class="text-end pe-3.5">
                                     <div class="d-inline-flex align-items-center gap-1.5">
-                                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-primary shadow-2xs" style="font-size: 11px;" title="প্রোফাইল দেখুন" onclick="openQuickStaffDetails({{ $emp->id }})">
+                                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-1 text-primary shadow-2xs" style="font-size: 12px;" title="প্রোফাইল দেখুন" onclick="openQuickStaffDetails({{ $emp->id }})">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
                                         <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" 
@@ -358,7 +358,7 @@
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                     নতুন কর্মী বা কারিগর
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 
@@ -530,7 +530,7 @@
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                     কর্মী বা কারিগরের তথ্য সম্পাদনা
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="row g-3">
@@ -662,7 +662,7 @@
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                     কর্মীর তথ্য ও অবস্থা
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4" id="quickStaffDetailsModalBody">
                 <div class="text-center py-4">

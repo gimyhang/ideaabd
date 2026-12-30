@@ -343,7 +343,7 @@
                             <button type="button" class="btn btn-xs btn-outline-dark rounded-pill" onclick="copyPasswordDetails()">
                                 <i class="fa-solid fa-copy me-1"></i> তথ্য কপি করুন
                             </button>
-                            <a href="#" target="_blank" id="btnWhatsappShare" class="btn btn-xs btn-success rounded-pill d-none">
+                            <a href="#" target="_blank" rel="noopener" id="btnWhatsappShare" class="btn btn-xs btn-success rounded-pill d-none">
                                 <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp-এ পাঠান
                             </a>
                         </div>

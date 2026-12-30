@@ -163,11 +163,14 @@
     color: #dc2626;
     font-weight: 700;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .running-bal-pos { color: #f0a3a3; }
 .running-bal-neg {
-    color: #16a34a;
+    color: #15803d;
     font-weight: 700;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .running-bal-neg { color: #a3f0c0; }
 .running-bal-zero {
-    color: #64748b;
+    color: #55637a;
     font-weight: 600;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .running-bal-zero { color: #b6c6da; }

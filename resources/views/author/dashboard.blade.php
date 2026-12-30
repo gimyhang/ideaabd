@@ -216,12 +216,12 @@
                         </div>
                         <div class="col-6 col-md-3">
                             @if($author && $author->slug)
-                                <a href="{{ route('authors.show', $author->slug) }}" target="_blank" class="btn btn-outline-info btn-sm w-100 rounded-pill py-1.5 px-1 px-md-2 fw-semibold text-white d-flex align-items-center justify-content-center gap-1 text-truncate">
+                                <a href="{{ route('authors.show', $author->slug) }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm w-100 rounded-pill py-1.5 px-1 px-md-2 fw-semibold text-white d-flex align-items-center justify-content-center gap-1 text-truncate">
                                     <i class="fas fa-arrow-up-right-from-square"></i>
                                     <span>প্রোফাইল</span>
                                 </a>
                             @else
-                                <a href="{{ route('home') }}" target="_blank" class="btn btn-outline-info btn-sm w-100 rounded-pill py-1.5 px-1 px-md-2 fw-semibold text-white d-flex align-items-center justify-content-center gap-1 text-truncate">
+                                <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm w-100 rounded-pill py-1.5 px-1 px-md-2 fw-semibold text-white d-flex align-items-center justify-content-center gap-1 text-truncate">
                                     <i class="fas fa-store"></i>
                                     <span>Store</span>
                                 </a>
@@ -587,7 +587,7 @@
                                 </span>
                             </div>
                             @if($rh->post)
-                                <a href="{{ route('blog.show', $rh->post->slug ?: $rh->post->id) }}" target="_blank" class="small text-muted text-decoration-none d-block text-truncate mb-1.5 hover-primary" title="{{ $rh->post->title }}" style="font-size: 11.5px;">
+                                <a href="{{ route('blog.show', $rh->post->slug ?: $rh->post->id) }}" target="_blank" rel="noopener" class="small text-muted text-decoration-none d-block text-truncate mb-1.5 hover-primary" title="{{ $rh->post->title }}" style="font-size: 11.5px;">
                                     <i class="fas fa-newspaper me-1 text-primary"></i>{{ $rh->post->title }}
                                 </a>
                             @endif
@@ -677,7 +677,7 @@
                             </td>
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm">
-                                    <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-outline-primary" title="দেখুন">
+                                    <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" rel="noopener" class="btn btn-outline-primary" title="দেখুন">
                                         <i class="fas fa-eye me-1"></i> Read
                                     </a>
                                     @if($post->status !== 'published' && $post->mod_status !== 'approved')
@@ -728,7 +728,7 @@
                             @endif
                         </div>
                         <div class="d-flex gap-1.5">
-                            <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0.5" style="font-size: 10.5px;">
+                            <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0.5" style="font-size: 10.5px;">
                                 <i class="fas fa-eye me-0.5"></i> Read
                             </a>
                             @if($post->status !== 'published' && $post->mod_status !== 'approved')

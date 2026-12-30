@@ -48,6 +48,7 @@
         max-width: 840px;
         margin: 0 auto;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .voucher-card { background: #1c2738; border: 1px solid #4d5a6a; }
     .voucher-watermark {
         position: absolute;
         top: 50%;
@@ -61,6 +62,7 @@
         user-select: none;
         z-index: 0;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .voucher-watermark { color: rgba(164, 239, 191, 0.05); }
     @media print {
         body {
             background: #ffffff !important;

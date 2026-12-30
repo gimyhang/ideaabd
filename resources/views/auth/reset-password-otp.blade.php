@@ -414,7 +414,7 @@
                 <a href="{{ route('password.request') }}" class="custom-link" style="font-size: 12px;">
                     আবার কোড পাঠান
                 </a>
-                <a href="https://api.whatsapp.com/send?phone=8801558712810&text={{ urlencode('I need assistance with password reset code.') }}" target="_blank" class="custom-link" style="font-size: 12px;">
+                <a href="https://api.whatsapp.com/send?phone=8801558712810&text={{ urlencode('I need assistance with password reset code.') }}" target="_blank" rel="noopener" class="custom-link" style="font-size: 12px;">
                     <i class="fab fa-whatsapp text-success me-1"></i> হেল্পলাইন
                 </a>
             </div>

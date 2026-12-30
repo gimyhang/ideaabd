@@ -36,7 +36,7 @@
         @endforelse
         <div class="mt-3">{{ $bills->links() }}</div>
         @if($sums->bills > 0 && $may)
-            <form method="GET" action="{{ route('subadmin.customers.statement') }}" target="_blank" class="sb-form mt-3">
+            <form method="GET" action="{{ route('subadmin.customers.statement') }}" target="_blank" rel="noopener" class="sb-form mt-3">
                 @foreach($of + ['key' => $key] as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
                 <label>কবে থেকে<input type="date" name="from" class="form-control" max="{{ today()->toDateString() }}"></label>
                 <label>কবে পর্যন্ত<input type="date" name="to" class="form-control" max="{{ today()->toDateString() }}"></label>

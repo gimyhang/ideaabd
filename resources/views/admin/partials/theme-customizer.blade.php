@@ -17,7 +17,7 @@
             </span>
             <div>
                 <h5 class="offcanvas-title fw-bold mb-0 fs-6" id="admThemeCustomizerLabel">ড্যাশবোর্ড থিম কাস্টমাইজার</h5>
-                <small class="text-muted" style="font-size: 0.72rem;">রঙ ও সাজ</small>
+                <small class="text-muted" style="font-size: 12px;">রঙ ও সাজ</small>
             </div>
         </div>
         <button type="button" class="btn-close text-reset shadow-none" data-bs-dismiss="offcanvas" aria-label="বন্ধ করুন"></button>
@@ -29,7 +29,7 @@
         <div class="mb-4">
             <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between mb-2">
                 <span><i class="fa-solid fa-circle-half-stroke me-1.5 text-primary"></i>ডিসপ্লে মোড (Display Mode)</span>
-                <span class="badge bg-light text-muted border font-monospace" style="font-size: 0.65rem;">নিজে নিজে মিলবে</span>
+                <span class="badge bg-light text-muted border font-monospace" style="font-size: 12px;">নিজে নিজে মিলবে</span>
             </label>
             <div class="row g-2" id="themeModeOptions">
                 <div class="col-4">
@@ -62,7 +62,7 @@
         <div class="mb-4">
             <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between mb-2">
                 <span><i class="fa-solid fa-swatchbook me-1.5 text-primary"></i>প্রিসেট কালার প্যালেট</span>
-                <span class="small text-muted" style="font-size: 0.7rem;">১-ক্লিকে পরিবর্তন</span>
+                <span class="small text-muted" style="font-size: 12px;">১-ক্লিকে পরিবর্তন</span>
             </label>
             <div class="row g-2">
                 {{-- Preset 1: Classic Blue --}}
@@ -75,7 +75,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold small lh-1">নীল</div>
-                            <small class="text-muted" style="font-size: 0.65rem;">রয়্যাল ব্লু</small>
+                            <small class="text-muted" style="font-size: 12px;">রয়্যাল ব্লু</small>
                         </div>
                     </div>
                 </div>
@@ -90,7 +90,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold small lh-1">সবুজ</div>
-                            <small class="text-muted" style="font-size: 0.65rem;">সবুজ অরণ্য</small>
+                            <small class="text-muted" style="font-size: 12px;">সবুজ অরণ্য</small>
                         </div>
                     </div>
                 </div>
@@ -105,7 +105,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold small lh-1">বেগুনি</div>
-                            <small class="text-muted" style="font-size: 0.65rem;">রাজকীয় বেগুনী</small>
+                            <small class="text-muted" style="font-size: 12px;">রাজকীয় বেগুনী</small>
                         </div>
                     </div>
                 </div>
@@ -120,7 +120,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold small lh-1">কমলা</div>
-                            <small class="text-muted" style="font-size: 0.65rem;">উজ্জ্বল কমলা</small>
+                            <small class="text-muted" style="font-size: 12px;">উজ্জ্বল কমলা</small>
                         </div>
                     </div>
                 </div>
@@ -135,7 +135,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold small lh-1">লাল</div>
-                            <small class="text-muted" style="font-size: 0.65rem;">রক্তিম লাল</small>
+                            <small class="text-muted" style="font-size: 12px;">রক্তিম লাল</small>
                         </div>
                     </div>
                 </div>
@@ -150,7 +150,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold small lh-1">আকাশি</div>
-                            <small class="text-muted" style="font-size: 0.65rem;">সাইবার ব্লু</small>
+                            <small class="text-muted" style="font-size: 12px;">সাইবার ব্লু</small>
                         </div>
                     </div>
                 </div>
@@ -163,13 +163,13 @@
         <div class="mb-4">
             <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between mb-2">
                 <span><i class="fa-solid fa-eye-dropper me-1.5 text-primary"></i>কাস্টম কালার কোড (HEX)</span>
-                <span class="small text-muted" style="font-size: 0.7rem;">লাইভ প্রিভিউ</span>
+                <span class="small text-muted" style="font-size: 12px;">লাইভ প্রিভিউ</span>
             </label>
 
             <div class="p-3 bg-light rounded-3 border">
                 <div class="row g-2 mb-2">
                     <div class="col-6">
-                        <label class="form-label text-muted" style="font-size: 0.72rem;">মূল রঙ</label>
+                        <label class="form-label text-muted" style="font-size: 12px;">মূল রঙ</label>
                         <div class="d-flex align-items-center gap-2">
                             <input type="color" id="drawerPrimaryColorPicker" value="{{ $activePrimary }}" 
                                    class="form-control form-control-color border-0 p-0 rounded-circle cursor-pointer" 
@@ -181,7 +181,7 @@
                         </div>
                     </div>
                     <div class="col-6">
-                        <label class="form-label text-muted" style="font-size: 0.72rem;">দ্বিতীয় রঙ</label>
+                        <label class="form-label text-muted" style="font-size: 12px;">দ্বিতীয় রঙ</label>
                         <div class="d-flex align-items-center gap-2">
                             <input type="color" id="drawerSecondaryColorPicker" value="{{ $activeSecondary }}" 
                                    class="form-control form-control-color border-0 p-0 rounded-circle cursor-pointer" 

@@ -41,7 +41,6 @@ class AdminProfileController extends Controller
             'notify_orders' => true,
             'notify_registrations' => true,
             'notify_tickets' => true,
-            'two_factor_auth' => false,
         ];
 
         return view('admin.profile.index', compact('user', 'securityLogs', 'activityLogs', 'preferences'));
@@ -127,11 +126,23 @@ class AdminProfileController extends Controller
             'notify_orders'        => $request->boolean('notify_orders'),
             'notify_registrations' => $request->boolean('notify_registrations'),
             'notify_tickets'       => $request->boolean('notify_tickets'),
-            'two_factor_auth'      => $request->boolean('two_factor_auth'),
             'telegram_chat_id'     => $request->string('telegram_chat_id')->trim()->value(),
             'whatsapp_alerts'      => $request->string('whatsapp_alerts')->trim()->value(),
-            'ip_whitelist'         => $request->string('ip_whitelist')->trim()->value(),
         ];
+
+        // The list the login really checks (users.ip_whitelist). It must hold the address in use now, or saving it would lock the door.
+        if ($request->has('ip_whitelist')) {
+            $ips = array_values(array_unique(array_filter(array_map('trim', explode(',', (string) $request->input('ip_whitelist'))))));
+            foreach ($ips as $ip) {
+                if (! filter_var($ip, FILTER_VALIDATE_IP)) {
+                    return redirect()->to(route('admin.profile') . '#preferences')->with('error', "“{$ip}” কোনো আইপি ঠিকানা নয়।");
+                }
+            }
+            if ($ips && ! in_array($request->ip(), $ips, true)) {
+                return redirect()->to(route('admin.profile') . '#preferences')->with('error', "এখনকার আইপি ({$request->ip()}) তালিকায় নেই। সেটি যোগ করুন, নইলে আপনি নিজেই ঢুকতে পারবেন না।");
+            }
+            $user->ip_whitelist = $ips ? implode(',', $ips) : null;
+        }
 
         $regData['preferences'] = $preferences;
         $user->reg_data = $regData;

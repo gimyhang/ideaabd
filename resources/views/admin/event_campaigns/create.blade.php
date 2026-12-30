@@ -15,7 +15,7 @@
                     <li class="breadcrumb-item active text-primary" aria-current="page">নতুন</li>
                 </ol>
             </nav>
-            <h1 class="h3 fw-bold mb-0 text-gray-900">নতুন ক্যাম্পেইন</h1>
+            <h2 class="h3 fw-bold mb-0 text-gray-900">নতুন ক্যাম্পেইন</h2>
         </div>
         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 small">
             ফিরুন
@@ -61,8 +61,8 @@
                             <input type="text" name="slug" id="campaignSlug" class="form-control font-monospace" placeholder="rsutshab" value="{{ old('slug') }}" required style="font-size: 14px;">
                         </div>
                         <div class="d-flex align-items-center justify-content-between mt-1">
-                            <small class="text-muted" style="font-size: 11.5px;">ঠিকানা: ইংরেজি অক্ষর, সংখ্যা ও হাইফেন।</small>
-                            <span id="slugPreview" class="badge bg-light text-dark border font-monospace" style="font-size: 11px;">দেখুন: {{ url('/') }}/...</span>
+                            <small class="text-muted" style="font-size: 12px;">ঠিকানা: ইংরেজি অক্ষর, সংখ্যা ও হাইফেন।</small>
+                            <span id="slugPreview" class="badge bg-light text-dark border font-monospace" style="font-size: 12px;">দেখুন: {{ url('/') }}/...</span>
                         </div>
                     </div>
 
@@ -99,7 +99,7 @@
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">ব্যানারের ছবি</label>
                         <input type="file" name="banner_image" id="bannerInput" class="form-control" accept="image/*" onchange="previewBanner(this)">
-                        <small class="text-muted" style="font-size: 11px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP, সর্বোচ্চ 2MB)।</small>
+                        <small class="text-muted" style="font-size: 12px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP, সর্বোচ্চ 2MB)।</small>
                         <div id="bannerPreviewContainer" class="mt-2 d-none">
                             <img id="bannerPreviewImg" src="" alt="Preview" class="rounded-3 img-fluid border" style="max-height: 160px; object-fit: cover;">
                         </div>
@@ -120,7 +120,7 @@
 
                     <div class="table-responsive border rounded-3 overflow-hidden mb-1">
                         <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                            <thead class="table-light text-secondary text-uppercase" style="font-size: 11px;">
+                            <thead class="table-light text-secondary text-uppercase" style="font-size: 12px;">
                                 <tr>
                                     <th class="ps-3 py-2">ঘর</th>
                                     <th class="py-2">Display Title / Label (টাইটেল চেঞ্জ)</th>
@@ -484,10 +484,10 @@ function renderCustomFields() {
                     </div>
                     <div class="d-flex align-items-center gap-1">
                         <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="Move Up">
-                            <i class="fa-solid fa-arrow-up" style="font-size: 11px;"></i>
+                            <i class="fa-solid fa-arrow-up" style="font-size: 12px;"></i>
                         </button>
                         <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, 1)" ${index === customFields.length - 1 ? 'disabled' : ''} title="Move Down">
-                            <i class="fa-solid fa-arrow-down" style="font-size: 11px;"></i>
+                            <i class="fa-solid fa-arrow-down" style="font-size: 12px;"></i>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="removeCustomField(${index})" title="Remove (কমানো)">
                             <i class="fa-solid fa-trash-can"></i>

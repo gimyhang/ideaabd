@@ -457,7 +457,7 @@
                                         </div>
                                         <div>
                                             <small class="text-muted d-block" style="font-size: 11px;">হোয়াটসঅ্যাপ হেল্পলাইন:</small>
-                                            <a href="https://wa.me/8801558712810" target="_blank" class="fw-bold text-dark text-decoration-none hover-success">+8801558712810</a>
+                                            <a href="https://wa.me/8801558712810" target="_blank" rel="noopener" class="fw-bold text-dark text-decoration-none hover-success">+8801558712810</a>
                                         </div>
                                     </div>
                                 </div>

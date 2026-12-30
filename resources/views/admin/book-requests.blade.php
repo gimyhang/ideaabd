@@ -233,11 +233,11 @@
                                 </div>
                                 {{-- Quick Link to check in catalog / purchase --}}
                                 <div class="mt-1">
-                                    <a href="{{ route('admin.books', ['search' => $req->book_title]) }}" target="_blank" class="text-decoration-none small text-muted hover-primary" style="font-size: 0.73rem;">
+                                    <a href="{{ route('admin.books', ['search' => $req->book_title]) }}" target="_blank" rel="noopener" class="text-decoration-none small text-muted hover-primary" style="font-size: 12px;">
                                         তালিকায় দেখুন
                                     </a>
                                     <span class="text-muted mx-1">•</span>
-                                    <a href="{{ route('admin.purchases.create') }}" class="text-decoration-none small text-success hover-underline" style="font-size: 0.73rem;">
+                                    <a href="{{ route('admin.purchases.create') }}" class="text-decoration-none small text-success hover-underline" style="font-size: 12px;">
                                         <i class="fa-solid fa-cart-plus me-0.5"></i>ক্রয় লিখুন
                                     </a>
                                 </div>
@@ -250,16 +250,16 @@
                                     <div class="d-flex align-items-center gap-1.5 mt-0.5">
                                         <span class="small font-monospace text-muted">{{ $req->customer_phone }}</span>
                                         <a href="tel:{{ $req->customer_phone }}" class="badge bg-primary-subtle text-primary p-1 rounded-circle text-decoration-none" title="সরাসরি কল">
-                                            <i class="fa-solid fa-phone" style="font-size: 9px;"></i>
+                                            <i class="fa-solid fa-phone" style="font-size: 12px;"></i>
                                         </a>
-                                        <a href="https://wa.me/{{ $cleanPhone }}?text={{ $waText }}" target="_blank" class="badge bg-success-subtle text-success p-1 rounded-circle text-decoration-none" title="হোয়াটসঅ্যাপে লিখুন">
-                                            <i class="fab fa-whatsapp" style="font-size: 10px;"></i>
+                                        <a href="https://wa.me/{{ $cleanPhone }}?text={{ $waText }}" target="_blank" rel="noopener" class="badge bg-success-subtle text-success p-1 rounded-circle text-decoration-none" title="হোয়াটসঅ্যাপে লিখুন">
+                                            <i class="fab fa-whatsapp" style="font-size: 12px;"></i>
                                         </a>
                                     </div>
                                 @endif
                                 @if($req->customer_email)
                                     <div class="small text-muted text-truncate" style="max-width: 160px;" title="{{ $req->customer_email }}">
-                                        <i class="fa-solid fa-envelope me-1" style="font-size: 10px;"></i>{{ $req->customer_email }}
+                                        <i class="fa-solid fa-envelope me-1" style="font-size: 12px;"></i>{{ $req->customer_email }}
                                     </div>
                                 @endif
                             </td>
@@ -282,7 +282,7 @@
                                         {{ $req->admin_notes ?: 'No notes' }}
                                     </div>
                                     <button type="button" class="btn btn-xs btn-light border-0 p-1 text-muted" onclick="openNotesModal({{ $req->id }}, '{{ addslashes($req->admin_notes ?? '') }}')" title="নোট বদলান">
-                                        <i class="fa-solid fa-pen" style="font-size: 10px;"></i>
+                                        <i class="fa-solid fa-pen" style="font-size: 12px;"></i>
                                     </button>
                                 </div>
                             </td>
@@ -302,7 +302,7 @@
                             {{-- Created Date --}}
                             <td>
                                 <div class="small text-dark">{{ $req->created_at->format('d M, Y') }}</div>
-                                <small class="text-muted" style="font-size: 0.7rem;">{{ $req->created_at->diffForHumans() }}</small>
+                                <small class="text-muted" style="font-size: 12px;">{{ $req->created_at->diffForHumans() }}</small>
                             </td>
 
                             {{-- Actions --}}
@@ -310,7 +310,7 @@
                                 <div class="d-flex align-items-center justify-content-end gap-1">
                                     <button type="button" class="btn btn-sm btn-light border p-1 rounded-circle shadow-xs" 
                                             onclick="openViewModal({{ json_encode($req) }})" title="বিস্তারিত দেখুন">
-                                        <i class="fa-solid fa-eye text-primary" style="font-size: 11px;"></i>
+                                        <i class="fa-solid fa-eye text-primary" style="font-size: 12px;"></i>
                                     </button>
 
                                     <form action="{{ route('admin.book-requests.destroy', $req->id) }}" method="POST" 
@@ -318,7 +318,7 @@
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-light border p-1 rounded-circle shadow-xs text-danger" title="মুছুন">
-                                            <i class="fa-solid fa-trash-can" style="font-size: 11px;"></i>
+                                            <i class="fa-solid fa-trash-can" style="font-size: 12px;"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -441,7 +441,7 @@
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-dark text-white py-2.5 px-3">
                 <h6 class="modal-title fw-bold mb-0">অফিসের নোট</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="notesForm" onsubmit="saveAdminNotes(event)">
                 <div class="modal-body p-3">
@@ -467,7 +467,7 @@
                 <h5 class="modal-title fw-bold text-dark mb-0">
                     অনুরোধের বিবরণ (#<span id="vReqId"></span>)
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="p-3 bg-light rounded-3 mb-3 border">

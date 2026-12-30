@@ -278,8 +278,8 @@
 
                             {{-- 3. IP Whitelist Security Binding --}}
                             <h6 class="fw-bold text-dark mb-2">যে আইপি থেকে ঢোকা যাবে</h6>
-                            <p class="text-muted small mb-2">যে আইপি থেকে ঢোকা যাবে (কমা দিয়ে লিখুন, সবার জন্য খালি রাখুন):</p>
-                            <input type="text" name="ip_whitelist" class="form-control font-monospace mb-4" value="{{ $preferences['ip_whitelist'] ?? '' }}">
+                            <p class="text-muted small mb-2">কমা দিয়ে লিখুন। খালি রাখলে সব জায়গা থেকে ঢোকা যাবে। মোবাইল বা বাসার ইন্টারনেটে আইপি বদলায়; বদলালে আর ঢুকতে পারবেন না, তাই শুধু স্থির আইপি থাকলে লিখুন।</p>
+                            <input type="text" name="ip_whitelist" class="form-control font-monospace mb-4" value="{{ $user->ip_whitelist }}" aria-label="যে আইপি থেকে ঢোকা যাবে" placeholder="এখনকার আইপি: {{ request()->ip() }}">
 
                             <div class="text-end">
                                 <button type="submit" class="btn btn-success px-4 shadow-sm">
@@ -340,6 +340,7 @@
 
                     {{-- Tab 4: Security & Password --}}
                     <div class="tab-pane fade" id="security" role="tabpanel">
+                        @include('admin.profile.two-step')
                         <form method="POST" action="{{ route('admin.profile.password') }}">
                             @csrf
                             <h6 class="fw-bold text-dark mb-3">পাসওয়ার্ড বদলান</h6>
@@ -350,7 +351,7 @@
                                 </div>
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small text-dark">নতুন পাসওয়ার্ড <span class="text-danger">*</span></label>
-                                    <input type="password" name="password" class="form-control" required placeholder="কমপক্ষে ৬টি অক্ষর">
+                                    <input type="password" name="password" class="form-control" required placeholder="কমপক্ষে ৮টি অক্ষর">
                                 </div>
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small text-dark">নতুন পাসওয়ার্ড আবার লিখুন <span class="text-danger">*</span></label>
@@ -408,7 +409,7 @@
                                             <td class="fw-semibold text-dark">{{ $log->created_at->format('d M Y, h:i A') }}</td>
                                             <td><span class="font-monospace text-primary">{{ $log->ip_address }}</span></td>
                                             <td class="text-truncate" style="max-width: 250px;" title="{{ $log->user_agent }}">
-                                                {{ $log->user_agent ? Str::limit($log->user_agent, 40) : 'Chrome / Windows' }}
+                                                {{ $log->user_agent ? Str::limit($log->user_agent, 40) : 'অজানা' }}
                                             </td>
                                             <td class="text-center">
                                                 @if($log->status === 'success' || empty($log->is_blocked))

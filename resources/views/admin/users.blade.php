@@ -66,7 +66,7 @@
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['authors'] ?? 0) }}</h4>
-                        <small class="text-success fw-semibold" style="font-size: 0.72rem;">{{ number_format($counts['authors_approved'] ?? 0) }} অনুমোদিত</small>
+                        <small class="text-success fw-semibold" style="font-size: 12px;">{{ number_format($counts['authors_approved'] ?? 0) }} অনুমোদিত</small>
                     </div>
                 </div>
             </a>
@@ -81,11 +81,11 @@
                             <i class="fa-solid fa-cart-shopping text-info"></i>
                             <span>ক্রেতা</span>
                         </span>
-                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5" style="font-size: 10px;">ক্রেতা</span>
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5" style="font-size: 12px;">ক্রেতা</span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['customers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">{{ number_format($counts['customers_active'] ?? 0) }} চালু</small>
+                        <small class="text-muted" style="font-size: 12px;">{{ number_format($counts['customers_active'] ?? 0) }} চালু</small>
                     </div>
                 </div>
             </a>
@@ -103,7 +103,7 @@
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['publishers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">অ্যাকাউন্ট</small>
+                        <small class="text-muted" style="font-size: 12px;">অ্যাকাউন্ট</small>
                     </div>
                 </div>
             </a>
@@ -121,7 +121,7 @@
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['sellers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">সেলার</small>
+                        <small class="text-muted" style="font-size: 12px;">সেলার</small>
                     </div>
                 </div>
             </a>
@@ -139,7 +139,7 @@
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['staff'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">এডমিন</small>
+                        <small class="text-muted" style="font-size: 12px;">এডমিন</small>
                     </div>
                 </div>
             </a>
@@ -157,7 +157,7 @@
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
                         <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['total'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 0.72rem;">মোট</small>
+                        <small class="text-muted" style="font-size: 12px;">মোট</small>
                     </div>
                 </div>
             </a>
@@ -371,7 +371,7 @@
                                                         <i class="fa-solid fa-pen-nib me-1 small"></i>কলম নাম: {{ $penName }}
                                                     </div>
                                                 @endif
-                                                <div class="text-muted small font-monospace" style="font-size: 11px;">
+                                                <div class="text-muted small font-monospace" style="font-size: 12px;">
                                                     আইডি: #{{ $user->id }}
                                                 </div>
                                             </div>
@@ -399,11 +399,11 @@
                                             <a href="{{ route('admin.authors', ['search' => $authorRecord->name]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1 mb-1 d-inline-block">
                                                 <i class="fa-solid fa-book me-1"></i>{{ $authorRecord->books_count ?? 0 }} বই
                                             </a>
-                                            <div class="small text-muted font-monospace" style="font-size: 10.5px;">
+                                            <div class="small text-muted font-monospace" style="font-size: 12px;">
                                                 /{{ Str::limit($authorRecord->slug, 14) }}
                                             </div>
                                         @else
-                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5" style="font-size: 10.5px;">
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                                 যুক্ত নেই
                                             </span>
                                         @endif
@@ -539,11 +539,11 @@
                                     {{-- Approval --}}
                                     <td>
                                         @if($user->reg_status === 'approved')
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">অনুমোদিত</span>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">অনুমোদিত</span>
                                         @elseif($user->reg_status === 'pending')
-                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">অপেক্ষমাণ</span>
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">অপেক্ষমাণ</span>
                                         @else
-                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" style="font-size: 10.5px;">বাতিল হয়েছে</span>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">বাতিল হয়েছে</span>
                                         @endif
                                     </td>
 
@@ -721,7 +721,7 @@
                             <button type="button" class="btn btn-xs btn-outline-dark rounded-pill" onclick="copyLoginCredentials()">
                                 <i class="fa-solid fa-copy me-1"></i> কপি
                             </button>
-                            <a href="#" target="_blank" id="qBtnWhatsappShare" class="btn btn-xs btn-success rounded-pill d-none">
+                            <a href="#" target="_blank" rel="noopener" id="qBtnWhatsappShare" class="btn btn-xs btn-success rounded-pill d-none">
                                 <i class="fa-brands fa-whatsapp me-1"></i> হোয়াটসঅ্যাপ
                             </a>
                         </div>
@@ -744,7 +744,7 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-danger text-white border-0 py-2.5 px-3">
                 <h6 class="modal-title fw-bold text-white small">বাতিলের কারণ</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form id="rejectUserForm" onsubmit="submitRejectUser(event)">
                 @csrf
@@ -775,13 +775,13 @@
                     
                     <span>ভূমিকা দিন</span>
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="" method="POST" id="assignRoleForm">
                 @csrf
                 <div class="modal-body p-4">
                     <div class="p-3 bg-light rounded-3 mb-3 border">
-                        <small class="text-muted d-block" style="font-size: 11px;">ব্যবহারকারী:</small>
+                        <small class="text-muted d-block" style="font-size: 12px;">ব্যবহারকারী:</small>
                         <h6 class="fw-bold mb-0 text-dark" id="assignModalUserName"></h6>
                         <small class="text-primary font-monospace fw-semibold" id="assignModalCurrentRole"></small>
                     </div>

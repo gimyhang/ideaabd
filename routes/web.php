@@ -75,6 +75,10 @@ Route::post('/login/otp/verify-set-password', [LoginController::class, 'verifyOt
 Route::get('/login/refresh-bot-challenge', [LoginController::class, 'refreshBotChallenge'])->name('login.refresh-bot');
 Route::get('/login/visual-challenge', [LoginController::class, 'getVisualChallenge'])->name('login.visual-challenge');
 Route::match(['get', 'post'], '/logout', [LoginController::class, 'logout'])->name('logout');
+Route::controller(\App\Http\Controllers\Auth\TwoStepController::class)->middleware('auth')->group(function () {
+    Route::get('/login/second-step', 'show')->name('two-step.show');
+    Route::post('/login/second-step', 'check')->middleware('throttle:10,1,two-step')->name('two-step.check');
+});
 
 // --- Password Reset via Email / WhatsApp (+8801558712810) ---
 Route::get('/forgot-password', [\App\Http\Controllers\Auth\PasswordResetController::class, 'showRequestForm'])->name('password.request')->middleware('guest');
@@ -1191,6 +1195,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::delete('/signature', 'removeSignature')->name('.signature.remove');
         Route::delete('/avatar', 'removeAvatar')->name('.avatar.remove');
         Route::post('/logout-others', 'logoutOtherDevices')->name('.logout-others');
+        Route::controller(\App\Http\Controllers\Auth\TwoStepController::class)->middleware('throttle:10,1,two-step-setup')->group(function () {
+            Route::post('/two-step/start', 'start')->name('.two-step.start');
+            Route::post('/two-step/confirm', 'confirm')->name('.two-step.confirm');
+            Route::post('/two-step/off', 'off')->name('.two-step.off');
+        });
     });
 });
 
@@ -1301,7 +1310,7 @@ Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'seller.desk', '
 // --- Dynamic Event / Donation Campaign Public Direct Routes (e.g. ideaabd.com/rsutshab, ideaabd.com/jshikkhabritti) ---
 Route::controller(\App\Http\Controllers\PublicEventRegistrationController::class)->group(function () {
     Route::get('/pathagar/acknowledgment/{registrationNumber}', 'showAcknowledgment')->name('pathagar.acknowledgment.show');
-    Route::post('/pathagar/acknowledgment/{registrationNumber}', 'submitAcknowledgment')->name('pathagar.acknowledgment.submit');
+    Route::post('/pathagar/acknowledgment/{registrationNumber}', 'submitAcknowledgment')->middleware('throttle:10,1,pathagar-ack')->name('pathagar.acknowledgment.submit');
     Route::get('/pathagar/slip/{registrationNumber}', 'printLibrarySlip')->name('pathagar.slip.print');
     Route::post('/event-registration/{registrationNumber}/unlock', 'unlockRegistration')->middleware('throttle:8,1')->name('event.registration.unlock');
     
@@ -1333,5 +1342,5 @@ Route::controller(\App\Http\Controllers\PublicEventRegistrationController::class
     Route::get('/event-confirmed/{slug}', 'success')->name('event.success');
     Route::post('/event-lookup/{slug}', 'lookup')->middleware('throttle:12,1,event.lookup-40df8b')->name('event.lookup')->where('slug', '[a-zA-Z0-9\-_]+');
     Route::get('/{slug}', 'show')->name('event.show')->where('slug', '[a-zA-Z0-9\-_]+');
-    Route::post('/{slug}', 'submit')->name('event.submit')->where('slug', '[a-zA-Z0-9\-_]+');
+    Route::post('/{slug}', 'submit')->middleware('throttle:60,1,event-submit')->name('event.submit')->where('slug', '[a-zA-Z0-9\-_]+');
 });

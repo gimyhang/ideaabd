@@ -103,7 +103,7 @@
                                     </td>
                                     <td class="text-end fw-semibold">৳{{ number_format($bill->total, 2) }}</td>
                                     <td>
-                                        <span class="badge bg-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }}-subtle text-{{ $bill->payment_status === 'paid' ? 'success' : 'dark' }} border rounded-pill px-2 py-0.5" style="font-size: 11px;">
+                                        <span class="badge bg-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }}-subtle text-{{ $bill->payment_status === 'paid' ? 'success' : 'dark' }} border rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                             {{ $bill->payment_status === 'paid' ? 'পরিশোধিত' : 'বাকি' }}
                                         </span>
                                     </td>

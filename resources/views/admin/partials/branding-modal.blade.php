@@ -36,7 +36,7 @@
                             <div class="flex-fill">
                                 <h5 class="fw-bold text-dark mb-0" id="brandingLivePreviewName">{{ $modalSettings['business_name'] ?? 'আইডিয়া প্রকাশন' }}</h5>
                                 <div class="text-muted small fw-medium" id="brandingLivePreviewTagline">{{ $modalSettings['tagline'] ?? 'Book Publication, Printing, Binding & Distribution' }}</div>
-                                <div class="text-secondary small mt-1" id="brandingLivePreviewMeta" style="font-size: 11.5px;">
+                                <div class="text-secondary small mt-1" id="brandingLivePreviewMeta" style="font-size: 12px;">
                                     {{ $modalSettings['address'] ?? '38 Banglabazar, Dhaka-1100, Bangladesh' }} · ফোন: {{ $modalSettings['phone'] ?? '+8801700000000' }} · ইমেইল: {{ $modalSettings['email'] ?? 'ideaprokashon@gmail.com' }}
                                 </div>
                             </div>
@@ -53,7 +53,7 @@
                         </div>
 
                         <input type="file" id="brandingLogoFileInput" class="form-control mb-2" accept="image/*">
-                        <div class="form-text small text-muted mb-3" style="font-size: 11.5px;">
+                        <div class="form-text small text-muted mb-3" style="font-size: 12px;">
                             <i class="fa-solid fa-lightbulb text-warning me-1"></i>কম্পিউটার বা মোবাইল থেকে লোগো সিলেক্ট করুন। স্বয়ংক্রিয়ভাবে জুম ও পজিশন করে কাঙ্ক্ষিত সাইজে বসিয়ে নিতে পারবেন।
                         </div>
 
@@ -72,14 +72,14 @@
                                             <i class="fa-solid fa-rotate-left"></i>
                                         </button>
                                     </div>
-                                    <small class="text-muted d-block mt-1" style="font-size: 11px;">
+                                    <small class="text-muted d-block mt-1" style="font-size: 12px;">
                                         <i class="fa-solid fa-hand me-1"></i>ড্র্যাগ করে লোগোর পজিশন সরান এবং স্লাইডার দিয়ে জুম ইন/আউট করুন।
                                     </small>
                                 </div>
                                 <div class="col-md-5 text-center">
                                     <span class="small fw-semibold text-muted d-block mb-1">ক্রপ প্রিভিউ (2:1 Widescreen):</span>
                                     <div class="p-2 bg-white rounded border d-inline-block shadow-xs">
-                                        <img id="brandingCroppedResultThumb" src="{{ $modalLogoSrc }}" style="height: 60px; width: 120px; aspect-ratio: 2/1; object-fit: contain;" class="rounded">
+                                        <img id="brandingCroppedResultThumb" alt="কাটা লোগোর নমুনা" src="{{ $modalLogoSrc }}" style="height: 60px; width: 120px; aspect-ratio: 2/1; object-fit: contain;" class="rounded">
                                     </div>
                                     <div class="text-success small fw-bold mt-1.5"><i class="fa-solid fa-circle-check me-1"></i>লোগো ক্রপ প্রস্তুত</div>
                                 </div>

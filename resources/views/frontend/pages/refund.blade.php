@@ -239,7 +239,7 @@
                             আপনার অর্ডারকৃত কোনো বইয়ে সমস্যা থাকলে দ্বিধাহীনভাবে আমাদের সাপোর্ট টিমে বার্তা দিন:
                         </p>
                         <div class="d-flex flex-column gap-2.5">
-                            <a href="https://wa.me/8801558712810" target="_blank" class="btn btn-success rounded-pill fw-bold text-white d-flex align-items-center justify-content-center gap-2 py-2">
+                            <a href="https://wa.me/8801558712810" target="_blank" rel="noopener" class="btn btn-success rounded-pill fw-bold text-white d-flex align-items-center justify-content-center gap-2 py-2">
                                 <i class="fa-brands fa-whatsapp fs-5"></i>
                                 <span>হোয়াটসঅ্যাপে মেসেজ দিন</span>
                             </a>

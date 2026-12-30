@@ -28,7 +28,7 @@ class InstantIndexingService
             $results['google'] = [
                 'success' => false,
                 'status'  => 500,
-                'message' => 'Google ping failed: ' . $e->getMessage(),
+                'message' => 'Google ping failed: ' . \App\Support\SafeError::text($e),
             ];
         }
 
@@ -45,7 +45,7 @@ class InstantIndexingService
             $results['bing'] = [
                 'success' => false,
                 'status'  => 500,
-                'message' => 'Bing ping failed: ' . $e->getMessage(),
+                'message' => 'Bing ping failed: ' . \App\Support\SafeError::text($e),
             ];
         }
 
@@ -74,7 +74,7 @@ class InstantIndexingService
             $results['indexnow'] = [
                 'success' => false,
                 'status'  => 500,
-                'message' => 'IndexNow failed: ' . $e->getMessage(),
+                'message' => 'IndexNow failed: ' . \App\Support\SafeError::text($e),
             ];
         }
 

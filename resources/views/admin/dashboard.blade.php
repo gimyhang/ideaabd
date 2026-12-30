@@ -9,7 +9,7 @@
 
 @section('actions')
     <div class="d-flex align-items-center gap-2">
-        <a href="{{ route('admin.reports.print', request()->all()) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+        <a href="{{ route('admin.reports.print', request()->all()) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
             প্রতিবেদন প্রিন্ট করুন
         </a>
     </div>
@@ -238,7 +238,7 @@
                     <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="phoneVerToggle" 
                            @checked($isPhoneVerEnabled) onchange="toggleVerificationSetting('phone', this.checked, this)">
                 </div>
-                <span class="badge {{ $isPhoneVerEnabled ? 'bg-success' : 'bg-danger' }} rounded-pill font-monospace" style="font-size: 10.5px; letter-spacing: 0.3px;" id="phoneVerBadge">
+                <span class="badge {{ $isPhoneVerEnabled ? 'bg-success' : 'bg-danger' }} rounded-pill font-monospace" style="font-size: 12px; letter-spacing: 0.3px;" id="phoneVerBadge">
                     {{ $isPhoneVerEnabled ? 'চালু' : 'বন্ধ' }}
                 </span>
             </div>
@@ -251,7 +251,7 @@
                     <input class="form-check-input cursor-pointer" type="checkbox" role="switch" id="emailVerToggle" 
                            @checked($isEmailVerEnabled) onchange="toggleVerificationSetting('email', this.checked, this)">
                 </div>
-                <span class="badge {{ $isEmailVerEnabled ? 'bg-success' : 'bg-danger' }} rounded-pill font-monospace" style="font-size: 10.5px; letter-spacing: 0.3px;" id="emailVerBadge">
+                <span class="badge {{ $isEmailVerEnabled ? 'bg-success' : 'bg-danger' }} rounded-pill font-monospace" style="font-size: 12px; letter-spacing: 0.3px;" id="emailVerBadge">
                     {{ $isEmailVerEnabled ? 'চালু' : 'বন্ধ' }}
                 </span>
             </div>
@@ -466,7 +466,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3.5">মাধ্যম</th>
-                                    <th>গ্রাহক</th>
+                                    <th>ক্রেতা</th>
                                     <th>পরিমাণ</th>
                                     <th>অবস্থা</th>
                                     <th class="text-end pe-3.5">সময়</th>
@@ -674,7 +674,7 @@
                         </span>
                         @if(auth()->user()?->isAdmin())
                             <a href="{{ route('admin.visitor-reports') }}" class="btn btn-sm btn-light border rounded-pill" title="দর্শনার্থীর পূর্ণ প্রতিবেদন" aria-label="দর্শনার্থীর পূর্ণ প্রতিবেদন">
-                                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i>
+                                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 12px;"></i>
                             </a>
                         @endif
                     </div>
@@ -713,7 +713,7 @@
                         @endforeach
                     </svg>
                     
-                    <div class="d-flex justify-content-between align-items-center text-white-50 px-1 font-monospace" style="font-size: 10px;">
+                    <div class="d-flex justify-content-between align-items-center text-white-50 px-1 font-monospace" style="font-size: 12px;">
                         <span>দর্শকের অবস্থান</span>
                         <span>বিশ্বব্যাপী</span>
                     </div>
@@ -722,7 +722,7 @@
                 <!-- Device Distribution Strip -->
                 @php $devSplit = $stats['global_traffic']['device_split'] ?? ['mobile' => 0, 'desktop' => 0, 'tablet' => 0]; @endphp
                 <div class="px-3 pb-2 pt-1">
-                    <div class="d-flex justify-content-between text-muted small mb-1" style="font-size: 11px;">
+                    <div class="d-flex justify-content-between text-muted small mb-1" style="font-size: 12px;">
                         <span><i class="fa-solid fa-mobile-screen text-primary me-1"></i>মোবাইল: <strong>{{ $devSplit['mobile'] }}%</strong></span>
                         <span>কম্পিউটার: <strong>{{ $devSplit['desktop'] }}%</strong></span>
                         <span>ট্যাবলেট: <strong>{{ $devSplit['tablet'] }}%</strong></span>
@@ -746,7 +746,7 @@
                                     <span class="fs-6" style="line-height: 1;">{!! !empty($ct['flag']) ? e($ct['flag']) : '<i class="fas fa-globe text-primary adm-3d-dyn-icon"></i>' !!}</span>
                                     <div>
                                         <div class="small fw-bold text-dark text-truncate" style="max-width: 120px;">{{ $ct['country'] }}</div>
-                                        <span class="badge bg-light text-muted border px-1 py-0 font-monospace" style="font-size: 9px;">{{ $ct['code'] }}</span>
+                                        <span class="badge bg-light text-muted border px-1 py-0 font-monospace" style="font-size: 12px;">{{ $ct['code'] }}</span>
                                     </div>
                                 </div>
                                 
@@ -758,7 +758,7 @@
 
                                 <div class="text-end" style="min-width: 75px;">
                                     <span class="fw-bold small text-dark font-monospace">{{ number_format($ct['visitors']) }}</span>
-                                    <span class="text-muted d-block font-monospace" style="font-size: 10px;">{{ $ct['share'] }}</span>
+                                    <span class="text-muted d-block font-monospace" style="font-size: 12px;">{{ $ct['share'] }}</span>
                                 </div>
                             </div>
                         @endforeach
@@ -805,7 +805,7 @@
                             <thead>
                                 <tr>
                                     <th class="ps-3.5">অর্ডার</th>
-                                    <th>গ্রাহক</th>
+                                    <th>ক্রেতা</th>
                                     <th>পেমেন্ট</th>
                                     <th>পরিমাণ</th>
                                     <th>অবস্থা</th>
@@ -906,19 +906,19 @@
         
         <!-- Top Selling Books -->
         <div class="col-12 col-md-6">
-            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white h-100" style="border: 1px solid #e2e8f0 !important;">
-                <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9 !important;">
+            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white h-100" style="border: 1px solid #e2e8f0;">
+                <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9;">
                     <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                         
                         <span>সেরা বিক্রির বই</span>
                     </h6>
-                    <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0 !important;">শীর্ষ ৫</span>
+                    <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0;">শীর্ষ ৫</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="list-group list-group-flush">
                         @forelse($stats['top_books'] ?? [] as $tb)
                             <div class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-3 px-4 border-0" 
-                                 style="border-bottom: 1px solid #f1f5f9 !important;">
+                                 style="border-bottom: 1px solid #f1f5f9;">
                                 <div>
                                     <div class="fw-semibold text-dark fs-6">{{ $tb->title }}</div>
                                     <small class="text-muted d-flex align-items-center gap-1.5" style="font-size: 12px;">
@@ -927,7 +927,7 @@
                                     </small>
                                 </div>
                                 <div class="text-end ps-3">
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="border-color: #bbf7d0 !important;">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="border-color: #bbf7d0;">
                                         {{ $tb->sales_count ?? 0 }} কপি
                                     </span>
                                     <div class="small fw-bold text-dark font-monospace mt-1">৳{{ number_format($tb->discount_price ?? $tb->price, 2) }}</div>
@@ -946,8 +946,8 @@
 
         <!-- Customer Book Requests Live Stream -->
         <div class="col-12 col-md-6">
-            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white h-100" style="border: 1px solid #e2e8f0 !important;">
-                <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9 !important;">
+            <div class="card border shadow-sm rounded-4 overflow-hidden bg-white h-100" style="border: 1px solid #e2e8f0;">
+                <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9;">
                     <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                         
                         <span>বইয়ের অনুরোধ</span>
@@ -958,12 +958,12 @@
                     <div class="list-group list-group-flush">
                         @forelse($stats['book_requests'] ?? [] as $req)
                             <div class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-3 px-4 border-0"
-                                 style="border-bottom: 1px solid #f1f5f9 !important;">
+                                 style="border-bottom: 1px solid #f1f5f9;">
                                 <div>
                                     <div class="fw-semibold text-dark fs-6">{{ $req->book_title }}</div>
                                     <small class="text-muted d-flex align-items-center gap-1.5" style="font-size: 12px;">
                                         
-                                        {{ $req->customer_name ?? ($req->name ?? 'গ্রাহক') }} ({{ $req->customer_phone ?? ($req->phone ?? '—') }})
+                                        {{ $req->customer_name ?? ($req->name ?? 'ক্রেতা') }} ({{ $req->customer_phone ?? ($req->phone ?? '—') }})
                                     </small>
                                 </div>
                                 <a href="{{ route('admin.content.create', 'books') }}?title={{ urlencode($req->book_title) }}" 
@@ -1002,9 +1002,9 @@
         [$dm, $ce, $ti, $os, $pa] = array_map(fn ($k) => $empDepts[$k] ?? ['count' => 0], ['digital_marketing', 'content_editorial', 'technical_it', 'operations_support', 'press_artisans']);
         $chartData = $empStats['chart_data'] ?? ['labels' => [], 'counts' => [], 'payrolls' => [], 'colors' => []];
     @endphp
-    <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4" style="border: 1px solid #e2e8f0 !important;">
+    <div class="card border shadow-sm rounded-4 overflow-hidden bg-white mb-4" style="border: 1px solid #e2e8f0;">
         {{-- Executive Header --}}
-        <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3" style="border-bottom: 1px solid #f1f5f9 !important;">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3" style="border-bottom: 1px solid #f1f5f9;">
             <div>
                 <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                     
@@ -1033,13 +1033,13 @@
             <div class="row g-3 g-xl-4 mb-4">
                 {{-- Left: Department Intelligence Doughnut Chart --}}
                 <div class="col-12 col-lg-5">
-                    <div class="p-4 bg-white rounded-4 border h-100 d-flex flex-column justify-content-between shadow-2xs" style="border: 1px solid #e2e8f0 !important;">
-                        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
+                    <div class="p-4 bg-white rounded-4 border h-100 d-flex flex-column justify-content-between shadow-2xs" style="border: 1px solid #e2e8f0;">
+                        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9;">
                             <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                                 
                                 <span>বিভাগ ও বেতন</span>
                             </h6>
-                            <div class="btn-group btn-group-sm rounded-pill p-0.5 bg-light border" role="group" style="border: 1px solid #e2e8f0 !important;">
+                            <div class="btn-group btn-group-sm rounded-pill p-0.5 bg-light border" role="group" style="border: 1px solid #e2e8f0;">
                                 <button type="button" class="btn btn-sm btn-primary rounded-pill px-2.5 py-0.5 fw-semibold" id="btnDeptHeadcount" onclick="switchDeptChartMetric('headcount')">কর্মীসংখ্যা</button>
                                 <button type="button" class="btn btn-sm btn-light rounded-pill px-2.5 py-0.5 fw-semibold" id="btnDeptPayroll" onclick="switchDeptChartMetric('payroll')">বেতন (৳)</button>
                             </div>
@@ -1049,17 +1049,17 @@
                             <canvas id="deptDistributionChart"></canvas>
                         </div>
 
-                        <div class="mt-3 pt-3 border-top d-flex justify-content-around text-center small" style="border-top: 1px solid #f1f5f9 !important;">
+                        <div class="mt-3 pt-3 border-top d-flex justify-content-around text-center small" style="border-top: 1px solid #f1f5f9;">
                             <div class="px-2">
-                                <span class="text-muted d-block mb-1" style="font-size: 11px;">মোট কর্মী</span>
+                                <span class="text-muted d-block mb-1" style="font-size: 12px;">মোট কর্মী</span>
                                 <strong class="text-dark font-monospace fs-6">{{ $empStats['total_employees'] }}</strong>
                             </div>
-                            <div class="border-start ps-3 pe-2" style="border-left: 1px solid #f1f5f9 !important;">
-                                <span class="text-muted d-block mb-1" style="font-size: 11px;">সক্রিয় কর্মী</span>
+                            <div class="border-start ps-3 pe-2" style="border-left: 1px solid #f1f5f9;">
+                                <span class="text-muted d-block mb-1" style="font-size: 12px;">সক্রিয় কর্মী</span>
                                 <strong class="text-success font-monospace fs-6">{{ $empStats['active_employees'] }}</strong>
                             </div>
-                            <div class="border-start ps-3 px-2" style="border-left: 1px solid #f1f5f9 !important;">
-                                <span class="text-muted d-block mb-1" style="font-size: 11px;">মাসিক বেতন</span>
+                            <div class="border-start ps-3 px-2" style="border-left: 1px solid #f1f5f9;">
+                                <span class="text-muted d-block mb-1" style="font-size: 12px;">মাসিক বেতন</span>
                                 <strong class="text-primary font-monospace fs-6">৳{{ number_format($empStats['total_monthly_payroll'], 0) }}</strong>
                             </div>
                         </div>
@@ -1068,19 +1068,19 @@
 
                 {{-- Right: Executive Department Matrix Table --}}
                 <div class="col-12 col-lg-7">
-                    <div class="p-4 bg-white rounded-4 border h-100 d-flex flex-column justify-content-between shadow-2xs" style="border: 1px solid #e2e8f0 !important;">
+                    <div class="p-4 bg-white rounded-4 border h-100 d-flex flex-column justify-content-between shadow-2xs" style="border: 1px solid #e2e8f0;">
                         <div>
-                            <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
+                            <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9;">
                                 <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                                     
                                     <span>বিভাগের বাজেট</span>
                                 </h6>
-                                <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0 !important;">৫টি বিভাগ</span>
+                                <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" style="border: 1px solid #e2e8f0;">৫টি বিভাগ</span>
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0 small">
                                     <thead>
-                                        <tr class="text-muted" style="border-bottom: 1px solid #e2e8f0 !important;">
+                                        <tr class="text-muted" style="border-bottom: 1px solid #e2e8f0;">
                                             <th class="ps-3 py-2.5 fw-semibold">বিভাগ</th>
                                             <th class="text-center py-2.5 fw-semibold">কর্মীসংখ্যা</th>
                                             <th class="text-end py-2.5 fw-semibold">বেতন</th>
@@ -1090,23 +1090,23 @@
                                     </thead>
                                     <tbody>
                                         @foreach($empDepts as $dKey => $dData)
-                                            <tr style="border-bottom: 1px solid #f1f5f9 !important;">
+                                            <tr style="border-bottom: 1px solid #f1f5f9;">
                                                 <td class="ps-3 py-2.5">
                                                     <div class="d-flex align-items-center gap-2">
                                                         <strong class="text-dark">{{ $dData['short'] ?? ($dData['title'] ?? $dKey) }}</strong>
                                                     </div>
                                                 </td>
                                                 <td class="text-center py-2.5">
-                                                    <span class="badge bg-light text-dark border font-monospace px-2.5 py-1 rounded-pill" style="border: 1px solid #e2e8f0 !important;">{{ $dData['count'] }}</span>
+                                                    <span class="badge bg-light text-dark border font-monospace px-2.5 py-1 rounded-pill" style="border: 1px solid #e2e8f0;">{{ $dData['count'] }}</span>
                                                 </td>
                                                 <td class="text-end py-2.5 font-monospace fw-bold text-dark">
                                                     ৳{{ number_format($dData['payroll'], 2) }}
                                                 </td>
                                                 <td class="py-2.5 px-3">
-                                                    <span class="text-muted" style="font-size: 11px;">{{ implode(', ', array_slice($dData['skills'], 0, 3)) }}</span>
+                                                    <span class="text-muted" style="font-size: 12px;">{{ implode(', ', array_slice($dData['skills'], 0, 3)) }}</span>
                                                 </td>
                                                 <td class="text-end pe-3 py-2.5">
-                                                    <a href="{{ route('admin.accounting.employees.index', ['department' => $dData['filter_slug']]) }}" class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-2.5" style="font-size: 10.5px; border: 1px solid #cbd5e1;">
+                                                    <a href="{{ route('admin.accounting.employees.index', ['department' => $dData['filter_slug']]) }}" class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-2.5" style="font-size: 12px; border: 1px solid #cbd5e1;">
                                                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                                     </a>
                                                 </td>
@@ -1121,26 +1121,26 @@
             </div>
 
             {{-- 3. Live Interactive Staff & Talent Roster --}}
-            <div class="border rounded-4 p-4 bg-white shadow-2xs" style="border: 1px solid #e2e8f0 !important;">
-                <div class="p-3.5 bg-light rounded-4 border mb-4 d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3 shadow-2xs" style="border: 1px solid #e2e8f0 !important;">
+            <div class="border rounded-4 p-4 bg-white shadow-2xs" style="border: 1px solid #e2e8f0;">
+                <div class="p-3.5 bg-light rounded-4 border mb-4 d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between gap-3 shadow-2xs" style="border: 1px solid #e2e8f0;">
                     {{-- Live Filter Tabs --}}
                     <div class="d-flex flex-wrap gap-2" id="dashboardStaffFilterTabs">
                         <button type="button" onclick="filterDashboardStaffTable('all')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-bold btn-dark text-white staff-filter-btn" data-filter="all">
                             সব ({{ $empStats['total_employees'] }})
                         </button>
-                        <button type="button" onclick="filterDashboardStaffTable('digital_marketing')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="digital_marketing" style="border: 1px solid #cbd5e1 !important;">
+                        <button type="button" onclick="filterDashboardStaffTable('digital_marketing')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="digital_marketing" style="border: 1px solid #cbd5e1;">
                             ডিজিটাল মার্কেটিং ({{ $dm['count'] }})
                         </button>
-                        <button type="button" onclick="filterDashboardStaffTable('content_editorial')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="content_editorial" style="border: 1px solid #cbd5e1 !important;">
+                        <button type="button" onclick="filterDashboardStaffTable('content_editorial')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="content_editorial" style="border: 1px solid #cbd5e1;">
                             লেখা ও সম্পাদনা ({{ $ce['count'] }})
                         </button>
-                        <button type="button" onclick="filterDashboardStaffTable('technical_it')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="technical_it" style="border: 1px solid #cbd5e1 !important;">
+                        <button type="button" onclick="filterDashboardStaffTable('technical_it')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="technical_it" style="border: 1px solid #cbd5e1;">
                             কারিগরি ও আইটি ({{ $ti['count'] }})
                         </button>
-                        <button type="button" onclick="filterDashboardStaffTable('operations_support')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="operations_support" style="border: 1px solid #cbd5e1 !important;">
+                        <button type="button" onclick="filterDashboardStaffTable('operations_support')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="operations_support" style="border: 1px solid #cbd5e1;">
                             কার্যক্রম ({{ $os['count'] }})
                         </button>
-                        <button type="button" onclick="filterDashboardStaffTable('press_artisans')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="press_artisans" style="border: 1px solid #cbd5e1 !important;">
+                        <button type="button" onclick="filterDashboardStaffTable('press_artisans')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="press_artisans" style="border: 1px solid #cbd5e1;">
                             প্রেস ও কারিগর ({{ $pa['count'] }})
                         </button>
                     </div>
@@ -1154,9 +1154,9 @@
                     </div>
                 </div>
 
-                <div class="table-responsive border rounded-4 overflow-hidden shadow-2xs" style="border: 1px solid #e2e8f0 !important;">
+                <div class="table-responsive border rounded-4 overflow-hidden shadow-2xs" style="border: 1px solid #e2e8f0;">
                     <table class="table table-hover align-middle mb-0" id="dashboardStaffTable">
-                        <thead class="table-light text-secondary" style="border-bottom: 1px solid #e2e8f0 !important;">
+                        <thead class="table-light text-secondary" style="border-bottom: 1px solid #e2e8f0;">
                             <tr>
                                 <th class="py-3.5 ps-4" style="min-width: 240px;">নাম</th>
                                 <th class="py-3.5 px-3" style="min-width: 180px;">বিভাগ</th>
@@ -1173,13 +1173,13 @@
                                     $catKey = $emp->bucket_key ?? 'operations_support';
                                     $cfg = $emp->role_cfg ?? $emp->getRoleConfig();
                                 @endphp
-                                <tr class="staff-row" data-bucket="{{ $catKey }}" data-search="{{ mb_strtolower($emp->name . ' ' . $emp->designation . ' ' . $emp->department . ' ' . $emp->phone . ' ' . $emp->email) }}" style="border-bottom: 1px solid #f1f5f9 !important;">
+                                <tr class="staff-row" data-bucket="{{ $catKey }}" data-search="{{ mb_strtolower($emp->name . ' ' . $emp->designation . ' ' . $emp->department . ' ' . $emp->phone . ' ' . $emp->email) }}" style="border-bottom: 1px solid #f1f5f9;">
                                     <td class="py-3.5 ps-4">
                                         <div class="d-flex align-items-center gap-2.5">
                                             <div>
                                                 <div class="fw-bold text-dark fs-6">{{ $emp->name }}</div>
                                                 @if($emp->email)
-                                                    <small class="text-muted d-block" style="font-size: 11px;"><i class="fa-regular fa-envelope me-1"></i>{{ $emp->email }}</small>
+                                                    <small class="text-muted d-block" style="font-size: 12px;"><i class="fa-regular fa-envelope me-1"></i>{{ $emp->email }}</small>
                                                 @endif
                                             </div>
                                         </div>
@@ -1193,20 +1193,20 @@
                                     <td class="py-3.5 px-3">
                                         <div class="fw-semibold text-dark">{{ $emp->designation }}</div>
                                         @if($emp->skill_category)
-                                            <span class="badge bg-light text-secondary border px-2 py-0.5 mt-1" style="font-size: 10px;">{{ $emp->skill_category }}</span>
+                                            <span class="badge bg-light text-secondary border px-2 py-0.5 mt-1" style="font-size: 12px;">{{ $emp->skill_category }}</span>
                                         @endif
                                     </td>
                                     <td class="py-3.5 px-3">
                                         <div class="font-monospace fw-bold text-dark fs-6">{{ $emp->formatted_rate }}</div>
-                                        <span class="badge bg-light text-muted border px-1.5 py-0.5 mt-0.5" style="font-size: 10px;">{{ ucfirst($emp->employment_type ?? 'monthly') }}</span>
+                                        <span class="badge bg-light text-muted border px-1.5 py-0.5 mt-0.5" style="font-size: 12px;">{{ ucfirst($emp->employment_type ?? 'monthly') }}</span>
                                     </td>
                                     <td class="py-3.5 px-3">
                                         <div class="d-flex align-items-center gap-2">
                                             @if($emp->phone)
                                                 <a href="tel:{{ $emp->phone }}" class="btn btn-sm btn-outline-success rounded-circle p-1 d-flex align-items-center justify-content-center shadow-2xs" title="Call {{ $emp->phone }}" style="width: 28px; height: 28px;">
-                                                    <i class="fa-solid fa-phone" style="font-size: 11px;"></i>
+                                                    <i class="fa-solid fa-phone" style="font-size: 12px;"></i>
                                                 </a>
-                                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-circle p-1 d-flex align-items-center justify-content-center shadow-2xs" title="হোয়াটসঅ্যাপ" style="width: 28px; height: 28px; border-color: #25d366; color: #25d366;">
+                                                <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $emp->phone) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success rounded-circle p-1 d-flex align-items-center justify-content-center shadow-2xs" title="হোয়াটসঅ্যাপ" style="width: 28px; height: 28px; border-color: #25d366; color: #25d366;">
                                                     <i class="fab fa-whatsapp" style="font-size: 13px;"></i>
                                                 </a>
                                                 <span class="font-monospace text-dark fw-medium small">{{ $emp->phone }}</span>
@@ -1218,7 +1218,7 @@
                                     <td class="py-3.5 px-3 text-center" id="staff-status-cell-{{ $emp->id }}">
                                         <div class="dropdown d-inline-block">
                                             <button class="btn btn-sm rounded-pill px-3 py-1.5 border dropdown-toggle fw-semibold status-toggle-btn-{{ $emp->id }} shadow-2xs" 
-                                                    type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 11.5px;">
+                                                    type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 12px;">
                                                 @if($emp->status === 'active')
                                                     <span class="text-success">সক্রিয়</span>
                                                 @elseif($emp->status === 'on_leave')
@@ -1236,13 +1236,13 @@
                                     </td>
                                     <td class="py-3.5 pe-4 text-end">
                                         <div class="d-inline-flex align-items-center gap-2">
-                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-primary shadow-2xs" style="font-size: 11.5px;" title="এক নজরে" onclick="openQuickStaffDetails({{ $emp->id }})">
+                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-primary shadow-2xs" style="font-size: 12px;" title="এক নজরে" onclick="openQuickStaffDetails({{ $emp->id }})">
                                                 <i class="fa-solid fa-eye"></i>
                                             </button>
-                                            <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" style="font-size: 11.5px;" title="খতিয়ান">
+                                            <a href="{{ route('admin.accounting.employees.ledger', $emp->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" style="font-size: 12px;" title="খতিয়ান">
                                                 খতিয়ান
                                             </a>
-                                            <a href="{{ route('admin.accounting.salary.index', ['employee_id' => $emp->id]) }}" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-success shadow-2xs" style="font-size: 11.5px;" title="বেতনের ইতিহাস">
+                                            <a href="{{ route('admin.accounting.salary.index', ['employee_id' => $emp->id]) }}" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1.5 text-success shadow-2xs" style="font-size: 12px;" title="বেতনের ইতিহাস">
                                                 <i class="fa-solid fa-money-check-dollar"></i>
                                             </a>
                                         </div>
@@ -1275,7 +1275,7 @@
                     <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                         কর্মীর তথ্য ও কাজ
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4" id="quickStaffDetailsModalBody">
                     <div class="text-center py-4">
@@ -1304,7 +1304,7 @@
                     <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                         নতুন কর্মী
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
                 <div class="modal-body p-4">
                     {{-- 1-Click Role Presets --}}
@@ -1529,9 +1529,9 @@
                                                 {{ $sName }}
                                             </a>
                                             @if($sUser && $sUser->name !== $sName)
-                                                <small class="text-muted d-block" style="font-size: 11px;">মালিক: {{ $sUser->name }}</small>
+                                                <small class="text-muted d-block" style="font-size: 12px;">মালিক: {{ $sUser->name }}</small>
                                             @endif
-                                            @if($sUser?->phone)<small class="text-muted d-block" style="font-size: 11px;">{{ $sUser->phone }}</small>@endif
+                                            @if($sUser?->phone)<small class="text-muted d-block" style="font-size: 12px;">{{ $sUser->phone }}</small>@endif
                                         </div>
                                     </div>
                                 </td>
@@ -1646,19 +1646,19 @@
                     <div class="row g-2 text-center mb-3">
                         <div class="col-4">
                             <div class="p-2 bg-light rounded-3 border">
-                                <small class="text-muted d-block" style="font-size: 0.72rem;">মোট</small>
+                                <small class="text-muted d-block" style="font-size: 12px;">মোট</small>
                                 <div class="fw-bold text-dark font-monospace small">৳{{ number_format($royalty['accrued_pool'] ?? 0, 2) }}</div>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2 bg-warning-subtle rounded-3 border border-warning-subtle">
-                                <small class="text-warning-emphasis d-block" style="font-size: 0.72rem;">পরিশোধ বাকি</small>
+                                <small class="text-warning-emphasis d-block" style="font-size: 12px;">পরিশোধ বাকি</small>
                                 <div class="fw-bold text-warning font-monospace small">৳{{ number_format($royalty['pending_payouts'] ?? 0, 2) }}</div>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2 bg-success-subtle rounded-3 border border-success-subtle">
-                                <small class="text-success-emphasis d-block" style="font-size: 0.72rem;">এ মাসে পরিশোধ</small>
+                                <small class="text-success-emphasis d-block" style="font-size: 12px;">এ মাসে পরিশোধ</small>
                                 <div class="fw-bold text-success font-monospace small">৳{{ number_format($royalty['paid_this_month'] ?? 0, 2) }}</div>
                             </div>
                         </div>
@@ -1700,7 +1700,7 @@
                             <input type="number" id="quickStockQty" name="quantity" min="0" max="100000" class="form-control form-control-lg fw-bold" required>
                             <span class="input-group-text bg-light">কপি</span>
                         </div>
-                        <div class="form-text" style="font-size: 11px;">গুদামে মোট কত কপি আছে লিখুন।</div>
+                        <div class="form-text" style="font-size: 12px;">গুদামে মোট কত কপি আছে লিখুন।</div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">
@@ -1835,7 +1835,7 @@
                                         'author'    => 'লেখক',
                                         'publisher' => 'প্রকাশক',
                                         'seller'    => 'সেলার',
-                                        default     => 'গ্রাহক',
+                                        default     => 'ক্রেতা',
                                     };
                                 @endphp
                                 <div class="card p-3 border rounded-3 bg-white shadow-2xs pending-row-item" id="pendingRow-user-{{ $pUser->id }}">
@@ -1946,7 +1946,7 @@
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('blog.show', $pBlog->slug ?: $pBlog->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="লেখা দেখুন">
+                                            <a href="{{ route('blog.show', $pBlog->slug ?: $pBlog->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="লেখা দেখুন">
                                                 <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
@@ -2003,7 +2003,7 @@
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('book.show', $pBook->slug ?: $pBook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="বই দেখুন">
+                                            <a href="{{ route('book.show', $pBook->slug ?: $pBook->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="বই দেখুন">
                                                 <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
@@ -2040,7 +2040,7 @@
                                         </div>
 
                                         <div class="d-flex align-items-center gap-1.5 flex-shrink-0 justify-content-end flex-wrap">
-                                            <a href="{{ route('ebook.show', $pEbook->slug ?: $pEbook->id) }}" target="_blank" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="ই-বুক দেখুন">
+                                            <a href="{{ route('ebook.show', $pEbook->slug ?: $pEbook->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-info text-dark rounded-pill px-2.5 py-1 fw-semibold" title="ই-বুক দেখুন">
                                                 <span>দেখুন</span>
                                             </a>
                                             <button type="button" class="btn btn-sm btn-success rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1 hover-lift" 
@@ -2085,7 +2085,7 @@
                                             <h6 class="fw-bold text-dark mb-1">{{ $pReq->book_title }}</h6>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                                                 <span>{{ $pReq->author_name ?: 'লেখক জানা নেই' }}</span>
-                                                <span>{{ $pReq->name ?: 'গ্রাহক' }}</span>
+                                                <span>{{ $pReq->name ?: 'ক্রেতা' }}</span>
                                                 <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pReq->phone ?: '—' }}</span>
                                                 <span>{{ $pReq->created_at ? $pReq->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
@@ -2151,7 +2151,7 @@
                                                 <span>{{ $pSub->created_at ? $pSub->created_at->locale('bn')->diffForHumans() : '' }}</span>
                                             </div>
                                             @if($pSub->excerpt)
-                                                <div class="small text-secondary mt-1" style="font-size: 11.5px;">{{ Str::limit($pSub->excerpt, 150) }}</div>
+                                                <div class="small text-secondary mt-1" style="font-size: 12px;">{{ Str::limit($pSub->excerpt, 150) }}</div>
                                             @endif
                                         </div>
 
@@ -2718,25 +2718,25 @@ function openQuickStaffDetails(employeeId) {
                 <div class="row g-2 mb-3 small">
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">বিভাগ</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">বিভাগ</span>
                             <strong class="text-dark">${emp.department}</strong>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">নিয়োগের ধরন</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">নিয়োগের ধরন</span>
                             <strong class="text-dark">${(emp.employment_type || 'monthly').toUpperCase()}</strong>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">বেতন / হার</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">বেতন / হার</span>
                             <strong class="text-primary font-monospace">${data.formatted_rate}</strong>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 11px;">পরিশোধের সময়</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">পরিশোধের সময়</span>
                             <strong class="text-dark">${(emp.payment_schedule || 'monthly').toUpperCase()}</strong>
                         </div>
                     </div>
@@ -2745,15 +2745,15 @@ function openQuickStaffDetails(employeeId) {
                 <div class="p-3 rounded-3 border mb-3" style="background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);">
                     <div class="row g-2 text-center small font-monospace">
                         <div class="col-4">
-                            <span class="text-muted d-block" style="font-size: 10.5px;">মোট প্রাপ্য</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">মোট প্রাপ্য</span>
                             <strong class="text-dark">৳${earned}</strong>
                         </div>
                         <div class="col-4 border-start">
-                            <span class="text-muted d-block" style="font-size: 10.5px;">মোট আদায়</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">মোট আদায়</span>
                             <strong class="text-success">৳${paid}</strong>
                         </div>
                         <div class="col-4 border-start">
-                            <span class="text-muted d-block" style="font-size: 10.5px;">বাকি</span>
+                            <span class="text-muted d-block" style="font-size: 12px;">বাকি</span>
                             <strong class="text-danger">৳${due}</strong>
                         </div>
                     </div>
@@ -2819,7 +2819,7 @@ function handleQuickStockSubmit(e) {
             showDashboardToast(data.message || 'মজুদ হালনাগাদ হয়েছে।', 'success');
             setTimeout(() => location.reload(), 600);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'সমস্যা হয়েছে'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'সমস্যা হয়েছে')}</div>`;
         }
     })
     .catch(err => {
@@ -3144,7 +3144,7 @@ function viewPendingUserDetails(userId) {
         if (footerEl) {
             footerEl.innerHTML = `
                 <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
-                    <a href="{{ url('admin/registrations') }}/${u.id}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    <a href="{{ url('admin/registrations') }}/${u.id}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                         <i class="fa-solid fa-up-right-from-square me-1"></i> পূর্ণ তথ্য
                     </a>
                     <div class="d-flex align-items-center gap-2">
@@ -3189,7 +3189,7 @@ function previewBookRequestModal(id, title, author, customer, phone, notes, date
         <div class="row g-3">
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-user me-1 text-secondary"></i>গ্রাহকের নাম</div>
+                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-user me-1 text-secondary"></i>ক্রেতার নাম</div>
                     <div class="fw-semibold text-dark">${customer || '—'}</div>
                 </div>
             </div>
@@ -3214,7 +3214,7 @@ function previewBookRequestModal(id, title, author, customer, phone, notes, date
             ${notes ? `
             <div class="col-12">
                 <div class="p-3 bg-light rounded-3">
-                    <div class="small text-muted mb-1"><i class="fa-solid fa-note-sticky me-1 text-secondary"></i>গ্রাহকের মন্তব্য</div>
+                    <div class="small text-muted mb-1"><i class="fa-solid fa-note-sticky me-1 text-secondary"></i>ক্রেতার মন্তব্য</div>
                     <div class="small text-dark lh-base">${notes}</div>
                 </div>
             </div>` : ''}
@@ -3267,7 +3267,7 @@ function previewSubmissionModal(id, title, author, phone, category, excerpt, fil
             <div class="col-sm-6">
                 <div class="p-2.5 bg-light rounded-3">
                     <div class="small text-muted mb-0.5"><i class="fa-solid fa-file-arrow-down me-1 text-secondary"></i>ফাইল</div>
-                    ${fileUrl ? `<a href="${fileUrl}" target="_blank" class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 small fw-semibold"><i class="fa-solid fa-download me-1"></i> ডাউনলোড</a>` : '<span class="text-muted small">ফাইল নেই</span>'}
+                    ${fileUrl ? `<a href="${fileUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 small fw-semibold"><i class="fa-solid fa-download me-1"></i> ডাউনলোড</a>` : '<span class="text-muted small">ফাইল নেই</span>'}
                 </div>
             </div>
         </div>

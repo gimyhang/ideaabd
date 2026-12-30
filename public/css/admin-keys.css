@@ -1,0 +1,212 @@
+/* Buttons of the whole admin panel, in one place. A key has one flat colour, a darker edge under it, and goes down when
+   pressed. Three kinds: filled (does the main thing), white (everything else), coloured text on white (a kind of action).
+   Loaded last; page files only choose colours. Nothing here prints. */
+@media screen {
+    :root {
+        --key-face: #fff; --key-text: #1f2f42; --key-line: #c3cedb; --key-edge: #b4c1d0; --key-hover: #f3f6fa;
+        --key-radius: 10px; --key-soft: rgba(15, 32, 52, .2);
+    }
+    body.dark-mode { --key-face: #233044; --key-text: #e8eef6; --key-line: #3d4d64; --key-edge: #111a27; --key-hover: #2c3b52; --key-soft: rgba(0, 0, 0, .55); }
+
+    /* 1. bootstrap buttons */
+    body .btn:not(.btn-link):not(.btn-close) {
+        --f: var(--key-face); --t: var(--key-text); --l: var(--key-line); --e: var(--key-edge); --h: var(--key-hover);
+        display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+        min-height: 40px; min-width: 40px; margin-bottom: 3px;
+        border: 1px solid var(--l) !important; border-radius: var(--key-radius) !important;
+        background: var(--f) !important; color: var(--t) !important;
+        box-shadow: 0 3px 0 var(--e) !important;
+        font-weight: 600; line-height: 1.35; letter-spacing: 0; text-shadow: none; filter: none;
+        transition: transform .1s ease, box-shadow .1s ease, background-color .15s ease;
+    }
+    body .btn:not(.btn-link):not(.btn-close) :is(i, span:not(.badge, .adm-avatar)) { color: inherit !important; }
+    body .btn:not(.btn-link):not(.btn-close) > i { margin-inline: 0 !important; }
+    body .btn:not(.btn-link):not(.btn-close).btn-sm, body .btn:not(.btn-link):not(.btn-close).btn-xs { min-height: 34px; min-width: 34px; padding: .28rem .7rem; font-size: .84rem; }
+    body .btn:not(.btn-link):not(.btn-close).btn-lg { min-height: 48px; font-size: 1rem; }
+    body .btn:not(.btn-link):not(.btn-close):hover { background: var(--h) !important; transform: translateY(-1px); box-shadow: 0 4px 0 var(--e) !important; }
+    body .btn:not(.btn-link):not(.btn-close):is(:active, .active, .show, [aria-pressed="true"]) { transform: translateY(2px); box-shadow: 0 1px 0 var(--e) !important; }
+    body .btn:not(.btn-link):not(.btn-close):is(:disabled, .disabled) { opacity: .55; transform: none; box-shadow: 0 1px 0 var(--e) !important; cursor: not-allowed; }
+    body .btn:is(.d-none, [hidden]) { display: none !important; }
+    body .btn.w-100, body .btn.d-block { display: flex !important; }
+
+    /* filled */
+    body .btn.btn-primary:not(.btn-link) { --f: var(--brand, #0b5cad); --t: #fff; --l: transparent; --e: color-mix(in srgb, var(--brand, #0b5cad) 62%, #000); --h: color-mix(in srgb, var(--brand, #0b5cad) 88%, #000); }
+    body .btn.btn-success:not(.btn-link) { --f: #0f7a52; --t: #fff; --l: transparent; --e: #084b32; --h: #0c6a47; }
+    body .btn.btn-danger:not(.btn-link) { --f: #c02f43; --t: #fff; --l: transparent; --e: #7c1626; --h: #a92739; }
+    body .btn.btn-warning:not(.btn-link) { --f: #f6c453; --t: #3b2600; --l: transparent; --e: #b98412; --h: #efb93d; }
+    body .btn.btn-info:not(.btn-link) { --f: #0e6f86; --t: #fff; --l: transparent; --e: #084555; --h: #0b6075; }
+    body .btn:is(.btn-dark, .btn-secondary):not(.btn-link) { --f: #37475a; --t: #fff; --l: transparent; --e: #1b2632; --h: #2d3b4c; }
+
+    /* white, with the meaning in the text colour */
+    body .btn.btn-outline-primary:not(.btn-link) { --t: #0a4f96; --l: #b7cfe8; --e: #9dbcdc; --h: #eef5fc; }
+    body .btn.btn-outline-success:not(.btn-link) { --t: #0a5f3f; --l: #b0d8c6; --e: #93c7b0; --h: #ecf8f2; }
+    body .btn.btn-outline-danger:not(.btn-link) { --t: #a3202f; --l: #ecc0c6; --e: #dfa3ab; --h: #fdf1f2; }
+    body .btn.btn-outline-warning:not(.btn-link) { --t: #7a4a00; --l: #ecd39b; --e: #ddbb6d; --h: #fdf7e8; }
+    body .btn.btn-outline-info:not(.btn-link) { --t: #0a566a; --l: #aed3dd; --e: #8dbfcc; --h: #ecf7fa; }
+    body.dark-mode .btn.btn-outline-primary:not(.btn-link) { --t: #a9d0fa; --l: #3f5f86; --e: #142236; --h: #2a3d57; }
+    body.dark-mode .btn.btn-outline-success:not(.btn-link) { --t: #8fe3bd; --l: #35694f; --e: #10261c; --h: #243f36; }
+    body.dark-mode .btn.btn-outline-danger:not(.btn-link) { --t: #ffb4bd; --l: #7c414b; --e: #2b1116; --h: #432b35; }
+    body.dark-mode .btn.btn-outline-warning:not(.btn-link) { --t: #f7d486; --l: #75602f; --e: #29200b; --h: #3f3828; }
+    body.dark-mode .btn.btn-outline-info:not(.btn-link) { --t: #9be0f1; --l: #356474; --e: #0f242b; --h: #243f4a; }
+
+    /* a filter that is switched on stays down and filled */
+    body .btn-check:checked + .btn:not(.btn-link) { --f: var(--brand, #0b5cad); --h: var(--brand, #0b5cad); --t: #fff; --l: transparent; --e: color-mix(in srgb, var(--brand, #0b5cad) 62%, #000); transform: translateY(2px); box-shadow: 0 1px 0 var(--e) !important; }
+
+    /* joined buttons keep square inner corners */
+    body .btn-group > .btn:not(:last-child):not(.dropdown-toggle), body .input-group > .btn:not(:last-child) { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+    body .btn-group > .btn:not(:first-child):not(.btn-check + .btn:nth-child(2)), body .input-group > .btn:not(:first-child) { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+    body .input-group > .btn { margin-bottom: 0; box-shadow: none !important; }
+    body .btn.rounded-circle:not(.btn-link) { border-radius: 50% !important; padding: 0; }
+    body .btn.color-swatch { background: var(--swatch, currentColor) !important; }
+
+    /* 2. the pages' own buttons: their colour stays, the edge and the press are shared */
+    .adm-main :is(.bk-btn-main, .bk-bulkbar__btn, .bk-chip, .bk-state, .bk-ic, .bk-price, .bk-stock, .op-tab, .op-btn, .op-next, .op-pay, .op-icon, .ps-btn, .ps-chip, .ps-search__cam, .md-btn, .md-folder, .ck-btn, .ck-tab,
+        .aec-tab-btn, .aec-action-btn, .aec-btn-hero, .action-pill-btn, .vr-btn, .vr-icbtn, .vr-chip, .tr-btn, .tr-icon-btn, .ib-btn, .ib-chip, .ib-folder, .sec-btn, .sec-chip, .pi-tab,
+        .mr-btn, .mr-action, .mr-icon, .inv-btn, .pr-btn, .pr-chip, .pr-view__btn, .ad-view__btn, .iam-btn, .iam-chip-s, .iam-link, .tx-chip, .rm-btn, .cg-btn, .pc-btn, .dord-btn, .qa-theme-btn, .s3d-btn, .up-key,
+        .theme-preset-btn, .theme-color-chip, .category-chip, .shortcode-chip, .copy-btn, .copy-slug-btn, .quick-status-btn, .staff-filter-btn, .stream-tab-btn, .segment-tab-card, .cat-action-circle, .cs-shoot,
+        .filter-preset-pill, .format-pill, .logo-preset-btn, .crop-ratio-btn, .customizer-tab-btn, .a4-nav-tab, .adm-action-btn, .view-pill-btn, .page-link, .div-stat-pill, .bf-savebar__save),
+    .adm-top :is(.adm-iconbtn, .adm-newsbtn) {
+        box-shadow: 0 2px 0 var(--key-soft); text-shadow: none;
+        transition: transform .1s ease, box-shadow .1s ease, background-color .15s ease;
+    }
+    .adm-main :is([class*="-btn"], .bk-chip, .bk-ic, .op-tab, .op-next, .ps-chip, .ck-tab, .vr-chip, .pr-chip, .pi-tab, .mr-icon, .iam-link, .up-key, .page-link, .cat-action-circle):not(.btn):hover:not(:disabled),
+    .adm-top :is(.adm-iconbtn, .adm-newsbtn):hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--key-soft); }
+    .adm-main :is([class*="-btn"], .bk-chip, .bk-ic, .op-tab, .op-next, .ps-chip, .ck-tab, .vr-chip, .pr-chip, .pi-tab, .mr-icon, .iam-link, .up-key, .page-link, .cat-action-circle):not(.btn):active:not(:disabled),
+    .adm-main :is(.op-tab, .aec-tab-btn, .ck-tab, .stream-tab-btn, .customizer-tab-btn, .pr-view__btn, .ad-view__btn, .staff-filter-btn, .bk-chip, .pr-chip, .ps-chip, .pi-tab, .ib-folder, .md-folder):is(.active, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]),
+    .adm-top :is(.adm-iconbtn, .adm-newsbtn):active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-soft); }
+    .adm-main :is([class*="-btn"]):not(.btn):disabled { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
+
+    /* 3. sizes a finger can hit */
+    .adm-main :is(.dord-btn, .iam-link, .vr-chip, .bk-chip, .bk-ic, .bk-state, .bk-price, .bk-stock, .op-next, .op-pay, .op-icon, .op-act, .pi-tab, .ps-chip, .mr-icon, .cat-action-circle, .tr-icon-btn, .vr-icbtn, .copy-btn, .copy-slug-btn, .quick-status-btn, .action-pill-btn, .iam-btn, .shortcode-chip, .page-link) { min-height: 34px; }
+    .adm-main :is(.dord-btn, .bk-ic, .mr-icon, .op-icon, .cat-action-circle, .tr-icon-btn, .vr-icbtn) { min-width: 34px; }
+
+    /* 4. the menu: headings are keys, the links under them lie flat until used */
+    .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active) { background: transparent !important; box-shadow: none; }
+    .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active):hover { background: rgba(255, 255, 255, .1) !important; }
+    body.sidebar-minimal-light .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active) { color: #22364a !important; }
+    body.sidebar-minimal-light .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active) > i:first-child { color: #42566d; }
+    body.sidebar-minimal-light .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active):hover { background: #e6edf4 !important; }
+    .adm-side .adm-foldall { min-height: 36px; }
+    .adm-brand__sub { font-size: .75rem !important; opacity: 1 !important; color: #c3d0de !important; }
+    body.sidebar-minimal-light .adm-brand__sub { color: #4a5d72 !important; }
+    .adm-avatar { background: #23415f !important; color: #fff !important; }
+    .adm-top .adm-newsbtn { background: #0f7a52; }
+
+    /* 5. words that were too pale to read */
+    body:not(.dark-mode) .adm-main .text-danger:not(i) { color: #b02334 !important; }
+    body:not(.dark-mode) .adm-main .text-success:not(i) { color: #0d6943 !important; }
+    body:not(.dark-mode) .adm-main .text-info:not(i) { color: #0b6076 !important; }
+    body:not(.dark-mode) .adm-main .text-primary:not(i) { color: #0b559f !important; }
+    body:not(.dark-mode) .adm-main .text-secondary:not(i) { color: #505f70 !important; }
+    .adm-main .btn .text-danger, .adm-main .btn .text-success, .adm-main .btn .text-primary { color: inherit !important; }
+    .adm-main .badge.bg-info { background: #0e6f86 !important; color: #fff !important; }
+    .adm-main .badge.bg-warning { background: #f6c453 !important; color: #3b2600 !important; }
+    .adm-main .badge.bg-success { background: #0f7a52 !important; }
+    .adm-main .badge.bg-danger { background: #c02f43 !important; }
+    body.dark-mode .adm-main .text-danger:not(i) { color: #ffa3ad !important; }
+    body.dark-mode .adm-main .text-success:not(i) { color: #7fdcb0 !important; }
+    body.dark-mode .adm-main .text-info:not(i) { color: #8edbee !important; }
+    body.dark-mode .adm-main .text-primary:not(i) { color: #9cc8f8 !important; }
+    body.dark-mode .adm-main :is(.text-secondary, .text-dark):not(i) { color: #c9d5e2 !important; }
+    body .adm-main .badge :is(i, span) { color: inherit !important; }
+
+    body :is(.btn, .adm-main [class*="-btn"], .adm-iconbtn, .adm-newsbtn):focus-visible { outline: 3px solid #2f86d8; outline-offset: 2px; }
+}
+
+@media screen and (max-width: 767.98px) {
+    body .btn:not(.btn-link):not(.btn-close):is(.btn-sm, .btn-xs, .btn) { min-height: 42px; min-width: 42px; }
+    .adm-main :is([class*="-btn"], .bk-chip, .bk-ic, .bk-state, .op-tab, .op-next, .op-pay, .op-icon, .op-act, .ps-chip, .ck-tab, .vr-chip, .pr-chip, .pi-tab, .mr-icon, .iam-link, .page-link):not(.btn) { min-height: 40px; }
+    .adm-main .tr-seg button, .adm-main .md-seg button, .adm-main .vr-seg button, .adm-main .ui-brief-toggle { min-height: 40px; }
+    .adm-top .adm-newsbtn { min-height: 42px; min-width: 42px; }
+    .adm-main :is(.s3d-btn, .vr-btn, .vr-auto, .vr-icbtn, .vr-seg button, .ad-view__btn, .bk-link, .bk-icon, .bk-price, .bk-stock, .div-stat-pill, .cat-action-circle, .shortcode-chip, .nav-tabs .nav-link, .nav-pills .nav-link) { min-height: 40px; }
+    .adm-main :is(.vr-icbtn, .bk-icon, .cat-action-circle) { min-width: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body .btn, .adm-main [class*="-btn"], .adm-top .adm-iconbtn { transition: none !important; transform: none !important; }
+}
+
+/* dark mode: light colours written in the page itself */
+@media screen {
+    body.dark-mode .adm-main :is([style*="background: #f8fafc"], [style*="background:#f8fafc"], [style*="background-color: #f8fafc"], [style*="background-color:#f8fafc"], [style*="background: #ffffff"], [style*="background:#ffffff"], [style*="background-color: #ffffff"], [style*="background-color:#ffffff"], [style*="background: #f3e8ff"], [style*="background:#f3e8ff"], [style*="background-color: #f3e8ff"], [style*="background-color:#f3e8ff"], [style*="background: #fef3c7"], [style*="background:#fef3c7"], [style*="background-color: #fef3c7"], [style*="background-color:#fef3c7"], [style*="background: #faf5ff"], [style*="background:#faf5ff"], [style*="background-color: #faf5ff"], [style*="background-color:#faf5ff"], [style*="background: #e0f2fe"], [style*="background:#e0f2fe"], [style*="background-color: #e0f2fe"], [style*="background-color:#e0f2fe"], [style*="background: #f0fdf4"], [style*="background:#f0fdf4"], [style*="background-color: #f0fdf4"], [style*="background-color:#f0fdf4"], [style*="background: #e0e7ff"], [style*="background:#e0e7ff"], [style*="background-color: #e0e7ff"], [style*="background-color:#e0e7ff"], [style*="background: #fafafa"], [style*="background:#fafafa"], [style*="background-color: #fafafa"], [style*="background-color:#fafafa"], [style*="background: #faf8f5"], [style*="background:#faf8f5"], [style*="background-color: #faf8f5"], [style*="background-color:#faf8f5"], [style*="background: #f1f5f9"], [style*="background:#f1f5f9"], [style*="background-color: #f1f5f9"], [style*="background-color:#f1f5f9"], [style*="background: #ede9fe"], [style*="background:#ede9fe"], [style*="background-color: #ede9fe"], [style*="background-color:#ede9fe"], [style*="background: #e2e8f0"], [style*="background:#e2e8f0"], [style*="background-color: #e2e8f0"], [style*="background-color:#e2e8f0"], [style*="background: #fee2e2"], [style*="background:#fee2e2"], [style*="background-color: #fee2e2"], [style*="background-color:#fee2e2"], [style*="background: #ecfdf5"], [style*="background:#ecfdf5"], [style*="background-color: #ecfdf5"], [style*="background-color:#ecfdf5"], [style*="background: #e7f7e4"], [style*="background:#e7f7e4"], [style*="background-color: #e7f7e4"], [style*="background-color:#e7f7e4"], [style*="background: #fef08a"], [style*="background:#fef08a"], [style*="background-color: #fef08a"], [style*="background-color:#fef08a"], [style*="#ffffff 100%)"], [style*="background: #fff;"]):not(.qr-box, canvas, img) { background: #1f2b3f !important; border-color: #3f4d63 !important; }
+    body.dark-mode :is(.badge.bg-warning.text-dark, .bg-warning.text-dark, .btn.btn-warning.text-dark), body.dark-mode .adm-main :is(.badge, .btn, .btn-warning, .bg-warning):is(.bg-warning, .btn-warning, .text-dark):is(.bg-warning, .btn-warning) { color: #3b2600 !important; }
+    body.dark-mode .adm-main .text-warning-emphasis { color: #f2c668 !important; }
+    body.dark-mode .adm-main :is(.text-muted, .form-label.text-muted):not(i) { color: #a9b8c7 !important; }
+}
+
+/* leftovers found by measuring every admin page */
+@media screen {
+    .adm-main :is(.nav-tabs, .nav-pills) > .nav-item > .nav-link, .adm-main .stream-tab-btn, .adm-main .list-group-item-action, .adm-main .feature-directory__toggle, .adm-main .seo-btn-light, .adm-main .seo-btn-ghost, .adm-main .ib-help-btn, .adm-main .tr-chip, .adm-main .vr-auto, .adm-main .ck-btn, .adm-main #psCheckout, .adm-main button.rounded-circle.border { box-shadow: 0 2px 0 var(--key-soft); }
+    .adm-main :is(.nav-tabs, .nav-pills) > .nav-item > .nav-link:active, .adm-main .stream-tab-btn:active, .adm-main .ck-btn:active, .adm-main #psCheckout:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-soft); }
+    .adm-main :is(.s3d-btn--sm, .vr-btn--sm, .vr-btn, .vr-auto, .ad-view__btn, .bk-link, .bk-sort, .vr-ip, .vr-code-copy, .vr-mini-seg button, .bk-seg .nav-link, .ps-seg button, a.badge) { min-height: 34px; }
+    .adm-main :is(.vr-ip, .vr-code-copy, .bk-link, .bk-sort, a.badge) { display: inline-flex; align-items: center; }
+    .adm-main .ib-kpi { min-width: 0; }
+    .adm-main .ib-kpi::after { right: 0; top: 0; border-radius: 0 0 0 96px; }
+    .adm-main .adm-avatar, .adm-main .ad-tick { background-color: #0369a1; }
+    .adm-main .op-no, .adm-main p > a:not([class*="btn"]), .adm-main .op-tab.is-active { color: #0b55b5; }
+    .adm-main code { color: #a3215f; }
+    .adm-main .text-white-50 { color: rgba(255, 255, 255, .86) !important; }
+    .adm-main .bg-dark :is(.text-info, .text-success, .text-warning), .adm-main .badge.bg-dark.text-info, .adm-main .badge.bg-primary.text-info { color: #bfe9f5 !important; }
+    .adm-main .breadcrumb-item a.text-white { color: #fff !important; opacity: 1 !important; }
+    .adm-main .text-muted.opacity-50 { opacity: .85 !important; }
+    .adm-main .input-group-text.text-muted { color: #55637a !important; }
+    body.dark-mode .adm-main .input-group-text.text-muted { color: #b4c2d1 !important; }
+    .adm-main .bf-savebar__save { background: #0f7a52; color: #fff; }
+    .adm-main .bf-savebar__save:hover { background: #0c6a47; }
+    .adm-main .kpi__value.fs-4 { color: #17263a; }
+    body.dark-mode .adm-main .kpi__value.fs-4 { color: #f1f5f9; }
+    .adm-main #designerPreviewLine, .adm-main #designerPreviewLine :is(span, a) { color: #d5e6f5 !important; }
+    .adm-main .empty-state, .adm-main .empty-state div, .adm-main .bl-hint.muted, .adm-main .bf-code-check.is-wait { color: #55637a; }
+    .adm-main .badge.bg-primary { background-color: #0b55b5 !important; color: #fff !important; }
+    .adm-main .reg-kpi small, .adm-main .iam-role small, .adm-main .iam-role-n { color: #45546a; }
+    .adm-main .stream-tab-btn.active .badge { color: #17263a !important; }
+
+    body.dark-mode .adm-main .op-no, body.dark-mode .adm-main p > a:not([class*="btn"]), body.dark-mode .adm-main .op-tab.is-active, body.dark-mode .adm-main a.fw-semibold.text-decoration-none:not(.btn, .badge) { color: #9cc8f8; }
+    body.dark-mode .adm-main code { color: #f4a6cd; }
+    body.dark-mode .adm-main :is(.empty-state, .empty-state div, .bl-hint.muted, .bf-code-check.is-wait, .reg-kpi small, .iam-role small, .iam-role-n) { color: #b4c2d1; }
+    body.dark-mode .adm-main .text-success-emphasis { color: #a6e6c8 !important; }
+    body.dark-mode .adm-main .bk-kpi__label { color: #b4c2d1; }
+    body.dark-mode .adm-main :is(.table-light, .table-light > tr > *, tfoot.table-light td, thead.table-light th) { background-color: #1a2538 !important; color: #d5deea; --bs-table-bg: #1a2538; }
+    body.dark-mode .adm-main .stream-tab-btn.active .badge { color: #17263a !important; background: #fff !important; }
+    body.dark-mode .adm-main :is(.tr-btn, .md-btn).is-primary { color: #0b1a30; }
+    body.dark-mode .adm-main .cg-seg a:not(.is-on, .active) { color: #c3cfdc; }
+    body.dark-mode .adm-main .nav-tabs .nav-link:not(.active), body.dark-mode .adm-main #iamTabs .nav-link:not(.active) { color: #c3cfdc !important; }
+    body.dark-mode #iamRoot code, body.dark-mode .adm-main :is(.vr-mini-seg button.is-on, .vr-chip.is-on, .inv-tax-mode span) { color: #a9cbfb; }
+    body.dark-mode .adm-main .seo-chip-violet { color: #cdb6fb; }
+    body.dark-mode .adm-main :is(.pr-tag, .pr-class__count).is-cyan, body.dark-mode .adm-main .pr-tag.is-cyan { color: #8fdcec; }
+    body.dark-mode .adm-main .pr-tag.is-green { color: #8fe0bd; }
+    body.dark-mode .adm-main .pr-tag.is-blue { color: #a9cbfb; }
+    body.dark-mode .adm-main .pr-tag.is-violet { color: #cdb6fb; }
+    body.dark-mode .adm-main .ck-btn--danger-soft, body.dark-mode .adm-main .ck-btn--danger-soft span { color: #ffb0bb; }
+    body.dark-mode .adm-main .table > thead > tr > th, body.dark-mode .adm-main .op-tab span { color: #c3cfdc !important; }
+    body.dark-mode .adm-main .lg-due { background: #1a2538; }
+    body.dark-mode .adm-main .bg-teal-subtle { background: #14403c !important; }
+    body.dark-mode .adm-main :is(.bk-tag.is-new, .ib-btn--primary, .tr-chip.is-on, .tr-chip.is-on b, .bk-seg .nav-link.active, .view-pill-btn.active) { color: #fff; background-color: #3f3bb5; background-image: none; }
+    body.dark-mode .adm-main #profileTabs .nav-link.active, body.dark-mode .adm-main #tab-general.active { color: #9cc8f8 !important; }
+    .adm-main .bk-seg .nav-link.active .bk-count, .adm-main .view-pill-btn.active { background-color: #3730a3; color: #fff; }
+    .adm-main .bc-stage svg text { fill: #111827; }
+    .adm-main .bc-stage { background: #fff; }
+}
+
+@media screen {
+    .adm-main .bk-tag, .adm-main td code { font-size: 12px; }
+    body:not(.dark-mode) .adm-main .is-cyan { color: #0b6076; }
+    body:not(.dark-mode) .adm-main .is-green:not(button, a, [class*="btn"]) { color: #0d6943; }
+    body:not(.dark-mode) .adm-main .is-amber:not(button, a, [class*="btn"]) { color: #8a4b08; }
+    body:not(.dark-mode) .adm-main .lc-tag.is-red { color: #ad1735; }
+    .adm-main .bg-primary.text-white { background-color: #0b55b5 !important; }
+    .adm-main .sub-kpi, .adm-main p.kpi__value.fs-4 { color: #a4400f; }
+    body.dark-mode .adm-main #iamRoot .nav-link:not(.active), body.dark-mode #iamRoot .nav-tabs .nav-link:not(.active) { color: #c3cfdc !important; }
+    body.dark-mode .adm-main p.kpi__value.fs-4 { color: #ffc3a3; }
+}
+
+/* dark mode: lines stay quiet whatever a page sheet says */
+@media screen {
+    html.dark-mode body.dark-mode #admMainContent :is(.card, .adm-card, .border, .border-top, .border-bottom, .border-start, .border-end, .btn-group, .table-responsive, .card-header, .card-footer):not(.btn, .badge, [class*="border-primary"], [class*="border-success"], [class*="border-warning"], [class*="border-danger"], [class*="border-info"], .btn-link) { border-color: #2c3950 !important; }
+}
+@media screen {
+    body:not(.dark-mode) .adm-main .md-folder-tag, body:not(.dark-mode) .adm-main .is-green .pr-class__count { color: #0d6943; }
+    body:not(.dark-mode) .adm-main .is-cyan .pr-class__count { color: #0b6076; }
+    body:not(.dark-mode) .adm-main .is-amber .pr-class__count { color: #8a4b08; }
+    .adm-main .stream-tab-btn.active .badge.bg-light { background: #fff !important; }
+}

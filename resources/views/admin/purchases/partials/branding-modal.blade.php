@@ -32,8 +32,8 @@
                             <img src="{{ $modalLogoSrc }}" id="previewHeaderLogo" alt="Logo Preview" style="height: 48px; width: 96px; aspect-ratio: 2/1; object-fit: contain; flex-shrink: 0; margin-right: 6px;">
                             <div class="d-flex flex-column justify-content-center" style="line-height: 1.35; padding-left: 2px;">
                                 <div class="fw-bold text-primary mb-0" id="previewHeaderTitle" style="font-size: 15.5px;">{{ $modalSettings['business_name'] ?? 'Idea Publication' }}</div>
-                                <div class="text-muted small mb-0" id="previewHeaderTagline" style="font-size: 10.5px;">{{ $modalSettings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</div>
-                                <div class="text-muted small mt-0.5" id="previewHeaderMeta" style="font-size: 10px;">
+                                <div class="text-muted small mb-0" id="previewHeaderTagline" style="font-size: 12px;">{{ $modalSettings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</div>
+                                <div class="text-muted small mt-0.5" id="previewHeaderMeta" style="font-size: 12px;">
                                     <span><i class="fa-solid fa-location-dot me-0.5 text-danger"></i><span id="previewMetaAddr">{{ $modalSettings['address'] ?? 'Dhaka, Bangladesh' }}</span></span>
                                     <span class="mx-1 text-muted">·</span>
                                     <span><i class="fa-solid fa-phone me-0.5 text-primary"></i><span id="previewMetaPhone">{{ $modalSettings['phone'] ?? '018XXXXXXXX' }}</span></span>
@@ -91,17 +91,17 @@
                             </label>
                             <span class="badge bg-primary text-white">চালান</span>
                         </div>
-                        <p class="small text-muted mb-3" style="font-size: 11px;">
+                        <p class="small text-muted mb-3" style="font-size: 12px;">
                             ক্রয় মেমো ও চালানে সরবরাহকারী বা প্রাপকের লেখার মাপ ঠিক করুন।
                         </p>
 
                         {{-- Recipient Live Preview Box --}}
                         <div class="p-2.5 bg-white rounded-2 border mb-3 shadow-xs">
-                            <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size: 10px;">
+                            <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size: 12px;">
                                 <i class="fa-solid fa-eye me-1 text-primary"></i>লেখা কেমন দেখাবে:
                             </div>
                             <div class="p-2 bg-light rounded border" id="previewRecipientBox">
-                                <div class="fw-bold text-dark mb-1" style="font-size: 11px;"><i class="fa-solid fa-truck me-1 text-primary"></i>সরবরাহকারী বা গন্তব্য:</div>
+                                <div class="fw-bold text-dark mb-1" style="font-size: 12px;"><i class="fa-solid fa-truck me-1 text-primary"></i>সরবরাহকারী বা গন্তব্য:</div>
                                 <div id="previewRecipientName" style="font-size: {{ $mRecipientNameSize }}; font-weight: bold; color: #0f172a;">Rahim Book House / Supplier Name</div>
                                 <div id="previewRecipientDesig" class="text-muted" style="font-size: {{ $mRecipientDesigSize }};">স্বত্বাধিকারী / ব্যবস্থাপক</div>
                                 <div id="previewRecipientOrg" class="text-primary fw-semibold" style="font-size: {{ $mRecipientOrgSize }};">Anupam Publishing & Distributors</div>

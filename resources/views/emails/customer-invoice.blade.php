@@ -96,7 +96,7 @@
             </p>
 
             <div style="text-align: center; margin: 25px 0;">
-                <a href="{{ $invoice->public_url }}" class="btn-primary" target="_blank">
+                <a href="{{ $invoice->public_url }}" class="btn-primary" target="_blank" rel="noopener">
                     View / Download PDF
                 </a>
             </div>

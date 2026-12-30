@@ -148,7 +148,7 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header bg-primary text-white py-2.5">
                 <h6 class="modal-title fw-bold text-white mb-0">{{ $edit ? 'প্যাকেজ বদলান' : 'নতুন প্যাকেজ' }}</h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ $edit ? route('admin.bundles.update', $edit->id) : route('admin.bundles.store') }}" method="POST">
                 @csrf @if($edit) @method('PUT') @endif

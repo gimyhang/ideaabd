@@ -107,7 +107,7 @@ class BulkOrderController
                 'order_id' => $order->id,
             ], 201);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json(['error' => \App\Support\SafeError::text($e)], 500);
         }
     }
 

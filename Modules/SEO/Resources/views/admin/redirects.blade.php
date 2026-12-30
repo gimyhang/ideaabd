@@ -132,7 +132,7 @@
                                     </td>
                                     <td>
                                         <div class="font-monospace text-primary text-truncate" style="max-width: 220px;">
-                                            <a href="{{ url($r->target_url) }}" target="_blank" class="text-decoration-none">
+                                            <a href="{{ url($r->target_url) }}" target="_blank" rel="noopener" class="text-decoration-none">
                                                 {{ $r->target_url }} <i class="fa-solid fa-arrow-up-right-from-square small ms-1"></i>
                                             </a>
                                         </div>

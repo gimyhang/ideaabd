@@ -21,7 +21,7 @@
                 </button>
             </form>
             @if($authorRec && $authorRec->slug)
-                <a href="{{ route('authors.show', $authorRec->slug) }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
+                <a href="{{ route('authors.show', $authorRec->slug) }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
                     তালিকা দেখুন
                 </a>
             @endif

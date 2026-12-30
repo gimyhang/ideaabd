@@ -87,6 +87,13 @@
         })();
     </script>
 
+    {{-- Text put into innerHTML by page scripts passes through here, so data is never read as HTML --}}
+    <script>
+        window.admEsc = function (v) {
+            return String(v === null || v === undefined ? '' : v).replace(/[&<>"'`]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+        };
+    </script>
+
     {{-- Immediate Pre-render Theme Application to prevent FOUC / Flicker --}}
     <script>
         (function() {
@@ -94,6 +101,7 @@
             var isDark = localMode === 'dark' || (localMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
             if (isDark) {
                 document.documentElement.classList.add('dark-mode');
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
             }
             var customBrand = localStorage.getItem('adm-theme-primary') || '{{ $adminPrimary }}';
             var customBrand2 = localStorage.getItem('adm-theme-secondary') || '{{ $adminSecondary }}';
@@ -115,6 +123,7 @@
     {{-- Shared admin controls and surfaces --}}
     <link rel="stylesheet" href="{{ asset('css/admin-modern.css') }}?v={{ @filemtime(public_path('css/admin-modern.css')) ?: 1 }}">
     <link rel="stylesheet" href="{{ asset('css/admin-depth.css') }}?v={{ @filemtime(public_path('css/admin-depth.css')) ?: 1 }}">
+    <link rel="stylesheet" href="{{ asset('css/admin-keys.css') }}?v={{ @filemtime(public_path('css/admin-keys.css')) ?: 1 }}">
 </head>
 <body class="{{ $adminThemeMode === 'dark' ? 'dark-mode' : '' }} sidebar-{{ str_replace('theme-', '', $adminSidebar) }} font-{{ strtolower(str_replace(' ', '-', $adminFont)) }}">
 
@@ -201,7 +210,7 @@
 
 <script src="{{ asset('vendor/bootstrap-5.3.0/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('js/modal-guard.js') }}?v={{ @filemtime(public_path('js/modal-guard.js')) ?: 1 }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js" integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY" crossorigin="anonymous"></script>
 <script>
     // Global SweetAlert2 World-Class Confirmation Helper
     window.SwalConfirm = function(options) {

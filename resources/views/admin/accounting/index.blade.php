@@ -46,7 +46,7 @@
 @endif
 
 {{-- 1. Stream Selection & Central Hub Header --}}
-<div class="card border shadow-sm rounded-4 mb-4 bg-white overflow-hidden" style="border: 1px solid #e2e8f0 !important;">
+<div class="card border shadow-sm rounded-4 mb-4 bg-white overflow-hidden" style="border: 1px solid #e2e8f0;">
     <div class="card-body p-3.5 px-md-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             {{-- Dynamic Tabs --}}
@@ -107,17 +107,17 @@
             </div>
 
             {{-- Sub-Modules Quick Links --}}
-            <div class="d-none d-xl-flex align-items-center gap-2 border-start ps-3" style="border-left: 1px solid #e2e8f0 !important;">
-                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-dark fw-semibold" onclick="openPrintCostCalculator()" title="খরচের হিসাব" style="border: 1px solid #cbd5e1 !important;">
+            <div class="d-none d-xl-flex align-items-center gap-2 border-start ps-3" style="border-left: 1px solid #e2e8f0;">
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-dark fw-semibold" onclick="openPrintCostCalculator()" title="খরচের হিসাব" style="border: 1px solid #cbd5e1;">
                     <i class="fa-solid fa-calculator me-1 text-warning"></i>ক্যালকুলেটর
                 </button>
-                <a href="{{ route('admin.accounting.customer-ledger.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-muted fw-semibold" title="গ্রাহক খতিয়ান" style="border: 1px solid #cbd5e1 !important;">
+                <a href="{{ route('admin.accounting.customer-ledger.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-muted fw-semibold" title="গ্রাহক খতিয়ান" style="border: 1px solid #cbd5e1;">
                     <i class="fa-solid fa-users me-1 text-primary"></i>খতিয়ান
                 </a>
-                <a href="{{ route('admin.accounting.tax-vat-deductions.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-muted fw-semibold" title="কর ও ভ্যাটের খাতা" style="border: 1px solid #cbd5e1 !important;">
+                <a href="{{ route('admin.accounting.tax-vat-deductions.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-muted fw-semibold" title="কর ও ভ্যাটের খাতা" style="border: 1px solid #cbd5e1;">
                     <i class="fa-solid fa-landmark me-1 text-warning"></i>কর
                 </a>
-                <a href="{{ route('admin.accounting.reports.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-muted fw-semibold" title="টাকার প্রতিবেদন" style="border: 1px solid #cbd5e1 !important;">
+                <a href="{{ route('admin.accounting.reports.index') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 text-muted fw-semibold" title="টাকার প্রতিবেদন" style="border: 1px solid #cbd5e1;">
                     <i class="fa-solid fa-chart-pie me-1 text-success"></i>প্রতিবেদন
                 </a>
             </div>
@@ -157,17 +157,17 @@
     {{-- Total Turnover / Sales Card --}}
     <div class="col-12 col-sm-6 col-xl-2-4" style="flex: 0 0 20%; max-width: 20%;">
         <div class="card acc-card p-3.5 p-xl-4 h-100 d-flex flex-column justify-content-between position-relative overflow-hidden" 
-             style="border: 1px solid #bfdbfe !important; border-top: 2px solid #2563eb !important; background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);">
+             style="border: 1px solid #bfdbfe; border-top: 2px solid #2563eb !important; background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">মোট বিক্রি</span>
+                    <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">মোট বিক্রি</span>
                     <h4 class="fw-bold text-primary mb-0 mt-1.5 font-monospace" id="kpiTurnover">৳{{ number_format($stats['total_turnover'], 2) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-primary-subtle text-primary flex-shrink-0" style="border: 1px solid #bfdbfe;">
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
             </div>
-            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(37, 99, 235, 0.12) !important;">
+            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(37, 99, 235, 0.12) !important;">
                 <span>বিল: <strong class="text-dark" id="kpiTurnoverInvoices">৳{{ number_format($stats['invoices_total']) }}</strong></span>
                 <span>অনলাইন: <strong class="text-dark" id="kpiTurnoverOnline">৳{{ number_format($stats['orders_total']) }}</strong></span>
             </div>
@@ -177,38 +177,38 @@
     {{-- Total Collected Card --}}
     <div class="col-12 col-sm-6 col-xl-2-4" style="flex: 0 0 20%; max-width: 20%;">
         <div class="card acc-card p-3.5 p-xl-4 h-100 d-flex flex-column justify-content-between position-relative overflow-hidden" 
-             style="border: 1px solid #bbf7d0 !important; border-top: 2px solid #16a34a !important; background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);">
+             style="border: 1px solid #bbf7d0; border-top: 2px solid #16a34a !important; background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">আদায়</span>
+                    <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">আদায়</span>
                     <h4 class="fw-bold text-success mb-0 mt-1.5 font-monospace" id="kpiCollected">৳{{ number_format($stats['total_collected'], 2) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-success-subtle text-success flex-shrink-0" style="border: 1px solid #bbf7d0;">
                     <i class="fa-solid fa-hand-holding-dollar"></i>
                 </div>
             </div>
-            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(22, 163, 74, 0.15) !important;">
+            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(22, 163, 74, 0.15) !important;">
                 <span>আজ: <strong class="text-success" id="kpiCollectedToday">৳{{ number_format($stats['today_income']) }}</strong></span>
                 <span>মাস: <strong class="text-dark" id="kpiCollectedMonth">৳{{ number_format($stats['this_month_income']) }}</strong></span>
             </div>
-            <div class="small text-muted mt-1 {{ abs($stats['bills_waiting']) < 0.01 ? 'd-none' : '' }}" style="font-size: 11px;" id="kpiWaitingRow">সেলারদের হাতে, অফিসে আসেনি: <a href="{{ route('admin.seller-ledger.index') }}" class="fw-bold text-danger" id="kpiWaiting">৳{{ number_format($stats['bills_waiting']) }}</a></div>
+            <div class="small text-muted mt-1 {{ abs($stats['bills_waiting']) < 0.01 ? 'd-none' : '' }}" style="font-size: 12px;" id="kpiWaitingRow">সেলারদের হাতে, অফিসে আসেনি: <a href="{{ route('admin.seller-ledger.index') }}" class="fw-bold text-danger" id="kpiWaiting">৳{{ number_format($stats['bills_waiting']) }}</a></div>
         </div>
     </div>
 
     {{-- Total Running Due Card --}}
     <div class="col-12 col-sm-6 col-xl-2-4" style="flex: 0 0 20%; max-width: 20%;">
         <div class="card acc-card p-3.5 p-xl-4 h-100 d-flex flex-column justify-content-between position-relative overflow-hidden" 
-             style="border: 1px solid #fed7aa !important; border-top: 2px solid #ea580c !important; background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);">
+             style="border: 1px solid #fed7aa; border-top: 2px solid #ea580c !important; background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">বাকি</span>
+                    <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">বাকি</span>
                     <h4 class="fw-bold text-warning mb-0 mt-1.5 font-monospace" id="kpiDue" style="color: #ea580c !important;">৳{{ number_format($stats['total_due'], 2) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-warning-subtle text-warning flex-shrink-0" style="border: 1px solid #fed7aa; color: #ea580c !important;">
                     <i class="fa-solid fa-clock-rotate-left"></i>
                 </div>
             </div>
-            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(234, 88, 12, 0.15) !important;">
+            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(234, 88, 12, 0.15) !important;">
                 <span>অর্ডার: <strong class="text-dark">৳{{ number_format($stats['orders_due']) }}</strong></span>
                 <span>বিল: <strong class="text-dark" id="kpiDueInvoice">৳{{ number_format($stats['invoices_due']) }}</strong></span>
                 <span>সেলার বিল: <strong class="text-dark" id="kpiDueSeller">৳{{ number_format($stats['bills_due']) }}</strong></span>
@@ -222,14 +222,14 @@
              style="border: 1px solid #fecdd3 !important; border-top: 2px solid #e11d48 !important; background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">খরচ</span>
+                    <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">খরচ</span>
                     <h4 class="fw-bold text-danger mb-0 mt-1.5 font-monospace" id="kpiExpenses">৳{{ number_format($stats['total_expenses'], 2) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-danger-subtle text-danger flex-shrink-0" style="border: 1px solid #fecdd3;">
                     <i class="fa-solid fa-cart-arrow-down"></i>
                 </div>
             </div>
-            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(225, 29, 72, 0.15) !important;">
+            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(225, 29, 72, 0.15) !important;">
                 <span>আজ: <strong class="text-danger" id="kpiExpenseToday">৳{{ number_format($stats['today_expense']) }}</strong></span>
                 <span>মাস: <strong class="text-dark" id="kpiExpenseMonth">৳{{ number_format($stats['this_month_expense']) }}</strong></span>
             </div>
@@ -242,16 +242,16 @@
              style="border: 1px solid #cffafe !important; border-top: 2px solid #0891b2 !important; background: linear-gradient(135deg, #ecfeff 0%, #ffffff 100%);">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem; letter-spacing: 0.5px;">স্থিতি</span>
+                    <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">স্থিতি</span>
                     <h4 class="fw-bold {{ $stats['net_balance'] >= 0 ? 'text-info' : 'text-danger' }} mb-0 mt-1.5 font-monospace" id="kpiBalance" style="{{ $stats['net_balance'] >= 0 ? 'color: #0891b2 !important;' : '' }}">৳{{ number_format($stats['net_balance'], 2) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-info-subtle text-info flex-shrink-0" style="border: 1px solid #cffafe; color: #0891b2 !important;">
                     <i class="fa-solid fa-wallet"></i>
                 </div>
             </div>
-            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 11px; border-top: 1px solid rgba(8, 145, 178, 0.15) !important;">
+            <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(8, 145, 178, 0.15) !important;">
                 <span>মাস: <strong class="{{ $stats['this_month_net'] >= 0 ? 'text-success' : 'text-danger' }}" id="kpiBalanceMonth">৳{{ number_format($stats['this_month_net']) }}</strong></span>
-                <span class="badge {{ $stats['net_balance'] >= 0 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' }} rounded-pill px-2 py-0.5" id="kpiBalanceBadge" style="font-size: 10px;">
+                <span class="badge {{ $stats['net_balance'] >= 0 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' }} rounded-pill px-2 py-0.5" id="kpiBalanceBadge" style="font-size: 12px;">
                     {{ $stats['net_balance'] >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি' }}
                 </span>
             </div>
@@ -266,8 +266,8 @@
 <div class="collapse mb-4" id="accountingChartsCollapse">
     <div class="row g-3 g-xl-4">
         <div class="col-12 col-lg-8">
-            <div class="card acc-card p-4 h-100" style="border: 1px solid #e2e8f0 !important;">
-                <div class="d-flex align-items-center justify-content-between mb-3 pb-2.5 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
+            <div class="card acc-card p-4 h-100" style="border: 1px solid #e2e8f0;">
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-2.5 border-bottom" style="border-bottom: 1px solid #f1f5f9;">
                     <div>
                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                             
@@ -281,8 +281,8 @@
             </div>
         </div>
         <div class="col-12 col-lg-4">
-            <div class="card acc-card p-4 h-100" style="border: 1px solid #e2e8f0 !important;">
-                <div class="d-flex align-items-center justify-content-between mb-3 pb-2.5 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
+            <div class="card acc-card p-4 h-100" style="border: 1px solid #e2e8f0;">
+                <div class="d-flex align-items-center justify-content-between mb-3 pb-2.5 border-bottom" style="border-bottom: 1px solid #f1f5f9;">
                     <div>
                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                             
@@ -299,10 +299,10 @@
 </div>
 
 {{-- 4. Unified Interactive Filters & Real-Time Search Bar --}}
-<div class="card border shadow-sm rounded-4 mb-4 bg-white" style="border: 1px solid #e2e8f0 !important;">
+<div class="card border shadow-sm rounded-4 mb-4 bg-white" style="border: 1px solid #e2e8f0;">
     <div class="card-body p-3.5 p-md-4">
         {{-- Quick Date Presets & Toggle Section --}}
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2.5 mb-3.5 pb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9 !important;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2.5 mb-3.5 pb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9;">
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="small fw-bold text-muted text-uppercase me-1"><i class="fa-solid fa-calendar-days me-1"></i> বাছাই:</span>
                 <a href="{{ route('admin.accounting.index', array_merge(request()->all(), ['date_preset' => 'today', 'date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')])) }}" 
@@ -414,7 +414,7 @@
                     <i class="fa-solid fa-filter"></i>
                 </button>
                 @if(request()->hasAny(['search', 'payment_status', 'payment_method', 'date_from', 'date_to', 'date_preset', 'category']))
-                    <a href="{{ route('admin.accounting.index', ['stream' => $stream]) }}" class="btn btn-light btn-sm border text-muted" title="মুছে দিন" style="border: 1px solid #cbd5e1 !important;">
+                    <a href="{{ route('admin.accounting.index', ['stream' => $stream]) }}" class="btn btn-light btn-sm border text-muted" title="মুছে দিন" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
                 @endif
@@ -424,8 +424,8 @@
 </div>
 
 {{-- 5. Unified Transactions & Billing Table --}}
-<div class="card border shadow-sm rounded-4 overflow-hidden mb-4 bg-white" style="border: 1px solid #e2e8f0 !important;">
-    <div class="card-header bg-white border-bottom py-3.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-3" style="border-bottom: 1px solid #e2e8f0 !important;">
+<div class="card border shadow-sm rounded-4 overflow-hidden mb-4 bg-white" style="border: 1px solid #e2e8f0;">
+    <div class="card-header bg-white border-bottom py-3.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-3" style="border-bottom: 1px solid #e2e8f0;">
         <div class="d-flex align-items-center gap-2.5">
             <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; border: 1px solid #bfdbfe;">
                 <i class="fa-solid fa-list-check fs-6"></i>
@@ -454,12 +454,12 @@
                         সব লেনদেন
                     @endif
                 </h6>
-                <small class="text-muted" style="font-size: 11.5px;">রেকর্ড</small>
+                <small class="text-muted" style="font-size: 12px;">রেকর্ড</small>
             </div>
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-light text-dark border rounded-pill px-3 py-1.5 font-monospace" style="font-size: 11.5px; border: 1px solid #cbd5e1 !important;">
+            <span class="badge bg-light text-dark border rounded-pill px-3 py-1.5 font-monospace" style="font-size: 12px; border: 1px solid #cbd5e1;">
                 পৃষ্ঠা {{ $paginatedRecords->currentPage() }} / {{ $paginatedRecords->lastPage() }}
             </span>
         </div>
@@ -467,7 +467,7 @@
 
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0" id="unifiedAccountingTable" style="min-width: 1050px;">
-            <thead class="table-light text-muted small text-uppercase" style="font-size: 11px; border-bottom: 1px solid #e2e8f0 !important;">
+            <thead class="table-light text-muted small text-uppercase" style="font-size: 12px; border-bottom: 1px solid #e2e8f0;">
                 <tr>
                     <th class="ps-4 py-3.5" style="width: 140px;">তারিখ</th>
                     <th class="py-3.5 px-3" style="width: 175px;">নথি</th>
@@ -490,7 +490,7 @@
 
     {{-- Pagination Footer --}}
     @if ($paginatedRecords->hasPages())
-        <div class="card-footer bg-white border-top py-3.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2" id="tablePaginationFooter" style="border-top: 1px solid #e2e8f0 !important;">
+        <div class="card-footer bg-white border-top py-3.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2" id="tablePaginationFooter" style="border-top: 1px solid #e2e8f0;">
             <div class="small text-muted">
                 দেখানো হচ্ছে <strong>{{ $paginatedRecords->firstItem() ?? 0 }}</strong> থেকে <strong>{{ $paginatedRecords->lastItem() ?? 0 }}</strong>, মোট {{ $paginatedRecords->total() }}টি
             </div>

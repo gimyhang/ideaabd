@@ -43,27 +43,27 @@
     ];
     $depts = ['Digital Marketing', 'Content & Editorial', 'Technical & IT', 'Operations & Support', 'Executive'];
     $templates = [
-        ['Digital Marketer', 'Digital Marketing', '#0284c7', 'fa-solid fa-bullhorn', 'Runs ads, SEO and social media campaigns.'],
-        ['Chief Editor', 'Content & Editorial', '#ca8a04', 'fa-solid fa-feather-pointed', 'Edits manuscripts and approves blog and book content.'],
-        ['IT Admin', 'Technical & IT', '#16a34a', 'fa-solid fa-laptop-code', 'Maintains the site, backups and server settings.'],
-        ['Finance Officer', 'Operations & Support', '#7c3aed', 'fa-solid fa-money-check-dollar', 'Handles vouchers, payments and accounting reports.'],
-        ['Support Agent', 'Operations & Support', '#ea580c', 'fa-solid fa-headset', 'Answers customer calls, messages and tickets.'],
+        ['Digital Marketer', 'Digital Marketing', '#0284c7', 'fa-solid fa-bullhorn', 'বিজ্ঞাপন, এসইও ও সোশ্যাল মিডিয়া দেখেন।'],
+        ['Chief Editor', 'Content & Editorial', '#ca8a04', 'fa-solid fa-feather-pointed', 'পাণ্ডুলিপি সম্পাদনা, ব্লগ ও বইয়ের লেখা অনুমোদন।'],
+        ['IT Admin', 'Technical & IT', '#16a34a', 'fa-solid fa-laptop-code', 'সাইট, ব্যাকআপ ও সার্ভার সেটিংস দেখেন।'],
+        ['Finance Officer', 'Operations & Support', '#7c3aed', 'fa-solid fa-money-check-dollar', 'ভাউচার, পেমেন্ট ও হিসাবের রিপোর্ট দেখেন।'],
+        ['Support Agent', 'Operations & Support', '#ea580c', 'fa-solid fa-headset', 'ক্রেতার কল, বার্তা ও অভিযোগের উত্তর দেন।'],
     ];
     $kpis = [
-        ['Roles', $stats['total_roles'], $stats['custom_roles'] . ' custom', '#2563eb'],
-        ['Permissions', $stats['total_permissions'], $permissions->count() . ' modules', '#0891b2'],
-        ['Staff', $stats['total_staff'], $stats['active_staff'] . ' active' . ($stats['suspended_staff'] > 0 ? ' · ' . $stats['suspended_staff'] . ' suspended' : ''), '#16a34a'],
-        ['Overrides', $stats['direct_overrides'], 'staff with custom access', '#d97706'],
+        ['ভূমিকা', $stats['total_roles'], $stats['custom_roles'] . 'টি নিজের বানানো', '#2563eb'],
+        ['অনুমতি', $stats['total_permissions'], $permissions->count() . 'টি বিভাগে', '#0891b2'],
+        ['কর্মী', $stats['total_staff'], $stats['active_staff'] . ' জন চালু' . ($stats['suspended_staff'] > 0 ? ' · ' . $stats['suspended_staff'] . ' জন বন্ধ' : ''), '#16a34a'],
+        ['আলাদা অনুমতি', $stats['direct_overrides'], 'জন কর্মীর নিজস্ব অনুমতি আছে', '#d97706'],
     ];
 @endphp
 
 <div id="iamRoot" class="d-flex flex-column gap-4">
 
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-0"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-0"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-0"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-0"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
     @if($errors->any())
         <div class="alert alert-danger rounded-4 mb-0"><ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
@@ -267,8 +267,8 @@
                         <tbody>
                         @forelse($recentLogs as $log)
                             <tr>
-                                <td class="text-nowrap">{{ $log->created_at ? $log->created_at->format('d M Y, h:i A') : '—' }}<div class="iam-muted" style="font-size:11px">{{ $log->created_at ? $log->created_at->locale('en')->diffForHumans() : '' }}</div></td>
-                                <td><b>{{ $log->user?->name ?? 'সিস্টেম' }}</b><div class="iam-muted" style="font-size:11px">{{ $log->user?->email }}</div></td>
+                                <td class="text-nowrap">{{ $log->created_at ? $log->created_at->format('d M Y, h:i A') : '—' }}<div class="iam-muted" style="font-size: 12px">{{ $log->created_at ? $log->created_at->locale('en')->diffForHumans() : '' }}</div></td>
+                                <td><b>{{ $log->user?->name ?? 'সিস্টেম' }}</b><div class="iam-muted" style="font-size: 12px">{{ $log->user?->email }}</div></td>
                                 <td><span class="iam-chip-s mute">{{ $log->action_type }}</span></td>
                                 <td>{{ $log->description }}</td>
                                 <td class="text-end iam-muted" style="font-size:12px">{{ $log->ip_address ?: '—' }}</td>
@@ -286,7 +286,7 @@
     {{-- ===== Modals ===== --}}
     <div class="modal fade" id="iamRoleModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold"><span>নতুন ভূমিকা</span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold"><span>নতুন ভূমিকা</span></h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form method="POST" action="{{ route('admin.roles.store') }}">
                 @csrf
                 <input type="hidden" name="_method" value="PUT" disabled>
@@ -316,7 +316,7 @@
 
     <div class="modal fade" id="iamCloneModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold">নকল করুন <span class="iam-clone-from"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold">নকল করুন <span class="iam-clone-from"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form method="POST" action="">
                 @csrf
                 <div class="modal-body"><p class="iam-muted small">একই অনুমতি নিয়ে নতুন ভূমিকা তৈরি হবে।</p>
@@ -328,7 +328,7 @@
 
     <div class="modal fade" id="iamStaffModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold"><span class="iam-staff-name"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold"><span class="iam-staff-name"></span></h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form method="POST" action="">
                 @csrf
                 <div class="modal-body">
@@ -348,7 +348,7 @@
 
     <div class="modal fade" id="iamInspector" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><div><h6 class="modal-title fw-bold mb-0">Override · <span class="iam-insp-name"></span></h6><small class="iam-muted iam-insp-sub"></small></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><div><h6 class="modal-title fw-bold mb-0">Override · <span class="iam-insp-name"></span></h6><small class="iam-muted iam-insp-sub"></small></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form method="POST" action="">
                 @csrf
                 <div class="modal-body">

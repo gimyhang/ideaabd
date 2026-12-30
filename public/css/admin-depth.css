@@ -9,49 +9,28 @@
         --dp-well: inset 0 1px 3px rgba(15, 32, 52, .13), 0 1px 0 rgba(255, 255, 255, .8);
     }
 
-    /* buttons, tabs and pills that open or change something */
-    .adm-main :is(.btn:not(.btn-link):not(.btn-close), .bk-btn-main, .bk-bulkbar__btn, .bk-chip, .bk-state, .op-tab, .op-btn, .ps-btn, .md-btn, .ck-btn, .ck-tab,
-        .aec-tab-btn, .aec-action-btn, .aec-btn-hero, .action-pill-btn, .vr-btn, .vr-icbtn, .vr-chip, .tr-btn, .tr-icon-btn, .ib-btn, .ib-chip, .sec-btn, .sec-chip,
-        .mr-btn, .inv-btn, .pr-btn, .pr-chip, .pr-view__btn, .ad-view__btn, .reg-btn, .iam-btn, .iam-chip-s, .tx-chip, .rm-btn, .cg-btn, .pc-btn, .dord-btn, .qa-theme-btn,
-        .theme-preset-btn, .theme-color-chip, .category-chip, .shortcode-chip, .copy-btn, .copy-slug-btn, .quick-status-btn, .staff-filter-btn, .stream-tab-btn, .segment-tab-card,
-        .filter-preset-pill, .format-pill, .logo-preset-btn, .crop-ratio-btn, .customizer-tab-btn, .a4-nav-tab, .adm-action-btn, .adm-iconbtn, .page-link, .div-stat-pill) {
-        box-shadow: var(--dp-key);
-        transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
-    }
-    .adm-main :is(.btn:not(.btn-link):not(.btn-close), .bk-btn-main, .bk-bulkbar__btn, .bk-chip, .op-tab, .op-btn, .ps-btn, .md-btn, .ck-btn, .ck-tab, .aec-tab-btn, .aec-action-btn,
-        .action-pill-btn, .vr-btn, .vr-icbtn, .tr-btn, .tr-icon-btn, .ib-btn, .sec-btn, .mr-btn, .inv-btn, .pr-btn, .pr-chip, .reg-btn, .iam-btn, .rm-btn, .cg-btn, .pc-btn, .dord-btn,
-        .theme-preset-btn, .category-chip, .copy-btn, .staff-filter-btn, .segment-tab-card, .filter-preset-pill, .adm-action-btn, .page-link, .div-stat-pill):hover:not(:disabled) {
-        transform: translateY(-1px);
-        box-shadow: var(--dp-key-up);
-    }
-    .adm-main :is(.btn:not(.btn-link):not(.btn-close), [class*="-btn"], .page-link, .op-tab, .bk-chip, .pr-chip, .ck-tab, .div-stat-pill):active:not(:disabled) {
-        transform: translateY(1px);
-        box-shadow: var(--dp-key-down);
-    }
-    .adm-main :is(.op-tab, .aec-tab-btn, .ck-tab, .stream-tab-btn, .customizer-tab-btn, .pr-view__btn, .ad-view__btn, .staff-filter-btn, .bk-chip, .pr-chip):is(.active, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
-        box-shadow: var(--dp-key-down);
-        font-weight: 700;
-    }
-    .adm-main :is(.btn, [class*="-btn"]):disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
-
-    /* a white label on a pale key was unreadable on a few pages */
-    .adm-main .btn.btn-light:not([class*="text-"]), .adm-main .btn.btn-white:not([class*="text-"]) { color: #22364a; }
+    /* buttons: admin-keys.css */
 
     /* bootstrap tabs become keys in a tray, and slide sideways on a phone */
     .adm-main .nav-tabs, .adm-main .nav-pills {
         gap: .35rem; padding: .35rem; border: 1px solid #dbe4ec; border-radius: .9rem;
         background: #eaf0f5; box-shadow: var(--dp-well); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .nav-tabs, :where(.dark-mode body, body.dark-mode) .adm-main .nav-pills { background: #212e42; border: 1px solid #4e5d6a; }
     .adm-main :is(.nav-tabs, .nav-pills) .nav-link { border: 0; border-radius: .65rem; white-space: nowrap; color: #33485d; font-weight: 600; margin: 0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main :is(.nav-tabs, .nav-pills) .nav-link { color: #c5d1e1; }
     .adm-main :is(.nav-tabs, .nav-pills) .nav-link.active { background: linear-gradient(170deg, #fff, #f0f5f9); color: var(--brand, #17375f); box-shadow: var(--dp-key); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main :is(.nav-tabs, .nav-pills) .nav-link.active { background: linear-gradient(170deg, #1c2738, #202c3f); color: color-mix(in srgb, var(--brand) 50%, #fff); }
 
     /* things you type in sit a little below the page */
     .adm-main :is(.form-control, .form-select, .bk-search input, .md-field, .tr-field, .mr-field input, .mr-field select, .iam-input, .contributor-input, .pf-field input, .pf-field select, .pf-field textarea, .pc-sum-input):not(:disabled):not([type="range"]):not([type="color"]) {
         box-shadow: var(--dp-well);
         border-color: #c6d2de;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main :is(.form-control, .form-select, .bk-search input, .md-field, .tr-field, .mr-field input, .mr-field select, .iam-input, .contributor-input, .pf-field input, .pf-field select, .pf-field textarea, .pc-sum-input):not(:disabled):not([type="range"]):not([type="color"]) { border-color: #505c68; }
     .adm-main :is(.form-control, .form-select):focus { box-shadow: var(--dp-well), 0 0 0 3px rgba(48, 118, 190, .20); border-color: #4c8fd0; }
     .adm-main input[type="file"].form-control::file-selector-button { background: linear-gradient(180deg, #fff, #e6edf4); font-weight: 600; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main input[type="file"].form-control::file-selector-button { background: linear-gradient(180deg, #1c2738, #2d3741); }
 
     /* surfaces */
     .adm-main :is(.card, .adm-card, .kpi, .bk-card, .bk-tile, .op-card, .op-stat, .ps-stat, .pr-kpi, .pr-card, .pf-card, .ad-card, .sm-card, .cg-card, .md-card, .md-kpi, .rm-card, .rm-kpi, .tr-kpi,
@@ -62,23 +41,25 @@
     }
     .adm-main .modal-content { border: 0; border-radius: 1rem; box-shadow: 0 30px 60px -20px rgba(9, 24, 42, .55); }
 
-    /* sizes a finger and an eye can use */
-    .adm-main :is(.btn-sm, .bk-table .btn, .table .btn, .vr-icbtn, .tr-icon-btn, .action-pill-btn, .quick-status-btn, .copy-btn, .copy-slug-btn, .md-linkbtn, .iam-btn, .ck-btn--icon, .vr-btn--xs) {
-        min-height: 34px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
-    }
     .adm-main :is(.d-none, [hidden]) { display: none !important; }
     .adm-main :is(small, .small, .text-xs, .form-text, .badge, .kpi__foot, .kpi__label, .stat-label, .pc-stat-label, .pc-stat-sub, .tx-stat__label, .tx-stat__sub, .rm-kpi__lb, .ck-tile-label) { font-size: max(.75rem, 12px) !important; }
     .adm-main .text-muted, .adm-main .form-text { color: #54667a !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .text-muted, :where(.dark-mode body, body.dark-mode) .adm-main .form-text { color: #b6c6da !important; }
     .adm-main .text-warning:not(i) { color: #8a5a00 !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .text-warning:not(i) { color: #fcd997 !important; }
     .adm-top :is(.breadcrumb, .adm-crumbs) a { color: #1d5c94; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-top :is(.breadcrumb, .adm-crumbs) a { color: #a5cced; }
 
     /* a wide table slides inside its own frame, and its action column stays in sight */
     .adm-main .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .adm-main .table-responsive > .table > :is(thead, tbody) > tr > :is(th, td).adm-sticky-end { position: sticky; right: 0; z-index: 2; background: #fbfdfe; box-shadow: -8px 0 10px -9px rgba(15, 32, 52, .35); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .table-responsive > .table > :is(thead, tbody) > tr > :is(th, td).adm-sticky-end { background: #1d283a; }
 
     /* the shared filter bar */
     .adm-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .7rem; align-items: end; padding: 1rem; margin-bottom: 1rem; border: 1px solid #dbe4ec; border-radius: .9rem; background: linear-gradient(180deg, #fff, #f3f7fa); box-shadow: var(--dp-card); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-filter { background: linear-gradient(180deg, #1c2738, #1f2b3e); border: 1px solid #4e5d6a; }
     .adm-filter label { display: block; font-size: .8rem; font-weight: 600; color: #3b5067; margin-bottom: .25rem; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-filter label { color: #c1cedf; }
     .adm-filter__wide { grid-column: span 2; }
     .adm-filter__go { display: flex; gap: .5rem; flex-wrap: wrap; }
 
@@ -86,7 +67,9 @@
     .adm-foldall { display: flex; align-items: center; justify-content: center; gap: .4rem; width: calc(100% - 1.5rem); margin: .25rem .75rem .5rem; padding: .45rem; border: 1px solid rgba(255, 255, 255, .16); border-radius: .6rem; background: rgba(255, 255, 255, .08); color: #d5e2ee; font-size: .8rem; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 3px 8px -4px rgba(0, 0, 0, .5); }
     .adm-foldall:hover { background: rgba(255, 255, 255, .15); color: #fff; }
     .sidebar-minimal-light .adm-foldall { background: #fff; color: #33485d; border-color: #d5dfe8; box-shadow: var(--dp-key); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sidebar-minimal-light .adm-foldall { background: #1c2738; color: #c5d1e1; border-color: #4e5d69; }
     .adm-search__kind { border: 0; border-right: 1px solid #d5dfe8; background: transparent; color: #33485d; font-size: .82rem; font-weight: 600; max-width: 7.5rem; padding: 0 .4rem; height: 100%; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-search__kind { border-right: 1px solid #4e5d69; color: #c5d1e1; }
 }
 
 @media screen and (max-width: 767.98px) {
@@ -114,18 +97,17 @@
 .dark-mode .adm-main .adm-sticky-end { background: #1d2633 !important; }
 
 @media screen {
-    /* the rest of the keys that were flat */
-    .adm-main :is(.bk-ic, .bk-price, .bk-stock, .op-next, .op-pay, .op-icon, .ps-search__cam, .ps-chip, .ib-folder, .md-folder, .pi-tab, .mr-action, .mr-icon, .seo-btn-light, .view-pill-btn, .cat-action-circle, .feature-directory__toggle, .cs-shoot, .tr-seg button, .bk-sort):not(:disabled) { box-shadow: var(--dp-key); transition: transform .14s ease, box-shadow .14s ease; }
-    .adm-main :is(.bk-ic, .bk-price, .bk-stock, .op-next, .op-pay, .op-icon, .ps-search__cam, .ps-chip, .ib-folder, .md-folder, .pi-tab, .mr-action, .mr-icon, .view-pill-btn, .cat-action-circle, .cs-shoot):hover { transform: translateY(-1px); box-shadow: var(--dp-key-up); }
     .adm-main .ps-book { box-shadow: var(--dp-card); }
-    .adm-main :is(.ps-chip, .pi-tab, .ib-folder, .md-folder, .tr-seg button):is(.is-active, .is-on) { box-shadow: var(--dp-key-down); }
-    .adm-main :is(.bk-ic, .cat-action-circle, .mr-icon, .op-icon) { min-width: 34px; min-height: 34px; }
-    .adm-main :is(.bk-price, .bk-stock, .bk-review button, .op-next, .op-pay, .pi-tab, .ps-chip, .op-act, .btn-xs) { min-height: 34px; }
     .bkr .bkr-x { background: #fff; box-shadow: var(--dp-key); width: 34px; height: 34px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .bkr .bkr-x { background: #1c2738; }
     .adm-main .breadcrumb a, .adm-main .breadcrumb .text-primary { color: #17558c !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .breadcrumb a, :where(.dark-mode body, body.dark-mode) .adm-main .breadcrumb .text-primary { color: #a3ccf0 !important; }
     .adm-main .badge.text-info, .adm-main .badge.text-warning { color: #0b5063 !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .badge.text-info, :where(.dark-mode body, body.dark-mode) .adm-main .badge.text-warning { color: #9fe2f4 !important; }
     .adm-main .badge.text-warning { color: #7a4d00 !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .badge.text-warning { color: #fcd797 !important; }
 }
 .dark-mode .adm-main .breadcrumb a { color: #8fc3f3 !important; }
 .adm-main .bg-success-subtle.text-success { color: #0a5c3a !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .bg-success-subtle.text-success { color: #9ef5d1 !important; }
 .dark-mode .adm-main .bg-success-subtle.text-success { color: #86efac !important; }

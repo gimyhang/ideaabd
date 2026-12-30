@@ -127,7 +127,7 @@
                     সব ক্যাম্পেইন <span class="badge bg-secondary">{{ $totalCampaigns }}</span>
                 </a>
                 <a href="{{ route('admin.event-campaigns.index', ['status' => 'active']) }}" class="aec-tab-btn {{ request('status') === 'active' ? 'active' : '' }}">
-                    <i class="fa-solid fa-circle text-success" style="font-size: 8px;"></i> চালু <span class="badge bg-secondary">{{ $activeCampaigns }}</span>
+                    <i class="fa-solid fa-circle text-success" style="font-size: 12px;"></i> চালু <span class="badge bg-secondary">{{ $activeCampaigns }}</span>
                 </a>
                 <a href="{{ route('admin.event-campaigns.index', ['status' => 'inactive']) }}" class="aec-tab-btn {{ request('status') === 'inactive' ? 'active' : '' }}">
                     বন্ধ
@@ -236,7 +236,7 @@
                                                 {{ $campaign->title }}
                                             </a>
                                             @if($campaign->badge_text)
-                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5" style="font-size: 10.5px;">
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5" style="font-size: 12px;">
                                                     {{ $campaign->badge_text }}
                                                 </span>
                                             @endif
@@ -261,7 +261,7 @@
                                     <button type="button" class="btn btn-link p-0 text-muted copy-slug-btn me-1.5" data-url="{{ $campaign->public_url }}" title="গ্রাহকের লিংক কপি">
                                         <i class="fa-regular fa-copy"></i>
                                     </button>
-                                    <a href="{{ $campaign->public_url }}" target="_blank" class="text-muted" title="নতুন ট্যাবে খুলুন">
+                                    <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="text-muted" title="নতুন ট্যাবে খুলুন">
                                         <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                     </a>
                                 </div>
@@ -507,7 +507,7 @@
                             <span class="small fw-bold text-dark" style="font-size: 12px;">
                                 <i class="fa-solid fa-code text-primary me-1"></i> ডাইনামিক ট্যাগ (ক্লিক করলেই মেসেজে যুক্ত হবে):
                             </span>
-                            <span class="text-muted small" style="font-size: 11px;">ইউজারের তথ্য স্বয়ংক্রিয়ভাবে রিপ্লেস হবে</span>
+                            <span class="text-muted small" style="font-size: 12px;">ইউজারের তথ্য স্বয়ংক্রিয়ভাবে রিপ্লেস হবে</span>
                         </div>
                         <div class="d-flex flex-wrap gap-1.5">
                             <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold font-monospace" onclick="insertIndexSmsTag('{name}')" title="অংশগ্রহণকারীর নাম">
@@ -546,10 +546,10 @@
                     {{-- Live Sample Preview --}}
                     <div class="p-3 bg-white rounded-3 border mb-3 shadow-xs">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="small fw-bold text-muted" style="font-size: 11.5px;">
+                            <span class="small fw-bold text-muted" style="font-size: 12px;">
                                 <i class="fa-solid fa-mobile-screen me-1 text-primary"></i> প্রাপক যেমন এসএমএস পাবেন (Live Preview):
                             </span>
-                            <span class="badge bg-light text-muted border font-monospace" style="font-size: 10px;">নমুনা প্রিভিউ</span>
+                            <span class="badge bg-light text-muted border font-monospace" style="font-size: 12px;">নমুনা প্রিভিউ</span>
                         </div>
                         <div class="p-2.5 bg-light rounded-2 font-monospace text-dark small border" id="indexSmsLivePreviewBox" style="font-size: 12.5px; line-height: 1.6; word-break: break-word;">
                             —

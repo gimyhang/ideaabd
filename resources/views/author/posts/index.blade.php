@@ -15,7 +15,7 @@
             <p class="text-muted small mb-0">আপনার রচিত সাহিত্যকর্ম, কলাম, প্রবন্ধ ও আইডিয়াপত্র ব্লগ পোস্ট পরিচালনা করুন</p>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <a href="{{ route('blog.index') }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <a href="{{ route('blog.index') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                 <i class="fas fa-arrow-up-right-from-square me-1"></i> ব্লগে দেখুন
             </a>
             <a href="{{ route('author.posts.create') }}" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3.5 shadow-sm">
@@ -185,14 +185,14 @@
                             <td class="text-end">
                                 <div class="btn-group btn-group-sm shadow-xs">
                                     @if($post->status === 'published' || $post->mod_status === 'approved')
-                                        <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-outline-primary" title="ব্লগে পড়ুন">
+                                        <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" rel="noopener" class="btn btn-outline-primary" title="ব্লগে পড়ুন">
                                             <i class="fas fa-arrow-up-right-from-square me-1"></i> পড়ুন
                                         </a>
                                         <a href="{{ route('author.posts.edit-request', $post->id) }}" class="btn btn-outline-warning text-dark fw-semibold" title="লেখাটিতে কোনো ভুল থাকলে কারেকশন বা সম্পাদনা রিকোয়েস্ট পাঠান">
                                             <i class="fas fa-file-pen me-1"></i> কারেকশন
                                         </a>
                                     @elseif($post->status === 'pending' || $post->mod_status === 'pending')
-                                        <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-outline-secondary" title="প্রিভিউ দেখুন">
+                                        <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary" title="প্রিভিউ দেখুন">
                                             <i class="fas fa-eye me-1"></i> প্রিভিউ
                                         </a>
                                         <a href="{{ route('author.posts.edit', $post->id) }}" class="btn btn-outline-warning text-dark fw-bold" title="অনুমোদনের পূর্বে লেখাটি এডিট করুন">

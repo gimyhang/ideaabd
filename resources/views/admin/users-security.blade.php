@@ -43,10 +43,10 @@
 
     {{-- Flash --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-0" role="alert"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-0" role="alert"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-0" role="alert"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-0" role="alert"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
     @if($errors->any())
         <div class="alert alert-danger rounded-4 mb-0"><ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
@@ -232,7 +232,7 @@
                             <td style="max-width:260px"><div class="muted small">{{ $req->reason_notes ?: 'Could not reset the password by link' }}</div>
                                 @if($req->otp_code)<span class="sec-chip info mono mt-1">ওটিপি {{ $req->otp_code }}</span>@endif
                             </td>
-                            <td><div class="mono small">{{ $req->user_ip ?: '—' }}</div><div class="muted" style="font-size:11px" title="{{ $req->created_at }}">{{ $req->created_at->locale('en')->diffForHumans() }}</div></td>
+                            <td><div class="mono small">{{ $req->user_ip ?: '—' }}</div><div class="muted" style="font-size: 12px" title="{{ $req->created_at }}">{{ $req->created_at->locale('en')->diffForHumans() }}</div></td>
                             <td class="c">
                                 @if($req->status === 'resolved')<span class="sec-chip ok"><i class="fa-solid fa-circle-check"></i> কোড পাঠানো হয়েছে</span>
                                 @elseif($req->status === 'rejected')<span class="sec-chip bad">বাতিল হয়েছে</span>
@@ -298,21 +298,21 @@
                             <td><input type="checkbox" class="form-check-input sec-row-check" value="{{ $log->ip_address }}" @disabled($log->ip_address === $myIp) aria-label="{{ $log->ip_address }}"></td>
                             <td>
                                 <div class="mono fw-bold">{{ $log->ip_address }}@if($log->ip_address === $myIp) <span class="sec-chip info">আপনি</span>@endif</div>
-                                @if($log->is_blocked && $log->block_reason)<div class="muted" style="font-size:11.5px;max-width:240px">{{ $log->block_reason }}</div>@endif
+                                @if($log->is_blocked && $log->block_reason)<div class="muted" style="font-size: 12px;max-width:240px">{{ $log->block_reason }}</div>@endif
                             </td>
                             <td class="fw-semibold">{{ $log->last_username ?: '—' }}</td>
                             <td class="c">
                                 <span class="sec-attempts" title="{{ $att }}">@for($i = 1; $i <= 5; $i++)<i class="{{ $i <= $att ? ($att >= 5 ? 'hot' : 'on') : '' }}"></i>@endfor</span>
-                                <div class="muted" style="font-size:11px">{{ $att }}</div>
+                                <div class="muted" style="font-size: 12px">{{ $att }}</div>
                             </td>
                             <td class="c">
                                 @if($log->is_blocked)<span class="sec-chip bad"><i class="fa-solid fa-ban"></i> বন্ধ করা</span>
                                 @elseif($locked)<span class="sec-chip warn"><i class="fa-solid fa-clock"></i> Locked · {{ $log->locked_until->locale('en')->diffForHumans(null, true) }}</span>
                                 @elseif($log->is_security_issue)<span class="sec-chip bad"><i class="fa-solid fa-shield-halved"></i> সন্দেহজনক</span>
                                 @else<span class="sec-chip mute">সাধারণ</span>@endif
-                                <div class="mt-1"><span class="sec-chip {{ in_array($lvl, ['critical', 'high']) ? 'bad' : ($lvl === 'medium' ? 'warn' : 'mute') }}" style="font-size:10.5px">{{ strtoupper($lvl) }}</span></div>
+                                <div class="mt-1"><span class="sec-chip {{ in_array($lvl, ['critical', 'high']) ? 'bad' : ($lvl === 'medium' ? 'warn' : 'mute') }}" style="font-size: 12px">{{ strtoupper($lvl) }}</span></div>
                             </td>
-                            <td><div class="small">{{ $log->updated_at->format('d M, h:i A') }}</div><div class="muted" style="font-size:11px">{{ $log->updated_at->locale('en')->diffForHumans() }}</div></td>
+                            <td><div class="small">{{ $log->updated_at->format('d M, h:i A') }}</div><div class="muted" style="font-size: 12px">{{ $log->updated_at->locale('en')->diffForHumans() }}</div></td>
                             <td class="r">
                                 <div class="d-inline-flex gap-1">
                                     @if($log->is_blocked || $locked || $log->is_security_issue)
@@ -358,7 +358,7 @@
     <div class="modal fade" id="autoPasswordModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 shadow-lg">
-                <div class="modal-header"><h6 class="modal-title fw-bold">পাসওয়ার্ড বানান</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header"><h6 class="modal-title fw-bold">পাসওয়ার্ড বানান</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
                 <form action="{{ route('admin.users.security.auto-generate-password') }}" method="POST" autocomplete="off">@csrf
                     <input type="hidden" name="user_id" id="modalAutoPassUserId" data-pick-id>
                     <div class="modal-body">
@@ -388,7 +388,7 @@
 
     <div class="modal fade" id="quickOtpModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold">একবারের পাসওয়ার্ড</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold">একবারের পাসওয়ার্ড</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form action="{{ route('admin.users.security.generate-otp') }}" method="POST" autocomplete="off">@csrf
                 <input type="hidden" name="user_id" data-pick-id>
                 <div class="modal-body">
@@ -402,7 +402,7 @@
 
     <div class="modal fade" id="forceLogoutModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold">সব জায়গা থেকে লগআউট</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold">সব জায়গা থেকে লগআউট</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form action="{{ route('admin.users.security.force-logout') }}" method="POST" autocomplete="off">@csrf
                 <div class="modal-body">
                     <p class="muted small">সব ডিভাইস থেকে লগআউট হবে। অ্যাকাউন্ট অন্যের হাতে গেছে মনে হলে ব্যবহার করুন।</p>
@@ -416,7 +416,7 @@
 
     <div class="modal fade" id="manualBlockIpModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><h6 class="modal-title fw-bold text-danger">আইপি বন্ধ করুন</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-header"><h6 class="modal-title fw-bold text-danger">আইপি বন্ধ করুন</h6><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form action="{{ route('admin.users.security.block-ip') }}" method="POST">@csrf
                 <div class="modal-body">
                     <label class="form-label small fw-bold">আইপি ঠিকানা (IPv4 বা IPv6)</label>

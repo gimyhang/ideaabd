@@ -35,8 +35,11 @@ class SecurityHeaders
         // Prevent MIME sniffing
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 
-        // Basic XSS protection (older browsers)
-        $response->headers->set('X-XSS-Protection', '1; mode=block');
+        // The old browser filter could itself be used to break a page: switched off, the CSP below does this work
+        $response->headers->set('X-XSS-Protection', '0');
+
+        // A page opened from here (or that opened this one) gets no handle on this window
+        $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
 
         // Referrer policy — never leak the full admin URL to third parties
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -55,7 +58,8 @@ class SecurityHeaders
         }
 
         // Admin pages must never be cached by a shared proxy or the back button.
-        if ($request->is('admin', 'admin/*', 'seller/*')) {
+        if ($request->is('admin', 'admin/*', 'seller', 'seller/*', 'subadmin/*', 'portal/*', 'my-account', 'my-account/*', 'account/*', 'profile', 'profile/*', 'login/second-step')
+            || ($request->user() && $request->is('publisher/*', 'author/*'))) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
         }
@@ -65,6 +69,10 @@ class SecurityHeaders
             $cdn = 'cdnjs.cloudflare.com cdn.jsdelivr.net fonts.maateen.me cdn.ampproject.org';
             $googleTranslate = 'translate.google.com translate.googleapis.com translate-pa.googleapis.com';
             $googleAds = 'pagead2.googlesyndication.com googleads.g.doubleclick.net tpc.googlesyndication.com adservice.google.com ep2.adtrafficquality.google www.google.com www.googletagservices.com';
+            // The admin panel shows no advertisement and no translator: their servers may run nothing there
+            if ($request->is('admin', 'admin/*')) {
+                $googleTranslate = $googleAds = '';
+            }
             $csp = implode('; ', [
                 "default-src 'self'",
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval' {$cdn} {$googleTranslate} {$googleAds}",

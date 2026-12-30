@@ -1420,7 +1420,7 @@
             <div class="toast-body small py-1" id="toastMessage">
                 বিজ্ঞপ্তি
             </div>
-            <button type="button" class="btn-close btn-close-white ms-auto me-1" onclick="hideToast()"></button>
+            <button type="button" class="btn-close btn-close-white ms-auto me-1" onclick="hideToast()" aria-label="বন্ধ করুন"></button>
         </div>
     </div>
 </div>

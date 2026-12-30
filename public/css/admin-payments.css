@@ -11,6 +11,7 @@
 .pg-switch .form-check-input { width: 46px; height: 24px; margin: 0; float: none; cursor: pointer; }
 .pg-switch span::before { content: "বন্ধ"; color: var(--op-muted); }
 .pg-switch input:checked ~ span::before { content: "চালু"; color: #15803d; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .pg-switch input:checked ~ span::before { color: #a3f0c0; }
 .pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px 16px; }
 .pg-grid[hidden] { display: none; }
 .pg .op-label + .form-control, .pg .op-label + .form-select { margin: 0; }
@@ -21,7 +22,8 @@
 .pg-mode { margin: 14px 0 12px; }
 .pg-mode label { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
 .pg-save { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 12px 0; }
-.pg-save span { color: #b45309; font-weight: 600; }
+.pg-save span { color: #8f4408; font-weight: 600; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .pg-save span { color: #f9c49a; }
 .pg-do { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-do .btn { min-height: 36px; border-radius: 9px; }
 .pg-still { cursor: default; }

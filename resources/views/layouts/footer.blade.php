@@ -158,7 +158,7 @@
                     </div>
                     <div class="d-flex align-items-center gap-2 mb-2">
                         <span class="footer-contact-icon text-success"><i class="fa-brands fa-whatsapp"></i></span>
-                        <a href="https://wa.me/{{ $cleanPhone }}" target="_blank" class="text-white text-decoration-none fw-bold hover-success">{{ $helplinePhone }} (হোয়াটসঅ্যাপ)</a>
+                        <a href="https://wa.me/{{ $cleanPhone }}" target="_blank" rel="noopener" class="text-white text-decoration-none fw-bold hover-success">{{ $helplinePhone }} (হোয়াটসঅ্যাপ)</a>
                     </div>
                     <div class="d-flex align-items-center gap-2 mb-2">
                         <span class="footer-contact-icon text-primary"><i class="fa-solid fa-envelope"></i></span>

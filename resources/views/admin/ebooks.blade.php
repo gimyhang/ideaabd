@@ -204,16 +204,16 @@
                                     <div class="position-relative flex-shrink-0" style="width: 48px; height: 68px;">
                                         <img src="{{ $coverUrl }}" alt="{{ $ebook->title }}" 
                                              class="rounded border shadow-xs" style="width: 100%; height: 100%; object-fit: cover;">
-                                        <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 start-0 m-0.5 p-0.5 rounded" style="font-size: 8px;">
+                                        <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 start-0 m-0.5 p-0.5 rounded" style="font-size: 12px;">
                                             {{ $ebook->format_badge }}
                                         </span>
                                     </div>
                                     <div class="overflow-hidden" style="max-width: 260px;">
-                                        <a href="{{ route('ebook.show', $ebook->slug ?? $ebook->id) }}" target="_blank" 
+                                        <a href="{{ route('ebook.show', $ebook->slug ?? $ebook->id) }}" target="_blank" rel="noopener" 
                                            class="fw-bold text-dark text-decoration-none hover-primary d-block text-truncate mb-0.5" title="{{ $ebook->title }}">
                                             {{ $ebook->title }}
                                         </a>
-                                        <div class="d-flex flex-wrap align-items-center gap-1.5 small text-muted" style="font-size: 11px;">
+                                        <div class="d-flex flex-wrap align-items-center gap-1.5 small text-muted" style="font-size: 12px;">
                                             @if($ebook->isbn)
                                                 <span class="badge bg-light text-muted border font-monospace px-1.5 py-0.5">{{ $ebook->isbn }}</span>
                                             @endif
@@ -245,11 +245,11 @@
                                 </div>
                                 <div>
                                     @if($isAuthorKdp)
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10px;">
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 12px;">
                                             <i class="fa-solid fa-feather-pointed me-0.5"></i> লেখক নিজে তুলেছেন
                                         </span>
                                     @else
-                                        <span class="small text-muted" style="font-size: 11px;">
+                                        <span class="small text-muted" style="font-size: 12px;">
                                             <i class="fa-solid fa-building me-1 text-secondary"></i>{{ $ebook->publisher?->name ?? 'Idea Prakashan' }}
                                         </span>
                                     @endif
@@ -279,7 +279,7 @@
                                 @else
                                     <div class="fw-bold text-dark font-monospace">৳{{ number_format($price, 2) }}</div>
                                 @endif
-                                <div class="small text-success fw-semibold font-monospace mt-0.5" style="font-size: 10.5px;">
+                                <div class="small text-success fw-semibold font-monospace mt-0.5" style="font-size: 12px;">
                                     রয়্যালটি: {{ $ebook->royalty_percentage ?: '50' }}%
                                 </div>
                             </td>
@@ -340,7 +340,7 @@
                                     @endif
 
                                     {{-- DRM Reader Preview --}}
-                                    <a href="{{ route('ebook.read', $ebook->slug ?? $ebook->id) }}" target="_blank" 
+                                    <a href="{{ route('ebook.read', $ebook->slug ?? $ebook->id) }}" target="_blank" rel="noopener" 
                                        class="btn btn-sm btn-outline-info rounded-pill px-2 py-0.5" title="পড়ার পাতায় খুলুন">
                                         <i class="fa-solid fa-book-open"></i>
                                     </a>

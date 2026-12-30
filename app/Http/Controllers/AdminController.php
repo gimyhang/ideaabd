@@ -480,7 +480,7 @@ class AdminController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Settings update error: ' . $e->getMessage(),
+                'message' => 'Settings update error: ' . \App\Support\SafeError::text($e),
             ], 500);
         }
     }
@@ -1251,11 +1251,11 @@ class AdminController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'অর্ডারটি মুছে ফেলা সম্ভব হয়নি: ' . $e->getMessage(),
+                    'message' => 'অর্ডারটি মুছে ফেলা সম্ভব হয়নি: ' . \App\Support\SafeError::text($e),
                 ], 500);
             }
 
-            return back()->with('error', 'অর্ডারটি মুছে ফেলা সম্ভব হয়নি। বিস্তারিত: ' . $e->getMessage());
+            return back()->with('error', 'অর্ডারটি মুছে ফেলা সম্ভব হয়নি। বিস্তারিত: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -3583,7 +3583,7 @@ class AdminController extends Controller
             \Illuminate\Support\Facades\Log::error('Quick book update error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'সার্ভার ত্রুটি: ' . $e->getMessage()
+                'message' => 'সার্ভার ত্রুটি: ' . \App\Support\SafeError::text($e)
             ], 500);
         }
     }
@@ -3745,7 +3745,7 @@ class AdminController extends Controller
             \Illuminate\Support\Facades\Log::error('Quick Book Store error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'সার্ভার ত্রুটি: ' . $e->getMessage()
+                'message' => 'সার্ভার ত্রুটি: ' . \App\Support\SafeError::text($e)
             ], 500);
         }
     }

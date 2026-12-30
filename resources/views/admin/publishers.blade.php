@@ -67,7 +67,7 @@
                 <div>
                     <small class="text-muted d-block font-sans">বই ও মোট মূল্য</small>
                     <h4 class="fw-bold text-dark mb-0">{{ number_format($stats['total_books'] ?? 0) }} <small class="fs-6 text-muted">books</small></h4>
-                    <div class="small text-muted font-monospace mt-0.5" style="font-size: 11px;">
+                    <div class="small text-muted font-monospace mt-0.5" style="font-size: 12px;">
                         মূল্য: <strong class="text-primary">৳{{ number_format($stats['total_catalog_sum'] ?? 0, 0) }}</strong>
                     </div>
                 </div>
@@ -264,7 +264,7 @@
                                            id="pubNameDisplay_{{ $publisher->id }}" title="{{ $publisher->name }}">
                                             {{ $publisher->name }}
                                         </a>
-                                        <div class="small text-muted font-monospace" style="font-size: 11px;">
+                                        <div class="small text-muted font-monospace" style="font-size: 12px;">
                                             {{ $publisher->slug ?? '—' }}
                                         </div>
                                     </div>
@@ -275,13 +275,13 @@
                             <td>
                                 <div class="small">
                                     @if($publisher->phone)
-                                        <div class="text-dark"><i class="fa-solid fa-phone me-1 text-primary" style="font-size: 10px;"></i>{{ $publisher->phone }}</div>
+                                        <div class="text-dark"><i class="fa-solid fa-phone me-1 text-primary" style="font-size: 12px;"></i>{{ $publisher->phone }}</div>
                                     @endif
                                     @if($publisher->email)
-                                        <div class="text-muted text-truncate" style="max-width: 200px;"><i class="fa-solid fa-envelope me-1 text-secondary" style="font-size: 10px;"></i>{{ $publisher->email }}</div>
+                                        <div class="text-muted text-truncate" style="max-width: 200px;"><i class="fa-solid fa-envelope me-1 text-secondary" style="font-size: 12px;"></i>{{ $publisher->email }}</div>
                                     @endif
                                     @if($publisher->address)
-                                        <div class="text-muted text-truncate" style="max-width: 200px; font-size: 11px;"><i class="fa-solid fa-location-dot me-1 text-danger-subtle" style="font-size: 10px;"></i>{{ $publisher->address }}</div>
+                                        <div class="text-muted text-truncate" style="max-width: 200px; font-size: 12px;"><i class="fa-solid fa-location-dot me-1 text-danger-subtle" style="font-size: 12px;"></i>{{ $publisher->address }}</div>
                                     @endif
                                     @if(!$publisher->phone && !$publisher->email && !$publisher->address)
                                         <span class="text-muted">—</span>
@@ -319,11 +319,11 @@
                                                 style="width: 24px; height: 24px; padding: 0;" 
                                                 onclick="openQuickPaymentModal({{ $publisher->id }}, '{{ addslashes($publisher->name) }}', {{ $dueSum }})"
                                                 title="টাকা পরিশোধ লিখুন">
-                                            <i class="fa-solid fa-money-bill-wave" style="font-size: 9px;"></i>
+                                            <i class="fa-solid fa-money-bill-wave" style="font-size: 12px;"></i>
                                         </button>
                                     </div>
                                 @else
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 11px;">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                         <i class="fa-solid fa-check me-0.5"></i>পরিশোধিত
                                     </span>
                                 @endif
@@ -343,7 +343,7 @@
                                     {{-- Primary Action: Manage Publisher Dashboard --}}
                                     <a href="{{ route('admin.publishers.show', $publisher->id) }}" 
                                        class="btn btn-sm btn-primary rounded-pill px-3 py-1 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" 
-                                       style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; font-size: 11.5px;"
+                                       style="background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; font-size: 12px;"
                                        title="বই, ক্রয় ও খতিয়ান">
                                         <i class="fa-solid fa-layer-group text-white-50"></i>
                                         <span>দেখাশোনা</span>
@@ -355,7 +355,7 @@
                                                 style="width: 29px; height: 29px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
                                                 onclick="openQuickPaymentModal({{ $publisher->id }}, '{{ addslashes($publisher->name) }}', {{ $dueSum }})" 
                                                 title="টাকা পরিশোধ লিখুন">
-                                            <i class="fa-solid fa-hand-holding-dollar" style="font-size: 11px;"></i>
+                                            <i class="fa-solid fa-hand-holding-dollar" style="font-size: 12px;"></i>
                                         </button>
                                     @endif
 
@@ -364,7 +364,7 @@
                                             style="width: 29px; height: 29px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
                                             onclick="openEditPublisherModal({{ $publisher->id }})" 
                                             title="প্রকাশকের প্রোফাইল সম্পাদনা">
-                                        <i class="fa-solid fa-pen-to-square" style="font-size: 11px;"></i>
+                                        <i class="fa-solid fa-pen-to-square" style="font-size: 12px;"></i>
                                     </button>
 
                                     {{-- View Storefront Page --}}
@@ -373,7 +373,7 @@
                                            class="btn btn-sm btn-light border text-info rounded-circle shadow-xs" 
                                            style="width: 29px; height: 29px; padding: 0; display: inline-flex; align-items: center; justify-content: center;" 
                                            title="দোকানের পাতা দেখুন">
-                                            <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 10px;"></i>
+                                            <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 12px;"></i>
                                         </a>
                                     @endif
 
@@ -385,7 +385,7 @@
                                         <button type="submit" class="btn btn-sm btn-light border text-danger rounded-circle shadow-xs" 
                                                 style="width: 29px; height: 29px; padding: 0; display: inline-flex; align-items: center; justify-content: center;" 
                                                 title="প্রকাশক মুছুন">
-                                            <i class="fa-solid fa-trash-can" style="font-size: 11px;"></i>
+                                            <i class="fa-solid fa-trash-can" style="font-size: 12px;"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -444,7 +444,7 @@
                     {{-- Logo Upload with Preview --}}
                     <div class="text-center mb-3">
                         <div class="position-relative d-inline-block mb-2">
-                            <img src="https://placehold.co/90x90/4f46e5/ffffff?text=Logo" id="addPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+                            <img src="https://placehold.co/90x90/4f46e5/ffffff?text=Logo" alt="নতুন প্রকাশনীর লোগো" id="addPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
                         </div>
                         <div>
                             <label for="addPubLogoInput" class="btn btn-xs btn-outline-primary rounded-pill px-3 cursor-pointer">
@@ -521,7 +521,7 @@
                     {{-- Logo Upload with Preview --}}
                     <div class="text-center mb-3">
                         <div class="position-relative d-inline-block mb-2">
-                            <img src="https://placehold.co/90x90/4f46e5/ffffff?text=Logo" id="editPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+                            <img src="https://placehold.co/90x90/4f46e5/ffffff?text=Logo" alt="প্রকাশনীর লোগো" id="editPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
                         </div>
                         <div>
                             <label for="editPubLogoInput" class="btn btn-xs btn-outline-primary rounded-pill px-3 cursor-pointer">
@@ -774,12 +774,12 @@ function handleAddPublisherSubmit(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-3"><i class="fa-solid fa-circle-check me-1"></i> ${data.message}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-3"><i class="fa-solid fa-circle-check me-1"></i> ${admEsc(data.message)}</div>`;
             setTimeout(() => {
                 location.reload();
             }, 800);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${data.message || 'An error occurred'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'An error occurred')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-plus me-1"></i> Save Publisher';
         }
@@ -845,12 +845,12 @@ function handleEditPublisherSubmit(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-3"><i class="fa-solid fa-circle-check me-1"></i> ${data.message}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-3"><i class="fa-solid fa-circle-check me-1"></i> ${admEsc(data.message)}</div>`;
             setTimeout(() => {
                 location.reload();
             }, 800);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${data.message || 'An error occurred'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'An error occurred')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Update Publisher';
         }
@@ -898,12 +898,12 @@ function handleQuickPaymentSubmit(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-3"><i class="fa-solid fa-circle-check me-1"></i> ${data.message}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-3"><i class="fa-solid fa-circle-check me-1"></i> ${admEsc(data.message)}</div>`;
             setTimeout(() => {
                 location.reload();
             }, 1000);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${data.message || 'An error occurred'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'An error occurred')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Payment Voucher';
         }

@@ -242,7 +242,7 @@ class PosAdminController extends Controller
                 return $sale;
             });
         } catch (\DomainException $e) {
-            return $this->fail($e->getMessage());
+            return $this->fail(\App\Support\SafeError::text($e));
         }
 
         $this->accessService->log('pos_sale', "POS receipt #{$sale->receipt_no} generated (Total: ৳{$sale->total})");

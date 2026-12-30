@@ -422,7 +422,7 @@
             </a>
             @if($campaign->isWriter())
             <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?{{ http_build_query(request()->all()) }}" 
-               target="_blank"
+               target="_blank" rel="noopener"
                class="btn btn-sm btn-outline-warning text-white rounded-pill px-3" 
                style="font-size: 11.5px;"
                title="বর্তমান ফিল্টার অনুসারে কার্ড ডাউনলোড করুন">

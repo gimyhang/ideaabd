@@ -97,7 +97,7 @@
                                         <a class="dropdown-item py-2 d-flex align-items-center justify-content-between {{ $emp->id == $employee->id ? 'active fw-bold' : '' }}" href="{{ route('admin.accounting.employees.ledger', $emp->id) }}">
                                             <div>
                                                 <div class="text-truncate" style="max-width: 170px;">{{ $emp->name }}</div>
-                                                <small class="opacity-75 d-block" style="font-size: 11px;">{{ $emp->designation }}</small>
+                                                <small class="opacity-75 d-block" style="font-size: 12px;">{{ $emp->designation }}</small>
                                             </div>
                                             @if($emp->id == $employee->id)
                                                 <i class="fa-solid fa-check"></i>
@@ -139,7 +139,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">কাজের মোট আয়</span>
                             <h4 class="fw-bold mb-0 font-monospace" style="color: {{ $role['accent_color'] }};">৳{{ number_format($totalEarned, 2) }}</h4>
-                            <span class="text-muted" style="font-size: 11.5px;">শেষ: <strong class="text-dark font-monospace">{{ number_format($totalWorkQuantity) }}</strong> {{ $role['unit_default'] }}</span>
+                            <span class="text-muted" style="font-size: 12px;">শেষ: <strong class="text-dark font-monospace">{{ number_format($totalWorkQuantity) }}</strong> {{ $role['unit_default'] }}</span>
                         </div>
                         <span class="badge bg-white border p-2.5 rounded-circle fs-4" style="color: {{ $role['accent_color'] }};">
                             <i class="{{ $role['icon'] }}"></i>
@@ -151,7 +151,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">মোট নেওয়া</span>
                             <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($totalPaid, 2) }}</h4>
-                            <span class="text-muted" style="font-size: 11.5px;">নগদ / বিকাশ / ব্যাংকে তোলা</span>
+                            <span class="text-muted" style="font-size: 12px;">নগদ / বিকাশ / ব্যাংকে তোলা</span>
                         </div>
                         <span class="badge bg-white text-primary border p-2.5 rounded-circle fs-4"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                     </div>
@@ -166,7 +166,7 @@
                             <h4 class="fw-bold mb-0 font-monospace {{ $balanceDue > 0 ? 'text-danger' : 'text-success' }}">
                                 ৳{{ number_format(abs($balanceDue), 2) }}
                             </h4>
-                            <span class="text-muted" style="font-size: 11.5px;">{{ $balanceDue > 0 ? 'কর্মী পাবেন' : 'অগ্রিম নেওয়া' }}</span>
+                            <span class="text-muted" style="font-size: 12px;">{{ $balanceDue > 0 ? 'কর্মী পাবেন' : 'অগ্রিম নেওয়া' }}</span>
                         </div>
                         <span class="badge bg-white border p-2.5 rounded-circle fs-4 {{ $balanceDue > 0 ? 'text-danger' : 'text-success' }}">
                             <i class="fa-solid fa-scale-balanced"></i>
@@ -178,7 +178,7 @@
                         <div>
                             <span class="small text-muted fw-semibold">মজুরি ও দর</span>
                             <h6 class="fw-bold text-dark mb-0 font-monospace text-truncate" style="max-width: 160px;" title="{{ $employee->formatted_rate }}">{{ $employee->formatted_rate }}</h6>
-                            <span class="text-muted" style="font-size: 11.5px;">ধরন: <strong class="text-dark">{{ ucfirst($employee->salary_rate_type ?? 'Monthly') }}</strong></span>
+                            <span class="text-muted" style="font-size: 12px;">ধরন: <strong class="text-dark">{{ ucfirst($employee->salary_rate_type ?? 'Monthly') }}</strong></span>
                         </div>
                         <span class="badge bg-white text-secondary border p-2.5 rounded-circle fs-4"><i class="fa-solid fa-tags"></i></span>
                     </div>
@@ -269,7 +269,7 @@
                                 <tr>
                                     <td class="ps-3">
                                         <div class="fw-bold text-dark">{{ $book['book_title'] }}</div>
-                                        <div class="small text-muted d-flex align-items-center gap-2 mt-0.5" style="font-size: 10px;">
+                                        <div class="small text-muted d-flex align-items-center gap-2 mt-0.5" style="font-size: 12px;">
                                             @if($book['print_date'])
                                                 <span><i class="fa-solid fa-print me-1 text-secondary"></i>প্রিন্ট: <strong>{{ $book['print_date'] }}</strong></span>
                                             @endif
@@ -310,7 +310,7 @@
                                                      aria-valuenow="{{ $book['progress'] }}" aria-valuemin="0" aria-valuemax="100">
                                                 </div>
                                             </div>
-                                            <span class="small font-monospace fw-bold text-dark" style="font-size: 10px;">{{ $book['progress'] }}%</span>
+                                            <span class="small font-monospace fw-bold text-dark" style="font-size: 12px;">{{ $book['progress'] }}%</span>
                                         </div>
                                     </td>
                                     <td class="text-end pe-3 fw-bold font-monospace" style="color: {{ $role['accent_color'] }};">
@@ -352,7 +352,7 @@
                                     <td class="ps-3">
                                         <div class="fw-bold text-dark">{{ $task['task_title'] }}</div>
                                         @if($task['last_log_date'])
-                                            <div class="small text-muted mt-0.5" style="font-size: 10.5px;">
+                                            <div class="small text-muted mt-0.5" style="font-size: 12px;">
                                                 <i class="fa-solid fa-clock-rotate-left me-1 text-primary"></i>শেষ হালনাগাদ: {{ $task['last_log_date'] }}
                                             </div>
                                         @endif
@@ -538,7 +538,7 @@
                                 <tr>
                                     <td>{{ $s->payment_date?->format('d M, Y') }}</td>
                                     <td>{{ $s->salary_month }}</td>
-                                    <td><a href="{{ route('admin.accounting.salary.slip', $s->id) }}" target="_blank" class="font-monospace">{{ $s->slip_no }}</a></td>
+                                    <td><a href="{{ route('admin.accounting.salary.slip', $s->id) }}" target="_blank" rel="noopener" class="font-monospace">{{ $s->slip_no }}</a></td>
                                     <td>{{ strtoupper((string) $s->payment_method) }}</td>
                                     <td class="text-end font-monospace">৳{{ number_format((float) $s->net_paid, 2) }}</td>
                                 </tr>

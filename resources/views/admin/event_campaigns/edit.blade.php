@@ -28,10 +28,10 @@
                     <li class="breadcrumb-item active text-primary" aria-current="page">সম্পাদনা</li>
                 </ol>
             </nav>
-            <h1 class="h3 fw-bold mb-0 text-gray-900">ক্যাম্পেইন সম্পাদনা</h1>
+            <h2 class="h3 fw-bold mb-0 text-gray-900">ক্যাম্পেইন সম্পাদনা</h2>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-outline-primary rounded-pill px-3 py-1.5 small fw-semibold">
+            <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary rounded-pill px-3 py-1.5 small fw-semibold">
                 সাইটে দেখুন
             </a>
             <a href="{{ route('admin.event-campaigns.show', $campaign->id) }}" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 small">
@@ -80,8 +80,8 @@
                             <input type="text" name="slug" id="campaignSlug" class="form-control font-monospace" value="{{ old('slug', $campaign->slug) }}" required style="font-size: 14px;">
                         </div>
                         <div class="d-flex align-items-center justify-content-between mt-1">
-                            <small class="text-muted" style="font-size: 11.5px;">ঠিকানা: ইংরেজি অক্ষর, সংখ্যা ও হাইফেন।</small>
-                            <span id="slugPreview" class="badge bg-light text-dark border font-monospace" style="font-size: 11px;">দেখুন: {{ url('/') }}/{{ $campaign->slug }}</span>
+                            <small class="text-muted" style="font-size: 12px;">ঠিকানা: ইংরেজি অক্ষর, সংখ্যা ও হাইফেন।</small>
+                            <span id="slugPreview" class="badge bg-light text-dark border font-monospace" style="font-size: 12px;">দেখুন: {{ url('/') }}/{{ $campaign->slug }}</span>
                         </div>
                     </div>
 
@@ -123,7 +123,7 @@
                             </div>
                         @endif
                         <input type="file" name="banner_image" id="bannerInput" class="form-control" accept="image/*" onchange="previewBanner(this)">
-                        <small class="text-muted" style="font-size: 11px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP)। বড় ছবি নিজে নিজে ছোট হবে।</small>
+                        <small class="text-muted" style="font-size: 12px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP)। বড় ছবি নিজে নিজে ছোট হবে।</small>
                         @if($campaign->banner_image)
                             <div class="form-check mt-1">
                                 <input class="form-check-input" type="checkbox" name="remove_banner" value="1" id="removeBannerCheck">
@@ -164,7 +164,7 @@
                                 <input type="file" name="form_logo_image" class="form-control form-control-sm mb-1.5" accept="image/*" onchange="previewFormLogo(this)">
                                 <div class="d-flex align-items-center gap-3 flex-wrap">
                                     <div class="d-flex align-items-center gap-1.5">
-                                        <label class="small text-muted mb-0" style="font-size: 11.5px;">সাইজ (px):</label>
+                                        <label class="small text-muted mb-0" style="font-size: 12px;">সাইজ (px):</label>
                                         <input type="number" name="form_logo_size" class="form-control form-control-sm" style="width: 80px;" value="{{ $formLogoSize }}" min="35" max="180">
                                     </div>
                                     @if($formLogo)
@@ -255,7 +255,7 @@
 
                     <div class="table-responsive border rounded-3 overflow-hidden mb-1">
                         <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                            <thead class="table-light text-secondary text-uppercase" style="font-size: 11px;">
+                            <thead class="table-light text-secondary text-uppercase" style="font-size: 12px;">
                                 <tr>
                                     <th class="ps-3 py-2">ঘর</th>
                                     <th class="py-2">Display Title / Label (টাইটেল চেঞ্জ)</th>
@@ -604,10 +604,10 @@ function renderCustomFields() {
                     </div>
                     <div class="d-flex align-items-center gap-1">
                         <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="Move Up">
-                            <i class="fa-solid fa-arrow-up" style="font-size: 11px;"></i>
+                            <i class="fa-solid fa-arrow-up" style="font-size: 12px;"></i>
                         </button>
                         <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, 1)" ${index === customFields.length - 1 ? 'disabled' : ''} title="Move Down">
-                            <i class="fa-solid fa-arrow-down" style="font-size: 11px;"></i>
+                            <i class="fa-solid fa-arrow-down" style="font-size: 12px;"></i>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="removeCustomField(${index})" title="Remove (কমানো)">
                             <i class="fa-solid fa-trash-can"></i>

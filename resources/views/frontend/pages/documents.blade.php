@@ -595,7 +595,7 @@
                 </div>
                 <div class="col-lg-4 text-lg-end">
                     <div class="d-flex flex-column flex-sm-row justify-content-lg-end gap-2.5">
-                        <a href="https://wa.me/8801726976982?text={{ urlencode('হ্যালো, আমি আইডিয়া প্রকাশনের প্রকাশনা ও ডকুমেন্টস সংক্রান্ত তথ্য জানতে চাই।') }}" target="_blank" 
+                        <a href="https://wa.me/8801726976982?text={{ urlencode('হ্যালো, আমি আইডিয়া প্রকাশনের প্রকাশনা ও ডকুমেন্টস সংক্রান্ত তথ্য জানতে চাই।') }}" target="_blank" rel="noopener" 
                            class="btn btn-success rounded-pill px-4 py-2.5 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center">
                             <span>হোয়াটসঅ্যাপে কথা বলুন</span>
                         </a>

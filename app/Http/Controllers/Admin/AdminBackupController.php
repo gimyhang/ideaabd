@@ -150,7 +150,7 @@ class AdminBackupController extends Controller
 
             return back()->with('success', "রিস্টোর সম্পন্ন: {$filename}" . ($r['media'] ? " · {$r['media']}টি মিডিয়া ফাইল" : '') . '। আগের অবস্থার সেফটি কপি রাখা হয়েছে।');
         } catch (\Throwable $e) {
-            return back()->with('error', 'রিস্টোর ব্যর্থ: ' . $e->getMessage());
+            return back()->with('error', 'রিস্টোর ব্যর্থ: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -190,7 +190,7 @@ class AdminBackupController extends Controller
         try {
             return response()->json(['success' => true] + $this->backups->diff($path));
         } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\SafeError::text($e)], 422);
         }
     }
 
@@ -233,7 +233,7 @@ class AdminBackupController extends Controller
 
             return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg, 'restored_tables' => $done]) : back()->with('success', $msg);
         } catch (\Throwable $e) {
-            return $this->fail($request, 'রিস্টোর ব্যর্থ: ' . $e->getMessage(), 422);
+            return $this->fail($request, 'রিস্টোর ব্যর্থ: ' . \App\Support\SafeError::text($e), 422);
         }
     }
 
@@ -249,7 +249,7 @@ class AdminBackupController extends Controller
                 ? response()->json(['success' => true, 'message' => "মাস্কড ডাম্প তৈরি হয়েছে: {$name}", 'filename' => $name, 'download_url' => route('admin.backup.download', $name)])
                 : response()->download($this->backups->dir() . '/' . $name);
         } catch (\Throwable $e) {
-            return $this->fail($request, 'ডাম্প ব্যর্থ: ' . $e->getMessage(), 500);
+            return $this->fail($request, 'ডাম্প ব্যর্থ: ' . \App\Support\SafeError::text($e), 500);
         }
     }
 
@@ -272,7 +272,7 @@ class AdminBackupController extends Controller
 
                 return response()->json(['success' => true, 'message' => "{$email}-এ পাঠানো হয়েছে।"]);
             } catch (\Throwable $e) {
-                return response()->json(['success' => false, 'message' => 'ইমেইল পাঠানো যায়নি: ' . $e->getMessage()], 500);
+                return response()->json(['success' => false, 'message' => 'ইমেইল পাঠানো যায়নি: ' . \App\Support\SafeError::text($e)], 500);
             }
         }
 
@@ -315,7 +315,7 @@ class AdminBackupController extends Controller
 
             return $bad ? back()->with('error', $msg) : back()->with('success', $msg);
         } catch (\Throwable $e) {
-            return $this->fail($request, 'পরীক্ষা ব্যর্থ: ' . $e->getMessage(), 500);
+            return $this->fail($request, 'পরীক্ষা ব্যর্থ: ' . \App\Support\SafeError::text($e), 500);
         }
     }
 
@@ -346,7 +346,7 @@ class AdminBackupController extends Controller
                 ? response()->json(['success' => true, 'message' => $msg, 'before' => $before['size'], 'after' => $after['size'], 'tables' => count($after['tables']), 'ms' => round((microtime(true) - $started) * 1000)])
                 : back()->with('success', $msg);
         } catch (\Throwable $e) {
-            return $this->fail($request, 'অপটিমাইজ ব্যর্থ: ' . $e->getMessage(), 500);
+            return $this->fail($request, 'অপটিমাইজ ব্যর্থ: ' . \App\Support\SafeError::text($e), 500);
         }
     }
 
@@ -413,7 +413,7 @@ class AdminBackupController extends Controller
 
             return $request->wantsJson() ? response()->json(['success' => true, 'message' => $msg]) : back()->with('success', $msg);
         } catch (\Throwable $e) {
-            return $this->fail($request, 'ইমেইল পাঠানো যায়নি: ' . $e->getMessage(), 500);
+            return $this->fail($request, 'ইমেইল পাঠানো যায়নি: ' . \App\Support\SafeError::text($e), 500);
         }
     }
 

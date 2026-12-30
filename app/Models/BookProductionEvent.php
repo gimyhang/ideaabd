@@ -9,11 +9,11 @@ use Modules\Book\Models\Book;
 class BookProductionEvent extends Model
 {
     public const STAGES = [
-        'printed'      => 'Printed',
-        'bound'        => 'Bound',
-        'received'     => 'Received',
-        'press_waste'  => 'Press waste',
-        'binder_waste' => 'Binding waste',
+        'printed'      => 'ছাপা হলো',
+        'bound'        => 'বাঁধাই হলো',
+        'received'     => 'বুঝে পেলাম',
+        'press_waste'  => 'ছাপায় নষ্ট',
+        'binder_waste' => 'বাঁধাইয়ে নষ্ট',
     ];
 
     /** Stages that move copies forward (the waste stages only take copies out). */

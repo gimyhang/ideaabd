@@ -22,7 +22,7 @@
                 <tbody>@foreach($rows as $k => [$label, $money])@php [$x, $y] = [$sides['a']['figures'][$k], $sides['b']['figures'][$k]]; $best = $x == $y ? null : (($x > $y) !== in_array($k, $less, true) ? 'a' : 'b'); @endphp
                     <tr><td>{{ $label }}</td>@foreach($sides as $key => $s)<td @class(['text-end', 'fw-bold text-success' => $best === $key])>{{ $money ? Bn::tk($s['figures'][$k]) : Bn::num($s['figures'][$k]) }}</td>@endforeach</tr>@endforeach</tbody></table>
         </section>
-        <div class="sb-two">@foreach($sides as $s)<section class="s3d-card" style="--c:#0891b2"><h3>{{ $s['seller']->name }}: বেশি বিক্রি হওয়া বই</h3>@forelse($s['top'] as $b)<div class="sb-line small"><span>{{ $b['title'] }}</span><b>{{ Bn::num($b['qty']) }} কপি</b></div>@empty<p class="sb-none">এ মাসে বিক্রি নেই।</p>@endforelse</section>@endforeach</div>
+        <div class="sb-two">@foreach($sides as $s)<section class="s3d-card" style="--c:#0e7490"><h3>{{ $s['seller']->name }}: বেশি বিক্রি হওয়া বই</h3>@forelse($s['top'] as $b)<div class="sb-line small"><span>{{ $b['title'] }}</span><b>{{ Bn::num($b['qty']) }} কপি</b></div>@empty<p class="sb-none">এ মাসে বিক্রি নেই।</p>@endforelse</section>@endforeach</div>
     @endif
 </div>
 @endsection

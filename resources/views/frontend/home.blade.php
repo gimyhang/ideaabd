@@ -781,7 +781,7 @@
                         <a href="tel:01726976982" class="btn btn-outline-light rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-xs" style="font-size: 0.86rem;">
                             <i class="fa-solid fa-phone"></i> ০১৭২৬-৯৭৬৯৮২
                         </a>
-                        <a href="https://wa.me/8801726976982" target="_blank" class="btn btn-success rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-xs" style="font-size: 0.86rem;">
+                        <a href="https://wa.me/8801726976982" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-xs" style="font-size: 0.86rem;">
                             <i class="fa-brands fa-whatsapp fs-6"></i> হোয়াটসঅ্যাপে মেসেজ
                         </a>
                     </div>

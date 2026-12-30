@@ -75,7 +75,7 @@
                             <span class="small fw-bold text-dark" style="font-size: 12px;">
                                 <i class="fa-solid fa-code text-primary me-1"></i> ডাইনামিক ট্যাগ (ক্লিক করলেই মেসেজে যুক্ত হবে):
                             </span>
-                            <span class="text-muted small" style="font-size: 11px;">প্রতিটি ইউজারের তথ্য স্বয়ংক্রিয়ভাবে বসবে</span>
+                            <span class="text-muted small" style="font-size: 12px;">প্রতিটি ইউজারের তথ্য স্বয়ংক্রিয়ভাবে বসবে</span>
                         </div>
                         <div class="d-flex flex-wrap gap-1.5">
                             <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold font-monospace" onclick="insertBroadcastTag('{name}')" title="অংশগ্রহণকারীর নাম">
@@ -114,10 +114,10 @@
                     {{-- Live Sample Preview --}}
                     <div class="p-3 bg-white rounded-3 border mb-3 shadow-xs">
                         <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="small fw-bold text-muted" style="font-size: 11.5px;">
+                            <span class="small fw-bold text-muted" style="font-size: 12px;">
                                 <i class="fa-solid fa-mobile-screen me-1 text-primary"></i> প্রাপক যেমন এসএমএস পাবেন (Live Preview):
                             </span>
-                            <span class="badge bg-light text-muted border font-monospace" style="font-size: 10px;">নমুনা ডেটা</span>
+                            <span class="badge bg-light text-muted border font-monospace" style="font-size: 12px;">নমুনা ডেটা</span>
                         </div>
                         <div class="p-2.5 bg-light rounded-2 font-monospace text-dark small border" id="broadcastLivePreviewBox" style="font-size: 12.5px; line-height: 1.6; word-break: break-word;">
                             —

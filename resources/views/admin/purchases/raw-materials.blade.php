@@ -105,7 +105,7 @@
                     <span class="rm-recent__t rm-t-{{ $mv->type }}">{{ \App\Models\RawMaterialMove::TYPES[$mv->type] ?? $mv->type }}</span>
                     <div class="flex-grow-1 min-w-0">
                         <div class="text-truncate fw-semibold small">{{ $mv->material?->name }} <span class="text-muted fw-normal">{{ $mv->material?->spec }}</span></div>
-                        <div class="text-muted" style="font-size: 11px;">
+                        <div class="text-muted" style="font-size: 12px;">
                             {{ $mv->moved_at?->format('d M Y') }}
                             @if($mv->purchase) · <a href="{{ route('admin.purchases.show', $mv->purchase_id) }}">#{{ $mv->purchase->purchase_no }}</a>@endif
                             @if($mv->book || $mv->job) · {{ $mv->book?->title ?? $mv->job }}@endif
@@ -195,12 +195,12 @@
                                 <span class="rm-gic rm-g-{{ $m->group }}"><i class="fa-solid {{ $groupIcons[$m->group] ?? 'fa-cube' }}"></i></span>
                                 <div class="min-w-0">
                                     <div class="fw-bold text-dark">{{ $m->name }}</div>
-                                    <div class="text-muted" style="font-size: 11.5px;">{{ $m->spec ? $m->spec . ' · ' : '' }}{{ $m->groupLabel() }} · {{ $m->unit }}@if($t['last_at']) · শেষ {{ \Carbon\Carbon::parse($t['last_at'])->format('d M') }}@endif</div>
+                                    <div class="text-muted" style="font-size: 12px;">{{ $m->spec ? $m->spec . ' · ' : '' }}{{ $m->groupLabel() }} · {{ $m->unit }}@if($t['last_at']) · শেষ {{ \Carbon\Carbon::parse($t['last_at'])->format('d M') }}@endif</div>
                                 </div>
                             </div>
                         </td>
-                        <td class="text-end font-monospace small">{{ $q($t['in_qty']) }}<div class="text-muted" style="font-size: 10.5px;">{{ $tk($t['in_amount']) }}</div></td>
-                        <td class="text-end font-monospace small">{{ $m->isStocked() ? $q($t['out_qty']) : '—' }}@if($t['adj_qty'] != 0)<div class="text-muted" style="font-size: 10.5px;" title="সমন্বয়">± {{ $q($t['adj_qty']) }}</div>@endif</td>
+                        <td class="text-end font-monospace small">{{ $q($t['in_qty']) }}<div class="text-muted" style="font-size: 12px;">{{ $tk($t['in_amount']) }}</div></td>
+                        <td class="text-end font-monospace small">{{ $m->isStocked() ? $q($t['out_qty']) : '—' }}@if($t['adj_qty'] != 0)<div class="text-muted" style="font-size: 12px;" title="সমন্বয়">± {{ $q($t['adj_qty']) }}</div>@endif</td>
                         <td class="text-end">
                             @if($m->isStocked())
                                 <div class="fw-bold font-monospace {{ $t['balance'] <= 0 ? 'text-danger' : '' }}">{{ $q($t['balance']) }} <span class="text-muted fw-normal small">{{ $m->unit }}</span></div>
@@ -379,45 +379,64 @@
 @push('styles')
 <style>
 .rm-card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(15,23,42,.08); padding: 16px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-card { background: #1c2738; }
 .rm-kpi { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(15,23,42,.08); height: 100%; color: inherit; transition: transform .15s, box-shadow .15s; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-kpi { background: #1c2738; }
 .rm-kpi:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,23,42,.08); }
 .rm-kpi--alert { outline: 2px solid #fecaca; }
 .rm-kpi__ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
-.rm-kpi__lb { font-size: 12px; color: #64748b; font-weight: 600; }
+.rm-kpi__lb { font-size: 12px; color: #55637a; font-weight: 600; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-kpi__lb { color: #b6c6da; }
 .rm-kpi__v { font-size: 1.2rem; font-weight: 800; color: #0f172a; line-height: 1.2; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-kpi__v { color: #dae2ec; }
 .rm-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; vertical-align: middle; }
 .rm-bars { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 6px; }
 .rm-bars__col { flex: 1; display: flex; flex-direction: column; height: 100%; }
 .rm-bars__pair { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 4px; border-bottom: 1px solid #e2e8f0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-bars__pair { border-bottom: 1px solid #4d5a6a; }
 .rm-bars__b { display: block; width: 40%; max-width: 22px; min-height: 2px; border-radius: 5px 5px 0 0; transition: height .4s; }
-.rm-bars__lb { text-align: center; font-size: 11px; color: #64748b; margin-top: 4px; }
+.rm-bars__lb { text-align: center; font-size: 12px; color: #55637a; margin-top: 4px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-bars__lb { color: #b6c6da; }
 .rm-recent-list { max-height: 260px; overflow-y: auto; padding-right: 4px; }
 .rm-recent { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #e2e8f0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-recent { border-bottom: 1px dashed #4d5a6a; }
 .rm-recent:last-child { border-bottom: 0; }
-.rm-recent__t { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
-.rm-t-in { background: #fef3c7; color: #92400e; } .rm-t-out { background: #cffafe; color: #155e75; }
-.rm-t-adjust { background: #e2e8f0; color: #334155; } .rm-t-opening { background: #dcfce7; color: #166534; }
+.rm-recent__t { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
+.rm-t-in { background: #fef3c7; color: #92400e; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-t-in { background: #564c22; color: #f6bf9d; }
+.rm-t-adjust { background: #e2e8f0; color: #334155; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-t-adjust { background: #313841; color: #c7d3e2; }
 .rm-chips .btn { font-size: 12.5px; }
 .rm-gic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; background: #f1f5f9; color: #475569; }
-.rm-g-paper { background: #eff6ff; color: #1d4ed8; } .rm-g-board { background: #f5f3ff; color: #6d28d9; } .rm-g-plate { background: #f0fdfa; color: #0f766e; }
-.rm-g-ink { background: #fdf2f8; color: #be185d; } .rm-g-binding { background: #fff7ed; color: #c2410c; } .rm-g-lamination { background: #ecfeff; color: #0e7490; }
-.rm-g-packaging { background: #fefce8; color: #a16207; } .rm-g-service { background: #f8fafc; color: #64748b; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-gic { background: #202b3f; color: #becbdd; }
+.rm-g-paper { background: #eff6ff; color: #1d4ed8; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-g-paper { background: #1b2f48; color: #a1b6f2; }
+.rm-g-ink { background: #fdf2f8; color: #be185d; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-g-ink { background: #422133; color: #f3a0c2; }
+.rm-g-packaging { background: #fefce8; color: #a16207; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-g-packaging { background: #49451e; color: #fbd298; }
 .rm-level { width: 90px; height: 5px; background: #f1f5f9; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-level { background: #202b3f; }
 .rm-level span { display: block; height: 100%; border-radius: 4px; }
 .rm-level--in { background: #22c55e; } .rm-level--low { background: #f59e0b; } .rm-level--out { background: #ef4444; }
 .rm-foot td { background: #f8fafc; border-top: 2px solid #e2e8f0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-foot td { background: #1e293b; border-top: 2px solid #4d5a6a; }
 .rm-empty { width: 72px; height: 72px; border-radius: 50%; background: #f1f5f9; display: inline-grid; place-items: center; font-size: 28px; color: #94a3b8; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-empty { background: #202b3f; }
 .rm-mhead { background: #f8fafc; border-radius: 12px; padding: 10px 12px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-mhead { background: #1e293b; }
 .rm-opening { background: #f0fdf4; border: 1px dashed #bbf7d0; border-radius: 12px; padding: 10px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-opening { background: #21432c; border: 1px dashed #388051; }
 .min-w-0 { min-width: 0; }
 @media (max-width: 767.98px) {
     .rm-table thead { display: none; }
     .rm-table, .rm-table tbody, .rm-table tr, .rm-table td { display: block; width: 100%; }
     .rm-table tr { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .rm-table tr { border-bottom: 1px solid #4d5a6a; }
     .rm-table td { border: 0; padding: 0 !important; text-align: left !important; }
     .rm-table td:first-child, .rm-table td:last-child { grid-column: 1 / -1; }
     .rm-table td:last-child { margin-top: 6px; }
-    .rm-table td[data-l]::before { content: attr(data-l); display: block; font-size: 10.5px; color: #94a3b8; font-weight: 600; }
+    .rm-table td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; color: #94a3b8; font-weight: 600; }
     .rm-level { margin-left: 0 !important; }
     .rm-table tfoot tr { display: none; }
     .rm-bars { height: 120px; gap: 6px; }

@@ -102,6 +102,7 @@
         padding: 16px 20px;
         transition: transform 0.2s, box-shadow 0.2s;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .stat-card-clean { background: #1c2738; border: 1px solid #4d5a6a; }
     .stat-card-clean:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
@@ -114,24 +115,28 @@
         background: #f8fafc;
         border-bottom: 2px solid #e2e8f0;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .table-ledger th { background: #1e293b; border-bottom: 2px solid #4d5a6a; }
     .badge-debit {
         background-color: #fee2e2;
         color: #991b1b;
         border: 1px solid #fca5a5;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-debit { background-color: #4c1f1f; color: #efa4a4; border: 1px solid #853232; }
     .badge-credit {
         background-color: #dcfce7;
         color: #166534;
         border: 1px solid #86efac;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-credit { background-color: #224c31; color: #a7ecc1; }
     .statement-printable-sheet {
         background: #ffffff;
         border-radius: 14px;
         border: 1px solid #e2e8f0;
         box-shadow: 0 4px 20px rgba(0,0,0,0.03);
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .statement-printable-sheet { background: #1c2738; border: 1px solid #4d5a6a; }
     .aging-pill {
-        font-size: 11px;
+        font-size: 12px;
         padding: 4px 10px;
         border-radius: 999px;
         font-weight: 600;
@@ -169,7 +174,7 @@
                     <div>
                         <div class="text-muted small fw-semibold">মোট সরবরাহকারী ও প্রেস</div>
                         <div class="fs-4 fw-bold text-dark font-monospace mt-1">{{ number_format($totalPartiesCount) }} জন</div>
-                        <div class="text-muted small" style="font-size: 11px;">ভেন্ডর ও প্রকাশনী হিসাব</div>
+                        <div class="text-muted small" style="font-size: 12px;">ভেন্ডর ও প্রকাশনী হিসাব</div>
                     </div>
                     <div class="rounded-circle bg-primary-subtle p-3 text-primary">
                         <i class="fa-solid fa-truck-moving fs-5"></i>
@@ -184,7 +189,7 @@
                     <div>
                         <div class="text-muted small fw-semibold">মোট ক্রয় দাবি (Purchases)</div>
                         <div class="fs-4 fw-bold text-dark font-monospace mt-1">৳{{ number_format($totalBilledAll, 2) }}</div>
-                        <div class="text-muted small" style="font-size: 11px;">মোট ইনভয়েসকৃত ক্রয় মূল্য</div>
+                        <div class="text-muted small" style="font-size: 12px;">মোট ইনভয়েসকৃত ক্রয় মূল্য</div>
                     </div>
                     <div class="rounded-circle bg-info-subtle p-3 text-info">
                         <i class="fa-solid fa-cart-flatbed fs-5"></i>
@@ -199,7 +204,7 @@
                     <div>
                         <div class="text-muted small fw-semibold">মোট পরিশোধিত অর্থ (Paid)</div>
                         <div class="fs-4 fw-bold text-success font-monospace mt-1">৳{{ number_format($totalPaidAll, 2) }}</div>
-                        <div class="text-success small" style="font-size: 11px;">পরিশোধের হার: {{ $totalBilledAll > 0 ? round(($totalPaidAll / $totalBilledAll) * 100, 1) : 0 }}%</div>
+                        <div class="text-success small" style="font-size: 12px;">পরিশোধের হার: {{ $totalBilledAll > 0 ? round(($totalPaidAll / $totalBilledAll) * 100, 1) : 0 }}%</div>
                     </div>
                     <div class="rounded-circle bg-success-subtle p-3 text-success">
                         <i class="fa-solid fa-hand-holding-dollar fs-5"></i>
@@ -214,7 +219,7 @@
                     <div>
                         <div class="text-danger small fw-semibold">পাওনাদার বকেয়া জের (Payables)</div>
                         <div class="fs-4 fw-bold text-danger font-monospace mt-1">৳{{ number_format($totalDueAll, 2) }}</div>
-                        <div class="text-danger small" style="font-size: 11px;">{{ $totalOverdueCount }}টি মেয়াদোত্তীর্ণ বিল সহ</div>
+                        <div class="text-danger small" style="font-size: 12px;">{{ $totalOverdueCount }}টি মেয়াদোত্তীর্ণ বিল সহ</div>
                     </div>
                     <div class="rounded-circle bg-danger-subtle p-3 text-danger">
                         <i class="fa-solid fa-clock-rotate-left fs-5"></i>
@@ -234,7 +239,7 @@
                     </span>
                     <div>
                         <h6 class="fw-bold mb-0 text-dark">বয়সভিত্তিক পাওনাদার প্রদেয় বিশ্লেষণ (Accounts Payable Aging Analysis)</h6>
-                        <span class="text-muted small" style="font-size: 11.5px;">সরবরাহকারী ও প্রেসের পাওনা পরিশোধের সময়কাল ভিত্তিক বিবরণী</span>
+                        <span class="text-muted small" style="font-size: 12px;">সরবরাহকারী ও প্রেসের পাওনা পরিশোধের সময়কাল ভিত্তিক বিবরণী</span>
                     </div>
                 </div>
                 <div class="d-flex gap-1.5 flex-wrap">
@@ -395,7 +400,7 @@
                 <div class="col-md-7">
                     <div class="bg-light p-3.5 rounded-3 border h-100 position-relative">
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge bg-primary px-2.5 py-1 rounded-pill text-uppercase" style="font-size: 11px;">
+                            <span class="badge bg-primary px-2.5 py-1 rounded-pill text-uppercase" style="font-size: 12px;">
                                 <i class="fa-solid fa-building me-1"></i> সরবরাহকারী / ভেন্ডর প্রোফাইল
                             </span>
                             @if($statement['net_due_balance'] <= 0)
@@ -410,7 +415,7 @@
                         </div>
                         <h4 class="fw-bold text-dark mb-1">{{ $activeParty['name'] }}</h4>
                         <div class="text-secondary fw-medium mb-1">
-                            <span class="badge bg-secondary-subtle text-dark border px-2 py-0.5" style="font-size: 11px;">
+                            <span class="badge bg-secondary-subtle text-dark border px-2 py-0.5" style="font-size: 12px;">
                                 {{ $activeParty['type'] === 'publisher' ? 'বই প্রকাশনী (Publisher)' : 'প্রেস, বাইন্ডিং ও কাঁচামাল (Vendor)' }}
                             </span>
                         </div>
@@ -446,7 +451,7 @@
 
                 <div class="col-md-5">
                     <div class="bg-light p-3.5 rounded-3 border h-100">
-                        <div class="text-muted small fw-bold text-uppercase mb-2 text-primary" style="font-size: 11px;">
+                        <div class="text-muted small fw-bold text-uppercase mb-2 text-primary" style="font-size: 12px;">
                             <i class="fa-solid fa-chart-pie me-1"></i> খতিয়ানের সারসংক্ষেপ (Ledger Summary)
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom small">
@@ -553,10 +558,10 @@
                                 <td>
                                     <div class="fw-semibold text-dark small">{{ $entry['description'] }}</div>
                                     @if(!empty($entry['notes']))
-                                        <div class="text-muted small" style="font-size: 11.5px;">নোট: {{ $entry['notes'] }}</div>
+                                        <div class="text-muted small" style="font-size: 12px;">নোট: {{ $entry['notes'] }}</div>
                                     @endif
                                     @if(!empty($entry['due_date']))
-                                        <div class="badge bg-danger-subtle text-danger border-danger-subtle mt-0.5" style="font-size: 10.5px;">
+                                        <div class="badge bg-danger-subtle text-danger border-danger-subtle mt-0.5" style="font-size: 12px;">
                                             <i class="fa-solid fa-calendar-day me-1"></i>পরিশোধের শেষ তারিখ: {{ $entry['due_date'] }}
                                         </div>
                                     @endif
@@ -615,11 +620,11 @@
                     <div class="col-4">
                         <div class="border-top border-dark pt-1 mx-auto" style="width: 170px;">
                             <div class="small fw-semibold text-dark">সরবরাহকারী / প্রেস প্রতিনিধি</div>
-                            <div class="text-muted" style="font-size: 11px;">সরবরাহকারীর স্বাক্ষর</div>
+                            <div class="text-muted" style="font-size: 12px;">সরবরাহকারীর স্বাক্ষর</div>
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="text-muted small" style="font-size: 11.5px;">
+                        <div class="text-muted small" style="font-size: 12px;">
                             প্রিন্টের সময়: {{ date('d/m/Y h:i A') }}<br>
                             কম্পিউটার জেনারেটেড সরবরাহকারী খতিয়ান
                         </div>
@@ -627,7 +632,7 @@
                     <div class="col-4">
                         <div class="border-top border-dark pt-1 mx-auto" style="width: 180px;">
                             <div class="small fw-bold text-dark">{{ $settings['business_name'] ?? 'আইডিয়া প্রকাশন' }}</div>
-                            <div class="text-muted" style="font-size: 11px;">হিসাব ও অর্থ বিভাগ</div>
+                            <div class="text-muted" style="font-size: 12px;">হিসাব ও অর্থ বিভাগ</div>
                         </div>
                     </div>
                 </div>
@@ -685,11 +690,11 @@
                                         {{ $row['name'] }}
                                     </a>
                                     <div class="small">
-                                        <span class="badge bg-secondary-subtle text-dark border px-2 py-0.5" style="font-size: 10px;">
+                                        <span class="badge bg-secondary-subtle text-dark border px-2 py-0.5" style="font-size: 12px;">
                                             {{ $row['party_type'] === 'publisher' ? 'বই প্রকাশনী' : 'প্রেস ও কাঁচামাল' }}
                                         </span>
                                         @if($row['overdue_count'] > 0)
-                                            <span class="badge bg-danger text-white rounded-pill px-2 py-0.5 ms-1" style="font-size: 10px;">
+                                            <span class="badge bg-danger text-white rounded-pill px-2 py-0.5 ms-1" style="font-size: 12px;">
                                                 {{ $row['overdue_count'] }}টি মেয়াদোত্তীর্ণ
                                             </span>
                                         @endif
@@ -846,7 +851,7 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">পরবর্তী কিস্তি / পরিশোধের শেষ তারিখ (ঐচ্ছিক):</label>
                         <input type="date" name="due_date" class="form-control">
-                        <div class="form-text text-muted" style="font-size: 11px;">যদি বকেয়া থাকে এবং পরবর্তী কিস্তির তারিখ নির্ধারণ করতে চান, তবে দিন। অন্যথায় খালি রাখুন।</div>
+                        <div class="form-text text-muted" style="font-size: 12px;">যদি বকেয়া থাকে এবং পরবর্তী কিস্তির তারিখ নির্ধারণ করতে চান, তবে দিন। অন্যথায় খালি রাখুন।</div>
                     </div>
 
                     <div class="mb-3">

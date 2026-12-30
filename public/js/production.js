@@ -2,7 +2,7 @@
 (function () {
     'use strict';
     var doc = document;
-    var LABELS = { printed: ['Printed', 'Press'], bound: ['Bound', 'Binder'], received: ['Received', 'Binder'], press_waste: ['Press waste', 'Press'], binder_waste: ['Binding waste', 'Binder'] };
+    var LABELS = { printed: ['ছাপা হলো', 'প্রেস'], bound: ['বাঁধাই হলো', 'বাঁধাইখানা'], received: ['বুঝে পেলাম', 'বাঁধাইখানা'], press_waste: ['ছাপায় নষ্ট', 'প্রেস'], binder_waste: ['বাঁধাইয়ে নষ্ট', 'বাঁধাইখানা'] };
     var timer;
 
     function esc(s) {
@@ -45,7 +45,7 @@
                 .then(function (books) {
                     list.innerHTML = books.length ? books.map(function (b) {
                         return '<button type="button" data-id="' + b.id + '" data-title="' + esc(b.title) + '" data-press="' + b.at_press + '" data-binder="' + b.at_binder + '" data-stock="' + b.stock + '"><span>' + esc(b.title) + (b.author ? ' <em>— ' + esc(b.author) + '</em>' : '') + '</span><small>' + b.stock + ' in stock</small></button>';
-                    }).join('') : '<div class="iv-pick-empty">None</div>';
+                    }).join('') : '<div class="iv-pick-empty">কোনো বই মেলেনি</div>';
                     list.hidden = false;
                 })
                 .catch(function () { list.hidden = true; });

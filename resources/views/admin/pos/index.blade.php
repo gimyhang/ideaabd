@@ -395,6 +395,6 @@
 @endsection
 
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer integrity="sha384-IkRTkdAeAAAqE2ct5zNAfMiX8+H35pGJp8j7+ZFwh7PKaJh5eunsOFAb9l6Z9R7r" crossorigin="anonymous"></script>
     <script src="{{ asset('js/admin-pos.js') }}?v={{ @filemtime(public_path('js/admin-pos.js')) }}" defer></script>
 @endpush

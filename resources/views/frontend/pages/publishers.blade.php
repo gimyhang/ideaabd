@@ -216,7 +216,7 @@
                         @if($publisher->website || $publisher->public_phone)
                         <div class="card-footer bg-light border-top py-2 px-3 d-flex justify-content-center gap-3 small">
                             @if($publisher->website)
-                                <a href="{{ $publisher->website }}" target="_blank" class="text-decoration-none text-muted hover-primary" title="অফিসিয়াল ওয়েবসাইট">
+                                <a href="{{ $publisher->website }}" target="_blank" rel="noopener" class="text-decoration-none text-muted hover-primary" title="অফিসিয়াল ওয়েবসাইট">
                                     <i class="fa-solid fa-globe me-1 text-primary"></i>ওয়েবসাইট
                                 </a>
                             @endif

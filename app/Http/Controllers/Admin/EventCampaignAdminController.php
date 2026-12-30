@@ -1940,9 +1940,9 @@ class EventCampaignAdminController extends Controller
         } catch (\Throwable $e) {
             \Log::error('Card Customizer Error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'সংরক্ষণ ব্যর্থ: ' . $e->getMessage()], 500);
+                return response()->json(['success' => false, 'message' => 'সংরক্ষণ ব্যর্থ: ' . \App\Support\SafeError::text($e)], 500);
             }
-            return back()->with('error', 'সংরক্ষণ ব্যর্থ হয়েছে: ' . $e->getMessage());
+            return back()->with('error', 'সংরক্ষণ ব্যর্থ হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -1974,7 +1974,7 @@ class EventCampaignAdminController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'অবজেক্ট আপলোড ব্যর্থ: ' . $e->getMessage(),
+                'message' => 'অবজেক্ট আপলোড ব্যর্থ: ' . \App\Support\SafeError::text($e),
             ], 500);
         }
     }
@@ -3534,7 +3534,7 @@ class EventCampaignAdminController extends Controller
                 'registration_id' => $registration->id,
                 'phone'           => $phone,
             ]);
-            $errorMsg = 'এসএমএস পাঠানোতে সমস্যা: ' . $e->getMessage();
+            $errorMsg = 'এসএমএস পাঠানোতে সমস্যা: ' . \App\Support\SafeError::text($e);
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,

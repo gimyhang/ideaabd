@@ -46,7 +46,7 @@
                         @endif
                         {{ $m->book?->title ?? $m->job }}
                         @if($m->note)<span class="text-muted">{{ $m->purchase ? '· ' : '' }}{{ $m->note }}</span>@endif
-                        @if($m->creator)<span class="text-muted" style="font-size: 10.5px;"> · {{ $m->creator->name }}</span>@endif
+                        @if($m->creator)<span class="text-muted" style="font-size: 12px;"> · {{ $m->creator->name }}</span>@endif
                     </td>
                     <td class="text-end font-monospace text-success">{{ $s > 0 ? $q($s) : '' }}</td>
                     <td class="text-end font-monospace text-danger">{{ $s < 0 ? $q(-$s) : '' }}</td>

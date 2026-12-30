@@ -11,7 +11,7 @@
 @section('actions')
     <div class="d-flex align-items-center gap-2 flex-wrap">
         <a href="{{ route('admin.seo.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold"><i class="fa-solid fa-arrow-left me-1"></i> SEO</a>
-        <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold" id="smPing"><i class="fa-solid fa-bolt me-1"></i> Ping</button>
+        <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold" id="smPing"><i class="fa-solid fa-bolt me-1"></i> সার্চ ইঞ্জিনকে জানান</button>
         <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" id="smRebuild"><i class="fa-solid fa-rotate me-1"></i> নতুন করে বানান</button>
     </div>
 @endsection
@@ -19,17 +19,23 @@
 @push('styles')
 <style>
     .sm-stat { border-radius: 16px; background: #fff; border: 1px solid #e5eaf2; padding: 16px 18px; height: 100%; }
-    .sm-stat .lbl { font-size: 11px; letter-spacing: .4px; text-transform: uppercase; color: #64748b; font-weight: 700; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sm-stat { background: #1c2738; border: 1px solid #4d586b; }
+    .sm-stat .lbl { font-size: 12px; letter-spacing: .4px; text-transform: uppercase; color: #55637a; font-weight: 700; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sm-stat .lbl { color: #b6c6da; }
     .sm-stat .num { font-size: 26px; font-weight: 800; line-height: 1.15; margin-top: 4px; }
     .sm-stat .num.flash { animation: sm-flash .5s; }
     @keyframes sm-flash { 40% { transform: scale(1.1); color: #047857; } }
     .sm-card { border-radius: 16px; background: #fff; border: 1px solid #e5eaf2; }
-    .sm-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: #64748b; background: #f8fafc; white-space: nowrap; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sm-card { background: #1c2738; border: 1px solid #4d586b; }
+    .sm-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: #55637a; background: #f8fafc; white-space: nowrap; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sm-table th { background: #1e293b; color: #b6c6da; }
     .sm-table td { vertical-align: middle; font-size: 13.5px; }
     .sm-loading { opacity: .5; pointer-events: none; transition: opacity .15s; }
     .sm-engine { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
     .sm-engine.ok { background: rgba(22,163,74,.12); color: #15803d; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sm-engine.ok { color: #a3f0c0; }
     .sm-engine.bad { background: rgba(220,38,38,.12); color: #b91c1c; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .sm-engine.bad { color: #f1a2a2; }
     .sm-robots { background: #0f172a; color: #86efac; border-radius: 12px; padding: 14px 16px; font-size: 12.5px; line-height: 1.7; overflow-x: auto; margin: 0; }
     body.dark-mode .sm-stat, body.dark-mode .sm-card { background: #111a2c; border-color: #1f2b42; }
     body.dark-mode .sm-table th { background: #16213a; }

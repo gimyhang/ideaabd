@@ -481,7 +481,7 @@ class PublisherPortalController extends Controller
                 ->with('success', "‘{$book->title}’ বইটি সফলভাবে যুক্ত হয়েছে! অ্যাডমিনের পর্যালোচনার পর এটি বুক শপে প্রকাশিত হবে।");
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Publisher storeBook error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
-            return back()->withInput()->with('error', 'বই/পণ্য সংরক্ষণের সময় সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'বই/পণ্য সংরক্ষণের সময় সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 
@@ -699,7 +699,7 @@ class PublisherPortalController extends Controller
                 ->with('success', $msg);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Publisher updateBook error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
-            return back()->withInput()->with('error', 'বই/পণ্য আপডেটের সময় সমস্যা হয়েছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'বই/পণ্য আপডেটের সময় সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 

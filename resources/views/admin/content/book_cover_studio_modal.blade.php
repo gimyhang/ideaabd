@@ -14,7 +14,7 @@
                         <h5 class="modal-title fw-bold mb-0 text-white" id="bookCoverStudioModalLabel">
                             প্রচ্ছদ বানান
                         </h5>
-                        <p class="text-white-50 small mb-0" style="font-size: 11.5px;">
+                        <p class="text-white-50 small mb-0" style="font-size: 12px;">
                             প্রচ্ছদ বানান
                         </p>
                     </div>
@@ -67,57 +67,57 @@
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card active w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('royal_blue')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় নীল</div>
-                                            <div class="text-muted" style="font-size: 10px;">চিরায়ত</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">গাঢ় নীল</div>
+                                            <div class="text-muted" style="font-size: 12px;">চিরায়ত</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('deep_emerald')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">সবুজ</div>
-                                            <div class="text-muted" style="font-size: 10px;">ইসলামি নকশা</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">সবুজ</div>
+                                            <div class="text-muted" style="font-size: 12px;">ইসলামি নকশা</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('crimson_ruby')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় লাল</div>
-                                            <div class="text-muted" style="font-size: 10px;">সাহিত্য ও উপন্যাস</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">গাঢ় লাল</div>
+                                            <div class="text-muted" style="font-size: 12px;">সাহিত্য ও উপন্যাস</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('regal_purple')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #2e1065 0%, #4c1d95 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">বেগুনি</div>
-                                            <div class="text-muted" style="font-size: 10px;">কবিতা ও দর্শন</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">বেগুনি</div>
+                                            <div class="text-muted" style="font-size: 12px;">কবিতা ও দর্শন</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('midnight_slate')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #18181b 0%, #27272a 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় ছাই</div>
-                                            <div class="text-muted" style="font-size: 10px;">আধুনিক, সাদামাটা</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">গাঢ় ছাই</div>
+                                            <div class="text-muted" style="font-size: 12px;">আধুনিক, সাদামাটা</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('warm_brown')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #3b1d11 0%, #78350f 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">চামড়ার মতো</div>
-                                            <div class="text-muted" style="font-size: 10px;">পুরোনো দিনের</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">চামড়ার মতো</div>
+                                            <div class="text-muted" style="font-size: 12px;">পুরোনো দিনের</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('dark_teal')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #042f2e 0%, #115e59 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গাঢ় ফিরোজা</div>
-                                            <div class="text-muted" style="font-size: 10px;">বিজ্ঞান ও থ্রিলার</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">গাঢ় ফিরোজা</div>
+                                            <div class="text-muted" style="font-size: 12px;">বিজ্ঞান ও থ্রিলার</div>
                                         </button>
                                     </div>
                                     <div class="col-6 col-sm-3">
                                         <button type="button" class="studio-preset-card w-100 text-start p-2 rounded-3 border bg-white shadow-2xs" onclick="selectStudioTheme('aurora_sunset')">
                                             <div class="rounded-2 mb-1.5" style="height: 48px; background: linear-gradient(135deg, #1e1b4b 0%, #831843 100%);"></div>
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 11.5px;">গোধূলি</div>
-                                            <div class="text-muted" style="font-size: 10px;">নাটক ও অনুপ্রেরণা</div>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 12px;">গোধূলি</div>
+                                            <div class="text-muted" style="font-size: 12px;">নাটক ও অনুপ্রেরণা</div>
                                         </button>
                                     </div>
                                 </div>
@@ -176,7 +176,7 @@
                                     <input type="file" id="studio-bg-image-upload" accept="image/*" class="form-control form-control-sm mb-2" onchange="handleStudioBgImageUpload(this)">
                                     <div class="row g-2 align-items-center">
                                         <div class="col-8">
-                                            <label class="small text-muted" style="font-size: 11px;">ছবির ওপরের ছায়া:</label>
+                                            <label class="small text-muted" style="font-size: 12px;">ছবির ওপরের ছায়া:</label>
                                             <input type="range" class="form-range" id="studio-bg-opacity" min="5" max="100" value="45" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-4 text-end">
@@ -249,7 +249,7 @@
                                 <div class="p-3 bg-light rounded-3 border">
                                     <div class="row g-2 align-items-center mb-2">
                                         <div class="col-8">
-                                            <label class="small text-dark fw-bold" style="font-size: 11px;">নামের মাপ:</label>
+                                            <label class="small text-dark fw-bold" style="font-size: 12px;">নামের মাপ:</label>
                                             <input type="range" class="form-range" id="studio-title-size" min="32" max="68" value="48" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-4 text-end">
@@ -258,7 +258,7 @@
                                     </div>
                                     <div class="row g-2 align-items-center">
                                         <div class="col-8">
-                                            <label class="small text-dark fw-bold" style="font-size: 11px;">লেখকের নামের মাপ:</label>
+                                            <label class="small text-dark fw-bold" style="font-size: 12px;">লেখকের নামের মাপ:</label>
                                             <input type="range" class="form-range" id="studio-author-size" min="18" max="36" value="26" oninput="renderStudioCanvas()">
                                         </div>
                                         <div class="col-4 text-end">
@@ -324,7 +324,7 @@
                     <div class="col-12 col-lg-5 p-4 bg-light d-flex flex-column align-items-center justify-content-between overflow-y-auto" style="max-height: 78vh;">
                         <div class="w-100 text-center mb-3">
                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                <span class="badge bg-dark px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.5px;">প্রচ্ছদ (২:৩ মাপ)</span>
+                                <span class="badge bg-dark px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 12px; letter-spacing: 0.5px;">প্রচ্ছদ (২:৩ মাপ)</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button type="button" class="btn btn-outline-secondary active btn-xs px-2.5 py-0.5" id="studioView2dBtn" onclick="switchStudioPreviewMode('2d')">2D Flat</button>
                                     <button type="button" class="btn btn-outline-secondary btn-xs px-2.5 py-0.5" id="studioView3dBtn" onclick="switchStudioPreviewMode('3d')">3D Mockup</button>
@@ -347,7 +347,7 @@
                                 </div>
                             </div>
 
-                            <div class="text-muted small mt-2" style="font-size: 11px;">
+                            <div class="text-muted small mt-2" style="font-size: 12px;">
                                 কোন ধরনের ফাইল: <strong>WebP (600 × 900 px)</strong> • High Resolution
                             </div>
                         </div>

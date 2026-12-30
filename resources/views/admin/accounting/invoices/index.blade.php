@@ -191,7 +191,7 @@
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item rounded-2 py-2 fw-semibold d-flex align-items-center gap-2" href="{{ route('admin.accounting.invoices.export', array_merge(request()->all(), ['format' => 'json'])) }}" target="_blank">
+                    <a class="dropdown-item rounded-2 py-2 fw-semibold d-flex align-items-center gap-2" href="{{ route('admin.accounting.invoices.export', array_merge(request()->all(), ['format' => 'json'])) }}" target="_blank" rel="noopener">
                         <i class="fa-solid fa-code text-info fs-6"></i> তথ্য নামান (JSON)
                     </a>
                 </li>
@@ -243,10 +243,10 @@
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
                     <span>বিল</span>
                 </h6>
-                <p class="text-muted small mb-2" style="font-size: 11px;">বিক্রি ও বিলের মেমো</p>
+                <p class="text-muted small mb-2" style="font-size: 12px;">বিক্রি ও বিলের মেমো</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted" style="font-size: 10.5px;">মোট বিল:</span>
-                    <span class="fw-bold text-primary font-monospace" style="font-size: 11.5px;">৳{{ number_format($stats['bills_amount']) }}</span>
+                    <span class="text-muted" style="font-size: 12px;">মোট বিল:</span>
+                    <span class="fw-bold text-primary font-monospace" style="font-size: 12px;">৳{{ number_format($stats['bills_amount']) }}</span>
                 </div>
                 @if($currentType === 'invoice')
                     <div class="position-absolute bottom-0 start-0 w-100 bg-primary" style="height: 3.5px;"></div>
@@ -270,10 +270,10 @@
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
                     <span>ডেলিভারি চালান</span>
                 </h6>
-                <p class="text-muted small mb-2" style="font-size: 11px;">পাঠানো পার্সেল</p>
+                <p class="text-muted small mb-2" style="font-size: 12px;">পাঠানো পার্সেল</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted" style="font-size: 10.5px;">বইয়ের চালান:</span>
-                    <span class="fw-bold text-info-emphasis font-monospace" style="font-size: 11.5px;">{{ $stats['challans_books_count'] }} pcs</span>
+                    <span class="text-muted" style="font-size: 12px;">বইয়ের চালান:</span>
+                    <span class="fw-bold text-info-emphasis font-monospace" style="font-size: 12px;">{{ $stats['challans_books_count'] }} pcs</span>
                 </div>
                 @if($currentType === 'challan')
                     <div class="position-absolute bottom-0 start-0 w-100 bg-info" style="height: 3.5px;"></div>
@@ -297,10 +297,10 @@
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
                     <span>কোটেশন ও অফার</span>
                 </h6>
-                <p class="text-muted small mb-2" style="font-size: 11px;">দামের প্রস্তাব</p>
+                <p class="text-muted small mb-2" style="font-size: 12px;">দামের প্রস্তাব</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted" style="font-size: 10.5px;">আনুমানিক দাম:</span>
-                    <span class="fw-bold text-warning-emphasis font-monospace" style="font-size: 11.5px;">৳{{ number_format($stats['quotations_amount']) }}</span>
+                    <span class="text-muted" style="font-size: 12px;">আনুমানিক দাম:</span>
+                    <span class="fw-bold text-warning-emphasis font-monospace" style="font-size: 12px;">৳{{ number_format($stats['quotations_amount']) }}</span>
                 </div>
                 @if($currentType === 'quotation')
                     <div class="position-absolute bottom-0 start-0 w-100 bg-warning" style="height: 3.5px;"></div>
@@ -324,10 +324,10 @@
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
                     <span>টেন্ডার প্রস্তাব</span>
                 </h6>
-                <p class="text-muted small mb-2" style="font-size: 11px;">প্রতিষ্ঠানের টেন্ডার ও ফাইল</p>
+                <p class="text-muted small mb-2" style="font-size: 12px;">প্রতিষ্ঠানের টেন্ডার ও ফাইল</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted" style="font-size: 10.5px;">টেন্ডারের মূল্য:</span>
-                    <span class="fw-bold font-monospace" style="font-size: 11.5px; color: #7e22ce;">৳{{ number_format($stats['tenders_amount']) }}</span>
+                    <span class="text-muted" style="font-size: 12px;">টেন্ডারের মূল্য:</span>
+                    <span class="fw-bold font-monospace" style="font-size: 12px; color: #7e22ce;">৳{{ number_format($stats['tenders_amount']) }}</span>
                 </div>
                 @if($currentType === 'tender')
                     <div class="position-absolute bottom-0 start-0 w-100" style="height: 3.5px; background-color: #9333ea;"></div>
@@ -351,10 +351,10 @@
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
                     <span>সব কাগজ</span>
                 </h6>
-                <p class="text-muted small mb-2" style="font-size: 11px;">সব ফাইল</p>
+                <p class="text-muted small mb-2" style="font-size: 12px;">সব ফাইল</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
-                    <span class="text-muted" style="font-size: 10.5px;">বিভাগ:</span>
-                    <span class="fw-bold text-dark" style="font-size: 11px;">4 Folders</span>
+                    <span class="text-muted" style="font-size: 12px;">বিভাগ:</span>
+                    <span class="fw-bold text-dark" style="font-size: 12px;">4 Folders</span>
                 </div>
                 @if(empty($currentType))
                     <div class="position-absolute bottom-0 start-0 w-100 bg-secondary" style="height: 3.5px;"></div>
@@ -384,9 +384,9 @@
                      title="Collected: {{ $collectionRate }}%"></div>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
-                <div><i class="fa-solid fa-circle text-success me-1" style="font-size: 8px;"></i>আদায়: <strong class="text-success font-monospace">৳{{ number_format($stats['total_paid'], 2) }}</strong></div>
-                <div><i class="fa-solid fa-circle text-danger me-1" style="font-size: 8px;"></i>মোট বাকি: <strong class="text-danger font-monospace">৳{{ number_format($stats['total_due'], 2) }}</strong></div>
-                <div><i class="fa-solid fa-circle text-primary me-1" style="font-size: 8px;"></i>মোট বিক্রি: <strong class="text-dark font-monospace">৳{{ number_format($stats['total_amount'], 2) }}</strong></div>
+                <div><i class="fa-solid fa-circle text-success me-1" style="font-size: 12px;"></i>আদায়: <strong class="text-success font-monospace">৳{{ number_format($stats['total_paid'], 2) }}</strong></div>
+                <div><i class="fa-solid fa-circle text-danger me-1" style="font-size: 12px;"></i>মোট বাকি: <strong class="text-danger font-monospace">৳{{ number_format($stats['total_due'], 2) }}</strong></div>
+                <div><i class="fa-solid fa-circle text-primary me-1" style="font-size: 12px;"></i>মোট বিক্রি: <strong class="text-dark font-monospace">৳{{ number_format($stats['total_amount'], 2) }}</strong></div>
             </div>
         </div>
         <div class="col-lg-4 border-start-lg ps-lg-4">
@@ -558,10 +558,10 @@
                                     {{ $inv->invoice_no }}
                                 </a>
                                 @if($inv->reference_no)
-                                    <div class="text-muted small fw-normal" style="font-size: 11px;">সূত্র: {{ $inv->reference_no }}</div>
+                                    <div class="text-muted small fw-normal" style="font-size: 12px;">সূত্র: {{ $inv->reference_no }}</div>
                                 @endif
                                 <div class="mt-1">
-                                    <span class="badge border {{ $inv->category_badge['bg'] }} px-2 py-0.5 fw-semibold" style="font-size: 10px;">
+                                    <span class="badge border {{ $inv->category_badge['bg'] }} px-2 py-0.5 fw-semibold" style="font-size: 12px;">
                                         {{ $inv->category_badge['label'] }}
                                     </span>
                                 </div>
@@ -588,7 +588,7 @@
                             <td class="text-muted small">
                                 <div class="fw-medium text-dark">{{ $inv->invoice_date ? $inv->invoice_date->format('d M, Y') : '—' }}</div>
                                 @if($inv->valid_until)
-                                    <div class="text-danger" style="font-size: 10.5px;">মেয়াদ: {{ $inv->valid_until->format('d M, Y') }}</div>
+                                    <div class="text-danger" style="font-size: 12px;">মেয়াদ: {{ $inv->valid_until->format('d M, Y') }}</div>
                                 @endif
                             </td>
                             <td>
@@ -596,24 +596,24 @@
                                     <div>
                                         @if($inv->customer_org)
                                             <div class="fw-bold text-primary">
-                                                <i class="fa-solid fa-building me-1 text-primary opacity-75" style="font-size: 11px;"></i>{{ $inv->customer_org }}
+                                                <i class="fa-solid fa-building me-1 text-primary opacity-75" style="font-size: 12px;"></i>{{ $inv->customer_org }}
                                             </div>
                                             <div class="text-dark small">
-                                                <i class="fa-solid fa-user me-1 text-muted" style="font-size: 10px;"></i>{{ $inv->customer_name }}
+                                                <i class="fa-solid fa-user me-1 text-muted" style="font-size: 12px;"></i>{{ $inv->customer_name }}
                                             </div>
                                         @else
                                             <div class="fw-bold text-dark">
-                                                <i class="fa-solid fa-user me-1 text-primary opacity-75" style="font-size: 11px;"></i>{{ $inv->customer_name }}
+                                                <i class="fa-solid fa-user me-1 text-primary opacity-75" style="font-size: 12px;"></i>{{ $inv->customer_name }}
                                             </div>
                                         @endif
 
                                         @if($inv->customer_phone)
-                                            <div class="text-muted small font-monospace" style="font-size: 11px;"><i class="fa-solid fa-phone me-1 text-success"></i>{{ $inv->customer_phone }}</div>
+                                            <div class="text-muted small font-monospace" style="font-size: 12px;"><i class="fa-solid fa-phone me-1 text-success"></i>{{ $inv->customer_phone }}</div>
                                         @endif
 
                                         @if($inv->subject)
-                                            <div class="text-primary-emphasis fw-medium mt-1 d-flex align-items-center gap-1.5" style="font-size: 11px; max-width: 250px;" title="{{ $inv->subject }}">
-                                                <i class="fa-solid fa-heading text-primary opacity-75" style="font-size: 10px;"></i>
+                                            <div class="text-primary-emphasis fw-medium mt-1 d-flex align-items-center gap-1.5" style="font-size: 12px; max-width: 250px;" title="{{ $inv->subject }}">
+                                                <i class="fa-solid fa-heading text-primary opacity-75" style="font-size: 12px;"></i>
                                                 <span class="text-truncate">{{ $inv->subject }}</span>
                                             </div>
                                         @endif
@@ -631,7 +631,7 @@
                                 @if(in_array($inv->type, ['invoice', 'challan']))
                                     ৳{{ number_format($inv->paid_amount, 2) }}
                                     @if($inv->payments->count() > 1)
-                                        <div class="text-muted" style="font-size: 10px;">({{ $inv->payments->count() }} payments)</div>
+                                        <div class="text-muted" style="font-size: 12px;">({{ $inv->payments->count() }} payments)</div>
                                     @endif
                                 @else
                                     <span class="text-muted small">—</span>
@@ -660,7 +660,7 @@
                                         আংশিক
                                     </span>
                                     @if($inv->due_date)
-                                        <div class="small mt-1 {{ $inv->is_overdue ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 10px;">
+                                        <div class="small mt-1 {{ $inv->is_overdue ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 12px;">
                                             {{ $inv->due_date->format('d M') }}
                                             @if($inv->is_overdue)<span class="badge bg-danger text-white px-1 py-0 ms-0.5">সময় পেরিয়েছে</span>@endif
                                         </div>
@@ -670,7 +670,7 @@
                                         বাকি
                                     </span>
                                     @if($inv->due_date)
-                                        <div class="small mt-1 {{ $inv->is_overdue ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 10px;">
+                                        <div class="small mt-1 {{ $inv->is_overdue ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 12px;">
                                             {{ $inv->due_date->format('d M') }}
                                             @if($inv->is_overdue)<span class="badge bg-danger text-white px-1 py-0 ms-0.5">সময় পেরিয়েছে</span>@endif
                                         </div>
@@ -709,7 +709,7 @@
                                             {{-- WhatsApp Share --}}
                                             @if($inv->customer_phone)
                                                 <li>
-                                                    <a class="dropdown-item rounded-2 py-1.5 fw-semibold d-flex align-items-center gap-2" href="https://wa.me/{{ preg_replace('/[^\d]/', '', $inv->customer_phone) }}?text={{ $waMessage }}" target="_blank">
+                                                    <a class="dropdown-item rounded-2 py-1.5 fw-semibold d-flex align-items-center gap-2" href="https://wa.me/{{ preg_replace('/[^\d]/', '', $inv->customer_phone) }}?text={{ $waMessage }}" target="_blank" rel="noopener">
                                                         <i class="fa-brands fa-whatsapp text-success"></i> হোয়াটসঅ্যাপ বার্তা
                                                     </a>
                                                 </li>
@@ -836,12 +836,12 @@
                 <div class="modal-body p-3.5">
                     <div class="p-2.5 bg-light rounded-3 mb-3 d-flex align-items-center justify-content-between">
                         <div>
-                            <span class="small text-muted d-block" style="font-size: 11px;">বিল / গ্রাহক</span>
+                            <span class="small text-muted d-block" style="font-size: 12px;">বিল / গ্রাহক</span>
                             <strong class="text-dark" id="quickPayCustomerName">—</strong>
                             <div class="small text-primary font-monospace" id="quickPayInvoiceNo">—</div>
                         </div>
                         <div class="text-end">
-                            <span class="small text-muted d-block" style="font-size: 11px;">বাকি আছে</span>
+                            <span class="small text-muted d-block" style="font-size: 12px;">বাকি আছে</span>
                             <strong class="text-danger font-monospace fs-5" id="quickPayDueDisplay">৳0.00</strong>
                         </div>
                     </div>
@@ -913,7 +913,7 @@
                 <div class="mb-3">
                     <label class="form-label small fw-bold text-dark mb-1">এসএমএস যেমন যাবে (ইংরেজি)</label>
                     <div class="p-3 bg-light rounded-3 border text-dark font-monospace small" id="quickSmsPreviewText" style="line-height: 1.5;"></div>
-                    <small class="text-muted mt-1 d-block" style="font-size: 11px;">
+                    <small class="text-muted mt-1 d-block" style="font-size: 12px;">
                         <i class="fa-solid fa-circle-info me-1 text-primary"></i>এক অংশের এসএমএস (১৬০ অক্ষরের কম)।
                     </small>
                 </div>
@@ -981,7 +981,7 @@
                             <div>
                                 <h5 class="fw-bold text-primary mb-0" id="indexPreviewHeaderTitle">{{ $settings['business_name'] ?? 'Idea Publication' }}</h5>
                                 <p class="text-muted small mb-0" id="indexPreviewHeaderTagline">{{ $settings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</p>
-                                <div class="text-muted small mt-0.5" id="indexPreviewHeaderMeta" style="font-size: 11.5px;">
+                                <div class="text-muted small mt-0.5" id="indexPreviewHeaderMeta" style="font-size: 12px;">
                                     {{ $settings['address'] ?? 'Dhaka, Bangladesh' }} · Phone: {{ $settings['phone'] ?? '018XXXXXXXX' }} · Email: {{ $settings['email'] ?? 'info@ideaabd.com' }}
                                 </div>
                             </div>
@@ -1014,7 +1014,7 @@
                                             <i class="fa-solid fa-rotate-left"></i>
                                         </button>
                                     </div>
-                                    <small class="text-muted d-block mt-1" style="font-size: 11px;">
+                                    <small class="text-muted d-block mt-1" style="font-size: 12px;">
                                         <i class="fa-solid fa-hand me-1"></i>টেনে সরান, স্লাইডারে বড় করুন।
                                     </small>
                                 </div>
@@ -1047,7 +1047,7 @@
                                         </div>
                                         <input type="file" name="mfs_qr_file" id="mfsQrFileInput" class="form-control form-control-sm mb-2" accept="image/*" onchange="previewQr(this, 'mfsQrPreviewImg', 'mfsQrStatusText')">
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 11px;">নোট:</label>
+                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 12px;">নোট:</label>
                                             <input type="text" name="mfs_qr_note" class="form-control form-control-sm font-monospace" 
                                                    value="{{ $settings['mfs_qr_note'] ?? 'bkash/nagad/rocket' }}" 
                                                    placeholder="bkash/nagad/rocket">
@@ -1055,7 +1055,7 @@
                                         @if(!empty($settings['mfs_qr_image']))
                                             <div class="form-check mb-2">
                                                 <input class="form-check-input" type="checkbox" name="remove_mfs_qr" value="1" id="removeMfsQrCheck">
-                                                <label class="form-check-label small text-danger" for="removeMfsQrCheck" style="font-size: 11px;">
+                                                <label class="form-check-label small text-danger" for="removeMfsQrCheck" style="font-size: 12px;">
                                                     QR সরান
                                                 </label>
                                             </div>
@@ -1080,7 +1080,7 @@
                                         </div>
                                         <input type="file" name="bank_qr_file" id="bankQrFileInput" class="form-control form-control-sm mb-2" accept="image/*" onchange="previewQr(this, 'bankQrPreviewImg', 'bankQrStatusText')">
                                         <div class="mb-2">
-                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 11px;">নোট:</label>
+                                            <label class="form-label small fw-semibold text-muted mb-0.5" style="font-size: 12px;">নোট:</label>
                                             <input type="text" name="bank_qr_note" class="form-control form-control-sm font-monospace" 
                                                    value="{{ $settings['bank_qr_note'] ?? 'bank payment' }}" 
                                                    placeholder="bank payment">
@@ -1088,7 +1088,7 @@
                                         @if(!empty($settings['bank_qr_image']))
                                             <div class="form-check mb-2">
                                                 <input class="form-check-input" type="checkbox" name="remove_bank_qr" value="1" id="removeBankQrCheck">
-                                                <label class="form-check-label small text-danger" for="removeBankQrCheck" style="font-size: 11px;">
+                                                <label class="form-check-label small text-danger" for="removeBankQrCheck" style="font-size: 12px;">
                                                     QR সরান
                                                 </label>
                                             </div>
@@ -1278,14 +1278,14 @@
                                 <input type="text" name="vat_presets" class="form-control form-control-sm font-monospace" 
                                        value="{{ is_array($settings['vat_presets'] ?? null) ? implode(', ', $settings['vat_presets']) : ($settings['vat_presets'] ?? '0, 2.5, 5, 7.5, 10, 15') }}" 
                                        placeholder="0, 2.5, 5, 7.5, 10, 15">
-                                <small class="text-muted d-block mt-0.5" style="font-size: 11px;">কমা দিয়ে লিখুন: 0, 2.5, 5, 7.5, 10, 15</small>
+                                <small class="text-muted d-block mt-0.5" style="font-size: 12px;">কমা দিয়ে লিখুন: 0, 2.5, 5, 7.5, 10, 15</small>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold text-dark mb-1">নিজের করের হার (%)</label>
                                 <input type="text" name="tax_presets" class="form-control form-control-sm font-monospace" 
                                        value="{{ is_array($settings['tax_presets'] ?? null) ? implode(', ', $settings['tax_presets']) : ($settings['tax_presets'] ?? '0, 2, 3, 5, 7, 10') }}" 
                                        placeholder="0, 2, 3, 5, 7, 10">
-                                <small class="text-muted d-block mt-0.5" style="font-size: 11px;">কমা দিয়ে লিখুন: 0, 2, 3, 5, 7, 10</small>
+                                <small class="text-muted d-block mt-0.5" style="font-size: 12px;">কমা দিয়ে লিখুন: 0, 2, 3, 5, 7, 10</small>
                             </div>
                         </div>
                     </div>

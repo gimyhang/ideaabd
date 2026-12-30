@@ -248,7 +248,7 @@ class AdminCacheController extends Controller
 
             return response()->json(['success' => true, 'key' => $key, 'cached' => Cache::has($key), 'message' => $msg]);
         } catch (\Throwable $e) {
-            return response()->json(['success' => false, 'message' => 'লোড করা যায়নি: ' . $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'লোড করা যায়নি: ' . \App\Support\SafeError::text($e)], 500);
         }
     }
 
@@ -340,7 +340,7 @@ class AdminCacheController extends Controller
         } catch (\Throwable $e) {
             Log::error('Image scan failed', ['e' => $e]);
 
-            return response()->json(['success' => false, 'message' => 'স্ক্যান করা যায়নি: ' . $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'স্ক্যান করা যায়নি: ' . \App\Support\SafeError::text($e)], 500);
         }
     }
 
@@ -422,10 +422,10 @@ class AdminCacheController extends Controller
                 ? response()->json(['success' => true, 'message' => $msg, 'stats' => $this->gatherCacheMetrics(), 'batches' => ImageCleanupService::batches()])
                 : back()->with('success', $msg);
         } catch (\InvalidArgumentException $e) {
-            return $wantsJson ? response()->json(['success' => false, 'message' => $e->getMessage()], 422) : back()->with('error', $e->getMessage());
+            return $wantsJson ? response()->json(['success' => false, 'message' => \App\Support\SafeError::text($e)], 422) : back()->with('error', \App\Support\SafeError::text($e));
         } catch (\Throwable $e) {
             Log::error("Cache page action failed: {$logKey}", ['exception' => $e]);
-            $err = 'কাজটি সম্পন্ন হয়নি: ' . $e->getMessage();
+            $err = 'কাজটি সম্পন্ন হয়নি: ' . \App\Support\SafeError::text($e);
 
             return $wantsJson ? response()->json(['success' => false, 'message' => $err], 500) : back()->with('error', $err);
         }
@@ -451,7 +451,7 @@ class AdminCacheController extends Controller
     {
         $t = microtime(true);
         try {
-            $res = Http::timeout(20)->withoutVerifying()->withHeaders(['User-Agent' => 'IdeaabdCacheWarmer/1.0'])->get(url($path));
+            $res = Http::timeout(20)->withOptions(['verify' => ! app()->isLocal()])->withHeaders(['User-Agent' => 'IdeaabdCacheWarmer/1.0'])->get(url($path));
 
             return $res->status() . ' · ' . number_format(microtime(true) - $t, 1) . 's';
         } catch (\Throwable $e) {

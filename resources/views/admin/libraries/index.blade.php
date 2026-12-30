@@ -19,6 +19,7 @@
         transition: transform 0.2s ease, box-shadow 0.2s ease;
         height: 100%;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .kpi-card-custom { background: #1c2738; border: 1px solid #404f68; }
     .kpi-card-custom:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 25px rgba(0,0,0,0.08);
@@ -39,8 +40,9 @@
         font-weight: 600;
         padding: 4px 10px;
         border-radius: 20px;
-        font-size: 11.5px;
+        font-size: 12px;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-ack-received { background-color: #224c31; color: #a7ecc1; border: 1px solid #388051; }
     .badge-ack-dispatched {
         background-color: #fef9c3;
         color: #854d0e;
@@ -48,8 +50,9 @@
         font-weight: 600;
         padding: 4px 10px;
         border-radius: 20px;
-        font-size: 11.5px;
+        font-size: 12px;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-ack-dispatched { background-color: #585323; color: #f5cc9e; border: 1px solid #857b32; }
     .badge-ack-pending {
         background-color: #f1f5f9;
         color: #475569;
@@ -57,8 +60,9 @@
         font-weight: 600;
         padding: 4px 10px;
         border-radius: 20px;
-        font-size: 11.5px;
+        font-size: 12px;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-ack-pending { background-color: #202b3f; color: #becbdd; border: 1px solid #4d5a6a; }
     .table-lib-custom th {
         background-color: #f8fafc;
         color: #475569;
@@ -68,6 +72,7 @@
         letter-spacing: 0.4px;
         padding: 12px 14px;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .table-lib-custom th { background-color: #1e293b; color: #becbdd; }
     .table-lib-custom td {
         padding: 14px 14px;
         vertical-align: middle;
@@ -96,11 +101,13 @@
         color: #334155;
         transition: all 0.2s;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .div-stat-pill { background: #1e293b; border: 1px solid #4d5a6a; color: #c7d3e2; }
     .div-stat-pill:hover {
         background: #ecfdf5;
         border-color: #a7f3d0;
         color: #047857;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .div-stat-pill:hover { background: #214634; border-color: #397f5f; color: #97fcdf; }
 
     /* Live Print Mockup inside Modal */
     .live-preview-box {
@@ -109,10 +116,11 @@
         padding: 14px 16px;
         border-radius: 8px;
         font-family: 'Kalpurush', 'Hind Siliguri', Arial, sans-serif;
-        font-size: 11.5px;
+        font-size: 12px;
         color: #000;
         box-shadow: 0 4px 14px rgba(0,0,0,0.06);
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .live-preview-box { background: #1c2738; color: #e7ecf3; }
     .live-header-table {
         width: 100%;
         border-collapse: collapse;
@@ -163,7 +171,7 @@
                     <li class="breadcrumb-item active fw-semibold text-success" aria-current="page">পাঠাগার</li>
                 </ol>
             </nav>
-            <h1 class="h3 fw-bold mb-0">পাঠাগার ও বই অনুদান</h1>
+            <h2 class="h3 fw-bold mb-0">পাঠাগার ও বই অনুদান</h2>
             <p class="text-muted small mb-0 mt-1">আবেদন দেখুন, বই বরাদ্দ করুন, প্রাপ্তি নিশ্চিত করুন ও ফরম সাজান।</p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -174,7 +182,7 @@
     </div>
 
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 mb-4" role="alert"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 mb-4" role="alert"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
 
     {{-- KPI cards (live) --}}
@@ -190,13 +198,13 @@
             <div class="col-6 col-md-4 col-xl-2">
                 <div class="kpi-card-custom">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="text-muted fw-semibold text-uppercase" style="font-size: 11px;">{{ $label }}</span>
+                        <span class="text-muted fw-semibold text-uppercase" style="font-size: 12px;">{{ $label }}</span>
                         <div class="kpi-icon-box bg-{{ $tone }}-subtle text-{{ $tone }}"><i class="fa-solid {{ $icon }}"></i></div>
                     </div>
                     <h3 class="fw-bold mb-0" data-kpi="{{ $key }}">{{ number_format($stats[$key]) }}</h3>
-                    <small class="text-muted d-block mt-1" style="font-size: 11px;" @if($key === 'acknowledged') data-kpi-sub="received" @elseif($key === 'readers') data-kpi-sub="districts" @endif>
+                    <small class="text-muted d-block mt-1" style="font-size: 12px;" @if($key === 'acknowledged') data-kpi-sub="received" @elseif($key === 'readers') data-kpi-sub="districts" @endif>
                         @if($key === 'acknowledged'){{ number_format($stats['received']) }} books delivered
-                        @elseif($key === 'readers'){{ $stats['districts'] }} districts covered
+                        @elseif($key === 'readers'){{ $stats['districts'] }}টি জেলায়
                         @else{{ $sub }}@endif
                     </small>
                 </div>
@@ -440,7 +448,7 @@
                                     <span class="fw-bold text-dark small d-flex align-items-center gap-1.5">
                                         <i class="fa-solid fa-eye text-success"></i> লাইভ প্রিভিউ (Live Real-Time Mockup)
                                     </span>
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 10.5px;">নিজে নিজে মিলবে</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 12px;">নিজে নিজে মিলবে</span>
                                 </div>
 
                                 <div class="live-preview-box" id="livePreviewContainer">
@@ -453,24 +461,24 @@
                                             <div id="prevBrandName" style="font-size: 14px; font-weight: 900; color: #0f172a; line-height: 1.2; font-family: 'Kalpurush', serif !important;">
                                                 {{ $formSettings['brand_name'] ?? 'আইডিয়া পাঠাগার' }}
                                             </div>
-                                            <div id="prevSubTitle" style="font-size: 10px; font-weight: 800; color: {{ $formSettings['theme_color'] ?? '#047857' }};">
+                                            <div id="prevSubTitle" style="font-size: 12px; font-weight: 800; color: {{ $formSettings['theme_color'] ?? '#047857' }};">
                                                 {{ $formSettings['sub_title'] ?? 'বই অনুদান আবেদন ফরম' }}
                                             </div>
                                             @php
                                                 $curSess = ($formSettings['session_text'] ?? '') === 'আইডিয়া প্রকাশন ও বুকস অব আইডিয়া' ? '' : ($formSettings['session_text'] ?? '');
                                             @endphp
-                                            <div id="prevSessionText" style="font-size: 9px; font-weight: 700; color: #334155; display: {{ !empty($curSess) ? 'block' : 'none' }};">
+                                            <div id="prevSessionText" style="font-size: 12px; font-weight: 700; color: #334155; display: {{ !empty($curSess) ? 'block' : 'none' }};">
                                                 {{ $curSess }}
                                             </div>
-                                            <div id="prevBrandTag" style="font-size: 8px; color: #64748b; line-height: 1.2;">
+                                            <div id="prevBrandTag" style="font-size: 12px; color: #64748b; line-height: 1.2;">
                                                 {{ $formSettings['brand_tag'] ?? "প্রধান কার্যালয়: রংপুর, বাংলাদেশ\nwww.ideaabd.com" }}
                                             </div>
                                         </div>
                                         <div class="text-end flex-shrink-0">
-                                            <span class="badge bg-dark text-white px-2 py-0.5 font-monospace text-uppercase" id="prevOfficialHeader" style="font-size: 8px;">
+                                            <span class="badge bg-dark text-white px-2 py-0.5 font-monospace text-uppercase" id="prevOfficialHeader" style="font-size: 12px;">
                                                 OFFICIAL COPY
                                             </span>
-                                            <div class="mt-0.5 font-monospace text-dark fw-bold" style="font-size: 9px;">
+                                            <div class="mt-0.5 font-monospace text-dark fw-bold" style="font-size: 12px;">
                                                 #PATH-260929
                                             </div>
                                         </div>
@@ -493,7 +501,7 @@
                                     </div>
 
                                     {{-- Signatures Table --}}
-                                    <table style="width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 6px;">
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px;">
                                         <tr>
                                             <td style="width: 50%; text-align: center; vertical-align: bottom; padding: 0 5px;">
                                                 <div style="border-top: 1px dashed #000; padding-top: 2px;">
@@ -579,7 +587,7 @@
                                 <span class="fw-bold text-dark small d-flex align-items-center gap-1.5">
                                     <i class="fa-solid fa-table-list text-success"></i> Itemized Books Breakdown Table (বইয়ের তথ্য ও তালিকা)
                                 </span>
-                                <small class="text-muted" style="font-size: 11px;">বইয়ের নাম, লেখক, বিভাগ ও কত কপি লিখুন</small>
+                                <small class="text-muted" style="font-size: 12px;">বইয়ের নাম, লেখক, বিভাগ ও কত কপি লিখুন</small>
                             </div>
                             <div class="d-flex align-items-center gap-1.5">
                                 <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-semibold" onclick="addMultipleBookRows(3)">
@@ -592,7 +600,7 @@
                         </div>
                         <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
                             <table class="table table-sm table-bordered mb-0 align-middle" id="booksBreakdownTable" style="font-size: 12.5px;">
-                                <thead class="table-light text-muted sticky-top bg-light" style="font-size: 11.5px; z-index: 1;">
+                                <thead class="table-light text-muted sticky-top bg-light" style="font-size: 12px; z-index: 1;">
                                     <tr>
                                         <th class="text-center py-2" style="width: 38px;">#</th>
                                         <th class="py-2" style="min-width: 170px;">Book Title (বইয়ের নাম) <span class="text-danger">*</span></th>
@@ -966,7 +974,7 @@ function openDetailsModal(lib) {
     const printUrl = "{{ url('/admin/libraries') }}/" + lib.id + "/print";
     const pdfUrl = "{{ url('/admin/libraries') }}/" + lib.id + "/pdf";
     document.getElementById('detailsModalActions').innerHTML = `
-        <a href="${printUrl}" target="_blank" class="btn btn-outline-success rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
+        <a href="${printUrl}" target="_blank" rel="noopener" class="btn btn-outline-success rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
             Print Official Form (PDF View)
         </a>
         <a href="${pdfUrl}" class="btn btn-danger rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
@@ -1035,7 +1043,7 @@ function updateLivePreview() {
     document.getElementById('prevBannerTitle').style.background = themeColor;
     document.getElementById('prevOfficialHeader').style.background = themeColor;
     document.getElementById('prevGrantSession').innerText = grantSession;
-    document.getElementById('prevDeclaration').innerHTML = '<strong>ঘোষণা:</strong> ' + declaration;
+    document.getElementById('prevDeclaration').innerHTML = '<strong>ঘোষণা:</strong> ' + admEsc(declaration);
     document.getElementById('prevOfficerName').innerText = officerName;
     document.getElementById('prevOfficerRole').innerText = officerDesignation + (officerOrg ? ' • ' + officerOrg : '');
     document.getElementById('custThemeColorHex').value = themeColor.toUpperCase();

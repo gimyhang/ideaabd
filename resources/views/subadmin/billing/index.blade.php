@@ -211,7 +211,7 @@
                                         <a href="{{ route('subadmin.bills.show', $bill) }}" class="btn btn-outline-primary" title="খুলুন" aria-label="খুলুন">
                                             <i class="fas fa-eye"></i>
                                         </a>
-                                        <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-outline-secondary" title="রসিদ" aria-label="রসিদ">
+                                        <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary" title="রসিদ" aria-label="রসিদ">
                                             <i class="fas fa-receipt"></i>
                                         </a>
                                         <a href="{{ route('subadmin.bills.edit', $bill) }}" class="btn btn-outline-warning text-dark" title="সম্পাদনা" aria-label="সম্পাদনা">

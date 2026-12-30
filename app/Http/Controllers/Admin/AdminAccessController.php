@@ -156,7 +156,7 @@ class AdminAccessController extends Controller
             $this->accessService->deleteRole($role->id);
             return back()->with('success', 'কাস্টম রোলটি সফলভাবে মুছে ফেলা হয়েছে!');
         } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', \App\Support\SafeError::text($e));
         }
     }
 
@@ -1390,8 +1390,8 @@ class AdminAccessController extends Controller
             report($e);
 
             return $request->expectsJson()
-                ? response()->json(['success' => false, 'message' => 'ক্যাশ পরিষ্কার করা যায়নি: ' . $e->getMessage()], 500)
-                : back()->with('error', 'ক্যাশ পরিষ্কার করা যায়নি: ' . $e->getMessage());
+                ? response()->json(['success' => false, 'message' => 'ক্যাশ পরিষ্কার করা যায়নি: ' . \App\Support\SafeError::text($e)], 500)
+                : back()->with('error', 'ক্যাশ পরিষ্কার করা যায়নি: ' . \App\Support\SafeError::text($e));
         }
     }
 

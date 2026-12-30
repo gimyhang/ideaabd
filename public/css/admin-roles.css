@@ -1,7 +1,7 @@
 /* Admin › Roles & Permissions */
 :root, #iamRoot {
-    --iam-card: #fff; --iam-ink: #0f172a; --iam-muted: #64748b; --iam-line: #e5eaf2;
-    --iam-soft: #f1f5f9; --iam-brand: #2563eb; --iam-ok: #16a34a; --iam-bad: #dc2626;
+    --iam-card: #fff; --iam-ink: #0f172a; --iam-muted: #55637a; --iam-line: #e5eaf2;
+    --iam-soft: #f1f5f9; --iam-brand: #2563eb; --iam-ok: #15803d; --iam-bad: #dc2626;
     --iam-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -14px rgba(15, 23, 42, .14);
 }
 body.dark-mode, body.dark-mode #iamRoot {
@@ -10,14 +10,14 @@ body.dark-mode, body.dark-mode #iamRoot {
 }
 #iamRoot { color: var(--iam-ink); }
 #iamRoot .iam-muted { color: var(--iam-muted); }
-#iamRoot code { font-size: 11px; color: var(--iam-brand); background: var(--iam-soft); padding: 1px 6px; border-radius: 6px; margin-left: 6px; }
+#iamRoot code { font-size: 12px; color: var(--iam-brand); background: var(--iam-soft); padding: 1px 6px; border-radius: 6px; margin-left: 6px; }
 
 /* KPI strip */
 .iam-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 991px) { .iam-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .iam-kpi { background: var(--iam-card); border: 1px solid var(--iam-line); border-radius: 16px; padding: 16px 18px; box-shadow: var(--iam-shadow); position: relative; overflow: hidden; }
 .iam-kpi::after { content: ""; position: absolute; right: -16px; top: -16px; width: 64px; height: 64px; border-radius: 50%; background: var(--c, var(--iam-brand)); opacity: .1; }
-.iam-kpi .l { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--iam-muted); }
+.iam-kpi .l { font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--iam-muted); }
 .iam-kpi .n { font-size: 28px; font-weight: 800; line-height: 1.15; margin-top: 4px; }
 .iam-kpi .s { font-size: 12px; color: var(--iam-muted); }
 
@@ -25,13 +25,15 @@ body.dark-mode, body.dark-mode #iamRoot {
 .iam-tabs { display: flex; gap: 4px; padding: 4px; background: var(--iam-soft); border-radius: 12px; flex-wrap: wrap; }
 .iam-tabs .nav-link { border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--iam-muted); display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 0; background: transparent; }
 .iam-tabs .nav-link.active { background: var(--iam-card); color: var(--iam-ink); box-shadow: 0 1px 3px rgba(15, 23, 42, .15); }
-.iam-tabs .badge { font-size: 10.5px; }
+.iam-tabs .badge { font-size: 12px; }
 
 .iam-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--iam-line); background: var(--iam-card); color: var(--iam-ink); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; transition: .15s; }
 .iam-btn:hover { border-color: var(--iam-brand); color: var(--iam-brand); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-btn:hover { color: color-mix(in srgb, var(--iam-brand) 50%, #fff); }
 .iam-btn.primary { background: var(--iam-brand); border-color: var(--iam-brand); color: #fff; }
 .iam-btn.primary:hover { filter: brightness(1.08); color: #fff; }
-.iam-btn.danger { color: var(--iam-bad); } .iam-btn.danger:hover { background: var(--iam-bad); border-color: var(--iam-bad); color: #fff; }
+.iam-btn.danger { color: var(--iam-bad); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-btn.danger { color: color-mix(in srgb, var(--iam-bad) 50%, #fff); }
 .iam-btn.sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
 .iam-btn.icon { width: 30px; padding: 0; justify-content: center; }
 .iam-btn.active { background: var(--iam-ink); color: var(--iam-card); border-color: var(--iam-ink); }
@@ -53,7 +55,7 @@ body.dark-mode, body.dark-mode #iamRoot {
 .iam-role-ico.lg { width: 46px; height: 46px; font-size: 18px; border-radius: 12px; }
 .iam-role-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .iam-role-txt b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.iam-role-txt small { font-size: 11px; color: var(--iam-muted); }
+.iam-role-txt small { font-size: 12px; color: var(--iam-muted); }
 .iam-role-n { font-weight: 800; font-size: 13px; color: var(--iam-muted); }
 .iam-bar { height: 4px; border-radius: 99px; background: var(--iam-soft); margin-top: 5px; overflow: hidden; }
 .iam-bar i { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
@@ -64,23 +66,25 @@ body.dark-mode, body.dark-mode #iamRoot {
 .iam-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .iam-lock { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 14px; background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; }
 .iam-lock i { font-size: 26px; color: #fbbf24; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-lock i { color: #fce097; }
 .iam-mods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1399px) { .iam-mods { grid-template-columns: 1fr; } }
 .iam-mod { border: 1px solid var(--iam-line); border-radius: 14px; background: var(--iam-card); overflow: hidden; }
 .iam-mod header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--iam-soft); font-size: 13px; }
-.iam-mod-ico { width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center; color: #fff; font-size: 11px; }
-.iam-pill { font-size: 11px; font-weight: 700; color: var(--iam-muted); background: var(--iam-card); border: 1px solid var(--iam-line); border-radius: 99px; padding: 1px 8px; }
+.iam-mod-ico { width: 24px; height: 24px; border-radius: 8px; display: inline-grid; place-items: center; color: #fff; font-size: 12px; }
+.iam-pill { font-size: 12px; font-weight: 700; color: var(--iam-muted); background: var(--iam-card); border: 1px solid var(--iam-line); border-radius: 99px; padding: 1px 8px; }
 .iam-link { border: 0; background: none; color: var(--iam-brand); font-size: 12px; font-weight: 700; cursor: pointer; padding: 2px 6px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-link { color: color-mix(in srgb, var(--iam-brand) 50%, #fff); }
 .iam-perm { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--iam-line); cursor: pointer; margin: 0; }
 .iam-perm:hover { background: var(--iam-soft); }
-.iam-perm b { font-size: 13px; } .iam-perm small { display: block; font-size: 11.5px; color: var(--iam-muted); }
+.iam-perm b { font-size: 13px; } .iam-perm small { display: block; font-size: 12px; color: var(--iam-muted); }
 
 /* compare table */
 .iam-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .iam-table th { position: sticky; top: 0; z-index: 2; background: var(--iam-soft); padding: 10px 12px; font-size: 12px; white-space: nowrap; }
 .iam-table td { padding: 9px 12px; border-top: 1px solid var(--iam-line); }
 .iam-table .iam-modrow td { background: var(--iam-soft); font-size: 13px; }
-.iam-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; color: #fff; font-size: 11.5px; font-weight: 700; }
+.iam-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; color: #fff; font-size: 12px; font-weight: 700; }
 
 /* save bar */
 .iam-save { position: sticky; bottom: 16px; z-index: 20; display: none; align-items: center; gap: 12px; margin: 18px auto 0; width: max-content; max-width: calc(100% - 24px); padding: 10px 14px; border-radius: 14px; background: #0f172a; color: #fff; box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .55); }
@@ -91,18 +95,20 @@ body.dark-mode, body.dark-mode #iamRoot {
 
 /* role cards */
 .iam-rcard { border-top: 4px solid var(--c, var(--iam-brand)); padding: 16px; display: flex; flex-direction: column; gap: 10px; height: 100%; }
-.iam-tag { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: var(--iam-soft); color: var(--iam-muted); }
+.iam-tag { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; background: var(--iam-soft); color: var(--iam-muted); }
 
 /* staff */
 .iam-table.staff td { vertical-align: middle; }
 .iam-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(37, 99, 235, .12); color: var(--iam-brand); font-weight: 800; flex: none; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-avatar { color: color-mix(in srgb, var(--iam-brand) 50%, #fff); }
 .iam-chip-s { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; }
-.iam-chip-s.ok { background: rgba(22, 163, 74, .12); color: var(--iam-ok); } .iam-chip-s.bad { background: rgba(220, 38, 38, .12); color: var(--iam-bad); } .iam-chip-s.mute { background: var(--iam-soft); color: var(--iam-muted); }
+.iam-chip-s.ok { background: rgba(22, 163, 74, .12); color: var(--iam-ok); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-chip-s.ok { color: color-mix(in srgb, var(--iam-ok) 50%, #fff); }
 
 /* inspector */
 .iam-seg { display: inline-flex; border: 1px solid var(--iam-line); border-radius: 99px; overflow: hidden; }
 .iam-seg label { margin: 0; cursor: pointer; } .iam-seg input { display: none; }
-.iam-seg span { display: block; padding: 3px 11px; font-size: 11.5px; font-weight: 700; color: var(--iam-muted); }
+.iam-seg span { display: block; padding: 3px 11px; font-size: 12px; font-weight: 700; color: var(--iam-muted); }
 .iam-seg input:checked + span { background: var(--iam-ink); color: var(--iam-card); }
 .iam-seg .g input:checked + span { background: var(--iam-ok); color: #fff; } .iam-seg .d input:checked + span { background: var(--iam-bad); color: #fff; }
 
@@ -115,6 +121,7 @@ body.dark-mode, body.dark-mode #iamRoot {
    Each action has its own colour, so the meaning shows at a glance.
    ===================================================================== */
 :root { --k1: #ffffff; --k2: #eef2f7; --ke: #c8d1de; --kt: #1e293b; }
+/*dm*/ :root:where(.dark-mode) { --k1: #1c2738; --kt: #d2dce8; }
 
 .iam-btn {
     background: linear-gradient(180deg, var(--k1), var(--k2));
@@ -134,57 +141,64 @@ body.dark-mode, body.dark-mode #iamRoot {
 .iam-btn.primary, .iam-btn.danger, .iam-btn[data-act], .iam-btn[data-role-edit], .iam-btn[data-role-clone], .iam-btn[data-staff-inspect],
 .iam-btn[data-staff-edit], .iam-btn[data-tpl], #iamRoot .iam-btn[title="Suspend"], #iamRoot .iam-btn[title="Activate"],
 #iamRoot a.iam-btn, .modal .iam-btn[data-bs-dismiss] { --kt: #fff; }
-.iam-btn.primary, .iam-btn.primary:hover { --k1: #3b82f6; --k2: #1d4ed8; --ke: #1e3a8a; color: #fff; }                               /* New role, Save, Hire */
-.iam-btn[data-act="save"] { --k1: #22c55e; --k2: #15803d; --ke: #14532d; }
-.iam-btn[data-act="discard"] { --k1: #fbbf24; --k2: #d97706; --ke: #92400e; }
-.iam-btn[data-act="role-all"] { --k1: #34d399; --k2: #059669; --ke: #065f46; }
-.iam-btn[data-act="role-none"] { --k1: #fb7185; --k2: #e11d48; --ke: #9f1239; }
-.iam-btn[data-role-edit] { --k1: #fbbf24; --k2: #d97706; --ke: #92400e; }
-.iam-btn[data-role-clone] { --k1: #a78bfa; --k2: #7c3aed; --ke: #4c1d95; }
-.iam-btn[data-staff-inspect] { --k1: #22d3ee; --k2: #0891b2; --ke: #155e75; }
-.iam-btn[data-staff-edit] { --k1: #818cf8; --k2: #4f46e5; --ke: #312e81; }
-#iamRoot .iam-btn[title="Suspend"] { --k1: #fb923c; --k2: #ea580c; --ke: #9a3412; }
-#iamRoot .iam-btn[title="Activate"] { --k1: #4ade80; --k2: #16a34a; --ke: #14532d; }
-.iam-btn.danger, .iam-btn.danger:hover { --k1: #f87171; --k2: #dc2626; --ke: #7f1d1d; color: #fff; background: linear-gradient(180deg, var(--k1), var(--k2)); border-color: rgba(15, 23, 42, .1); }
-#iamRoot a.iam-btn[href*="/admin/users"] { --k1: #2dd4bf; --k2: #0d9488; --ke: #134e4a; }                                                /* Promote */
-#iamRoot a.iam-btn[href*="activity-logs"] { --k1: #818cf8; --k2: #4f46e5; --ke: #312e81; }                                              /* All logs */
-#iamRoot a.iam-btn[href*="#staffTabPane"] { --k1: #94a3b8; --k2: #475569; --ke: #1e293b; }                                             /* Reset */
+.iam-btn.primary, .iam-btn.primary:hover { --k1: #1d4fc4; --k2: #1d4fc4; --ke: #1e3a8a; color: #fff; }                               /* New role, Save, Hire */
+.iam-btn[data-act="save"] { --k1: #15803d; --k2: #15803d; --ke: #14532d; }
+.iam-btn[data-act="discard"] { --k1: #a84a08; --k2: #a84a08; --ke: #92400e; }
+.iam-btn[data-act="role-all"] { --k1: #047857; --k2: #047857; --ke: #065f46; }
+.iam-btn[data-act="role-none"] { --k1: #be1a45; --k2: #be1a45; --ke: #9f1239; }
+.iam-btn[data-role-edit] { --k1: #a84a08; --k2: #a84a08; --ke: #92400e; }
+.iam-btn[data-role-clone] { --k1: #6d32d6; --k2: #6d32d6; --ke: #4c1d95; }
+.iam-btn[data-staff-inspect] { --k1: #0e7490; --k2: #0e7490; --ke: #155e75; }
+.iam-btn[data-staff-edit] { --k1: #4338ca; --k2: #4338ca; --ke: #312e81; }
+#iamRoot .iam-btn[title="Suspend"] { --k1: #b93f0c; --k2: #b93f0c; --ke: #9a3412; }
+#iamRoot .iam-btn[title="Activate"] { --k1: #15803d; --k2: #15803d; --ke: #14532d; }
+.iam-btn.danger, .iam-btn.danger:hover { --k1: #c02626; --k2: #c02626; --ke: #7f1d1d; color: #fff; background: linear-gradient(180deg, var(--k1), var(--k2)); border-color: rgba(15, 23, 42, .1); }
+#iamRoot a.iam-btn[href*="/admin/users"] { --k1: #0f766e; --k2: #0f766e; --ke: #134e4a; }                                                /* Promote */
+#iamRoot a.iam-btn[href*="activity-logs"] { --k1: #4338ca; --k2: #4338ca; --ke: #312e81; }                                              /* All logs */
+#iamRoot a.iam-btn[href*="#staffTabPane"] { --k1: #475569; --k2: #475569; --ke: #1e293b; }                                             /* Reset */
 .iam-btn[data-tpl] { --k1: #c084fc; --k2: #9333ea; --ke: #581c87; }                                                                   /* role templates */
-.modal .iam-btn[data-bs-dismiss] { --k1: #94a3b8; --k2: #475569; --ke: #1e293b; }                                                     /* Cancel */
+.modal .iam-btn[data-bs-dismiss] { --k1: #475569; --k2: #475569; --ke: #1e293b; }                                                     /* Cancel */
 .iam-btn i { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .18)); }
 
 /* segmented switches (All / On / Off, Editor / Compare): sunken tray, raised coloured key when chosen */
 .iam-seg-btns { background: linear-gradient(180deg, #e2e8f0, #f1f5f9); box-shadow: inset 0 2px 4px rgba(15, 23, 42, .14); padding: 4px; gap: 3px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-seg-btns { background: linear-gradient(180deg, #313841, #202b3f); }
 .iam-seg-btns .iam-btn { --k1: transparent; --k2: transparent; --ke: transparent; --kt: #475569; box-shadow: none; background: transparent; text-shadow: none; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-seg-btns .iam-btn { --kt: #becbdd; }
 .iam-seg-btns .iam-btn:hover { transform: none; box-shadow: none; --kt: #0f172a; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-seg-btns .iam-btn:hover { --kt: #dae2ec; }
 .iam-seg-btns .iam-btn.active { --kt: #fff; color: #fff; background: linear-gradient(180deg, var(--k1), var(--k2)); box-shadow: 0 2px 0 var(--ke), 0 4px 10px -4px rgba(15, 23, 42, .45); }
-.iam-seg-btns .iam-btn.active[data-mode="all"] { --k1: #60a5fa; --k2: #2563eb; --ke: #1e3a8a; }
-.iam-seg-btns .iam-btn.active[data-mode="on"] { --k1: #4ade80; --k2: #16a34a; --ke: #14532d; }
-.iam-seg-btns .iam-btn.active[data-mode="off"] { --k1: #94a3b8; --k2: #475569; --ke: #1e293b; }
-.iam-seg-btns .iam-btn.active[data-view="editor"] { --k1: #a78bfa; --k2: #7c3aed; --ke: #4c1d95; }
-.iam-seg-btns .iam-btn.active[data-view="matrix"] { --k1: #22d3ee; --k2: #0891b2; --ke: #155e75; }
+.iam-seg-btns .iam-btn.active[data-mode="all"] { --k1: #1d4fc4; --k2: #1d4fc4; --ke: #1e3a8a; }
+.iam-seg-btns .iam-btn.active[data-mode="on"] { --k1: #15803d; --k2: #15803d; --ke: #14532d; }
+.iam-seg-btns .iam-btn.active[data-mode="off"] { --k1: #475569; --k2: #475569; --ke: #1e293b; }
+.iam-seg-btns .iam-btn.active[data-view="editor"] { --k1: #6d32d6; --k2: #6d32d6; --ke: #4c1d95; }
+.iam-seg-btns .iam-btn.active[data-view="matrix"] { --k1: #0e7490; --k2: #0e7490; --ke: #155e75; }
 
 /* main tabs: each tab has its own colour, the open one is a raised key */
 .iam-tabs { background: linear-gradient(180deg, #e2e8f0, #f1f5f9); box-shadow: inset 0 2px 5px rgba(15, 23, 42, .14); padding: 5px; gap: 6px; }
-.iam-tabs .nav-item:nth-child(1) .nav-link { --t1: #60a5fa; --t2: #2563eb; --te: #1e3a8a; }
-.iam-tabs .nav-item:nth-child(2) .nav-link { --t1: #a78bfa; --t2: #7c3aed; --te: #4c1d95; }
-.iam-tabs .nav-item:nth-child(3) .nav-link { --t1: #4ade80; --t2: #16a34a; --te: #14532d; }
-.iam-tabs .nav-item:nth-child(4) .nav-link { --t1: #fbbf24; --t2: #d97706; --te: #92400e; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-tabs { background: linear-gradient(180deg, #313841, #202b3f); }
+.iam-tabs .nav-item:nth-child(1) .nav-link { --t1: #1d4fc4; --t2: #1d4fc4; --te: #1e3a8a; }
+.iam-tabs .nav-item:nth-child(2) .nav-link { --t1: #6d32d6; --t2: #6d32d6; --te: #4c1d95; }
+.iam-tabs .nav-item:nth-child(3) .nav-link { --t1: #15803d; --t2: #15803d; --te: #14532d; }
+.iam-tabs .nav-item:nth-child(4) .nav-link { --t1: #a84a08; --t2: #a84a08; --te: #92400e; }
 .iam-tabs .nav-link { color: var(--t2); transition: transform .12s, box-shadow .12s; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-tabs .nav-link { color: color-mix(in srgb, var(--t2) 50%, #fff); }
 .iam-tabs .nav-link i { color: var(--t2); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-tabs .nav-link i { color: color-mix(in srgb, var(--t2) 50%, #fff); }
 .iam-tabs .nav-link:hover { background: rgba(255, 255, 255, .7); transform: translateY(-1px); color: var(--t2); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-tabs .nav-link:hover { background: rgba(28, 39, 56, 0.7); color: color-mix(in srgb, var(--t2) 50%, #fff); }
 .iam-tabs .nav-link.active, .iam-tabs .nav-link.active:hover { color: #fff; background: linear-gradient(180deg, var(--t1), var(--t2));
     box-shadow: 0 3px 0 var(--te), 0 8px 16px -8px var(--t2); transform: translateY(-1px); text-shadow: 0 1px 0 rgba(0, 0, 0, .2); }
 .iam-tabs .nav-link.active i { color: #fff; }
 .iam-tabs .nav-link.active .badge { background: rgba(255, 255, 255, .25) !important; color: #fff !important; }
 
 /* small text actions inside module cards (All / None / Toggle all) become mini keys */
-.iam-link { border-radius: 7px; padding: 3px 9px; margin-left: 4px; color: #fff; font-size: 11px;
-    background: linear-gradient(180deg, var(--l1, #60a5fa), var(--l2, #2563eb)); box-shadow: 0 2px 0 var(--le, #1e3a8a); transition: transform .1s, box-shadow .1s; }
+.iam-link { border-radius: 7px; padding: 3px 9px; margin-left: 4px; color: #fff; font-size: 12px;
+    background: linear-gradient(180deg, var(--l1, #1d4fc4), var(--l2, #1d4fc4)); box-shadow: 0 2px 0 var(--le, #1e3a8a); transition: transform .1s, box-shadow .1s; }
 .iam-link:hover { transform: translateY(-1px); filter: brightness(1.08); }
 .iam-link:active { transform: translateY(2px); box-shadow: 0 0 0 var(--le, #1e3a8a); }
-.iam-link[data-act="mod-all"] { --l1: #34d399; --l2: #059669; --le: #065f46; }
-.iam-link[data-act="mod-none"] { --l1: #fb7185; --l2: #e11d48; --le: #9f1239; }
+.iam-link[data-act="mod-all"] { --l1: #047857; --l2: #047857; --le: #065f46; }
+.iam-link[data-act="mod-none"] { --l1: #be1a45; --l2: #be1a45; --le: #9f1239; }
 
 /* role rail: raised cards in the role's own colour */
 .iam-role { --c: #2563eb; border: 1px solid var(--iam-line); box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 35%, #cbd5e1), 0 6px 14px -10px rgba(15, 23, 42, .4);
@@ -205,6 +219,7 @@ body.dark-mode, body.dark-mode #iamRoot {
 /* switches: green and raised when on */
 #iamRoot .form-switch .form-check-input, .modal .form-switch .form-check-input { width: 2.6em; height: 1.4em; cursor: pointer; border-color: #cbd5e1;
     box-shadow: inset 0 2px 3px rgba(15, 23, 42, .18); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #iamRoot .form-switch .form-check-input, :where(.dark-mode body, body.dark-mode) .modal .form-switch .form-check-input { border-color: #4f5b68; }
 #iamRoot .form-switch .form-check-input:checked, .modal .form-switch .form-check-input:checked { background-color: #16a34a; border-color: #15803d;
     box-shadow: inset 0 2px 3px rgba(0, 0, 0, .2), 0 0 0 3px rgba(34, 197, 94, .18); }
 
@@ -230,8 +245,10 @@ body.dark-mode, body.dark-mode #iamRoot {
 
 /* inputs and selects: sunken wells; module cards keep their own height */
 .iam-input, .iam-select { background: linear-gradient(180deg, #f8fafc, var(--iam-card)); box-shadow: inset 0 2px 4px rgba(15, 23, 42, .1), 0 1px 0 rgba(255, 255, 255, .8); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-input, :where(.dark-mode body, body.dark-mode) .iam-select { background: linear-gradient(180deg, #1e293b, var(--iam-card)); }
 .iam-input:focus, .iam-select:focus { border-color: #8b5cf6; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .08), 0 0 0 3px rgba(139, 92, 246, .22); }
 .iam-tools .iam-select { border-color: #c4b5fd; color: #6d28d9; font-weight: 600; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .iam-tools .iam-select { border-color: #443285; color: #c1a4ef; }
 body.dark-mode .iam-input, body.dark-mode .iam-select { background: #0f172a; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); }
 body.dark-mode .iam-tools .iam-select { color: #c4b5fd; border-color: #4c1d95; }
 .iam-mods { align-items: start; }

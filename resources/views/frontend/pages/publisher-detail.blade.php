@@ -81,7 +81,7 @@
                                 </a>
                             @endif
                             @if($publisher->website)
-                                <a href="{{ $publisher->website }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                                <a href="{{ $publisher->website }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
                                     <i class="fa-solid fa-globe me-1.5"></i>অফিসিয়াল ওয়েবসাইট
                                 </a>
                             @endif

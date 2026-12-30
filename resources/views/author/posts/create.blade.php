@@ -17,7 +17,7 @@
             <a href="{{ route('author.posts.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                 <i class="fas fa-arrow-left me-1"></i> My Posts
             </a>
-            <a href="{{ route('blog.index') }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            <a href="{{ route('blog.index') }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                 <i class="fas fa-eye me-1"></i> Feed
             </a>
         </div>

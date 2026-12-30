@@ -14,7 +14,7 @@
 @endphp
 <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 
-<div class="s3d-card" style="--c:#0ea5e9">
+<div class="s3d-card" style="--c:#0369a1">
     <h3>সেলারের ইনভয়েস</h3>
     <p class="mb-3">মোট <b>{{ $billCount }}</b>টি বিল · বিক্রি <b>৳{{ number_format($sales, 2) }}</b> · বকেয়া <b class="text-danger">৳{{ number_format($due, 2) }}</b></p>
     <div class="d-flex flex-wrap gap-2">
@@ -26,7 +26,7 @@
 
 @php $files = array_filter(\App\Support\SellerProfile::FILES, fn ($k) => !empty($seller->reg_data[$k]), ARRAY_FILTER_USE_KEY); @endphp
 @if($files && auth()->user()->hasPermission('users.manage'))
-    <div class="s3d-card" style="--c:#e11d48">
+    <div class="s3d-card" style="--c:#be123c">
         <h3>জমা দেওয়া কাগজ</h3>
         <div class="d-flex flex-wrap gap-2">
             @foreach($files as $key => [$fileLabel])
@@ -36,7 +36,7 @@
     </div>
 @endif
 
-<div class="s3d-card" style="--c:#8b5cf6">
+<div class="s3d-card" style="--c:#6d3fd6">
     <h3>বেতন / কমিশন</h3>
     @if($summary)
         <p class="small mb-2">এ মাসে প্রাপ্য (হিসাব অনুযায়ী): <b>৳{{ number_format($summary['total'], 2) }}</b>

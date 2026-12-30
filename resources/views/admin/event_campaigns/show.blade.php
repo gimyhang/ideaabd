@@ -64,6 +64,7 @@
             color: #ffffff !important;
             transform: translateY(-1px);
         }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .aec-btn-hero:hover, :where(.dark-mode body, body.dark-mode) .aec-btn-hero:focus { border-color: rgba(64, 79, 104, 0.4) !important; }
         .aec-btn-hero-primary {
             background: #0284c7 !important;
             border-color: #38bdf8 !important;
@@ -141,7 +142,7 @@
                             $heroFormLogo = '/storage/' . $cleanHeroLogo;
                         }
                     @endphp
-                    <div id="heroFormLogoWrap" class="rounded-3 p-1.5 bg-white bg-opacity-10 border border-white border-opacity-25 d-flex align-items-center justify-content-center cursor-pointer shadow-xs" style="width: 52px; height: 52px;" onclick="switchToFormStudioTab()" title="ফরম লোগো পরিবর্তন ও স্টুডিও দেখতে ক্লিক করুন">
+                    <div id="heroFormLogoWrap" class="rounded-3 p-1.5 bg-white bg-opacity-10 border border-white border-opacity-25 d-flex align-items-center justify-content-center cursor-pointer shadow-xs" style="width: 52px; height: 52px;" role="button" tabindex="0" onclick="switchToFormStudioTab()" title="ফরম লোগো পরিবর্তন ও স্টুডিও দেখতে ক্লিক করুন">
                         <img id="heroFormLogoImg" src="{{ $heroFormLogo ?: '' }}" alt="Form Logo" style="{{ $heroFormLogo ? 'display: block;' : 'display: none;' }} max-width: 100%; max-height: 100%; object-fit: contain;">
                         <i id="heroFormLogoIcon" class="fa-solid fa-stamp text-warning fs-3" style="{{ $heroFormLogo ? 'display: none;' : 'display: block;' }}"></i>
                     </div>
@@ -169,7 +170,7 @@
                         <button type="button" class="btn btn-sm btn-outline-light border-0 p-1 ms-1 copy-slug-btn aec-btn-hover-lift" data-url="{{ $campaign->public_url }}" title="লিংক কপি">
                             <i class="fa-regular fa-copy"></i>
                         </button>
-                        <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-light border-0 p-1 aec-btn-hover-lift" title="নতুন ট্যাবে খুলুন" id="publicUrlLink">
+                        <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light border-0 p-1 aec-btn-hover-lift" title="নতুন ট্যাবে খুলুন" id="publicUrlLink">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
@@ -230,7 +231,7 @@
                     <i class="fa-solid fa-wand-magic-sparkles text-warning"></i>
                     <span>কার্ড ডিজাইন</span>
                 </button>
-                <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?status=approved" target="_blank" class="aec-btn-hero aec-btn-hero-success aec-btn-hover-lift d-inline-flex align-items-center" title="সকল অনুমোদিত কার্ড সিঙ্গেল স্টাইলে একসাথে জিপ ডাউনলোড করুন">
+                <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?status=approved" target="_blank" rel="noopener" class="aec-btn-hero aec-btn-hero-success aec-btn-hover-lift d-inline-flex align-items-center" title="সকল অনুমোদিত কার্ড সিঙ্গেল স্টাইলে একসাথে জিপ ডাউনলোড করুন">
                     <i class="fa-solid fa-file-zipper text-white"></i>
                     <span>অনুমোদিত কার্ড জিপ</span>
                 </a>
@@ -254,7 +255,7 @@
                     <div>
                         <h6 class="fw-bold text-success-emphasis mb-1 d-flex align-items-center gap-2">
                             <span>পাঠাগার নিবন্ধন ও বই অনুদান</span>
-                            <span class="badge bg-success text-white px-2 py-0.5 fw-normal" style="font-size: 11px;">নিজে নিজে মেলানো</span>
+                            <span class="badge bg-success text-white px-2 py-0.5 fw-normal" style="font-size: 12px;">নিজে নিজে মেলানো</span>
                         </h6>
                         <p class="text-muted small mb-0">
                             This campaign is directly connected to the central library management database. All registrations, book dispatch logs, and grant slips are unified without conflicts.
@@ -265,7 +266,7 @@
                     <a href="{{ route('admin.libraries.index') }}" class="btn btn-success rounded-pill px-3 py-1.5 small fw-bold shadow-sm">
                         <i class="fa-solid fa-layer-group me-1"></i> পাঠাগারের ড্যাশবোর্ড
                     </a>
-                    <a href="{{ url('/pathagar') }}" target="_blank" class="btn btn-outline-success rounded-pill px-3 py-1.5 small fw-semibold">
+                    <a href="{{ url('/pathagar') }}" target="_blank" rel="noopener" class="btn btn-outline-success rounded-pill px-3 py-1.5 small fw-semibold">
                         আবেদনের ফরম
                     </a>
                 </div>
@@ -327,7 +328,7 @@
                 </div>
                 <div class="stat-value text-success" id="statMetricConfirmedCount">{{ number_format($selectedCount) }}</div>
                 <small class="text-muted d-flex align-items-center gap-1 mt-1">
-                    <span class="badge bg-warning-subtle text-warning border px-1.5 py-0.5" id="statMetricPendingBadge" style="font-size: 10.5px;">
+                    <span class="badge bg-warning-subtle text-warning border px-1.5 py-0.5" id="statMetricPendingBadge" style="font-size: 12px;">
                         {{ $pendingCount }} দেখা বাকি
                     </span>
                 </small>
@@ -750,7 +751,7 @@
                     <button type="submit" class="btn btn-primary px-3 fw-semibold d-inline-flex align-items-center gap-1.5" id="dynamicSearchBtn" title="সার্চ করুন">
                         <i class="fa-solid fa-magnifying-glass"></i>
                         <span>খুঁজুন</span>
-                        <span class="badge bg-white text-primary rounded-pill px-1.5 py-0.5 font-monospace" id="liveMatchCount" style="display: none; font-size: 10.5px;"></span>
+                        <span class="badge bg-white text-primary rounded-pill px-1.5 py-0.5 font-monospace" id="liveMatchCount" style="display: none; font-size: 12px;"></span>
                     </button>
                 </div>
             </div>
@@ -910,17 +911,17 @@
                     <i class="fa-solid fa-paper-plane"></i> <span>আপডেট এসএমএস</span>
                 </button>
                 @unless($isScholarship)
-                <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?status=approved" target="_blank" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" title="সকল অনুমোদিত কার্ড সিঙ্গেল স্টাইলে একসাথে জিপ ডাউনলোড করুন">
+                <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?status=approved" target="_blank" rel="noopener" class="btn btn-sm btn-success rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" title="সকল অনুমোদিত কার্ড সিঙ্গেল স্টাইলে একসাথে জিপ ডাউনলোড করুন">
                     <i class="fa-solid fa-file-zipper"></i> <span>এপ্রুভড কার্ড জিপ</span>
                 </a>
-                <a href="{{ route('admin.event-campaigns.coupons', $campaign->id) }}?status=approved" target="_blank" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" title="খাবার ও র‍্যাফেল ড্র কুপন স্লিপ (৮x২ ইঞ্চি, ৫ কলাম)">
+                <a href="{{ route('admin.event-campaigns.coupons', $campaign->id) }}?status=approved" target="_blank" rel="noopener" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" title="খাবার ও র‍্যাফেল ড্র কুপন স্লিপ (৮x২ ইঞ্চি, ৫ কলাম)">
                     <i class="fa-solid fa-ticket"></i> <span>খাবার ও ড্র কুপন</span>
                 </a>
-                <a href="{{ route('admin.event-campaigns.coupons', $campaign->id) }}?guest=1&count=25" target="_blank" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" style="background: #fef08a;" title="গেস্টদের জন্য নামহীন খাবার ও র‍্যাফেল ড্র কুপন (৮x২ ইঞ্চি, ৫ কলাম)">
+                <a href="{{ route('admin.event-campaigns.coupons', $campaign->id) }}?guest=1&count=25" target="_blank" rel="noopener" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-bold shadow-xs d-inline-flex align-items-center gap-1.5" style="background: #fef08a;" title="গেস্টদের জন্য নামহীন খাবার ও র‍্যাফেল ড্র কুপন (৮x২ ইঞ্চি, ৫ কলাম)">
                     <i class="fa-solid fa-user-tag"></i> <span>গেস্টদের কুপন</span>
                 </a>
                 @endunless
-                <a href="{{ route('admin.event-campaigns.print-all', $campaign->id) }}?{{ http_build_query(request()->all()) }}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-xs" title="বর্তমান ফিল্টার অনুযায়ী সকল তালিকা ও আবেদন ফরম এক কমান্ডে প্রিন্ট করুন">
+                <a href="{{ route('admin.event-campaigns.print-all', $campaign->id) }}?{{ http_build_query(request()->all()) }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-xs" title="বর্তমান ফিল্টার অনুযায়ী সকল তালিকা ও আবেদন ফরম এক কমান্ডে প্রিন্ট করুন">
                     প্রিন্ট (তালিকা ও ফরম)
                 </a>
                 <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5" onclick="window.print()" title="বর্তমান পেজ প্রিন্ট">
@@ -1026,7 +1027,7 @@
                                             <small class="text-muted d-block">কলমী নাম: {{ $reg->form_data['pen_name'] }}</small>
                                         @endif
                                         @if($reg->user)
-                                            <a href="{{ route('admin.users') }}?search={{ $reg->phone }}" target="_blank" class="badge bg-primary-subtle text-primary text-decoration-none" style="font-size: 10.5px;">
+                                            <a href="{{ route('admin.users') }}?search={{ $reg->phone }}" target="_blank" rel="noopener" class="badge bg-primary-subtle text-primary text-decoration-none" style="font-size: 12px;">
                                                 <i class="fa-solid fa-user-tag me-0.5"></i> গ্রাহক নম্বর{{ $reg->user_id }}
                                             </a>
                                         @endif
@@ -1038,7 +1039,7 @@
                             <td class="col-contact {{ in_array('contact', $visibleCols) ? '' : 'd-none' }}">
                                 <div class="d-flex align-items-center gap-1.5">
                                     <a href="tel:{{ $reg->phone }}" class="text-dark font-monospace fw-semibold text-decoration-none">{{ $reg->phone }}</a>
-                                    <a href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $reg->phone) }}" target="_blank" class="btn-action-icon text-success" title="হোয়াটসঅ্যাপে পাঠান" style="width: 24px; height: 24px; font-size: 11px;">
+                                    <a href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $reg->phone) }}" target="_blank" rel="noopener" class="btn-action-icon text-success" title="হোয়াটসঅ্যাপে পাঠান" style="width: 24px; height: 24px; font-size: 12px;">
                                         <i class="fa-brands fa-whatsapp"></i>
                                     </a>
                                 </div>
@@ -1055,7 +1056,7 @@
                                                 </span>
                                                 @if(!empty($cItem['expected_div']))
                                                     <button type="button" class="btn btn-xs btn-danger text-white rounded-pill px-2 py-0 fw-semibold shadow-xs" onclick="resolveSingleGeoConflict(this)" data-url="{{ route('admin.event-campaigns.registrations.resolve-geo-conflict', $reg->id) }}" data-expected="{{ $cItem['expected_div'] }}" data-reg-id="{{ $reg->id }}" title="সঠিক বিভাগ '{{ $cItem['expected_div'] }}'-তে সংশোধন করুন">
-                                                        <i class="fa-solid fa-wand-magic-sparkles me-0.5" style="font-size: 9px;"></i> ঠিক করুন
+                                                        <i class="fa-solid fa-wand-magic-sparkles me-0.5" style="font-size: 12px;"></i> ঠিক করুন
                                                     </button>
                                                 @endif
                                             </div>
@@ -1074,7 +1075,7 @@
                                                     <i class="fa-solid fa-user-xmark"></i> অ্যাকাউন্ট অমিল
                                                 </span>
                                                 <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-0 fw-semibold shadow-xs" onclick="syncSingleUserPhone(this)" data-url="{{ route('admin.event-campaigns.registrations.sync-user-phone', $reg->id) }}" data-reg-phone="{{ $reg->phone }}" data-user-phone="{{ $cItem['user_phone'] }}" data-reg-id="{{ $reg->id }}" title="ফোন নম্বর সিঙ্ক করুন">
-                                                    <i class="fa-solid fa-rotate me-0.5" style="font-size: 9px;"></i> সিঙ্ক
+                                                    <i class="fa-solid fa-rotate me-0.5" style="font-size: 12px;"></i> সিঙ্ক
                                                 </button>
                                             </div>
                                         @endif
@@ -1097,7 +1098,7 @@
                             {{-- District Column --}}
                             <td class="col-district {{ $showDistrictCol ? '' : 'd-none' }}">
                                 <div class="fw-bold text-dark d-flex align-items-center gap-1">
-                                    <i class="fa-solid fa-location-dot text-danger" style="font-size: 11px;"></i>
+                                    <i class="fa-solid fa-location-dot text-danger" style="font-size: 12px;"></i>
                                     <span>{{ $reg->resolved_district }}</span>
                                 </div>
                             </td>
@@ -1106,7 +1107,7 @@
                             <td class="col-location {{ in_array('location', $visibleCols) ? '' : 'd-none' }}">
                                 <div class="d-flex flex-column gap-0.5">
                                     <div class="fw-semibold text-dark">
-                                        <span class="badge bg-light text-primary border px-1.5 py-0.5 me-1" style="font-size: 10px;">{{ $reg->resolved_division }}</span>
+                                        <span class="badge bg-light text-primary border px-1.5 py-0.5 me-1" style="font-size: 12px;">{{ $reg->resolved_division }}</span>
                                         <span>{{ $reg->resolved_district }}</span>
                                         @if($reg->thana)
                                             <span class="text-muted fw-normal">({{ $reg->thana }})</span>
@@ -1135,7 +1136,7 @@
                             {{-- Payment Status --}}
                             <td class="col-payment {{ in_array('payment', $visibleCols) ? '' : 'd-none' }}">
                                 @if($campaign->has_fee_or_donation)
-                                    <span class="badge {{ $reg->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-1" style="font-size: 11px;">
+                                    <span class="badge {{ $reg->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-1" style="font-size: 12px;">
                                         {{ ucfirst($reg->payment_status) }}
                                     </span>
                                 @else
@@ -1162,7 +1163,7 @@
                                         <i class="fa-solid fa-signature"></i> Attended (স্বাক্ষরিত)
                                     </span>
                                     @if(!empty($reg->form_data['attended_at']))
-                                        <small class="text-success fw-bold d-block font-monospace mt-0.5" style="font-size: 10px;">
+                                        <small class="text-success fw-bold d-block font-monospace mt-0.5" style="font-size: 12px;">
                                             <i class="fa-solid fa-clock me-0.5"></i> {{ $reg->form_data['attended_at'] }}
                                         </small>
                                     @endif
@@ -1176,7 +1177,7 @@
                             {{-- Date --}}
                             <td class="col-date {{ in_array('date', $visibleCols) ? '' : 'd-none' }}">
                                 <span class="text-muted small">{{ $reg->created_at->format('d M, Y') }}</span>
-                                <small class="text-muted d-block" style="font-size: 10.5px;">{{ $reg->created_at->format('h:i A') }}</small>
+                                <small class="text-muted d-block" style="font-size: 12px;">{{ $reg->created_at->format('h:i A') }}</small>
                             </td>
 
                             {{-- Institution / Literary info --}}
@@ -1185,7 +1186,7 @@
                                     @if(!empty($reg->form_data['genres']))
                                         <div class="d-flex flex-wrap gap-1">
                                             @foreach((array)$reg->form_data['genres'] as $g)
-                                                <span class="badge bg-light text-dark border" style="font-size: 10px;">{{ $g }}</span>
+                                                <span class="badge bg-light text-dark border" style="font-size: 12px;">{{ $g }}</span>
                                             @endforeach
                                         </div>
                                     @endif
@@ -1194,7 +1195,7 @@
                                     @endif
                                 @elseif($isLibrary)
                                     <div class="fw-medium text-dark">
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 11px;">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 12px;">
                                             {{ $reg->form_data['library_type'] ?? ($reg->institution_or_org ?: 'General Library') }}
                                         </span>
                                     </div>
@@ -1238,11 +1239,11 @@
                                         <form action="{{ route('admin.event-campaigns.registrations.toggle-scholarship', $reg->id) }}" method="POST" class="d-inline quick-scholarship-form" data-reg-id="{{ $reg->id }}">
                                             @csrf
                                             @if($reg->status === 'selected' || !empty($reg->form_data['is_scholarship_awarded']))
-                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="বৃত্তির জন্য বাছাই (চাপ দিলে বাদ)">
+                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 12px;" title="বৃত্তির জন্য বাছাই (চাপ দিলে বাদ)">
                                                     <i class="fa-solid fa-award me-1"></i> দেওয়া হয়েছে
                                                 </button>
                                             @else
-                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="বৃত্তির জন্য বাছুন">
+                                                <button type="submit" id="scholarshipToggleBtn_{{ $reg->id }}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 12px;" title="বৃত্তির জন্য বাছুন">
                                                     <i class="fa-solid fa-star me-1"></i> পুরস্কার
                                                 </button>
                                             @endif
@@ -1250,7 +1251,7 @@
 
                                         {{-- Viva Evaluation (50 Marks) --}}
                                         @php $vTotal = $reg->form_data['viva_total'] ?? null; @endphp
-                                        <button type="button" id="vivaModalTrigger_{{ $reg->id }}" class="btn btn-sm {{ $vTotal !== null ? 'btn-info text-white' : 'btn-outline-info' }} rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" data-bs-toggle="modal" data-bs-target="#vivaModal{{ $reg->id }}" title="ভাইভার মূল্যায়ন (৫০ নম্বর)">
+                                        <button type="button" id="vivaModalTrigger_{{ $reg->id }}" class="btn btn-sm {{ $vTotal !== null ? 'btn-info text-white' : 'btn-outline-info' }} rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 12px;" data-bs-toggle="modal" data-bs-target="#vivaModal{{ $reg->id }}" title="ভাইভার মূল্যায়ন (৫০ নম্বর)">
                                             <i class="fa-solid fa-clipboard-check me-1"></i> {{ $vTotal !== null ? "Viva: {$vTotal}/50" : 'Viva' }}
                                         </button>
                                     @else
@@ -1261,11 +1262,11 @@
                                                 @csrf
                                                 <input type="hidden" name="status" value="{{ in_array($reg->status, ['confirmed', 'approved', 'selected']) ? 'pending' : 'confirmed' }}">
                                                 @if(in_array($reg->status, ['confirmed', 'approved', 'selected']))
-                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="অনুমোদিত (চাপ দিলে অপেক্ষমাণ হবে)">
+                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-success rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="অনুমোদিত (চাপ দিলে অপেক্ষমাণ হবে)">
                                                         অনুমোদিত
                                                     </button>
                                                 @else
-                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="অবিলম্বে এপ্রুভ করুন">
+                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-warning text-dark rounded-pill px-2.5 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="অবিলম্বে এপ্রুভ করুন">
                                                         অনুমোদন
                                                     </button>
                                                 @endif
@@ -1276,11 +1277,11 @@
                                                 @csrf
                                                 <input type="hidden" name="status" value="{{ $reg->status === 'rejected' ? 'pending' : 'rejected' }}">
                                                 @if($reg->status === 'rejected')
-                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="বাতিল (চাপ দিলে অপেক্ষমাণ হবে)">
+                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-danger rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="বাতিল (চাপ দিলে অপেক্ষমাণ হবে)">
                                                         <i class="fa-solid fa-circle-xmark me-1"></i> বাতিল হয়েছে
                                                     </button>
                                                 @else
-                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 11px;" title="আবেদন অবিলম্বে বাতিল করুন">
+                                                    <button type="button" onclick="handleQuickStatusAction(this.closest('form'), this); return false;" class="btn btn-sm btn-outline-danger bg-white rounded-pill px-2 py-1 text-nowrap shadow-xs quick-status-btn" style="font-size: 12px;" title="আবেদন অবিলম্বে বাতিল করুন">
                                                         বাতিল
                                                     </button>
                                                 @endif
@@ -1290,7 +1291,7 @@
 
                                     @if($isLibrary)
                                         {{-- Library Grant Slip Print Button --}}
-                                        <a href="{{ route('admin.libraries.print', $reg->id) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 11px;" title="অনুদানের স্লিপ প্রিন্ট">
+                                        <a href="{{ route('admin.libraries.print', $reg->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 text-nowrap" style="font-size: 12px;" title="অনুদানের স্লিপ প্রিন্ট">
                                             <i class="fa-solid fa-file-invoice me-1"></i> অনুদানের স্লিপ
                                         </a>
                                     @endif
@@ -1308,13 +1309,13 @@
                                         </button>
 
                                         {{-- Print Form / Pass Button --}}
-                                        <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" class="btn-action-icon btn-action-print" title="{{ $isScholarship ? 'প্রিন্ট' : 'আমন্ত্রণপত্র / কার্ড প্রিন্ট' }}">
+                                        <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" rel="noopener" class="btn-action-icon btn-action-print" title="{{ $isScholarship ? 'প্রিন্ট' : 'আমন্ত্রণপত্র / কার্ড প্রিন্ট' }}">
                                             <i class="fa-solid fa-print"></i>
                                         </a>
 
                                         @unless($isScholarship)
                                         {{-- Food & Raffle Coupon Button --}}
-                                        <a href="{{ route('admin.event-campaigns.registrations.coupon', $reg->id) }}" target="_blank" class="btn-action-icon" style="color: #d97706;" title="খাবার ও ড্র কুপন (৮x২ ইঞ্চি)">
+                                        <a href="{{ route('admin.event-campaigns.registrations.coupon', $reg->id) }}" target="_blank" rel="noopener" class="btn-action-icon" style="color: #d97706;" title="খাবার ও ড্র কুপন (৮x২ ইঞ্চি)">
                                             <i class="fa-solid fa-ticket"></i>
                                         </a>
                                         @endunless
@@ -1422,7 +1423,7 @@
                                                         </form>
                                                     </div>
 
-                                                    <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" class="btn btn-dark btn-sm rounded-pill px-3 shadow-none">
+                                                    <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" rel="noopener" class="btn btn-dark btn-sm rounded-pill px-3 shadow-none">
                                                         প্রিন্ট
                                                     </a>
                                                     <a href="{{ route('admin.event-campaigns.registrations.pdf', $reg->id) }}" class="btn btn-danger btn-sm rounded-pill px-3 shadow-none">
@@ -1495,7 +1496,7 @@
                                                                             <span class="fw-bold text-dark" style="font-size: 13.5px;">
                                                                                 <i class="fa-solid fa-id-badge text-primary me-1.5"></i> আবেদনকারীর ছবি (Photo ID)
                                                                             </span>
-                                                                            <span class="badge bg-secondary-subtle text-secondary" style="font-size: 11px;">৪০০×৪০০px ভিউ</span>
+                                                                            <span class="badge bg-secondary-subtle text-secondary" style="font-size: 12px;">৪০০×৪০০px ভিউ</span>
                                                                         </div>
 
                                                                         {{-- 400px Image Box --}}
@@ -1537,7 +1538,7 @@
                                                                             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-none flex-grow-1" onclick="openParticipantLightbox('{{ $photoSrc }}', '{{ addslashes($reg->name) }}', '{{ $reg->registration_number }}')">
                                                                                 <i class="fa-solid fa-up-right-and-down-left-from-center me-1"></i> ফুল স্ক্রিন জুম ভিউ (Zoom)
                                                                             </button>
-                                                                            <a href="{{ $photoSrc }}" target="_blank" download="photo_{{ $reg->registration_number }}.jpg" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 shadow-none" title="আসল ছবি ডাউনলোড">
+                                                                            <a href="{{ $photoSrc }}" target="_blank" rel="noopener" download="photo_{{ $reg->registration_number }}.jpg" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 shadow-none" title="আসল ছবি ডাউনলোড">
                                                                                 <i class="fa-solid fa-download"></i>
                                                                             </a>
                                                                         </div>
@@ -1806,14 +1807,14 @@
                                                                         <input type="hidden" name="cropped_photo_data" id="croppedPhotoData_tabEditPhotoPrev{{ $reg->id }}" value="">
                                                                         
                                                                         <div class="d-grid gap-1.5 mt-2">
-                                                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-1 px-2 fw-semibold" style="font-size: 11.5px;" onclick="document.getElementById('tabPhotoInput{{ $reg->id }}').click()">
+                                                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-1 px-2 fw-semibold" style="font-size: 12px;" onclick="document.getElementById('tabPhotoInput{{ $reg->id }}').click()">
                                                                                 <i class="fa-solid fa-camera me-1"></i> ছবি পরিবর্তন করুন
                                                                             </button>
-                                                                            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill py-1 px-2 fw-semibold" style="font-size: 11.5px;" onclick="adjustPhotoFromPreview('tabEditPhotoPrev{{ $reg->id }}', {{ $reg->id }})">
+                                                                            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill py-1 px-2 fw-semibold" style="font-size: 12px;" onclick="adjustPhotoFromPreview('tabEditPhotoPrev{{ $reg->id }}', {{ $reg->id }})">
                                                                                 <i class="fa-solid fa-crop-simple me-1"></i> ছবি এডজাস্ট করুন
                                                                             </button>
                                                                         </div>
-                                                                        <small class="text-muted d-block mt-1.5" style="font-size: 10px;">নতুন ছবি দিলে আগের ছবি পরিবর্তিত হবে</small>
+                                                                        <small class="text-muted d-block mt-1.5" style="font-size: 12px;">নতুন ছবি দিলে আগের ছবি পরিবর্তিত হবে</small>
                                                                     </div>
                                                                 </div>
 
@@ -2130,7 +2131,7 @@
                                         <i class="fa-solid fa-rotate-left me-1"></i> ফিল্টার রিসেট করুন
                                     </a>
                                 @else
-                                    <p class="small mb-0">নিবন্ধন লিংক <a href="{{ $campaign->public_url }}" target="_blank">{{ $campaign->public_url }}</a> কবি-লেখক বা প্রতিনিধিদের সাথে শেয়ার করুন।</p>
+                                    <p class="small mb-0">নিবন্ধন লিংক <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener">{{ $campaign->public_url }}</a> কবি-লেখক বা প্রতিনিধিদের সাথে শেয়ার করুন।</p>
                                 @endif
                             </td>
                         </tr>
@@ -2263,7 +2264,7 @@
                         <small class="text-muted">পাবলিক রেজিস্ট্রেশন ফরমের শীর্ষ লেটারহেড প্যাড, লোগো ও টেক্সট কাস্টমাইজেশন</small>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <a href="{{ $campaign->public_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                        <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                             লাইভ ফরম দেখুন
                         </a>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
@@ -2288,7 +2289,7 @@
                                         <img id="fhlModalLogoPreviewThumb" src="{{ $modalFormLogo ?: '' }}" alt="Form Logo" style="{{ $modalFormLogo ? 'display: block;' : 'display: none;' }} max-width: 100%; max-height: 100%; object-fit: contain;">
                                         <div id="fhlModalLogoPlaceholderThumb" class="text-center text-muted" style="{{ $modalFormLogo ? 'display: none;' : 'display: block;' }}">
                                             <i class="fa-solid fa-feather-pointed fs-2 text-danger"></i>
-                                            <div style="font-size: 9px;" class="fw-bold text-secondary mt-1">ডিফল্ট এমব্লেম</div>
+                                            <div style="font-size: 12px;" class="fw-bold text-secondary mt-1">ডিফল্ট এমব্লেম</div>
                                         </div>
                                     </div>
 
@@ -2300,7 +2301,7 @@
                                             <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2.5 rounded-pill small" id="fhlBtnModalRemoveLogo" onclick="fhlTriggerRemoveLogo()">
                                                 লোগো মুছুন
                                             </button>
-                                            <span class="text-muted" style="font-size: 11px;">(PNG, SVG, JPG, WebP)</span>
+                                            <span class="text-muted" style="font-size: 12px;">(PNG, SVG, JPG, WebP)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -2398,10 +2399,10 @@
                                             <div class="fw-bolder text-dark" id="fhlPreviewPadTitle" style="font-size: 16px; line-height: 1.25; font-family: 'Noto Serif Bengali', serif;">
                                                 {{ $campaign->title }}
                                             </div>
-                                            <div class="fw-bold text-dark mt-0.5" id="fhlPreviewPadVenue" style="font-size: 11px; color: #0f172a;">
+                                            <div class="fw-bold text-dark mt-0.5" id="fhlPreviewPadVenue" style="font-size: 12px; color: #0f172a;">
                                                 {{ $modalVenue }}
                                             </div>
-                                            <div class="fw-bold text-danger mt-0.5" id="fhlPreviewPadDate" style="font-size: 11px; color: #991b1b;">
+                                            <div class="fw-bold text-danger mt-0.5" id="fhlPreviewPadDate" style="font-size: 12px; color: #991b1b;">
                                                 {{ $modalDate }}
                                             </div>
                                             <div class="text-muted mt-0.5" id="fhlPreviewPadOrg" style="font-size: 9.5px; color: #475569;">
@@ -2411,10 +2412,10 @@
 
                                         {{-- প্রিভিউ স্ট্যাম্প --}}
                                         <div class="text-end flex-shrink-0">
-                                            <span class="badge bg-dark text-white px-2 py-1 font-monospace" id="fhlPreviewPadCopyTag" style="font-size: 9px; letter-spacing: 0.5px;">
+                                            <span class="badge bg-dark text-white px-2 py-1 font-monospace" id="fhlPreviewPadCopyTag" style="font-size: 12px; letter-spacing: 0.5px;">
                                                 {{ $modalCopyTag }}
                                             </span>
-                                            <div class="mt-1 font-monospace text-dark fw-bold" style="font-size: 9px;">
+                                            <div class="mt-1 font-monospace text-dark fw-bold" style="font-size: 12px;">
                                                 #RSU-PREVIEW
                                             </div>
                                         </div>
@@ -2569,7 +2570,7 @@
                             {{-- Custom fields dynamic toggles --}}
                             @if(!empty($customFields))
                                 <div class="border-top pt-2 mt-1">
-                                    <small class="text-muted fw-bold text-uppercase d-block mb-1" style="font-size: 10px;">নিজের ঘরের কলাম</small>
+                                    <small class="text-muted fw-bold text-uppercase d-block mb-1" style="font-size: 12px;">নিজের ঘরের কলাম</small>
                                     @foreach($customFields as $cf)
                                         @php $cfKey = 'custom_' . ($cf['name'] ?? $loop->iteration); @endphp
                                         <div class="form-check form-switch m-0">
@@ -2775,7 +2776,7 @@
                         <h5 class="modal-title fw-bold d-flex align-items-center gap-2 text-dark mb-0 fs-6">
                             কার্ড ডিজাইন স্টুডিও ও ফটো এডিটর
                         </h5>
-                        <small class="text-muted" style="font-size: 11px;">আন্তর্জাতিক মানের ডাইনামিক লাইভ কাস্টমাইজার</small>
+                        <small class="text-muted" style="font-size: 12px;">আন্তর্জাতিক মানের ডাইনামিক লাইভ কাস্টমাইজার</small>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <button type="submit" form="cardDesignCustomizerForm" class="btn btn-primary rounded-pill btn-sm px-3.5 py-1.5 fw-bold shadow-sm" id="btnSaveCardCustomizerHeader">
@@ -2879,7 +2880,7 @@
                                                 </div>
                                                 <div>
                                                     <div class="fw-bold text-dark small">কাস্টম ব্যাকগ্রাউন্ড সক্রিয়</div>
-                                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 10px;">সংরক্ষিত ইমেজ</span>
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 12px;">সংরক্ষিত ইমেজ</span>
                                                 </div>
                                             </div>
                                             <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
@@ -2895,14 +2896,14 @@
                                             <label class="form-label small fw-bold text-dark mb-0">
                                                 <i class="fa-solid fa-cloud-arrow-up text-primary me-1"></i> ইমেজ
                                             </label>
-                                            <span class="badge bg-primary-subtle text-primary" style="font-size: 10.5px;">
+                                            <span class="badge bg-primary-subtle text-primary" style="font-size: 12px;">
                                                 <i class="fa-solid fa-compress me-1"></i> অটো-অপটিমাইজেশন সক্রিয়
                                             </span>
                                         </div>
                                         <div class="custom-dropzone-box" id="dropzoneBox">
                                             <i class="fa-solid fa-image fa-2x text-muted mb-1.5"></i>
                                             <div class="fw-bold small text-dark" id="dropzoneText">ইমেজ নির্বাচন বা ড্রপ করুন</div>
-                                            <small class="text-muted d-block" style="font-size: 10.5px;">অনুপাত ৩.৮ : ৫.৪ ইঞ্চি (JPG/PNG/WebP)</small>
+                                            <small class="text-muted d-block" style="font-size: 12px;">অনুপাত ৩.৮ : ৫.৪ ইঞ্চি (JPG/PNG/WebP)</small>
                                             <div id="bgOptimizeBadge" class="mt-1" style="display: none;"></div>
                                             <input type="file" name="card_bg_image" id="liveInputBgImage" accept="image/*">
                                         </div>
@@ -2936,14 +2937,14 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">ওভারলে অস্বচ্ছতা</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="bgOverlayOpacityBadge" style="font-size: 10.5px;">{{ $cBgOverlayOpacity }}%</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="bgOverlayOpacityBadge" style="font-size: 12px;">{{ $cBgOverlayOpacity }}%</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="bgOverlayOpacitySlider" name="bg_overlay_opacity" min="0" max="90" step="5" value="{{ $cBgOverlayOpacity }}">
                                             </div>
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">ব্যাকগ্রাউন্ড ব্লার</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="bgBlurBadge" style="font-size: 10.5px;">{{ $cBgBlur }} px</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="bgBlurBadge" style="font-size: 12px;">{{ $cBgBlur }} px</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="bgBlurSlider" name="bg_blur" min="0" max="15" step="1" value="{{ $cBgBlur }}">
                                             </div>
@@ -2963,7 +2964,7 @@
                                                     </div>
                                                     <div>
                                                         <div class="small fw-bold text-dark">লেখক ছবি ফ্রেম</div>
-                                                        <small class="text-muted" style="font-size: 10px;">কার্ডে ছবি প্রদর্শন সক্রিয়</small>
+                                                        <small class="text-muted" style="font-size: 12px;">কার্ডে ছবি প্রদর্শন সক্রিয়</small>
                                                     </div>
                                                 </div>
                                                 <div class="form-check form-switch m-0">
@@ -2979,7 +2980,7 @@
                                                     </div>
                                                     <div>
                                                         <div class="small fw-bold text-dark">নমুনা পোর্ট্রেট প্রিভিউ</div>
-                                                        <small class="text-muted" style="font-size: 10px;">ডেমো মুখমণ্ডলের ছবি দেখুন</small>
+                                                        <small class="text-muted" style="font-size: 12px;">ডেমো মুখমণ্ডলের ছবি দেখুন</small>
                                                     </div>
                                                 </div>
                                                 <div class="form-check form-switch m-0">
@@ -3010,7 +3011,7 @@
                                             @endphp
                                             @foreach($photoSizes as $pPx => $pLabel)
                                                 <div class="col-6 col-md-3">
-                                                    <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-photo" data-size="{{ $pPx }}" style="font-size: 11px;">
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-photo" data-size="{{ $pPx }}" style="font-size: 12px;">
                                                         {{ $pLabel }}
                                                     </button>
                                                 </div>
@@ -3021,10 +3022,10 @@
                                     {{-- Photo Arrow / Nudge Position Controls (ডান-বাম-উপর-নিচ পজিশন ও জুম) --}}
                                     <div class="p-2.5 bg-white rounded-3 border mb-3">
                                         <div class="d-flex align-items-center justify-content-between mb-2">
-                                            <label class="form-label small fw-bold text-dark mb-0" style="font-size: 11.5px;">
+                                            <label class="form-label small fw-bold text-dark mb-0" style="font-size: 12px;">
                                                 <i class="fa-solid fa-arrows-up-down-left-right text-primary me-1"></i> পজিশন ও জুম অ্যাডজাস্ট
                                             </label>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetPhotoPos" style="font-size: 10px;">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetPhotoPos" style="font-size: 12px;">
                                                 <i class="fa-solid fa-rotate-left me-1"></i> রিসেট সেন্টার
                                             </button>
                                         </div>
@@ -3057,22 +3058,22 @@
                                             <div class="col-12 col-md-7">
                                                 <div class="mb-2">
                                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="small fw-bold text-muted" style="font-size: 10.5px;">ডানে ↔ বামে (X)</span>
-                                                        <span class="badge bg-secondary-subtle text-secondary" id="photoOffsetXBadge" style="font-size: 10px;">{{ $cPhotoOffsetX }} px</span>
+                                                        <span class="small fw-bold text-muted" style="font-size: 12px;">ডানে ↔ বামে (X)</span>
+                                                        <span class="badge bg-secondary-subtle text-secondary" id="photoOffsetXBadge" style="font-size: 12px;">{{ $cPhotoOffsetX }} px</span>
                                                     </div>
                                                     <input type="range" class="custom-range-slider" id="photoOffsetXSlider" name="photo_offset_x" min="-220" max="220" step="1" value="{{ $cPhotoOffsetX }}">
                                                 </div>
                                                 <div class="mb-2">
                                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="small fw-bold text-muted" style="font-size: 10.5px;">উপরে ↕ নিচে (Y)</span>
-                                                        <span class="badge bg-secondary-subtle text-secondary" id="photoOffsetYBadge" style="font-size: 10px;">{{ $cPhotoOffsetY }} px</span>
+                                                        <span class="small fw-bold text-muted" style="font-size: 12px;">উপরে ↕ নিচে (Y)</span>
+                                                        <span class="badge bg-secondary-subtle text-secondary" id="photoOffsetYBadge" style="font-size: 12px;">{{ $cPhotoOffsetY }} px</span>
                                                     </div>
                                                     <input type="range" class="custom-range-slider" id="photoOffsetYSlider" name="photo_offset_y" min="-260" max="260" step="1" value="{{ $cPhotoOffsetY }}">
                                                 </div>
                                                 <div>
                                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="small fw-bold text-muted" style="font-size: 10.5px;">ছবির জুম (Zoom)</span>
-                                                        <span class="badge bg-primary-subtle text-primary" id="photoScaleBadge" style="font-size: 10px;">{{ $cPhotoScale }}%</span>
+                                                        <span class="small fw-bold text-muted" style="font-size: 12px;">ছবির জুম (Zoom)</span>
+                                                        <span class="badge bg-primary-subtle text-primary" id="photoScaleBadge" style="font-size: 12px;">{{ $cPhotoScale }}%</span>
                                                     </div>
                                                     <input type="range" class="custom-range-slider" id="photoScaleSlider" name="photo_scale" min="60" max="160" step="2" value="{{ $cPhotoScale }}">
                                                 </div>
@@ -3112,7 +3113,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">বর্ডার পুরুত্ব</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="photoBorderWidthBadge" style="font-size: 10px;">{{ $cPhotoBorderWidth }} px</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="photoBorderWidthBadge" style="font-size: 12px;">{{ $cPhotoBorderWidth }} px</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="photoBorderWidthSlider" name="photo_border_width" min="0" max="8" step="0.5" value="{{ $cPhotoBorderWidth }}">
                                             </div>
@@ -3131,7 +3132,7 @@
                                     <div class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-center justify-content-between">
                                         <div>
                                             <label class="form-label small fw-bold text-dark mb-0">নমুনা পোর্ট্রেট প্রিভিউ</label>
-                                            <small class="text-muted d-block" style="font-size: 10.5px;">বাস্তব মুখের ছবিতে ফ্রেম ও প্লেস পরীক্ষা করুন</small>
+                                            <small class="text-muted d-block" style="font-size: 12px;">বাস্তব মুখের ছবিতে ফ্রেম ও প্লেস পরীক্ষা করুন</small>
                                         </div>
                                         <div class="form-check form-switch m-0">
                                             <input class="form-check-input" type="checkbox" id="toggleSamplePortrait" checked style="width: 2.4em; height: 1.25em;">
@@ -3142,26 +3143,26 @@
                                     <div class="range-slider-box p-3 bg-light rounded-3 border">
                                         <div class="d-flex align-items-center justify-content-between mb-2">
                                             <span class="fw-bold small text-dark"><i class="fa-solid fa-sliders text-info me-1"></i> ফটো ফিল্টার ও কালার এডজাস্টমেন্ট</span>
-                                            <span class="text-muted small" style="font-size: 10px;">১-ক্লিকে টোন</span>
+                                            <span class="text-muted small" style="font-size: 12px;">১-ক্লিকে টোন</span>
                                         </div>
                                         <div class="row g-2 mb-3">
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="100" data-contrast="100" data-grayscale="0" data-sepia="0" style="font-size: 10.5px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="100" data-contrast="100" data-grayscale="0" data-sepia="0" style="font-size: 12px;">
                                                     স্বাভাবিক
                                                 </button>
                                             </div>
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="95" data-contrast="105" data-grayscale="0" data-sepia="75" style="font-size: 10.5px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="95" data-contrast="105" data-grayscale="0" data-sepia="75" style="font-size: 12px;">
                                                     ভিন্টেজ সেপিয়া
                                                 </button>
                                             </div>
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="105" data-contrast="125" data-grayscale="100" data-sepia="0" style="font-size: 10.5px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="105" data-contrast="125" data-grayscale="100" data-sepia="0" style="font-size: 12px;">
                                                     সাদাকালো
                                                 </button>
                                             </div>
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="112" data-contrast="110" data-grayscale="0" data-sepia="0" style="font-size: 10.5px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-filter" data-brightness="112" data-contrast="110" data-grayscale="0" data-sepia="0" style="font-size: 12px;">
                                                     উজ্জ্বল
                                                 </button>
                                             </div>
@@ -3171,7 +3172,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">উজ্জ্বলতা (Brightness)</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="photoBrightnessBadge" style="font-size: 10.5px;">{{ $cPhotoBrightness }}%</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="photoBrightnessBadge" style="font-size: 12px;">{{ $cPhotoBrightness }}%</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="photoBrightnessSlider" name="photo_brightness" min="60" max="140" step="2" value="{{ $cPhotoBrightness }}">
                                             </div>
@@ -3179,7 +3180,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">কনট্রাস্ট (Contrast)</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="photoContrastBadge" style="font-size: 10.5px;">{{ $cPhotoContrast }}%</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="photoContrastBadge" style="font-size: 12px;">{{ $cPhotoContrast }}%</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="photoContrastSlider" name="photo_contrast" min="60" max="140" step="2" value="{{ $cPhotoContrast }}">
                                             </div>
@@ -3187,7 +3188,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">গ্রেস্কেল / সাদাকালো</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="photoGrayscaleBadge" style="font-size: 10.5px;">{{ $cPhotoGrayscale }}%</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="photoGrayscaleBadge" style="font-size: 12px;">{{ $cPhotoGrayscale }}%</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="photoGrayscaleSlider" name="photo_grayscale" min="0" max="100" step="5" value="{{ $cPhotoGrayscale }}">
                                             </div>
@@ -3195,7 +3196,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">সেপিয়া ভিন্টেজ</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="photoSepiaBadge" style="font-size: 10.5px;">{{ $cPhotoSepia }}%</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="photoSepiaBadge" style="font-size: 12px;">{{ $cPhotoSepia }}%</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="photoSepiaSlider" name="photo_sepia" min="0" max="100" step="5" value="{{ $cPhotoSepia }}">
                                             </div>
@@ -3224,7 +3225,7 @@
                                         <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom">
                                             <div>
                                                 <div class="fw-bold small text-dark"><i class="fa-solid fa-certificate text-primary me-1"></i> ইভেন্ট লোগো</div>
-                                                <small class="text-muted" style="font-size: 10.5px;">কার্ডের উপরে মাঝখানে দেখায়। নিজস্ব লোগো না দিলে ফর্মের হেডার লোগো ব্যবহার হয়।</small>
+                                                <small class="text-muted" style="font-size: 12px;">কার্ডের উপরে মাঝখানে দেখায়। নিজস্ব লোগো না দিলে ফর্মের হেডার লোগো ব্যবহার হয়।</small>
                                             </div>
                                             <div class="form-check form-switch m-0">
                                                 <input type="hidden" name="show_event_logo" value="0">
@@ -3241,14 +3242,14 @@
                                                 @if($cEventLogoOwn)
                                                     <label class="form-check small mb-0"><input class="form-check-input" type="checkbox" name="remove_event_logo_image" value="1"> কার্ডের নিজস্ব লোগো মুছুন</label>
                                                 @elseif($cEventLogoUrl)
-                                                    <small class="text-muted" style="font-size: 10.5px;">এখন ফর্মের হেডার লোগো দেখানো হচ্ছে</small>
+                                                    <small class="text-muted" style="font-size: 12px;">এখন ফর্মের হেডার লোগো দেখানো হচ্ছে</small>
                                                 @endif
                                             </div>
                                         </div>
                                         <div class="mt-2">
                                             <div class="d-flex align-items-center justify-content-between mb-1">
                                                 <label class="form-label small fw-bold text-dark mb-0" for="eventLogoSizeSlider">লোগোর উচ্চতা</label>
-                                                <span class="slider-val-badge py-0.5 px-2" id="eventLogoSizeBadge" style="font-size: 10.5px;">{{ $cEventLogoSize }}px</span>
+                                                <span class="slider-val-badge py-0.5 px-2" id="eventLogoSizeBadge" style="font-size: 12px;">{{ $cEventLogoSize }}px</span>
                                             </div>
                                             <input type="range" class="custom-range-slider" id="eventLogoSizeSlider" name="event_logo_size" min="28" max="120" step="2" value="{{ $cEventLogoSize }}">
                                         </div>
@@ -3261,7 +3262,7 @@
                                                 <div class="fw-bold small text-dark">
                                                     <i class="fa-solid fa-heading text-primary me-1"></i> কার্ডের মূল শিরোনাম (Header)
                                                 </div>
-                                                <small class="text-muted" style="font-size: 10.5px;">কাস্টম ব্যাকগ্রাউন্ড ইমেজে লেখা আঁকা থাকলে এটি বন্ধ রাখুন</small>
+                                                <small class="text-muted" style="font-size: 12px;">কাস্টম ব্যাকগ্রাউন্ড ইমেজে লেখা আঁকা থাকলে এটি বন্ধ রাখুন</small>
                                             </div>
                                             <div class="form-check form-switch m-0">
                                                 <input class="form-check-input live-toggle-input" type="checkbox" name="show_header" id="toggleShowHeader" value="1" {{ $cShowHeader ? 'checked' : '' }} data-target="liveHeadingsWrap" style="width: 2.4em; height: 1.25em;">
@@ -3300,8 +3301,8 @@
                                             </div>
                                             <div class="d-flex align-items-center gap-2">
                                                 <div class="d-flex align-items-center gap-1">
-                                                    <label class="form-label small text-muted mb-0 me-1" style="font-size: 11px;">ফন্ট:</label>
-                                                    <select class="form-select form-select-sm py-0.5 px-2" name="font_family" id="fontFamilySelect" style="width: auto; font-size: 11px;">
+                                                    <label class="form-label small text-muted mb-0 me-1" style="font-size: 12px;">ফন্ট:</label>
+                                                    <select class="form-select form-select-sm py-0.5 px-2" name="font_family" id="fontFamilySelect" style="width: auto; font-size: 12px;">
                                                         <option value="Hind Siliguri" {{ $cFontFamily == 'Hind Siliguri' ? 'selected' : '' }}>হিন্দ শিলিগুড়ি</option>
                                                         <option value="Noto Serif Bengali" {{ $cFontFamily == 'Noto Serif Bengali' ? 'selected' : '' }}>নোটো সেরিফ বাংলা</option>
                                                         <option value="Tiro Bangla" {{ $cFontFamily == 'Tiro Bangla' ? 'selected' : '' }}>তিরো বাংলা</option>
@@ -3310,8 +3311,8 @@
                                                     </select>
                                                 </div>
                                                 <div class="d-flex align-items-center gap-1">
-                                                    <label class="form-label small text-muted mb-0 me-1" style="font-size: 11px;">শেড:</label>
-                                                    <select class="form-select form-select-sm py-0.5 px-2" name="text_shadow" id="textShadowSelect" style="width: auto; font-size: 11px;">
+                                                    <label class="form-label small text-muted mb-0 me-1" style="font-size: 12px;">শেড:</label>
+                                                    <select class="form-select form-select-sm py-0.5 px-2" name="text_shadow" id="textShadowSelect" style="width: auto; font-size: 12px;">
                                                         <option value="white" {{ $cTextShadow == 'white' ? 'selected' : '' }}>সাদা শেড (সফট হোয়াইট গ্লো)</option>
                                                         <option value="none" {{ $cTextShadow == 'none' ? 'selected' : '' }}>শেডহীন (সম্পূর্ণ ক্লিন টাইপ)</option>
                                                     </select>
@@ -3325,17 +3326,17 @@
                                                 <label class="form-label fw-bold text-dark small mb-0">নামের সাইজ ও রঙ</label>
                                                 <div class="d-flex align-items-center gap-1.5">
                                                     <input type="color" name="name_color" id="liveInputNameColor" class="form-control form-control-color p-0 border-0" value="{{ $cNameColor }}" style="width: 24px; height: 24px;" title="নামের রঙ">
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnNameSizeDec" style="font-size: 9px;"><i class="fa-solid fa-minus"></i></button>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnNameSizeDec" style="font-size: 12px;"><i class="fa-solid fa-minus"></i></button>
                                                     <span class="slider-val-badge" id="nameSizeBadge">{{ $cNameSize }} px</span>
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnNameSizeInc" style="font-size: 9px;"><i class="fa-solid fa-plus"></i></button>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnNameSizeInc" style="font-size: 12px;"><i class="fa-solid fa-plus"></i></button>
                                                 </div>
                                             </div>
                                             <input type="range" class="custom-range-slider mb-1.5" id="nameSizeSlider" name="name_font_size" min="11" max="32" step="1" value="{{ $cNameSize }}">
                                             <div class="row g-1.5">
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="13" style="font-size: 10px;">১৩ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="16" style="font-size: 10px;">১৬ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="20" style="font-size: 10px;">২০ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="24" style="font-size: 10px;">২৪ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="13" style="font-size: 12px;">১৩ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="16" style="font-size: 12px;">১৬ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="20" style="font-size: 12px;">২০ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-name" data-size="24" style="font-size: 12px;">২৪ px</button></div>
                                             </div>
                                         </div>
 
@@ -3345,17 +3346,17 @@
                                                 <label class="form-label fw-bold text-dark small mb-0">পদবির সাইজ ও রঙ</label>
                                                 <div class="d-flex align-items-center gap-1.5">
                                                     <input type="color" name="designation_color" id="liveInputDesigColor" class="form-control form-control-color p-0 border-0" value="{{ $cDesigColor }}" style="width: 24px; height: 24px;" title="পদবির রঙ">
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnDesigSizeDec" style="font-size: 9px;"><i class="fa-solid fa-minus"></i></button>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnDesigSizeDec" style="font-size: 12px;"><i class="fa-solid fa-minus"></i></button>
                                                     <span class="slider-val-badge bg-primary text-white" id="designationSizeBadge">{{ $cDesigSize }} px</span>
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnDesigSizeInc" style="font-size: 9px;"><i class="fa-solid fa-plus"></i></button>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnDesigSizeInc" style="font-size: 12px;"><i class="fa-solid fa-plus"></i></button>
                                                 </div>
                                             </div>
                                             <input type="range" class="custom-range-slider mb-1.5" id="designationSizeSlider" name="designation_font_size" min="7" max="22" step="0.5" value="{{ $cDesigSize }}">
                                             <div class="row g-1.5">
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="8" style="font-size: 10px;">৮ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="10" style="font-size: 10px;">১০ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="12" style="font-size: 10px;">১২ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="14" style="font-size: 10px;">১৪ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="8" style="font-size: 12px;">৮ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="10" style="font-size: 12px;">১০ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="12" style="font-size: 12px;">১২ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-desig" data-size="14" style="font-size: 12px;">১৪ px</button></div>
                                             </div>
                                         </div>
 
@@ -3365,17 +3366,17 @@
                                                 <label class="form-label fw-bold text-dark small mb-0">জেলার সাইজ ও রঙ</label>
                                                 <div class="d-flex align-items-center gap-1.5">
                                                     <input type="color" name="location_color" id="liveInputLocColor" class="form-control form-control-color p-0 border-0" value="{{ $cLocColor }}" style="width: 24px; height: 24px;" title="জেলার রঙ">
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnLocSizeDec" style="font-size: 9px;"><i class="fa-solid fa-minus"></i></button>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnLocSizeDec" style="font-size: 12px;"><i class="fa-solid fa-minus"></i></button>
                                                     <span class="slider-val-badge bg-danger text-white" id="locationSizeBadge">{{ $cLocSize }} px</span>
-                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnLocSizeInc" style="font-size: 9px;"><i class="fa-solid fa-plus"></i></button>
+                                                    <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1" id="btnLocSizeInc" style="font-size: 12px;"><i class="fa-solid fa-plus"></i></button>
                                                 </div>
                                             </div>
                                             <input type="range" class="custom-range-slider mb-1.5" id="locationSizeSlider" name="location_font_size" min="6" max="20" step="0.5" value="{{ $cLocSize }}">
                                             <div class="row g-1.5">
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="7" style="font-size: 10px;">৭ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="9" style="font-size: 10px;">৯ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="11" style="font-size: 10px;">১১ px</button></div>
-                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="13" style="font-size: 10px;">১৩ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="7" style="font-size: 12px;">৭ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="9" style="font-size: 12px;">৯ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="11" style="font-size: 12px;">১১ px</button></div>
+                                                <div class="col-3"><button type="button" class="btn btn-outline-secondary btn-sm w-100 py-0.5 rounded-2 btn-preset-loc" data-size="13" style="font-size: 12px;">১৩ px</button></div>
                                             </div>
                                         </div>
 
@@ -3383,27 +3384,27 @@
                                         <div class="p-2.5 bg-light rounded-3 border mt-3">
                                             <div class="d-flex align-items-center justify-content-between mb-2">
                                                 <div>
-                                                    <label class="form-label small fw-bold text-dark mb-0" style="font-size: 11.5px;">
+                                                    <label class="form-label small fw-bold text-dark mb-0" style="font-size: 12px;">
                                                         <i class="fa-solid fa-arrows-up-down-left-right text-primary me-1"></i> নাম ও তথ্যের অবস্থান (Position)
                                                     </label>
-                                                    <small class="text-muted d-block" style="font-size: 10px;">কার্ডের লেখার ওপর সরাসরি মাউস দিয়ে টেনেও যেকোনো স্থানে বসানো যাবে</small>
+                                                    <small class="text-muted d-block" style="font-size: 12px;">কার্ডের লেখার ওপর সরাসরি মাউস দিয়ে টেনেও যেকোনো স্থানে বসানো যাবে</small>
                                                 </div>
-                                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetNamePos" style="font-size: 10px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetNamePos" style="font-size: 12px;">
                                                     <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
                                                 </button>
                                             </div>
                                             <div class="row g-2">
                                                 <div class="col-6">
                                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="small fw-bold text-muted" style="font-size: 10.5px;">ডানে ↔ বামে (X)</span>
-                                                        <span class="badge bg-secondary-subtle text-secondary" id="nameOffsetXBadge" style="font-size: 10px;">{{ $cNameOffsetX }} px</span>
+                                                        <span class="small fw-bold text-muted" style="font-size: 12px;">ডানে ↔ বামে (X)</span>
+                                                        <span class="badge bg-secondary-subtle text-secondary" id="nameOffsetXBadge" style="font-size: 12px;">{{ $cNameOffsetX }} px</span>
                                                     </div>
                                                     <input type="range" class="custom-range-slider" id="nameOffsetXSlider" name="name_offset_x" min="-200" max="200" step="1" value="{{ $cNameOffsetX }}">
                                                 </div>
                                                 <div class="col-6">
                                                     <div class="d-flex align-items-center justify-content-between mb-1">
-                                                        <span class="small fw-bold text-muted" style="font-size: 10.5px;">উপরে ↕ নিচে (Y)</span>
-                                                        <span class="badge bg-secondary-subtle text-secondary" id="nameOffsetYBadge" style="font-size: 10px;">{{ $cNameOffsetY }} px</span>
+                                                        <span class="small fw-bold text-muted" style="font-size: 12px;">উপরে ↕ নিচে (Y)</span>
+                                                        <span class="badge bg-secondary-subtle text-secondary" id="nameOffsetYBadge" style="font-size: 12px;">{{ $cNameOffsetY }} px</span>
                                                     </div>
                                                     <input type="range" class="custom-range-slider" id="nameOffsetYSlider" name="name_offset_y" min="-250" max="250" step="1" value="{{ $cNameOffsetY }}">
                                                 </div>
@@ -3424,7 +3425,7 @@
                                                 <span class="slider-val-badge bg-primary text-white py-0.5 px-2" id="photoNameGapBadge">{{ $cPhotoNameGap }} px</span>
                                             </div>
                                             <input type="range" class="custom-range-slider mb-1" id="photoNameGapSlider" name="photo_name_gap" min="0" max="50" step="1" value="{{ $cPhotoNameGap }}">
-                                            <div class="d-flex justify-content-between text-muted" style="font-size: 10px;">
+                                            <div class="d-flex justify-content-between text-muted" style="font-size: 12px;">
                                                 <span>০ px (কাছে)</span>
                                                 <span>১০ px (স্বাভাবিক)</span>
                                                 <span>২৫ px (ফাঁক)</span>
@@ -3437,7 +3438,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label fw-bold text-dark small mb-0">লাইন স্পেস</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="nameLineHeightBadge" style="font-size: 10.5px;">{{ $cNameLineHeight }}</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="nameLineHeightBadge" style="font-size: 12px;">{{ $cNameLineHeight }}</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="nameLineHeightSlider" name="name_line_height" min="0.9" max="2.2" step="0.05" value="{{ $cNameLineHeight }}">
                                             </div>
@@ -3445,7 +3446,7 @@
                                             <div class="col-md-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label fw-bold text-dark small mb-0">নিচ স্পেস</label>
-                                                    <span class="slider-val-badge py-0.5 px-2" id="nameSpacingBadge" style="font-size: 10.5px;">{{ $cNameSpacing }} px</span>
+                                                    <span class="slider-val-badge py-0.5 px-2" id="nameSpacingBadge" style="font-size: 12px;">{{ $cNameSpacing }} px</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="nameSpacingSlider" name="name_spacing" min="0" max="16" step="1" value="{{ $cNameSpacing }}">
                                             </div>
@@ -3459,7 +3460,7 @@
                                                 <div class="fw-bold small text-dark">
                                                     <i class="fa-solid fa-quote-left text-warning me-1"></i> আমন্ত্রণ বার্তা / উক্তি (Quote)
                                                 </div>
-                                                <small class="text-muted" style="font-size: 10.5px;">সাহিত্য উৎসবের শুভেচ্ছা বার্তা</small>
+                                                <small class="text-muted" style="font-size: 12px;">সাহিত্য উৎসবের শুভেচ্ছা বার্তা</small>
                                             </div>
                                             <div class="form-check form-switch m-0">
                                                 <input class="form-check-input live-toggle-input" type="checkbox" name="show_quote" id="toggleShowQuote" value="1" {{ $cShowQuote ? 'checked' : '' }} data-target="liveMessageSection" style="width: 2.4em; height: 1.25em;">
@@ -3470,7 +3471,7 @@
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                                     <label class="form-label small fw-bold text-dark mb-0">উক্তির লেখা</label>
                                                     <div class="d-flex align-items-center gap-1">
-                                                        <label class="form-label small text-muted mb-0" style="font-size: 11px;">রঙ:</label>
+                                                        <label class="form-label small text-muted mb-0" style="font-size: 12px;">রঙ:</label>
                                                         <input type="color" name="quote_color" id="liveInputQuoteColor" class="form-control form-control-color p-0 border-0" value="{{ $cQuoteColor }}" style="width: 22px; height: 22px;" title="উক্তির রঙ">
                                                     </div>
                                                 </div>
@@ -3480,10 +3481,10 @@
                                             {{-- Quote Font Size Slider --}}
                                             <div class="mb-3">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
-                                                    <label class="form-label small fw-bold text-dark mb-0" style="font-size: 11.5px;">
+                                                    <label class="form-label small fw-bold text-dark mb-0" style="font-size: 12px;">
                                                         <i class="fa-solid fa-text-height text-primary me-1"></i> উক্তির লেখার সাইজ
                                                     </label>
-                                                    <span class="badge bg-secondary-subtle text-secondary" id="quoteSizeBadge" style="font-size: 10px;">{{ $cQuoteSize }} px</span>
+                                                    <span class="badge bg-secondary-subtle text-secondary" id="quoteSizeBadge" style="font-size: 12px;">{{ $cQuoteSize }} px</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="quoteSizeSlider" name="quote_font_size" min="8" max="24" step="1" value="{{ $cQuoteSize }}">
                                                 <div class="d-flex justify-content-between text-muted mt-1" style="font-size: 9.5px;">
@@ -3498,19 +3499,19 @@
                                             <div class="p-2.5 bg-light rounded-2 border">
                                                 <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1 border-bottom">
                                                     <div>
-                                                        <label class="form-label small fw-bold text-dark mb-0" style="font-size: 11.5px;">
+                                                        <label class="form-label small fw-bold text-dark mb-0" style="font-size: 12px;">
                                                             <i class="fa-solid fa-arrows-up-down-left-right text-success me-1"></i> উক্তির অবস্থান (Position)
                                                         </label>
-                                                        <small class="text-muted d-block" style="font-size: 10px;">সরাসরি কার্ডের লেখায় ধরে টেনেও যেকোনো স্থানে বসানো যাবে</small>
+                                                        <small class="text-muted d-block" style="font-size: 12px;">সরাসরি কার্ডের লেখায় ধরে টেনেও যেকোনো স্থানে বসানো যাবে</small>
                                                     </div>
                                                     <div class="d-flex align-items-center gap-1">
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1.5 rounded" id="btnQuoteNudgeUp" title="৫ px উপরে তুলুন" style="font-size: 10px;">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1.5 rounded" id="btnQuoteNudgeUp" title="৫ px উপরে তুলুন" style="font-size: 12px;">
                                                             <i class="fa-solid fa-arrow-up"></i>
                                                         </button>
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1.5 rounded" id="btnQuoteNudgeDown" title="৫ px নিচে নামান" style="font-size: 10px;">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-1.5 rounded" id="btnQuoteNudgeDown" title="৫ px নিচে নামান" style="font-size: 12px;">
                                                             <i class="fa-solid fa-arrow-down"></i>
                                                         </button>
-                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetQuotePos" style="font-size: 10px;">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetQuotePos" style="font-size: 12px;">
                                                             <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
                                                         </button>
                                                     </div>
@@ -3518,15 +3519,15 @@
                                                 <div class="row g-2">
                                                     <div class="col-6">
                                                         <div class="d-flex align-items-center justify-content-between mb-1">
-                                                            <span class="small fw-bold text-muted" style="font-size: 10.5px;">উপরে ↕ নিচে (Y)</span>
-                                                            <span class="badge bg-secondary-subtle text-secondary" id="quoteOffsetYBadge" style="font-size: 10px;">{{ $cQuoteOffsetY }} px</span>
+                                                            <span class="small fw-bold text-muted" style="font-size: 12px;">উপরে ↕ নিচে (Y)</span>
+                                                            <span class="badge bg-secondary-subtle text-secondary" id="quoteOffsetYBadge" style="font-size: 12px;">{{ $cQuoteOffsetY }} px</span>
                                                         </div>
                                                         <input type="range" class="custom-range-slider" id="quoteOffsetYSlider" name="quote_offset_y" min="-250" max="250" step="1" value="{{ $cQuoteOffsetY }}">
                                                     </div>
                                                     <div class="col-6">
                                                         <div class="d-flex align-items-center justify-content-between mb-1">
-                                                            <span class="small fw-bold text-muted" style="font-size: 10.5px;">ডানে ↔ বামে (X)</span>
-                                                            <span class="badge bg-secondary-subtle text-secondary" id="quoteOffsetXBadge" style="font-size: 10px;">{{ $cQuoteOffsetX }} px</span>
+                                                            <span class="small fw-bold text-muted" style="font-size: 12px;">ডানে ↔ বামে (X)</span>
+                                                            <span class="badge bg-secondary-subtle text-secondary" id="quoteOffsetXBadge" style="font-size: 12px;">{{ $cQuoteOffsetX }} px</span>
                                                         </div>
                                                         <input type="range" class="custom-range-slider" id="quoteOffsetXSlider" name="quote_offset_x" min="-200" max="200" step="1" value="{{ $cQuoteOffsetX }}">
                                                     </div>
@@ -3551,7 +3552,7 @@
                                     <div class="p-3 bg-white rounded-3 border mb-3 d-flex align-items-center justify-content-between">
                                         <div>
                                             <div class="small fw-bold text-dark">ভেরিফিকেশন কিউআর কোড প্রদর্শন</div>
-                                            <small class="text-muted" style="font-size: 10.5px;">কার্ডের নিচে কিউআর কোড ও লিংক সক্রিয় রাখুন</small>
+                                            <small class="text-muted" style="font-size: 12px;">কার্ডের নিচে কিউআর কোড ও লিংক সক্রিয় রাখুন</small>
                                         </div>
                                         <div class="form-check form-switch m-0">
                                             <input class="form-check-input live-toggle-input" type="checkbox" name="show_qr_code" id="toggleShowQrCode" value="1" {{ $cShowQrCode ? 'checked' : '' }} data-target="liveQrSection" style="width: 2.4em; height: 1.25em;">
@@ -3570,22 +3571,22 @@
                                         
                                         <div class="row g-2">
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="65" style="font-size: 11px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="65" style="font-size: 12px;">
                                                     কমপ্যাক্ট (65px)
                                                 </button>
                                             </div>
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="78" style="font-size: 11px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="78" style="font-size: 12px;">
                                                     স্ট্যান্ডার্ড (78px)
                                                 </button>
                                             </div>
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="92" style="font-size: 11px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="92" style="font-size: 12px;">
                                                     মাঝারি (92px)
                                                 </button>
                                             </div>
                                             <div class="col-6 col-md-3">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="110" style="font-size: 11px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1 rounded-3 btn-preset-qr" data-size="110" style="font-size: 12px;">
                                                     লার্জ (110px)
                                                 </button>
                                             </div>
@@ -3599,24 +3600,24 @@
                                                 <label class="form-label small fw-bold text-dark mb-0">
                                                     <i class="fa-solid fa-arrows-up-down-left-right text-success me-1"></i> কিউআর কোডের অবস্থান (Position)
                                                 </label>
-                                                <small class="text-muted d-block" style="font-size: 10px;">কার্ডের QR কোড সরাসরি মাউস দিয়ে ড্র্যাগ করে সরানো যাবে</small>
+                                                <small class="text-muted d-block" style="font-size: 12px;">কার্ডের QR কোড সরাসরি মাউস দিয়ে ড্র্যাগ করে সরানো যাবে</small>
                                             </div>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetQrPos" style="font-size: 10px;">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 rounded-pill" id="btnResetQrPos" style="font-size: 12px;">
                                                 <i class="fa-solid fa-rotate-left me-1"></i> রিসেট
                                             </button>
                                         </div>
                                         <div class="row g-2">
                                             <div class="col-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
-                                                    <span class="small fw-bold text-muted" style="font-size: 10.5px;">ডানে ↔ বামে (X)</span>
-                                                    <span class="badge bg-secondary-subtle text-secondary" id="qrOffsetXBadge" style="font-size: 10px;">{{ $cQrOffsetX }} px</span>
+                                                    <span class="small fw-bold text-muted" style="font-size: 12px;">ডানে ↔ বামে (X)</span>
+                                                    <span class="badge bg-secondary-subtle text-secondary" id="qrOffsetXBadge" style="font-size: 12px;">{{ $cQrOffsetX }} px</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="qrOffsetXSlider" name="qr_offset_x" min="-80" max="80" step="1" value="{{ $cQrOffsetX }}">
                                             </div>
                                             <div class="col-6">
                                                 <div class="d-flex align-items-center justify-content-between mb-1">
-                                                    <span class="small fw-bold text-muted" style="font-size: 10.5px;">উপরে ↕ নিচে (Y)</span>
-                                                    <span class="badge bg-secondary-subtle text-secondary" id="qrOffsetYBadge" style="font-size: 10px;">{{ $cQrOffsetY }} px</span>
+                                                    <span class="small fw-bold text-muted" style="font-size: 12px;">উপরে ↕ নিচে (Y)</span>
+                                                    <span class="badge bg-secondary-subtle text-secondary" id="qrOffsetYBadge" style="font-size: 12px;">{{ $cQrOffsetY }} px</span>
                                                 </div>
                                                 <input type="range" class="custom-range-slider" id="qrOffsetYSlider" name="qr_offset_y" min="-35" max="60" step="1" value="{{ $cQrOffsetY }}">
                                             </div>
@@ -3642,9 +3643,9 @@
                                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between">
                                         <div>
                                             <div class="fw-bold small text-dark">লাইভ টেস্ট প্রিভিউ</div>
-                                            <small class="text-muted" style="font-size: 11px;">ক্লিক করে দেখুন চেক-ইন পেজ কেমন দেখায়</small>
+                                            <small class="text-muted" style="font-size: 12px;">ক্লিক করে দেখুন চেক-ইন পেজ কেমন দেখায়</small>
                                         </div>
-                                        <a href="{{ $cDemoVerifyUrl }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3">
+                                        <a href="{{ $cDemoVerifyUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success rounded-pill fw-bold px-3">
                                             টেস্ট লিংক খুলুন
                                         </a>
                                     </div>
@@ -3663,13 +3664,13 @@
                                         <span class="fw-bold text-dark small">লাইভ এডিটর ও প্রিভিউ</span>
                                     </div>
                                     <div class="d-flex align-items-center gap-1.5">
-                                        <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?status=approved" target="_blank" class="btn btn-success btn-sm rounded-pill py-0.5 px-2.5 text-white" title="সকল অনুমোদিত কার্ড সিঙ্গেল স্টাইলে একসাথে জিপ ডাউনলোড করুন" style="font-size: 11px;">
+                                        <a href="{{ route('admin.event-campaigns.cards.download-all', $campaign->id) }}?status=approved" target="_blank" rel="noopener" class="btn btn-success btn-sm rounded-pill py-0.5 px-2.5 text-white" title="সকল অনুমোদিত কার্ড সিঙ্গেল স্টাইলে একসাথে জিপ ডাউনলোড করুন" style="font-size: 12px;">
                                             <i class="fa-solid fa-file-zipper me-1"></i> এপ্রুভড কার্ড জিপ
                                         </a>
-                                        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill py-0.5 px-2.5" id="btnDownloadCardPng" title="উচ্চ রেজোলিউশনে ডেমো কার্ড ইমেজ ডাউনলোড করুন" style="font-size: 11px;">
+                                        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill py-0.5 px-2.5" id="btnDownloadCardPng" title="উচ্চ রেজোলিউশনে ডেমো কার্ড ইমেজ ডাউনলোড করুন" style="font-size: 12px;">
                                             <i class="fa-solid fa-download me-1 text-primary"></i> ডেমো PNG
                                         </button>
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 10px;">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 12px;">
                                             <i class="fa-solid fa-bolt me-1"></i> লাইভ
                                         </span>
                                     </div>
@@ -3687,7 +3688,7 @@
                                             <img id="liveEventLogoImg" src="{{ $cEventLogoUrl }}" alt="" style="height: {{ $cEventLogoSize }}px; width: auto; max-width: 70%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));">
                                         </div>
                                         <div class="card-top-section card-interactive-node" id="liveHeadingsWrap" data-node="header" data-tab="tab-text-pane" style="text-align: center; display: {{ $cShowHeader ? 'flex' : 'none' }}; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 2; padding: 6px 8px 4px 8px;">
-                                            <div class="festival-anniversary live-editable-text" id="liveAnnivText" contenteditable="true" data-bind="liveInputAnniversary" title="ক্লিক করে সরাসরি এডিট করুন" style="font-size: 11px; font-weight: 700; color: {{ $cAnnivColor }}; margin-bottom: 2px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); letter-spacing: 0.3px;">
+                                            <div class="festival-anniversary live-editable-text" id="liveAnnivText" contenteditable="true" data-bind="liveInputAnniversary" title="ক্লিক করে সরাসরি এডিট করুন" style="font-size: 12px; font-weight: 700; color: {{ $cAnnivColor }}; margin-bottom: 2px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); letter-spacing: 0.3px;">
                                                 {{ $cAnniv }}
                                             </div>
                                             <div class="festival-main-title live-editable-text" id="liveTitleText" contenteditable="true" data-bind="liveInputTitle" title="ক্লিক করে সরাসরি এডিট করুন" style="font-size: 18px; font-weight: 800; color: {{ $cTitleColor }}; line-height: 1.25; text-shadow: 0 2px 4px rgba(0,0,0,0.6);">
@@ -3718,13 +3719,13 @@
 
                                         {{-- 3. DYNAMIC VERIFICATION QR CODE SECTION (স্বাক্ষর বাদ হয়ে অটোমেটিক ভেরিফাই কিউ আর কোড) --}}
                                         <div class="card-verify-qr-section card-interactive-node" id="liveQrSection" data-node="qr" data-tab="tab-qr-pane" style="position: relative; z-index: 5; border-top: 1px solid rgba(255, 255, 255, 0.35); padding-top: 5px; margin-top: auto; margin-bottom: 2px; display: {{ $cShowQrCode ? 'flex' : 'none !important' }}; align-items: center; justify-content: center; text-align: center; flex-shrink: 0; transform: translate({{ $cQrOffsetX }}px, {{ $cQrOffsetY }}px); cursor: grab; user-select: none; touch-action: none; transition: transform 0.05s ease-out;">
-                                            <a href="{{ $cDemoVerifyUrl }}" target="_blank" class="verify-qr-anchor" title="ক্লিক করলেই লাইভ ভেরিফিকেশন ও উপস্থিতি নিশ্চিত হবে" style="text-decoration: none; display: inline-flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 9px !important; background: rgba(15, 23, 42, 0.65) !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 5px 12px 5px 6px !important; border-radius: 12px !important; border: 1px solid rgba(255, 255, 255, 0.35) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important; transition: all 0.2s ease; max-width: 96% !important; box-sizing: border-box !important;">
+                                            <a href="{{ $cDemoVerifyUrl }}" target="_blank" rel="noopener" class="verify-qr-anchor" title="ক্লিক করলেই লাইভ ভেরিফিকেশন ও উপস্থিতি নিশ্চিত হবে" style="text-decoration: none; display: inline-flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center !important; gap: 9px !important; background: rgba(15, 23, 42, 0.65) !important; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 5px 12px 5px 6px !important; border-radius: 12px !important; border: 1px solid rgba(255, 255, 255, 0.35) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important; transition: all 0.2s ease; max-width: 96% !important; box-sizing: border-box !important;">
                                                 <div class="qr-code-box" id="liveQrCodeBox" style="width: {{ $cQrSize }}px; height: {{ $cQrSize }}px; min-width: {{ $cQrSize }}px; background: #ffffff; padding: 3.5px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0 !important; box-sizing: border-box;">
                                                     <img loading="lazy" src="{{ $cDemoQrApiUrl }}" alt="Verify QR Code" id="liveQrCodeImg" style="width: 100%; height: 100%; object-fit: contain; display: block;" crossorigin="anonymous">
                                                 </div>
                                                 <div class="qr-info-box" style="text-align: left; display: flex; flex-direction: column; justify-content: center; flex: 1 1 auto; min-width: 0; overflow: hidden;">
                                                     <div class="qr-verify-badge" style="display: inline-flex; align-items: center; gap: 4px; font-size: 7.5px; font-weight: 800; background: #10b981; color: #ffffff; padding: 1.5px 7px; border-radius: 20px; width: fit-content; letter-spacing: 0.3px; margin-bottom: 2px;">
-                                                        <i class="fa-solid fa-circle-check" style="font-size: 7px;"></i> LIVE VERIFIED
+                                                        <i class="fa-solid fa-circle-check" style="font-size: 12px;"></i> LIVE VERIFIED
                                                     </div>
                                                     <div class="qr-title live-editable-text" id="liveQrTitleText" contenteditable="true" data-bind="liveInputQrCaption" title="ক্লিক করে সরাসরি এডিট করুন" style="color: #ffffff; font-size: 9.5px; font-weight: 800; line-height: 1.25; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;">
                                                         {{ $cQrCaption }}
@@ -3801,7 +3802,7 @@
                                     </div>
                                 </div>
                                 <input type="file" name="photo" class="form-control form-control-sm" accept="image/*" onchange="previewEditImage(this, 'newParticipantPhotoPreview')">
-                                <small class="text-muted d-block mt-1" style="font-size: 10.5px;">পাসপোর্ট সাইজ বা পোর্ট্রেট ছবি</small>
+                                <small class="text-muted d-block mt-1" style="font-size: 12px;">পাসপোর্ট সাইজ বা পোর্ট্রেট ছবি</small>
                             </div>
                         </div>
 
@@ -3964,7 +3965,7 @@
                             <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(0, 10)" title="নিচে নিন"><i class="fa-solid fa-arrow-down"></i></button>
                             <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(-10, 0)" title="বাঁয়ে নিন"><i class="fa-solid fa-arrow-left"></i></button>
                             <button type="button" class="btn btn-outline-dark btn-sm rounded-circle p-0" style="width: 28px; height: 28px;" onclick="if(window.participantCropper) window.participantCropper.move(10, 0)" title="ডানে নিন"><i class="fa-solid fa-arrow-right"></i></button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 ms-2" style="font-size: 11px;" onclick="resetCropperAdjustments()" title="সব আগের মতো">
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 ms-2" style="font-size: 12px;" onclick="resetCropperAdjustments()" title="সব আগের মতো">
                                 <i class="fa-solid fa-arrows-rotate me-1"></i> রিসেট
                             </button>
                         </div>
@@ -3984,10 +3985,10 @@
                                 </div>
                                 <input type="range" class="form-range" id="cropperZoomSlider" min="0.2" max="3" step="0.05" value="1" oninput="handleCropperZoomInput(this.value)">
                                 <div class="d-flex justify-content-between mt-1">
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperZoom(0.5)">50%</button>
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperZoom(1.0)">100%</button>
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperZoom(1.5)">150%</button>
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperZoom(2.0)">200%</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperZoom(0.5)">50%</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperZoom(1.0)">100%</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperZoom(1.5)">150%</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperZoom(2.0)">200%</button>
                                 </div>
                             </div>
 
@@ -4001,10 +4002,10 @@
                                 </div>
                                 <input type="range" class="form-range" id="cropperRotateSlider" min="-180" max="180" step="1" value="0" oninput="handleCropperRotateInput(this.value)">
                                 <div class="d-flex justify-content-between mt-1">
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperRotate(-90)">-90°</button>
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperRotate(0)">0°</button>
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperRotate(90)">+90°</button>
-                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 10px;" onclick="setCropperRotate(180)">180°</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperRotate(-90)">-90°</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperRotate(0)">0°</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperRotate(90)">+90°</button>
+                                    <button type="button" class="btn btn-light btn-sm py-0 px-1.5 border" style="font-size: 12px;" onclick="setCropperRotate(180)">180°</button>
                                 </div>
                             </div>
 
@@ -4037,7 +4038,7 @@
                     <i class="fa-solid fa-circle-user text-warning fs-4 flex-shrink-0"></i>
                     <div class="text-truncate">
                         <div class="fw-bold text-white fs-6 text-truncate" id="lightboxParticipantName">অংশগ্রহণকারী নাম</div>
-                        <small class="text-white-50 font-monospace" style="font-size: 11px;" id="lightboxParticipantReg">রেজি নং: -</small>
+                        <small class="text-white-50 font-monospace" style="font-size: 12px;" id="lightboxParticipantReg">রেজি নং: -</small>
                     </div>
                 </div>
                 
@@ -4090,8 +4091,8 @@
 </div>
 
 @push('scripts')
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
     <script src="{{ asset('js/admin-event-campaign.js') }}?v={{ file_exists(public_path('js/admin-event-campaign.js')) ? filemtime(public_path('js/admin-event-campaign.js')) : time() }}"></script>
 
 
@@ -4660,7 +4661,7 @@
                         // Update Badge
                         if (data.badge_text) {
                             const hBadge = document.getElementById('headerBadge');
-                            if (hBadge) hBadge.innerHTML = '<i class="fa-solid fa-tag"></i> ' + data.badge_text;
+                            if (hBadge) hBadge.innerHTML = '<i class="fa-solid fa-tag"></i> ' + admEsc(data.badge_text);
                         }
                         // Update Hero Logo Indicator
                         const heroImg = document.getElementById('heroFormLogoImg');
@@ -4997,7 +4998,7 @@
                     const toastEl = document.getElementById('liveToast');
                     const toastMsg = document.getElementById('toastMessage');
                     if (toastEl && toastMsg && typeof bootstrap !== 'undefined') {
-                        toastMsg.innerHTML = '<i class="fa-solid ' + icon + ' me-1"></i> ' + message;
+                        toastMsg.innerHTML = '<i class="fa-solid ' + icon + ' me-1"></i> ' + admEsc(message);
                         bootstrap.Toast.getOrCreateInstance(toastEl).show();
                     }
                 }

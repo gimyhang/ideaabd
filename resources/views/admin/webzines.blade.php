@@ -25,7 +25,7 @@
 @include('admin.partials.data-table', [
     'contentType' => 'webzines',
     'rows'      => $webzines,
-    'empty'     => 'No webzines found',
+    'empty'     => 'কোনো ওয়েবজিন নেই',
     'emptyIcon' => 'newspaper',
     'columns'   => [
         ['key' => 'id',               'label' => '#',             'type' => 'index'],

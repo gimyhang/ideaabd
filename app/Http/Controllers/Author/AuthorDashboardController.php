@@ -382,7 +382,7 @@ class AuthorDashboardController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'ছবি সংরক্ষণ করতে ত্রুটি হয়েছে: ' . $e->getMessage()
+                    'message' => 'ছবি সংরক্ষণ করতে ত্রুটি হয়েছে: ' . \App\Support\SafeError::text($e)
                 ], 500);
             }
             return back()->with('error', 'ছবি সংরক্ষণ করতে ত্রুটি হয়েছে।');
@@ -555,7 +555,7 @@ class AuthorDashboardController extends Controller
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে: ' . $e->getMessage()
+                    'message' => 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে: ' . \App\Support\SafeError::text($e)
                 ], 500);
             }
             return back()->with('error', 'প্রোফাইল আপডেট করতে সমস্যা হয়েছে।');

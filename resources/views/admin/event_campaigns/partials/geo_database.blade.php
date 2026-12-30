@@ -107,10 +107,10 @@
                         <div>
                             <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                                 <span>{{ $divName }} {{ $divName !== 'অনির্ধারিত বিভাগ' ? 'বিভাগ' : '' }}</span>
-                                <span class="badge bg-primary text-white rounded-pill px-2.5 py-0.5 fw-bold" style="font-size: 11px;">
+                                <span class="badge bg-primary text-white rounded-pill px-2.5 py-0.5 fw-bold" style="font-size: 12px;">
                                     {{ $divTotal }} জন
                                 </span>
-                                <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5" style="font-size: 11px;">
+                                <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                     {{ count($districts) }} টি জেলা
                                 </span>
                             </h5>
@@ -224,9 +224,9 @@
                                                             @if($pMag)
                                                                 <small class="badge bg-warning-subtle text-dark border border-warning-subtle py-0 px-1">{{ $pMag }}</small>
                                                             @elseif($pAuthorCat)
-                                                                <small class="text-muted d-block" style="font-size: 11px;">{{ $pAuthorCat }}</small>
+                                                                <small class="text-muted d-block" style="font-size: 12px;">{{ $pAuthorCat }}</small>
                                                             @elseif($p->institution_or_org)
-                                                                <small class="text-muted d-block" style="font-size: 11px;">{{ $p->institution_or_org }}</small>
+                                                                <small class="text-muted d-block" style="font-size: 12px;">{{ $p->institution_or_org }}</small>
                                                             @endif
                                                         </div>
                                                     </div>
@@ -238,7 +238,7 @@
                                                         {{ $p->phone }}
                                                     </a>
                                                     @if($p->email)
-                                                        <small class="text-muted d-block text-truncate" style="font-size: 11px; max-width: 140px;" title="{{ $p->email }}">
+                                                        <small class="text-muted d-block text-truncate" style="font-size: 12px; max-width: 140px;" title="{{ $p->email }}">
                                                             {{ $p->email }}
                                                         </small>
                                                     @endif
@@ -248,9 +248,9 @@
                                                 <td>
                                                     <div class="text-dark small">{{ $p->resolved_thana ?: 'অনির্ধারিত থানা' }}</div>
                                                     @if(!empty($p->form_data['perm_village']))
-                                                        <small class="text-muted d-block" style="font-size: 11px;">{{ $p->form_data['perm_village'] }}</small>
+                                                        <small class="text-muted d-block" style="font-size: 12px;">{{ $p->form_data['perm_village'] }}</small>
                                                     @elseif(!empty($p->address))
-                                                        <small class="text-muted d-block text-truncate" style="font-size: 11px; max-width: 130px;" title="{{ $p->address }}">{{ $p->address }}</small>
+                                                        <small class="text-muted d-block text-truncate" style="font-size: 12px; max-width: 130px;" title="{{ $p->address }}">{{ $p->address }}</small>
                                                     @endif
                                                 </td>
 
@@ -266,7 +266,7 @@
                                                 {{-- পেমেন্ট --}}
                                                 <td>
                                                     @if($campaign->has_fee_or_donation)
-                                                        <span class="badge {{ $p->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-0.5" style="font-size: 10.5px;">
+                                                        <span class="badge {{ $p->payment_status === 'verified' ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning border border-warning-subtle' }} px-2 py-0.5" style="font-size: 12px;">
                                                             {{ $p->payment_status === 'verified' ? 'যাচাইকৃত' : ($p->payment_status === 'free' ? 'বিনামূল্যে' : 'পেন্ডিং') }}
                                                         </span>
                                                     @else
@@ -277,23 +277,23 @@
                                                 {{-- স্ট্যাটাস --}}
                                                 <td class="text-center">
                                                     @if($p->status === 'confirmed' || $p->status === 'approved')
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 10.5px;">
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 12px;">
                                                             অনুমোদিত
                                                         </span>
                                                     @elseif($p->status === 'selected')
-                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5" style="font-size: 10.5px;">
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5" style="font-size: 12px;">
                                                             নির্বাচিত
                                                         </span>
                                                     @elseif($p->status === 'pending')
-                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-0.5" style="font-size: 10.5px;">
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-0.5" style="font-size: 12px;">
                                                             পেন্ডিং
                                                         </span>
                                                     @elseif($p->status === 'attended')
-                                                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-0.5" style="font-size: 10.5px;">
+                                                        <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-0.5" style="font-size: 12px;">
                                                             উপস্থিত
                                                         </span>
                                                     @else
-                                                        <span class="badge bg-light text-muted border px-2 py-0.5" style="font-size: 10.5px;">
+                                                        <span class="badge bg-light text-muted border px-2 py-0.5" style="font-size: 12px;">
                                                             {{ ucfirst($p->status) }}
                                                         </span>
                                                     @endif
@@ -307,7 +307,7 @@
                                                 {{-- অ্যাকশন --}}
                                                 <td class="text-end">
                                                     <div class="btn-group btn-group-sm">
-                                                        <a href="{{ route('admin.event-campaigns.registrations.print', $p->id) }}" target="_blank" class="btn btn-outline-dark btn-xs rounded-pill px-2 py-0.5" title="প্রিন্ট">
+                                                        <a href="{{ route('admin.event-campaigns.registrations.print', $p->id) }}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-xs rounded-pill px-2 py-0.5" title="প্রিন্ট">
                                                             <i class="fa-solid fa-print"></i>
                                                         </a>
                                                         <button type="button" class="btn btn-outline-primary btn-xs rounded-pill px-2 py-0.5 ms-1" data-bs-toggle="modal" data-bs-target="#detailModal{{ $p->id }}" title="বিস্তারিত দেখুন">

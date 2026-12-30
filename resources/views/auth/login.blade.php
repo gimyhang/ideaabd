@@ -2364,11 +2364,11 @@ async function sendLoginOtpAction(isResend = false) {
         const data = await res.json();
 
         if (res.ok && data.success) {
-            currentOtpPhone = data.phone || rawPhone;
+            currentOtpPhone = rawPhone;
             document.getElementById('otpStepSend')?.classList.add('d-none');
             document.getElementById('otpStepVerifySet')?.classList.remove('d-none');
             const targetDisplay = document.getElementById('otpTargetPhoneDisplay');
-            if (targetDisplay) targetDisplay.textContent = currentOtpPhone;
+            if (targetDisplay) targetDisplay.textContent = data.phone || rawPhone;
             startOtpCountdown(data.countdown || 120);
             setTimeout(() => document.getElementById('otpVerificationCodeInput')?.focus(), 200);
             return;

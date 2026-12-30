@@ -27,7 +27,7 @@
         </select>
     @elseif ($mainRole !== 'buyer' || $state !== 'approved')
         {{-- an ordinary customer needs no approval: only the switch below --}}
-        <span class="badge bg-{{ $look[0] }} text-{{ $look[1] }} px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 0.74rem;"
+        <span class="badge bg-{{ $look[0] }} text-{{ $look[1] }} px-2.5 py-1 rounded-pill shadow-xs mb-1" style="font-size: 12px;"
               @if ($state === 'rejected') title="{{ $user->rejection_reason ?? 'বাতিল' }}" @endif>
             <i class="fa-solid fa-{{ $look[2] }} me-1"></i> {{ $look[3] }}
         </span>

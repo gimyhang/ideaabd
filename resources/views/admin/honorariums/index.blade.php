@@ -26,7 +26,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-danger">
                 <small class="text-muted d-block font-sans">সর্বমোট সংগৃহীত সম্মানি (১০০%)</small>
                 <h4 class="fw-bold text-danger mb-1 font-monospace">৳{{ number_format($totalCollected, 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">আইডিয়াপত্র লেখা পড়ে পাঠকদের মোট উপহার</small>
+                <small class="text-muted" style="font-size: 12px;">আইডিয়াপত্র লেখা পড়ে পাঠকদের মোট উপহার</small>
             </div>
         </div>
 
@@ -34,7 +34,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <small class="text-muted d-block font-sans">লেখকদের ওয়ালেটে জমাকৃত (৭০%)</small>
                 <h4 class="fw-bold text-success mb-1 font-monospace">৳{{ number_format($totalAuthorEarned, 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">লেখক সম্মানির ৭০% উত্তোলনযোগ্য ব্যালেন্স</small>
+                <small class="text-muted" style="font-size: 12px;">লেখক সম্মানির ৭০% উত্তোলনযোগ্য ব্যালেন্স</small>
             </div>
         </div>
 
@@ -42,7 +42,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-info">
                 <small class="text-muted d-block font-sans">সাইট মেইনটেনেন্স বিল (৩০%)</small>
                 <h4 class="fw-bold text-info mb-1 font-monospace">৳{{ number_format($totalPlatformFee, 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">প্ল্যাটফর্ম রক্ষণাবেক্ষণ ও সার্ভার ব্যয়</small>
+                <small class="text-muted" style="font-size: 12px;">প্ল্যাটফর্ম রক্ষণাবেক্ষণ ও সার্ভার ব্যয়</small>
             </div>
         </div>
 
@@ -50,7 +50,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
                 <small class="text-muted d-block font-sans">মোট সম্মানি সংখ্যা ও চলতি মাস</small>
                 <h4 class="fw-bold text-primary mb-1 font-monospace">{{ $totalCount }} টি</h4>
-                <small class="text-muted" style="font-size: 11px;">
+                <small class="text-muted" style="font-size: 12px;">
                     চলতি মাস: <strong>৳{{ number_format($thisMonthSum, 2) }}</strong> (মেইনটেনেন্স: ৳{{ number_format($thisMonthPlatformFee ?? 0, 2) }})
                 </small>
             </div>
@@ -123,7 +123,7 @@
 
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" style="font-size: 0.90rem;">
-                <thead class="table-light text-secondary text-uppercase small" style="font-size: 11px; letter-spacing: 0.5px;">
+                <thead class="table-light text-secondary text-uppercase small" style="font-size: 12px; letter-spacing: 0.5px;">
                     <tr>
                         <th class="ps-3 py-3">TrxID ও তারিখ</th>
                         <th class="py-3">লেখক (Author)</th>
@@ -169,7 +169,7 @@
                             {{-- Post --}}
                             <td style="max-width: 200px;">
                                 @if($h->post)
-                                    <a href="{{ route('blog.show', $h->post->slug ?: $h->post->id) }}" target="_blank" class="text-decoration-none text-dark fw-semibold line-clamp-2" title="{{ $h->post->title }}">
+                                    <a href="{{ route('blog.show', $h->post->slug ?: $h->post->id) }}" target="_blank" rel="noopener" class="text-decoration-none text-dark fw-semibold line-clamp-2" title="{{ $h->post->title }}">
                                         {{ $h->post->title }}
                                     </a>
                                 @else
@@ -184,7 +184,7 @@
                                     <small class="text-muted d-block">{{ $h->donor_phone ?: $h->donor_email }}</small>
                                 @endif
                                 @if($h->message)
-                                    <div class="small text-secondary bg-light p-1.5 rounded-2 mt-1 border-start border-2 border-danger fst-italic" style="font-size: 11px;">
+                                    <div class="small text-secondary bg-light p-1.5 rounded-2 mt-1 border-start border-2 border-danger fst-italic" style="font-size: 12px;">
                                         "{{ \Illuminate\Support\Str::limit($h->message, 80) }}"
                                     </div>
                                 @endif
@@ -192,11 +192,11 @@
 
                             {{-- Method & Sender Account --}}
                             <td class="text-nowrap">
-                                <span class="badge {{ $h->method_badge_class }} rounded-pill px-2.5 py-1 text-uppercase" style="font-size: 10px;">
+                                <span class="badge {{ $h->method_badge_class }} rounded-pill px-2.5 py-1 text-uppercase" style="font-size: 12px;">
                                     {{ $h->payment_method }}
                                 </span>
                                 @if($h->sender_account_number)
-                                    <div class="font-monospace text-muted mt-1" style="font-size: 11px;">
+                                    <div class="font-monospace text-muted mt-1" style="font-size: 12px;">
                                         প্রেরক: {{ $h->sender_account_number }}
                                     </div>
                                 @endif
@@ -219,7 +219,7 @@
 
                             {{-- Status --}}
                             <td class="text-center text-nowrap">
-                                <span class="badge {{ $h->status_badge_class }} rounded-pill px-2.5 py-1" style="font-size: 10.5px;">
+                                <span class="badge {{ $h->status_badge_class }} rounded-pill px-2.5 py-1" style="font-size: 12px;">
                                     {{ ucfirst($h->payment_status) }}
                                 </span>
                             </td>
@@ -335,7 +335,7 @@
                                 <i class="far fa-copy"></i>
                             </button>
                         </div>
-                        <small class="text-muted" style="font-size: 11px;">সর্বনিম্ন ৬ অক্ষর</small>
+                        <small class="text-muted" style="font-size: 12px;">সর্বনিম্ন ৬ অক্ষর</small>
                     </div>
 
                     <div id="resetResultCard" class="d-none p-3 bg-white border border-success-subtle rounded-3 shadow-xs mb-3">
@@ -346,13 +346,13 @@
                         <div class="small text-muted mb-2">
                             <div><strong>লগইন আইডি:</strong> <span id="resLoginId" class="text-dark font-monospace fw-semibold"></span></div>
                             <div><strong>নতুন পাসওয়ার্ড:</strong> <span id="resPassword" class="text-danger fw-bold font-monospace"></span></div>
-                            <div><strong>লগইন লিংক:</strong> <a href="{{ route('login') }}" target="_blank" class="text-primary text-decoration-none">{{ route('login') }}</a></div>
+                            <div><strong>লগইন লিংক:</strong> <a href="{{ route('login') }}" target="_blank" rel="noopener" class="text-primary text-decoration-none">{{ route('login') }}</a></div>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="copyFullCredentials()">
                                 <i class="far fa-copy me-1"></i>তথ্য কপি করুন
                             </button>
-                            <a href="#" id="resWhatsappBtn" target="_blank" class="btn btn-sm btn-success rounded-pill px-3 d-none">
+                            <a href="#" id="resWhatsappBtn" target="_blank" rel="noopener" class="btn btn-sm btn-success rounded-pill px-3 d-none">
                                 <i class="fab fa-whatsapp me-1"></i>WhatsApp এ পাঠান
                             </a>
                         </div>

@@ -1,27 +1,33 @@
-.inv-tax { display: flex; flex-direction: column; gap: .45rem; padding: .5rem .55rem; border: 1px solid var(--ac-line, #e6eaf2); border-radius: 10px; background: var(--ac-surface-2, #f8fafc); font-size: 11px; }
+.inv-tax { display: flex; flex-direction: column; gap: .45rem; padding: .5rem .55rem; border: 1px solid var(--ac-line, #e6eaf2); border-radius: 10px; background: var(--ac-surface-2, #f8fafc); font-size: 12px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .inv-tax { background: var(--ac-surface-2, #1e293b); border: 1px solid var(--ac-line, #4d576a); }
     .inv-tax-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
     .inv-tax-modes { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--ac-line-2, #eef1f7); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .inv-tax-modes { background: var(--ac-line-2, #202d40); }
     .inv-tax-mode { margin: 0; cursor: pointer; position: relative; }
     .inv-tax-mode input { position: absolute; opacity: 0; pointer-events: none; }
     .inv-tax-mode span { display: inline-block; padding: .2rem .5rem; border-radius: 6px; font-weight: 700; color: var(--ac-ink-2, #475569); white-space: nowrap; }
     .inv-tax-mode input:checked + span { background: var(--ac-surface, #fff); color: var(--ac-blue, #2563eb); box-shadow: 0 1px 3px rgba(15, 23, 42, .15); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .inv-tax-mode input:checked + span { background: var(--ac-surface, #1c2738); }
     .inv-tax-mode input:focus-visible + span { outline: 2px solid var(--ac-blue, #2563eb); outline-offset: 1px; }
     .inv-tax-rates { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
     .inv-tax-rate label, .inv-tax-manual label { display: block; font-weight: 700; margin-bottom: 2px; color: var(--ac-ink-2, #475569); }
-    .inv-tax-rate .form-control { height: 28px; font-size: 11px; }
-    .inv-tax-rate .input-group-text { font-size: 10px; padding: 0 .4rem; }
+    .inv-tax-rate .form-control { height: 28px; font-size: 12px; }
+    .inv-tax-rate .input-group-text { font-size: 12px; padding: 0 .4rem; }
     .inv-tax-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
-    .inv-tax-chip { border: 1px solid var(--ac-line, #e6eaf2); background: var(--ac-surface, #fff); color: var(--ac-ink-2, #475569); border-radius: 999px; padding: 0 .45rem; font-size: 10px; font-weight: 700; line-height: 1.7; cursor: pointer; }
+    .inv-tax-chip { border: 1px solid var(--ac-line, #e6eaf2); background: var(--ac-surface, #fff); color: var(--ac-ink-2, #475569); border-radius: 999px; padding: 0 .45rem; font-size: 12px; font-weight: 700; line-height: 1.7; cursor: pointer; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .inv-tax-chip { background: var(--ac-surface, #1c2738); border: 1px solid var(--ac-line, #4d576a); }
     .inv-tax-chip:hover { border-color: var(--ac-blue, #2563eb); color: var(--ac-blue, #2563eb); }
     .inv-tax-chip.is-on { background: var(--ac-blue, #2563eb); border-color: var(--ac-blue, #2563eb); color: #fff; }
     .inv-tax-manual { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .inv-tax-manual label { margin: 0; }
     .inv-tax-note { color: #047857; font-weight: 600; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .inv-tax-note { color: #97fcdf; }
     .inv-tax-notefield { border-top: 1px dashed var(--ac-line, #e6eaf2); padding-top: .4rem; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .inv-tax-notefield { border-top: 1px dashed var(--ac-line, #4d576a); }
     .inv-tax-notehead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 2px; }
     .inv-tax-notehead label { margin: 0; font-weight: 700; color: var(--ac-ink-2, #475569); }
-    .inv-tax-notefield textarea { font-size: 11px; resize: vertical; min-height: 44px; }
-    .inv-tax-reset { border: 0; background: none; padding: 0; font-size: 10px; font-weight: 700; color: var(--ac-blue, #2563eb); cursor: pointer; }
+    .inv-tax-notefield textarea { font-size: 12px; resize: vertical; min-height: 44px; }
+    .inv-tax-reset { border: 0; background: none; padding: 0; font-size: 12px; font-weight: 700; color: var(--ac-blue, #2563eb); cursor: pointer; }
     .inv-tax-reset:hover { text-decoration: underline; }
     .inv-tax [hidden], tr[data-tax-show][hidden] { display: none !important; }
     @media (max-width: 400px) { .inv-tax-rates { grid-template-columns: 1fr; } }

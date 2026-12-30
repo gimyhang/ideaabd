@@ -5,6 +5,7 @@
         padding: 16px 20px;
         transition: transform 0.2s, box-shadow 0.2s;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .stat-card-clean { background: #1c2738; border: 1px solid #4d5a6a; }
     .stat-card-clean:hover {
         transform: translateY(-2px);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
@@ -19,7 +20,7 @@
     }
     .table-ledger thead th,
     .table thead th {
-        font-size: 11px !important;
+        font-size: 12px !important;
         font-weight: 700 !important;
         text-transform: uppercase !important;
         letter-spacing: 0.5px !important;
@@ -27,24 +28,28 @@
         border-bottom: 2px solid #e2e8f0 !important;
         padding: 11px 14px !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .table-ledger thead th, :where(.dark-mode body, body.dark-mode) .table thead th { background-color: #1e293b !important; border-bottom: 2px solid #4d5a6a !important; }
     .badge-debit {
         background-color: #fee2e2;
         color: #991b1b;
         border: 1px solid #fca5a5;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-debit { background-color: #4c1f1f; color: #efa4a4; border: 1px solid #853232; }
     .badge-credit {
         background-color: #dcfce7;
         color: #166534;
         border: 1px solid #86efac;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .badge-credit { background-color: #224c31; color: #a7ecc1; }
     .statement-printable-sheet {
         background: #ffffff;
         border-radius: 14px;
         border: 1px solid #e2e8f0;
         box-shadow: 0 4px 20px rgba(0,0,0,0.03);
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .statement-printable-sheet { background: #1c2738; border: 1px solid #4d5a6a; }
     .aging-pill {
-        font-size: 11px;
+        font-size: 12px;
         padding: 4px 10px;
         border-radius: 999px;
         font-weight: 600;
@@ -60,20 +65,27 @@
         transition: all 0.2s;
         text-decoration: none;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .quick-preset-btn { background: #1c2738; border: 1px solid #4d5a6a; color: #becbdd; }
     .quick-preset-btn:hover, .quick-preset-btn.active {
-        background: #0ea5e9;
+        background: #0369a1;
         border-color: #0ea5e9;
         color: #ffffff;
     }
     /* ── Customer list: quiet, one accent per meaning ── */
     .lg-summary { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; }
-    .lg-label { font-size: 13px; color: #6b7280; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-summary { background: #1c2738; border: 1px solid #565a62; }
+    .lg-label { font-size: 13px; color: #5b6472; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-label { color: #b7c6da; }
     .lg-amount { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
-    .lg-meta { font-size: 13px; color: #6b7280; margin-top: 4px; }
+    .lg-meta { font-size: 13px; color: #5b6472; margin-top: 4px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-meta { color: #b7c6da; }
     .lg-aging { flex: 1 1 340px; max-width: 520px; }
     .lg-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: #f3f4f6; gap: 2px; }
-    .lg-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; color: #6b7280; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-bar { background: #202c3f; }
+    .lg-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; color: #5b6472; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-legend { color: #b7c6da; }
     .lg-legend b { color: #111827; font-weight: 600; font-variant-numeric: tabular-nums; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-legend b { color: #dae2ec; }
     .lg-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
     .lg-a1 { background: #a3b8cc; } .lg-a2 { background: #f5b971; } .lg-a3 { background: #ef8a5a; } .lg-a4 { background: #dc3545; }
 
@@ -84,29 +96,42 @@
     .lg-search input::-webkit-search-cancel-button { display: none; }
     .lg-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #9ca3af; font-size: 20px; line-height: 1; padding: 0 6px; }
     .lg-clear:hover { color: #111827; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-clear:hover { color: #dae2ec; }
     .lg-seg { display: inline-flex; background: #f3f4f6; border-radius: 8px; padding: 3px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-seg { background: #202c3f; }
     .lg-seg label { padding: 5px 12px; border-radius: 6px; font-size: 13px; color: #4b5563; cursor: pointer; margin: 0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-seg label { color: #beccde; }
     .lg-seg .btn-check:checked + label { background: #fff; color: #111827; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-seg .btn-check:checked + label { background: #1c2738; color: #dae2ec; }
     .lg-period { width: auto; border-radius: 8px; font-size: 13px; }
     .lg-dates { display: flex; align-items: center; gap: 6px; }
     .lg-dates .form-control { width: 140px; font-size: 13px; border-radius: 8px; }
-    .lg-reset { font-size: 13px; color: #6b7280; }
+    .lg-reset { font-size: 13px; color: #5b6472; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-reset { color: #b7c6da; }
 
     .lg-list { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
-    .lg-list .table thead th { background: #fff !important; border-bottom: 1px solid #e5e7eb !important; color: #6b7280; font-size: 12px !important; font-weight: 500 !important; text-transform: none !important; letter-spacing: 0 !important; padding: 10px 16px !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-list { background: #1c2738; border: 1px solid #565a62; }
+    .lg-list .table thead th { background: #fff !important; border-bottom: 1px solid #e5e7eb !important; color: #5b6472; font-size: 12px !important; font-weight: 500 !important; text-transform: none !important; letter-spacing: 0 !important; padding: 10px 16px !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-list .table thead th { background: #1c2738 !important; border-bottom: 1px solid #565a62 !important; color: #b7c6da; }
     .lg-list .table td { padding: 12px 16px !important; border-color: #f1f3f5; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-list .table td { border-color: #404f68; }
     .lg-row { cursor: pointer; }
     .lg-row td:first-child { box-shadow: inset 3px 0 0 transparent; }
     .lg-r-90 td:first-child { box-shadow: inset 3px 0 0 #dc3545; }
     .lg-r-60 td:first-child { box-shadow: inset 3px 0 0 #ef8a5a; }
     .lg-r-30 td:first-child { box-shadow: inset 3px 0 0 #f5b971; }
     .lg-row:hover td { background: #f9fafb; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-row:hover td { background: #1e293b; }
     .lg-name { color: #111827; font-weight: 600; text-decoration: none; }
-    .lg-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-name { color: #dae2ec; }
+    .lg-sub { font-size: 12px; color: #5b6472; margin-top: 2px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-sub { color: #b7c6da; }
     .lg-r-90 .lg-age { color: #dc3545; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-r-90 .lg-age { color: #efa4ab; }
     .lg-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .lg-act { width: 76px; text-align: right; white-space: nowrap; }
     .lg-pay { border: 1px solid #e5e7eb; background: #fff; border-radius: 6px; width: 28px; height: 28px; font-weight: 700; color: #198754; opacity: 0; transition: opacity .15s; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lg-pay { background: #1c2738; border: 1px solid #565a62; color: #a5eecc; }
     .lg-row:hover .lg-pay, .lg-pay:focus { opacity: 1; }
     .lg-go { color: #d1d5db; font-size: 12px; margin-left: 8px; }
     @media (hover: none) { .lg-pay { opacity: 1; } }

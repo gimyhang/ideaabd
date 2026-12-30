@@ -4,6 +4,7 @@
         .aec-table-row:hover {
             background-color: rgba(241, 245, 249, 0.6) !important;
         }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .aec-table-row:hover { background-color: rgba(32, 43, 63, 0.6) !important; }
         .dark-mode .aec-table-row:hover {
             background-color: rgba(30, 41, 59, 0.7) !important;
         }

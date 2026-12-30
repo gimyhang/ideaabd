@@ -66,7 +66,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2 ms-auto">
                     <a href="{{ route('admin.event-campaigns.registrations.pdf', $reg->id) }}" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold">PDF</a>
-                    <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">Print</a>
+                    <a href="{{ route('admin.event-campaigns.registrations.print', $reg->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">Print</a>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
             </div>

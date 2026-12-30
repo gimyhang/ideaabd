@@ -662,10 +662,10 @@ class RegistrationApprovalController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'সিঙ্ক করতে ত্রুটি হয়েছে: ' . $e->getMessage(),
+                    'message' => 'সিঙ্ক করতে ত্রুটি হয়েছে: ' . \App\Support\SafeError::text($e),
                 ], 500);
             }
-            return back()->with('error', 'সিঙ্ক করতে ত্রুটি হয়েছে: ' . $e->getMessage());
+            return back()->with('error', 'সিঙ্ক করতে ত্রুটি হয়েছে: ' . \App\Support\SafeError::text($e));
         }
     }
 

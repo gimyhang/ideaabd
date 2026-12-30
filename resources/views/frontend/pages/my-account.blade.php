@@ -1158,7 +1158,7 @@
             <button type="button" class="amz-back-link" onclick="closeAllPanels()">ড্যাশবোর্ডে ফিরুন</button>
             <div class="acc-panel-head">
                 <h2 class="amz-main-title">পাঠাগার ও বই অনুদান</h2>
-                <a href="{{ url('/pathagar') }}" target="_blank" class="amz-btn-gold acc-btn-sm">নতুন আবেদন</a>
+                <a href="{{ url('/pathagar') }}" target="_blank" rel="noopener" class="amz-btn-gold acc-btn-sm">নতুন আবেদন</a>
             </div>
 
             <div class="p-0">
@@ -1216,7 +1216,7 @@
                                         @endif
                                     </div>
                                     <div class="col-6 col-md-3 text-md-end">
-                                        <a href="{{ $reg->securedUrl() }}" target="_blank" class="amz-btn-silver">
+                                        <a href="{{ $reg->securedUrl() }}" target="_blank" rel="noopener" class="amz-btn-silver">
                                             স্লিপ ডাউনলোড
                                         </a>
                                     </div>
@@ -1255,7 +1255,7 @@
                     <div class="acc-empty-box">
                         <div class="acc-empty-orb" aria-hidden="true"><span></span></div>
                         <h5>কোনো পাঠাগার আবেদন নেই</h5>
-                        <a href="{{ url('/pathagar') }}" target="_blank" class="amz-btn-gold">আবেদন করুন</a>
+                        <a href="{{ url('/pathagar') }}" target="_blank" rel="noopener" class="amz-btn-gold">আবেদন করুন</a>
                     </div>
                 @endif
             </div>
@@ -1287,7 +1287,7 @@
                         <span class="acc-signal" aria-hidden="true"><span></span></span>
                         <h6 class="fw-semibold mb-1 text-dark">হোয়াটসঅ্যাপ</h6>
                         <small class="text-muted d-block mb-3">তাৎক্ষণিক সহায়তা</small>
-                        <a href="https://wa.me/{{ $cleanWhatsapp }}" target="_blank" class="amz-btn-gold mt-auto">WhatsApp মেসেজ</a>
+                        <a href="https://wa.me/{{ $cleanWhatsapp }}" target="_blank" rel="noopener" class="amz-btn-gold mt-auto">WhatsApp মেসেজ</a>
                     </div>
                 </div>
                 <div class="col-md-4">

@@ -94,7 +94,7 @@
                             <a href="tel:{{ $publisher->phone }}" class="badge bg-light text-dark border text-decoration-none rounded-pill px-2.5 py-1.5 fw-normal hover-primary">
                                 <i class="fa-solid fa-phone me-1 text-primary"></i>{{ $publisher->phone }}
                             </a>
-                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $publisher->phone) }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none rounded-pill px-2 py-1.5 hover-success" title="হোয়াটসঅ্যাপে লিখুন">
+                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $publisher->phone) }}" target="_blank" rel="noopener" class="badge bg-success-subtle text-success border border-success-subtle text-decoration-none rounded-pill px-2 py-1.5 hover-success" title="হোয়াটসঅ্যাপে লিখুন">
                                 <i class="fab fa-whatsapp"></i>
                             </a>
                         @endif
@@ -209,36 +209,36 @@
         $activeTab = request('tab', 'books');
         $tabMeta = [
             'books' => [
-                'title' => 'Books Catalog & Purchase Orders (PO)',
+                'title' => 'বইয়ের তালিকা ও ক্রয়াদেশ',
                 'short' => 'বইয়ের তালিকা',
                 'icon' => 'fa-solid fa-book',
                 'color' => 'primary',
                 'count' => $stats['total_books'] ?? 0,
-                'desc' => 'Manage inventory books, live prices, commission and send Purchase Orders'
+                'desc' => 'বই, দাম, কমিশন দেখুন ও ক্রয়াদেশ পাঠান'
             ],
             'purchases' => [
                 'title' => 'ক্রয় বিল ও ইতিহাস',
-                'short' => 'Purchase Invoices',
+                'short' => 'ক্রয় বিল',
                 'icon' => 'fa-solid fa-file-invoice-dollar',
                 'color' => 'success',
                 'count' => $stats['total_po'] ?? 0,
-                'desc' => 'Review stock-in purchase invoices, supplier memos and delivery tracking'
+                'desc' => 'মাল ঢোকার বিল, মেমো ও সরবরাহের খবর'
             ],
             'payments' => [
-                'title' => 'Payments & Ledger Statement',
-                'short' => 'Payments & Ledger',
+                'title' => 'পেমেন্ট ও খতিয়ান',
+                'short' => 'খতিয়ান',
                 'icon' => 'fa-solid fa-receipt',
                 'color' => 'warning',
                 'count' => $stats['total_payments'] ?? 0,
-                'desc' => 'Complete debit & credit statement, running balance and payment receipts'
+                'desc' => 'জমা, খরচ, চলতি বাকি ও রসিদ'
             ],
             'analytics' => [
-                'title' => 'Sales & Bestsellers Analytics',
-                'short' => 'Sales Analytics',
+                'title' => 'বিক্রির হিসাব',
+                'short' => 'বিক্রি',
                 'icon' => 'fa-solid fa-chart-line',
                 'color' => 'info',
                 'count' => null,
-                'desc' => 'Top performing books, sales velocity and revenue statistics'
+                'desc' => 'কোন বই বেশি চলে, কত আয়'
             ],
         ];
         $currentTabInfo = $tabMeta[$activeTab] ?? $tabMeta['books'];
@@ -620,14 +620,14 @@
                                                 onclick="openQuickBookEditModal({{ $book->id }})" title="বই দ্রুত সম্পাদনা">
                                             <i class="fa-solid fa-bolt" style="font-size: 11px;"></i>
                                         </button>
-                                        <a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}" target="_blank"
+                                        <a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $book->id]) }}" target="_blank" rel="noopener"
                                            class="btn btn-sm btn-light border text-secondary rounded-circle shadow-xs" 
                                            style="width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
                                            title="পুরো সম্পাদনা">
                                             <i class="fa-solid fa-pen" style="font-size: 10px;"></i>
                                         </a>
                                         @if($book->slug)
-                                            <a href="{{ route('book.show', $book->slug) }}" target="_blank"
+                                            <a href="{{ route('book.show', $book->slug) }}" target="_blank" rel="noopener"
                                                class="btn btn-sm btn-light border text-info rounded-circle shadow-xs" 
                                                style="width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
                                                title="দোকানে দেখুন">
@@ -850,7 +850,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('book.show', $b->slug ?? $b->id) }}" target="_blank" class="fw-bold text-dark text-decoration-none hover-primary">
+                                    <a href="{{ route('book.show', $b->slug ?? $b->id) }}" target="_blank" rel="noopener" class="fw-bold text-dark text-decoration-none hover-primary">
                                         {{ $b->title }}
                                     </a>
                                 </td>
@@ -1389,7 +1389,7 @@ function handleSendPOSubmit(e) {
                 location.reload();
             }, 1800);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'Error sending PO email.'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'Error sending PO email.')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-paper-plane me-1.5"></i> Send Purchase Order Email';
         }
@@ -1501,10 +1501,10 @@ function handleMakePaymentSubmit(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-2">${data.message}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-2">${admEsc(data.message)}</div>`;
             setTimeout(() => location.reload(), 1200);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'Validation error.'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'Validation error.')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Payment Voucher';
         }
@@ -1547,10 +1547,10 @@ function handleEditPublisherSubmit(e) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-2">${data.message}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-2">${admEsc(data.message)}</div>`;
             setTimeout(() => location.reload(), 1200);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${data.message || 'Update error.'}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'Update error.')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-save me-1"></i> Save Changes';
         }

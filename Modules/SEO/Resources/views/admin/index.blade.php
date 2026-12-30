@@ -14,7 +14,7 @@
         </button>
         <form action="{{ route('admin.seo.ping') }}" method="POST" class="d-inline">
             @csrf
-            <button type="submit" class="btn btn-outline-info btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-bolt me-1"></i> Ping</button>
+            <button type="submit" class="btn btn-outline-info btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-bolt me-1"></i> সার্চ ইঞ্জিনকে জানান</button>
         </form>
         <a href="{{ route('admin.seo.pages') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-file-lines me-1"></i> পৃষ্ঠা</a>
         <a href="{{ route('admin.seo.redirects') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1.5 fw-semibold"><i class="fa-solid fa-arrow-right-arrow-left me-1"></i> ঠিকানা বদল</a>
@@ -47,10 +47,10 @@
      data-analyze-url="{{ route('admin.seo.analyze') }}">
 
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0" role="alert"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0" role="alert"><i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0" role="alert"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0" role="alert"><i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button></div>
     @endif
 
     {{-- ── Hero: score gauge + scan ─────────────────────────── --}}
@@ -61,7 +61,7 @@
             <p>
                 @if($o['total'] > 0)
                     {{ number_format($o['perfect']) }} of {{ number_format($o['total']) }} pages pass all six checks.
-                    @if($o['last_scan']) Last scan {{ $o['last_scan']->locale('en')->diffForHumans() }}. @endif
+                    @if($o['last_scan']) Last scan {{ $o['last_scan']->locale('bn')->diffForHumans() }}. @endif
                 @else
                     Nothing scanned yet — press Scan to write tags for every book, post, author and page.
                 @endif
@@ -74,7 +74,7 @@
             <div class="seo-hero-actions" data-scan-actions>
                 <button type="button" class="seo-btn-light" data-seo-scan><i class="fa-solid fa-wand-magic-sparkles"></i> সব যাচাই ও ঠিক</button>
                 @if($below > 0)
-                    <a href="{{ route('admin.seo.index', ['score_level' => 'below']) }}" class="seo-btn-ghost"><i class="fa-solid fa-filter"></i> {{ number_format($below) }} below 100</a>
+                    <a href="{{ route('admin.seo.index', ['score_level' => 'below']) }}" class="seo-btn-ghost"><i class="fa-solid fa-filter"></i> {{ number_format($below) }}টি ১০০-এর কম</a>
                 @endif
             </div>
         </div>
@@ -215,7 +215,7 @@
                         <th>ধরন</th>
                         <th>খোঁজার শব্দ</th>
                         <th style="min-width: 240px;">বিবরণ</th>
-                        <th>Scanned</th>
+                        <th>যাচাই</th>
                         <th class="text-end"></th>
                     </tr>
                 </thead>
@@ -248,12 +248,12 @@
                                 @endif
                             </td>
                             <td data-label="বিবরণ">
-                                <div class="seo-desc" data-cell="desc" title="{{ $item->meta_description }}">{{ $item->meta_description ?: 'No description' }}</div>
-                                <span class="seo-len {{ $dl >= 120 && $dl <= 160 ? 'ok' : 'warn' }}" data-cell="desclen">{{ $dl }} chars</span>
+                                <div class="seo-desc" data-cell="desc" title="{{ $item->meta_description }}">{{ $item->meta_description ?: 'বিবরণ নেই' }}</div>
+                                <span class="seo-len {{ $dl >= 120 && $dl <= 160 ? 'ok' : 'warn' }}" data-cell="desclen">{{ $dl }} অক্ষর</span>
                             </td>
-                            <td data-label="Scanned" class="small text-muted">{{ $item->last_scanned_at ? $item->last_scanned_at->locale('en')->diffForHumans() : '—' }}</td>
+                            <td data-label="যাচাই" class="small text-muted">{{ $item->last_scanned_at ? $item->last_scanned_at->locale('bn')->diffForHumans() : '—' }}</td>
                             <td class="text-end seo-actions">
-                                <button type="button" class="btn btn-sm seo-btn-fix" data-fix="{{ $item->id }}" @if($s >= 100) hidden @endif title="Rewrite the tags from the page's content"><i class="fa-solid fa-wand-magic-sparkles"></i> Fix</button>
+                                <button type="button" class="btn btn-sm seo-btn-fix" data-fix="{{ $item->id }}" @if($s >= 100) hidden @endif title="পাতার লেখা থেকে ট্যাগ নতুন করে লিখবে"><i class="fa-solid fa-wand-magic-sparkles"></i> ঠিক করুন</button>
                                 <button type="button" class="btn btn-sm seo-btn-edit" data-edit="{{ $item->id }}"><i class="fa-solid fa-pen-to-square"></i> সম্পাদনা</button>
                             </td>
                         </tr>

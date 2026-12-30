@@ -17,7 +17,7 @@
                     <strong class="text-danger">নিচের ভুলগুলো ঠিক করুন:</strong>
                 </div>
                 <ul class="mb-0 ps-3 mt-1 small">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="বন্ধ করুন"></button>
             </div>
         @endif
 

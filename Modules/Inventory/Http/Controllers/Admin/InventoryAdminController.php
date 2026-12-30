@@ -287,7 +287,7 @@ class InventoryAdminController extends Controller
                 userId: $request->user()?->id,
             );
         } catch (Exception $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', \App\Support\SafeError::text($e));
         }
 
         return back()->with('success', 'Stock added.');
@@ -468,7 +468,7 @@ class InventoryAdminController extends Controller
                     : $transfer;
             });
         } catch (Exception $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', \App\Support\SafeError::text($e));
         }
 
         $msg = $receiveNow
@@ -483,7 +483,7 @@ class InventoryAdminController extends Controller
         try {
             $this->service->receiveTransfer(transferId: $id, receivedItemMap: null, userId: $request->user()?->id);
         } catch (Exception $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', \App\Support\SafeError::text($e));
         }
 
         return back()->with('success', 'চালান গ্রহণ হয়েছে, স্টক বদলেছে।');
@@ -496,7 +496,7 @@ class InventoryAdminController extends Controller
         try {
             $this->service->cancelTransfer(transferId: $id, reason: $data['reason'] ?? null, userId: $request->user()?->id);
         } catch (Exception $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', \App\Support\SafeError::text($e));
         }
 
         return back()->with('success', 'চালান বাতিল হয়েছে।');
@@ -539,7 +539,7 @@ class InventoryAdminController extends Controller
                 userId: $request->user()?->id,
             );
         } catch (Exception $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', \App\Support\SafeError::text($e));
         }
 
         return back()->with('success', 'Wastage recorded.');

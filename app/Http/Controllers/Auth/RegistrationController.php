@@ -370,7 +370,6 @@ class RegistrationController extends Controller
                     'already_exists' => true,
                     'message'        => 'An account with this number already exists.',
                     'phone'          => $localPhone,
-                    'user_name'      => $existing->name,
                     'login_url'      => route('login'),
                     'forgot_url'     => route('password.request'),
                 ], 200);
@@ -435,7 +434,6 @@ class RegistrationController extends Controller
         $responseData = [
             'success'              => true,
             'is_existing'          => (bool) $existing,
-            'user_name'            => $existing ? $existing->name : null,
             'message'              => 'A 6-digit code was sent. Valid for 2 minutes.',
             'cooldown'             => 120,
             'phone'                => $localPhone,
@@ -526,11 +524,13 @@ class RegistrationController extends Controller
 
         if ($existing) {
             $existing->update(['phone_verified_at' => now()]);
-            if (!auth()->check()) {
+            // a code sent to a phone does not open a staff account or one that was switched off
+            $mayEnter = $existing->is_active && ! $existing->isAdmin() && $existing->role !== User::ROLE_SUB_ADMIN && $existing->custom_role_id === null;
+            if (!auth()->check() && $mayEnter) {
                 \Illuminate\Support\Facades\Auth::login($existing, true);
                 $isLoggedIn = true;
             }
-            $userData = [
+            $userData = ! $mayEnter ? null : [
                 'id'    => $existing->id,
                 'name'  => $existing->name,
                 'phone' => $existing->phone,

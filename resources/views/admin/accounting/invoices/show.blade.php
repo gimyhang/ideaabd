@@ -175,7 +175,7 @@
             <i class="fa-solid fa-share-nodes me-1 text-primary"></i> লিংক কপি
         </button>
 
-        <a href="{{ $invoice->public_url }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" title="সবাই যেমন দেখবেন">
+        <a href="{{ $invoice->public_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" title="সবাই যেমন দেখবেন">
             গ্রাহক যেমন দেখেন
         </a>
 
@@ -290,7 +290,7 @@
                                 @endphp
                                 @if(!empty($bizUnifiedContact))
                                     @if(!empty($bizAddress))<span class="text-muted opacity-50">·</span>@endif
-                                    <a href="https://wa.me/{{ $cleanBizWa }}" target="_blank" class="text-dark text-decoration-none d-inline-flex align-items-center" title="Call & WhatsApp: {{ $bizUnifiedContact }}">
+                                    <a href="https://wa.me/{{ $cleanBizWa }}" target="_blank" rel="noopener" class="text-dark text-decoration-none d-inline-flex align-items-center" title="Call & WhatsApp: {{ $bizUnifiedContact }}">
                                         <i class="fa-brands fa-whatsapp text-success me-1" style="font-size: 11px;"></i>
                                         <i class="fa-solid fa-phone text-primary me-1" style="font-size: 9px;"></i>
                                         <span class="fw-semibold">{{ $bizUnifiedContact }}</span>
@@ -406,7 +406,7 @@
                                     <td class="colon-sep">:</td>
                                     <td class="text-dark fw-bold font-monospace" style="font-size: {{ $recipientPhoneSize }};">
                                         <i class="fa-solid fa-phone text-primary me-1" style="font-size: 10px;"></i>{{ $invoice->customer_phone }}
-                                        <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="হোয়াটসঅ্যাপ বার্তা">
+                                        <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" rel="noopener" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="হোয়াটসঅ্যাপ বার্তা">
                                             <i class="fa-brands fa-whatsapp me-0.5"></i>হোয়াটসঅ্যাপ
                                         </a>
                                     </td>
@@ -735,7 +735,7 @@
                     <div class="signature-col qr-col text-center d-flex justify-content-center align-items-end">
                         <div class="d-flex align-items-end justify-content-center gap-2 flex-nowrap">
                             {{-- Scan to Verify QR --}}
-                            <a href="{{ $invoiceUrl }}" target="_blank" class="text-decoration-none d-inline-flex flex-column align-items-center">
+                            <a href="{{ $invoiceUrl }}" target="_blank" rel="noopener" class="text-decoration-none d-inline-flex flex-column align-items-center">
                                 <div class="p-1 rounded border bg-white shadow-2xs d-inline-block">
                                     <img src="{{ $qrCodeUrl }}" alt="Verify QR" style="width: {{ $qrCodeSize }}; height: {{ $qrCodeSize }}; object-fit: contain; display: block;">
                                 </div>
@@ -825,7 +825,7 @@
                                     @endphp
                                     @if(!empty($bizUnifiedContact))
                                         @if(!empty($bizAddress))<span class="text-muted opacity-50">·</span>@endif
-                                        <a href="https://wa.me/{{ $cleanBizWa }}" target="_blank" class="text-dark text-decoration-none d-inline-flex align-items-center" title="Call & WhatsApp: {{ $bizUnifiedContact }}">
+                                        <a href="https://wa.me/{{ $cleanBizWa }}" target="_blank" rel="noopener" class="text-dark text-decoration-none d-inline-flex align-items-center" title="Call & WhatsApp: {{ $bizUnifiedContact }}">
                                             <i class="fa-brands fa-whatsapp text-success me-1" style="font-size: 11px;"></i>
                                             <i class="fa-solid fa-phone text-primary me-1" style="font-size: 9px;"></i>
                                             <span class="fw-semibold">{{ $bizUnifiedContact }}</span>
@@ -922,7 +922,7 @@
                                         <td class="colon-sep">:</td>
                                         <td class="text-dark fw-bold font-monospace target-recipient-phone" id="challanRecipientPhone" style="font-size: {{ $recipientPhoneSize }};">
                                             <i class="fa-solid fa-phone text-primary me-1" style="font-size: 10px;"></i>{{ $invoice->customer_phone }}
-                                            <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="হোয়াটসঅ্যাপ বার্তা">
+                                            <a href="https://wa.me/{{ $cleanCustWa }}" target="_blank" rel="noopener" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 ms-1.5 text-decoration-none d-print-none" title="হোয়াটসঅ্যাপ বার্তা">
                                                 <i class="fa-brands fa-whatsapp me-0.5"></i>হোয়াটসঅ্যাপ
                                             </a>
                                         </td>
@@ -1384,7 +1384,7 @@
                             $waTemplate
                         );
                     @endphp
-                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $invoice->customer_phone ?? '') }}?text={{ urlencode($waMsg) }}" target="_blank" id="headerWhatsAppShareBtn" 
+                    <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $invoice->customer_phone ?? '') }}?text={{ urlencode($waMsg) }}" target="_blank" rel="noopener" id="headerWhatsAppShareBtn" 
                        class="btn btn-sm btn-outline-success rounded-pill px-3 py-1.5 fw-semibold shadow-2xs" title="বিলের লিংক হোয়াটসঅ্যাপে পাঠান">
                         <i class="fab fa-whatsapp me-1 text-success"></i> হোয়াটসঅ্যাপ
                     </a>
@@ -1791,7 +1791,7 @@
                                             <span class="small fw-bold text-success">
                                                 <i class="fab fa-whatsapp me-1"></i>হোয়াটসঅ্যাপে যেমন যাবে
                                             </span>
-                                            <a href="#" id="previewWaActionBtn" target="_blank" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5" style="font-size: 11px;">
+                                            <a href="#" id="previewWaActionBtn" target="_blank" rel="noopener" class="btn btn-xs btn-outline-success rounded-pill px-2 py-0.5" style="font-size: 11px;">
                                                 <i class="fab fa-whatsapp me-1"></i>লিংক দেখুন
                                             </a>
                                         </div>
@@ -1959,13 +1959,13 @@ function handleCustomMessageSubmit(e) {
             alertBox.style.display = "block";
             if (data.success) {
                 alertBox.className = "alert alert-success border-success-subtle rounded-3 py-2 px-3 d-flex align-items-center justify-content-between mb-3 shadow-2xs";
-                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-check text-success me-2"></i><strong>Success:</strong> ${data.message || "Message successfully saved!"}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'"></button>`;
+                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-check text-success me-2"></i><strong>Success:</strong> ${admEsc(data.message || "Message successfully saved!")}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
                 setTimeout(() => {
                     if (alertBox) alertBox.style.display = "none";
                 }, 5000);
             } else {
                 alertBox.className = "alert alert-danger border-danger-subtle rounded-3 py-2 px-3 d-flex align-items-center justify-content-between mb-3 shadow-2xs";
-                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exmark text-danger me-2"></i><strong>Error:</strong> ${data.message || "Failed to save message."}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'"></button>`;
+                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exmark text-danger me-2"></i><strong>Error:</strong> ${admEsc(data.message || "Failed to save message.")}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
             }
         }
         handleMessageInput();
@@ -1974,7 +1974,7 @@ function handleCustomMessageSubmit(e) {
         if (alertBox) {
             alertBox.style.display = "block";
             alertBox.className = "alert alert-danger border-danger-subtle rounded-3 py-2 px-3 d-flex align-items-center justify-content-between mb-3 shadow-2xs";
-            alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exmark text-danger me-2"></i><strong>Error:</strong> Failed to save message (${err.message})</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'"></button>`;
+            alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exmark text-danger me-2"></i><strong>Error:</strong> Failed to save message (${admEsc(err.message)})</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
         }
     })
     .finally(() => {

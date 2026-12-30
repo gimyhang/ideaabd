@@ -325,7 +325,7 @@
                                     <td class="py-0.5 px-1.5">
                                         <div class="fw-semibold text-dark">{{ $item->displayName }}</div>
                                         @if($item->book)
-                                            <a href="{{ route('shop.show', $item->book->slug) }}" target="_blank" class="text-primary text-decoration-none d-print-none" style="font-size: 8.5px;">
+                                            <a href="{{ route('shop.show', $item->book->slug) }}" target="_blank" rel="noopener" class="text-primary text-decoration-none d-print-none" style="font-size: 8.5px;">
                                                 <i class="fa-solid fa-arrow-up-right-from-square me-0.5"></i>দোকান (স্টক: {{ $item->book->stock_quantity }})
                                             </a>
                                         @endif
@@ -763,7 +763,7 @@
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-bottom py-3 bg-light">
                 <h5 class="modal-title fw-bold text-success">কিস্তি বা টাকা জমা লিখুন</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ route('admin.purchases.payments.store') }}" method="POST">
                 @csrf
@@ -864,6 +864,7 @@ function setViewMode(mode) {
     padding-right: 0.4in !important;
     box-sizing: border-box !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .invoice-page-card { color: #d2dce8; }
 
 .invoice-table th,
 .invoice-table td {

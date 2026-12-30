@@ -187,7 +187,7 @@
                         <div class="channel-value font-monospace text-slate-800 fw-bold mb-2 mb-md-3">{{ $whatsappNum }}</div>
                     </div>
                     <div class="d-flex align-items-center gap-1.5 pt-2.5 border-top border-slate-100">
-                        <a href="https://wa.me/{{ $cleanWhatsapp }}" target="_blank" class="btn btn-action-emerald flex-grow-1">
+                        <a href="https://wa.me/{{ $cleanWhatsapp }}" target="_blank" rel="noopener" class="btn btn-action-emerald flex-grow-1">
                             <i class="fa-brands fa-whatsapp me-1"></i><span class="d-none d-sm-inline">চ্যাট করুন</span><span class="d-sm-none">চ্যাট</span>
                         </a>
                         <button type="button" class="btn btn-action-icon" onclick="copyContactText('{{ $whatsappNum }}', 'হোয়াটসঅ্যাপ নম্বর')" title="কপি করুন">

@@ -50,7 +50,7 @@
             <div>
                 <div class="small text-muted fw-semibold">সাহিত্য পাতা</div>
                 <div class="fs-6 fw-bold text-info">
-                    <a href="{{ route('blog.index') }}" target="_blank" class="text-decoration-none">সাইটে যান <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+                    <a href="{{ route('blog.index') }}" target="_blank" rel="noopener" class="text-decoration-none">সাইটে যান <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
                 </div>
             </div>
         </div>
@@ -127,7 +127,7 @@
                         </td>
                         <td class="text-end pe-3">
                             <div class="btn-group btn-group-sm">
-                                <a href="{{ route('blog.category', $category->slug) }}" target="_blank" class="btn btn-outline-secondary" title="সাইটে দেখুন">
+                                <a href="{{ route('blog.category', $category->slug) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary" title="সাইটে দেখুন">
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
                                 <a href="{{ route('admin.content.edit', ['type' => 'blog_categories', 'id' => $category->id]) }}" class="btn btn-outline-primary" title="সম্পাদনা">

@@ -125,7 +125,7 @@
             }
             $waUrl = $waPhone ? "https://wa.me/{$waPhone}?text={$waMsg}" : "https://wa.me/?text={$waMsg}";
         @endphp
-        <a href="{{ $waUrl }}" target="_blank" class="btn-action btn-whatsapp">
+        <a href="{{ $waUrl }}" target="_blank" rel="noopener" class="btn-action btn-whatsapp">
             <i class="fab fa-whatsapp"></i> হোয়াটসঅ্যাপ
         </a>
     </div>

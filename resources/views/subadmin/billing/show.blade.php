@@ -42,7 +42,7 @@
                 <button class="btn btn-primary rounded-pill px-3.5 shadow-sm fw-semibold" onclick="window.print()">
                     <i class="fas fa-print me-1.5"></i> প্রিন্ট / PDF
                 </button>
-                <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold">
+                <a href="{{ route('subadmin.bills.receipt', $bill) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold">
                     <i class="fas fa-receipt me-1"></i> ছোট রসিদ
                 </a>
                 @if($bill->isSale() && $bill->due_amount > 0 && \App\Http\Middleware\SellerDesk::open('subadmin.bills.quick-pay'))

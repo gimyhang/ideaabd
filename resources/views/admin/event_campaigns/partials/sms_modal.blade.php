@@ -49,7 +49,7 @@
                             <a href="tel:{{ $item->phone }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1" title="কল করুন">
                                 <i class="fa-solid fa-phone"></i>
                             </a>
-                            <a href="https://wa.me/{{ str_starts_with($cleanPhone, '0') ? '88'.$cleanPhone : $cleanPhone }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1" title="হোয়াটসঅ্যাপ চ্যাট">
+                            <a href="https://wa.me/{{ str_starts_with($cleanPhone, '0') ? '88'.$cleanPhone : $cleanPhone }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1" title="হোয়াটসঅ্যাপ চ্যাট">
                                 <i class="fa-brands fa-whatsapp"></i>
                             </a>
                         </div>

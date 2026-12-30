@@ -12,7 +12,7 @@
         <a class="s3d-btn s3d-btn--slate s3d-btn--sm" href="{{ route('subadmin.dashboard') }}">সেলার ড্যাশবোর্ড</a>
     </div>
 
-    <section class="s3d-card" style="--c:#e11d48" id="asks"><h3>সেলারদের আবেদন ({{ Bn::num($asks->count()) }})</h3>
+    <section class="s3d-card" style="--c:#be123c" id="asks"><h3>সেলারদের আবেদন ({{ Bn::num($asks->count()) }})</h3>
         @forelse($asks as $ask)@include('seller.partials.request-row', ['ask' => $ask, 'admin' => true])@empty<p class="sb-none">কোনো আবেদন অপেক্ষায় নেই।</p>@endforelse
     </section>
 
@@ -22,13 +22,13 @@
                 <span class="d-flex flex-wrap gap-2"><a class="s3d-btn s3d-btn--sm" href="{{ route('admin.seller-control.show', $s) }}">সীমা ও অনুমতি</a><a class="s3d-btn s3d-btn--slate s3d-btn--sm" href="{{ route('subadmin.dashboard', ['seller_id' => $s->id]) }}">ড্যাশবোর্ড</a></span></div>
             @empty<p class="sb-none">এখনো কোনো সেলার নেই।</p>@endforelse
         </section>
-        <section class="s3d-card" style="--c:#0891b2"><h3>কথাবার্তা</h3>
+        <section class="s3d-card" style="--c:#0e7490"><h3>কথাবার্তা</h3>
             @forelse($chats as $c)<div class="sb-line"><span><b>{{ $names[$c->seller_id] ?? '#' . $c->seller_id }}</b>@if($c->waiting > 0) <span class="badge bg-danger">{{ Bn::num($c->waiting) }}টি নতুন</span>@endif</span><a class="s3d-btn s3d-btn--blue s3d-btn--sm" href="{{ route('subadmin.office', ['seller_id' => $c->seller_id]) }}#chat">খুলুন</a></div>
             @empty<p class="sb-none">এখনো কেউ কিছু লেখেননি।</p>@endforelse
         </section>
     </div>
 
-    <section class="s3d-card" style="--c:#b45309" id="unusual"><h3>খেয়াল করার মতো (শেষ ৩০ দিন)</h3>
+    <section class="s3d-card" style="--c:#9a4708" id="unusual"><h3>খেয়াল করার মতো (শেষ ৩০ দিন)</h3>
         @forelse(array_slice($unusual, 0, 40) as $u)<div class="sb-line small"><span><span class="badge bg-warning text-dark">{{ $u['why'] }}</span> <b>{{ $u['seller'] }}</b> · {{ $u['what'] }}</span><span class="text-muted">{{ Bn::date($u['when']) }}@if($u['link']) · <a href="{{ $u['link'] }}">দেখুন</a>@endif</span></div>
         @empty<p class="sb-none">অস্বাভাবিক কিছু পাওয়া যায়নি।</p>@endforelse
     </section>
@@ -45,7 +45,7 @@
     </section>
 
     <div class="sb-two">
-        <section class="s3d-card" style="--c:#d97706"><h3>সবাইকে নোটিশ</h3>
+        <section class="s3d-card" style="--c:#a14f06"><h3>সবাইকে নোটিশ</h3>
             <form method="POST" action="{{ route('admin.seller-control.broadcast') }}">@csrf
                 <textarea name="message" class="form-control mb-2" rows="2" maxlength="500" placeholder="কী জানাবেন" aria-label="নোটিশ" required>{{ old('message') }}</textarea>
                 <input name="link" class="form-control mb-2" maxlength="255" value="{{ old('link') }}" placeholder="সাইটের ভেতরের লিংক, যেমন /books (না দিলেও হয়)" aria-label="লিংক">

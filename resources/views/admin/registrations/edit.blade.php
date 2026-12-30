@@ -19,7 +19,7 @@
                 <i class="fa-solid fa-arrows-rotate me-1"></i> তালিকায় যোগ করুন
             </button>
             @if($authorRec && $authorRec->slug)
-                <a href="{{ route('authors.show', $authorRec->slug) }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
+                <a href="{{ route('authors.show', $authorRec->slug) }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
                     তালিকা দেখুন
                 </a>
             @endif
@@ -97,7 +97,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-center gap-3.5">
                         
                         {{-- Avatar Live Preview Frame with Click-to-Studio --}}
-                        <div class="position-relative flex-shrink-0 cursor-pointer" onclick="openAdminPhotoStudio()" title="চাপ দিয়ে ছবি বদলান" style="cursor: pointer;">
+                        <div class="position-relative flex-shrink-0 cursor-pointer" role="button" tabindex="0" onclick="openAdminPhotoStudio()" title="চাপ দিয়ে ছবি বদলান" style="cursor: pointer;">
                             <div class="rounded-circle overflow-hidden shadow-sm border border-3 border-white position-relative bg-white" 
                                  style="width: 100px; height: 100px; min-width: 100px; min-height: 100px; aspect-ratio: 1 / 1;" id="avatarPreviewBox">
                                 @if($currAvatar)
@@ -109,7 +109,7 @@
                                 @endif
                             </div>
                             <span class="position-absolute bottom-0 end-0 bg-warning text-dark rounded-circle p-1.5 shadow-xs border border-2 border-white d-flex align-items-center justify-content-center" style="width: 28px; height: 28px;">
-                                <i class="fa-solid fa-camera small" style="font-size: 11px;"></i>
+                                <i class="fa-solid fa-camera small" style="font-size: 12px;"></i>
                             </span>
                         </div>
 
@@ -308,7 +308,7 @@
                             <div class="d-flex flex-wrap gap-1 mt-1">
                                 @foreach(['Fiction', 'Poetry', 'Essays', 'Research', 'Novel', 'Non-Fiction', 'Translation', 'Sci-Fi', 'Literature', 'Drama', 'Articles', 'Travelogue'] as $g)
                                     <button type="button" class="btn btn-sm btn-white border rounded-pill px-2 py-0.5 shadow-2xs text-secondary small" 
-                                            style="font-size: 11px;" onclick="toggleAdminGenre('{{ $g }}')">
+                                            style="font-size: 12px;" onclick="toggleAdminGenre('{{ $g }}')">
                                         <i class="fa-solid fa-plus me-0.5 text-success"></i> {{ $g }}
                                     </button>
                                 @endforeach
@@ -524,10 +524,10 @@
                         <div id="adminCanvasPlaceholder" class="position-absolute top-0 start-0 w-100 h-100 flex-column align-items-center justify-content-center bg-light text-muted p-3 pointer-events-none text-center" style="display: flex; z-index: 6;">
                             <i class="fa-solid fa-cloud-arrow-up text-primary fs-1 mb-2"></i>
                             <span class="fw-bold text-dark small mb-1">ছবি বাছুন বা এখানে ছাড়ুন</span>
-                            <span class="text-muted" style="font-size: 11px;">ক্যামেরা ও ডিভাইসের ফাইল দুটোই চলবে</span>
+                            <span class="text-muted" style="font-size: 12px;">ক্যামেরা ও ডিভাইসের ফাইল দুটোই চলবে</span>
                         </div>
                     </div>
-                    <div class="text-muted small mt-1.5" style="font-size: 11.5px;">
+                    <div class="text-muted small mt-1.5" style="font-size: 12px;">
                         <i class="fa-solid fa-hand-pointer text-secondary me-1"></i>মাউস বা আঙুলে টেনে ছবি ঠিক জায়গায় আনুন
                     </div>
                 </div>
@@ -552,14 +552,14 @@
 
                 {{-- Interactive Controls: Zoom Slider, Rotate, Reset --}}
                 <div id="adminCropControls" class="p-3 bg-light rounded-3 border mb-3 d-none">
-                    <div class="d-flex align-items-center justify-content-between mb-1.5" style="font-size: 11.5px;">
+                    <div class="d-flex align-items-center justify-content-between mb-1.5" style="font-size: 12px;">
                         <span class="text-muted fw-semibold"><i class="fa-solid fa-magnifying-glass-plus text-primary me-1"></i>বড় / ছোট:</span>
                         <span class="badge bg-white text-dark border font-monospace" id="adminZoomValBadge">100%</span>
                     </div>
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(-0.1)" title="ছোট করুন"><i class="fa-solid fa-minus" style="font-size:10px;"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(-0.1)" title="ছোট করুন"><i class="fa-solid fa-minus" style="font-size: 12px;"></i></button>
                         <input type="range" class="form-range flex-grow-1" id="adminZoomSlider" min="0.01" max="5.0" step="0.01" value="1" oninput="onAdminZoomChange(this.value)">
-                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(0.1)" title="বড় করুন"><i class="fa-solid fa-plus" style="font-size:10px;"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border rounded-circle p-1" style="width:28px;height:28px;" onclick="adjustAdminZoom(0.1)" title="বড় করুন"><i class="fa-solid fa-plus" style="font-size: 12px;"></i></button>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center">

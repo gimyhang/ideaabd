@@ -277,19 +277,19 @@ class ContentController extends Controller
                 } catch (\Throwable $e2) {
                     \Illuminate\Support\Facades\Log::error("ContentController store retry error ({$type}): " . $e2->getMessage());
                     return back()->withInput()->withErrors([
-                        'error' => "সংরক্ষণ করার সময় ত্রুটি ঘটেছে: " . $e2->getMessage(),
+                        'error' => "সংরক্ষণ করার সময় ত্রুটি ঘটেছে: " . \App\Support\SafeError::text($e2),
                     ]);
                 }
             } else {
                 \Illuminate\Support\Facades\Log::error("ContentController store error ({$type}): " . $e->getMessage());
                 return back()->withInput()->withErrors([
-                    'error' => "সংরক্ষণ করার সময় ত্রুটি ঘটেছে: " . $e->getMessage(),
+                    'error' => "সংরক্ষণ করার সময় ত্রুটি ঘটেছে: " . \App\Support\SafeError::text($e),
                 ]);
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("ContentController store error ({$type}): " . $e->getMessage());
             return back()->withInput()->withErrors([
-                'error' => "সংরক্ষণ করার সময় ত্রুটি ঘটেছে: " . $e->getMessage(),
+                'error' => "সংরক্ষণ করার সময় ত্রুটি ঘটেছে: " . \App\Support\SafeError::text($e),
             ]);
         }
 
@@ -465,19 +465,19 @@ class ContentController extends Controller
                 } catch (\Throwable $e2) {
                     \Illuminate\Support\Facades\Log::error("ContentController update error on retry ({$type} #{$id}): " . $e2->getMessage());
                     return back()->withInput()->withErrors([
-                        'error' => "হালনাগাদ করার সময় ত্রুটি ঘটেছে: " . $e2->getMessage(),
+                        'error' => "হালনাগাদ করার সময় ত্রুটি ঘটেছে: " . \App\Support\SafeError::text($e2),
                     ]);
                 }
             } else {
                 \Illuminate\Support\Facades\Log::error("ContentController update error ({$type} #{$id}): " . $e->getMessage());
                 return back()->withInput()->withErrors([
-                    'error' => "হালনাগাদ করার সময় ত্রুটি ঘটেছে: " . $e->getMessage(),
+                    'error' => "হালনাগাদ করার সময় ত্রুটি ঘটেছে: " . \App\Support\SafeError::text($e),
                 ]);
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("ContentController update error ({$type} #{$id}): " . $e->getMessage());
             return back()->withInput()->withErrors([
-                'error' => "হালনাগাদ করার সময় ত্রুটি ঘটেছে: " . $e->getMessage(),
+                'error' => "হালনাগাদ করার সময় ত্রুটি ঘটেছে: " . \App\Support\SafeError::text($e),
             ]);
         }
 

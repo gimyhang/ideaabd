@@ -340,7 +340,7 @@
                         </div>
 
                         <button type="button" class="btn btn-success btn-sm rounded-pill px-3.5 fw-bold shadow-sm" id="btnAddMoreItems" onclick="addItemRow()">
-                            <i class="fa-solid fa-plus me-1"></i> <span id="btnAddMoreText">{{ $initType === 'raw_materials' ? '+ Add Item' : ($initType === 'other' ? '+ Add Expense' : '+ Add Book') }}</span>
+                            <i class="fa-solid fa-plus me-1"></i> <span id="btnAddMoreText">{{ $initType === 'raw_materials' ? 'আইটেম যোগ করুন' : ($initType === 'other' ? 'খরচ যোগ করুন' : 'বই যোগ করুন') }}</span>
                         </button>
                     </div>
                 </div>
@@ -349,7 +349,7 @@
                     <div class="table-responsive rounded-3 border shadow-2xs" style="overflow: visible;">
                         <table class="table table-hover align-middle mb-0" id="itemsTable" style="min-width: 1100px;">
                             <thead>
-                                <tr class="table-light text-center small text-muted text-uppercase align-middle" style="font-size: 11.5px; letter-spacing: 0.4px;">
+                                <tr class="table-light text-center small text-muted text-uppercase align-middle" style="font-size: 12px; letter-spacing: 0.4px;">
                                     <th style="min-width: 250px; width: 280px;" class="text-start ps-3 py-2.5">
                                         <span id="thTitleLabel">পণ্য বা বইয়ের নাম</span> <span class="text-danger">*</span>
                                     </th>
@@ -406,7 +406,7 @@
 
                                         {{-- Linked Book Mini Badge --}}
                                         <div class="item-book-badge mt-1 small" style="display: none;">
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                                 <i class="fa-solid fa-circle-check me-1"></i>তালিকার বই (স্টক: <span class="badge-stock">0</span>)
                                             </span>
                                         </div>
@@ -620,7 +620,7 @@
                             <span class="fw-bold fs-6 text-danger font-monospace" id="displayPreviousDue">৳0.00</span>
                         </div>
                         <div id="previousInvoicesListWrap" class="mt-2 pt-2 border-top border-warning-subtle" style="display: none;">
-                            <div class="text-muted fw-semibold mb-1.5" style="font-size: 11px;">বাকি মেমো ও তারিখ:</div>
+                            <div class="text-muted fw-semibold mb-1.5" style="font-size: 12px;">বাকি মেমো ও তারিখ:</div>
                             <div class="d-flex flex-wrap gap-1.5" id="previousInvoicesList"></div>
                         </div>
                     </div>
@@ -629,7 +629,7 @@
                     <div class="d-flex justify-content-between align-items-center p-3 bg-primary-subtle rounded-3 mb-3 border border-primary-subtle">
                         <div>
                             <span class="fw-bold text-dark d-block">মোট দিতে হবে:</span>
-                            <small class="text-muted" style="font-size: 10.5px;">এই বিল + আগের বাকি</small>
+                            <small class="text-muted" style="font-size: 12px;">এই বিল + আগের বাকি</small>
                         </div>
                         <span class="fw-bolder fs-3 text-primary font-monospace" id="displayGrandTotal">৳0.00</span>
                     </div>
@@ -778,7 +778,7 @@
             if (currentPartyPendingInvoices.length > 0 && listWrap && list) {
                 listWrap.style.display = 'block';
                 list.innerHTML = currentPartyPendingInvoices.map(inv => `
-                    <span class="badge bg-white text-dark border px-1.5 py-1 font-monospace" style="font-size: 9px;">
+                    <span class="badge bg-white text-dark border px-1.5 py-1 font-monospace" style="font-size: 12px;">
                         #${escapeHtml(inv.purchase_no)} (${escapeHtml(inv.purchase_date)}): <strong class="text-danger">৳${parseFloat(inv.due_amount).toFixed(2)}</strong>
                     </span>
                 `).join('');
@@ -875,7 +875,7 @@
             if (bookPublisherWrap) bookPublisherWrap.style.display = 'none';
             if (rawPresetsWrap) rawPresetsWrap.style.display = 'inline-block';
             if (batchToolsWrap) batchToolsWrap.style.display = 'none';
-            if (btnAddMoreText) btnAddMoreText.textContent = '+ Add Item';
+            if (btnAddMoreText) btnAddMoreText.textContent = 'আইটেম যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Item / Title';
             if (thAuthor) thAuthor.textContent = 'Quality / Spec';
@@ -915,7 +915,7 @@
             if (bookPublisherWrap) bookPublisherWrap.style.display = 'none';
             if (rawPresetsWrap) rawPresetsWrap.style.display = 'none';
             if (batchToolsWrap) batchToolsWrap.style.display = 'none';
-            if (btnAddMoreText) btnAddMoreText.textContent = '+ Add Expense';
+            if (btnAddMoreText) btnAddMoreText.textContent = 'খরচ যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Expense Item';
             if (thAuthor) thAuthor.textContent = 'Unit / Type';
@@ -953,7 +953,7 @@
             if (bookPublisherWrap) bookPublisherWrap.style.display = 'block';
             if (rawPresetsWrap) rawPresetsWrap.style.display = 'none';
             if (batchToolsWrap) batchToolsWrap.style.display = 'flex';
-            if (btnAddMoreText) btnAddMoreText.textContent = '+ Add Book';
+            if (btnAddMoreText) btnAddMoreText.textContent = 'বই যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Book Title';
             if (thAuthor) thAuthor.textContent = 'Author';
@@ -1185,7 +1185,7 @@
         header.className = 'px-3 py-2 bg-light border-bottom small fw-bold text-muted d-flex justify-content-between align-items-center';
         header.innerHTML = `
             <span><i class="fa-solid fa-book-open text-primary me-1.5"></i> ${isDefaultList ? 'ক্যাটালগের বইসমূহ' : 'পাওয়া গেছে'} (${books.length}টি):</span>
-            <span class="badge bg-white text-muted border font-monospace" style="font-size: 10px;">↑ ↓ Enter</span>
+            <span class="badge bg-white text-muted border font-monospace" style="font-size: 12px;">↑ ↓ Enter</span>
         `;
         dropdown.appendChild(header);
 
@@ -1216,7 +1216,7 @@
                 </div>
                 <div class="text-end text-nowrap">
                     <div><strong class="text-dark font-monospace">৳${mrp.toFixed(2)}</strong></div>
-                    <span class="badge ${stock > 0 ? 'bg-success-subtle text-success border-success-subtle' : 'bg-danger-subtle text-danger border-danger-subtle'} border px-2 py-0.5 rounded-pill" style="font-size: 10.5px;">
+                    <span class="badge ${stock > 0 ? 'bg-success-subtle text-success border-success-subtle' : 'bg-danger-subtle text-danger border-danger-subtle'} border px-2 py-0.5 rounded-pill" style="font-size: 12px;">
                         স্টক: ${stock}
                     </span>
                 </div>
@@ -1679,7 +1679,7 @@
                 <div class="book-search-dropdown shadow-lg rounded-3 border bg-white position-absolute" id="bookSearchDropdown-${i}" style="display: none; top: calc(100% + 4px); left: 10px; min-width: 380px; width: calc(100% - 20px); z-index: 1090; max-height: 320px; overflow-y: auto;">
                 </div>
                 <div class="item-book-badge mt-1 small" style="display: none;">
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">
                         <i class="fa-solid fa-circle-check me-1"></i>Catalog Linked (Stock: <span class="badge-stock">0</span>)
                     </span>
                 </div>
@@ -1952,14 +1952,17 @@
         border-bottom: 2px solid #e2e8f0;
         vertical-align: middle;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable thead th { background-color: #1e293b; color: #c7d3e2; border-bottom: 2px solid #4d5a6a; }
     #itemsTable tbody td {
         padding: 6px 8px;
         vertical-align: middle;
         background-color: #fff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tbody td { background-color: #1c2738; }
     #itemsTable tbody tr:hover td {
         background-color: #fbfcfe;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tbody tr:hover td { background-color: #1d283a; }
     #itemsTable input.form-control, 
     #itemsTable select.form-select {
         height: 38px;
@@ -1969,12 +1972,14 @@
         padding: 6px 10px;
         transition: all 0.2s ease;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable input.form-control, :where(.dark-mode body, body.dark-mode) #itemsTable select.form-select { border: 1px solid #4f5b68; }
     #itemsTable .form-control:focus, 
     #itemsTable .form-select:focus {
         border-color: #10b981;
         box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
         background-color: #ffffff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .form-control:focus, :where(.dark-mode body, body.dark-mode) #itemsTable .form-select:focus { background-color: #1c2738; }
     .purchase-type-nav {
         box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
     }
@@ -1992,6 +1997,7 @@
         box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
         border: 1px solid #e2e8f0 !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .book-search-dropdown { border: 1px solid #4d5a6a !important; }
     .book-suggestion-item {
         transition: background-color 0.15s ease;
     }
@@ -1999,6 +2005,7 @@
     .book-suggestion-item.active {
         background-color: #f0fdf4 !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .book-suggestion-item:hover, :where(.dark-mode body, body.dark-mode) .book-suggestion-item.active { background-color: #21432c !important; }
     .table-responsive::-webkit-scrollbar {
         height: 8px;
     }

@@ -8,14 +8,14 @@
         $isPaid = ($item->payment_status === 'paid');
         $isPartial = ($item->payment_status === 'partial');
     @endphp
-    <tr class="align-middle record-row {{ $hasDue ? 'has-due' : '' }}" id="row-{{ $item->global_id }}" style="border-bottom: 1px solid #f1f5f9 !important;">
+    <tr class="align-middle record-row {{ $hasDue ? 'has-due' : '' }}" id="row-{{ $item->global_id }}" style="border-bottom: 1px solid #f1f5f9;">
         {{-- 1. Date & Channel --}}
         <td class="ps-4 py-3.5" style="width: 140px;">
             <div class="fw-bold text-dark font-monospace" style="font-size: 13px;">
                 {{ $item->date ? $item->date->format('d M, Y') : '—' }}
             </div>
             <div class="mt-1 d-flex align-items-center gap-1.5 flex-wrap">
-                <span class="badge {{ $item->channel_badge_class }} rounded-pill px-2 py-0.5" style="font-size: 10.5px; border: 1px solid rgba(0,0,0,0.06);">
+                <span class="badge {{ $item->channel_badge_class }} rounded-pill px-2 py-0.5" style="font-size: 12px; border: 1px solid rgba(0,0,0,0.06);">
                     <i class="{{ $item->doc_icon }} me-1"></i>{{ $words[$item->channel_label] ?? $item->channel_label }}
                 </span>
             </div>
@@ -33,7 +33,7 @@
                 @endif
             </div>
 
-            <div class="small text-muted mt-0.5 d-flex align-items-center gap-1 flex-wrap" style="font-size: 11px;">
+            <div class="small text-muted mt-0.5 d-flex align-items-center gap-1 flex-wrap" style="font-size: 12px;">
                 <span class="badge {{ $item->stream_badge_class }} px-1.5 py-0.5 rounded-pill fw-semibold" style="border: 1px solid rgba(0,0,0,0.06);">{{ $words[$item->stream_label] ?? $item->stream_label }}</span>
                 @if($item->reference_no)
                     <span class="text-truncate d-inline-block align-middle" style="max-width: 110px;" title="Ref: {{ $item->reference_no }}">
@@ -45,7 +45,7 @@
             {{-- Synced Online Order Badge --}}
             @if($item->is_online_order && $item->is_synced && $item->stream !== 'online')
                 <div class="mt-1">
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px; border: 1px solid #bbf7d0 !important;" title="অনলাইন অর্ডার মেলানো">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 12px; border: 1px solid #bbf7d0;" title="অনলাইন অর্ডার মেলানো">
                         <i class="fa-solid fa-link me-1"></i>অর্ডার নম্বর{{ $item->online_order_number }}
                     </span>
                 </div>
@@ -58,12 +58,12 @@
                 {{ $item->party_name }}
             </div>
             @if($item->party_org)
-                <div class="text-muted small text-truncate mt-0.5" style="font-size: 11.5px; max-width: 220px;" title="{{ $item->party_org }}">
+                <div class="text-muted small text-truncate mt-0.5" style="font-size: 12px; max-width: 220px;" title="{{ $item->party_org }}">
                     <i class="fa-regular fa-building me-1 opacity-75"></i>{{ $item->party_org }}
                 </div>
             @endif
             @if($item->party_phone)
-                <div class="text-muted small font-monospace mt-0.5" style="font-size: 11.5px;">
+                <div class="text-muted small font-monospace mt-0.5" style="font-size: 12px;">
                     <i class="fa-solid fa-phone me-1 text-success opacity-75"></i><a href="tel:{{ $item->party_phone }}" class="text-muted text-decoration-none">{{ $item->party_phone }}</a>
                 </div>
             @endif
@@ -72,16 +72,16 @@
         {{-- 4. Description / Item Summary --}}
         <td class="py-3.5 px-3" style="min-width: 180px;">
             <div class="text-dark small fw-medium d-flex align-items-center gap-1.5" style="font-size: 12.5px;">
-                <span class="badge bg-light text-dark border rounded-pill px-2 py-0.5" style="font-size: 10px; border: 1px solid #cbd5e1 !important;">
+                <span class="badge bg-light text-dark border rounded-pill px-2 py-0.5" style="font-size: 12px; border: 1px solid #cbd5e1;">
                     {{ $item->category_label }}
                 </span>
-                <span class="text-muted" style="font-size: 11px;">({{ $item->items_count }}টি)</span>
+                <span class="text-muted" style="font-size: 12px;">({{ $item->items_count }}টি)</span>
             </div>
-            <div class="text-muted small text-truncate mt-1" style="max-width: 240px; font-size: 11.5px;" title="{{ $item->items_summary }}">
+            <div class="text-muted small text-truncate mt-1" style="max-width: 240px; font-size: 12px;" title="{{ $item->items_summary }}">
                 {{ $item->items_summary }}
             </div>
             @if($item->notes)
-                <div class="text-secondary small fst-italic text-truncate mt-0.5" style="max-width: 240px; font-size: 10.5px;" title="{{ $item->notes }}">
+                <div class="text-secondary small fst-italic text-truncate mt-0.5" style="max-width: 240px; font-size: 12px;" title="{{ $item->notes }}">
                     <i class="fa-regular fa-comment-dots me-1"></i>{{ $item->notes }}
                 </div>
             @endif
@@ -135,11 +135,11 @@
             @elseif(in_array($item->payment_status, ['cancelled', 'refunded', 'voided'], true))
                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2.5 py-1">{{ $item->payment_status === 'refunded' ? 'টাকা ফেরত' : 'বাতিল' }}</span>
             @elseif($isPaid)
-                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #bbf7d0 !important;">
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #bbf7d0;">
                     <i class="fa-solid fa-circle-check me-1"></i>পরিশোধিত
                 </span>
             @elseif($isPartial)
-                <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #fed7aa !important;">
+                <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2.5 py-1" style="border: 1px solid #fed7aa;">
                     <i class="fa-solid fa-clock-rotate-left me-1"></i>আংশিক
                 </span>
             @else
@@ -160,13 +160,13 @@
                 };
             @endphp
             @unless($item->proposal_status)
-                <div class="small text-muted mt-1 font-monospace" style="font-size: 11px;">{{ $methodEn }}</div>
+                <div class="small text-muted mt-1 font-monospace" style="font-size: 12px;">{{ $methodEn }}</div>
             @endunless
         </td>
 
         {{-- 9. Actions --}}
         <td class="py-3.5 pe-4 text-center" style="width: 140px;">
-            <div class="btn-group btn-group-sm rounded-pill p-0.5 bg-light border shadow-2xs" style="border: 1px solid #e2e8f0 !important;">
+            <div class="btn-group btn-group-sm rounded-pill p-0.5 bg-light border shadow-2xs" style="border: 1px solid #e2e8f0;">
                 {{-- Quick Pay Trigger (if due > 0) --}}
                 @if($hasDue && !$item->proposal_status && ($item->channel === 'institutional' || $item->channel === 'offline_bill' || $item->channel === 'online'))
                     @php
@@ -198,14 +198,14 @@
 
                 {{-- Universal Slip --}}
                 @if(!empty($item->slip_url))
-                    <a href="{{ $item->slip_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="স্লিপ" style="border: 1px solid #cbd5e1;">
+                    <a href="{{ $item->slip_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="স্লিপ" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-receipt"></i>
                     </a>
                 @endif
 
                 {{-- Print / Document View --}}
                 @if(!empty($item->print_url) && $item->print_url !== ($item->slip_url ?? null))
-                    <a href="{{ $item->print_url }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="প্রিন্ট" style="border: 1px solid #cbd5e1;">
+                    <a href="{{ $item->print_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="প্রিন্ট" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-print"></i>
                     </a>
                 @endif

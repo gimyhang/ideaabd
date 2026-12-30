@@ -3,7 +3,7 @@
 @if($tiers->isNotEmpty())
     <div class="col-12">
         <div class="input-group input-group-sm">
-            <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 11px;">দামের স্তর:</span>
+            <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 12px;">দামের স্তর:</span>
             <select name="price_tier_id" id="priceTier" class="form-select" style="height: 34px;" aria-label="দামের স্তর">
                 <option value="" data-pct="">খুচরা / নিজে দাম দেব</option>
                 @foreach($tiers as $t)

@@ -75,7 +75,7 @@
 
     {{-- Folders --}}
     <nav class="md-folders" id="mdFolders" aria-label="ফোল্ডার">
-        <button type="button" class="md-folder is-on" data-folder="all" style="--c: #0f172a"><i class="fa-solid fa-layer-group"></i><span>সব</span><b data-folder-count="all">0</b></button>
+        <button type="button" class="md-folder is-on" data-folder="all" style="--c:#0f172a"><i class="fa-solid fa-layer-group"></i><span>সব</span><b data-folder-count="all">0</b></button>
         @foreach($folders as $f)
             <button type="button" class="md-folder" data-folder="{{ $f['key'] }}" style="--c: {{ $f['color'] }}"><i class="fa-solid {{ $f['icon'] }}"></i><span>{{ $f['label'] }}</span><b data-folder-count="{{ $f['key'] }}">0</b></button>
         @endforeach

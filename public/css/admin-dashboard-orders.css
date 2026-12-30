@@ -37,6 +37,7 @@
     transform: translateY(0);
     transition: transform .12s ease, box-shadow .12s ease, filter .15s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-btn { --c1: #1e293b; --c2: #313841; --ink: #c7d3e2; }
 .dord-btn:hover { filter: brightness(1.05) saturate(1.08); color: var(--ink); }
 .dord-btn:active,
 .dord-btn.is-pressed {
@@ -49,33 +50,37 @@
 .dord-btn.is-locked { opacity: .55; cursor: progress; pointer-events: none; }
 .dord-btn i { font-size: 12px; }
 
-.dord-btn--next   { --c1: #34d399; --c2: #059669; --edge: #047857; --ink: #fff; padding: 0 14px; }
+.dord-btn--next   { --c1: #0f7a52; --c2: #0f7a52; --edge: #084b32; --ink: #fff; padding: 0 14px; }
 .dord-btn--next i { transition: transform .2s ease; }
 .dord-btn--next:hover i { transform: translateX(2px); }
-.dord-btn--warn   { --c1: #fde68a; --c2: #f59e0b; --edge: #b45309; --ink: #451a03; }
-.dord-btn--danger { --c1: #fecaca; --c2: #f87171; --edge: #b91c1c; --ink: #7f1d1d; padding: 0 10px; }
+.dord-btn--warn   { --c1: #f6c453; --c2: #f6c453; --edge: #b98412; --ink: #451a03; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-btn--warn { --ink: #fbbb98; }
+.dord-btn--danger { --c1: #fde4e6; --c2: #fde4e6; --edge: #dfa3ab; --ink: #7f1d1d; padding: 0 10px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-btn--danger { --c1: #4a2124; --c2: #4a2124; --ink: #eba8a8; }
 .dord-btn--ghost  { --c1: #ffffff; --c2: #eef2ff; --edge: #c7d2fe; --ink: #4338ca; padding: 0 10px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-btn--ghost { --c1: #1c2738; --c2: #1c2649; --ink: #aea9ea; }
 
 .dord--compact .dord-btn { min-height: 28px; min-width: 28px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
 .dord--compact .dord-btn--next { padding: 0 11px; }
 
 /* Status chip: colour follows Order::status_badge */
 .dord-chip {
-    --t: #64748b;
+    --t: #55637a;
     display: inline-flex;
     align-items: center;
     gap: 5px;
     padding: 3px 9px 3px 7px;
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--t);
     background: color-mix(in srgb, var(--t) 12%, #fff);
     border: 1px solid color-mix(in srgb, var(--t) 28%, #fff);
     white-space: nowrap;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-chip { background: color-mix(in srgb, var(--t) 12%, #1c2738); border: 1px solid color-mix(in srgb, var(--t) 28%, #404f68); }
 .dord-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--t); }
-.dord-chip[data-tone="warning"]   { --t: #b45309; }
+.dord-chip[data-tone="warning"]   { --t: #9a4708; }
 .dord-chip[data-tone="info"]      { --t: #0369a1; }
 .dord-chip[data-tone="primary"]   { --t: #1d4ed8; }
 .dord-chip[data-tone="indigo"]    { --t: #4338ca; }
@@ -99,16 +104,24 @@
     box-shadow: 0 1px 0 #e2e8f0, 0 8px 18px -14px rgba(15, 23, 42, .45);
     transition: opacity .3s ease, transform .3s ease, border-color .3s ease;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-row { background: #1c2738; border: 1px solid #4d5a6a; }
 .dord-row:hover { border-color: #cbd5e1; border-left-color: #f59e0b; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-row:hover { border-color: #4f5b68; }
 .dord-row__main { min-width: 0; flex: 1 1 320px; }
 .dord-row__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 4px; }
-.dord-row__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #64748b; }
-.dord-row__meta i { margin-right: 5px; color: #586a7e; }
+.dord-row__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: #526075; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-row__meta { color: #b8c7db; }
+.dord-row__meta i { margin-right: 5px; color: #4f6074; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-row__meta i { color: #b9c8db; }
 .dord-no { font: 700 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1d4ed8; text-decoration: none; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-no { color: #a1b6f2; }
 .dord-no:hover { text-decoration: underline; }
 .dord-name { font-size: 14px; color: #0f172a; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-name { color: #dae2ec; }
 .dord-amt { font: 700 12.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #0f172a; background: #f1f5f9; border-radius: 6px; padding: 4px 7px; }
-.dord-pay { font-size: 11.5px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 8px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-amt { background: #202b3f; color: #dae2ec; }
+.dord-pay { font-size: 12px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 8px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-pay { background: #1e293b; color: #becbdd; border: 1px solid #4d5a6a; }
 
 .dord-row.dord-new   { animation: dord-in .5s ease both; border-left-color: #10b981; }
 .dord-flash          { animation: dord-flash 1.1s ease; }
@@ -121,12 +134,13 @@
     gap: 5px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 700;
     color: #047857;
     background: #ecfdf5;
     border: 1px solid #a7f3d0;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .dord-live { background: #214634; color: #97fcdf; border: 1px solid #397f5f; }
 .dord-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #10b981; animation: dord-blink 1.6s ease-in-out infinite; }
 
 @keyframes dord-blink { 50% { opacity: .25; } }
@@ -154,31 +168,3 @@ body.dark-mode .dord-btn--ghost { --c1: #1f2937; --c2: #111827; --edge: #374151;
 @media print { .dord { display: none; } }
 
 /* ── "দ্রুত কাজ" strip and the pending-hub buttons: filled colour keys instead of pale outlines ──
-   (the 3D edge itself comes from admin-3d-pro.css; this gives each key its own colour and edge tone) */
-.adm-command-bar .btn:not(.btn-link),
-#dashboardPendingAlertsHub .btn.w-100 {
-    --k1: #60a5fa; --k2: #2563eb; --ui-edge: rgba(29, 78, 216, .6);
-    background: linear-gradient(180deg, var(--k1), var(--k2)) !important;
-    border: 0 !important;
-    color: #fff !important;
-    font-weight: 700;
-    letter-spacing: .1px;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, .18);
-}
-.adm-command-bar .btn.btn-outline-primary:not(.btn-link)   { --k1: #60a5fa; --k2: #2563eb; --ui-edge: rgba(29, 78, 216, .6); }
-.adm-command-bar .btn.btn-outline-warning:not(.btn-link),
-#dashboardPendingAlertsHub .btn.btn-warning:not(.btn-link) { --k1: #fcd34d; --k2: #f59e0b; --ui-edge: rgba(180, 83, 9, .65); color: #422006 !important; text-shadow: none; }
-.adm-command-bar .btn.btn-outline-success:not(.btn-link)   { --k1: #34d399; --k2: #059669; --ui-edge: rgba(4, 120, 87, .65); }
-.adm-command-bar .btn.btn-outline-info:not(.btn-link)      { --k1: #22d3ee; --k2: #0891b2; --ui-edge: rgba(14, 116, 144, .65); }
-.adm-command-bar .btn.btn-outline-secondary:not(.btn-link) { --k1: #94a3b8; --k2: #475569; --ui-edge: rgba(51, 65, 85, .65); }
-.adm-command-bar .btn.adm-mr-btn.is-pay:not(.btn-link)     { --k1: #c084fc; --k2: #7c3aed; --ui-edge: rgba(91, 33, 182, .6); }
-.adm-command-bar .btn.adm-mr-btn.is-get:not(.btn-link)     { --k1: #2dd4bf; --k2: #0d9488; --ui-edge: rgba(15, 118, 110, .65); }
-.adm-command-bar .btn:not(.btn-link) .badge { background: rgba(255, 255, 255, .25) !important; color: inherit !important; }
-#dashboardPendingAlertsHub .btn.btn-danger:not(.btn-link)    { --k1: #fb7185; --k2: #e11d48; --ui-edge: rgba(159, 18, 57, .6); }
-#dashboardPendingAlertsHub .btn.btn-success:not(.btn-link)   { --k1: #34d399; --k2: #059669; --ui-edge: rgba(4, 120, 87, .65); }
-#dashboardPendingAlertsHub .btn.btn-primary:not(.btn-link)   { --k1: #60a5fa; --k2: #2563eb; --ui-edge: rgba(29, 78, 216, .6); }
-#dashboardPendingAlertsHub .btn.btn-secondary:not(.btn-link) { --k1: #a78bfa; --k2: #6d28d9; --ui-edge: rgba(76, 29, 149, .6); }
-#dashboardPendingAlertsHub .btn.btn-info:not(.btn-link)      { --k1: #22d3ee; --k2: #0891b2; --ui-edge: rgba(14, 116, 144, .65); }
-#dashboardPendingAlertsHub .btn.btn-dark:not(.btn-link)      { --k1: #64748b; --k2: #1e293b; --ui-edge: rgba(15, 23, 42, .7); }
-.adm-command-bar .btn:not(.btn-link):hover,
-#dashboardPendingAlertsHub .btn.w-100:hover { filter: brightness(1.06) saturate(1.1); }

@@ -197,7 +197,7 @@
                     {{-- Card Download & Print Action Buttons --}}
                     @if(!empty($summary['registration_number']))
                         <div class="d-grid gap-2 d-sm-flex justify-content-center mb-4">
-                            <a href="{{ $formLinks['print'] ?? route('event.registration.print', $summary['registration_number']) }}" target="_blank" class="btn btn-warning btn-action-lg shadow-sm text-dark">
+                            <a href="{{ $formLinks['print'] ?? route('event.registration.print', $summary['registration_number']) }}" target="_blank" rel="noopener" class="btn btn-warning btn-action-lg shadow-sm text-dark">
                                 <i class="fa-solid fa-id-card"></i> {{ $isSch ? 'Download' : 'আমন্ত্রণ কার্ড ডাউনলোড' }}
                             </a>
                             <a href="{{ $formLinks['pdf'] ?? route('event.registration.pdf', $summary['registration_number']) }}" class="btn btn-outline-danger btn-action-lg">

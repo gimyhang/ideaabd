@@ -143,4 +143,47 @@
             body.appendChild(ta); ta.select(); try { doc.execCommand('copy'); done(); } catch (err) {} ta.remove();
         }
     });
+
+    /* 9 ── Every field gets a name: its own label if one stands beside it, else the column heading or hint */
+    var FIELD = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]), select, textarea';
+    var seq = 0;
+    function words(el) { return el ? el.textContent.replace(/[*:：]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) : ''; }
+    function nameField(el) {
+        if ((el.labels && el.labels.length) || el.title || el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) return;
+        var box = el.parentElement, i, l;
+        for (i = 0; box && i < 4 && !/^(TR|FORM|TBODY|BODY)$/.test(box.tagName); i++, box = box.parentElement) {
+            if (box.querySelectorAll(FIELD).length > (el.type === 'radio' ? 0 : 1)) break;
+            l = box.querySelector('label:not([for])');
+            if (l && !l.querySelector(FIELD) && words(l)) {
+                if (!el.id) el.id = 'fld-' + (++seq);
+                l.htmlFor = el.id;
+                return;
+            }
+        }
+        var cell = el.closest('td'), head = '';
+        if (cell) {
+            var t = cell.closest('table'), row = t && t.tHead && t.tHead.rows[t.tHead.rows.length - 1];
+            head = cell.dataset.label || words(row && row.cells[cell.cellIndex]);
+        }
+        var prev = el.closest('.input-group, .form-check, div'), before = prev && prev.previousElementSibling;
+        var name = head || el.placeholder
+            || (before && /^(LABEL|SPAN|SMALL|STRONG|B)$/.test(before.tagName) ? words(before) : '')
+            || words(prev && prev.querySelector('.input-group-text, .form-check-label, label'))
+            || (el.tagName === 'SELECT' && el.options.length ? words(el.options[0]) : '')
+            || (el.type === 'checkbox' ? 'বেছে নিন' : (el.type === 'file' ? 'ফাইল বেছে নিন' : (el.type === 'color' ? 'রঙ' : (/date|month/.test(el.type) ? 'তারিখ' : 'তথ্য'))));
+        el.setAttribute('aria-label', name);
+    }
+    function nameFields(root) { root.querySelectorAll(FIELD).forEach(nameField); }
+    nameFields(doc);
+    var due;
+    new MutationObserver(function (list) {
+        if (!list.some(function (m) { return m.addedNodes.length; })) return;
+        clearTimeout(due);
+        due = setTimeout(function () { nameFields(doc); }, 300);
+    }).observe(body, { childList: true, subtree: true });
+
+    /* 10 ── A box that acts as a button also answers Enter and Space */
+    doc.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('div[role=button][tabindex], div[role=link][tabindex]')) { e.preventDefault(); e.target.click(); }
+    });
 })();

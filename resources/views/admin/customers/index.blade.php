@@ -44,7 +44,7 @@
                         <i class="fa-solid fa-users fs-5 text-primary"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
+                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>নিবন্ধিত পাঠক:</span>
                     <strong class="text-primary">{{ number_format($summary['total_customers']) }}</strong>
                 </div>
@@ -62,7 +62,7 @@
                         <i class="fa-solid fa-circle-check fs-5 text-success"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
+                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>ফোন ও ই-মেইল যাচাই করা:</span>
                     <strong class="text-success">{{ number_format($summary['verified_both'] ?? 0) }}</strong>
                 </div>
@@ -80,7 +80,7 @@
                         <i class="fa-solid fa-user-clock fs-5 text-warning"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
+                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>যাচাই বাকি:</span>
                     <strong class="text-warning">{{ number_format($summary['unverified'] ?? 0) }}</strong>
                 </div>
@@ -98,7 +98,7 @@
                         <i class="fa-solid fa-bag-shopping fs-5 text-info"></i>
                     </div>
                 </div>
-                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 11.5px;">
+                <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>দোকানের অর্ডার আছে:</span>
                     <strong class="text-info">{{ number_format($summary['active_buyers']) }}</strong>
                 </div>
@@ -163,7 +163,7 @@
                 <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">{{ number_format($customers->total()) }} customers</span>
             </h6>
             <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 11px;">
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 12px;">
                     <i class="fa-solid fa-check-double me-1"></i> অর্ডার করতে ফোন ও ই-মেইল যাচাই লাগবে
                 </span>
             </div>
@@ -172,7 +172,7 @@
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary text-uppercase" style="font-size: 11.5px; letter-spacing: 0.5px;">
+                    <thead class="table-light text-secondary text-uppercase" style="font-size: 12px; letter-spacing: 0.5px;">
                         <tr>
                             <th class="ps-3" style="width: 4%;">#</th>
                             <th style="width: 22%;">ক্রেতার প্রোফাইল</th>
@@ -212,12 +212,12 @@
                                         <div class="fw-bold text-dark text-truncate d-flex align-items-center gap-1.5" style="max-width: 220px;" title="{{ $customer->name }}">
                                             <span>{{ $customer->name ?: 'নাম নেই' }}</span>
                                             @if($customer->orders_count >= 3)
-                                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-1.5 py-0.5" style="font-size: 9px;" title="বিশেষ পাঠক">
+                                                <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-1.5 py-0.5" style="font-size: 12px;" title="বিশেষ পাঠক">
                                                     <i class="fa-solid fa-crown"></i> বিশেষ
                                                 </span>
                                             @endif
                                         </div>
-                                        <div class="text-muted small" style="font-size: 11px;">
+                                        <div class="text-muted small" style="font-size: 12px;">
                                             যোগ দিয়েছেন: {{ $customer->created_at ? $customer->created_at->format('d M, Y') : '-' }}
                                             <span class="badge bg-light text-muted border font-monospace ms-1" style="font-size: 9.5px;">#{{ $customer->id }}</span>
                                         </div>
@@ -233,7 +233,7 @@
                                             </a>
                                         </div>
                                         @if($customer->email)
-                                            <div class="text-muted small text-truncate" style="max-width: 200px; font-size: 11.5px;">
+                                            <div class="text-muted small text-truncate" style="max-width: 200px; font-size: 12px;">
                                                 <i class="fa-solid fa-envelope me-1"></i>{{ $customer->email }}
                                             </div>
                                         @endif
@@ -254,20 +254,20 @@
                             <td>
                                 <div class="d-flex flex-column gap-1">
                                     <div class="d-flex align-items-center gap-2">
-                                        <span class="badge {{ $isPhoneVer ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' }} px-2 py-0.5" style="font-size: 10.5px;">
+                                        <span class="badge {{ $isPhoneVer ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' }} px-2 py-0.5" style="font-size: 12px;">
                                             <i class="fa-solid {{ $isPhoneVer ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i> মোবাইল {{ $isPhoneVer ? 'যাচাই করা' : 'যাচাই হয়নি' }}
                                         </span>
                                     </div>
                                     <div class="d-flex align-items-center gap-2">
-                                        <span class="badge {{ $isEmailVer ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border' }} px-2 py-0.5" style="font-size: 10.5px;">
+                                        <span class="badge {{ $isEmailVer ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border' }} px-2 py-0.5" style="font-size: 12px;">
                                             <i class="fa-solid {{ $isEmailVer ? 'fa-circle-check' : 'fa-circle-xmark' }} me-1"></i> ই-মেইল {{ $isEmailVer ? 'যাচাই করা' : 'যাচাই হয়নি' }}
                                         </span>
                                     </div>
                                     <div class="mt-0.5">
                                         @if($canOrder)
-                                            <span class="text-success small fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-cart-shopping me-1"></i> বই অর্ডার করতে পারবেন</span>
+                                            <span class="text-success small fw-semibold" style="font-size: 12px;"><i class="fa-solid fa-cart-shopping me-1"></i> বই অর্ডার করতে পারবেন</span>
                                         @else
-                                            <span class="text-warning-emphasis small fw-medium" style="font-size: 11px;"><i class="fa-solid fa-lock me-1 text-warning"></i> অর্ডার বন্ধ</span>
+                                            <span class="text-warning-emphasis small fw-medium" style="font-size: 12px;"><i class="fa-solid fa-lock me-1 text-warning"></i> অর্ডার বন্ধ</span>
                                         @endif
                                     </div>
                                 </div>
@@ -278,14 +278,14 @@
                                         {{ number_format($customer->orders_count) }} orders
                                     </span>
                                 @else
-                                    <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5" style="font-size: 11px;">0 orders</span>
+                                    <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5" style="font-size: 12px;">0 orders</span>
                                 @endif
                             </td>
                             <td class="text-end fw-bold text-dark font-monospace">
                                 ৳{{ number_format($customer->total_spent ?? 0, 2) }}
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 11px;">
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 12px;">
                                     <i class="fa-solid fa-coins me-0.5 text-warning"></i> {{ number_format($customer->loyalty_points ?? 0) }}
                                 </span>
                             </td>
@@ -303,7 +303,7 @@
                                             <i class="fa-solid fa-shield-halved"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1" style="font-size: 12.5px;">
-                                            <li><h6 class="dropdown-header py-1 text-muted" style="font-size: 11px;">যাচাই</h6></li>
+                                            <li><h6 class="dropdown-header py-1 text-muted" style="font-size: 12px;">যাচাই</h6></li>
                                             @if(!$isPhoneVer || !$isEmailVer)
                                                 <li>
                                                     <form action="{{ route('admin.customers.toggle-verification', $customer->id) }}" method="POST">
@@ -408,7 +408,7 @@
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <a id="cModalWaBtn" href="#" target="_blank" class="btn btn-success btn-sm rounded-pill px-3 fw-bold text-white">
+                            <a id="cModalWaBtn" href="#" target="_blank" rel="noopener" class="btn btn-success btn-sm rounded-pill px-3 fw-bold text-white">
                                 <i class="fab fa-whatsapp me-1"></i> হোয়াটসঅ্যাপ
                             </a>
                             <a id="cModalCallBtn" href="#" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
@@ -423,19 +423,19 @@
                         <div class="row g-2">
                             <div class="col-sm-4">
                                 <div class="p-2 bg-light rounded-2 text-center" id="cModalPhoneVerBox">
-                                    <small class="text-muted d-block" style="font-size: 11px;">মোবাইল ফোন</small>
+                                    <small class="text-muted d-block" style="font-size: 12px;">মোবাইল ফোন</small>
                                     <span class="fw-semibold small" id="cModalPhoneVerText">-</span>
                                 </div>
                             </div>
                             <div class="col-sm-4">
                                 <div class="p-2 bg-light rounded-2 text-center" id="cModalEmailVerBox">
-                                    <small class="text-muted d-block" style="font-size: 11px;">ই-মেইল ঠিকানা</small>
+                                    <small class="text-muted d-block" style="font-size: 12px;">ই-মেইল ঠিকানা</small>
                                     <span class="fw-semibold small" id="cModalEmailVerText">-</span>
                                 </div>
                             </div>
                             <div class="col-sm-4">
                                 <div class="p-2 bg-light rounded-2 text-center" id="cModalOrderEligibleBox">
-                                    <small class="text-muted d-block" style="font-size: 11px;">বই অর্ডার</small>
+                                    <small class="text-muted d-block" style="font-size: 12px;">বই অর্ডার</small>
                                     <span class="fw-semibold small" id="cModalOrderEligibleText">-</span>
                                 </div>
                             </div>
@@ -594,8 +594,8 @@ function openCustomerProfileModal(customer) {
 
     document.getElementById('cModalAvatar').innerText = (customer.name || 'C').substring(0, 1).toUpperCase();
     document.getElementById('cModalName').innerText = customer.name || 'নাম নেই';
-    document.getElementById('cModalPhone').innerHTML = '<i class="fa-solid fa-phone me-1 text-primary"></i> ' + (customer.phone || 'No Phone');
-    document.getElementById('cModalEmail').innerHTML = '<i class="fa-solid fa-envelope me-1 text-info"></i> ' + (customer.email || 'No Email');
+    document.getElementById('cModalPhone').innerHTML = '<i class="fa-solid fa-phone me-1 text-primary"></i> ' + admEsc(customer.phone || 'No Phone');
+    document.getElementById('cModalEmail').innerHTML = '<i class="fa-solid fa-envelope me-1 text-info"></i> ' + admEsc(customer.email || 'No Email');
     
     document.getElementById('cModalOrdersCount').innerText = customer.orders_count || 0;
     document.getElementById('cModalSpent').innerText = '৳' + Number(customer.total_spent || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
@@ -662,7 +662,7 @@ function openCustomerProfileModal(customer) {
                 <td class="text-end fw-bold text-dark font-monospace">৳${Number(order.total_amount || 0).toFixed(2)}</td>
                 <td class="text-center">${statusBadge}</td>
                 <td class="text-end pe-3">
-                    <a href="/admin/ecommerce-orders/${order.id}" class="btn btn-xs btn-outline-secondary rounded-pill px-2" target="_blank">
+                    <a href="/admin/ecommerce-orders/${order.id}" class="btn btn-xs btn-outline-secondary rounded-pill px-2" target="_blank" rel="noopener">
                         View
                     </a>
                 </td>

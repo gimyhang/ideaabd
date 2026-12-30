@@ -202,7 +202,7 @@
                 <div class="col-md-7">
                     <div class="bg-light p-3.5 rounded-3 border h-100 position-relative">
                         <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge bg-primary px-2.5 py-1 rounded-pill text-uppercase" style="font-size: 11px;">
+                            <span class="badge bg-primary px-2.5 py-1 rounded-pill text-uppercase" style="font-size: 12px;">
                                 <i class="fa-solid fa-user-check me-1"></i> প্রোফাইল
                             </span>
                             @if($statement['net_due'] <= 0)
@@ -254,7 +254,7 @@
 
                 <div class="col-md-5">
                     <div class="bg-light p-3.5 rounded-3 border h-100">
-                        <div class="text-muted small fw-bold text-uppercase mb-2 text-primary" style="font-size: 11px;">
+                        <div class="text-muted small fw-bold text-uppercase mb-2 text-primary" style="font-size: 12px;">
                             <i class="fa-solid fa-chart-pie me-1"></i> সারসংক্ষেপ
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom small">
@@ -357,10 +357,10 @@
                                 <td>
                                     <div class="fw-semibold text-dark small">{{ $entry['description'] }}</div>
                                     @if(!empty($entry['notes']))
-                                        <div class="text-muted small" style="font-size: 11.5px;">নোট: {{ $entry['notes'] }}</div>
+                                        <div class="text-muted small" style="font-size: 12px;">নোট: {{ $entry['notes'] }}</div>
                                     @endif
                                     @if(!empty($entry['due_date']))
-                                        <div class="badge bg-danger-subtle text-danger border-danger-subtle mt-0.5" style="font-size: 10.5px;">
+                                        <div class="badge bg-danger-subtle text-danger border-danger-subtle mt-0.5" style="font-size: 12px;">
                                             <i class="fa-solid fa-calendar-day me-1"></i>পরিশোধের শেষ তারিখ: {{ $entry['due_date'] }}
                                         </div>
                                     @endif
@@ -414,7 +414,7 @@
             </div>
 
             {{-- Settlement & Banking Instructions Box --}}
-            <div class="p-3 bg-light rounded-3 border mb-4" style="font-size: 11px; line-height: 1.4;">
+            <div class="p-3 bg-light rounded-3 border mb-4" style="font-size: 12px; line-height: 1.4;">
                 <div class="row g-2">
                     <div class="col-md-8">
                         <strong class="text-dark"><i class="fa-solid fa-building-columns text-primary me-1"></i>শর্ত ও পরিশোধের তথ্য:</strong>
@@ -438,7 +438,7 @@
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="text-muted small" style="font-size: 11.5px;">
+                        <div class="text-muted small" style="font-size: 12px;">
                             ছাপা: {{ date('d/m/Y h:i A') }}<br>
                             কম্পিউটারে তৈরি বিবরণী
                         </div>
@@ -562,7 +562,7 @@
                                     <i class="fa-solid fa-calculator text-warning-emphasis me-1"></i> TDS ও VDS হিসাব
                                 </label>
                             </div>
-                            <span class="badge bg-warning text-dark border font-monospace" style="font-size: 11px;">TDS / VDS</span>
+                            <span class="badge bg-warning text-dark border font-monospace" style="font-size: 12px;">TDS / VDS</span>
                         </div>
                         
                         <div id="ledgerVatTaxCalculatorPanel" class="mt-3 pt-3 border-top border-warning-subtle d-none">
@@ -570,10 +570,10 @@
                                 <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>হিসাবের ধরন:</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <input type="radio" class="btn-check" name="ledger_calc_mode" id="ledgerCalcModeGross" value="gross" checked onchange="switchLedgerCalcMode('gross')">
-                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeGross" style="font-size: 11.5px;">1. Gross (From Due)</label>
+                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeGross" style="font-size: 12px;">1. Gross (From Due)</label>
                                     
                                     <input type="radio" class="btn-check" name="ledger_calc_mode" id="ledgerCalcModeNet" value="net" onchange="switchLedgerCalcMode('net')">
-                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeNet" style="font-size: 11.5px;">2. Net (From Received)</label>
+                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeNet" style="font-size: 12px;">2. Net (From Received)</label>
                                 </div>
                             </div>
 
@@ -664,15 +664,15 @@
                             <div class="p-2.5 bg-success-subtle bg-opacity-25 rounded-3 border border-success-subtle">
                                 <div class="row g-2 text-center" style="font-size: 12px;">
                                     <div class="col-4 border-end border-success-subtle">
-                                        <span class="text-muted d-block" style="font-size: 11px;">নিট পাওয়া</span>
+                                        <span class="text-muted d-block" style="font-size: 12px;">নিট পাওয়া</span>
                                         <strong class="text-success font-monospace fs-7" id="displayLedgerCalcNet">৳0.00</strong>
                                     </div>
                                     <div class="col-4 border-end border-success-subtle">
-                                        <span class="text-muted d-block" style="font-size: 11px;">মোট কর্তন</span>
+                                        <span class="text-muted d-block" style="font-size: 12px;">মোট কর্তন</span>
                                         <strong class="text-danger font-monospace fs-7" id="displayLedgerCalcDeductions">৳0.00</strong>
                                     </div>
                                     <div class="col-4">
-                                        <span class="text-muted d-block" style="font-size: 11px;">মোট জমা</span>
+                                        <span class="text-muted d-block" style="font-size: 12px;">মোট জমা</span>
                                         <strong class="text-primary font-monospace fs-7" id="displayLedgerCalcGross">৳0.00</strong>
                                     </div>
                                 </div>

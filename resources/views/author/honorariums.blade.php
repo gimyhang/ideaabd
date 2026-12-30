@@ -147,7 +147,7 @@
                             {{-- Post Title --}}
                             <td style="max-width: 240px;">
                                 @if($h->post)
-                                    <a href="{{ route('blog.show', $h->post->slug ?: $h->post->id) }}" target="_blank" class="text-decoration-none text-dark fw-bold hover-primary line-clamp-2" title="{{ $h->post->title }}">
+                                    <a href="{{ route('blog.show', $h->post->slug ?: $h->post->id) }}" target="_blank" rel="noopener" class="text-decoration-none text-dark fw-bold hover-primary line-clamp-2" title="{{ $h->post->title }}">
                                         {{ $h->post->title }}
                                     </a>
                                     <small class="text-muted d-block" style="font-size: 11px;">

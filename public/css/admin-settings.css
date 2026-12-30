@@ -3,12 +3,13 @@
    Phones: the navigation becomes one sticky, swipeable row above the section. */
 
 :root {
-    --st-ink: #0f172a; --st-muted: #64748b; --st-line: #e5eaf2; --st-soft: #f5f7fb; --st-card: #fff;
+    --st-ink: #0f172a; --st-muted: #55637a; --st-line: #e5eaf2; --st-soft: #f5f7fb; --st-card: #fff;
     --st-brand: #2563eb; --st-brand-soft: rgba(37, 99, 235, .09);
-    --st-ok: #16a34a; --st-warn: #d97706; --st-bad: #dc2626;
+    --st-ok: #15803d; --st-warn: #a14f06; --st-bad: #dc2626;
     --st-radius: 16px; --st-top: 76px;
     --st-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 32px -18px rgba(15, 23, 42, .18);
 }
+/*dm*/ :root:where(.dark-mode) { --st-ink: #dae2ec; --st-muted: #b6c6da; --st-line: #2f3640; --st-soft: #1f2a3d; --st-card: #1c2738; }
 body.dark-mode {
     --st-ink: #e6ecf5; --st-muted: #92a1b8; --st-line: #233149; --st-soft: #16213a; --st-card: #111a2c;
     --st-brand: #60a5fa; --st-brand-soft: rgba(96, 165, 250, .12);
@@ -27,7 +28,7 @@ body.dark-mode {
 /* ── navigation ────────────────────────────────────────── */
 .st-nav { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .st-nav-group {
-    padding: 12px 10px 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--st-muted);
+    padding: 12px 10px 5px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--st-muted);
 }
 .st-nav-group:first-child { padding-top: 4px; }
 .st-nav .nav-item { width: 100%; }
@@ -42,6 +43,7 @@ body.dark-mode {
 }
 .st-nav .nav-link:hover { background: var(--st-soft); }
 .st-nav .nav-link:hover i { color: var(--st-brand); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .st-nav .nav-link:hover i { color: color-mix(in srgb, var(--st-brand) 50%, #fff); }
 .st-nav .nav-link.active { background: var(--st-brand-soft); color: var(--st-brand); }
 .st-nav .nav-link.active i { background: var(--st-brand); color: #fff; }
 .st-nav .nav-link:focus-visible { outline: 2px solid var(--st-brand); outline-offset: 1px; }
@@ -105,10 +107,10 @@ body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important;
 .st-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--st-muted); }
 .st-search input { height: 34px; width: 240px; max-width: 100%; border: 1px solid var(--st-line); border-radius: 99px; padding: 0 40px 0 32px; font-size: 13px; background: var(--st-card); color: inherit; outline: none; }
 .st-search input:focus { border-color: var(--st-brand); box-shadow: 0 0 0 3px var(--st-brand-soft); }
-.st-search-count { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: var(--st-muted); }
+.st-search-count { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--st-muted); }
 .st-hit { background: rgba(250, 204, 21, .35); border-radius: 3px; box-shadow: 0 0 0 2px rgba(250, 204, 21, .35); }
 .st-dim { opacity: .35; }
-.st-tab-hit::after { content: attr(data-hits); margin-left: auto; background: var(--st-warn); color: #fff; font-size: 10px; font-weight: 800; border-radius: 99px; padding: 1px 7px; }
+.st-tab-hit::after { content: attr(data-hits); margin-left: auto; background: var(--st-warn); color: #fff; font-size: 12px; font-weight: 800; border-radius: 99px; padding: 1px 7px; }
 .st-tab-none { opacity: .4; }
 
 /* unsaved changes: dot on the section's nav item */
@@ -126,20 +128,21 @@ body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important;
 /* ── system: health, history ───────────────────────────── */
 .st-health { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .st-check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-soft); }
-.st-dot { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-size: 11px; margin-top: 1px; }
+.st-dot { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-size: 12px; margin-top: 1px; }
 .st-check.ok .st-dot { background: var(--st-ok); } .st-check.warn .st-dot { background: var(--st-warn); } .st-check.bad .st-dot { background: var(--st-bad); }
 .st-check b { display: block; font-size: 13px; } .st-check span.d { font-size: 12px; color: var(--st-muted); word-break: break-word; }
 .st-skel { height: 58px; border-radius: 12px; background: linear-gradient(90deg, var(--st-soft), var(--st-line), var(--st-soft)); background-size: 200% 100%; animation: st-sh 1.2s linear infinite; }
 @keyframes st-sh { to { background-position: -200% 0; } }
 .st-score { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; }
-.st-score.ok { background: rgba(22, 163, 74, .12); color: var(--st-ok); } .st-score.warn { background: rgba(217, 119, 6, .14); color: var(--st-warn); } .st-score.bad { background: rgba(220, 38, 38, .12); color: var(--st-bad); }
+.st-score.ok { background: rgba(22, 163, 74, .12); color: var(--st-ok); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .st-score.ok { color: color-mix(in srgb, var(--st-ok) 50%, #fff); }
 #tab-system [data-busy="1"] { opacity: .55; pointer-events: none; }
 
 .st-history { display: flex; flex-direction: column; gap: 8px; }
 .st-hist { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-soft); }
 .st-hist-main { flex: 1; min-width: 0; }
 .st-hist-areas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-.st-chip { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--st-brand-soft); color: var(--st-brand); }
+.st-chip { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--st-brand-soft); color: var(--st-brand); }
 .st-hist-when { font-size: 12px; color: var(--st-muted); white-space: nowrap; }
 
 /* ── tablet / phone ────────────────────────────────────── */
@@ -161,7 +164,7 @@ body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important;
     .st-nav-group { display: none; }
     .st-nav .nav-item { width: auto; flex: none; scroll-snap-align: start; }
     .st-nav .nav-link { padding: 6px 12px 6px 6px; gap: 7px; font-size: 13px; white-space: nowrap; border-radius: 99px; }
-    .st-nav .nav-link i { width: 26px; height: 26px; border-radius: 99px; font-size: 11.5px; }
+    .st-nav .nav-link i { width: 26px; height: 26px; border-radius: 99px; font-size: 12px; }
     #systemSettingsForm .tab-pane { padding: 18px 16px 22px; }
     .st-pane-head { gap: 12px; padding-bottom: 14px; margin-bottom: 16px; }
     .st-pane-icon { width: 38px; height: 38px; font-size: 15px; border-radius: 10px; }
@@ -179,6 +182,7 @@ body.dark-mode #systemSettingsForm .text-dark { color: var(--st-ink) !important;
    Light comes from above: raised things have a bright top line and a solid lower edge (--edge) that a press closes;
    places to type in are sunk. #ids and !important are needed over the panel-wide button rules (admin-3d-pro.css). */
 :root { --st-edge: #cfd8e6; --st-top-light: rgba(255, 255, 255, .95); --st-well: inset 0 2px 4px rgba(15, 23, 42, .1), inset 0 -1px 0 #fff; --st-raise: #fff; }
+/*dm*/ :root:where(.dark-mode) { --st-raise: #1c2738; }
 body.dark-mode { --st-edge: #070c16; --st-top-light: rgba(255, 255, 255, .09); --st-well: inset 0 2px 5px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 255, 255, .05); --st-raise: #1c2942; }
 
 /* panels */
@@ -200,7 +204,7 @@ body.dark-mode { --st-edge: #070c16; --st-top-light: rgba(255, 255, 255, .09); -
 /* section menu: every section is a key with its own coloured tile */
 #settingsTab { gap: 7px; padding-bottom: 4px; }
 #settingsTab .nav-link {
-    --k1: #60a5fa; --k2: #2563eb; --ke: #1e40af;
+    --k1: #1d4fc4; --k2: #1d4fc4; --ke: #1e40af;
     min-height: 44px; padding: 6px 10px 6px 7px; border-radius: 12px; border: 1px solid var(--st-line);
     background: linear-gradient(180deg, var(--st-raise), var(--st-soft));
     box-shadow: inset 0 1px 0 var(--st-top-light), 0 3px 0 var(--st-edge), 0 8px 12px -9px rgba(15, 23, 42, .4);
@@ -234,27 +238,9 @@ body.dark-mode { --st-edge: #070c16; --st-top-light: rgba(255, 255, 255, .09); -
 #tab-system-btn { --k1: #94a3b8 !important; --k2: #475569 !important; --ke: #1e293b !important; }
 
 /* buttons: --b1/--b2 = face, --be = lower edge */
-:is(#stSaveTop, [data-cache-quick], .st-search ~ .btn), #systemSettingsForm .btn:not(.btn-link):not(.btn-close) {
-    --b1: var(--st-raise); --b2: #e8edf5; --be: #b6c2d4; --bc: #1e293b;
-    min-height: 38px; align-content: center; border: 1px solid rgba(15, 23, 42, .1) !important;
-    background: linear-gradient(180deg, var(--b1), var(--b2)) !important; color: var(--bc) !important; font-weight: 700;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 4px 0 var(--be), 0 11px 16px -8px rgba(15, 23, 42, .45) !important;
-    transition: transform .12s ease, box-shadow .12s ease, filter .12s ease !important;
-}
-:is(#stSaveTop, [data-cache-quick], .st-search ~ .btn), #systemSettingsForm .btn:not(.btn-link):not(.btn-close) { margin-bottom: 4px; }
-:is(#systemSettingsForm .btn:not(.btn-link):not(.btn-close), #stSaveTop, [data-cache-quick], .st-search ~ .btn):hover { filter: brightness(1.05); transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 0 var(--be), 0 17px 20px -9px rgba(15, 23, 42, .5) !important; }
-:is(#systemSettingsForm .btn:not(.btn-link):not(.btn-close), #stSaveTop, [data-cache-quick], .st-search ~ .btn):is(:active, .active) { transform: translateY(3px) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .3), 0 1px 0 var(--be) !important; }
 :is(#systemSettingsForm .btn, #stSaveTop, [data-cache-quick], .st-search ~ .btn):focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
-:is(#systemSettingsForm .btn, #stSaveTop):disabled { filter: grayscale(.5); opacity: .65; }
-#systemSettingsForm .btn:is(.btn-primary, .btn-outline-primary):not(.btn-link):not(.btn-close), #stSaveTop.btn.btn { --b1: #4f8ff7; --b2: #1d4ed8; --be: #1e3a8a; --bc: #fff; }
-#systemSettingsForm .btn:is(.btn-danger, .btn-outline-danger):not(.btn-link):not(.btn-close), :is(#stSaveTop, [data-cache-quick])[data-cache-quick].btn { --b1: #ef5b6c; --b2: #be123c; --be: #7f1230; --bc: #fff; }
-#systemSettingsForm .btn:is(.btn-success, .btn-outline-success):not(.btn-link):not(.btn-close) { --b1: #22a565; --b2: #0f7a43; --be: #0a4f2c; --bc: #fff; }
-#systemSettingsForm .btn:is(.btn-warning, .btn-outline-warning):not(.btn-link):not(.btn-close) { --b1: #fcd34d; --b2: #f59e0b; --be: #a65f06; --bc: #3b2503; }
-#systemSettingsForm .btn:is(.btn-info, .btn-outline-info):not(.btn-link):not(.btn-close) { --b1: #1a9cc0; --b2: #0e7490; --be: #0b4a5c; --bc: #fff; }
-#systemSettingsForm .btn:is(.btn-dark, .btn-outline-dark):not(.btn-link):not(.btn-close) { --b1: #475569; --b2: #1e293b; --be: #0b1220; --bc: #fff; }
 #systemSettingsForm .btn:is(.btn-primary, .btn-outline-primary, .btn-danger, .btn-outline-danger, .btn-success, .btn-outline-success, .btn-info, .btn-outline-info, .btn-dark, .btn-outline-dark) > i,
 #stSaveTop i, [data-cache-quick] i { color: inherit !important; }
-body.dark-mode :is(#systemSettingsForm .btn:is(.btn-light, .btn-white, .btn-outline-light, .btn-outline-secondary, .btn-secondary):not(.btn-link):not(.btn-close)), body.dark-mode :is(#stSaveTop, .st-search ~ a.btn):not([data-cache-quick], button) { --b1: #33435f; --b2: #202d45; --be: #0a101c; --bc: #e6ecf5; border-color: rgba(255, 255, 255, .1) !important; }
 #systemSettingsForm .btn .text-muted { color: inherit !important; opacity: .75; }
 #systemSettingsForm .btn-xs { font-size: 13.5px; }
 #stImportBtn { white-space: nowrap; }
@@ -270,6 +256,7 @@ body.dark-mode :is(#systemSettingsForm .btn:is(.btn-light, .btn-white, .btn-outl
 
 /* switches, tick boxes, sliders */
 #systemSettingsForm .form-switch .form-check-input { width: 2.9em; height: 1.55em; border-color: transparent; background-color: #c3cddc; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .35), 0 1px 0 var(--st-top-light); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #systemSettingsForm .form-switch .form-check-input { background-color: #3d444e; }
 #systemSettingsForm .form-switch .form-check-input:checked { background-color: var(--st-ok); }
 body.dark-mode #systemSettingsForm .form-switch .form-check-input:not(:checked) { background-color: #3a4965; }
 #systemSettingsForm .form-switch .form-check-label { padding-left: .45rem; }

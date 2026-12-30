@@ -71,7 +71,7 @@
                     <div class="d-flex flex-column justify-content-center" style="line-height: 1.35;">
                         <div class="fw-bold text-primary fs-5" style="letter-spacing: -0.3px;">{{ $settings['business_name'] ?? 'Idea Publication' }}</div>
                         <div class="text-muted small fw-medium">{{ $settings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</div>
-                        <div class="text-muted d-flex flex-wrap align-items-center gap-x-2 gap-y-1 mt-1 small" style="font-size: 11px;">
+                        <div class="text-muted d-flex flex-wrap align-items-center gap-x-2 gap-y-1 mt-1 small" style="font-size: 12px;">
                             @if(!empty($bizAddress))
                                 <span class="d-inline-flex align-items-center text-dark">
                                     <i class="fa-solid fa-location-dot text-danger me-1"></i>{{ $bizAddress }}
@@ -84,7 +84,7 @@
                                 @if(!empty($bizAddress))<span class="text-muted opacity-50">·</span>@endif
                                 <span class="text-dark d-inline-flex align-items-center">
                                     <i class="fa-brands fa-whatsapp text-success me-1"></i>
-                                    <i class="fa-solid fa-phone text-primary me-1" style="font-size: 10px;"></i>
+                                    <i class="fa-solid fa-phone text-primary me-1" style="font-size: 12px;"></i>
                                     {{ $bizUnifiedContact }}
                                 </span>
                             @endif
@@ -173,14 +173,14 @@
             <div class="row g-2 align-items-center">
                 <div class="col-md-3">
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white border-end-0 text-muted fw-bold" id="tenderRefLabel" style="font-size: 11.5px; height: 34px;">সূত্র বা PO নম্বর</span>
+                        <span class="input-group-text bg-white border-end-0 text-muted fw-bold" id="tenderRefLabel" style="font-size: 12px; height: 34px;">সূত্র বা PO নম্বর</span>
                         <input type="text" name="reference_no" id="f-reference_no" class="form-control bg-white font-monospace" 
                                value="{{ old('reference_no', $invoice->reference_no) }}" style="height: 34px;">
                     </div>
                 </div>
                 <div class="col-md-9">
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white border-end-0 text-muted fw-bold" id="tenderSubjectLabel" style="font-size: 11.5px; height: 34px;">বিষয় <span class="text-danger">*</span></span>
+                        <span class="input-group-text bg-white border-end-0 text-muted fw-bold" id="tenderSubjectLabel" style="font-size: 12px; height: 34px;">বিষয় <span class="text-danger">*</span></span>
                         <input type="text" name="subject" id="f-subject" class="form-control bg-white fw-semibold" 
                                value="{{ old('subject', $invoice->subject) }}" style="height: 34px;">
                     </div>
@@ -190,13 +190,13 @@
                 <div class="col-12" id="validityPresetRow" style="{{ in_array($currentType, ['quotation', 'tender']) ? '' : 'display:none;' }}">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1 border-top border-secondary-subtle">
                         <div class="d-flex align-items-center gap-1.5 flex-wrap" id="dynamicSubjectPresets">
-                            <span class="small text-muted fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-bolt text-warning me-1"></i>দ্রুত বিষয়:</span>
+                            <span class="small text-muted fw-semibold" style="font-size: 12px;"><i class="fa-solid fa-bolt text-warning me-1"></i>দ্রুত বিষয়:</span>
                             <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Supply of Books & Publications')">বই সরবরাহ</button>
                             <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Publication Printing & Binding Work')">ছাপা ও বাঁধাই</button>
                             <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark small" onclick="setPresetSubject('Institutional Books & Stationery Supply')">প্রতিষ্ঠানে সরবরাহ</button>
                         </div>
                         <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                            <span class="small text-muted fw-semibold" style="font-size: 11px;"><i class="fa-regular fa-clock me-1"></i>মেয়াদ:</span>
+                            <span class="small text-muted fw-semibold" style="font-size: 12px;"><i class="fa-regular fa-clock me-1"></i>মেয়াদ:</span>
                             <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark" onclick="setValidityDays(7)">+7d</button>
                             <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark" onclick="setValidityDays(15)">+15d</button>
                             <button type="button" class="btn btn-white btn-xs border rounded-pill px-2 py-0.5 text-dark" onclick="setValidityDays(30)">+30d</button>
@@ -214,14 +214,14 @@
                 {{-- Left Column: CLIENT / CUSTOMER INFORMATION (Col-md-7) --}}
                 <div class="col-12 col-md-7 border-md-end pe-md-4">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="fw-bold text-dark text-uppercase" style="font-size: 11.5px; letter-spacing: 0.3px;">
+                        <span class="fw-bold text-dark text-uppercase" style="font-size: 12px; letter-spacing: 0.3px;">
                             <i class="fa-solid fa-user-tag me-1.5 text-primary"></i>গ্রাহকের তথ্য
                         </span>
                         <div class="d-flex align-items-center gap-1.5">
-                            <span id="customerMatchBadge" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="display:none; font-size: 10.5px;">
+                            <span id="customerMatchBadge" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="display:none; font-size: 12px;">
                                 <i class="fa-solid fa-circle-check me-1"></i>গ্রাহক যুক্ত আছে
                             </span>
-                            <button type="button" id="btnClearCustomerInfo" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0.5" style="display:none; font-size: 10px;" onclick="clearClientInfo()" title="মুছে নতুন গ্রাহক লিখুন">
+                            <button type="button" id="btnClearCustomerInfo" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0.5" style="display:none; font-size: 12px;" onclick="clearClientInfo()" title="মুছে নতুন গ্রাহক লিখুন">
                                 <i class="fa-solid fa-rotate-left me-1"></i>মুছে দিন
                             </button>
                         </div>
@@ -230,7 +230,7 @@
                     <div class="row g-2">
                         <div class="col-12 position-relative">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 11.5px;">নাম <span class="text-danger">*</span></span>
+                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 12px;">নাম <span class="text-danger">*</span></span>
                                 <input type="text" name="customer_name" id="inputCustomerName" 
                                        class="form-control client-autocomplete-input fw-bold text-dark @error('customer_name') is-invalid @enderror" 
                                        value="{{ old('customer_name', $invoice->customer_name) }}" required autocomplete="off" style="height: 34px;">
@@ -239,7 +239,7 @@
 
                         <div class="col-md-6">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 11px;">পদবি</span>
+                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 12px;">পদবি</span>
                                 <input type="text" name="customer_designation" id="inputCustomerDesignation" 
                                        class="form-control" 
                                        value="{{ old('customer_designation', $invoice->customer_designation) }}" style="height: 34px;">
@@ -247,7 +247,7 @@
                         </div>
                         <div class="col-md-6 position-relative">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 11px;">প্রতিষ্ঠান</span>
+                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 12px;">প্রতিষ্ঠান</span>
                                 <input type="text" name="customer_org" id="inputCustomerOrg" 
                                        class="form-control client-autocomplete-input text-primary fw-semibold" 
                                        value="{{ old('customer_org', $invoice->customer_org) }}" autocomplete="off" style="height: 34px;">
@@ -256,7 +256,7 @@
 
                         <div class="col-md-6 position-relative">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 11px;">ফোন / হোয়াটসঅ্যাপ</span>
+                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 12px;">ফোন / হোয়াটসঅ্যাপ</span>
                                 <input type="text" name="customer_phone" id="inputCustomerPhone" 
                                        class="form-control client-autocomplete-input font-monospace fw-semibold" 
                                        value="{{ old('customer_phone', $invoice->customer_phone) }}" autocomplete="off" style="height: 34px;">
@@ -264,7 +264,7 @@
                         </div>
                         <div class="col-md-6">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 11px;">ই-মেইল</span>
+                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 12px;">ই-মেইল</span>
                                 <input type="email" name="customer_email" id="inputCustomerEmail" 
                                        class="form-control font-monospace" 
                                        value="{{ old('customer_email', $invoice->customer_email) }}" style="height: 34px;">
@@ -273,7 +273,7 @@
 
                         <div class="col-12">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 11px;">ঠিকানা</span>
+                                <span class="input-group-text bg-white text-muted" style="width: 85px; font-size: 12px;">ঠিকানা</span>
                                 <input type="text" name="customer_address" id="inputCustomerAddress" 
                                        class="form-control" 
                                        value="{{ old('customer_address', $invoice->customer_address) }}" style="height: 34px;">
@@ -284,7 +284,7 @@
 
                 {{-- Right Column: ORDER & BILLING DETAILS (Col-md-5) --}}
                 <div class="col-12 col-md-5 ps-md-3">
-                    <div class="fw-bold text-dark text-uppercase mb-2" style="font-size: 11.5px; letter-spacing: 0.3px;">
+                    <div class="fw-bold text-dark text-uppercase mb-2" style="font-size: 12px; letter-spacing: 0.3px;">
                         <i class="fa-solid fa-receipt me-1.5 text-primary"></i>বিল ও অর্ডারের সেটিংস
                     </div>
 
@@ -292,7 +292,7 @@
                         {{-- Sales Category --}}
                         <div class="col-12">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 11px;">বিভাগ:</span>
+                                <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 12px;">বিভাগ:</span>
                                 <select name="sales_category" id="salesCategorySelect" class="form-select fw-bold border-primary-subtle" onchange="toggleSalesCategory(this.value)" style="height: 34px;">
                                     <option value="books" @selected($salesCategory === 'books')>বই ও প্রকাশনা</option>
                                     <option value="stationery" @selected($salesCategory === 'stationery')>স্টেশনারি বিক্রি</option>
@@ -306,7 +306,7 @@
                         {{-- Payment Method --}}
                         <div class="col-12">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 11px;">পরিশোধ:</span>
+                                <span class="input-group-text bg-white text-muted fw-bold" style="width: 105px; font-size: 12px;">পরিশোধ:</span>
                                 <select name="payment_method" class="form-select" style="height: 34px;">
                                     <option value="Cash" @selected(old('payment_method', $invoice->payment_method) === 'Cash')>নগদ টাকা</option>
                                     <option value="Bank Transfer" @selected(old('payment_method', $invoice->payment_method) === 'Bank Transfer')>ব্যাংক ট্রান্সফার</option>
@@ -334,7 +334,7 @@
                         {{-- Due Date / Settlement Target --}}
                         <div class="col-12">
                             <div class="input-group input-group-sm">
-                                <span class="input-group-text bg-white text-muted" style="width: 105px; font-size: 11px;">বাকির শেষ তারিখ:</span>
+                                <span class="input-group-text bg-white text-muted" style="width: 105px; font-size: 12px;">বাকির শেষ তারিখ:</span>
                                 <input type="date" name="due_date" id="dueDateInput" class="form-control" 
                                        value="{{ old('due_date', $invoice->due_date?->format('Y-m-d')) }}" style="height: 34px;">
                             </div>
@@ -361,7 +361,7 @@
         {{-- Dropdown Quick Presets for Stationery --}}
         <div id="stationeryPresetsWrap" class="mb-2 p-2 px-3 bg-light rounded-3 border border-info-subtle" style="display: none;">
             <div class="d-flex align-items-center gap-2">
-                <span class="small fw-bold text-dark text-nowrap" style="font-size: 11.5px;">
+                <span class="small fw-bold text-dark text-nowrap" style="font-size: 12px;">
                     <i class="fa-solid fa-pen-ruler text-info me-1"></i> স্টেশনারির তৈরি নমুনা:
                 </span>
                 <select class="form-select form-select-sm border-info fw-semibold" id="stationeryPresetSelect" onchange="onStationeryPresetSelected(this)" style="height: 32px;">
@@ -405,7 +405,7 @@
         {{-- Dropdown Quick Presets for Printing Goods & Services --}}
         <div id="printingPresetsWrap" class="mb-2 p-2 px-3 bg-light rounded-3 border border-warning-subtle" style="display: none;">
             <div class="d-flex align-items-center gap-2">
-                <span class="small fw-bold text-dark text-nowrap" style="font-size: 11.5px;">
+                <span class="small fw-bold text-dark text-nowrap" style="font-size: 12px;">
                     <i class="fa-solid fa-print text-warning me-1"></i> ছাপার তৈরি নমুনা:
                 </span>
                 <select class="form-select form-select-sm border-warning fw-semibold" id="printingPresetSelect" onchange="onPrintingPresetSelected(this)" style="height: 32px;">
@@ -449,7 +449,7 @@
         {{-- Dropdown Quick Presets for PVC / Banner Printing --}}
         <div id="pvcBannerPresetsWrap" class="mb-2 p-2 px-3 bg-light rounded-3 border border-danger-subtle" style="display: none;">
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="small fw-bold text-dark text-nowrap" style="font-size: 11.5px;">
+                <span class="small fw-bold text-dark text-nowrap" style="font-size: 12px;">
                     <i class="fa-solid fa-flag text-danger me-1"></i> পিভিসি ও ব্যানার প্রিসেট:
                 </span>
                 <div class="flex-grow-1" style="min-width: 250px;">
@@ -479,13 +479,13 @@
                 </div>
                 {{-- Quick Banner Size to Sqft Calculator Helper --}}
                 <div class="d-inline-flex align-items-center gap-1.5 bg-white border border-danger-subtle rounded-2 px-2 py-1 shadow-2xs">
-                    <span class="small text-muted fw-semibold" style="font-size: 11px;"><i class="fa-solid fa-calculator text-danger me-1"></i>মাপ ক্যালকুলেটর:</span>
-                    <input type="number" step="0.1" id="quickBannerW" placeholder="প্রস্থ (ফুট)" class="form-control form-control-sm text-center p-1" style="width: 75px; height: 26px; font-size: 11px;" title="দৈর্ঘ্য / প্রস্থ (ফুট)">
+                    <span class="small text-muted fw-semibold" style="font-size: 12px;"><i class="fa-solid fa-calculator text-danger me-1"></i>মাপ ক্যালকুলেটর:</span>
+                    <input type="number" step="0.1" id="quickBannerW" placeholder="প্রস্থ (ফুট)" class="form-control form-control-sm text-center p-1" style="width: 75px; height: 26px; font-size: 12px;" title="দৈর্ঘ্য / প্রস্থ (ফুট)">
                     <span class="text-muted small">×</span>
-                    <input type="number" step="0.1" id="quickBannerH" placeholder="উচ্চতা (ফুট)" class="form-control form-control-sm text-center p-1" style="width: 75px; height: 26px; font-size: 11px;" title="উচ্চতা / মাপ (ফুট)">
+                    <input type="number" step="0.1" id="quickBannerH" placeholder="উচ্চতা (ফুট)" class="form-control form-control-sm text-center p-1" style="width: 75px; height: 26px; font-size: 12px;" title="উচ্চতা / মাপ (ফুট)">
                     <span class="text-muted small">=</span>
-                    <span id="quickBannerSqftResult" class="badge bg-danger-subtle text-danger font-monospace fw-bold px-1.5 py-1" style="font-size: 11px;">0 Sft</span>
-                    <button type="button" class="btn btn-xs btn-outline-danger py-0.5 px-2 rounded-1 fw-bold" onclick="applyQuickBannerSqft()" title="সর্বশেষ রো-তে এই স্কয়ারফিট ও সাইজ যোগ করুন" style="font-size: 10.5px;">
+                    <span id="quickBannerSqftResult" class="badge bg-danger-subtle text-danger font-monospace fw-bold px-1.5 py-1" style="font-size: 12px;">0 Sft</span>
+                    <button type="button" class="btn btn-xs btn-outline-danger py-0.5 px-2 rounded-1 fw-bold" onclick="applyQuickBannerSqft()" title="সর্বশেষ রো-তে এই স্কয়ারফিট ও সাইজ যোগ করুন" style="font-size: 12px;">
                         <i class="fa-solid fa-arrow-down me-0.5"></i>রো-তে বসান
                     </button>
                 </div>
@@ -494,7 +494,7 @@
 
         {{-- Schedule of Items & Rates Table (Authentic Invoice Table Layout) --}}
         <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="fw-bold text-dark text-uppercase" style="font-size: 11.5px; letter-spacing: 0.3px;" id="itemsSectionTitle">
+            <span class="fw-bold text-dark text-uppercase" style="font-size: 12px; letter-spacing: 0.3px;" id="itemsSectionTitle">
                 <i class="fa-solid fa-list-check me-1.5 text-primary"></i>পণ্য ও দরের তালিকা
             </span>
             <div class="d-flex align-items-center gap-2">
@@ -525,7 +525,7 @@
         <div class="table-responsive rounded-2 border mb-3 invoice-table-wrap">
             <table class="table table-bordered align-middle mb-0 invoice-items-table" id="itemsTable">
                 <thead>
-                    <tr class="text-uppercase" style="font-size: 10.5px; letter-spacing: 0.4px;">
+                    <tr class="text-uppercase" style="font-size: 12px; letter-spacing: 0.4px;">
                         <th style="width: 34px;" class="text-center py-2">#</th>
                         <th style="width: {{ $editTitleW }}%;" class="py-2" id="thTitleCol"><span id="thTitleLabel">পণ্য বা বইয়ের নাম</span> <span class="text-danger">*</span></th>
                         <th style="width: {{ $editSpecW }}%;" class="py-2" id="thAuthorCol"><span id="thAuthorLabel">লেখক বা বিবরণ</span></th>
@@ -663,14 +663,14 @@
                 <tfoot class="border-top-2 bg-light">
                     <tr>
                         <td colspan="5" class="py-2.5 px-3">
-                            <span class="small fw-semibold text-muted text-uppercase" style="font-size: 11px; letter-spacing: 0.5px;">মোট পণ্য:</span>
+                            <span class="small fw-semibold text-muted text-uppercase" style="font-size: 12px; letter-spacing: 0.5px;">মোট পণ্য:</span>
                             <span id="tableItemCount" class="badge bg-white text-dark border px-2 py-0.5 fw-bold font-monospace ms-1">{{ count($items) }}</span>
                         </td>
                         <td class="text-center py-2.5 px-1">
                             <span id="tableTotalQty" class="fw-bold font-monospace text-dark d-inline-block" style="font-size: 13.5px;" title="মোট সংখ্যা">1</span>
                         </td>
                         <td colspan="3" class="text-end py-2.5 px-2">
-                            <span class="small text-muted text-uppercase fw-bold" style="font-size: 11px; letter-spacing: 0.5px;">উপমোট:</span>
+                            <span class="small text-muted text-uppercase fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">উপমোট:</span>
                         </td>
                         <td class="text-end py-2.5 px-2">
                             <span id="tableSubtotalDisplay" class="fw-bold font-monospace text-primary" style="font-size: 14px;">৳{{ number_format($invoice->subtotal, 2) }}</span>
@@ -685,7 +685,7 @@
             <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1 fw-bold shadow-2xs" onclick="addItemRow()">
                 নতুন সারি যোগ করুন
             </button>
-            <span class="small text-muted font-monospace" style="font-size: 11px;">
+            <span class="small text-muted font-monospace" style="font-size: 12px;">
                 <i class="fa-solid fa-calculator me-1 text-secondary"></i>মোট নিজে নিজে হিসাব হয়
             </span>
         </div>
@@ -696,11 +696,11 @@
             <div class="col-12 col-md-6 col-lg-7">
                 <div class="bg-white rounded-3 border p-3 h-100 shadow-2xs">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2.5 pb-2 border-bottom">
-                        <span class="fw-bold text-dark text-uppercase" style="font-size: 11.5px; letter-spacing: 0.3px;">
+                        <span class="fw-bold text-dark text-uppercase" style="font-size: 12px; letter-spacing: 0.3px;">
                             <i class="fa-solid fa-file-contract me-1.5 text-primary"></i>শর্ত ও নোট
                         </span>
                         <div class="flex-grow-1 flex-sm-grow-0" style="min-width: 250px; max-width: 100%;">
-                            <select class="form-select form-select-sm border-secondary-subtle fw-semibold shadow-xs" id="termsPresetSelect" onchange="applyTermsPreset(this.value)" style="min-height: 32px; height: 32px; font-size: 11.5px; line-height: 1.4; padding: 4px 28px 4px 10px; cursor: pointer;">
+                            <select class="form-select form-select-sm border-secondary-subtle fw-semibold shadow-xs" id="termsPresetSelect" onchange="applyTermsPreset(this.value)" style="min-height: 32px; height: 32px; font-size: 12px; line-height: 1.4; padding: 4px 28px 4px 10px; cursor: pointer;">
                                 <option value="">শর্তের নমুনা বাছুন</option>
                                 <option value="printing">ছাপার শর্ত</option>
                                 <option value="pvc_banner">পিভিসি ও ব্যানার ছাপার শর্ত</option>
@@ -714,20 +714,20 @@
                     </div>
 
                     <div class="mb-2.5">
-                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">
+                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 12px;">
                             শর্তাবলি
                         </label>
                         <textarea name="terms_conditions" id="termsConditionsInput" rows="3" 
                                   class="form-control form-control-sm rounded-2 font-monospace" 
-                                  style="font-size: 11.5px; line-height: 1.45;">{{ old('terms_conditions', $invoice->terms_conditions) }}</textarea>
+                                  style="font-size: 12px; line-height: 1.45;">{{ old('terms_conditions', $invoice->terms_conditions) }}</textarea>
                     </div>
 
                     <div>
-                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">
+                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 12px;">
                             বিশেষ নোট (কাগজে ছাপা হয়)
                         </label>
                         <textarea name="notes" rows="2" class="form-control form-control-sm rounded-2" 
-                                  style="font-size: 11.5px; line-height: 1.4;">{{ old('notes', $invoice->notes) }}</textarea>
+                                  style="font-size: 12px; line-height: 1.4;">{{ old('notes', $invoice->notes) }}</textarea>
                     </div>
                 </div>
             </div>
@@ -735,9 +735,9 @@
             {{-- Right: Financial Settlement Box matching Authentic Invoice Summary Table --}}
             <div class="col-12 col-md-6 col-lg-5">
                 <div class="bg-white rounded-3 border p-3 h-100 shadow-2xs">
-                    <div class="fw-bold text-dark text-uppercase mb-2.5 pb-2 border-bottom d-flex align-items-center justify-content-between" style="font-size: 11.5px; letter-spacing: 0.3px;">
+                    <div class="fw-bold text-dark text-uppercase mb-2.5 pb-2 border-bottom d-flex align-items-center justify-content-between" style="font-size: 12px; letter-spacing: 0.3px;">
                         <span><i class="fa-solid fa-calculator me-1.5 text-primary"></i>টাকার হিসাব</span>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 10px;">নিষ্পত্তি</span>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace" style="font-size: 12px;">নিষ্পত্তি</span>
                     </div>
 
                     <table class="table-borderless w-100 p-0 m-0" style="line-height: 1.8; font-size: 12.5px;">
@@ -761,12 +761,12 @@
                             <td class="text-end py-1">
                                 <div class="d-inline-flex align-items-center gap-1 justify-content-end">
                                     <div class="input-group input-group-sm" style="width: 70px;">
-                                        <input type="number" step="0.01" id="discountPercentInput" class="form-control form-control-sm font-monospace text-center text-danger fw-bold p-1" value="{{ $initDiscPct }}" min="0" max="100" placeholder="%" oninput="onSpecialDiscPercentChange()" style="height: 28px; font-size: 11px;">
-                                        <span class="input-group-text p-1 text-muted" style="font-size: 10px;">%</span>
+                                        <input type="number" step="0.01" id="discountPercentInput" class="form-control form-control-sm font-monospace text-center text-danger fw-bold p-1" value="{{ $initDiscPct }}" min="0" max="100" placeholder="%" oninput="onSpecialDiscPercentChange()" style="height: 28px; font-size: 12px;">
+                                        <span class="input-group-text p-1 text-muted" style="font-size: 12px;">%</span>
                                     </div>
                                     <div class="input-group input-group-sm" style="width: 100px;">
-                                        <span class="input-group-text p-1 text-muted" style="font-size: 10px;">৳</span>
-                                        <input type="number" step="0.01" name="discount" id="discountInput" class="form-control form-control-sm font-monospace text-end text-danger fw-bold p-1" value="{{ old('discount', $invoice->discount ?? 0) }}" min="0" placeholder="0.00" oninput="onSpecialDiscAmountChange()" style="height: 28px; font-size: 11px;">
+                                        <span class="input-group-text p-1 text-muted" style="font-size: 12px;">৳</span>
+                                        <input type="number" step="0.01" name="discount" id="discountInput" class="form-control form-control-sm font-monospace text-end text-danger fw-bold p-1" value="{{ old('discount', $invoice->discount ?? 0) }}" min="0" placeholder="0.00" oninput="onSpecialDiscAmountChange()" style="height: 28px; font-size: 12px;">
                                     </div>
                                 </div>
                             </td>
@@ -781,20 +781,20 @@
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch" id="togglePreviousDueCheck" 
                                                    onchange="togglePreviousDueInput(this.checked)" {{ $hasPrevDue ? 'checked' : '' }}>
-                                            <label class="form-check-label small fw-bold text-dark" for="togglePreviousDueCheck" style="font-size: 11px;">
+                                            <label class="form-check-label small fw-bold text-dark" for="togglePreviousDueCheck" style="font-size: 12px;">
                                                 আগের বাকি যোগ করুন
                                             </label>
                                         </div>
                                         <div id="previousDueInputWrap" style="{{ $hasPrevDue ? 'display: block;' : 'display: none;' }}">
                                             <div class="input-group input-group-sm" style="width: 115px;">
-                                                <span class="input-group-text p-1 bg-white fw-bold" style="font-size: 10px;">৳</span>
+                                                <span class="input-group-text p-1 bg-white fw-bold" style="font-size: 12px;">৳</span>
                                                 <input type="number" step="0.01" name="previous_due" id="previousDueInput" 
                                                        class="form-control form-control-sm font-monospace fw-bold text-dark p-1 text-end" 
-                                                       value="{{ old('previous_due', $invoice->previous_due ?? 0) }}" min="0" placeholder="0.00" oninput="calcTotals()" style="height: 26px; font-size: 11px;">
+                                                       value="{{ old('previous_due', $invoice->previous_due ?? 0) }}" min="0" placeholder="0.00" oninput="calcTotals()" style="height: 26px; font-size: 12px;">
                                             </div>
                                         </div>
                                     </div>
-                                    <div id="customerDueLiveNotice" class="small mt-1 text-dark fw-semibold" style="display: none; font-size: 11px;"></div>
+                                    <div id="customerDueLiveNotice" class="small mt-1 text-dark fw-semibold" style="display: none; font-size: 12px;"></div>
                                 </div>
                             </td>
                         </tr>
@@ -819,7 +819,7 @@
                             @if($paymentsCount > 1)
                                 <tr>
                                     <td colspan="2" class="py-1">
-                                        <div class="alert alert-info py-1.5 px-2 rounded-2 small mb-1 border-0" style="font-size: 11px;">
+                                        <div class="alert alert-info py-1.5 px-2 rounded-2 small mb-1 border-0" style="font-size: 12px;">
                                             <i class="fa-solid fa-circle-info me-1 text-primary"></i> 
                                             এই বিলে <strong>{{ $paymentsCount }}টি কিস্তি জমা</strong> রেকর্ড রয়েছে (মোট ৳{{ number_format($invoice->paid_amount, 2) }})। কিস্তিগুলো ইনভয়েস শো পেইজের পেমেন্ট ট্র্যাকার থেকে পরিচালনা করা যাবে।
                                         </div>
@@ -839,7 +839,7 @@
                                 </td>
                                 <td class="text-end py-1">
                                     <div class="input-group input-group-sm ms-auto" style="width: 120px;">
-                                        <span class="input-group-text p-1 bg-white text-success fw-bold" style="font-size: 10px;">৳</span>
+                                        <span class="input-group-text p-1 bg-white text-success fw-bold" style="font-size: 12px;">৳</span>
                                         <input type="number" step="0.01" name="paid_amount" id="paidInput" 
                                                class="form-control form-control-sm font-monospace text-end fw-bold text-success p-1" 
                                                value="{{ old('paid_amount', $invoice->paid_amount ?? 0) }}" min="0" oninput="calcTotals()" style="height: 28px; font-size: 12px;"
@@ -855,7 +855,7 @@
                     </table>
 
                     {{-- Notice for Quotation / Tender --}}
-                    <div id="quotationNoticeSection" class="d-none alert alert-info py-2 px-2.5 rounded-2 small mt-2 mb-0 border-0" style="font-size: 11px;">
+                    <div id="quotationNoticeSection" class="d-none alert alert-info py-2 px-2.5 rounded-2 small mt-2 mb-0 border-0" style="font-size: 12px;">
                         <i class="fa-solid fa-circle-info me-1 text-primary"></i> 
                         <strong>প্রস্তাবের ধরন:</strong> বিল না বানানো পর্যন্ত কোনো টাকা জমা লেখা হবে না।
                     </div>
@@ -1127,7 +1127,7 @@
                     <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-2xs" onclick="openQuickAddBookModal(${rowIndex}, '${escapeHtml(query)}')">
                         <i class="fa-solid fa-circle-plus me-1"></i> + Add "${escapeHtml(query)}" to Bookshop
                     </button>
-                    <div class="text-muted small mt-1" style="font-size: 11px;">Can be used directly as a custom item in this invoice</div>
+                    <div class="text-muted small mt-1" style="font-size: 12px;">Can be used directly as a custom item in this invoice</div>
                 </div>
             `;
             dropdown.classList.remove('d-none');
@@ -1138,7 +1138,7 @@
         let html = `
             <div class="px-3 py-1.5 bg-light border-bottom small fw-bold text-muted d-flex justify-content-between align-items-center">
                 <span><i class="fa-solid fa-book-open text-primary me-1.5"></i> ${isDefaultList ? 'Catalog Books' : 'Found'} (${results.length}):</span>
-                <span class="badge bg-white text-muted border font-monospace" style="font-size: 10px;">↑ ↓ Enter</span>
+                <span class="badge bg-white text-muted border font-monospace" style="font-size: 12px;">↑ ↓ Enter</span>
             </div>
             <div class="list-group list-group-flush p-1">
         `;
@@ -1168,7 +1168,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold text-dark fs-6 text-truncate">${titleHtml}</div>
-                            <div class="text-muted text-truncate mt-0.5" style="font-size: 11.5px;">
+                            <div class="text-muted text-truncate mt-0.5" style="font-size: 12px;">
                                 ${author ? `<i class="fa-solid fa-pen-nib me-1 text-primary"></i>${escapeHtml(author)}` : ''}
                                 ${pubName ? `· <span class="badge bg-light text-secondary border px-1.5 py-0.5 rounded-pill">${escapeHtml(pubName)}</span>` : ''}
                                 <span class="badge bg-primary-subtle text-primary border px-1.5 py-0.5 rounded-pill ms-1">Hardcover</span>
@@ -1178,7 +1178,7 @@
                     </div>
                     <div class="text-end text-nowrap ps-2" style="flex-shrink: 0;">
                         <div class="fw-bold text-primary font-monospace fs-6">৳${parseFloat(sellPrice).toFixed(2)}</div>
-                        ${regPrice > sellPrice ? `<del class="text-muted small" style="font-size: 11px;">৳${parseFloat(regPrice).toFixed(2)}</del> <span class="badge bg-success-subtle text-success py-0 px-1 rounded-pill" style="font-size: 10px;">${discPct}% off</span>` : ''}
+                        ${regPrice > sellPrice ? `<del class="text-muted small" style="font-size: 12px;">৳${parseFloat(regPrice).toFixed(2)}</del> <span class="badge bg-success-subtle text-success py-0 px-1 rounded-pill" style="font-size: 12px;">${discPct}% off</span>` : ''}
                     </div>
                 </a>
             `;
@@ -1724,13 +1724,13 @@
                 const modal = bootstrap.Modal.getInstance(modalEl);
                 if (modal) modal.hide();
             } else {
-                alertBox.innerHTML = `<div class="alert alert-danger py-2 small">${data.message || 'Error saving book.'}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-danger py-2 small">${admEsc(data.message || 'Error saving book.')}</div>`;
             }
         })
         .catch(err => {
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save & Insert Book';
-            alertBox.innerHTML = `<div class="alert alert-danger py-2 small">Error: ${err.message}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger py-2 small">Error: ${admEsc(err.message)}</div>`;
         });
     }
 
@@ -1793,7 +1793,7 @@
             if (itemsSectionTitle) itemsSectionTitle.innerHTML = '<i class="fa-solid fa-list-check me-2 text-indigo"></i>Schedule of Requirements & BoQ';
             if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'Specify items, paper size, quantity, and estimated pricing';
 
-            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> Save Tender Changes';
+            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> দরপত্রের বদল সংরক্ষণ';
             submitBtn.className = 'btn btn-purple w-100 py-3 rounded-pill fw-bold shadow-sm text-white';
             submitBtn.style.backgroundColor = '#582be8';
             submitBtn.style.borderColor = '#582be8';
@@ -1819,7 +1819,7 @@
             if (itemsSectionTitle) itemsSectionTitle.innerHTML = '<i class="fa-solid fa-list-check me-2 text-warning-emphasis"></i>Quotation Items & Rates';
             if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'List books or custom printing service line items';
 
-            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> Save Quotation Changes';
+            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> কোটেশনের বদল সংরক্ষণ';
             submitBtn.className = 'btn btn-warning w-100 py-3 rounded-pill fw-bold shadow-sm text-dark';
             submitBtn.style.backgroundColor = '#eab308';
             submitBtn.style.borderColor = '#ca8a04';
@@ -1845,7 +1845,7 @@
             if (itemsSectionTitle) itemsSectionTitle.innerHTML = '<i class="fa-solid fa-truck me-2 text-info"></i>Delivery Items';
             if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'Quantities, packaging, and dispatch item list';
 
-            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> Save Delivery Challan Changes';
+            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> চালানের বদল সংরক্ষণ';
             submitBtn.className = 'btn btn-info w-100 py-3 rounded-pill fw-bold shadow-sm text-white';
             submitBtn.style.backgroundColor = '#0891b2';
             submitBtn.style.borderColor = '#0891b2';
@@ -1872,7 +1872,7 @@
             if (itemsSectionTitle) itemsSectionTitle.innerHTML = '<i class="fa-solid fa-list-check me-2 text-success"></i>Bill / Invoice Items';
             if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'Select catalog books or custom billing line items';
 
-            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> Save Bill Changes';
+            submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> বিলের বদল সংরক্ষণ';
             submitBtn.className = 'btn btn-success w-100 py-3 rounded-pill fw-bold shadow-sm';
             submitBtn.style.backgroundColor = '';
             submitBtn.style.borderColor = '';
@@ -2226,7 +2226,7 @@
 
             let html = `
                 <div class="px-2 py-1 mb-1 border-bottom d-flex align-items-center justify-content-between bg-light rounded-top">
-                    <span class="small fw-bold text-muted text-uppercase" style="font-size: 10.5px;">
+                    <span class="small fw-bold text-muted text-uppercase" style="font-size: 12px;">
                         <i class="fa-solid fa-users text-primary me-1"></i>Matching Customers (${customers.length})
                     </span>
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 9.5px;">Click to auto-fill</span>
@@ -2245,14 +2245,14 @@
                                     ${c.org ? `<span class="badge bg-white text-dark border fw-semibold shadow-2xs"><i class="fa-solid fa-building text-primary me-0.5"></i>${c.org}</span>` : ''}
                                     ${c.designation ? `<span class="badge bg-secondary-subtle text-secondary fw-normal">${c.designation}</span>` : ''}
                                 </div>
-                                <div class="small text-muted mt-0.5 d-flex align-items-center gap-2.5 flex-wrap" style="font-size: 11.5px;">
+                                <div class="small text-muted mt-0.5 d-flex align-items-center gap-2.5 flex-wrap" style="font-size: 12px;">
                                     ${c.phone ? `<span><i class="fa-solid fa-phone text-success me-0.5"></i><strong>${c.phone}</strong></span>` : ''}
                                     ${c.email ? `<span><i class="fa-solid fa-envelope text-info me-0.5"></i>${c.email}</span>` : ''}
                                 </div>
-                                ${c.address ? `<div class="text-muted small mt-0.5 text-truncate" style="font-size: 11px; max-width: 320px;"><i class="fa-solid fa-location-dot text-danger me-0.5"></i>${c.address}</div>` : ''}
+                                ${c.address ? `<div class="text-muted small mt-0.5 text-truncate" style="font-size: 12px; max-width: 320px;"><i class="fa-solid fa-location-dot text-danger me-0.5"></i>${c.address}</div>` : ''}
                             </div>
                             <div class="text-end text-nowrap">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size: 10px;">${c.source}</span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill" style="font-size: 12px;">${c.source}</span>
                                 ${c.due_amount > 0 ? `<div class="badge bg-danger text-white rounded-pill mt-1 d-block shadow-2xs" style="font-size: 9.5px;"><i class="fa-solid fa-triangle-exclamation me-0.5"></i>Due: ৳${c.due_formatted}</div>` : ''}
                             </div>
                         </div>
@@ -2303,7 +2303,7 @@
         const clearBtn = document.getElementById('btnClearCustomerInfo');
         if (badge) {
             badge.style.display = 'inline-flex';
-            badge.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>${c.source || 'Registered customer'} auto-filled`;
+            badge.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>${admEsc(c.source || 'Registered customer')} auto-filled`;
         }
         if (clearBtn) clearBtn.style.display = 'inline-flex';
 
@@ -2811,7 +2811,7 @@
             if (prtWrap) prtWrap.style.display = 'none';
             if (pvcWrap) pvcWrap.style.display = 'block';
             if (itemsSecTitle) itemsSecTitle.innerHTML = '<i class="fa-solid fa-flag me-2 text-danger"></i>পিভিসি ও ব্যানার প্রিন্টিং মেমো (PVC & Banner Schedule)';
-            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> Add Banner Row';
+            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> ব্যানারের সারি যোগ';
 
             if (thTitle) thTitle.textContent = 'বর্ণনা / কাজের বিবরণ';
             if (thAuthor) thAuthor.textContent = 'সাইজ / মাপ';
@@ -2826,7 +2826,7 @@
             if (prtWrap) prtWrap.style.display = 'none';
             if (pvcWrap) pvcWrap.style.display = 'none';
             if (itemsSecTitle) itemsSecTitle.innerHTML = '<i class="fa-solid fa-pen-ruler me-2 text-info"></i>Stationery Items & Rates';
-            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> Add Item';
+            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> সারি যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Item / Product Title';
             if (thAuthor) thAuthor.textContent = 'Model / Spec';
@@ -2841,7 +2841,7 @@
             if (prtWrap) prtWrap.style.display = 'block';
             if (pvcWrap) pvcWrap.style.display = 'none';
             if (itemsSecTitle) itemsSecTitle.innerHTML = '<i class="fa-solid fa-print me-2 text-warning"></i>Printing & Press Services';
-            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> Add Item';
+            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> সারি যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Job Title / Description';
             if (thAuthor) thAuthor.textContent = 'Size / Spec';
@@ -2856,7 +2856,7 @@
             if (prtWrap) prtWrap.style.display = 'none';
             if (pvcWrap) pvcWrap.style.display = 'none';
             if (itemsSecTitle) itemsSecTitle.innerHTML = '<i class="fa-solid fa-cart-plus me-2 text-secondary"></i>Other Items & Services';
-            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> Add Item';
+            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> সারি যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Item Description';
             if (thAuthor) thAuthor.textContent = 'Spec / Notes';
@@ -2871,7 +2871,7 @@
             if (prtWrap) prtWrap.style.display = 'none';
             if (pvcWrap) pvcWrap.style.display = 'none';
             if (itemsSecTitle) itemsSecTitle.innerHTML = '<i class="fa-solid fa-list-check me-2 text-success"></i>Items & Schedule of Rates';
-            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> Add Item';
+            if (addBtn) addBtn.innerHTML = '<i class="fa-solid fa-plus me-1"></i> সারি যোগ করুন';
 
             if (thTitle) thTitle.textContent = 'Item / Book Title';
             if (thAuthor) thAuthor.textContent = 'Author / Spec';

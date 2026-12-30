@@ -17,7 +17,7 @@
             <a href="{{ route('author.posts.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                 <i class="fas fa-arrow-left me-1"></i> ফিরুন
             </a>
-            <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            <a href="{{ route('blog.show', $post->slug ?: $post->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                 <i class="fas fa-arrow-up-right-from-square me-1"></i> View Live
             </a>
         </div>

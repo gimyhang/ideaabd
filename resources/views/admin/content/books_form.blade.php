@@ -675,7 +675,7 @@
                             <span>বিভাগ <span class="text-danger">*</span></span>
                         </label>
                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill fw-semibold shadow-2xs" 
-                                data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal" style="font-size: 11px;">
+                                data-bs-toggle="modal" data-bs-target="#quickAddCategoryModal" style="font-size: 12px;">
                             + বিভাগ
                         </button>
                     </div>
@@ -707,7 +707,7 @@
                         <label for="f-genre_category" class="a4-field-label mb-0">
                             <span>জনরা</span>
                         </label>
-                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold" style="font-size: 10px;" onclick="toggleNewGenre()" aria-controls="newGenreBox" aria-expanded="false" id="newGenreToggle">নতুন</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold" style="font-size: 12px;" onclick="toggleNewGenre()" aria-controls="newGenreBox" aria-expanded="false" id="newGenreToggle">নতুন</button>
                     </div>
                     <select id="f-genre_category" name="genre_category" class="form-select form-select-sm" onchange="syncGenre(this.value)">
                         <option value="">— Genre —</option>
@@ -772,12 +772,12 @@
                             <span>প্রকাশক <span class="text-danger">*</span></span>
                         </label>
                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill fw-semibold shadow-2xs" 
-                                data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal" style="font-size: 11px;">
-                            + Publisher
+                                data-bs-toggle="modal" data-bs-target="#quickAddPublisherModal" style="font-size: 12px;">
+                            + প্রকাশক
                         </button>
                     </div>
                     <select id="f-publisher_id" name="publisher_id" class="form-select form-select-sm @error('publisher_id') is-invalid @enderror" onchange="handlePublisherChange(this.value)">
-                        <option value="">— Select Publisher —</option>
+                        <option value="">— প্রকাশক বেছে নিন —</option>
                         @foreach (($lookups['publishers'] ?? []) as $pId => $pName)
                             <option value="{{ $pId }}" @selected((string)$val('publisher_id') === (string)$pId)>{{ $pName }}</option>
                         @endforeach
@@ -827,7 +827,7 @@
                         <label for="f-idea_serial_no" class="a4-field-label mb-0">
                             <span>ক্রমিক</span>
                         </label>
-                        <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-0 fw-bold shadow-2xs" onclick="generateAutoIdeaSerialForForm()" style="font-size: 10px;" title="ক্রমিক নিজে নিজে বানান">
+                        <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-0 fw-bold shadow-2xs" onclick="generateAutoIdeaSerialForForm()" style="font-size: 12px;" title="ক্রমিক নিজে নিজে বানান">
                             নিজে নিজে
                         </button>
                     </div>
@@ -843,7 +843,7 @@
                         <label for="f-sku" class="a4-field-label mb-0">
                             <span>SKU</span>
                         </label>
-                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold shadow-2xs" onclick="generateAutoGeneralSkuForForm()" style="font-size: 10px;" title="SKU নিজে নিজে বানান">
+                        <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold shadow-2xs" onclick="generateAutoGeneralSkuForForm()" style="font-size: 12px;" title="SKU নিজে নিজে বানান">
                             নিজে নিজে
                         </button>
                     </div>
@@ -1025,8 +1025,8 @@
             <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom border-light-subtle">
                 <span class="fw-bold text-dark small">প্রচ্ছদ</span>
                 <div class="d-flex align-items-center gap-1">
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle small px-2 py-0.5 rounded-pill" style="font-size: 10px;">2:3</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle small px-2 py-0.5 rounded-pill" style="font-size: 10px;">নিজে নিজে</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle small px-2 py-0.5 rounded-pill" style="font-size: 12px;">2:3</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle small px-2 py-0.5 rounded-pill" style="font-size: 12px;">নিজে নিজে</span>
                 </div>
             </div>
             
@@ -1042,9 +1042,9 @@
                         <img id="mockupCoverImg" src="{{ $currCoverUrl }}" 
                              alt="Cover" class="w-100 h-100 object-fit-cover {{ empty($currCoverUrl) ? 'd-none' : '' }}">
                         <div id="mockupCoverPlaceholder" class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-muted {{ !empty($currCoverUrl) ? 'd-none' : '' }}" style="background: #f1f5f9;">
-                            <span class="small fw-semibold" style="font-size: 11px;">আগে দেখুন</span>
+                            <span class="small fw-semibold" style="font-size: 12px;">আগে দেখুন</span>
                         </div>
-                        <span id="mockupDiscountBadge" class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-xs d-none" style="font-size: 10px;">
+                        <span id="mockupDiscountBadge" class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-xs d-none" style="font-size: 12px;">
                             -0%
                         </span>
                     </div>
@@ -1090,7 +1090,7 @@
                         <i class="fa-solid fa-cloud-arrow-up fs-6"></i>
                     </div>
                     <div class="fw-bold text-dark small mt-1">প্রচ্ছদ তুলুন</div>
-                    <div class="text-muted small" style="font-size: 10.5px;">JPG, PNG, WebP · বড় ছবি আপলোডের আগে ছোট করা হবে</div>
+                    <div class="text-muted small" style="font-size: 12px;">JPG, PNG, WebP · বড় ছবি আপলোডের আগে ছোট করা হবে</div>
                 </div>
             </div>
 
@@ -1098,13 +1098,13 @@
             {{-- Cover Upload Status --}}
             <div id="preview-container-cover_image" class="mt-2 p-2 bg-light rounded-3 border d-none">
                 <div class="d-flex align-items-center gap-2">
-                    <img id="preview-img-cover_image" src="" class="rounded border shadow-xs" style="width: 42px; height: 58px; object-fit: cover;">
+                    <img id="preview-img-cover_image" src="" alt="প্রচ্ছদের নমুনা" class="rounded border shadow-xs" style="width: 42px; height: 58px; object-fit: cover;">
                     <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                         <div class="d-flex align-items-center gap-1 mb-0.5">
                             <span class="badge bg-success text-white py-0.5 px-1.5" style="font-size: 9.5px;">তৈরি</span>
-                            <span id="preview-filesize-cover_image" class="text-muted small fw-semibold" style="font-size: 10.5px;"></span>
+                            <span id="preview-filesize-cover_image" class="text-muted small fw-semibold" style="font-size: 12px;"></span>
                         </div>
-                        <div id="preview-filename-cover_image" class="text-dark small fw-bold text-truncate" style="font-size: 11.5px;"></div>
+                        <div id="preview-filename-cover_image" class="text-dark small fw-bold text-truncate" style="font-size: 12px;"></div>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 rounded-pill shadow-xs" onclick="clearAdminFileInput('f-cover_image', 'preview-container-cover_image', 'mockupCoverImg')" title="সরান">
                         সরান
@@ -1162,7 +1162,7 @@
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 py-1">
                         <i class="fa-solid fa-file-pdf text-danger fs-4"></i>
                         <div class="fw-bold text-dark small mt-0.5">PDF তুলুন</div>
-                        <div class="text-muted small" style="font-size: 10.5px;">নমুনা PDF</div>
+                        <div class="text-muted small" style="font-size: 12px;">নমুনা PDF</div>
                     </div>
                 </div>
 
@@ -1171,9 +1171,9 @@
                     <div id="saved-pdf-notice" class="p-2 mb-2 bg-info-subtle border border-info-subtle rounded-3 d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2 overflow-hidden" style="min-width: 0;">
                             <i class="fa-solid fa-file-circle-check text-info"></i>
-                            <div class="small fw-semibold text-dark text-truncate" style="font-size: 11px;">PDF তোলা আছে</div>
+                            <div class="small fw-semibold text-dark text-truncate" style="font-size: 12px;">PDF তোলা আছে</div>
                         </div>
-                        <a href="{{ $savedPdfUrl }}" target="_blank" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0 fw-semibold" style="font-size: 10px;">
+                        <a href="{{ $savedPdfUrl }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0 fw-semibold" style="font-size: 12px;">
                             নামান
                         </a>
                     </div>
@@ -1185,9 +1185,9 @@
                         <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                             <div class="d-flex align-items-center gap-1 mb-0.5">
                                 <span class="badge bg-danger text-white py-0.5 px-1.5" style="font-size: 9.5px;">তৈরি</span>
-                                <span id="preview-filesize-sample_pdf_path" class="text-muted small fw-semibold" style="font-size: 10.5px;"></span>
+                                <span id="preview-filesize-sample_pdf_path" class="text-muted small fw-semibold" style="font-size: 12px;"></span>
                             </div>
-                            <div id="preview-filename-sample_pdf_path" class="text-dark small fw-bold text-truncate" style="font-size: 11.5px;"></div>
+                            <div id="preview-filename-sample_pdf_path" class="text-dark small fw-bold text-truncate" style="font-size: 12px;"></div>
                         </div>
                         <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 rounded-pill shadow-xs" onclick="clearAdminFileInput('f-sample_pdf_path', 'preview-container-sample_pdf_path', null)" title="সরান">
                             সরান
@@ -1209,7 +1209,7 @@
                     <div class="d-flex flex-column align-items-center justify-content-center gap-1 py-1">
                         <i class="fa-solid fa-images text-primary fs-4"></i>
                         <div class="fw-bold text-dark small mt-0.5">নমুনা পাতা তুলুন</div>
-                        <div class="text-muted small" style="font-size: 10.5px;">একাধিক পাতার ছবি</div>
+                        <div class="text-muted small" style="font-size: 12px;">একাধিক পাতার ছবি</div>
                     </div>
                 </div>
 
@@ -1217,12 +1217,12 @@
                 {{-- Existing Saved Images Gallery --}}
                 @if(!empty($savedImages))
                     <div class="mb-2 p-2 bg-light rounded-3 border">
-                        <div class="small text-muted fw-bold mb-1.5" style="font-size: 10.5px;">তোলা পাতা ({{ count($savedImages) }}):</div>
+                        <div class="small text-muted fw-bold mb-1.5" style="font-size: 12px;">তোলা পাতা ({{ count($savedImages) }}):</div>
                         <div class="d-flex flex-wrap gap-1.5">
                             @foreach($savedImages as $idx => $sImg)
                                 <div class="position-relative rounded overflow-hidden border shadow-2xs" style="width: 44px; height: 58px;">
                                     <img src="{{ $sImg }}" class="w-100 h-100 object-fit-cover" title="Page {{ $idx + 1 }}">
-                                    <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-0.5" style="font-size: 8px;">#{{ $idx + 1 }}</span>
+                                    <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-0.5" style="font-size: 12px;">#{{ $idx + 1 }}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -1232,7 +1232,7 @@
                 <div id="multiImagesSummaryReport" class="p-2 bg-light rounded-3 border mb-2 d-none">
                     <div class="d-flex align-items-center justify-content-between">
                         <span class="small fw-bold text-dark"><span id="multiImagesCountText">0</span> টি পাতা তৈরি</span>
-                        <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 rounded-pill" onclick="clearAdminMultiImages()" style="font-size: 11px;">
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0.5 px-2 rounded-pill" onclick="clearAdminMultiImages()" style="font-size: 12px;">
                             মুছুন
                         </button>
                     </div>
@@ -2560,7 +2560,7 @@
             badge.innerHTML = `
                 <div class="position-relative rounded overflow-hidden" style="height: 64px;">
                     <img src="${url}" class="w-100 h-100 object-fit-cover rounded">
-                    <span class="badge bg-dark position-absolute top-0 start-0 m-0.5" style="font-size: 8px;">#${idx + 1}</span>
+                    <span class="badge bg-dark position-absolute top-0 start-0 m-0.5" style="font-size: 12px;">#${idx + 1}</span>
                 </div>
                 <div class="text-dark fw-semibold text-truncate mt-1" style="font-size: 9.5px;">Page ${idx + 1}</div>
                 <div class="text-muted" style="font-size: 8.5px;">${(file.size/1024).toFixed(0)} KB</div>
@@ -2629,8 +2629,8 @@
                     card.className = 'w-100 bg-white rounded-3 shadow-sm border p-2 text-center position-relative';
                     card.innerHTML = `
                         <div class="d-flex align-items-center justify-content-between mb-1 pb-1 border-bottom px-2">
-                            <span class="badge bg-dark rounded-pill" style="font-size: 10px;">Page ${idx + 1}</span>
-                            <span class="text-muted small" style="font-size: 10.5px;">Sample Page</span>
+                            <span class="badge bg-dark rounded-pill" style="font-size: 12px;">Page ${idx + 1}</span>
+                            <span class="text-muted small" style="font-size: 12px;">Sample Page</span>
                         </div>
                         <img src="${imgSrc}" class="img-fluid rounded border shadow-2xs" style="max-height: 65vh; object-fit: contain;">
                     `;

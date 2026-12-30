@@ -11,12 +11,14 @@
         border: 1px solid #cbd5e1 !important;
         border-radius: 8px !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .destination-box { background-color: #1e293b !important; border: 1px solid #4f5b68 !important; }
     .invoice-table-wrap {
         border-radius: 8px;
         overflow-x: auto !important;
         border: 1px solid #cbd5e1 !important;
         background: #fff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .invoice-table-wrap { background: #1c2738; border: 1px solid #4f5b68 !important; }
     #itemsTable {
         width: 100%;
         min-width: 980px;
@@ -27,7 +29,7 @@
         background-color: #f8fafc;
         color: #1e293b;
         font-weight: 700;
-        font-size: 11px;
+        font-size: 12px;
         letter-spacing: 0.4px;
         padding: 10px 6px;
         border-bottom: 2px solid #94a3b8;
@@ -35,6 +37,7 @@
         vertical-align: middle;
         white-space: nowrap;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable thead th { background-color: #1e293b; color: #d2dce8; border-right: 1px solid #4f5b68; }
     #itemsTable thead th:last-child {
         border-right: none;
     }
@@ -46,12 +49,14 @@
         border-right: 1px solid #cbd5e1;
         transition: background-color 0.15s ease;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tbody td { background-color: #1c2738; border-bottom: 1px solid #4f5b68; border-right: 1px solid #4f5b68; }
     #itemsTable tbody td:last-child {
         border-right: none;
     }
     #itemsTable tbody tr:hover td {
         background-color: #f8fafc;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tbody tr:hover td { background-color: #1e293b; }
     #itemsTable tfoot td {
         background-color: #f8fafc;
         padding: 8px 10px;
@@ -59,6 +64,7 @@
         border-right: 1px solid #cbd5e1;
         vertical-align: middle;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tfoot td { background-color: #1e293b; border-right: 1px solid #4f5b68; }
     #itemsTable tfoot td:last-child {
         border-right: none;
     }
@@ -86,6 +92,7 @@
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
         background-color: #ffffff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .form-control:not(textarea), :where(.dark-mode body, body.dark-mode) #itemsTable .form-select { background-color: #1c2738; border: 1px solid #4f5b68 !important; }
     #itemsTable textarea.form-control {
         min-height: 48px !important;
         max-height: 240px;
@@ -99,6 +106,7 @@
         transition: height 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
         background-color: #ffffff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable textarea.form-control { background-color: #1c2738; border: 1px solid #4f5b68 !important; }
     #itemsTable .input-group {
         align-items: stretch;
     }
@@ -108,7 +116,7 @@
     .btn-row-calc {
         background-color: #fffbeb !important;
         border-color: #fde68a !important;
-        color: #b45309 !important;
+        color: #9a4708 !important;
         width: 28px;
         height: 28px;
         display: inline-flex;
@@ -116,30 +124,36 @@
         justify-content: center;
         transition: all 0.15s ease;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .btn-row-calc { background-color: #4a411c !important; border-color: #857532 !important; color: #fac399 !important; }
     .btn-row-calc:hover {
         background-color: #fef3c7 !important;
         border-color: #f59e0b !important;
         color: #92400e !important;
         transform: scale(1.08);
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .btn-row-calc:hover { background-color: #564c22 !important; color: #f6bf9d !important; }
     #itemsTable .form-control:focus, 
     #itemsTable .form-select:focus {
         border-color: #2563eb !important;
         box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.15) !important;
         background-color: #ffffff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .form-control:focus, :where(.dark-mode body, body.dark-mode) #itemsTable .form-select:focus { background-color: #1c2738; }
     #itemsTable .item-title {
         font-weight: 600;
         color: #0f172a;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .item-title { color: #dae2ec; }
     #itemsTable .item-author {
         color: #475569;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .item-author { color: #becbdd; }
     #itemsTable .item-subtotal {
         color: #0f172a;
         font-weight: 700;
         padding-right: 8px;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .item-subtotal { color: #dae2ec; }
     .table-responsive::-webkit-scrollbar {
         height: 8px;
     }
@@ -172,6 +186,7 @@
         box-shadow: 0 1px 4px rgba(37, 99, 235, 0.18) !important;
         vertical-align: middle;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .calc-check { background-color: #1c2738 !important; }
     .calc-check:hover {
         border-color: #1d4ed8 !important;
         transform: scale(1.12);
@@ -186,6 +201,7 @@
         box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16), 0 4px 10px rgba(0, 0, 0, 0.08) !important;
         border: 1px solid #cbd5e1 !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .book-search-dropdown { border: 1px solid #4f5b68 !important; }
     .book-suggestion-item {
         transition: background-color 0.15s ease;
     }
@@ -193,3 +209,4 @@
     .book-suggestion-item.active {
         background-color: #f0fdf4 !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .book-suggestion-item:hover, :where(.dark-mode body, body.dark-mode) .book-suggestion-item.active { background-color: #21432c !important; }

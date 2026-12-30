@@ -478,7 +478,7 @@
                     <button class="btn btn-outline-secondary rounded-pill px-4 fw-bold me-2" onclick="document.getElementById('clearFaqSearchBtn').click()">
                         <i class="fa-solid fa-rotate-left me-1"></i> রিসেট করুন
                     </button>
-                    <a href="https://wa.me/8801726976982" target="_blank" class="btn btn-success rounded-pill px-4 fw-bold shadow-xs">
+                    <a href="https://wa.me/8801726976982" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-4 fw-bold shadow-xs">
                         <i class="fa-brands fa-whatsapp me-1"></i> সরাসরি হোয়াটসঅ্যাপে জিজ্ঞাসা করুন
                     </a>
                 </div>
@@ -500,7 +500,7 @@
                     আমাদের সার্বক্ষণিক সহায়তা টিম আপনার যেকোনো পরামর্শ, অভিযোগ বা প্রকাশনা অনুসন্ধানের দ্রুত সমাধান দিতে প্রস্তুত।
                 </p>
                 <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap">
-                    <a href="https://wa.me/8801726976982?text={{ urlencode('হ্যালো, আইডিয়া প্রকাশন সাপোর্ট টিমের সাথে কথা বলতে চাই।') }}" target="_blank" 
+                    <a href="https://wa.me/8801726976982?text={{ urlencode('হ্যালো, আইডিয়া প্রকাশন সাপোর্ট টিমের সাথে কথা বলতে চাই।') }}" target="_blank" rel="noopener" 
                        class="btn btn-success btn-lg rounded-pill px-4 py-2.5 fw-bold shadow-sm d-inline-flex align-items-center">
                         <span>হোয়াটসঅ্যাপে কথা বলুন</span>
                     </a>

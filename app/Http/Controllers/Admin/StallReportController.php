@@ -108,7 +108,7 @@ class StallReportController extends Controller
             $transfer = $service->createTransfer($place->id, $central->id, $items, "স্টল বন্ধ: {$stall} — বাকি বই গুদামে ফেরত", auth()->id());
             $service->receiveTransfer($transfer->id, null, auth()->id());
         } catch (\Throwable $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', \App\Support\SafeError::text($e));
         }
 
         $copies = array_sum(array_column($items, 'quantity'));

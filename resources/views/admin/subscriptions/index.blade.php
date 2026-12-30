@@ -87,7 +87,7 @@
                     <div class="col-12 col-md-6 col-xl-4">
                         <div class="card h-100 rounded-4 border {{ $plan->is_featured ? 'border-2 border-primary shadow-sm' : 'border-slate-200' }} position-relative overflow-hidden transition-all">
                             @if($plan->is_featured)
-                                <div class="position-absolute top-0 end-0 bg-primary text-white text-uppercase fw-bold px-3 py-1 rounded-bottom-start-3" style="font-size: 0.68rem; letter-spacing: 0.5px;">
+                                <div class="position-absolute top-0 end-0 bg-primary text-white text-uppercase fw-bold px-3 py-1 rounded-bottom-start-3" style="font-size: 12px; letter-spacing: 0.5px;">
                                     <i class="fa-solid fa-star me-1 text-warning"></i> জনপ্রিয় (Popular)
                                 </div>
                             @endif
@@ -95,8 +95,8 @@
                             <div class="card-body p-4 d-flex flex-column justify-content-between">
                                 <div>
                                     <div class="d-flex align-items-center justify-content-between mb-2">
-                                        <span class="badge {{ $plan->is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.72rem;">
-                                            <i class="fa-solid fa-circle {{ $plan->is_active ? 'text-success' : 'text-secondary' }} me-1" style="font-size: 6px;"></i>
+                                        <span class="badge {{ $plan->is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-2.5 py-1 fw-bold" style="font-size: 12px;">
+                                            <i class="fa-solid fa-circle {{ $plan->is_active ? 'text-success' : 'text-secondary' }} me-1" style="font-size: 12px;"></i>
                                             {{ $plan->is_active ? 'সক্রিয় প্ল্যান (Active)' : 'নিষ্ক্রিয় (Inactive)' }}
                                         </span>
                                         <span class="text-muted small fw-semibold">
@@ -116,7 +116,7 @@
                                     </div>
 
                                     <div class="mb-3">
-                                        <small class="text-uppercase fw-bold text-muted d-block mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">প্ল্যানের সুবিধাসমূহ:</small>
+                                        <small class="text-uppercase fw-bold text-muted d-block mb-2" style="font-size: 12px; letter-spacing: 0.5px;">প্ল্যানের সুবিধাসমূহ:</small>
                                         <ul class="list-unstyled small text-secondary mb-0 d-flex flex-column gap-2">
                                             <li class="d-flex align-items-center gap-2">
                                                 <i class="fa-solid fa-mobile-screen-button text-primary"></i> 
@@ -344,11 +344,11 @@
                                             {{ $sub->expires_at ? $sub->expires_at->format('d M, Y') : '—' }}
                                         </span>
                                         @if($isActive)
-                                            <span class="badge bg-success-subtle text-success rounded-pill px-2" style="font-size: 0.65rem; width: fit-content;">
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-2" style="font-size: 12px; width: fit-content;">
                                                 {{ $remainingDays }} দিন বাকি
                                             </span>
                                         @else
-                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-2" style="font-size: 0.65rem; width: fit-content;">
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-2" style="font-size: 12px; width: fit-content;">
                                                 মেয়াদোত্তীর্ণ
                                             </span>
                                         @endif
@@ -356,7 +356,7 @@
                                 </td>
                                 <td>
                                     <div class="fw-bold text-dark font-monospace">৳{{ number_format($sub->amount_paid, 2) }}</div>
-                                    <small class="text-muted" style="font-size: 0.72rem;">{{ ucfirst(str_replace('_', ' ', $sub->payment_method ?: 'Gateway')) }}</small>
+                                    <small class="text-muted" style="font-size: 12px;">{{ ucfirst(str_replace('_', ' ', $sub->payment_method ?: 'Gateway')) }}</small>
                                 </td>
                                 <td>
                                     @if($isActive)

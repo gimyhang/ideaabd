@@ -101,7 +101,7 @@
                             <h6 class="fw-bold text-dark">গবেষণাপত্রের পূর্ণাঙ্গ সংস্করণ উপলব্ধ</h6>
                             <p class="small text-muted mb-3">এই নিবন্ধটি বিস্তারিত পড়ার জন্য পিডিএফ ডাউনলোড অথবা অনলাইন রিডারে দেখুন।</p>
                             @if($paper->file_path)
-                                <a href="{{ asset('storage/' . $paper->file_path) }}" target="_blank" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <a href="{{ asset('storage/' . $paper->file_path) }}" target="_blank" rel="noopener" class="btn btn-primary rounded-pill px-4 fw-semibold">
                                     <i class="fa-solid fa-download me-1"></i> PDF ডাউনলোড করুন
                                 </a>
                             @endif

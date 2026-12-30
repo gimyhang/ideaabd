@@ -322,22 +322,22 @@
                             <td class="ps-3.5">
                                 <a href="#0" role="button" onclick="event.preventDefault(); openQuickInvoicePreview({{ $purchase->id }})" class="fw-bold text-primary text-decoration-none font-monospace d-inline-flex align-items-center gap-1">
                                     <span>{{ $purchase->purchase_no }}</span>
-                                    <i class="fa-solid fa-circle-info text-muted opacity-50" style="font-size: 11px;"></i>
+                                    <i class="fa-solid fa-circle-info text-muted opacity-50" style="font-size: 12px;"></i>
                                 </a>
                             </td>
                             <td>
                                 @if($catType === 'raw_materials')
-                                    <span class="badge bg-warning-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 11px;">
+                                    <span class="badge bg-warning-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 12px;">
                                         <i class="fa-solid fa-boxes-stacked me-1 text-warning"></i>উপকরণ
                                     </span>
                                 @elseif(in_array($catType, ['stationery', 'electronics', 'appliance', 'grocery'], true))
-                                    <span class="badge bg-success-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 11px;">{{ ucfirst($catType) }}</span>
+                                    <span class="badge bg-success-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 12px;">{{ ucfirst($catType) }}</span>
                                 @elseif($catType === 'other')
-                                    <span class="badge bg-info-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 11px;">
+                                    <span class="badge bg-info-subtle text-dark border px-2 py-0.5 rounded-pill" style="font-size: 12px;">
                                         <i class="fa-solid fa-cart-shopping me-1 text-info"></i>অন্যান্য
                                     </span>
                                 @else
-                                    <span class="badge bg-primary-subtle text-primary border px-2 py-0.5 rounded-pill" style="font-size: 11px;">
+                                    <span class="badge bg-primary-subtle text-primary border px-2 py-0.5 rounded-pill" style="font-size: 12px;">
                                         <i class="fa-solid fa-book me-1"></i>বই
                                     </span>
                                 @endif
@@ -350,20 +350,20 @@
                                     </a>
                                 </div>
                                 @if($partyPhone)
-                                    <div class="text-muted small mt-0.5" style="font-size: 11px;">
+                                    <div class="text-muted small mt-0.5" style="font-size: 12px;">
                                         <a href="tel:{{ $partyPhone }}" class="text-decoration-none text-muted">
-                                            <i class="fa-solid fa-phone text-primary me-1" style="font-size: 10px;"></i>{{ $partyPhone }}
+                                            <i class="fa-solid fa-phone text-primary me-1" style="font-size: 12px;"></i>{{ $partyPhone }}
                                         </a>
                                     </div>
                                 @endif
                                 @if($purchase->publisher_memo_no)
-                                    <div class="small text-muted font-monospace" style="font-size: 10px;">মেমো: {{ $purchase->publisher_memo_no }}</div>
+                                    <div class="small text-muted font-monospace" style="font-size: 12px;">মেমো: {{ $purchase->publisher_memo_no }}</div>
                                 @endif
                             </td>
                             <td class="small text-muted text-nowrap">
                                 {{ $purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : '' }}
                                 @if($purchase->due_amount > 0 && $purchase->due_date)
-                                    <div class="{{ $purchase->due_date->isPast() && !$purchase->due_date->isToday() ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 10.5px;" title="পরিশোধের শেষ তারিখ">
+                                    <div class="{{ $purchase->due_date->isPast() && !$purchase->due_date->isToday() ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 12px;" title="পরিশোধের শেষ তারিখ">
                                         <i class="fa-regular fa-calendar-xmark"></i> {{ $purchase->due_date->format('d M') }}{{ $purchase->due_date->isPast() && !$purchase->due_date->isToday() ? ' · মেয়াদোত্তীর্ণ' : '' }}
                                     </div>
                                 @endif
@@ -625,21 +625,26 @@
 .hover-primary:hover {
     color: #0d6efd !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .hover-primary:hover { color: #97c0fc !important; }
 .quick-status-chip {
-    font-size: 11px;
+    font-size: 12px;
     transition: all 0.15s ease;
 }
 .quick-status-chip.active {
     box-shadow: 0 2px 6px rgba(0,0,0,0.12);
 }
-.kpi-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+.kpi-sub { font-size: 12px; color: #55637a; margin-top: 2px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .kpi-sub { color: #b6c6da; }
 .kpi-bar { height: 4px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-top: 6px; max-width: 160px; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .kpi-bar { background: #313841; }
 .kpi-bar span { display: block; height: 100%; background: #198754; border-radius: 4px; }
 .aging-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: #f1f5f9; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .aging-bar { background: #202b3f; }
 .aging-bar span { display: block; height: 100%; }
 .ag-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; }
 .ag-0 { background: #fbbf24; } .ag-1 { background: #fb923c; } .ag-2 { background: #f87171; } .ag-3 { background: #b91c1c; }
 .purchases-foot td { background: #f8fafc; border-top: 2px solid #e2e8f0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .purchases-foot td { background: #1e293b; border-top: 2px solid #4d5a6a; }
 .period-chips .btn { font-size: 12px; }
 @media (max-width: 575.98px) { .stat-card h3 { font-size: 1.05rem; } .stat-card .rounded-circle { display: none; } }
 </style>
@@ -944,7 +949,7 @@ function openQuickInvoicePreview(purchaseId) {
 
         if (linksEl) {
             linksEl.innerHTML = `
-                <a href="{{ url('admin/purchases') }}/${p.id}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <a href="{{ url('admin/purchases') }}/${p.id}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                     Full Page
                 </a>
                 <a href="{{ url('admin/purchases') }}/${p.id}/edit" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3">

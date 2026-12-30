@@ -73,7 +73,7 @@ class StockTransferController extends Controller
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::text($e),
             ], 422);
         }
     }
@@ -122,7 +122,7 @@ class StockTransferController extends Controller
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::text($e),
             ], 422);
         }
     }
@@ -151,7 +151,7 @@ class StockTransferController extends Controller
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\SafeError::text($e),
             ], 422);
         }
     }

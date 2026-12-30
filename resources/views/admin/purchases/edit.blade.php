@@ -14,7 +14,7 @@
             $partyParam = $purchase->publisher_id ? 'pub_' . $purchase->publisher_id : ($purchase->vendor_name ? 'vendor_' . $purchase->vendor_name : null);
         @endphp
         @if($partyParam)
-            <a href="{{ route('admin.purchases.ledger', ['party' => $partyParam]) }}" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs" target="_blank">
+            <a href="{{ route('admin.purchases.ledger', ['party' => $partyParam]) }}" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs" target="_blank" rel="noopener">
                 <i class="fa-solid fa-book-bookmark me-1"></i> সরবরাহকারী খতিয়ান (Ledger)
             </a>
         @endif
@@ -250,7 +250,7 @@
                                     <i class="fa-solid fa-scale-balanced fs-5"></i>
                                 </div>
                                 <div>
-                                    <div class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 11px;">সরবরাহকারী চলতি খতিয়ান (Running Account)</div>
+                                    <div class="text-white-50 small fw-bold text-uppercase" style="letter-spacing: 0.5px; font-size: 12px;">সরবরাহকারী চলতি খতিয়ান (Running Account)</div>
                                     <h5 class="fw-bold mb-0 text-white text-truncate" id="partyLedgerDisplayName">{{ $purchase->party_name }}</h5>
                                 </div>
                             </div>
@@ -259,19 +259,19 @@
                         <div class="col-12 col-md-8">
                             <div class="row g-2 text-center text-md-start">
                                 <div class="col-6 col-sm-3">
-                                    <span class="text-white-50 small d-block" style="font-size: 11.5px;">বর্তমান বিল (Current Bill):</span>
+                                    <span class="text-white-50 small d-block" style="font-size: 12px;">বর্তমান বিল (Current Bill):</span>
                                     <span class="fw-bold fs-6 text-warning font-monospace" id="barDispCurrentBill">৳{{ number_format($currGrandTotal, 2) }}</span>
                                 </div>
                                 <div class="col-6 col-sm-3">
-                                    <span class="text-white-50 small d-block" style="font-size: 11.5px;">পূর্বের জের (Prev Due):</span>
+                                    <span class="text-white-50 small d-block" style="font-size: 12px;">পূর্বের জের (Prev Due):</span>
                                     <span class="fw-bold fs-6 text-danger font-monospace" id="barDispPrevDue">৳{{ number_format($prevDueVal, 2) }}</span>
                                 </div>
                                 <div class="col-6 col-sm-3">
-                                    <span class="text-white-50 small d-block" style="font-size: 11.5px;">মোট পরিশোধিত (Paid):</span>
+                                    <span class="text-white-50 small d-block" style="font-size: 12px;">মোট পরিশোধিত (Paid):</span>
                                     <span class="fw-bold fs-6 text-success font-monospace" id="barDispPaid">৳{{ number_format($currPaidTotal, 2) }}</span>
                                 </div>
                                 <div class="col-6 col-sm-3">
-                                    <span class="text-white-50 small d-block" style="font-size: 11.5px;">সর্বমোট জের (Closing Due):</span>
+                                    <span class="text-white-50 small d-block" style="font-size: 12px;">সর্বমোট জের (Closing Due):</span>
                                     <span class="fw-bold fs-6 text-danger font-monospace" id="barDispClosingDue">৳{{ number_format($cumClosingDue, 2) }}</span>
                                 </div>
                             </div>
@@ -430,7 +430,7 @@
                     <div class="table-responsive rounded-3 border shadow-2xs" style="overflow: visible !important;">
                         <table class="table table-hover align-middle mb-0" id="itemsTable" style="min-width: 1100px;">
                             <thead>
-                                <tr class="table-light text-center small text-muted text-uppercase align-middle" style="font-size: 11.5px; letter-spacing: 0.4px;">
+                                <tr class="table-light text-center small text-muted text-uppercase align-middle" style="font-size: 12px; letter-spacing: 0.4px;">
                                     <th style="min-width: 220px; width: 260px;" class="text-start ps-3 py-2.5">{{ $isRawCategory ? 'কাজের বিবরণ / পণ্য (Item Description)' : 'বইয়ের নাম (Title)' }} <span class="text-danger">*</span></th>
                                     <th style="min-width: 200px; width: 220px;" class="text-start py-2.5">{{ $isRawCategory ? 'কোয়ালিটি / পেপার' : 'লেখক (Author)' }}</th>
                                     <th style="min-width: 200px; width: 220px;" class="text-start py-2.5">{{ $isRawCategory ? 'সাইজ / ফর্মা' : 'ক্যাটাগরি (Category)' }}</th>
@@ -595,7 +595,7 @@
                     @if($purchase->payments && $purchase->payments->count() > 0)
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light text-muted small text-uppercase" style="font-size: 11px;">
+                                <thead class="table-light text-muted small text-uppercase" style="font-size: 12px;">
                                     <tr>
                                         <th class="ps-4">তারিখ</th>
                                         <th>ভাউচার নং</th>
@@ -626,7 +626,7 @@
                                             </td>
                                             <td class="text-center pe-4">
                                                 <div class="btn-group btn-group-sm">
-                                                    <a href="{{ route('admin.purchases.payments.voucher', $pmt->id) }}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="ভাউচার প্রিন্ট">
+                                                    <a href="{{ route('admin.purchases.payments.voucher', $pmt->id) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="ভাউচার প্রিন্ট">
                                                         <i class="fa-solid fa-print"></i>
                                                     </a>
                                                     <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2 ms-1" onclick="deletePaymentVoucher({{ $pmt->id }}, '{{ $pmt->payment_no }}', {{ $pmt->amount }})" title="জমা মুছুন">
@@ -709,7 +709,7 @@
 
                         {{-- Previous Memos and Dates Container --}}
                         <div id="editPrevInvoicesWrap" class="my-2 pt-1 border-top border-warning-subtle" style="{{ !empty($otherPendingInvoices) && count($otherPendingInvoices) > 0 ? '' : 'display: none;' }}">
-                            <div class="text-muted fw-semibold mb-1" style="font-size: 10px;">বাকি মেমো ও তারিখ:</div>
+                            <div class="text-muted fw-semibold mb-1" style="font-size: 12px;">বাকি মেমো ও তারিখ:</div>
                             <div class="d-flex flex-wrap gap-1" id="editPrevInvoicesList">
                                 @if(!empty($otherPendingInvoices))
                                     @foreach($otherPendingInvoices as $opi)
@@ -982,7 +982,7 @@
         let html = `
             <div class="px-3 py-1.5 bg-light border-bottom small fw-bold text-muted d-flex justify-content-between align-items-center">
                 <span><i class="fa-solid fa-book-open text-primary me-1.5"></i> ${isDefaultList ? 'ক্যাটালগের বইসমূহ' : 'পাওয়া গেছে'} (${results.length}টি):</span>
-                <span class="badge bg-white text-muted border font-monospace" style="font-size: 10px;">↑ ↓ Enter</span>
+                <span class="badge bg-white text-muted border font-monospace" style="font-size: 12px;">↑ ↓ Enter</span>
             </div>
             <div class="list-group list-group-flush p-1">
         `;
@@ -1004,7 +1004,7 @@
                         </div>
                         <div class="text-truncate">
                             <div class="fw-bold text-dark fs-6 text-truncate">${titleHtml}</div>
-                            <div class="text-muted text-truncate mt-0.5" style="font-size: 11.5px;">
+                            <div class="text-muted text-truncate mt-0.5" style="font-size: 12px;">
                                 ${author ? `<i class="fa-solid fa-pen-nib me-1 text-primary"></i>${escapeHtml(author)}` : ''}
                                 ${stock !== null ? `<span class="badge ${stock > 0 ? 'bg-success-subtle text-success border-success-subtle' : 'bg-danger-subtle text-danger border-danger-subtle'} border px-1.5 py-0.5 rounded-pill ms-1">Stock: ${stock}</span>` : ''}
                             </div>
@@ -1693,14 +1693,17 @@
         border-bottom: 2px solid #e2e8f0;
         vertical-align: middle;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable thead th { background-color: #1e293b; color: #c7d3e2; border-bottom: 2px solid #4d5a6a; }
     #itemsTable tbody td {
         padding: 7px 8px;
         vertical-align: middle;
         background-color: #fff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tbody td { background-color: #1c2738; }
     #itemsTable tbody tr:hover td {
         background-color: #fbfcfe;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable tbody tr:hover td { background-color: #1d283a; }
     #itemsTable input.form-control, 
     #itemsTable select.form-select {
         height: 38px;
@@ -1710,6 +1713,7 @@
         padding: 6px 10px;
         transition: all 0.2s ease;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable input.form-control, :where(.dark-mode body, body.dark-mode) #itemsTable select.form-select { border: 1px solid #4f5b68; }
     #itemsTable textarea.form-control {
         min-height: 48px;
         height: auto;
@@ -1721,12 +1725,14 @@
         line-height: 1.35;
         transition: all 0.2s ease;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable textarea.form-control { border: 1px solid #4f5b68; }
     #itemsTable .form-control:focus, 
     #itemsTable .form-select:focus {
         border-color: #10b981;
         box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
         background-color: #ffffff;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) #itemsTable .form-control:focus, :where(.dark-mode body, body.dark-mode) #itemsTable .form-select:focus { background-color: #1c2738; }
     #itemsTable .item-title {
         font-weight: 600;
     }
@@ -1748,6 +1754,7 @@
         box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16), 0 4px 10px rgba(0, 0, 0, 0.08) !important;
         border: 1px solid #cbd5e1 !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .book-search-dropdown { border: 1px solid #4f5b68 !important; }
     .book-suggestion-item {
         transition: background-color 0.15s ease;
     }
@@ -1755,6 +1762,7 @@
     .book-suggestion-item.active {
         background-color: #f0fdf4 !important;
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .book-suggestion-item:hover, :where(.dark-mode body, body.dark-mode) .book-suggestion-item.active { background-color: #21432c !important; }
 </style>
 
 {{-- Unified Purchases Branding & Memo Settings Modal Partial --}}

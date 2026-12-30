@@ -89,6 +89,7 @@
 
             document.documentElement.classList.toggle('dark-mode', isDark);
             document.body.classList.toggle('dark-mode', isDark);
+            if (isDark) document.documentElement.setAttribute('data-bs-theme', 'dark'); else document.documentElement.removeAttribute('data-bs-theme');
             localStorage.setItem('adm-dark-mode', isDark ? '1' : '0');
 
             if (save !== false) {
@@ -348,3 +349,15 @@
     window.AdminTheme = AdminTheme;
 
 })(window, document);
+
+/* Paper is always white: leave dark mode while printing. */
+(function () {
+    var was = false, el = document.documentElement;
+    window.addEventListener('beforeprint', function () {
+        was = document.body.classList.contains('dark-mode');
+        if (was) { el.classList.remove('dark-mode'); document.body.classList.remove('dark-mode'); el.removeAttribute('data-bs-theme'); }
+    });
+    window.addEventListener('afterprint', function () {
+        if (was) { el.classList.add('dark-mode'); document.body.classList.add('dark-mode'); el.setAttribute('data-bs-theme', 'dark'); }
+    });
+})();

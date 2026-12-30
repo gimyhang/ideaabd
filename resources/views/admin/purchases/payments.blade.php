@@ -130,17 +130,17 @@
                                             {{ $vl['name'] }}
                                         </a>
                                         @if(!empty($vl['phone']) && $vl['phone'] !== '—')
-                                            <div class="text-muted small" style="font-size: 11px;">
-                                                <i class="fa-solid fa-phone-alt text-primary me-1" style="font-size: 10px;"></i>{{ $vl['phone'] }}
+                                            <div class="text-muted small" style="font-size: 12px;">
+                                                <i class="fa-solid fa-phone-alt text-primary me-1" style="font-size: 12px;"></i>{{ $vl['phone'] }}
                                             </div>
                                         @endif
                                         @if(!empty($vl['address']) && $vl['address'] !== '—')
-                                            <div class="text-muted small text-truncate" style="max-width: 220px; font-size: 11px;" title="{{ $vl['address'] }}">
-                                                <i class="fa-solid fa-location-dot text-danger me-1" style="font-size: 10px;"></i>{{ $vl['address'] }}
+                                            <div class="text-muted small text-truncate" style="max-width: 220px; font-size: 12px;" title="{{ $vl['address'] }}">
+                                                <i class="fa-solid fa-location-dot text-danger me-1" style="font-size: 12px;"></i>{{ $vl['address'] }}
                                             </div>
                                         @endif
                                         <div>
-                                            <span class="badge {{ $vl['party_type'] === 'publisher' ? 'bg-primary-subtle text-primary border' : 'bg-warning-subtle text-dark border' }}" style="font-size: 10px;">
+                                            <span class="badge {{ $vl['party_type'] === 'publisher' ? 'bg-primary-subtle text-primary border' : 'bg-warning-subtle text-dark border' }}" style="font-size: 12px;">
                                                 {{ $vl['party_type'] === 'publisher' ? 'বইয়ের প্রকাশক' : 'প্রেস ও কাঁচামাল' }}
                                             </span>
                                         </div>
@@ -273,13 +273,13 @@
                                             $payAddress = $pay->purchase?->party_address ?: ($pay->publisher?->address ?? null);
                                         @endphp
                                         @if($payPhone)
-                                            <div class="text-muted small" style="font-size: 11px;">
-                                                <i class="fa-solid fa-phone-alt text-primary me-1" style="font-size: 10px;"></i>{{ $payPhone }}
+                                            <div class="text-muted small" style="font-size: 12px;">
+                                                <i class="fa-solid fa-phone-alt text-primary me-1" style="font-size: 12px;"></i>{{ $payPhone }}
                                             </div>
                                         @endif
                                         @if($payAddress)
-                                            <div class="text-muted small text-truncate" style="max-width: 200px; font-size: 11px;" title="{{ $payAddress }}">
-                                                <i class="fa-solid fa-location-dot text-danger me-1" style="font-size: 10px;"></i>{{ $payAddress }}
+                                            <div class="text-muted small text-truncate" style="max-width: 200px; font-size: 12px;" title="{{ $payAddress }}">
+                                                <i class="fa-solid fa-location-dot text-danger me-1" style="font-size: 12px;"></i>{{ $payAddress }}
                                             </div>
                                         @endif
                                     </td>
@@ -329,7 +329,7 @@
                 <h5 class="modal-title fw-bold text-success">
                     সরবরাহকারীকে টাকা দিন
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="{{ route('admin.purchases.payments.store') }}" method="POST">
                 @csrf

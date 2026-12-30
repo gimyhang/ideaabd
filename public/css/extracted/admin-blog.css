@@ -32,9 +32,10 @@
         transition: all 0.2s ease;
     }
     .btn-featured-star.active {
-        color: #f59e0b;
+        color: #a14f06;
         transform: scale(1.1);
     }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .btn-featured-star.active { color: #fbc798; }
     .status-select-badge {
         font-size: 0.82rem;
         font-weight: 600;

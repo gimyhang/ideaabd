@@ -15,7 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- PDF.js v3.11.174 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
     <script>
         if (typeof pdfjsLib !== 'undefined') {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -23,8 +23,8 @@
     </script>
 
     <!-- Modern JSZip 3.10.1 & ePub.js 0.3.93 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js" integrity="sha384-ZqmkDa/1AGF4SKdSmXgEG+3G+Gsb6yNqUSq2Mqp0jDf1GWk+UY5eNbEd7hgwiywI" crossorigin="anonymous"></script>
 
     <style>
         :root {
@@ -511,7 +511,7 @@
             </button>
 
             @if(!empty($fileUrl))
-                <a href="{{ $fileUrl }}" target="_blank" download class="reader-btn d-none d-md-inline-flex" title="ফাইলটি ডাউনলোড করুন">
+                <a href="{{ $fileUrl }}" target="_blank" rel="noopener" download class="reader-btn d-none d-md-inline-flex" title="ফাইলটি ডাউনলোড করুন">
                     <i class="fa-solid fa-download"></i>
                 </a>
             @endif
@@ -539,7 +539,7 @@
         <aside class="toc-drawer" id="toc-drawer">
             <div class="toc-header">
                 <span><i class="fa-solid fa-list-ol me-2 text-primary"></i>সূচিপত্র ও পৃষ্ঠা তালিকা</span>
-                <button class="btn-close btn-close-sm" id="btn-close-toc"></button>
+                <button class="btn-close btn-close-sm" id="btn-close-toc" aria-label="বন্ধ করুন"></button>
             </div>
             <ul class="toc-list" id="toc-list">
                 <!-- Dynamically populated with articles & pages -->

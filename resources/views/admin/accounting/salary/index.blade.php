@@ -86,7 +86,7 @@
                 <div class="col-md-3">
                     <div class="input-group input-group-sm">
                         <input type="text" name="search" value="{{ $search }}" class="form-control rounded-start-3" placeholder="ভাউচার নম্বর, নাম বা বিবরণ">
-                        <button type="submit" class="btn btn-primary fw-semibold"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <button type="submit" class="btn btn-primary fw-semibold" aria-label="খুঁজুন"><i class="fa-solid fa-magnifying-glass"></i></button>
                     </div>
                 </div>
                 <div class="col-md-1">
@@ -131,9 +131,9 @@
                                     <div class="d-flex align-items-center gap-1.5 mt-0.5">
                                         <span class="small text-muted">{{ $pay->employee->designation ?? '' }}</span>
                                         @if($empType === 'contract_piece')
-                                            <span class="badge border px-1.5 py-0" style="font-size: 9px; background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;">কাজ অনুযায়ী</span>
+                                            <span class="badge border px-1.5 py-0" style="font-size: 12px; background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;">কাজ অনুযায়ী</span>
                                         @elseif($empType === 'daily')
-                                            <span class="badge border px-1.5 py-0" style="font-size: 9px; background-color: #fef3c7; color: #b45309; border-color: #fde68a;">দৈনিক মজুরি</span>
+                                            <span class="badge border px-1.5 py-0" style="font-size: 12px; background-color: #fef3c7; color: #b45309; border-color: #fde68a;">দৈনিক মজুরি</span>
                                         @endif
                                     </div>
                                 </td>
@@ -142,11 +142,11 @@
                                         <div class="small fw-semibold text-dark">{{ $pay->work_details }}</div>
                                     @endif
                                     @if($pay->job_quantity && $pay->rate_per_unit)
-                                        <div class="text-muted" style="font-size: 11px;">
+                                        <div class="text-muted" style="font-size: 12px;">
                                             {{ (float)$pay->job_quantity }} {{ $pay->rate_unit_name ?: 'Unit' }} × ৳{{ number_format($pay->rate_per_unit, 2) }}
                                         </div>
                                     @else
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                             {{ \Carbon\Carbon::createFromFormat('Y-m', $pay->salary_month)->format('M Y') }}
                                         </span>
                                     @endif
@@ -175,7 +175,7 @@
                                     </span>
                                 </td>
                                 <td class="text-end pe-3.5">
-                                    <a href="{{ route('admin.accounting.salary.slip', $pay->id) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1">
+                                    <a href="{{ route('admin.accounting.salary.slip', $pay->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1">
                                         <i class="fa-solid fa-receipt"></i>
                                         <span>স্লিপ</span>
                                     </a>
@@ -221,7 +221,7 @@
                 <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2">
                     কর্মী ও কারিগরের বেতন ভাউচার
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="row g-3">

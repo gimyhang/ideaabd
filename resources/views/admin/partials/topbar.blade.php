@@ -94,7 +94,7 @@
                     title="{{ $totalAlertCount > 0 ? \App\Support\Bn::num($totalAlertCount) . 'টি কাজ বাকি' : 'নতুন কিছু নেই' }}">
                 <i class="fa-solid fa-bell {{ $totalAlertCount > 0 ? 'text-primary' : '' }}"></i>
                 @if ($totalAlertCount > 0)
-                    <span class="badge bg-danger rounded-pill position-absolute top-0 end-0 translate-middle-y" style="font-size: 0.65rem; padding: 0.25em 0.5em;">
+                    <span class="badge bg-danger rounded-pill position-absolute top-0 end-0 translate-middle-y" style="font-size: 12px; padding: 0.25em 0.5em;">
                         {{ $totalAlertCount }}
                     </span>
                 @endif
@@ -103,7 +103,7 @@
                 <div class="p-3 bg-primary text-white d-flex align-items-center justify-content-between">
                     <div>
                         <h6 class="fw-bold mb-0 text-white">কাজ বাকি</h6>
-                        <small class="text-white-50" style="font-size: 0.72rem;">যেগুলো দেখা দরকার</small>
+                        <small class="text-white-50" style="font-size: 12px;">যেগুলো দেখা দরকার</small>
                     </div>
                     @if($totalAlertCount > 0)
                         <span class="badge bg-white text-primary fw-bold rounded-pill px-2 py-0.5">@bn($totalAlertCount)টি</span>
@@ -189,7 +189,7 @@
                         <a href="{{ route('admin.books', ['missing' => $gKey, 'is_active' => 1]) }}" class="dropdown-item d-flex align-items-center justify-content-between gap-2 p-2.5 rounded-3 mb-1 bg-light">
                             <div class="text-wrap">
                                 <div class="fw-bold text-dark small">{{ $gName }}</div>
-                                <div class="text-muted" style="font-size: 11.5px;">{{ $gWhy }}</div>
+                                <div class="text-muted" style="font-size: 12px;">{{ $gWhy }}</div>
                             </div>
                             <span class="badge {{ $gTone }} fw-bold rounded-pill px-2">{{ $bookGaps[$gKey] }}</span>
                         </a>
@@ -241,7 +241,7 @@
                 @endif
                 <span class="text-start d-none d-lg-block lh-sm">
                     <span class="d-block fw-semibold small">{{ $me->name ?? 'Admin' }}</span>
-                    <span class="d-block text-muted" style="font-size:.72rem">
+                    <span class="d-block text-muted" style="font-size: 12px">
                         {{ ['admin' => 'প্রধান অ্যাডমিন', 'sub_admin' => 'কর্মকর্তা', 'seller' => 'সেলার'][$me->role ?? 'admin'] ?? ($me->role ?? 'Admin') }}
                     </span>
                 </span>
@@ -250,9 +250,9 @@
             <ul class="dropdown-menu dropdown-menu-end shadow-lg rounded-3 border-0 py-2" style="min-width: 230px;">
                 <li class="px-3 py-2 border-bottom mb-1 bg-light rounded-top-3">
                     <div class="fw-bold small text-dark">{{ $me->name ?? 'Admin' }}</div>
-                    <div class="text-muted text-truncate font-monospace" style="font-size:.72rem">{{ $me->email ?? 'admin@ideaabd.com' }}</div>
+                    <div class="text-muted text-truncate font-monospace" style="font-size: 12px">{{ $me->email ?? 'admin@ideaabd.com' }}</div>
                     @if(!empty($me->reg_data['designation']))
-                        <div class="badge bg-primary-subtle text-primary mt-1" style="font-size:.65rem">{{ $me->reg_data['designation'] }}</div>
+                        <div class="badge bg-primary-subtle text-primary mt-1" style="font-size: 12px">{{ $me->reg_data['designation'] }}</div>
                     @endif
                 </li>
                 
@@ -284,7 +284,7 @@
 
                 @if($me && $me->isAdmin())
                     <li><hr class="dropdown-divider my-1"></li>
-                    <li class="dropdown-header text-uppercase small text-muted px-3" style="font-size: 10px;">অন্য ড্যাশবোর্ড</li>
+                    <li class="dropdown-header text-uppercase small text-muted px-3" style="font-size: 12px;">অন্য ড্যাশবোর্ড</li>
                     <li><a class="dropdown-item py-1.5 text-success fw-semibold" href="{{ route('author.dashboard') }}">লেখক</a></li>
                     <li><a class="dropdown-item py-1.5 text-primary fw-semibold" href="{{ route('publisher.dashboard') }}">প্রকাশক</a></li>
                     <li><a class="dropdown-item py-1.5 text-warning fw-semibold" href="{{ route('subadmin.dashboard') }}">সেলার</a></li>

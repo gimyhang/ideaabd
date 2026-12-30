@@ -4,10 +4,14 @@
     border: 1px solid #e5eaf2; background: #fff; color: #334155; font-size: 12.5px; font-weight: 600;
     cursor: pointer; transition: .15s;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lib .div-stat-pill { background: #1c2738; border: 1px solid #4d586b; color: #c7d3e2; }
 .lib .div-stat-pill:hover { border-color: #10b981; color: #047857; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lib .div-stat-pill:hover { color: #97fcdf; }
 .lib .div-stat-pill .badge { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lib .div-stat-pill .badge { background: #202b3f; color: #dae2ec; }
 .lib .div-stat-pill.active { background: #047857; border-color: #047857; color: #fff; }
 .lib .div-stat-pill.active .badge { background: #fff; color: #047857; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lib .div-stat-pill.active .badge { background: #1c2738; color: #97fcdf; }
 
 .lib-table-wrap { position: relative; transition: opacity .15s; }
 .lib-table-wrap.is-loading { opacity: .45; pointer-events: none; }
@@ -15,6 +19,7 @@
     content: ""; position: absolute; top: 18px; left: 50%; width: 26px; height: 26px; margin-left: -13px;
     border: 3px solid #cbd5e1; border-top-color: #047857; border-radius: 50%; animation: lib-spin .7s linear infinite;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .lib-table-wrap.is-loading::after { border: 3px solid #4f5b68; }
 @keyframes lib-spin { to { transform: rotate(360deg); } }
 
 .lib [data-kpi].flash { animation: lib-flash .5s; }

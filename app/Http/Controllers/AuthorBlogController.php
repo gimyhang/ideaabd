@@ -324,7 +324,7 @@ class AuthorBlogController extends Controller
             $post->save();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("AuthorBlogController store error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
-            return back()->withInput()->with('error', 'পোস্টটি সংরক্ষণের সময় ত্রুটি ঘটেছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'পোস্টটি সংরক্ষণের সময় ত্রুটি ঘটেছে: ' . \App\Support\SafeError::text($e));
         }
 
         return redirect()->route('author.posts.index')->with('success', $message);
@@ -426,7 +426,7 @@ class AuthorBlogController extends Controller
             $post->save();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("AuthorBlogController update error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
-            return back()->withInput()->with('error', 'পোস্টটি হালনাগাদের সময় ত্রুটি ঘটেছে: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'পোস্টটি হালনাগাদের সময় ত্রুটি ঘটেছে: ' . \App\Support\SafeError::text($e));
         }
 
         return redirect()->route('author.posts.index')->with('success', $message);

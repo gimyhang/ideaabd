@@ -20,7 +20,7 @@
         </div>
     @else
         @if(session('success'))
-            <div class="alert alert-success mb-0">{{ session('success') }} @if(session('print_url'))<a href="{{ session('print_url') }}" target="_blank" class="ms-2 fw-bold">প্রিন্ট</a>@endif</div>
+            <div class="alert alert-success mb-0">{{ session('success') }} @if(session('print_url'))<a href="{{ session('print_url') }}" target="_blank" rel="noopener" class="ms-2 fw-bold">প্রিন্ট</a>@endif</div>
         @endif
 
         <div class="mr-actions">
@@ -71,8 +71,8 @@
                                 <td>{{ $r->methodLabel() }}@if($r->reference)<span class="mr-sub">{{ $r->reference }}</span>@endif</td>
                                 <td class="text-nowrap">{{ $r->receipt_date->format('d M Y') }}</td>
                                 <td class="text-end text-nowrap">
-                                    <a class="mr-icon" href="{{ route('admin.receipts.print', $r) }}" target="_blank" title="প্রিন্ট"><i class="fa-solid fa-print"></i></a>
-                                    <a class="mr-icon" href="{{ route('admin.receipts.print', $r) }}?copies=2" target="_blank" title="২ কপি প্রিন্ট"><i class="fa-solid fa-copy"></i></a>
+                                    <a class="mr-icon" href="{{ route('admin.receipts.print', $r) }}" target="_blank" rel="noopener" title="প্রিন্ট"><i class="fa-solid fa-print"></i></a>
+                                    <a class="mr-icon" href="{{ route('admin.receipts.print', $r) }}?copies=2" target="_blank" rel="noopener" title="২ কপি প্রিন্ট"><i class="fa-solid fa-copy"></i></a>
                                     <form action="{{ route('admin.receipts.destroy', $r) }}" method="POST" class="d-inline" data-confirm="রসিদ {{ $r->receipt_no }} বাতিল হবে এবং হিসাব থেকেও বাদ যাবে{{ $r->invoice_id ? ' (বিলের বকেয়া আবার বাড়বে)' : '' }}।" data-confirm-title="রসিদ বাতিল">
                                         @csrf @method('DELETE')
                                         <button class="mr-icon is-danger" title="বাতিল"><i class="fa-regular fa-trash-can"></i></button>

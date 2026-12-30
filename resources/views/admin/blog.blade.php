@@ -59,7 +59,7 @@
                 <div class="d-inline-block position-relative">
                     <div class="banner-thumb-box shadow">
                         <img src="{{ $blogOgBannerUrl }}" alt="Active Ideapatra Banner" id="heroBannerThumb">
-                        <div class="position-absolute bottom-0 start-0 end-0 p-1.5 text-center bg-dark bg-opacity-75" style="font-size: 10px; backdrop-filter: blur(4px);">
+                        <div class="position-absolute bottom-0 start-0 end-0 p-1.5 text-center bg-dark bg-opacity-75" style="font-size: 12px; backdrop-filter: blur(4px);">
                             <i class="fa-solid fa-share-nodes text-warning me-1"></i> ব্যানার
                         </div>
                     </div>
@@ -95,7 +95,7 @@
                     <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3 shadow-xs" data-bs-toggle="modal" data-bs-target="#bulkTypographyModal">
                         <i class="fa-solid fa-wand-magic-sparkles text-success me-1"></i> ধরন
                     </button>
-                    <a href="{{ route('blog.index') }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs">
+                    <a href="{{ route('blog.index') }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-xs">
                         <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> চলছে
                     </a>
                 </div>
@@ -374,7 +374,7 @@
                                                     {{ $post->title }}
                                                 </a>
                                                 @if($isHold)
-                                                    <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 small" style="font-size: 0.72rem;">
+                                                    <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 small" style="font-size: 12px;">
                                                         <i class="fa-solid fa-pause-circle me-1"></i>স্থগিত
                                                     </span>
                                                 @endif
@@ -420,7 +420,7 @@
                                     <div class="fw-semibold text-dark">{{ $post->author?->name ?? $post->submitter?->name ?? $post->author_name ?? '—' }}</div>
                                     @if($post->author?->phone)
                                         <div class="text-muted small" style="font-size: 0.76rem;">
-                                            <a href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $post->author->phone) }}" target="_blank" class="text-decoration-none text-muted">
+                                            <a href="https://wa.me/88{{ preg_replace('/[^0-9]/', '', $post->author->phone) }}" target="_blank" rel="noopener" class="text-decoration-none text-muted">
                                                 <i class="fab fa-whatsapp text-success me-1"></i>{{ $post->author->phone }}
                                             </a>
                                         </div>
@@ -847,20 +847,20 @@
                             <div class="card border-0 shadow-sm rounded-4 overflow-hidden sticky-top" style="top: 15px;">
                                 <div class="card-header bg-dark text-white py-2 px-3 d-flex align-items-center justify-content-between">
                                     <span class="small fw-bold"><i class="fa-solid fa-eye me-1 text-warning"></i> আগে দেখুন</span>
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill small" style="font-size: 10px;">সঙ্গে সঙ্গে দেখা যাচ্ছে</span>
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill small" style="font-size: 12px;">সঙ্গে সঙ্গে দেখা যাচ্ছে</span>
                                 </div>
                                 <div class="card-body p-3" style="background-color: #f1f5f9; max-height: 520px; overflow-y: auto;">
                                     
                                     <!-- Preview Hero Masthead -->
                                     <div id="prevHeaderBox" class="p-3 rounded-3 text-white mb-3 shadow-xs position-relative overflow-hidden" 
                                          style="background: {{ $blogSettings['header_gradient'] ?? 'linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0284c7 100%)' }};">
-                                        <span id="prevBadgeText" class="badge bg-white bg-opacity-25 rounded-pill mb-1.5 px-2 py-0.5" style="font-size: 10px;">
+                                        <span id="prevBadgeText" class="badge bg-white bg-opacity-25 rounded-pill mb-1.5 px-2 py-0.5" style="font-size: 12px;">
                                             {{ $blogSettings['hero_badge'] ?? 'Literature, Culture, Research & Free Thought' }}
                                         </span>
                                         <h6 id="prevHeroTitle" class="fw-bold mb-1" style="font-size: 1.05rem;">
                                             {{ $blogSettings['hero_title'] ?? 'Idea Blog & Literary Journal' }}
                                         </h6>
-                                        <p id="prevHeroSubtitle" class="small opacity-90 mb-2" style="font-size: 11px; line-height: 1.4;">
+                                        <p id="prevHeroSubtitle" class="small opacity-90 mb-2" style="font-size: 12px; line-height: 1.4;">
                                             {{ $blogSettings['hero_subtitle'] ?? 'Contemporary literary discussions, essays, stories, poems...' }}
                                         </p>
                                         <button type="button" id="prevWriteBtn" class="btn btn-warning btn-xs rounded-pill px-2.5 py-1 fw-bold text-dark">
@@ -873,9 +873,9 @@
                                          style="background-color: {{ $blogSettings['reading_bg'] ?? '#ffffff' }}; font-family: {{ $blogSettings['font_family'] ?? 'sans-serif' }};">
                                         
                                         <div class="border-bottom pb-2 mb-2.5">
-                                            <span class="badge bg-primary-subtle text-primary mb-1" style="font-size: 10px;">কবিতা</span>
+                                            <span class="badge bg-primary-subtle text-primary mb-1" style="font-size: 12px;">কবিতা</span>
                                             <h5 class="fw-bold text-dark mb-0.5" style="font-size: 1.15rem;">The Solitary Hour</h5>
-                                            <small class="text-muted" style="font-size: 11px;">Author: Al Amin Islam • Literary Edition</small>
+                                            <small class="text-muted" style="font-size: 12px;">Author: Al Amin Islam • Literary Edition</small>
                                         </div>
 
                                         <!-- Preview Content -->
@@ -1136,23 +1136,23 @@
                             </div>
                             <div class="card-body p-3.5">
                                 <div class="mb-2">
-                                    <small class="text-muted d-block fw-semibold" style="font-size: 11px;">মূল শিরোনাম</small>
+                                    <small class="text-muted d-block fw-semibold" style="font-size: 12px;">মূল শিরোনাম</small>
                                     <h6 class="fw-bold text-dark mb-0" id="origTitleDisplay">—</h6>
                                 </div>
                                 <div class="mb-2" id="origSubtitleWrap">
-                                    <small class="text-muted d-block fw-semibold" style="font-size: 11px;">সাবটাইটেল</small>
+                                    <small class="text-muted d-block fw-semibold" style="font-size: 12px;">সাবটাইটেল</small>
                                     <div class="text-muted small" id="origSubtitleDisplay">—</div>
                                 </div>
                                 <div class="mb-2">
-                                    <small class="text-muted d-block fw-semibold" style="font-size: 11px;">ক্যাটাগরি</small>
+                                    <small class="text-muted d-block fw-semibold" style="font-size: 12px;">ক্যাটাগরি</small>
                                     <span class="badge bg-light text-dark border" id="origCategoryDisplay">—</span>
                                 </div>
                                 <div class="mb-2" id="origExcerptWrap">
-                                    <small class="text-muted d-block fw-semibold" style="font-size: 11px;">সারসংক্ষেপ (Excerpt)</small>
+                                    <small class="text-muted d-block fw-semibold" style="font-size: 12px;">সারসংক্ষেপ (Excerpt)</small>
                                     <div class="p-2 bg-light rounded-3 small text-dark" style="max-height: 80px; overflow-y: auto;" id="origExcerptDisplay">—</div>
                                 </div>
                                 <div>
-                                    <small class="text-muted d-block fw-semibold mb-1" style="font-size: 11px;">মূল লেখার কনটেন্ট</small>
+                                    <small class="text-muted d-block fw-semibold mb-1" style="font-size: 12px;">মূল লেখার কনটেন্ট</small>
                                     <div class="p-3 bg-light rounded-3 border small overflow-auto text-dark" style="max-height: 280px; line-height: 1.6;" id="origContentDisplay">
                                         —
                                     </div>
@@ -1172,23 +1172,23 @@
                             </div>
                             <div class="card-body p-3.5">
                                 <div class="mb-2">
-                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 11px;">সংশোধিত শিরোনাম</small>
+                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 12px;">সংশোধিত শিরোনাম</small>
                                     <h6 class="fw-bold text-success mb-0" id="revTitleDisplay">—</h6>
                                 </div>
                                 <div class="mb-2" id="revSubtitleWrap">
-                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 11px;">সংশোধিত সাবটাইটেল</small>
+                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 12px;">সংশোধিত সাবটাইটেল</small>
                                     <div class="text-dark small" id="revSubtitleDisplay">—</div>
                                 </div>
                                 <div class="mb-2">
-                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 11px;">ক্যাটাগরি</small>
+                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 12px;">ক্যাটাগরি</small>
                                     <span class="badge bg-warning-subtle text-dark border border-warning-subtle" id="revCategoryDisplay">—</span>
                                 </div>
                                 <div class="mb-2" id="revExcerptWrap">
-                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 11px;">সংশোধিত সারসংক্ষেপ</small>
+                                    <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 12px;">সংশোধিত সারসংক্ষেপ</small>
                                     <div class="p-2 bg-warning-subtle rounded-3 small text-dark" style="max-height: 80px; overflow-y: auto;" id="revExcerptDisplay">—</div>
                                 </div>
                                 <div>
-                                    <small class="text-warning-emphasis d-block fw-semibold mb-1" style="font-size: 11px;">সংশোধিত লেখার কনটেন্ট</small>
+                                    <small class="text-warning-emphasis d-block fw-semibold mb-1" style="font-size: 12px;">সংশোধিত লেখার কনটেন্ট</small>
                                     <div class="p-3 bg-white rounded-3 border border-warning-subtle small overflow-auto text-dark" style="max-height: 280px; line-height: 1.6;" id="revContentDisplay">
                                         —
                                     </div>
@@ -1204,7 +1204,7 @@
                     <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3.5 fw-semibold" id="btnModalRejectEditReq" onclick="triggerRejectEditRequest()">
                         <i class="fa-solid fa-times me-1"></i> সরিয়ে রাখুন
                     </button>
-                    <a href="#" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3.5" id="btnModalEditManual">
+                    <a href="#" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3.5" id="btnModalEditManual">
                         সম্পাদনা
                     </a>
                 </div>
@@ -1221,7 +1221,7 @@
 
 @push('scripts')
 <script src="{{ asset('js/blog-admin.js') }}?v={{ @filemtime(public_path('js/blog-admin.js')) ?: 1 }}" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
 <script>window.__BLOG_CFG__={bulkNormalizeUrl:@json(route("admin.blog.bulk-normalize-typography"))};</script>
 <script src="{{ asset('js/extracted/admin-blog.js') }}"></script>
 @endpush

@@ -41,11 +41,11 @@
                                 <div>
                                     <div class="fw-bold text-dark" style="font-size: 14px;">{{ $libName }}</div>
                                     <div class="d-flex align-items-center gap-1.5 flex-wrap mt-0.5">
-                                        <span class="badge bg-light text-secondary border px-1.5 py-0.5" style="font-size: 10.5px;">{{ $libType }}</span>
+                                        <span class="badge bg-light text-secondary border px-1.5 py-0.5" style="font-size: 12px;">{{ $libType }}</span>
                                         @if(!empty($fd['established_year']))
-                                            <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 10px;">প্রতিষ্ঠা: {{ $fd['established_year'] }}</span>
+                                            <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 12px;">প্রতিষ্ঠা: {{ $fd['established_year'] }}</span>
                                         @endif
-                                        <span class="text-muted small font-monospace" style="font-size: 11px;">#{{ $lib->registration_number }}</span>
+                                        <span class="text-muted small font-monospace" style="font-size: 12px;">#{{ $lib->registration_number }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -60,7 +60,7 @@
                                 </a>
                             </div>
                             @if($lib->email)
-                                <div class="text-muted small" style="font-size: 11px;">{{ $lib->email }}</div>
+                                <div class="text-muted small" style="font-size: 12px;">{{ $lib->email }}</div>
                             @endif
                         </td>
 
@@ -69,7 +69,7 @@
                             <div class="fw-semibold text-dark small">
                                 {{ $lib->district ?? '—' }}{{ $lib->thana ? ', ' . $lib->thana : '' }}
                             </div>
-                            <div class="text-muted small text-truncate" style="max-width: 180px; font-size: 11.5px;" title="{{ $lib->address }}">
+                            <div class="text-muted small text-truncate" style="max-width: 180px; font-size: 12px;" title="{{ $lib->address }}">
                                 {{ $fd['division'] ? $fd['division'] . ' • ' : '' }}{{ $lib->address }}
                             </div>
                         </td>
@@ -79,7 +79,7 @@
                             <div class="small">
                                 <span class="text-muted">পাঠক:</span> <span class="fw-semibold text-dark">{{ $fd['reader_count'] ?? '—' }}</span>
                             </div>
-                            <div class="small text-muted" style="font-size: 11.5px;">
+                            <div class="small text-muted" style="font-size: 12px;">
                                 এখন বই আছে: <span class="fw-medium text-dark">{{ $fd['current_book_count'] ?? '—' }}</span>
                             </div>
                             @php
@@ -87,11 +87,11 @@
                             @endphp
                             <div class="mt-1">
                                 @if($hasPrev)
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5" style="font-size: 10px;" title="আগের বছর বই পেয়েছে">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5" style="font-size: 12px;" title="আগের বছর বই পেয়েছে">
                                         আগে পাওয়া বই: <strong>{{ $fd['previous_books_count'] ?? ($lib->previous_books_count ?? '—') }}</strong> ({{ $fd['previous_books_year'] ?? ($lib->previous_books_year ?? '') }})
                                     </span>
                                 @else
-                                    <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 10px;">
+                                    <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 12px;">
                                         আগে বই নেয়নি
                                     </span>
                                 @endif
@@ -104,14 +104,14 @@
                                 <div class="fw-bold text-success fs-6">
                                     {{ $allocated }} <span class="small fw-normal text-muted">বই</span>
                                     @if(count($bookItems) > 0)
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1" style="font-size: 10px;">{{ count($bookItems) }} titles</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1" style="font-size: 12px;">{{ count($bookItems) }} titles</span>
                                     @endif
                                 </div>
-                                <div class="text-muted small" style="font-size: 11px;">
+                                <div class="text-muted small" style="font-size: 12px;">
                                     <i class="fa-regular fa-calendar-check me-1"></i>{{ $dispatchedDate ? date('d M, Y', strtotime($dispatchedDate)) : 'No date' }}
                                 </div>
                                 @if(!empty($fd['dispatch_tracking_no']))
-                                    <span class="badge bg-light text-muted border px-1.5 py-0.5 mt-0.5" style="font-size: 10px;">ট্র্যাকিং: {{ $fd['dispatch_tracking_no'] }}</span>
+                                    <span class="badge bg-light text-muted border px-1.5 py-0.5 mt-0.5" style="font-size: 12px;">ট্র্যাকিং: {{ $fd['dispatch_tracking_no'] }}</span>
                                 @endif
                             @else
                                 <span class="badge bg-light text-muted border">বরাদ্দ হয়নি</span>
@@ -125,7 +125,7 @@
                                     <i class="fa-solid fa-circle-check text-success"></i> পেয়েছে ({{ $receivedCount ?: $allocated }} বই)
                                 </span>
                                 @if($receivedDate)
-                                    <div class="text-muted small" style="font-size: 11px;">
+                                    <div class="text-muted small" style="font-size: 12px;">
                                         {{ date('d M, Y', strtotime($receivedDate)) }}
                                     </div>
                                 @endif
@@ -163,7 +163,7 @@
                                 </button>
 
                                 {{-- 3. Print / Preview Application Form (PDF View) --}}
-                                <a href="{{ route('admin.libraries.print', $lib->id) }}" target="_blank" class="btn btn-sm btn-outline-success btn-action-icon" title="ফরম দেখুন ও প্রিন্ট">
+                                <a href="{{ route('admin.libraries.print', $lib->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success btn-action-icon" title="ফরম দেখুন ও প্রিন্ট">
                                     <i class="fa-solid fa-file-invoice"></i>
                                 </a>
 

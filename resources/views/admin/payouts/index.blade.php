@@ -121,7 +121,7 @@
                                             <i class="fa-solid fa-circle-check me-1"></i> পরিশোধিত
                                         </span>
                                         @if($payout->transaction_ref)
-                                            <small class="d-block text-muted font-monospace" style="font-size: 10px;">লেনদেন: {{ $payout->transaction_ref }}</small>
+                                            <small class="d-block text-muted font-monospace" style="font-size: 12px;">লেনদেন: {{ $payout->transaction_ref }}</small>
                                         @endif
                                     @elseif($payout->status === 'rejected')
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1">বাতিল হয়েছে</span>
@@ -136,7 +136,7 @@
                                             <i class="fa-solid fa-hand-holding-dollar me-1"></i> কাজ করুন
                                         </button>
                                     @elseif($payout->status === 'paid')
-                                        <a href="{{ route('admin.author-payouts.receipt', $payout->id) }}" target="_blank" 
+                                        <a href="{{ route('admin.author-payouts.receipt', $payout->id) }}" target="_blank" rel="noopener" 
                                            class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-0.5 fw-semibold" title="ভাউচার প্রিন্ট">
                                             <i class="fa-solid fa-receipt me-1"></i> রসিদ
                                         </a>

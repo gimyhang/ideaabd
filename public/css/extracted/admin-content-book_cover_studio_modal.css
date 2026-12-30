@@ -11,3 +11,4 @@
     outline: 2px solid #2563eb;
     background: #eff6ff !important;
 }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .studio-preset-card.active { background: #1b2f48 !important; }

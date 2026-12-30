@@ -231,7 +231,7 @@
                                         </div>
                                         <div class="flex-grow-1">
                                             <input type="file" id="siteLoginLogoInput" name="site_login_logo" class="form-control form-control-sm rounded-3 mb-1" accept="image/*" onchange="initCropper(this, 'site_login_logo', 1)">
-                                            <div class="form-text small text-muted" style="font-size: 11px;">PNG, JPG, WEBP বা SVG, সর্বোচ্চ ৩ MB</div>
+                                            <div class="form-text small text-muted" style="font-size: 12px;">PNG, JPG, WEBP বা SVG, সর্বোচ্চ ৩ MB</div>
                                             @if($customLoginLogo)
                                                 <div class="form-check mt-1">
                                                     <input class="form-check-input" type="checkbox" name="remove_site_login_logo" value="1" id="rmLoginLogo">
@@ -257,7 +257,7 @@
                                                 <i class="fa-solid fa-compass-drafting text-primary"></i> 
                                                 <span>ডিজাইনারের নাম</span>
                                             </div>
-                                            <div class="small text-muted" style="font-size: 11px;"> ফুটারে "ডিজাইন বাই" লেখা </div>
+                                            <div class="small text-muted" style="font-size: 12px;"> ফুটারে "ডিজাইন বাই" লেখা </div>
                                         </div>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" name="show_designer_credit" value="1" id="chkShowDesignerCredit" {{ $showDesignerCredit ? 'checked' : '' }} onchange="updateDesignerPreview()">
@@ -303,22 +303,22 @@
                                     </div>
 
                                     <!-- Live Attribution Preview Banner -->
-                                    <div class="p-2.5 rounded-3 border" style="background: #090d16; color: #94a3b8; font-size: 11.5px;">
+                                    <div class="p-2.5 rounded-3 border" style="background: #090d16; color: #94a3b8; font-size: 12px;">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <span class="badge bg-dark text-info border border-info-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">
+                                            <span class="badge bg-dark text-info border border-info-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                                 <i class="fa-solid fa-eye me-1"></i>ফুটারে যেমন দেখাবে
                                             </span>
-                                            <span id="designerPreviewStatus" class="badge {{ $showDesignerCredit ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-muted' }}" style="font-size: 10px;">
+                                            <span id="designerPreviewStatus" class="badge {{ $showDesignerCredit ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-muted' }}" style="font-size: 12px;">
                                                 {{ $showDesignerCredit ? 'দেখাচ্ছে' : 'লুকানো' }}
                                             </span>
                                         </div>
                                         <div id="designerPreviewLine" style="{{ $showDesignerCredit ? '' : 'opacity: 0.4;' }}">
                                             &copy; ২০২৬ {{ $settings['site_name'] ?? 'আইডিয়া প্রকাশন' }} । ডিজিটাল বুক ও প্রকাশনা প্ল্যাটফর্ম । সর্বস্বত্ব সংরক্ষিত। 
                                             <span id="designerCreditTextWrapper" class="ms-1" style="color: #64748b;">
-                                                ডিজাইন বাই <a href="#" id="previewDesignerLink" class="text-info text-decoration-none fw-semibold" style="pointer-events: none;"><span id="previewDesignerNameText">{{ $designerName }}</span></a>
+                                                ডিজাইন বাই <a role="presentation" tabindex="-1" href="#" id="previewDesignerLink" class="text-info text-decoration-none fw-semibold" style="pointer-events: none;"><span id="previewDesignerNameText">{{ $designerName }}</span></a>
                                             </span>
                                         </div>
-                                        <div class="mt-1 font-monospace text-truncate text-white-50" style="font-size: 10px;" id="previewTargetUrl">
+                                        <div class="mt-1 font-monospace text-truncate text-white-50" style="font-size: 12px;" id="previewTargetUrl">
                                             লিংক: {{ $designerUrl }}
                                         </div>
                                     </div>
@@ -360,7 +360,7 @@
 
                                         <div class="navbar-simulator p-2.5 rounded-3 border d-flex align-items-center justify-content-between transition-all" 
                                              id="logoContainer" 
-                                             style="background: #ffffff; min-height: 74px; border-color: #cbd5e1 !important;">
+                                             style="background: #ffffff; min-height: 74px; border-color: #cbd5e1;">
                                             
                                             <!-- Logo Target Box -->
                                             <div class="d-flex align-items-center gap-2" id="simBrandBox">
@@ -378,7 +378,7 @@
                                                 </div>
                                                 <div class="site-brand__text d-flex flex-column justify-content-center" id="simBrandText" style="{{ \App\Support\SiteSetting::showBrandText() ? '' : 'display: none !important;' }}">
                                                     <span class="fw-bold text-primary fs-5 lh-1" id="simSiteName">{{ \App\Support\SiteSetting::name() }}</span>
-                                                    <small class="text-muted" style="font-size: 11px;">{{ \App\Support\SiteSetting::tagline() }}</small>
+                                                    <small class="text-muted" style="font-size: 12px;">{{ \App\Support\SiteSetting::tagline() }}</small>
                                                 </div>
                                             </div>
 
@@ -781,7 +781,7 @@
                         <div class="table-responsive rounded-4 border bg-white shadow-2xs mb-4">
                             <table class="table table-hover align-middle mb-0" id="menuItemsTable">
                                 <thead class="table-light">
-                                    <tr class="text-uppercase text-muted" style="font-size: 11px; letter-spacing: 0.5px;">
+                                    <tr class="text-uppercase text-muted" style="font-size: 12px; letter-spacing: 0.5px;">
                                         <th class="ps-3" style="width: 50px;">ক্রম</th>
                                         <th style="min-width: 150px;">নাম</th>
                                         <th style="min-width: 160px;">লিংক</th>
@@ -1342,7 +1342,7 @@
                                             </div>
                                         </div>
                                         <div class="card-footer bg-light py-1.5 px-3 text-center border-top">
-                                            <span class="text-muted small" style="font-size: 0.72rem;" id="prevInvFooter">{{ $invoiceSetting['invoice_footer'] ?? 'Thank you for choosing ideaabd!' }}</span>
+                                            <span class="text-muted small" style="font-size: 12px;" id="prevInvFooter">{{ $invoiceSetting['invoice_footer'] ?? 'Thank you for choosing ideaabd!' }}</span>
                                         </div>
                                     </div>
                                     <small class="text-muted d-block text-center mt-2"></small>
@@ -1723,13 +1723,13 @@
                                     নীতিমালা
                                 </h5>
                                 <p class="small text-muted mb-0">
-                                     <a href="{{ route('terms') }}" target="_blank" class="text-decoration-none fw-bold text-primary">/terms</a>, 
-                                    <a href="{{ route('refund.policy') }}" target="_blank" class="text-decoration-none fw-bold text-success">/refund-policy</a> ও 
-                                    <a href="{{ route('privacy') }}" target="_blank" class="text-decoration-none fw-bold text-info">/privacy</a> 
+                                     <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="text-decoration-none fw-bold text-primary">/terms</a>, 
+                                    <a href="{{ route('refund.policy') }}" target="_blank" rel="noopener" class="text-decoration-none fw-bold text-success">/refund-policy</a> ও 
+                                    <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="text-decoration-none fw-bold text-info">/privacy</a> 
                                 </p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <a href="{{ route('terms') }}" target="_blank" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                                <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
                                     পাতাটি দেখুন
                                 </a>
                             </div>
@@ -1881,7 +1881,7 @@
                                 </h5>
                                 <p class="text-muted small mb-0"></p>
                             </div>
-                            <a href="{{ route('about') }}" target="_blank" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
+                            <a href="{{ route('about') }}" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold">
                                 পাতাটি দেখুন
                             </a>
                         </div>
@@ -2053,7 +2053,7 @@
                                 </h5>
                                 <p class="text-muted small mb-0"></p>
                             </div>
-                            <a href="{{ route('contact') }}" target="_blank" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                            <a href="{{ route('contact') }}" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
                                 পাতাটি দেখুন
                             </a>
                         </div>
@@ -2164,7 +2164,7 @@
                                 </h5>
                                 <p class="text-muted small mb-0"></p>
                             </div>
-                            <a href="{{ route('webzine.index') }}" target="_blank" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold text-dark">
+                            <a href="{{ route('webzine.index') }}" target="_blank" rel="noopener" class="btn btn-outline-warning btn-sm rounded-pill px-3 fw-semibold text-dark">
                                 পাতাটি দেখুন
                             </a>
                         </div>
@@ -2302,7 +2302,7 @@
 </div>
 
 @push('scripts')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
 <script>window.headerMenuItemsData=@json($headerMenuItems ?? \App\Support\SiteSetting::headerNav());window.heroSlidesData=@json(\App\Support\SiteSetting::allHeroSlides());</script>
 <script src="{{ asset('js/extracted/admin-system-settings.js') }}?v={{ @filemtime(public_path('js/extracted/admin-system-settings.js')) }}"></script>
 @endpush

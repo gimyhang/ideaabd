@@ -29,7 +29,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <small class="text-muted d-block font-sans">সর্বমোট প্রেরিত রয়্যালটি (Net Paid)</small>
                 <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($stats['total_disbursed'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">সফলভাবে ডিসবার্সড</small>
+                <small class="text-muted" style="font-size: 12px;">সফলভাবে ডিসবার্সড</small>
             </div>
         </div>
 
@@ -38,7 +38,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4" style="border-color: #d12053 !important;">
                 <small class="text-muted d-block font-sans">বিকাশ ডিসবার্সাল (bKash Payout)</small>
                 <h4 class="fw-bold mb-0 font-monospace" style="color: #d12053;">৳{{ number_format($stats['bkash_payout'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">বিকাশ একাউন্টে পরিশোধ</small>
+                <small class="text-muted" style="font-size: 12px;">বিকাশ একাউন্টে পরিশোধ</small>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4" style="border-color: #f7931e !important;">
                 <small class="text-muted d-block font-sans">নগদ ডিসবার্সাল (Nagad Payout)</small>
                 <h4 class="fw-bold mb-0 font-monospace" style="color: #ea580c;">৳{{ number_format($stats['nagad_payout'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">নগদ ওয়ালেটে পরিশোধ</small>
+                <small class="text-muted" style="font-size: 12px;">নগদ ওয়ালেটে পরিশোধ</small>
             </div>
         </div>
 
@@ -56,7 +56,7 @@
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
                 <small class="text-muted d-block font-sans">ব্যাংক ট্রান্সফার (Bank Wire)</small>
                 <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($stats['bank_payout'], 2) }}</h4>
-                <small class="text-muted" style="font-size: 11px;">ব্যাংক একাউন্টে EFT/NPSB</small>
+                <small class="text-muted" style="font-size: 12px;">ব্যাংক একাউন্টে EFT/NPSB</small>
             </div>
         </div>
     </div>
@@ -152,7 +152,7 @@
                                     </span>
                                 @endif
                                 @if(!empty($log->gateway_channel) && $log->gateway_channel !== 'manual')
-                                    <small class="d-block text-success font-monospace" style="font-size: 10px;">
+                                    <small class="d-block text-success font-monospace" style="font-size: 12px;">
                                         <i class="fa-solid fa-bolt me-0.5"></i> Automated API
                                     </small>
                                 @endif
@@ -191,7 +191,7 @@
                             </td>
                             <td class="text-end pe-4">
                                 @if($log->status === 'paid')
-                                    <a href="{{ route('admin.author-payouts.receipt', $log->id) }}" target="_blank" 
+                                    <a href="{{ route('admin.author-payouts.receipt', $log->id) }}" target="_blank" rel="noopener" 
                                        class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-0.5" title="রসিদ প্রিন্ট">
                                         <i class="fa-solid fa-receipt me-1"></i> রসিদ
                                     </a>

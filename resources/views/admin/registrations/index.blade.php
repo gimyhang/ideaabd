@@ -52,36 +52,50 @@
 #admGlobalSearchForm { display: none !important; }
 .reg-page { padding-bottom: 190px; } /* room to scroll the last rows above the floating reminders */
 .reg-kpi { display: block; padding: .7rem 1rem; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; border-left: 5px solid var(--k); text-decoration: none; color: #0f172a; }
-.reg-kpi small { display: block; color: #64748b; font-weight: 700; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kpi { background: #1c2738; border: 1px solid #4d5a6a; color: #dae2ec; }
+.reg-kpi small { display: block; color: #55637a; font-weight: 700; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kpi small { color: #b6c6da; }
 .reg-kpi b { font-size: 1.45rem; line-height: 1.25; }
 .reg-kpi.is-on { background: color-mix(in srgb, var(--k) 14%, #fff); border-color: var(--k); box-shadow: 0 0 0 2px var(--k); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kpi.is-on { background: color-mix(in srgb, var(--k) 14%, #1c2738); }
 .reg-chip { display: inline-flex; align-items: center; gap: .4rem; min-height: 38px; padding: 0 .95rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 700; font-size: .85rem; text-decoration: none; }
-.reg-chip:hover { border-color: #0284c7; color: #0284c7; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-chip { background: #1c2738; border: 1px solid #4f5b68; color: #d2dce8; }
+.reg-chip:hover { border-color: #0284c7; color: #0369a1; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-chip:hover { color: #97d8fc; }
 .reg-chip.is-on { background: #0369a1; border-color: #0369a1; color: #fff; }
 /* the four kinds on the first page */
 .reg-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; }
 .reg-kind { padding: .9rem 1rem; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--k); box-shadow: 0 3px 0 #dbe3ee, 0 8px 18px -12px rgba(15, 23, 42, .35); }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kind { background: #1c2738; border: 1px solid #4d5a6a; }
 .reg-kind__top { display: flex; align-items: center; justify-content: space-between; color: #0f172a; font-weight: 700; text-decoration: none; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kind__top { color: #dae2ec; }
 .reg-kind__top i { color: var(--k); margin-inline-end: .4rem; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kind__top i { color: color-mix(in srgb, var(--k) 50%, #fff); }
 .reg-kind__top b { font-size: 1.5rem; }
 .reg-kind__nums { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
 .reg-kind__nums a { padding: .25rem .6rem; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: .8rem; text-decoration: none; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kind__nums a { background: #202b3f; color: #c7d3e2; }
 .reg-kind__nums a.is-wait { background: #fef3c7; color: #92400e; font-weight: 700; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-kind__nums a.is-wait { background: #564c22; color: #f6bf9d; }
 .reg-kind__nums a:hover { outline: 2px solid var(--k); }
 /* one kind only: its own columns need the room */
 .reg-table.has-cols .reg-col-act { width: 170px; } .reg-table.has-cols .reg-col-status { width: 150px; }
-.reg-cell { overflow-wrap: anywhere; } .reg-cell[data-col="kind"] { white-space: nowrap; } .reg-cell__name { display: none; color: #64748b; }
+.reg-cell { overflow-wrap: anywhere; } .reg-cell[data-col="kind"] { white-space: nowrap; } .reg-cell__name { display: none; color: #55637a; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-cell__name { color: #b6c6da; }
 @media (max-width: 1199.98px) { .reg-cell { display: inline-block !important; width: auto !important; } .reg-cell__name { display: inline; } }
 body.dark-mode .reg-kind { background: #1e293b; border-color: #334155; border-top-color: var(--k); box-shadow: none; }
 body.dark-mode .reg-kind__top { color: #e2e8f0; } body.dark-mode .reg-kind__nums a:not(.is-wait) { background: #0f172a; color: #cbd5e1; }
 .reg-box { padding: .9rem 1rem; border-radius: 16px; background: #fff; border: 1px solid #e2e8f0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-box { background: #1c2738; border: 1px solid #4d5a6a; }
 .reg-list { overflow: visible !important; }
 .reg-table { width: 100%; }
 .reg-table th, .reg-table td { padding: .75rem .7rem !important; vertical-align: middle; font-size: .86rem; }
 .reg-table thead th { position: sticky; top: var(--reg-head, 0px); z-index: 5; font-size: .8rem; }
 .reg-table thead th { background-color: #eef4fc !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-table thead th { background-color: #233143 !important; }
 .reg-table thead a { color: inherit; text-decoration: none; }
 .reg-table tbody tr.is-pending > td { background-color: #fff7e0 !important; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-table tbody tr.is-pending > td { background-color: #4e411e !important; }
 .reg-col-status { width: 175px; } .reg-col-date { width: 130px; } .reg-col-act { width: 290px; }
 .reg-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .reg-btn { min-height: 40px; display: inline-flex; align-items: center; gap: .35rem; border-radius: 10px; white-space: nowrap; }
@@ -89,12 +103,15 @@ body.dark-mode .reg-kind__top { color: #e2e8f0; } body.dark-mode .reg-kind__nums
 .reg-bulk { position: sticky; top: var(--reg-head, 0px); z-index: 6; }   /* the buttons stay in reach while ticking a long list */
 .reg-reason { max-width: 170px; white-space: normal; line-height: 1.35; }
 .reg-contact a { color: #475569; text-decoration: none; overflow-wrap: anywhere; }
-.reg-contact a:hover { color: #0284c7; text-decoration: underline; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-contact a { color: #becbdd; }
+.reg-contact a:hover { color: #0369a1; text-decoration: underline; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-contact a:hover { color: #97d8fc; }
 @media (max-width: 1199.98px) {
     /* every row becomes a card, so nothing is pushed off the screen */
     .reg-table, .reg-table tbody, .reg-table tr, .reg-table td { display: block; width: 100% !important; min-width: 0 !important; }
     .reg-table thead { display: none; }
     .reg-table tbody tr { position: relative; border-bottom: 8px solid #eef2f7; padding: .35rem 0; }
+/*dm*/ :where(.dark-mode body, body.dark-mode) .reg-table tbody tr { border-bottom: 8px solid #404f68; }
     .reg-table td { border: 0; padding: .35rem .8rem !important; text-align: left !important; }
     .reg-table td.reg-col-check { position: absolute; right: 0; top: .5rem; width: auto !important; z-index: 1; }
     .reg-table td.reg-col-status > div { align-items: flex-start !important; }
@@ -448,13 +465,13 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     
                     <span>ভূমিকা ও পদবি নির্ধারণ</span>
                 </h6>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <form action="" method="POST" id="regAssignRoleForm">
                 @csrf
                 <div class="modal-body p-4">
                     <div class="p-3 bg-light rounded-3 mb-3 border">
-                        <small class="text-muted d-block" style="font-size: 11px;">আবেদনকারী:</small>
+                        <small class="text-muted d-block" style="font-size: 12px;">আবেদনকারী:</small>
                         <h6 class="fw-bold mb-0 text-dark" id="regAssignModalUserName"></h6>
                         <small class="text-primary font-monospace fw-semibold" id="regAssignModalCurrentRole"></small>
                     </div>

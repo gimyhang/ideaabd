@@ -450,7 +450,7 @@ class AdminSeoController extends Controller
             \App\Http\Controllers\SitemapController::regenerateStaticSitemap();
         } catch (\Throwable $e) {
             report($e);
-            return response()->json(['success' => false, 'message' => 'Could not rebuild the sitemaps: ' . $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'Could not rebuild the sitemaps: ' . \App\Support\SafeError::text($e)], 500);
         }
 
         $snapshot = $this->sitemapSnapshot();
