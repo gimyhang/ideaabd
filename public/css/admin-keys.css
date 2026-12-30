@@ -26,7 +26,7 @@
     body .btn:not(.btn-link):not(.btn-close):hover { background: var(--h) !important; transform: translateY(-1px); box-shadow: 0 4px 0 var(--e) !important; }
     body .btn:not(.btn-link):not(.btn-close):is(:active, .active, .show, [aria-pressed="true"]) { transform: translateY(2px); box-shadow: 0 1px 0 var(--e) !important; }
     body .btn:not(.btn-link):not(.btn-close):is(:disabled, .disabled) { opacity: .55; transform: none; box-shadow: 0 1px 0 var(--e) !important; cursor: not-allowed; }
-    body .btn:is(.d-none, [hidden]) { display: none !important; }
+    body .btn:is(.d-none:not([class*=" d-sm-"], [class*=" d-md-"], [class*=" d-lg-"], [class*=" d-xl-"], [class*=" d-xxl-"]), [hidden]) { display: none !important; }
     body .btn.w-100, body .btn.d-block { display: flex !important; }
 
     /* filled */
@@ -57,7 +57,7 @@
     body .btn-group > .btn:not(:first-child):not(.btn-check + .btn:nth-child(2)), body .input-group > .btn:not(:first-child) { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
     body .input-group > .btn { margin-bottom: 0; box-shadow: none !important; }
     body .btn.rounded-circle:not(.btn-link) { border-radius: 50% !important; padding: 0; }
-    body .btn.color-swatch { background: var(--swatch, currentColor) !important; }
+    body .btn.color-swatch:not(.btn-link):not(.btn-close) { background: var(--swatch, var(--f)) !important; }
 
     /* 2. the pages' own buttons: their colour stays, the edge and the press are shared */
     .adm-main :is(.bk-btn-main, .bk-bulkbar__btn, .bk-chip, .bk-state, .bk-ic, .bk-price, .bk-stock, .op-tab, .op-btn, .op-next, .op-pay, .op-icon, .ps-btn, .ps-chip, .ps-search__cam, .md-btn, .md-folder, .ck-btn, .ck-tab,

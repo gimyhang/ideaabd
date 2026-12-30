@@ -48,7 +48,7 @@ function onEmployeeSelect(sel) {
         jobQtyInput.value = '1';
         basicInput.value = salary.toFixed(2);
         boxTitle.textContent = `Weekly Wage (${salary} / Week)`;
-        qtyLabel.textContent = 'Number of Weeks';
+        qtyLabel.textContent = 'কত সপ্তাহ';
         rateLabel.textContent = 'Weekly Rate (৳)';
         basicTitle.textContent = 'Total Weekly Wage (৳)';
     } else {
@@ -77,5 +77,5 @@ function calcNetSalary() {
     const ded = parseFloat(document.getElementById('modal_deduction').value) || 0;
 
     const net = Math.max(0, basic + bonus - ded);
-    document.getElementById('lblNetSalary').textContent = '৳' + net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('lblNetSalary').textContent = '৳' + bnNum(net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }

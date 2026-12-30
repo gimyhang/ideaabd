@@ -59,7 +59,7 @@
                         <i class="fa-solid {{ $icon }}"></i>
                         <span>{{ $label }}</span>
                         @if($key === 'guard' && $restrictions->count() > 0)
-                            <span class="sms-count">{{ $restrictions->count() }}</span>
+                            <span class="sms-count">{{ \App\Support\Bn::text($restrictions->count()) }}</span>
                         @endif
                     </button>
                 </li>
@@ -296,11 +296,11 @@
                                         <div class="fw-semibold text-truncate">{{ $log['title'] ?? 'ক্যাম্পেইন' }}</div>
                                         <div class="small text-muted text-truncate">{{ $log['preview'] ?? '' }}</div>
                                     </td>
-                                    <td data-l="প্রাপক"><span class="fw-bold">{{ number_format($log['total'] ?? 0) }}</span> <span class="small text-muted">{{ $groupsUi[$log['target_group'] ?? '']['0'] ?? ($log['target_group'] ?? '') }}</span></td>
+                                    <td data-l="প্রাপক"><span class="fw-bold">{{ \App\Support\Bn::text(number_format($log['total'] ?? 0)) }}</span> <span class="small text-muted">{{ $groupsUi[$log['target_group'] ?? '']['0'] ?? ($log['target_group'] ?? '') }}</span></td>
                                     <td data-l="ফল">
-                                        <span class="text-success fw-semibold">{{ number_format($log['sent'] ?? 0) }}</span>
-                                        @if(($log['failed'] ?? 0) > 0)<span class="text-danger small">· {{ number_format($log['failed']) }} ব্যর্থ</span>@endif
-                                        @if(!empty($log['refused']))<span class="text-muted small">· {{ number_format($log['refused']) }} বাদ</span>@endif
+                                        <span class="text-success fw-semibold">{{ \App\Support\Bn::text(number_format($log['sent'] ?? 0)) }}</span>
+                                        @if(($log['failed'] ?? 0) > 0)<span class="text-danger small">· {{ \App\Support\Bn::text(number_format($log['failed'])) }} ব্যর্থ</span>@endif
+                                        @if(!empty($log['refused']))<span class="text-muted small">· {{ \App\Support\Bn::text(number_format($log['refused'])) }} বাদ</span>@endif
                                     </td>
                                     <td class="small text-muted" data-l="প্রেরক">{{ $log['admin_name'] ?? 'Admin' }}</td>
                                     <td class="text-end"><button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5" data-log='@json($log)' title="বিস্তারিত"><i class="fa-solid fa-eye"></i></button></td>
@@ -392,7 +392,7 @@
                                     <input type="text" name="sender_id" class="form-control sms-form-control font-monospace" value="{{ $credentials['sender_id'] ?? '' }}" required>
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label fw-semibold small">API key</label>
+                                    <label class="form-label fw-semibold small">API কী</label>
                                     <div class="input-group">
                                         <input type="password" name="api_key" id="smsApiKeyInput" class="form-control sms-form-control font-monospace" autocomplete="new-password" placeholder="{{ $credentials['api_key_masked'] ?: 'API key দিন' }}">
                                         <button type="button" class="btn btn-outline-secondary" data-sms-toggle-key title="দেখুন / লুকান" aria-label="দেখুন / লুকান"><i class="fa-regular fa-eye"></i></button>
@@ -429,7 +429,7 @@
                                     <input type="text" name="from_name" class="form-control sms-form-control" value="{{ $smtpSettings['from_name'] ?? 'IDEA Prokashon' }}" required>
                                 </div>
                                 <div class="col-8">
-                                    <label class="form-label fw-semibold small">SMTP host</label>
+                                    <label class="form-label fw-semibold small">SMTP সার্ভার</label>
                                     <input type="text" name="host" class="form-control sms-form-control font-monospace" value="{{ $smtpSettings['host'] ?? '' }}" required>
                                 </div>
                                 <div class="col-4">
@@ -505,9 +505,9 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold text-dark small">চ্যানেল <span class="text-danger">*</span></label>
                             <select name="channel" id="templateChannel" class="form-select sms-form-control" required>
-                                <option value="both">উভয় মাধ্যম (SMS + Email)</option>
-                                <option value="sms">শুধুমাত্র এসএমএস (SMS Only)</option>
-                                <option value="email">শুধুমাত্র ইমেইল (Email Only)</option>
+                                <option value="both">উভয় মাধ্যম</option>
+                                <option value="sms">শুধুমাত্র এসএমএস</option>
+                                <option value="email">শুধুমাত্র ইমেইল</option>
                             </select>
                         </div>
 

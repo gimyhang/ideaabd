@@ -113,7 +113,10 @@ class RoleMiddleware
         'admin.purchases.create'                   => 'purchases.manage',
         'admin.purchases.store'                    => 'purchases.manage',
         'admin.purchases.payments'                 => 'purchases.manage',
-        'admin.purchases.payments.store'           => 'purchases.manage',
+        'admin.purchases.payments.store'           => 'purchases.pay',
+        'admin.purchases.payments.destroy'         => 'purchases.delete',
+        'admin.purchases.destroy'                  => 'purchases.delete',
+        'admin.purchases.raw.moves.destroy'        => 'purchases.delete',
         'admin.purchases.ledger'                   => 'purchases.manage',
         'admin.purchases.monthly-report'           => 'purchases.manage',
         
@@ -218,6 +221,17 @@ class RoleMiddleware
         'admin.event-campaigns.registrations.convert-to-writer' => 'users.manage',
         'admin.event-campaigns.bulk-action'        => 'users.manage',
         'admin.event-campaigns.export'             => 'users.view',
+        // fee, end date and on/off sit in the form studio; the rest changes people's numbers and places
+        'admin.event-campaigns.form-customizer'    => 'users.manage',
+        'admin.event-campaigns.logo-settings'      => 'users.manage',
+        'admin.event-campaigns.bulk-resolve-geo'   => 'users.manage',
+        'admin.event-campaigns.registrations.sync-user-phone' => 'users.manage',
+        'admin.event-campaigns.registrations.resolve-geo-conflict' => 'users.manage',
+        'admin.event-campaigns.registrations.dialogs' => 'users.view',
+        'admin.event-campaigns.registrations.coupon' => 'users.view',
+        'admin.event-campaigns.cards.download-all' => 'users.view',
+        'admin.event-campaigns.coupons'            => 'users.view',
+        'admin.event-campaigns.tab'                => 'users.view',
         'admin.registrations.index'                => 'users.view|users.manage',
         'admin.registrations.authors'              => 'users.view|users.manage',
         'admin.registrations.publishers'           => 'users.view|users.manage',
@@ -351,7 +365,7 @@ class RoleMiddleware
         'admin.books.'                     => ['catalog.view', 'catalog.edit'],
         'admin.authors.destroy'            => 'catalog.delete',
         'admin.authors.'                   => ['catalog.view', 'catalog.edit'],
-        'admin.publishers.quick-payment'   => 'purchases.manage',
+        'admin.publishers.quick-payment'   => 'purchases.pay',
         'admin.publishers.send-po'         => 'purchases.manage',
         'admin.publishers.'                => ['catalog.view', 'catalog.edit'],
         'admin.products.destroy'           => 'catalog.delete',
@@ -388,7 +402,7 @@ class RoleMiddleware
         'admin.moderation'                 => 'content.moderate',
 
         'admin.event-campaigns.broadcast-sms' => 'support.broadcast',
-        'admin.event-campaigns.'           => ['marketing.view', 'marketing.banners_manage'],
+        'admin.event-campaigns.'           => ['users.view', 'users.manage'],
         'admin.sms.'                       => 'support.broadcast',
         'admin.sms.restrictions.'          => 'settings.manage',   // blocking or releasing a number changes who can receive OTP
 

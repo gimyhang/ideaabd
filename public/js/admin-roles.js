@@ -66,7 +66,7 @@
                 + '<span class="iam-role-ico" style="background:' + esc(r.color) + '"><i class="' + esc(r.icon) + '"></i></span>'
                 + '<span class="iam-role-txt"><b>' + esc(r.name) + '</b><small>' + esc(r.department) + '</small>'
                 + '<span class="iam-bar"><i style="width:' + pct + '%;background:' + esc(r.color) + '"></i></span></span>'
-                + '<span class="iam-role-n">' + on + '</span></button>';
+                + '<span class="iam-role-n">' + bnNum(on) + '</span></button>';
         }).join('') || '<div class="iam-empty">কোনো ভূমিকা মেলেনি।</div>';
     }
 
@@ -84,7 +84,7 @@
 
         var head = '<div class="iam-editor-head"><span class="iam-role-ico lg" style="background:' + esc(r.color) + '"><i class="' + esc(r.icon) + '"></i></span>'
             + '<div class="flex-grow-1"><h5 class="mb-0 fw-bold">' + esc(r.name) + '</h5><small class="iam-muted">' + esc(r.department) + (r.description ? ' · ' + esc(r.description) : '') + '</small></div>'
-            + '<div class="iam-count"><b id="iamCurCount">' + set.size + '</b><span>/ ' + allIds.length + '</span></div></div>';
+            + '<div class="iam-count"><b id="iamCurCount">' + bnNum(set.size) + '</b><span>/ ' + bnNum(allIds.length) + '</span></div></div>';
 
         if (locked) {
             $('#iamEditor').innerHTML = head + '<div class="iam-lock"><i class="fa-solid fa-crown"></i><div><b>সব অনুমতি</b><br><small>এডমিনের সব অনুমতি সব সময় থাকে, বদলানো যায় না।</small></div></div>';
@@ -103,7 +103,7 @@
             var on = m.perms.filter(function (p) { return set.has(p.id); }).length;
             return '<section class="iam-mod" data-mod="' + esc(m.key) + '" style="--c:' + esc(m.color) + '">'
                 + '<header><span class="iam-mod-ico" style="background:' + esc(m.color) + '"><i class="' + esc(m.icon) + '"></i></span>'
-                + '<b>' + esc(m.title) + '</b><span class="iam-pill">' + on + '/' + m.perms.length + '</span>'
+                + '<b>' + esc(m.title) + '</b><span class="iam-pill">' + bnNum(on) + '/' + bnNum(m.perms.length) + '</span>'
                 + '<span class="ms-auto"><button type="button" class="iam-link" data-act="mod-all" data-mod="' + esc(m.key) + '">সব</button>'
                 + '<button type="button" class="iam-link" data-act="mod-none" data-mod="' + esc(m.key) + '">কিছুই না</button></span></header>'
                 + perms.map(function (p) {
@@ -193,7 +193,7 @@
             if (m) {
                 var key = m.dataset.mod, mod = D.modules.find(function (x) { return x.key === key; });
                 m.querySelector('.iam-pill').textContent = mod.perms.filter(function (p) { return state[cur].has(p.id); }).length + '/' + mod.perms.length;
-                var c = $('#iamCurCount'); if (c) c.textContent = state[cur].size;
+                var c = $('#iamCurCount'); if (c) c.textContent = bnNum(state[cur].size);
             }
             renderRail(); refreshDirty();
         }

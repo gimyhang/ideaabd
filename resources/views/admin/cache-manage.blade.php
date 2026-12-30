@@ -34,7 +34,7 @@
     ];
     $flags = [
         ['is_route_cached', 'রাউট', $stats['is_route_cached'], false],
-        ['view_files_count', 'বার দেখা হয়েছে', $stats['view_files_count'] > 0, false],
+        ['view_files_count', 'নকশা', $stats['view_files_count'] > 0, false],
         ['is_events_cached', 'ইভেন্ট', $stats['is_events_cached'], false],
         ['is_config_cached', 'কনফিগ', $stats['is_config_cached'], true],
     ];
@@ -70,7 +70,7 @@
             </button>
         </div>
         <div class="ck-store-bar" data-store-bar aria-hidden="true"></div>
-        <ul class="ck-store-list" data-store-list>
+        <ul class="ck-store-list" data-store-list data-fold="কোনটা কত জায়গা নিয়েছে" data-fold-self>
             @for ($i = 0; $i < 5; $i++)<li class="ck-store-row is-loading"><span class="ck-skel"></span></li>@endfor
         </ul>
         <div class="ck-store-foot">
@@ -85,13 +85,13 @@
             <span class="ck-tile-icon is-blue"><i class="fa-solid fa-database"></i></span>
             <span class="ck-tile-label">তথ্যের ক্যাশ</span>
             <strong data-stat="data_cache_size">{{ $stats['data_cache_size'] }}</strong>
-            <small><span data-stat="data_files_count">{{ $stats['data_files_count'] }}</span> ফাইল · {{ $stats['cache_driver'] }}</small>
+            <small><span data-stat="data_files_count">{{ \App\Support\Bn::text($stats['data_files_count']) }}</span> ফাইল · {{ $stats['cache_driver'] }}</small>
         </div>
         <div class="ck-tile">
             <span class="ck-tile-icon is-violet"><i class="fa-solid fa-file-code"></i></span>
             <span class="ck-tile-label">তৈরি ভিউ</span>
             <strong data-stat="view_cache_size">{{ $stats['view_cache_size'] }}</strong>
-            <small><span data-stat="view_files_count">{{ $stats['view_files_count'] }}</span> ফাইল</small>
+            <small><span data-stat="view_files_count">{{ \App\Support\Bn::text($stats['view_files_count']) }}</span> ফাইল</small>
         </div>
         <div class="ck-tile">
             <span class="ck-tile-icon is-green"><i class="fa-solid fa-gauge-high"></i></span>
@@ -122,7 +122,7 @@
             <small>PHP {{ $stats['php_version'] }} · Laravel {{ $stats['laravel_version'] }}</small>
         </div>
     </section>
-    <div class="ck-updated"><span class="ck-live-dot is-static" aria-hidden="true"></span> হালনাগাদ <span id="ckUpdated">{{ now()->format('h:i:s A') }}</span></div>
+    <div class="ck-updated"><span class="ck-live-dot is-static" aria-hidden="true"></span> হালনাগাদ <span id="ckUpdated">{{ \App\Support\Bn::text(now()->format('h:i:s A')) }}</span></div>
 
     {{-- ③ Main actions --}}
     <section class="ck-main" aria-label="মূল কাজ">
@@ -173,8 +173,8 @@
     {{-- ⑤ Tools: keys · images · console --}}
     <section class="ck-card ck-tools">
         <div class="ck-tabs" role="tablist" aria-label="সরঞ্জাম">
-            <button type="button" class="ck-tab is-active" role="tab" aria-selected="true" aria-controls="ckPaneKeys" id="ckTabKeys" data-ck-tab="ckPaneKeys"><i class="fa-solid fa-key"></i> ক্যাশের তালিকা <span class="ck-count">{{ count($cachedKeys) }}</span></button>
-            <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneImages" id="ckTabImages" data-ck-tab="ckPaneImages"><i class="fa-regular fa-images"></i> অব্যবহৃত ছবি @if(count($batches))<span class="ck-count">{{ count($batches) }}</span>@endif</button>
+            <button type="button" class="ck-tab is-active" role="tab" aria-selected="true" aria-controls="ckPaneKeys" id="ckTabKeys" data-ck-tab="ckPaneKeys"><i class="fa-solid fa-key"></i> ক্যাশের তালিকা <span class="ck-count">{{ \App\Support\Bn::text(count($cachedKeys)) }}</span></button>
+            <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneImages" id="ckTabImages" data-ck-tab="ckPaneImages"><i class="fa-regular fa-images"></i> অব্যবহৃত ছবি @if(count($batches))<span class="ck-count">{{ \App\Support\Bn::text(count($batches)) }}</span>@endif</button>
             @if (!empty($artisanCommands))
                 <button type="button" class="ck-tab" role="tab" aria-selected="false" aria-controls="ckPaneConsole" id="ckTabConsole" data-ck-tab="ckPaneConsole"><i class="fa-solid fa-terminal"></i> নির্দেশের ঘর</button>
             @endif
@@ -225,7 +225,7 @@
             <div class="ck-pad">
                 <p class="ck-sub mb-3">
                     যেসব আপলোড করা ছবি ডাটাবেসের কোথাও (বই, লেখক, ব্লগের লেখা, সেটিংস…) ব্যবহার হয়নি সেগুলো খুঁজে বের করে।
-                    গত {{ $minAgeDays }} দিনের ছবি ধরা হয় না। ছবি মুছে না ফেলে <b>কোয়ারেন্টাইনে</b> সরানো হয় — {{ $retentionDays }} দিন পর্যন্ত এক ক্লিকে ফেরত আনা যায়।
+                    গত {{ \App\Support\Bn::text($minAgeDays) }} দিনের ছবি ধরা হয় না। ছবি মুছে না ফেলে <b>কোয়ারেন্টাইনে</b> সরানো হয় — {{ \App\Support\Bn::text($retentionDays) }} দিন পর্যন্ত এক ক্লিকে ফেরত আনা যায়।
                 </p>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="ck-btn ck-btn--primary ck-btn--sm" id="ckScan"><i class="fa-solid fa-magnifying-glass"></i><span>স্ক্যান করুন</span></button>

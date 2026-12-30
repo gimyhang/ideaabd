@@ -30,9 +30,9 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white shadow-2xs border-start border-4 border-primary rounded-4" style="--bar: #0066cc;">
                 <div class="kpi__icon bg-primary-subtle text-primary rounded-3"><i class="fa-solid fa-crown"></i></div>
-                <p class="kpi__label fw-semibold text-muted mb-1">সক্রিয় মেম্বার (Active Members)</p>
-                <h3 class="kpi__value text-dark fw-bold mb-1">{{ number_format($activeSubscribersCount) }}</h3>
-                <p class="kpi__foot text-muted small mb-0"><i class="fa-solid fa-users me-1 text-primary"></i>Kindle Unlimited মডেল সদস্য</p>
+                <p class="kpi__label fw-semibold text-muted mb-1">সক্রিয় মেম্বার</p>
+                <h3 class="kpi__value text-dark fw-bold mb-1">{{ \App\Support\Bn::text(number_format($activeSubscribersCount)) }}</h3>
+                <p class="kpi__foot text-muted small mb-0"><i class="fa-solid fa-users me-1 text-primary"></i>মাসিক সদস্য</p>
             </div>
         </div>
 
@@ -40,8 +40,8 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white shadow-2xs border-start border-4 border-success rounded-4" style="--bar: #16a34a;">
                 <div class="kpi__icon bg-success-subtle text-success rounded-3"><i class="fa-solid fa-sack-dollar"></i></div>
-                <p class="kpi__label fw-semibold text-muted mb-1">সাবস্ক্রিপশন আয় (Revenue)</p>
-                <h3 class="kpi__value text-dark fw-bold mb-1">৳{{ number_format($totalSubscriptionRevenue, 2) }}</h3>
+                <p class="kpi__label fw-semibold text-muted mb-1">সাবস্ক্রিপশন আয়</p>
+                <h3 class="kpi__value text-dark fw-bold mb-1">৳{{ \App\Support\Bn::text(number_format($totalSubscriptionRevenue, 2)) }}</h3>
                 <p class="kpi__foot text-muted small mb-0"><i class="fa-solid fa-chart-line me-1 text-success"></i>রিক্যারিং পাঠক মেম্বারশিপ ফি</p>
             </div>
         </div>
@@ -50,8 +50,8 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white shadow-2xs border-start border-4 border-warning rounded-4" style="--bar: #ff6b35;">
                 <div class="kpi__icon bg-warning-subtle text-warning rounded-3"><i class="fa-solid fa-book-open-reader"></i></div>
-                <p class="kpi__label fw-semibold text-muted mb-1">পঠিত পৃষ্ঠা (Pages Read)</p>
-                <h3 class="kpi__value text-dark fw-bold mb-1">{{ number_format($totalPagesReadThisMonth) }}</h3>
+                <p class="kpi__label fw-semibold text-muted mb-1">পঠিত পৃষ্ঠা</p>
+                <h3 class="kpi__value text-dark fw-bold mb-1">{{ \App\Support\Bn::text(number_format($totalPagesReadThisMonth)) }}</h3>
                 <p class="kpi__foot text-muted small mb-0"><i class="fa-solid fa-calendar-check me-1 text-warning"></i>চলতি মাসে রয়্যালটি ফান্ড গণনা</p>
             </div>
         </div>
@@ -60,9 +60,9 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi bg-white shadow-2xs border-start border-4 border-info rounded-4" style="--bar: #0099ff;">
                 <div class="kpi__icon bg-info-subtle text-info rounded-3"><i class="fa-solid fa-layer-group"></i></div>
-                <p class="kpi__label fw-semibold text-muted mb-1">সক্রিয় প্ল্যান (Active Plans)</p>
-                <h3 class="kpi__value text-dark fw-bold mb-1">{{ $activePlansCount }} <span class="fs-6 fw-normal text-muted">টি প্যাকেজ</span></h3>
-                <p class="kpi__foot text-muted small mb-0"><i class="fa-solid fa-cubes me-1 text-info"></i>মোট {{ $plans->count() }}টি প্যাকেজ কনফিগার করা</p>
+                <p class="kpi__label fw-semibold text-muted mb-1">সক্রিয় প্ল্যান</p>
+                <h3 class="kpi__value text-dark fw-bold mb-1">{{ \App\Support\Bn::text($activePlansCount) }} <span class="fs-6 fw-normal text-muted">টি প্যাকেজ</span></h3>
+                <p class="kpi__foot text-muted small mb-0"><i class="fa-solid fa-cubes me-1 text-info"></i>মোট {{ \App\Support\Bn::text($plans->count()) }}টি প্যাকেজ কনফিগার করা</p>
             </div>
         </div>
     </div>
@@ -73,7 +73,7 @@
             <div>
                 <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                     
-                    আইডিয়া মেম্বারশিপ ও রিডিং প্যাকেজসমূহ (Membership Plans)
+                    আইডিয়া মেম্বারশিপ ও রিডিং প্যাকেজসমূহ
                 </h6>
                 <small class="text-muted">পাঠকদের জন্য আনলিমিটেড ই-বুক ও ডিজিটাল পড়ার প্ল্যান তালিকা</small>
             </div>
@@ -88,7 +88,7 @@
                         <div class="card h-100 rounded-4 border {{ $plan->is_featured ? 'border-2 border-primary shadow-sm' : 'border-slate-200' }} position-relative overflow-hidden transition-all">
                             @if($plan->is_featured)
                                 <div class="position-absolute top-0 end-0 bg-primary text-white text-uppercase fw-bold px-3 py-1 rounded-bottom-start-3" style="font-size: 12px; letter-spacing: 0.5px;">
-                                    <i class="fa-solid fa-star me-1 text-warning"></i> জনপ্রিয় (Popular)
+                                    <i class="fa-solid fa-star me-1 text-warning"></i> জনপ্রিয়
                                 </div>
                             @endif
 
@@ -97,10 +97,10 @@
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <span class="badge {{ $plan->is_active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} rounded-pill px-2.5 py-1 fw-bold" style="font-size: 12px;">
                                             <i class="fa-solid fa-circle {{ $plan->is_active ? 'text-success' : 'text-secondary' }} me-1" style="font-size: 12px;"></i>
-                                            {{ $plan->is_active ? 'সক্রিয় প্ল্যান (Active)' : 'নিষ্ক্রিয় (Inactive)' }}
+                                            {{ $plan->is_active ? 'সক্রিয় প্ল্যান' : 'নিষ্ক্রিয় প্ল্যান' }}
                                         </span>
                                         <span class="text-muted small fw-semibold">
-                                            <i class="fa-solid fa-users text-primary me-1"></i>{{ $plan->subscriptions_count }} জন মেম্বার
+                                            <i class="fa-solid fa-users text-primary me-1"></i>{{ \App\Support\Bn::text($plan->subscriptions_count) }} জন মেম্বার
                                         </span>
                                     </div>
 
@@ -109,9 +109,9 @@
 
                                     <div class="p-3 bg-light rounded-3 mb-3 border">
                                         <div class="d-flex align-items-baseline gap-2">
-                                            <h2 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($plan->price_bdt, 0) }}</h2>
-                                            <span class="text-muted small fw-semibold">/ {{ $plan->duration_days }} দিন</span>
-                                            <span class="badge bg-white border text-secondary ms-auto font-monospace">${{ number_format($plan->price_usd, 2) }}</span>
+                                            <h2 class="fw-bold text-primary mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($plan->price_bdt, 0)) }}</h2>
+                                            <span class="text-muted small fw-semibold">/ {{ \App\Support\Bn::text($plan->duration_days) }} দিন</span>
+                                            <span class="badge bg-white border text-secondary ms-auto font-monospace">${{ \App\Support\Bn::text(number_format($plan->price_usd, 2)) }}</span>
                                         </div>
                                     </div>
 
@@ -120,7 +120,7 @@
                                         <ul class="list-unstyled small text-secondary mb-0 d-flex flex-column gap-2">
                                             <li class="d-flex align-items-center gap-2">
                                                 <i class="fa-solid fa-mobile-screen-button text-primary"></i> 
-                                                সর্বোচ্চ <strong>{{ $plan->max_devices }}টি ডিভাইসে</strong> একসাথে ব্যবহার
+                                                সর্বোচ্চ <strong>{{ \App\Support\Bn::text($plan->max_devices) }}টি ডিভাইসে</strong> একসাথে ব্যবহার
                                             </li>
                                             <li class="d-flex align-items-center gap-2">
                                                 <i class="fa-solid fa-shield-halved text-success"></i> 
@@ -184,11 +184,11 @@
                                     @method('PUT')
                                     <div class="modal-body p-4">
                                         <div class="mb-3">
-                                            <label class="form-label small fw-bold">প্ল্যানের নাম (Plan Name) <span class="text-danger">*</span></label>
+                                            <label class="form-label small fw-bold">প্ল্যানের নাম <span class="text-danger">*</span></label>
                                             <input type="text" name="name" class="form-control" value="{{ $plan->name }}" required>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label small fw-bold">সংক্ষিপ্ত বিবরণ (Description)</label>
+                                            <label class="form-label small fw-bold">সংক্ষিপ্ত বিবরণ</label>
                                             <textarea name="description" rows="2" class="form-control">{{ $plan->description }}</textarea>
                                         </div>
                                         <div class="row g-2 mb-3">
@@ -226,11 +226,11 @@
                                             </div>
                                             <div class="form-check form-switch mb-2">
                                                 <input class="form-check-input" type="checkbox" name="is_featured" value="1" id="editFeatured{{ $plan->id }}" {{ $plan->is_featured ? 'checked' : '' }}>
-                                                <label class="form-check-label small fw-semibold text-warning" for="editFeatured{{ $plan->id }}">জনপ্রিয় হিসেবে প্রদর্শন (Featured / Popular)</label>
+                                                <label class="form-check-label small fw-semibold text-warning" for="editFeatured{{ $plan->id }}">জনপ্রিয় হিসেবে প্রদর্শন</label>
                                             </div>
                                             <div class="form-check form-switch mb-0">
                                                 <input class="form-check-input" type="checkbox" name="is_active" value="1" id="editActive{{ $plan->id }}" {{ $plan->is_active ? 'checked' : '' }}>
-                                                <label class="form-check-label small fw-semibold text-success" for="editActive{{ $plan->id }}">প্ল্যান সক্রিয় রাখুন (Active)</label>
+                                                <label class="form-check-label small fw-semibold text-success" for="editActive{{ $plan->id }}">প্ল্যান সক্রিয় রাখুন</label>
                                             </div>
                                         </div>
                                     </div>
@@ -261,7 +261,7 @@
             <div>
                 <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                     
-                    পাঠক মেম্বারশিপ তালিকা (Active Subscriber Enrollments)
+                    পাঠক মেম্বারশিপ তালিকা
                 </h6>
                 <small class="text-muted">বর্তমানে রেজিস্টার্ড সাবস্ক্রাইবার ও রিডিং মেম্বারশিপ রেকর্ড</small>
             </div>
@@ -274,7 +274,7 @@
                 </div>
 
                 <select name="plan_id" class="form-select form-select-sm" style="width: 160px;" onchange="this.form.submit()">
-                    <option value="">সকল প্ল্যান (All)</option>
+                    <option value="">সকল প্ল্যান</option>
                     @foreach($plans as $p)
                         <option value="{{ $p->id }}" {{ request('plan_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                     @endforeach
@@ -283,9 +283,9 @@
                 <select name="status" class="form-select form-select-sm" style="width: 140px;" onchange="this.form.submit()">
                     <option value="">সকল স্ট্যাটাস</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>নতুন আবেদন</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>সক্রিয় (Active)</option>
-                    <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>মেয়াদোত্তীর্ণ (Expired)</option>
-                    <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>বাতিলকৃত (Cancelled)</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>সক্রিয়</option>
+                    <option value="expired" {{ request('status') === 'expired' ? 'selected' : '' }}>মেয়াদোত্তীর্ণ</option>
+                    <option value="cancelled" {{ request('status') === 'cancelled' ? 'selected' : '' }}>বাতিলকৃত</option>
                 </select>
 
                 @if(request()->hasAny(['search', 'plan_id', 'status']))
@@ -301,7 +301,7 @@
                 <table class="table adm-table align-middle mb-0">
                     <thead>
                         <tr>
-                            <th class="ps-4">পাঠক (Subscriber)</th>
+                            <th class="ps-4">পাঠক</th>
                             <th>সাবস্ক্রিপশন প্যাকেজ</th>
                             <th>শুরুর তারিখ</th>
                             <th>মেয়াদ শেষ</th>
@@ -336,12 +336,12 @@
                                     </span>
                                 </td>
                                 <td class="small text-muted font-monospace">
-                                    {{ $sub->starts_at ? $sub->starts_at->format('d M, Y') : '—' }}
+                                    {{ \App\Support\Bn::text($sub->starts_at ? $sub->starts_at->format('d M, Y') : '—') }}
                                 </td>
                                 <td>
                                     <div class="d-flex flex-column gap-0.5">
                                         <span class="small font-monospace fw-semibold {{ $isActive ? 'text-dark' : 'text-danger' }}">
-                                            {{ $sub->expires_at ? $sub->expires_at->format('d M, Y') : '—' }}
+                                            {{ \App\Support\Bn::text($sub->expires_at ? $sub->expires_at->format('d M, Y') : '—') }}
                                         </span>
                                         @if($isActive)
                                             <span class="badge bg-success-subtle text-success rounded-pill px-2" style="font-size: 12px; width: fit-content;">
@@ -355,13 +355,13 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <div class="fw-bold text-dark font-monospace">৳{{ number_format($sub->amount_paid, 2) }}</div>
+                                    <div class="fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($sub->amount_paid, 2)) }}</div>
                                     <small class="text-muted" style="font-size: 12px;">{{ ucfirst(str_replace('_', ' ', $sub->payment_method ?: 'Gateway')) }}</small>
                                 </td>
                                 <td>
                                     @if($isActive)
                                         <span class="pill pill--ok shadow-2xs">
-                                            <i class="fa-solid fa-circle-check text-success"></i> সক্রিয় (Active)
+                                            <i class="fa-solid fa-circle-check text-success"></i> সক্রিয়
                                         </span>
                                     @elseif($sub->status === 'pending')
                                         <span class="pill pill--pending">নতুন আবেদন</span>
@@ -429,11 +429,11 @@
                 @csrf
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">প্ল্যানের নাম (Plan Name) <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold">প্ল্যানের নাম <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">সংক্ষিপ্ত বিবরণ (Description)</label>
+                        <label class="form-label small fw-bold">সংক্ষিপ্ত বিবরণ</label>
                         <textarea name="description" rows="2" class="form-control" placeholder="প্যাকেজের বিস্তারিত বিবরণ লিখুন..."></textarea>
                     </div>
                     <div class="row g-2 mb-3">
@@ -471,11 +471,11 @@
                         </div>
                         <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" name="is_featured" value="1" id="addFeatured">
-                            <label class="form-check-label small fw-semibold text-warning" for="addFeatured">জনপ্রিয় হিসেবে প্রদর্শন (Featured / Popular)</label>
+                            <label class="form-check-label small fw-semibold text-warning" for="addFeatured">জনপ্রিয় হিসেবে প্রদর্শন</label>
                         </div>
                         <div class="form-check form-switch mb-0">
                             <input class="form-check-input" type="checkbox" name="is_active" value="1" id="addActive" checked>
-                            <label class="form-check-label small fw-semibold text-success" for="addActive">প্ল্যান সক্রিয় রাখুন (Active)</label>
+                            <label class="form-check-label small fw-semibold text-success" for="addActive">প্ল্যান সক্রিয় রাখুন</label>
                         </div>
                     </div>
                 </div>
@@ -502,11 +502,11 @@
                 @csrf
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">ব্যবহারকারী নির্বাচন করুন (Select User) <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold">ব্যবহারকারী নির্বাচন করুন <span class="text-danger">*</span></label>
                         <select name="user_id" class="form-select" required>
                             <option value="">-- ইউজার সিলেক্ট করুন --</option>
                             @foreach($usersList as $u)
-                                <option value="{{ $u->id }}">{{ $u->name }} (ID: {{ $u->id }} - {{ $u->email ?: $u->phone }})</option>
+                                <option value="{{ $u->id }}">{{ $u->name }} (আইডি: {{ $u->id }} - {{ $u->email ?: $u->phone }})</option>
                             @endforeach
                         </select>
                         <div class="form-text small">তালিকায় না পেলে নিচে সরাসরি ইউজার আইডি দিন:</div>
@@ -517,7 +517,7 @@
                         <label class="form-label small fw-bold">সাবস্ক্রিপশন প্যাকেজ <span class="text-danger">*</span></label>
                         <select name="plan_id" class="form-select" required>
                             @foreach($plans as $p)
-                                <option value="{{ $p->id }}">{{ $p->name }} (৳{{ number_format($p->price_bdt, 0) }} / {{ $p->duration_days }} দিন)</option>
+                                <option value="{{ $p->id }}">{{ $p->name }} (৳{{ \App\Support\Bn::text(number_format($p->price_bdt, 0)) }} / {{ \App\Support\Bn::text($p->duration_days) }} দিন)</option>
                             @endforeach
                         </select>
                     </div>

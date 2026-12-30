@@ -28,6 +28,9 @@ class PublicEventRegistrationController extends Controller
         if (!$campaign) {
             abort(404);
         }
+        if (in_array($slug, (array) ($campaign->form_settings['old_slugs'] ?? []), true) && $slug !== $campaign->slug) {
+            return redirect()->route('event.show', array_merge(request()->query(), ['slug' => $campaign->slug]));
+        }
 
         $closed = match (true) {
             !$campaign->is_active    => 'This scholarship/registration program is currently closed.',

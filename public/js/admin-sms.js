@@ -15,7 +15,7 @@
     const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
     const csrf = () => $('meta[name="csrf-token"]')?.content || '';
     const bn = (v) => Number(v || 0).toLocaleString('bn-BD');
-    const tk = (v) => '৳' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tk = (v) => '৳' + bnNum(Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     const store = {
         get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
         set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },

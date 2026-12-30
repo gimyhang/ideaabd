@@ -46,7 +46,7 @@
         <section class="mr-card">
             <form class="mr-filter" method="GET">
                 <div class="mr-seg">
-                    @foreach(['' => 'All', 'honorarium' => 'Honorarium', 'bill' => 'Receipt'] as $k => $label)
+                    @foreach(['' => 'সব', 'honorarium' => 'সম্মানী', 'bill' => 'বিলের রসিদ'] as $k => $label)
                         <a href="{{ route('admin.receipts.index', array_filter(['kind' => $k, 'search' => $search, 'month' => $month])) }}" class="{{ $kind === $k ? 'is-on' : '' }}">{{ $label }}</a>
                     @endforeach
                 </div>
@@ -69,7 +69,7 @@
                                 <td>{{ \Illuminate\Support\Str::limit($r->purpose, 60) }}@if($r->invoice_id)<span class="mr-sub"><i class="fa-solid fa-link"></i> বিল #{{ $r->invoice?->invoice_no }}</span>@endif</td>
                                 <td class="text-end mr-amt {{ $pay ? 'is-pay' : 'is-get' }}">{{ $pay ? '−' : '+' }}{{ \App\Support\Bn::money($r->amount) }}</td>
                                 <td>{{ $r->methodLabel() }}@if($r->reference)<span class="mr-sub">{{ $r->reference }}</span>@endif</td>
-                                <td class="text-nowrap">{{ $r->receipt_date->format('d M Y') }}</td>
+                                <td class="text-nowrap">{{ \App\Support\Bn::text($r->receipt_date->format('d M Y')) }}</td>
                                 <td class="text-end text-nowrap">
                                     <a class="mr-icon" href="{{ route('admin.receipts.print', $r) }}" target="_blank" rel="noopener" title="প্রিন্ট"><i class="fa-solid fa-print"></i></a>
                                     <a class="mr-icon" href="{{ route('admin.receipts.print', $r) }}?copies=2" target="_blank" rel="noopener" title="২ কপি প্রিন্ট"><i class="fa-solid fa-copy"></i></a>

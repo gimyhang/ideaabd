@@ -27,46 +27,46 @@ return [
     'cooldown' => 2,
 
     'groups' => [
-        'inspect' => ['label' => 'Inspect', 'icon' => 'fa-magnifying-glass'],
-        'clear'   => ['label' => 'Clear',   'icon' => 'fa-broom'],
+        'inspect' => ['label' => 'দেখুন', 'icon' => 'fa-magnifying-glass'],
+        'clear'   => ['label' => 'মুছুন',   'icon' => 'fa-broom'],
     ],
 
     'commands' => [
         'about' => [
-            'label' => 'About', 'desc' => 'Show application information', 'icon' => 'fa-circle-info', 'tone' => 'info',
+            'label' => 'সাইটের তথ্য', 'desc' => 'সাইটের সংস্করণ ও সেটিংস দেখায়', 'icon' => 'fa-circle-info', 'tone' => 'info',
             'group' => 'inspect', 'risk' => 'none', 'args' => ['--no-ansi' => true],
         ],
         'migrate:status' => [
-            'label' => 'Migrations', 'desc' => 'List which migrations have run', 'icon' => 'fa-database', 'tone' => 'info',
+            'label' => 'ডাটাবেস আপডেট', 'desc' => 'কোন ডাটাবেস আপডেট চলেছে তার তালিকা', 'icon' => 'fa-database', 'tone' => 'info',
             'group' => 'inspect', 'risk' => 'none', 'args' => ['--no-ansi' => true],
         ],
         'schedule:list' => [
-            'label' => 'Schedule', 'desc' => 'List scheduled tasks', 'icon' => 'fa-clock', 'tone' => 'info',
+            'label' => 'সময়মতো চলা কাজ', 'desc' => 'নিজে থেকে চলা কাজের তালিকা', 'icon' => 'fa-clock', 'tone' => 'info',
             'group' => 'inspect', 'risk' => 'none', 'args' => ['--no-ansi' => true],
         ],
 
         'view:clear' => [
-            'label' => 'Views', 'desc' => 'Clear compiled Blade views', 'icon' => 'fa-desktop', 'tone' => 'info',
+            'label' => 'পাতার নকশা', 'desc' => 'পাতার জমানো নকশা মোছে', 'icon' => 'fa-desktop', 'tone' => 'info',
             'group' => 'clear', 'risk' => 'low', 'args' => ['--no-ansi' => true],
         ],
         'route:clear' => [
-            'label' => 'Routes', 'desc' => 'Clear route cache', 'icon' => 'fa-signs-post', 'tone' => 'warning',
+            'label' => 'ঠিকানার তালিকা', 'desc' => 'জমানো ঠিকানার তালিকা মোছে', 'icon' => 'fa-signs-post', 'tone' => 'warning',
             'group' => 'clear', 'risk' => 'low', 'args' => ['--no-ansi' => true],
         ],
         'config:clear' => [
-            'label' => 'Config', 'desc' => 'Clear configuration cache', 'icon' => 'fa-sliders', 'tone' => 'success',
+            'label' => 'সেটিংস', 'desc' => 'জমানো সেটিংস মোছে', 'icon' => 'fa-sliders', 'tone' => 'success',
             'group' => 'clear', 'risk' => 'low', 'args' => ['--no-ansi' => true],
         ],
         'event:clear' => [
-            'label' => 'Events', 'desc' => 'Clear event listener cache', 'icon' => 'fa-bolt', 'tone' => 'warning',
+            'label' => 'ঘটনার তালিকা', 'desc' => 'জমানো ঘটনার তালিকা মোছে', 'icon' => 'fa-bolt', 'tone' => 'warning',
             'group' => 'clear', 'risk' => 'low', 'args' => ['--no-ansi' => true],
         ],
         'cache:clear' => [
-            'label' => 'Data', 'desc' => 'Clear application cache', 'icon' => 'fa-database', 'tone' => 'danger',
+            'label' => 'জমানো তথ্য', 'desc' => 'সাইটের জমানো তথ্য মোছে', 'icon' => 'fa-database', 'tone' => 'danger',
             'group' => 'clear', 'risk' => 'low', 'args' => ['--no-ansi' => true],
         ],
         'optimize:clear' => [
-            'label' => 'Everything', 'desc' => 'Clear every framework cache', 'icon' => 'fa-broom', 'tone' => 'warning',
+            'label' => 'সব একসঙ্গে', 'desc' => 'সব জমানো ফাইল একবারে মোছে', 'icon' => 'fa-broom', 'tone' => 'warning',
             'group' => 'clear', 'risk' => 'low', 'args' => ['--no-ansi' => true],
         ],
     ],

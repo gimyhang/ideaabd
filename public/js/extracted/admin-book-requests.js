@@ -17,7 +17,7 @@ function updateRequestStatus(id, newStatus, selectEl) {
             (window.adminNotice || alert)('Failed to update status.');
         }
     })
-    .catch(() => (window.adminNotice || alert)('Server connection error.'));
+    .catch(() => (window.adminNotice || alert)('সার্ভারে সংযোগ হয়নি।'));
 }
 
 function openNotesModal(id, currentNotes) {
@@ -44,9 +44,9 @@ function saveAdminNotes(e) {
     .then(data => {
         if (data.success) {
             const noteEl = document.getElementById(`notesText-${id}`);
-            if (noteEl) noteEl.textContent = notes || 'No notes';
+            if (noteEl) noteEl.textContent = notes || 'নোট নেই';
             bootstrap.Modal.getInstance(document.getElementById('notesModal')).hide();
-            showToast('Admin notes saved successfully!');
+            showToast('নোট সেভ হয়েছে।');
         }
     })
     .catch(() => (window.adminNotice || alert)('Failed to save notes.'));
@@ -55,12 +55,12 @@ function saveAdminNotes(e) {
 function openViewModal(req) {
     document.getElementById('vReqId').textContent = req.id;
     document.getElementById('vBookTitle').textContent = req.book_title;
-    document.getElementById('vAuthorName').textContent = req.author_name ? 'Author: ' + req.author_name : 'Author not specified';
+    document.getElementById('vAuthorName').textContent = req.author_name ? 'লেখক: ' + req.author_name : 'লেখকের নাম নেই';
     document.getElementById('vCustomerName').textContent = req.customer_name || 'Unnamed';
     document.getElementById('vCustomerPhone').textContent = req.customer_phone || '-';
     document.getElementById('vCustomerEmail').textContent = req.customer_email || '-';
-    document.getElementById('vAdditionalInfo').textContent = req.additional_info || 'No additional information';
-    document.getElementById('vAdminNotes').textContent = req.admin_notes || 'No internal notes';
+    document.getElementById('vAdditionalInfo').textContent = req.additional_info || 'বাড়তি তথ্য নেই';
+    document.getElementById('vAdminNotes').textContent = req.admin_notes || 'নোট নেই';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('viewRequestModal')).show();
 }
 

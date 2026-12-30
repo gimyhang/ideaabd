@@ -22,7 +22,7 @@
             <div class="kpi" style="--bar: #0066cc;">
                 <div class="kpi__icon bg-primary-subtle text-primary"><i class="fa-solid fa-bullhorn"></i></div>
                 <p class="kpi__label">মোট পার্টনার</p>
-                <h3 class="kpi__value text-dark">{{ number_format($totalAffiliatesCount) }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($totalAffiliatesCount)) }}</h3>
                 <p class="kpi__foot text-muted">যাঁরা লিংক দিয়ে বিক্রি আনেন</p>
             </div>
         </div>
@@ -30,7 +30,7 @@
             <div class="kpi" style="--bar: #16a34a;">
                 <div class="kpi__icon bg-success-subtle text-success"><i class="fa-solid fa-hand-holding-dollar"></i></div>
                 <p class="kpi__label">দেওয়া কমিশন</p>
-                <h3 class="kpi__value text-dark">৳{{ number_format($totalCommissionPaid, 2) }}</h3>
+                <h3 class="kpi__value text-dark">৳{{ \App\Support\Bn::text(number_format($totalCommissionPaid, 2)) }}</h3>
                 <p class="kpi__foot text-muted">এ পর্যন্ত পরিশোধ</p>
             </div>
         </div>
@@ -38,7 +38,7 @@
             <div class="kpi" style="--bar: #ff6b35;">
                 <div class="kpi__icon bg-warning-subtle text-warning"><i class="fa-solid fa-wallet"></i></div>
                 <p class="kpi__label">বাকি কমিশন</p>
-                <h3 class="kpi__value text-dark">৳{{ number_format($totalPendingBalance, 2) }}</h3>
+                <h3 class="kpi__value text-dark">৳{{ \App\Support\Bn::text(number_format($totalPendingBalance, 2)) }}</h3>
                 <p class="kpi__foot text-muted">এখনো দিতে হবে</p>
             </div>
         </div>
@@ -76,8 +76,8 @@
                                     </span>
                                 </td>
                                 <td class="fw-bold">{{ $aff->commission_rate }}%</td>
-                                <td class="fw-bold text-success">৳{{ number_format($aff->total_earned, 2) }}</td>
-                                <td class="fw-bold text-primary font-monospace">৳{{ number_format($aff->balance, 2) }}</td>
+                                <td class="fw-bold text-success">৳{{ \App\Support\Bn::text(number_format($aff->total_earned, 2)) }}</td>
+                                <td class="fw-bold text-primary font-monospace">৳{{ \App\Support\Bn::text(number_format($aff->balance, 2)) }}</td>
                                 <td class="small">
                                     <span class="badge bg-light text-dark border text-uppercase">{{ $aff->payout_method ?? 'bKash' }}</span>
                                     <div class="text-muted">{{ $aff->payout_details ?? '—' }}</div>

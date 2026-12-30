@@ -12,7 +12,7 @@
         {{-- 1. Date & Channel --}}
         <td class="ps-4 py-3.5" style="width: 140px;">
             <div class="fw-bold text-dark font-monospace" style="font-size: 13px;">
-                {{ $item->date ? $item->date->format('d M, Y') : '—' }}
+                {{ \App\Support\Bn::text($item->date ? $item->date->format('d M, Y') : '—') }}
             </div>
             <div class="mt-1 d-flex align-items-center gap-1.5 flex-wrap">
                 <span class="badge {{ $item->channel_badge_class }} rounded-pill px-2 py-0.5" style="font-size: 12px; border: 1px solid rgba(0,0,0,0.06);">
@@ -75,7 +75,7 @@
                 <span class="badge bg-light text-dark border rounded-pill px-2 py-0.5" style="font-size: 12px; border: 1px solid #cbd5e1;">
                     {{ $item->category_label }}
                 </span>
-                <span class="text-muted" style="font-size: 12px;">({{ $item->items_count }}টি)</span>
+                <span class="text-muted" style="font-size: 12px;">({{ \App\Support\Bn::text($item->items_count) }}টি)</span>
             </div>
             <div class="text-muted small text-truncate mt-1" style="max-width: 240px; font-size: 12px;" title="{{ $item->items_summary }}">
                 {{ $item->items_summary }}
@@ -89,7 +89,7 @@
 
         {{-- 5. Grand Total (৳) --}}
         <td class="py-3.5 px-3 text-end font-monospace fw-bold fs-6 {{ $item->stream === 'expense' ? 'text-danger' : 'text-dark' }}" style="width: 120px;">
-            <span class="currency-symbol">৳</span>{{ number_format($item->total_amount, 2) }}
+            <span class="currency-symbol">৳</span>{{ \App\Support\Bn::text(number_format($item->total_amount, 2)) }}
         </td>
 
         {{-- 6. Paid (৳) --}}
@@ -97,14 +97,14 @@
             @if($item->proposal_status)
                 <span class="text-muted small">—</span>
             @else
-                <span class="currency-symbol">৳</span>{{ number_format($item->paid_amount, 2) }}
+                <span class="currency-symbol">৳</span>{{ \App\Support\Bn::text(number_format($item->paid_amount, 2)) }}
             @endif
         </td>
 
         {{-- 7. Due (৳) --}}
         <td class="py-3.5 px-3 text-end font-monospace fw-bold {{ $hasDue ? 'text-danger' : 'text-muted' }}" style="width: 115px;" id="due-{{ $item->global_id }}">
             @if($hasDue)
-                <span class="currency-symbol">৳</span>{{ number_format($item->due_amount, 2) }}
+                <span class="currency-symbol">৳</span>{{ \App\Support\Bn::text(number_format($item->due_amount, 2)) }}
             @else
                 <span class="text-muted small">—</span>
             @endif

@@ -31,7 +31,7 @@
             <span class="sms-label">গেটওয়ে ব্যালান্স</span>
 
             @if($balance !== null)
-                <div class="sms-balance-num" data-sms-balance>{{ number_format($balance) }}</div>
+                <div class="sms-balance-num" data-sms-balance>{{ \App\Support\Bn::text(number_format($balance)) }}</div>
                 <div class="small text-muted" data-sms-balance-status>
                     @if($lowBalance)
                         <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> ব্যালান্স কম, শীঘ্র রিচার্জ করুন
@@ -42,12 +42,12 @@
             @else
                 <div class="sms-balance-num text-muted" data-sms-balance>—</div>
                 <div class="small text-danger" data-sms-balance-status>
-                    <i class="fa-solid fa-triangle-exclamation me-1"></i> {{ ($health['state'] ?? '') === 'error' ? $health['title'] : \App\Services\SmsService::scrub($balanceInfo['error'] ?? 'ব্যালান্স পাওয়া যায়নি') }}
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i> {{ \App\Support\Bn::text(($health['state'] ?? '') === 'error' ? $health['title'] : \App\Services\SmsService::scrub($balanceInfo['error'] ?? 'ব্যালান্স পাওয়া যায়নি')) }}
                 </div>
             @endif
 
             @if(!empty($balanceInfo['checked_at']))
-                <div class="small text-muted mt-2">সর্বশেষ চেক: {{ \Illuminate\Support\Carbon::parse($balanceInfo['checked_at'])->format('d M, h:i A') }}</div>
+                <div class="small text-muted mt-2">সর্বশেষ চেক: {{ \App\Support\Bn::text(\Illuminate\Support\Carbon::parse($balanceInfo['checked_at'])->format('d M, h:i A')) }}</div>
             @endif
         </div>
     </div>
@@ -133,7 +133,7 @@
                     @forelse($transactions as $tx)
                         @php [$statusLabel, $statusTone] = $statusMap[$tx->status] ?? [$tx->status, 'secondary']; @endphp
                         <tr class="sms-tx sms-tx--{{ $tx->status }}">
-                            <td class="text-nowrap small text-muted" data-l="সময়">{{ $tx->created_at->format('d M, h:i A') }}</td>
+                            <td class="text-nowrap small text-muted" data-l="সময়">{{ \App\Support\Bn::text($tx->created_at->format('d M, h:i A')) }}</td>
                             <td class="font-monospace text-nowrap" data-l="নম্বর">{{ $localPhone($tx->phone) }}</td>
                             <td data-l="ধরন">
                                 <span class="small">{{ $purposeMap[$tx->purpose] ?? $tx->purpose }}</span>
@@ -146,7 +146,7 @@
                                 @endif
                             </td>
                             <td class="text-end" data-l="পার্ট">{{ $tx->status === 'sent' ? $tx->segments : '—' }}</td>
-                            <td class="text-end" data-l="খরচ">{{ $tx->status === 'sent' ? '৳' . number_format($tx->cost, 2) : '—' }}</td>
+                            <td class="text-end" data-l="খরচ">{{ \App\Support\Bn::text($tx->status === 'sent' ? '৳' . number_format($tx->cost, 2) : '—') }}</td>
                             <td class="sms-msg-cell">
                                 <div class="text-truncate" title="{{ $tx->message }}">{{ $tx->message }}</div>
                                 @if($tx->gateway_response && $tx->status !== 'sent')
@@ -183,7 +183,7 @@
                 <tbody>
                     @forelse($balanceHistory as $snap)
                         <tr>
-                            <td class="small text-muted text-nowrap">{{ $snap->created_at->format('d M Y, h:i A') }}</td>
+                            <td class="small text-muted text-nowrap">{{ \App\Support\Bn::text($snap->created_at->format('d M Y, h:i A')) }}</td>
                             <td>
                                 @if($snap->type === 'topup')
                                     <span class="badge rounded-pill text-bg-success">রিচার্জ</span>
@@ -193,8 +193,8 @@
                                     <span class="badge rounded-pill text-bg-light border">ব্যবহার</span>
                                 @endif
                             </td>
-                            <td class="text-end {{ $snap->delta > 0 ? 'text-success' : 'text-muted' }}">{{ $snap->type === 'initial' ? '—' : ($snap->delta > 0 ? '+' : '') . number_format($snap->delta) }}</td>
-                            <td class="text-end fw-semibold">{{ number_format($snap->balance) }}</td>
+                            <td class="text-end {{ $snap->delta > 0 ? 'text-success' : 'text-muted' }}">{{ \App\Support\Bn::text($snap->type === 'initial' ? '—' : ($snap->delta > 0 ? '+' : '') . number_format($snap->delta)) }}</td>
+                            <td class="text-end fw-semibold">{{ \App\Support\Bn::text(number_format($snap->balance)) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="4" class="text-center text-muted py-4">ব্যালান্স চেক করলে এখানে ইতিহাস জমা হবে।</td></tr>

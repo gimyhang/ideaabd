@@ -45,7 +45,7 @@
                 <div class="adm-card p-3 d-flex align-items-center justify-content-between h-100 {{ !request()->hasAny(['is_active', 'has_due']) ? 'border-primary border-2' : '' }}">
                     <div>
                         <small class="text-muted d-block font-sans">মোট প্রকাশক</small>
-                        <h4 class="fw-bold text-dark mb-0">{{ number_format($stats['total'] ?? 0) }} <small class="fs-6 text-muted">publishers</small></h4>
+                        <h4 class="fw-bold text-dark mb-0">{{ \App\Support\Bn::text(number_format($stats['total'] ?? 0)) }} <small class="fs-6 text-muted">টি প্রকাশক</small></h4>
                     </div>
                     <span class="p-2 bg-primary-subtle text-primary rounded-circle fs-5"><i class="fa-solid fa-building"></i></span>
                 </div>
@@ -56,7 +56,7 @@
                 <div class="adm-card p-3 d-flex align-items-center justify-content-between h-100 {{ request('is_active') === '1' ? 'border-success border-2' : '' }}">
                     <div>
                         <small class="text-muted d-block font-sans">চালু প্রকাশক</small>
-                        <h4 class="fw-bold text-success mb-0">{{ number_format($stats['active'] ?? 0) }} <small class="fs-6 text-muted">active</small></h4>
+                        <h4 class="fw-bold text-success mb-0">{{ \App\Support\Bn::text(number_format($stats['active'] ?? 0)) }} <small class="fs-6 text-muted">চালু</small></h4>
                     </div>
                     <span class="p-2 bg-success-subtle text-success rounded-circle fs-5"><i class="fa-solid fa-circle-check"></i></span>
                 </div>
@@ -66,9 +66,9 @@
             <div class="adm-card p-3 d-flex align-items-center justify-content-between h-100">
                 <div>
                     <small class="text-muted d-block font-sans">বই ও মোট মূল্য</small>
-                    <h4 class="fw-bold text-dark mb-0">{{ number_format($stats['total_books'] ?? 0) }} <small class="fs-6 text-muted">books</small></h4>
+                    <h4 class="fw-bold text-dark mb-0">{{ \App\Support\Bn::text(number_format($stats['total_books'] ?? 0)) }} <small class="fs-6 text-muted">টি বই</small></h4>
                     <div class="small text-muted font-monospace mt-0.5" style="font-size: 12px;">
-                        মূল্য: <strong class="text-primary">৳{{ number_format($stats['total_catalog_sum'] ?? 0, 0) }}</strong>
+                        মূল্য: <strong class="text-primary">৳{{ \App\Support\Bn::text(number_format($stats['total_catalog_sum'] ?? 0, 0)) }}</strong>
                     </div>
                 </div>
                 <span class="p-2 bg-info-subtle text-info rounded-circle fs-5"><i class="fa-solid fa-book-open"></i></span>
@@ -78,7 +78,7 @@
             <div class="adm-card p-3 d-flex align-items-center justify-content-between h-100">
                 <div>
                     <small class="text-muted d-block font-sans">মোট ক্রয় (চালান)</small>
-                    <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($stats['total_purchase_sum'] ?? 0, 0) }}</h4>
+                    <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_purchase_sum'] ?? 0, 0)) }}</h4>
                 </div>
                 <span class="p-2 bg-primary-subtle text-primary rounded-circle fs-5"><i class="fa-solid fa-cart-flatbed"></i></span>
             </div>
@@ -88,7 +88,7 @@
                 <div class="adm-card p-3 d-flex align-items-center justify-content-between h-100 {{ request('has_due') === '1' ? 'border-danger border-2 bg-danger-subtle bg-opacity-25' : '' }}">
                     <div>
                         <small class="text-muted d-block font-sans">মোট বাকি</small>
-                        <h4 class="fw-bold text-danger mb-0 font-monospace">৳{{ number_format($stats['total_due_sum'] ?? 0, 0) }}</h4>
+                        <h4 class="fw-bold text-danger mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_due_sum'] ?? 0, 0)) }}</h4>
                     </div>
                     <span class="p-2 bg-danger-subtle text-danger rounded-circle fs-5"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                 </div>
@@ -121,7 +121,7 @@
             {{-- Status Filter --}}
             <div class="col-6 col-md-2">
                 <select name="is_active" class="form-select form-select-sm" onchange="submitPubFilter()">
-                    <option value="">— All Status —</option>
+                    <option value="">সব অবস্থা</option>
                     <option value="1" @selected(request('is_active') === '1')>চালু প্রকাশক</option>
                     <option value="0" @selected(request('is_active') === '0')>বন্ধ প্রকাশক</option>
                 </select>
@@ -130,7 +130,7 @@
             {{-- Due Filter --}}
             <div class="col-6 col-md-2">
                 <select name="has_due" class="form-select form-select-sm" onchange="submitPubFilter()">
-                    <option value="">— All Accounts —</option>
+                    <option value="">সব অ্যাকাউন্ট</option>
                     <option value="1" @selected(request('has_due') === '1')>বাকি আছে</option>
                 </select>
             </div>
@@ -151,9 +151,9 @@
             {{-- Per Page & Reset --}}
             <div class="col-6 col-md-2 d-flex gap-1">
                 <select name="per_page" class="form-select form-select-sm flex-fill" onchange="submitPubFilter()">
-                    <option value="20" @selected(request('per_page') == 20 || !request('per_page'))>20 per page</option>
-                    <option value="50" @selected(request('per_page') == 50)>50 per page</option>
-                    <option value="100" @selected(request('per_page') == 100)>100 per page</option>
+                    <option value="20" @selected(request('per_page') == 20 || !request('per_page'))>এক পাতায় ২০টি</option>
+                    <option value="50" @selected(request('per_page') == 50)>এক পাতায় ৫০টি</option>
+                    <option value="100" @selected(request('per_page') == 100)>এক পাতায় ১০০টি</option>
                 </select>
                 <a href="{{ route('admin.publishers') }}" class="btn btn-sm btn-outline-secondary px-2.5" title="বাছাই মুছুন">
                     <i class="fa-solid fa-rotate-left"></i>
@@ -173,7 +173,7 @@
                 
                 @if(request('search'))
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 px-2.5 d-inline-flex align-items-center gap-1">
-                        Search: "{{ request('search') }}"
+                        খোঁজা হচ্ছে: "{{ request('search') }}"
                         <a href="{{ route('admin.publishers', request()->except('search')) }}" class="text-primary text-decoration-none"><i class="fa-solid fa-circle-xmark"></i></a>
                     </span>
                 @endif
@@ -231,7 +231,7 @@
                         @endphp
                         <tr id="publisherRow_{{ $publisher->id }}" class="pub-table-row">
                             <td class="ps-3 text-muted small">
-                                {{ ($publishers->currentPage() - 1) * $publishers->perPage() + $index + 1 }}
+                                {{ \App\Support\Bn::text(($publishers->currentPage() - 1) * $publishers->perPage() + $index + 1) }}
                             </td>
 
                             {{-- Name & Logo --}}
@@ -294,18 +294,18 @@
                                 <a href="{{ route('admin.publishers.show', $publisher->id) }}" 
                                    class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 text-decoration-none fw-bold hover-primary"
                                    title="বই ও ক্রয়াদেশ">
-                                    <i class="fa-solid fa-book me-1"></i>{{ number_format($publisher->books_count ?? 0) }} books
+                                    <i class="fa-solid fa-book me-1"></i>{{ \App\Support\Bn::text(number_format($publisher->books_count ?? 0)) }} টি বই
                                 </a>
                             </td>
 
                             {{-- Total Catalog Value (MRP) --}}
                             <td class="text-end">
-                                <span class="fw-bold text-dark font-monospace fs-6">৳{{ number_format($catalogVal, 0) }}</span>
+                                <span class="fw-bold text-dark font-monospace fs-6">৳{{ \App\Support\Bn::text(number_format($catalogVal, 0)) }}</span>
                             </td>
 
                             {{-- Total Purchases --}}
                             <td class="text-end">
-                                <span class="fw-bold text-dark font-monospace">৳{{ number_format($purchaseSum, 0) }}</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($purchaseSum, 0)) }}</span>
                             </td>
 
                             {{-- Due Payable Balance --}}
@@ -313,7 +313,7 @@
                                 @if($dueSum > 0)
                                     <div class="d-inline-flex align-items-center gap-1.5 justify-content-end">
                                         <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 font-monospace fw-bold">
-                                            ৳{{ number_format($dueSum, 0) }}
+                                            ৳{{ \App\Support\Bn::text(number_format($dueSum, 0)) }}
                                         </span>
                                         <button type="button" class="btn btn-xs btn-outline-danger rounded-circle" 
                                                 style="width: 24px; height: 24px; padding: 0;" 
@@ -379,7 +379,7 @@
 
                                     {{-- Delete Publisher --}}
                                     <form action="{{ route('admin.content.destroy', ['type' => 'publishers', 'id' => $publisher->id]) }}" method="POST" class="d-inline"
-                                          data-confirm="Are you sure you want to delete this publisher?" data-confirm-title="প্রকাশক মুছুন">
+                                          data-confirm="এই প্রকাশক মুছবেন?" data-confirm-title="প্রকাশক মুছুন">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-light border text-danger rounded-circle shadow-xs" 
@@ -415,7 +415,7 @@
         @if ($publishers->hasPages())
             <div class="p-3 border-top d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 bg-light bg-opacity-50">
                 <div class="small text-muted">
-                    দেখানো হচ্ছে {{ $publishers->firstItem() }} - {{ $publishers->lastItem() }} of {{ number_format($publishers->total()) }} publishers
+                    দেখানো হচ্ছে {{ \App\Support\Bn::text($publishers->firstItem()) }} - {{ \App\Support\Bn::text($publishers->lastItem()) }} of {{ \App\Support\Bn::text(number_format($publishers->total())) }} টি প্রকাশক
                 </div>
                 <div>{{ $publishers->links() }}</div>
             </div>
@@ -444,7 +444,7 @@
                     {{-- Logo Upload with Preview --}}
                     <div class="text-center mb-3">
                         <div class="position-relative d-inline-block mb-2">
-                            <img src="https://placehold.co/90x90/4f46e5/ffffff?text=Logo" alt="নতুন প্রকাশনীর লোগো" id="addPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+                            <img src="/images/placeholder/logo.svg" alt="নতুন প্রকাশনীর লোগো" id="addPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
                         </div>
                         <div>
                             <label for="addPubLogoInput" class="btn btn-xs btn-outline-primary rounded-pill px-3 cursor-pointer">
@@ -477,7 +477,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small text-muted">পরিচিতি</label>
-                            <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="Brief introduction..."></textarea>
+                            <textarea name="description" class="form-control form-control-sm" rows="2" placeholder="সংক্ষিপ্ত পরিচয়"></textarea>
                         </div>
                         <div class="col-12 pt-1">
                             <div class="form-check form-switch">
@@ -521,7 +521,7 @@
                     {{-- Logo Upload with Preview --}}
                     <div class="text-center mb-3">
                         <div class="position-relative d-inline-block mb-2">
-                            <img src="https://placehold.co/90x90/4f46e5/ffffff?text=Logo" alt="প্রকাশনীর লোগো" id="editPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+                            <img src="/images/placeholder/logo.svg" alt="প্রকাশনীর লোগো" id="editPubLogoPreview" class="rounded-circle border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
                         </div>
                         <div>
                             <label for="editPubLogoInput" class="btn btn-xs btn-outline-primary rounded-pill px-3 cursor-pointer">
@@ -609,7 +609,7 @@
 
                     <div class="row g-2.5">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Payment Amount (৳) <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের টাকা (৳) <span class="text-danger">*</span></label>
                             <input type="number" id="payAmountInput" name="amount" min="1" step="1" class="form-control form-control-sm fw-bold text-success font-monospace fs-6" required>
                         </div>
                         <div class="col-6">
@@ -779,7 +779,7 @@ function handleAddPublisherSubmit(e) {
                 location.reload();
             }, 800);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-plus me-1"></i> Save Publisher';
         }
@@ -850,7 +850,7 @@ function handleEditPublisherSubmit(e) {
                 location.reload();
             }, 800);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Update Publisher';
         }
@@ -903,7 +903,7 @@ function handleQuickPaymentSubmit(e) {
                 location.reload();
             }, 1000);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-3">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Payment Voucher';
         }
@@ -952,7 +952,7 @@ function exportPublishersToCSV() {
         let rowData = [];
         cols.forEach((col, idx) => {
             if (idx === 7) return; // skip action column
-            let text = col.innerText.replace(/"/g, '""').replace(/\n/g, ' ').trim();
+            let text = col.innerText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/"/g, '""').replace(/\n/g, ' ').trim();
             rowData.push('"' + text + '"');
         });
         if (rowData.length > 0) {

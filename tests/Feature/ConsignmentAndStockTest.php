@@ -55,7 +55,7 @@ class ConsignmentAndStockTest extends TestCase
         $this->assertSame(12, $c->items->firstWhere('book_id', $a->id)->qty_sent);
         $this->assertSame(38, $a->fresh()->stock_quantity);
         $this->assertSame(0, $b->fresh()->stock_quantity);
-        $this->get(route('admin.consignments.index'))->assertOk()->assertSee('বাতিঘর')->assertSee('17 কপি');
+        $this->get(route('admin.consignments.index'))->assertOk()->assertSee('বাতিঘর')->assertSee('১৭ কপি');
         $this->get(route('admin.consignments.show', $c))->assertOk()->assertSee('বিক্রির হিসাব');
 
         $ia = $c->items->firstWhere('book_id', $a->id);
@@ -136,7 +136,7 @@ class ConsignmentAndStockTest extends TestCase
         PosSale::create(['register_id' => $other->id, 'receipt_no' => 'R-x', 'subtotal' => 100, 'discount' => 0, 'total' => 100, 'paid_cash' => 100, 'payment_method' => 'cash', 'status' => 'completed', 'items_json' => []]);
 
         $this->get(route('admin.pos.stall-report', ['stall' => 'বইমেলা ২০২৭ — স্টল ২৪১']))
-            ->assertOk()->assertSee('৳1,080')->assertSee('4 কপি')->assertSee('মেলার বই')->assertSee('2 দিন');
-        $this->get(route('admin.pos.stall-report'))->assertOk()->assertSee('৳1,180');
+            ->assertOk()->assertSee('৳১,০৮০')->assertSee('৪ কপি')->assertSee('মেলার বই')->assertSee('২ দিন');
+        $this->get(route('admin.pos.stall-report'))->assertOk()->assertSee('৳১,১৮০');
     }
 }

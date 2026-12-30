@@ -2,36 +2,26 @@
 
 @push('styles')
 @include('admin.accounting._modern')
+<link rel="stylesheet" href="{{ asset('css/supplier-ledger.css') }}?v={{ @filemtime(public_path('css/supplier-ledger.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/purchases-items.css') }}?v={{ @filemtime(public_path('css/purchases-items.css')) ?: 1 }}">
+<script src="{{ asset('js/supplier-ledger.js') }}?v={{ @filemtime(public_path('js/supplier-ledger.js')) ?: 1 }}" defer></script>
 <script src="{{ asset('js/purchases-items.js') }}?v={{ @filemtime(public_path('js/purchases-items.js')) ?: 1 }}" defer></script>
 @endpush
 
-@section('title', $label)
-@section('heading', $label)
+@section('title', $label . ' কেনা')
+@section('heading', $label . ' কেনা')
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ $label }}</li>
 @endsection
 
 @section('actions')
-    <button type="button" class="btn btn-primary btn-sm" id="piFormToggle" data-bs-toggle="collapse" data-bs-target="#piFormWrap" aria-expanded="{{ $errors->any() || old('vendor_name') ? 'true' : 'false' }}" aria-controls="piFormWrap">+ নতুন ক্রয়</button>
-    <a href="{{ route('admin.purchases.items.stock', ['type' => $type]) }}" class="btn btn-outline-secondary btn-sm">মজুদ</a>
-    <a href="{{ route('admin.purchases.index') }}" class="btn btn-light btn-sm">ফিরুন</a>
+    <button type="button" class="btn btn-success" id="piFormToggle" data-bs-toggle="collapse" data-bs-target="#piFormWrap" aria-expanded="{{ $errors->any() || old('vendor_name') ? 'true' : 'false' }}" aria-controls="piFormWrap">+ নতুন ক্রয়</button>
+    <a href="{{ route('admin.purchases.' . $type, ['low' => 1]) }}" class="btn btn-light">কমে যাওয়া পণ্য কিনুন</a>
 @endsection
 
 @section('content')
-<section class="card pi-card p-0 pi-stock" id="piStock" data-url="{{ route('admin.purchases.items.stock-list') }}" data-merge="{{ route('admin.purchases.items.merge') }}" data-type="{{ $type }}" data-buy="1" data-csrf="{{ csrf_token() }}">
-    <div class="pi-toolbar">
-        <h3 class="pi-h">{{ $label }} stock <span class="pi-live"><span class="pi-dot"></span> <span id="piStockAt">live</span></span></h3>
-        <form class="pi-filter" id="piStockFilter" onsubmit="return false">
-            <input type="search" name="q" class="form-control" placeholder="নাম / SKU / ব্র্যান্ড" aria-label="স্টক খুঁজুন">
-            <input type="hidden" name="category_id" value="">
-            <label class="iv-check"><input type="checkbox" name="low" value="1"> কম</label>
-        </form>
-    </div>
-    <div id="piStockBody">@include('admin.purchases.partials.item-stock-list', $stockBlock)</div>
-</section>
-
+@include('admin.purchases.partials.menu')
 <div class="collapse {{ $errors->any() || old('vendor_name') ? 'show' : '' }}" id="piFormWrap">
 <form method="POST" action="{{ route('admin.purchases.items.store') }}" class="pi-form" id="itemPurchaseForm" @if($low) data-low="{{ json_encode($low) }}" @endif data-products="{{ route('admin.purchases.items.products') }}" data-type="{{ $type }}">
     @csrf
@@ -56,7 +46,7 @@
     <section class="card pi-card">
         <div class="pi-head">
             <h3 class="pi-h">পণ্য</h3>
-            <span class="pi-draft" id="draftNote" hidden>Draft restored · <a href="#" id="draftClear">বাদ দিন</a></span>
+            <span class="pi-draft" id="draftNote" hidden>আগের না-রাখা লেখা ফিরে এসেছে। <a href="#" id="draftClear">বাদ দিন</a></span>
             <button type="button" class="btn btn-outline-primary btn-sm" id="addRow">যোগ করুন</button>
         </div>
         <div class="pi-rows" id="rows"></div>
@@ -83,17 +73,21 @@
                     <div><dt>ছাড়</dt><dd><input type="number" step="0.01" min="0" name="discount" id="discount" class="form-control form-control-sm text-end" value="{{ old('discount', 0) }}"></dd></div>
                     <div class="is-grand"><dt>মোট</dt><dd id="tGrand">৳0.00</dd></div>
                     <div><dt>বাকি</dt><dd id="tDue">৳0.00</dd></div>
-                    <div><dt>Items · Qty</dt><dd id="tCount">0 · 0</dd></div>
+                    <div><dt>পদ ও সংখ্যা</dt><dd id="tCount">0 · 0</dd></div>
                     <div><dt>অবস্থা</dt><dd><span class="pi-status" id="tStatus">জমা</span> <button type="button" class="btn btn-outline-secondary btn-sm" id="payFull">পুরো পরিশোধ</button></dd></div>
                 </dl>
             </div>
         </div>
     </section>
 
-    <div class="pi-submit"><button class="btn btn-primary">সংরক্ষণ</button></div>
+    <div class="pi-submit"><button class="btn btn-success">বিল রাখুন</button></div>
 </form>
 </div>
 
+<div class="sl" id="piStock" data-url="{{ route('admin.purchases.items.stock-list') }}" data-type="{{ $type }}" data-buy="1">
+    @include('admin.purchases.partials.item-stock-filter', $stockBlock + ['one' => true])
+    <div id="piStockBody" aria-live="polite">@include('admin.purchases.partials.item-stock-list', $stockBlock)</div>
+</div>
 
 <template id="rowTpl">
     <div class="pi-row">

@@ -27,7 +27,7 @@
 @endsection
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/admin-settings.css') }}?v={{ @filemtime(public_path('css/admin-settings.css')) }}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+<link rel="stylesheet" href="{{ asset('vendor/cropperjs-1.6.2/cropper.min.css') }}">
 @endpush
 
 @php
@@ -192,7 +192,7 @@
                                         <!-- Fixed 1:1 Favicon Preview Container -->
                                         <div class="fixed-preview-container favicon-preview-box shadow-xs" id="faviconContainer">
                                             @if($faviconUrl)
-                                                <img src="{{ $faviconUrl }}" alt="Favicon" class="w-100 h-100 object-fit-contain" id="faviconPreviewImg">
+                                                <img src="{{ $faviconUrl }}" alt="ছোট আইকন" class="w-100 h-100 object-fit-contain" id="faviconPreviewImg">
                                             @else
                                                 <i class="fa-solid fa-globe fs-4 text-muted" id="faviconPreviewImg"></i>
                                             @endif
@@ -227,7 +227,7 @@
                                     <div class="d-flex align-items-center gap-3">
                                         <div class="fixed-preview-container shadow-xs bg-white rounded-circle p-1.5 d-flex align-items-center justify-content-center" 
                                              style="width: 54px; height: 54px; border: 1px solid #e2e8f0;" id="siteLoginLogoContainer">
-                                            <img src="{{ $loginLogoUrl }}" alt="Login Logo" class="w-100 h-100 object-fit-contain" id="site_login_logoPreviewImg">
+                                            <img src="{{ $loginLogoUrl }}" alt="লগইন পাতার লোগো" class="w-100 h-100 object-fit-contain" id="site_login_logoPreviewImg">
                                         </div>
                                         <div class="flex-grow-1">
                                             <input type="file" id="siteLoginLogoInput" name="site_login_logo" class="form-control form-control-sm rounded-3 mb-1" accept="image/*" onchange="initCropper(this, 'site_login_logo', 1)">
@@ -368,7 +368,7 @@
                                                      id="logoWrapper"
                                                      style="height: {{ \App\Support\SiteSetting::logoHeight() }}px; max-height: {{ \App\Support\SiteSetting::logoHeight() }}px; max-width: {{ \App\Support\SiteSetting::logoWidth() }}px; padding: {{ \App\Support\SiteSetting::logoPaddingY() }}px {{ \App\Support\SiteSetting::logoPaddingX() }}px; transition: all 0.15s ease;">
                                                     @if($logoUrl)
-                                                        <img src="{{ $logoUrl }}" alt="Site Logo" id="logoPreviewImg" 
+                                                        <img src="{{ $logoUrl }}" alt="সাইটের লোগো" id="logoPreviewImg" 
                                                              style="max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; transform: scale({{ \App\Support\SiteSetting::logoScale() / 100 }}); transition: all 0.15s ease;">
                                                     @else
                                                         <div class="d-flex align-items-center gap-2 text-primary" id="logoPreviewImg" style="transform: scale({{ \App\Support\SiteSetting::logoScale() / 100 }});">
@@ -519,7 +519,7 @@
                                             <!-- Fixed Aspect Ratio 3:1 Box -->
                                             <div class="fixed-preview-container banner-preview-box mb-3" id="banner1Container">
                                                 @if($banner1Url)
-                                                    <img src="{{ $banner1Url }}" alt="Banner 1" class="w-100 h-100 object-fit-cover" id="banner1PreviewImg">
+                                                    <img src="{{ $banner1Url }}" alt="ব্যানার ১" class="w-100 h-100 object-fit-cover" id="banner1PreviewImg">
                                                 @else
                                                     <div class="text-muted small text-center p-3" id="banner1PreviewImg">
                                                         <i class="fa-solid fa-image display-6 opacity-25 d-block mb-1"></i>
@@ -550,7 +550,7 @@
                                             <!-- Fixed Aspect Ratio 3:1 Box -->
                                             <div class="fixed-preview-container banner-preview-box mb-3" id="banner2Container">
                                                 @if($banner2Url)
-                                                    <img src="{{ $banner2Url }}" alt="Banner 2" class="w-100 h-100 object-fit-cover" id="banner2PreviewImg">
+                                                    <img src="{{ $banner2Url }}" alt="ব্যানার ২" class="w-100 h-100 object-fit-cover" id="banner2PreviewImg">
                                                 @else
                                                     <div class="text-muted small text-center p-3" id="banner2PreviewImg">
                                                         <i class="fa-solid fa-image display-6 opacity-25 d-block mb-1"></i>
@@ -591,7 +591,7 @@
                                                 <!-- Fixed Aspect Ratio 16:9 Preview Box -->
                                                 <div class="fixed-preview-container og-preview-box shadow-sm mx-auto" id="blogOgContainer" style="max-height: 240px; border-radius: 14px; overflow: hidden; background: #0f172a;">
                                                     @if($blogOgBannerUrl)
-                                                        <img src="{{ $blogOgBannerUrl }}" alt="Social Share Banner" class="w-100 h-100 object-fit-cover" id="blog_ogPreviewImg">
+                                                        <img src="{{ $blogOgBannerUrl }}" alt="শেয়ারের ছবি" class="w-100 h-100 object-fit-cover" id="blog_ogPreviewImg">
                                                     @else
                                                         <div class="text-muted small text-center p-3 text-white-50" id="blog_ogPreviewImg">
                                                             <i class="fa-solid fa-image display-6 opacity-25 d-block mb-1"></i>
@@ -2267,7 +2267,7 @@
 
                 <!-- Cropper Canvas Container -->
                 <div style="max-height: 460px; width: 100%; display: flex; align-items: center; justify-content: center; background: #0f172a; border-radius: 8px; overflow: hidden;">
-                    <img id="cropperImageElement" src="" alt="Crop Target" style="max-width: 100%; max-height: 440px; display: block;">
+                    <img id="cropperImageElement" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="যে ছবি কাটা হচ্ছে" style="max-width: 100%; max-height: 440px; display: block;">
                 </div>
             </div>
             <div class="modal-footer bg-light border-0 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -2302,7 +2302,7 @@
 </div>
 
 @push('scripts')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
+<script src="{{ asset('vendor/cropperjs-1.6.2/cropper.min.js') }}"></script>
 <script>window.headerMenuItemsData=@json($headerMenuItems ?? \App\Support\SiteSetting::headerNav());window.heroSlidesData=@json(\App\Support\SiteSetting::allHeroSlides());</script>
 <script src="{{ asset('js/extracted/admin-system-settings.js') }}?v={{ @filemtime(public_path('js/extracted/admin-system-settings.js')) }}"></script>
 @endpush

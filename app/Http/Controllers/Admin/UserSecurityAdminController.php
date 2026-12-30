@@ -207,13 +207,13 @@ class UserSecurityAdminController extends Controller
                 'detail' => $weakAdmins === 0 ? 'কোনো এডমিনের পাসওয়ার্ড সহজ নয়' : "{$weakAdmins} জন এডমিনের পাসওয়ার্ড সহজ — এখনই বদলান"],
             ['key' => 'session', 'label' => 'লগইনের মেয়াদ', 'weight' => 10,
                 'state' => $lifetime <= 120 ? 'ok' : 'warn',
-                'detail' => "{$lifetime} মিনিট" . ($lifetime <= 120 ? '' : ' — ১২০ মিনিট বা কম রাখুন')],
+                'detail' => \App\Support\Bn::text("{$lifetime} মিনিট") . ($lifetime <= 120 ? '' : ' — ১২০ মিনিট বা কম রাখুন')],
             ['key' => 'whitelist', 'label' => 'এডমিনের অনুমোদিত আইপি', 'weight' => 15,
                 'state' => ($admins->count() && $withWhitelist === $admins->count()) ? 'ok' : 'warn',
-                'detail' => "{$withWhitelist}/{$admins->count()} জনের আইপি বাঁধা"],
+                'detail' => \App\Support\Bn::text("{$withWhitelist}/{$admins->count()} জনের আইপি বাঁধা")],
             ['key' => 'threats', 'label' => 'চলমান ঝুঁকি', 'weight' => 15,
                 'state' => $flagged > 10 ? 'warn' : 'ok',
-                'detail' => "{$flagged}টি সন্দেহজনক আইপি (১০-এর কম স্বাভাবিক)"],
+                'detail' => \App\Support\Bn::text("{$flagged}টি সন্দেহজনক আইপি (১০-এর কম স্বাভাবিক)")],
         ];
 
         $total = array_sum(array_column($checks, 'weight'));

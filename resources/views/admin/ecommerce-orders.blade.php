@@ -36,7 +36,7 @@
     {{-- Summary --}}
     <div class="op-stats">
         <a class="op-stat" href="{{ $link(['status' => null, 'payment' => null]) }}">
-            <span>মোট অর্ডার</span><strong>{{ $num($stats['total']) }}</strong>
+            <span>মোট অর্ডার</span><strong>{{ \App\Support\Bn::text($num($stats['total'])) }}</strong>
         </a>
         <a class="op-stat {{ ($stats['counts']['pending'] ?? 0) ? 'is-warn' : '' }}" href="{{ $link(['status' => 'pending', 'payment' => null]) }}">
             <span>নতুন</span><strong>{{ $num($stats['counts']['pending'] ?? 0) }}</strong>
@@ -72,30 +72,30 @@
         </nav>
 
         {{-- Search & filters --}}
-        <form method="GET" action="{{ route('admin.ecommerce-orders') }}" class="op-filters" id="orderFilterForm">
+        <form method="GET" action="{{ route('admin.ecommerce-orders') }}" class="op-filters" id="orderFilterForm" data-fold="আরও বাছাই">
             @if($status !== 'all')<input type="hidden" name="status" value="{{ $status }}">@endif
             <input type="search" name="search" value="{{ $search }}" class="form-control" placeholder="অর্ডার নম্বর, নাম, ফোন, TrxID, পণ্য…" aria-label="খুঁজুন">
-            <select name="payment" class="form-select" aria-label="পেমেন্ট" data-autosubmit>
+            <select name="payment" class="form-select fold-x" aria-label="পেমেন্ট" data-autosubmit>
                 <option value="">সব পেমেন্ট</option>
                 @foreach(\App\Support\OrderPayment::STATES as $key => $word)
                     <option value="{{ $key }}" @selected($payment === $key)>{{ $word }}</option>
                 @endforeach
             </select>
-            <select name="date_filter" class="form-select" aria-label="সময়" data-autosubmit>
+            <select name="date_filter" class="form-select fold-x" aria-label="সময়" data-autosubmit>
                 <option value="">সব সময়</option>
                 <option value="today" @selected($dateFilter === 'today')>আজ</option>
                 <option value="this_week" @selected($dateFilter === 'this_week')>এই সপ্তাহ</option>
                 <option value="this_month" @selected($dateFilter === 'this_month')>এই মাস</option>
             </select>
-            <select name="kind" class="form-select" aria-label="কী পণ্য" data-autosubmit>
+            <select name="kind" class="form-select fold-x" aria-label="কী পণ্য" data-autosubmit>
                 <option value="">সব পণ্য</option>
                 @foreach(\App\Support\OrderFilters::KINDS as $key => $word)<option value="{{ $key }}" @selected(request('kind') === $key)>{{ $word }}</option>@endforeach
             </select>
-            <select name="area" class="form-select" aria-label="এলাকা" data-autosubmit>
+            <select name="area" class="form-select fold-x" aria-label="এলাকা" data-autosubmit>
                 <option value="">সব এলাকা</option>
                 @foreach(\App\Support\OrderFilters::AREAS as $key => $word)<option value="{{ $key }}" @selected(request('area') === $key)>{{ $word }}</option>@endforeach
             </select>
-            <span class="op-range">
+            <span class="op-range fold-x">
                 <input type="date" name="from" value="{{ request('from') }}" class="form-control" aria-label="যে তারিখ থেকে">
                 <span>থেকে</span>
                 <input type="date" name="to" value="{{ request('to') }}" class="form-control" aria-label="যে তারিখ পর্যন্ত">
@@ -104,11 +104,11 @@
             @if(\App\Support\OrderFilters::active(request()) || $status !== 'all')
                 <a href="{{ route('admin.ecommerce-orders') }}" class="btn btn-link text-decoration-none px-1">মুছুন</a>
             @endif
-            <label class="op-sms form-check form-switch" title="অবস্থা বদলালে গ্রাহক SMS পাবেন (প্রতিটি ধাপে একবার)">
+            <label class="op-sms fold-x form-check form-switch" title="অবস্থা বদলালে গ্রাহক SMS পাবেন (প্রতিটি ধাপে একবার)">
                 <input class="form-check-input" type="checkbox" role="switch" id="notifyCustomerToggle" checked>
                 <span class="form-check-label">গ্রাহককে SMS</span>
             </label>
-            <label class="op-sms ms-0 form-check form-switch" title="ক্যাশ অন ডেলিভারির অর্ডার ডেলিভারড করলে টাকা পাওয়া গেছে ধরা হবে। বন্ধ রাখলে টাকা আলাদা করে লিখতে হবে।">
+            <label class="op-sms fold-x ms-0 form-check form-switch" title="ক্যাশ অন ডেলিভারির অর্ডার ডেলিভারড করলে টাকা পাওয়া গেছে ধরা হবে। বন্ধ রাখলে টাকা আলাদা করে লিখতে হবে।">
                 <input class="form-check-input" type="checkbox" role="switch" id="codReceivedToggle" checked>
                 <span class="form-check-label">COD ডেলিভারি = টাকা পেয়েছি</span>
             </label>
@@ -148,7 +148,7 @@
                             <tr><td></td>
                                 <td><strong class="op-no">#{{ $order->order_number }}</strong><div class="op-sub">{{ \App\Services\OrderAlertService::itemsLine($order, 2) }}</div></td>
                                 <td>{{ $order->customer_name }}<div class="op-sub">{{ $order->customer_phone }}</div></td>
-                                <td class="op-money"><strong>{{ $taka($order->total_amount) }}</strong></td>
+                                <td class="op-money"><strong>{{ \App\Support\Bn::text($taka($order->total_amount)) }}</strong></td>
                                 <td class="op-sub">মোছা হয়েছে<br>@bn($order->deleted_at?->format('d/m/Y'))</td>
                                 <td colspan="2"><div class="d-flex gap-2 justify-content-end">
                                     <form method="POST" action="{{ route('admin.ecommerce-orders.restore', $order->id) }}">@csrf<button class="btn btn-sm btn-success">ফিরিয়ে আনুন</button></form>
@@ -171,7 +171,7 @@
 
         @if($orders->hasPages())
             <div class="op-foot">
-                <span>{{ $num($orders->firstItem()) }}–{{ $num($orders->lastItem()) }} / {{ $num($orders->total()) }}</span>
+                <span>{{ \App\Support\Bn::text($num($orders->firstItem())) }}–{{ \App\Support\Bn::text($num($orders->lastItem())) }} / {{ \App\Support\Bn::text($num($orders->total())) }}</span>
                 {{ $orders->links('pagination::bootstrap-5') }}
             </div>
         @endif
@@ -202,7 +202,7 @@
 
                 <div class="op-mfs" data-mfs>
                     <div>
-                        <label class="op-label" for="payTrx" data-f="trxWord">TrxID</label>
+                        <label class="op-label" for="payTrx" data-f="trxWord">লেনদেন নম্বর</label>
                         <input id="payTrx" name="transaction_id" class="form-control op-mono text-uppercase" maxlength="100" autocomplete="off">
                     </div>
                     <div>

@@ -32,7 +32,7 @@
     $o = $overview;
     $avg = $o['avg'];
     $tone = $avg >= 100 ? 'perfect' : ($avg >= 80 ? 'good' : ($avg >= 50 ? 'fair' : 'poor'));
-    $grade = $o['total'] === 0 ? 'Not scanned' : ($avg >= 100 ? 'Perfect' : ($avg >= 90 ? 'Excellent' : ($avg >= 80 ? 'Good' : ($avg >= 50 ? 'Needs work' : 'Poor'))));
+    $grade = $o['total'] === 0 ? 'যাচাই হয়নি' : ($avg >= 100 ? 'নিখুঁত' : ($avg >= 90 ? 'খুব ভালো' : ($avg >= 80 ? 'ভালো' : ($avg >= 50 ? 'ঠিক করা দরকার' : 'দুর্বল'))));
     $below = $o['total'] - $o['perfect'];
     $bucketTone = ['100' => 'perfect', '80–99' => 'good', '50–79' => 'fair', '0–49' => 'poor'];
     $bucketFilter = ['100' => 'perfect', '80–99' => 'good', '50–79' => 'fair', '0–49' => 'poor'];
@@ -56,25 +56,25 @@
     {{-- ── Hero: score gauge + scan ─────────────────────────── --}}
     <section class="seo-hero">
         <div class="seo-hero-text">
-            <div class="seo-eyebrow"><i class="fa-solid fa-bolt"></i> Search health</div>
+            <div class="seo-eyebrow"><i class="fa-solid fa-bolt"></i> সার্চে সাইটের অবস্থা</div>
             <h2>গড় SEO নম্বর</h2>
             <p>
                 @if($o['total'] > 0)
-                    {{ number_format($o['perfect']) }} of {{ number_format($o['total']) }} pages pass all six checks.
-                    @if($o['last_scan']) Last scan {{ $o['last_scan']->locale('bn')->diffForHumans() }}. @endif
+                    {{ \App\Support\Bn::text(number_format($o['total'])) }}টি পাতার মধ্যে {{ \App\Support\Bn::text(number_format($o['perfect'])) }}টি ছয়টি পরীক্ষাতেই পাস।
+                    @if($o['last_scan']) শেষ যাচাই {{ \App\Support\Bn::text($o['last_scan']->locale('bn')->diffForHumans()) }}। @endif
                 @else
-                    Nothing scanned yet — press Scan to write tags for every book, post, author and page.
+                    এখনো যাচাই হয়নি। “সব যাচাই ও ঠিক” চাপলে সব বই, ব্লগ, লেখক ও পাতার লেখা তৈরি হবে।
                 @endif
             </p>
 
             <div class="seo-scan" data-scan-box hidden>
-                <div class="seo-scan-top"><span data-scan-label>Preparing…</span><b data-scan-pct>0%</b></div>
+                <div class="seo-scan-top"><span data-scan-label>তৈরি হচ্ছে…</span><b data-scan-pct>০%</b></div>
                 <div class="seo-scan-bar"><span data-scan-fill style="width:0%"></span></div>
             </div>
             <div class="seo-hero-actions" data-scan-actions>
                 <button type="button" class="seo-btn-light" data-seo-scan><i class="fa-solid fa-wand-magic-sparkles"></i> সব যাচাই ও ঠিক</button>
                 @if($below > 0)
-                    <a href="{{ route('admin.seo.index', ['score_level' => 'below']) }}" class="seo-btn-ghost"><i class="fa-solid fa-filter"></i> {{ number_format($below) }}টি ১০০-এর কম</a>
+                    <a href="{{ route('admin.seo.index', ['score_level' => 'below']) }}" class="seo-btn-ghost"><i class="fa-solid fa-filter"></i> {{ \App\Support\Bn::text(number_format($below)) }}টি ১০০-এর কম</a>
                 @endif
             </div>
         </div>
@@ -87,7 +87,7 @@
                         data-target-offset="{{ $ring($avg, 50) }}"/>
             </svg>
             <div class="seo-gauge-label">
-                <b data-gauge-num>{{ $avg }}</b><small>/100</small>
+                <b data-gauge-num>{{ \App\Support\Bn::text($avg) }}</b><small>/১০০</small>
                 <span>{{ $grade }}</span>
             </div>
         </div>
@@ -96,7 +96,7 @@
     {{-- ── Distribution ─────────────────────────────────────── --}}
     @if($o['total'] > 0)
         <section class="seo-card seo-dist">
-            <div class="seo-card-head"><h3>নম্বরের ভাগ</h3><small>{{ number_format($o['total']) }} pages</small></div>
+            <div class="seo-card-head"><h3>নম্বরের ভাগ</h3><small>{{ \App\Support\Bn::text(number_format($o['total'])) }}টি পাতা</small></div>
             <div class="seo-dist-bar" role="img" aria-label="নম্বরের ভাগ">
                 @foreach($o['buckets'] as $label => $n)
                     @if($n > 0)
@@ -107,7 +107,7 @@
             <div class="seo-dist-legend">
                 @foreach($o['buckets'] as $label => $n)
                     <a href="{{ route('admin.seo.index', ['score_level' => $bucketFilter[$label]]) }}" class="{{ request('score_level') === $bucketFilter[$label] ? 'active' : '' }}">
-                        <i class="seo-dot seo-bg-{{ $bucketTone[$label] }}"></i> {{ $label }} <b>{{ number_format($n) }}</b>
+                        <i class="seo-dot seo-bg-{{ $bucketTone[$label] }}"></i> {{ \App\Support\Bn::text($label) }} <b>{{ \App\Support\Bn::text(number_format($n)) }}</b>
                     </a>
                 @endforeach
             </div>
@@ -117,15 +117,15 @@
     {{-- ── KPIs ─────────────────────────────────────────────── --}}
     <div class="seo-kpis">
         @foreach([
-            ['Indexed', $o['total'], 'fa-layer-group', 'blue', 'Pages with tags', null],
-            ['Perfect', $o['perfect'], 'fa-circle-check', 'green', 'Score 100', ['score_level' => 'perfect']],
-            ['Below 100', $below, 'fa-triangle-exclamation', $below ? 'amber' : 'green', $below ? 'Fix to reach 100' : 'Nothing to fix', ['score_level' => 'below']],
-            ['Edited', $o['manual'], 'fa-pen-nib', 'violet', 'Written by hand', null],
+            ['মোট পাতা', $o['total'], 'fa-layer-group', 'blue', 'সার্চের লেখা আছে', null],
+            ['নিখুঁত', $o['perfect'], 'fa-circle-check', 'green', 'নম্বর ১০০', ['score_level' => 'perfect']],
+            ['১০০-এর কম', $below, 'fa-triangle-exclamation', $below ? 'amber' : 'green', $below ? 'ঠিক করলে ১০০ হবে' : 'কিছু ঠিক করার নেই', ['score_level' => 'below']],
+            ['হাতে লেখা', $o['manual'], 'fa-pen-nib', 'violet', 'আপনার নিজের লেখা', null],
         ] as [$label, $value, $icon, $color, $hint, $q])
             @php $tag = $q ? 'a' : 'div'; @endphp
             <{{ $tag }} @if($q) href="{{ route('admin.seo.index', $q) }}" @endif class="seo-kpi seo-kpi-{{ $color }}">
                 <span class="seo-kpi-icon"><i class="fa-solid {{ $icon }}"></i></span>
-                <div><small>{{ $label }}</small><b>{{ number_format($value) }}</b><span>{{ $hint }}</span></div>
+                <div><small>{{ \App\Support\Bn::text($label) }}</small><b>{{ \App\Support\Bn::text(number_format($value)) }}</b><span>{{ $hint }}</span></div>
             </{{ $tag }}>
         @endforeach
     </div>
@@ -134,7 +134,7 @@
     @if($o['total'] > 0)
         <div class="seo-split">
             <section class="seo-card">
-                <div class="seo-card-head"><h3>সমস্যা</h3><small>six checks · 100 points</small></div>
+                <div class="seo-card-head"><h3>সমস্যা</h3><small>ছয়টি পরীক্ষা · ১০০ নম্বর</small></div>
                 @php $anyIssue = array_sum($o['issues']) > 0; @endphp
                 @if($anyIssue)
                     <ul class="seo-issues">
@@ -145,26 +145,26 @@
                                     <span class="seo-issue-icon"><i class="fa-solid {{ $issueIcons[$key] ?? 'fa-circle' }}"></i></span>
                                     <span class="seo-issue-name">{{ $issues[$key] }}</span>
                                     <span class="seo-issue-bar"><span style="width: {{ max(4, round($n * 100 / max(1, $o['total']))) }}%"></span></span>
-                                    <b>{{ number_format($n) }}</b>
+                                    <b>{{ \App\Support\Bn::text(number_format($n)) }}</b>
                                 </a>
                             </li>
                         @endforeach
                     </ul>
                 @else
-                    <div class="seo-allgood"><i class="fa-solid fa-trophy"></i><div><b>No issues</b><span>Every page passes all six checks.</span></div></div>
+                    <div class="seo-allgood"><i class="fa-solid {{ $below ? 'fa-circle-question' : 'fa-trophy' }}"></i>@if($below)<div><b>কোন পরীক্ষায় আটকেছে তা জানা নেই</b><span>{{ \App\Support\Bn::text(number_format($below)) }}টি পাতা ১০০-এর কম। “সব যাচাই ও ঠিক” চাপলে কারণ দেখা যাবে।</span></div>@else<div><b>কোনো সমস্যা নেই</b><span>সব পাতা ছয়টি পরীক্ষাতেই পাস।</span></div>@endif</div>
                 @endif
             </section>
 
             <section class="seo-card">
-                <div class="seo-card-head"><h3>ধরন অনুযায়ী</h3><small>average score</small></div>
+                <div class="seo-card-head"><h3>ধরন অনুযায়ী</h3><small>গড় নম্বর</small></div>
                 <ul class="seo-types">
                     @foreach($o['types'] as $t)
                         @php $tt = $t['avg'] >= 100 ? 'perfect' : ($t['avg'] >= 80 ? 'good' : ($t['avg'] >= 50 ? 'fair' : 'poor')); @endphp
                         <li>
                             <a href="{{ route('admin.seo.index', ['filter_type' => $t['key'] === 'Page' ? 'pages' : $t['key']]) }}">
-                                <span class="seo-type-name">{{ $t['label'] }} <small>{{ number_format($t['count']) }}</small></span>
+                                <span class="seo-type-name">{{ $t['label'] }} <small>{{ \App\Support\Bn::text(number_format($t['count'])) }}</small></span>
                                 <span class="seo-type-bar"><span class="seo-bg-{{ $tt }}" style="width: {{ $t['avg'] }}%"></span></span>
-                                <b class="seo-fg-{{ $tt }}">{{ $t['avg'] }}</b>
+                                <b class="seo-fg-{{ $tt }}">{{ \App\Support\Bn::text($t['avg']) }}</b>
                             </a>
                         </li>
                     @endforeach
@@ -177,24 +177,24 @@
     <form action="{{ route('admin.seo.index') }}" method="GET" id="seoFilters" class="seo-filters">
         <div class="seo-search">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" name="search" value="{{ request('search') }}" placeholder="Title, keyword or URL" autocomplete="off" aria-label="খুঁজুন">
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="শিরোনাম, শব্দ বা ঠিকানা" autocomplete="off" aria-label="খুঁজুন">
         </div>
         <select name="filter_type" class="form-select" aria-label="ধরন">
             <option value="">সব ধরন</option>
-            @foreach(['Book' => 'Books', 'BlogPost' => 'Posts', 'Author' => 'Authors', 'Publisher' => 'Publishers', 'Ebook' => 'Ebooks', 'Webzine' => 'Webzines', 'ResearchPaper' => 'Research', 'pages' => 'Pages'] as $v => $l)
+            @foreach(['Book' => 'বই', 'BlogPost' => 'ব্লগ', 'Author' => 'লেখক', 'Publisher' => 'প্রকাশক', 'Ebook' => 'ই-বুক', 'Webzine' => 'ওয়েবজিন', 'ResearchPaper' => 'গবেষণা', 'pages' => 'পাতা'] as $v => $l)
                 <option value="{{ $v }}" @selected(request('filter_type') === $v)>{{ $l }}</option>
             @endforeach
         </select>
         <select name="score_level" class="form-select" aria-label="নম্বর">
-            <option value="">All scores</option>
-            <option value="perfect" @selected(request('score_level') === 'perfect')>Perfect (100)</option>
-            <option value="below" @selected(request('score_level') === 'below')>Below 100</option>
-            <option value="good" @selected(request('score_level') === 'good')>Good (80–99)</option>
-            <option value="fair" @selected(request('score_level') === 'fair')>Fair (50–79)</option>
-            <option value="poor" @selected(request('score_level') === 'poor')>Weak (&lt;50)</option>
+            <option value="">সব নম্বর</option>
+            <option value="perfect" @selected(request('score_level') === 'perfect')>নিখুঁত (১০০)</option>
+            <option value="below" @selected(request('score_level') === 'below')>১০০-এর কম</option>
+            <option value="good" @selected(request('score_level') === 'good')>ভালো (৮০–৯৯)</option>
+            <option value="fair" @selected(request('score_level') === 'fair')>মোটামুটি (৫০–৭৯)</option>
+            <option value="poor" @selected(request('score_level') === 'poor')>দুর্বল (৫০-এর কম)</option>
         </select>
-        <select name="issue" class="form-select" aria-label="Issue">
-            <option value="">All checks</option>
+        <select name="issue" class="form-select" aria-label="সমস্যা">
+            <option value="">সব পরীক্ষা</option>
             @foreach($issues as $k => $l)
                 <option value="{{ $k }}" @selected(request('issue') === $k)>{{ $l }}</option>
             @endforeach
@@ -232,14 +232,14 @@
                             <td data-label="নম্বর">
                                 <span class="seo-mini seo-tone-{{ $st }}" data-cell="score" title="{{ $s }}/100">
                                     <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="v" stroke-dasharray="{{ round(2 * M_PI * 15, 2) }}" stroke-dashoffset="{{ $ring($s, 15) }}"/></svg>
-                                    <b>{{ $s }}</b>
+                                    <b>{{ \App\Support\Bn::text($s) }}</b>
                                 </span>
                             </td>
                             <td data-label="পৃষ্ঠা">
-                                <div class="seo-title" data-cell="title" title="{{ $item->meta_title }}">{{ $item->meta_title ?: 'No title' }}</div>
+                                <div class="seo-title" data-cell="title" title="{{ $item->meta_title }}">{{ $item->meta_title ?: 'শিরোনাম নেই' }}</div>
                                 <a href="{{ $link }}" target="_blank" rel="noopener" class="seo-url"><i class="fa-solid fa-arrow-up-right-from-square"></i>{{ $item->url_path ?: $link }}</a>
                             </td>
-                            <td data-label="ধরন"><span class="seo-chip">{{ $type }}</span>@if(!$item->is_auto_generated)<span class="seo-chip seo-chip-violet" title="Written by hand">Edited</span>@endif</td>
+                            <td data-label="ধরন"><span class="seo-chip">{{ ['Book' => 'বই', 'BlogPost' => 'ব্লগ', 'Author' => 'লেখক', 'Publisher' => 'প্রকাশক', 'Ebook' => 'ই-বুক', 'Webzine' => 'ওয়েবজিন', 'ResearchPaper' => 'গবেষণা', 'Page' => 'পাতা'][$type] ?? $type }}</span>@if(!$item->is_auto_generated)<span class="seo-chip seo-chip-violet" title="আপনার নিজের লেখা">হাতে লেখা</span>@endif</td>
                             <td data-label="খোঁজার শব্দ">
                                 @if($item->focus_keyword)
                                     <span class="seo-kw" data-cell="keyword"><i class="fa-solid fa-key"></i>{{ \Illuminate\Support\Str::limit($item->focus_keyword, 34) }}</span>
@@ -249,9 +249,9 @@
                             </td>
                             <td data-label="বিবরণ">
                                 <div class="seo-desc" data-cell="desc" title="{{ $item->meta_description }}">{{ $item->meta_description ?: 'বিবরণ নেই' }}</div>
-                                <span class="seo-len {{ $dl >= 120 && $dl <= 160 ? 'ok' : 'warn' }}" data-cell="desclen">{{ $dl }} অক্ষর</span>
+                                <span class="seo-len {{ $dl >= 120 && $dl <= 160 ? 'ok' : 'warn' }}" data-cell="desclen">{{ \App\Support\Bn::text($dl) }} অক্ষর</span>
                             </td>
-                            <td data-label="যাচাই" class="small text-muted">{{ $item->last_scanned_at ? $item->last_scanned_at->locale('bn')->diffForHumans() : '—' }}</td>
+                            <td data-label="যাচাই" class="small text-muted">{{ $item->last_scanned_at ? \App\Support\Bn::text($item->last_scanned_at->locale('bn')->diffForHumans()) : '—' }}</td>
                             <td class="text-end seo-actions">
                                 <button type="button" class="btn btn-sm seo-btn-fix" data-fix="{{ $item->id }}" @if($s >= 100) hidden @endif title="পাতার লেখা থেকে ট্যাগ নতুন করে লিখবে"><i class="fa-solid fa-wand-magic-sparkles"></i> ঠিক করুন</button>
                                 <button type="button" class="btn btn-sm seo-btn-edit" data-edit="{{ $item->id }}"><i class="fa-solid fa-pen-to-square"></i> সম্পাদনা</button>
@@ -262,7 +262,7 @@
                             <td colspan="7" class="seo-empty">
                                 <i class="fa-solid fa-magnifying-glass-chart"></i>
                                 @if($filtered)
-                                    Nothing matches these filters. <a href="{{ route('admin.seo.index') }}">Show all</a>
+                                    এই বাছাইয়ে কিছু মেলেনি। <a href="{{ route('admin.seo.index') }}">সব দেখুন</a>
                                 @else
                                     No SEO records yet. Press <b>স্ক্যান</b> to create them.
                                 @endif
@@ -318,22 +318,22 @@
                                     <input type="text" name="focus_keyword" id="mFocus" class="form-control" maxlength="150">
                                 </div>
                                 <div class="col-md-6 seo-field">
-                                    <label for="mRobots">Robots</label>
+                                    <label for="mRobots">গুগলে দেখানো</label>
                                     <select name="robots" id="mRobots" class="form-select">
-                                        <option value="index, follow">index, follow</option>
-                                        <option value="noindex, follow">noindex, follow</option>
-                                        <option value="index, nofollow">index, nofollow</option>
-                                        <option value="noindex, nofollow">noindex, nofollow</option>
+                                        <option value="index, follow">গুগলে দেখাবে</option>
+                                        <option value="noindex, follow">গুগলে দেখাবে না</option>
+                                        <option value="index, nofollow">দেখাবে, লিংক অনুসরণ নয়</option>
+                                        <option value="noindex, nofollow">দেখাবে না, লিংকও নয়</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="seo-field">
-                                <label for="mKeywords">Keywords <small class="text-muted">(comma separated)</small></label>
+                                <label for="mKeywords">খোঁজার শব্দগুলো <small class="text-muted">(কমা দিয়ে)</small></label>
                                 <input type="text" name="meta_keywords" id="mKeywords" class="form-control" maxlength="1000">
                             </div>
                             <div class="row g-3">
                                 <div class="col-md-6 seo-field">
-                                    <label for="mCanonical">Canonical</label>
+                                    <label for="mCanonical">মূল ঠিকানা (Canonical)</label>
                                     <input type="text" name="canonical_url" id="mCanonical" class="form-control font-monospace small" maxlength="500">
                                 </div>
                                 <div class="col-md-6 seo-field">
@@ -368,7 +368,7 @@
                                 </div>
                             </div>
 
-                            <div class="seo-checks-head"><b>Checks</b><small data-m="live">live</small></div>
+                            <div class="seo-checks-head"><b>পরীক্ষা</b><small data-m="live">এখনকার</small></div>
                             <ul class="seo-checks" data-m="checks"></ul>
                         </div>
                     </div>
@@ -377,7 +377,7 @@
 
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
-                <button type="button" class="btn btn-outline-warning rounded-pill px-3 me-auto" data-m="regen" title="Rewrite title, description and keywords from the page's content"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> নিজে নিজে</button>
+                <button type="button" class="btn btn-outline-warning rounded-pill px-3 me-auto" data-m="regen" title="পাতার লেখা দেখে শিরোনাম, বিবরণ ও শব্দ নতুন করে বানান"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> নিজে নিজে</button>
                 <button type="submit" form="editSeoForm" class="btn btn-primary rounded-pill px-4 fw-bold" data-m="save"><i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ</button>
             </div>
         </div>

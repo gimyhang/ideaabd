@@ -177,20 +177,20 @@ class TaxVatCompliance
         return ['key' => empty($p->tds_certificate_no) ? 'cert_due' : 'to_claim', 'year' => $year];
     }
 
-    /** Labels for the status chips (short English, Bangla hint in the title). */
+    /** Labels for the status chips (short text, longer hint in the title). */
     public static function labels(): array
     {
         return [
             'vds' => [
-                'cert_due'  => ['6.6 due', 'মূসক-৬.৬ সনদ এখনো পাওয়া যায়নি — ক্রেতার কাছ থেকে সংগ্রহ করুন', 'warning'],
-                'to_adjust' => ['To adjust', 'সনদ আছে — মূসক-৯.১ রিটার্নে হ্রাসকারী সমন্বয় নিন', 'info'],
-                'adjusted'  => ['Adjusted', '৯.১ রিটার্নে সমন্বয় করা হয়েছে', 'success'],
-                'expired'   => ['Expired', 'সমন্বয়ের সময়সীমা পার হয়ে গেছে', 'danger'],
+                'cert_due'  => ['৬.৬ সনদ বাকি', 'মূসক-৬.৬ সনদ এখনো পাওয়া যায়নি — ক্রেতার কাছ থেকে সংগ্রহ করুন', 'warning'],
+                'to_adjust' => ['সমন্বয় বাকি', 'সনদ আছে — মূসক-৯.১ রিটার্নে হ্রাসকারী সমন্বয় নিন', 'info'],
+                'adjusted'  => ['সমন্বয় হয়েছে', '৯.১ রিটার্নে সমন্বয় করা হয়েছে', 'success'],
+                'expired'   => ['সময় শেষ', 'সমন্বয়ের সময়সীমা পার হয়ে গেছে', 'danger'],
             ],
             'tds' => [
-                'cert_due' => ['Cert due', 'উৎসে কর কর্তনের সনদ এখনো পাওয়া যায়নি', 'warning'],
-                'to_claim' => ['To claim', 'সনদ আছে — আয়কর রিটার্নে কর ক্রেডিট হিসেবে দাবি করুন', 'info'],
-                'claimed'  => ['Claimed', 'আয়কর রিটার্নে দাবি করা হয়েছে', 'success'],
+                'cert_due' => ['সনদ বাকি', 'উৎসে কর কর্তনের সনদ এখনো পাওয়া যায়নি', 'warning'],
+                'to_claim' => ['দাবি বাকি', 'সনদ আছে — আয়কর রিটার্নে কর ক্রেডিট হিসেবে দাবি করুন', 'info'],
+                'claimed'  => ['দাবি করা হয়েছে', 'আয়কর রিটার্নে দাবি করা হয়েছে', 'success'],
             ],
         ];
     }

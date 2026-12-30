@@ -5,7 +5,7 @@
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.author-payouts.index') }}">রয়্যালটির টাকা দেওয়া</a></li>
-    <li class="breadcrumb-item active">Payout Gateway Logs</li>
+    <li class="breadcrumb-item active">টাকা পাঠানোর খাতা</li>
 @endsection
 
 @section('actions')
@@ -27,8 +27,8 @@
         {{-- Total Disbursed --}}
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
-                <small class="text-muted d-block font-sans">সর্বমোট প্রেরিত রয়্যালটি (Net Paid)</small>
-                <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($stats['total_disbursed'], 2) }}</h4>
+                <small class="text-muted d-block font-sans">সর্বমোট প্রেরিত রয়্যালটি</small>
+                <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_disbursed'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">সফলভাবে ডিসবার্সড</small>
             </div>
         </div>
@@ -36,8 +36,8 @@
         {{-- bKash Payouts --}}
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4" style="border-color: #d12053 !important;">
-                <small class="text-muted d-block font-sans">বিকাশ ডিসবার্সাল (bKash Payout)</small>
-                <h4 class="fw-bold mb-0 font-monospace" style="color: #d12053;">৳{{ number_format($stats['bkash_payout'], 2) }}</h4>
+                <small class="text-muted d-block font-sans">বিকাশ ডিসবার্সাল</small>
+                <h4 class="fw-bold mb-0 font-monospace" style="color: #d12053;">৳{{ \App\Support\Bn::text(number_format($stats['bkash_payout'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">বিকাশ একাউন্টে পরিশোধ</small>
             </div>
         </div>
@@ -45,8 +45,8 @@
         {{-- Nagad Payouts --}}
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4" style="border-color: #f7931e !important;">
-                <small class="text-muted d-block font-sans">নগদ ডিসবার্সাল (Nagad Payout)</small>
-                <h4 class="fw-bold mb-0 font-monospace" style="color: #ea580c;">৳{{ number_format($stats['nagad_payout'], 2) }}</h4>
+                <small class="text-muted d-block font-sans">নগদ ডিসবার্সাল</small>
+                <h4 class="fw-bold mb-0 font-monospace" style="color: #ea580c;">৳{{ \App\Support\Bn::text(number_format($stats['nagad_payout'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">নগদ ওয়ালেটে পরিশোধ</small>
             </div>
         </div>
@@ -54,8 +54,8 @@
         {{-- Bank Transfers --}}
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
-                <small class="text-muted d-block font-sans">ব্যাংক ট্রান্সফার (Bank Wire)</small>
-                <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($stats['bank_payout'], 2) }}</h4>
+                <small class="text-muted d-block font-sans">ব্যাংক ট্রান্সফার</small>
+                <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['bank_payout'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">ব্যাংক একাউন্টে EFT/NPSB</small>
             </div>
         </div>
@@ -73,19 +73,19 @@
             </div>
             <div class="col-6 col-md-2">
                 <select name="channel" class="form-select form-select-sm rounded-3">
-                    <option value="">সকল চ্যানেল (All Channels)</option>
-                    <option value="bkash_api" @selected(request('channel') === 'bkash_api')>bKash Payout API</option>
-                    <option value="nagad_api" @selected(request('channel') === 'nagad_api')>Nagad Payout API</option>
-                    <option value="bank_api" @selected(request('channel') === 'bank_api')>Bank API / EFT</option>
+                    <option value="">সকল চ্যানেল</option>
+                    <option value="bkash_api" @selected(request('channel') === 'bkash_api')>বিকাশ</option>
+                    <option value="nagad_api" @selected(request('channel') === 'nagad_api')>নগদ</option>
+                    <option value="bank_api" @selected(request('channel') === 'bank_api')>ব্যাংক</option>
                     <option value="manual" @selected(request('channel') === 'manual')>হাতে নিশ্চিত</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
                 <select name="status" class="form-select form-select-sm rounded-3">
                     <option value="">সকল স্ট্যাটাস</option>
-                    <option value="paid" @selected(request('status') === 'paid')>পরিশোধিত (Paid)</option>
-                    <option value="pending" @selected(request('status') === 'pending')>অপেক্ষমাণ (Pending)</option>
-                    <option value="rejected" @selected(request('status') === 'rejected')>বাতিল (Rejected)</option>
+                    <option value="paid" @selected(request('status') === 'paid')>পরিশোধিত</option>
+                    <option value="pending" @selected(request('status') === 'pending')>অপেক্ষমাণ</option>
+                    <option value="rejected" @selected(request('status') === 'rejected')>বাতিল</option>
                 </select>
             </div>
             <div class="col-6 col-md-2">
@@ -116,9 +116,9 @@
                         <th class="ps-4">তারিখ ও সময়</th>
                         <th>লেখক ও একাউন্ট তথ্য</th>
                         <th>পেমেন্ট মেথড / গেটওয়ে</th>
-                        <th>গেটওয়ে TrxID / Ref</th>
+                        <th>লেনদেন নম্বর</th>
                         <th>ট্যাক্স/TDS কর্তন</th>
-                        <th class="text-end">প্রদত্ত অর্থ (Net Paid)</th>
+                        <th class="text-end">প্রদত্ত অর্থ</th>
                         <th class="text-center">স্ট্যাটাস</th>
                         <th class="text-end pe-4">ভাউচার</th>
                     </tr>
@@ -126,7 +126,7 @@
                 <tbody class="small">
                     @forelse($payoutLogs as $log)
                         <tr>
-                            <td class="ps-4 text-muted">{{ $log->processed_at ? $log->processed_at->format('d M, Y h:i A') : $log->created_at->format('d M, Y') }}</td>
+                            <td class="ps-4 text-muted">{{ \App\Support\Bn::text($log->processed_at ? $log->processed_at->format('d M, Y h:i A') : $log->created_at->format('d M, Y')) }}</td>
                             <td>
                                 <strong class="text-dark">{{ $log->author?->name ?? $log->user?->name }}</strong>
                                 <small class="d-block text-muted font-monospace text-truncate" style="max-width: 180px;" title="{{ $log->account_details }}">
@@ -136,11 +136,11 @@
                             <td>
                                 @if(str_contains(strtolower($log->gateway_channel ?? $log->payment_method), 'bkash'))
                                     <span class="badge rounded-pill text-white px-2.5 py-1" style="background: #d12053;">
-                                        bKash Payout
+                                        বিকাশ
                                     </span>
                                 @elseif(str_contains(strtolower($log->gateway_channel ?? $log->payment_method), 'nagad'))
                                     <span class="badge rounded-pill text-white px-2.5 py-1" style="background: #f7931e;">
-                                        Nagad Payout
+                                        নগদ
                                     </span>
                                 @elseif(str_contains(strtolower($log->gateway_channel ?? $log->payment_method), 'bank'))
                                     <span class="badge bg-primary text-white rounded-pill px-2.5 py-1">
@@ -153,7 +153,7 @@
                                 @endif
                                 @if(!empty($log->gateway_channel) && $log->gateway_channel !== 'manual')
                                     <small class="d-block text-success font-monospace" style="font-size: 12px;">
-                                        <i class="fa-solid fa-bolt me-0.5"></i> Automated API
+                                        <i class="fa-solid fa-bolt me-0.5"></i> নিজে নিজে
                                     </small>
                                 @endif
                             </td>
@@ -166,13 +166,13 @@
                             </td>
                             <td class="font-monospace text-danger">
                                 @if($log->tax_deduction_amount > 0)
-                                    -৳{{ number_format($log->tax_deduction_amount, 2) }}
+                                    -৳{{ \App\Support\Bn::text(number_format($log->tax_deduction_amount, 2)) }}
                                 @else
                                     ৳0.00
                                 @endif
                             </td>
                             <td class="text-end fw-bold font-monospace fs-6 text-success">
-                                ৳{{ number_format($log->net_payable_amount, 2) }}
+                                ৳{{ \App\Support\Bn::text(number_format($log->net_payable_amount, 2)) }}
                             </td>
                             <td class="text-center">
                                 @if($log->status === 'paid')
@@ -214,7 +214,7 @@
 
         @if($payoutLogs->hasPages())
             <div class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <small class="text-muted">দেখানো হচ্ছে {{ $payoutLogs->firstItem() }} to {{ $payoutLogs->lastItem() }} of {{ $payoutLogs->total() }} payout logs</small>
+                <small class="text-muted">দেখানো হচ্ছে {{ \App\Support\Bn::text($payoutLogs->firstItem()) }} to {{ \App\Support\Bn::text($payoutLogs->lastItem()) }} of {{ \App\Support\Bn::text($payoutLogs->total()) }} টি লেনদেন</small>
                 <div>{{ $payoutLogs->links() }}</div>
             </div>
         @endif
@@ -232,7 +232,7 @@ function exportPayoutLogsCSV() {
     for (let i = 0; i < rows.length; i++) {
         let row = [], cols = rows[i].querySelectorAll('td, th');
         for (let j = 0; j < cols.length; j++) {
-            let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, '').replace(/(\s\s+)/gm, ' ');
+            let data = cols[j].innerText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\r\n|\n|\r)/gm, '').replace(/(\s\s+)/gm, ' ');
             data = data.replace(/"/g, '""');
             row.push('"' + data + '"');
         }

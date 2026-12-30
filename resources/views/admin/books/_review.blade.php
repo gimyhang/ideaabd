@@ -19,7 +19,7 @@
             <span class="bk-dot" aria-hidden="true"></span>অনুমোদিত
         </button>
         <ul class="dropdown-menu dropdown-menu-end bk-dd">
-            <li><button type="button" class="dropdown-item" onclick="ajaxApproveBook({{ $bookId }})">Approve &amp; make live</button></li>
+            <li><button type="button" class="dropdown-item" onclick="ajaxApproveBook({{ $bookId }})">অনুমোদন করে চালু করুন</button></li>
             <li><button type="button" class="dropdown-item" onclick="ajaxSetBookPending({{ $bookId }})">অপেক্ষায় রাখুন</button></li>
             <li><hr class="dropdown-divider"></li>
             <li><button type="button" class="dropdown-item text-danger" onclick="openBookRejectModal({{ $bookId }})">ফেরত দিন বা বদলাতে বলুন</button></li>

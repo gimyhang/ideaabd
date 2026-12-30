@@ -20,7 +20,7 @@
                             <i class="fa-solid fa-money-check-dollar me-1"></i> বেতন ও মজুরি দেওয়া
                         </span>
                         <span class="text-muted small">
-                            <i class="fa-solid fa-calendar me-1"></i> মাস: <strong>{{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}</strong>
+                            <i class="fa-solid fa-calendar me-1"></i> মাস: <strong>{{ \App\Support\Bn::text(\Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y')) }}</strong>
                         </span>
                     </div>
                     <h4 class="fw-bold text-dark mb-0">কর্মী ও কারিগরের বেতনের খাতা</h4>
@@ -44,8 +44,8 @@
                 <div class="col-sm-6">
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between">
                         <div>
-                            <span class="small text-muted fw-semibold">মোট দেওয়া হয়েছে: {{ \Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y') }}</span>
-                            <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($totalPaidInMonth, 2) }}</h4>
+                            <span class="small text-muted fw-semibold">মোট দেওয়া হয়েছে: {{ \App\Support\Bn::text(\Carbon\Carbon::createFromFormat('Y-m', $month)->format('F Y')) }}</span>
+                            <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalPaidInMonth, 2)) }}</h4>
                         </div>
                         <span class="badge bg-white text-success border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-calendar-check"></i></span>
                     </div>
@@ -54,7 +54,7 @@
                     <div class="p-3 bg-light rounded-3 border d-flex align-items-center justify-content-between">
                         <div>
                             <span class="small text-muted fw-semibold">এ পর্যন্ত মোট বেতন</span>
-                            <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($totalPaidAllTime, 2) }}</h4>
+                            <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalPaidAllTime, 2)) }}</h4>
                         </div>
                         <span class="badge bg-white text-primary border p-2.5 rounded-circle fs-5"><i class="fa-solid fa-vault"></i></span>
                     </div>
@@ -124,7 +124,7 @@
                             <tr>
                                 <td class="ps-3.5">
                                     <div class="fw-bold text-dark font-monospace small">{{ $pay->slip_no }}</div>
-                                    <span class="small text-muted">{{ $pay->payment_date ? $pay->payment_date->format('d M, Y') : '' }}</span>
+                                    <span class="small text-muted">{{ \App\Support\Bn::text($pay->payment_date ? $pay->payment_date->format('d M, Y') : '') }}</span>
                                 </td>
                                 <td>
                                     <div class="fw-bold text-dark">{{ $pay->employee->name ?? '—' }}</div>
@@ -143,31 +143,31 @@
                                     @endif
                                     @if($pay->job_quantity && $pay->rate_per_unit)
                                         <div class="text-muted" style="font-size: 12px;">
-                                            {{ (float)$pay->job_quantity }} {{ $pay->rate_unit_name ?: 'Unit' }} × ৳{{ number_format($pay->rate_per_unit, 2) }}
+                                            {{ (float)$pay->job_quantity }} {{ $pay->rate_unit_name ?: 'Unit' }} × ৳{{ \App\Support\Bn::text(number_format($pay->rate_per_unit, 2)) }}
                                         </div>
                                     @else
                                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5" style="font-size: 12px;">
-                                            {{ \Carbon\Carbon::createFromFormat('Y-m', $pay->salary_month)->format('M Y') }}
+                                            {{ \App\Support\Bn::text(\Carbon\Carbon::createFromFormat('Y-m', $pay->salary_month)->format('M Y')) }}
                                         </span>
                                     @endif
                                 </td>
-                                <td class="text-end fw-semibold text-muted font-monospace">৳{{ number_format($pay->basic_amount, 2) }}</td>
+                                <td class="text-end fw-semibold text-muted font-monospace">৳{{ \App\Support\Bn::text(number_format($pay->basic_amount, 2)) }}</td>
                                 <td class="text-end fw-semibold text-success font-monospace">
                                     @if(($pay->bonus_amount + $pay->overtime_amount) > 0)
-                                        +৳{{ number_format($pay->bonus_amount + $pay->overtime_amount, 2) }}
+                                        +৳{{ \App\Support\Bn::text(number_format($pay->bonus_amount + $pay->overtime_amount, 2)) }}
                                     @else
                                         —
                                     @endif
                                 </td>
                                 <td class="text-end fw-semibold text-danger font-monospace">
                                     @if($pay->deduction_amount > 0)
-                                        -৳{{ number_format($pay->deduction_amount, 2) }}
+                                        -৳{{ \App\Support\Bn::text(number_format($pay->deduction_amount, 2)) }}
                                     @else
                                         —
                                     @endif
                                 </td>
                                 <td class="text-end fw-bold text-dark font-monospace fs-6">
-                                    ৳{{ number_format($pay->net_paid, 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($pay->net_paid, 2)) }}
                                 </td>
                                 <td class="text-center">
                                     <span class="badge bg-light text-muted border px-2 py-0.5 small">
@@ -228,7 +228,7 @@
                     <div class="col-md-6">
                         <label class="form-label small fw-bold text-dark">কর্মী বা কারিগর বাছুন *</label>
                         <select name="employee_id" id="modal_employee_id" class="form-select rounded-3 fw-semibold border-primary" required onchange="onEmployeeSelect(this)">
-                            <option value="">-- Select Staff / Artisan --</option>
+                            <option value="">কর্মী বা কারিগর বাছুন</option>
                             @foreach($employees as $emp)
                                 <option value="{{ $emp->id }}" 
                                         data-type="{{ $emp->employment_type ?? 'monthly' }}"
@@ -269,7 +269,7 @@
                                     <input type="number" step="0.01" name="job_quantity" id="modal_job_qty" class="form-control rounded-3 font-monospace" oninput="calcPieceRateSubtotal()">
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label small fw-bold text-dark" id="modal_rate_label">Unit Rate (৳)</label>
+                                    <label class="form-label small fw-bold text-dark" id="modal_rate_label">প্রতিটির হার (৳)</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-white">৳</span>
                                         <input type="number" step="0.01" name="rate_per_unit" id="modal_rate_per_unit" class="form-control font-monospace" oninput="calcPieceRateSubtotal()">
@@ -285,19 +285,19 @@
                         <div class="p-3 bg-light rounded-4 border">
                             <div class="row g-2 align-items-center">
                                 <div class="col-sm-3">
-                                    <label class="form-label small fw-semibold text-muted mb-1" id="lblBasicSalaryTitle">Basic Salary / Wage (৳)</label>
+                                    <label class="form-label small fw-semibold text-muted mb-1" id="lblBasicSalaryTitle">মূল বেতন বা মজুরি (৳)</label>
                                     <input type="number" step="0.01" name="basic_amount" id="modal_basic_salary" class="form-control rounded-3 font-monospace fw-bold" required oninput="calcNetSalary()">
                                 </div>
                                 <div class="col-sm-3">
-                                    <label class="form-label small fw-semibold text-success mb-1">+ Bonus / Overtime (৳)</label>
+                                    <label class="form-label small fw-semibold text-success mb-1">+ বোনাস বা বাড়তি সময় (৳)</label>
                                     <input type="number" step="0.01" name="bonus_amount" id="modal_bonus" value="0" class="form-control rounded-3 font-monospace" oninput="calcNetSalary()">
                                 </div>
                                 <div class="col-sm-3">
-                                    <label class="form-label small fw-semibold text-danger mb-1">- Deductions / Advance Adj (৳)</label>
+                                    <label class="form-label small fw-semibold text-danger mb-1">- কাটা বা অগ্রিম (৳)</label>
                                     <input type="number" step="0.01" name="deduction_amount" id="modal_deduction" value="0" class="form-control rounded-3 font-monospace" oninput="calcNetSalary()">
                                 </div>
                                 <div class="col-sm-3">
-                                    <label class="form-label small fw-bold text-dark mb-1">= Net Payable (৳)</label>
+                                    <label class="form-label small fw-bold text-dark mb-1">= হাতে পাবেন (৳)</label>
                                     <div class="p-2 bg-white rounded-3 border fw-bold text-success fs-5 text-end font-monospace" id="lblNetSalary">
                                         ৳0.00
                                     </div>

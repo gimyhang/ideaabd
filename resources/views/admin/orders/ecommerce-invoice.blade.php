@@ -7,14 +7,12 @@
     <title>বিল নম্বর{{ $order->order_number ?? $order->id }} — {{ \App\Support\SiteSetting::name() ?: 'IDEA PROKASHON' }}</title>
     
     <!-- Google Fonts & FontAwesome -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
     <link href="{{ asset('css/kalpurush-font.css') }}" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/font-awesome-6.6.0/css/all.min.css') }}">
     
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">
 
     @php
         $siteLogo    = \App\Support\SiteSetting::logoUrl() ?: asset('images/logo.png');
@@ -985,7 +983,7 @@
     </script>
 
     <!-- Bootstrap 5 Bundle JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <script src="{{ asset('vendor/bootstrap-5.3.0/bootstrap.bundle.min.js') }}"></script>
 
     <script>
         // Copy Invoice Track Link

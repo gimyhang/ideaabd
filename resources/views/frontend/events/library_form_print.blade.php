@@ -42,7 +42,7 @@
     $officerOrg = $fSettings['officer_org'] ?? '';
     $declarationText = $fSettings['declaration_text'] ?? 'আইডিয়া পাঠাগার নিজ উদ্যোগে বই বিতরণ করে। বই প্রদানের ক্ষেত্রে যে কোনো সিদ্ধান্ত গ্রহণের ক্ষমতা সংরক্ষণ করে।';
     $themeColor = $fSettings['theme_color'] ?? '#047857';
-    $logoSize = intval($fSettings['logo_size'] ?? 24);
+    $logoSize = max(16, min(120, (int) ($fSettings['slip_logo_size'] ?? 0))) * (isset($fSettings['slip_logo_size']) ? 1 : 0);   // 0: the style's own size
     $customCss = $fSettings['custom_css'] ?? '';
 
     // the event's own logo (uploaded in the admin) first, then an older logo_url, then the site logo
@@ -505,7 +505,7 @@
             <td class="lh-emblem-td">
                 <div class="lh-emblem-circle" style="border: none !important; box-shadow: none !important;">
                     @if($logoUrl)
-                        <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="lh-emblem-img">
+                        <img src="{{ $logoUrl }}" alt="{{ $brandName }}" class="lh-emblem-img" @if($logoSize) style="height: {{ $logoSize }}px; width: auto; max-width: {{ $logoSize * 2 }}px;" @endif>
                     @else
                         <div class="lh-emblem-icon" style="color: {{ $themeColor }};">
                             {{ mb_substr($brandName, 0, 1) }}

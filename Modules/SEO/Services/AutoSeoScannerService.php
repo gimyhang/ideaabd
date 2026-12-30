@@ -492,36 +492,36 @@ class AutoSeoScannerService
 
         // 1. Title length (20)
         if ($titleLen >= 30 && $titleLen <= 70) {
-            $add('title', 'Title length', 20, 20, "টাইটেল {$titleLen} অক্ষর — আদর্শ (৩০–৬৫)।");
+            $add('title', 'শিরোনামের দৈর্ঘ্য', 20, 20, "টাইটেল {$titleLen} অক্ষর — আদর্শ (৩০–৬৫)।");
         } elseif ($titleLen > 70) {
-            $add('title', 'Title length', 10, 20, "টাইটেল {$titleLen} অক্ষর — দীর্ঘ; সার্চে শেষাংশ কেটে যাবে। ৬৫-এর মধ্যে আনুন।");
+            $add('title', 'শিরোনামের দৈর্ঘ্য', 10, 20, "টাইটেল {$titleLen} অক্ষর — দীর্ঘ; সার্চে শেষাংশ কেটে যাবে। ৬৫-এর মধ্যে আনুন।");
         } else {
-            $add('title', 'Title length', 0, 20, "টাইটেল মাত্র {$titleLen} অক্ষর — অন্তত ৩০ অক্ষর লিখুন।");
+            $add('title', 'শিরোনামের দৈর্ঘ্য', 0, 20, "টাইটেল মাত্র {$titleLen} অক্ষর — অন্তত ৩০ অক্ষর লিখুন।");
         }
 
         // 2. Description length (25)
         if ($descLen >= 100 && $descLen <= 170) {
-            $add('description', 'Description length', 25, 25, "বিবরণ {$descLen} অক্ষর — আদর্শ (১২০–১৬০)।");
+            $add('description', 'বিবরণের দৈর্ঘ্য', 25, 25, "বিবরণ {$descLen} অক্ষর — আদর্শ (১২০–১৬০)।");
         } elseif ($descLen > 170) {
-            $add('description', 'Description length', 15, 25, "বিবরণ {$descLen} অক্ষর — দীর্ঘ; ১৬০-এর মধ্যে আনুন।");
+            $add('description', 'বিবরণের দৈর্ঘ্য', 15, 25, "বিবরণ {$descLen} অক্ষর — দীর্ঘ; ১৬০-এর মধ্যে আনুন।");
         } else {
-            $add('description', 'Description length', $descLen > 0 ? 5 : 0, 25, $descLen > 0 ? "বিবরণ মাত্র {$descLen} অক্ষর — ১২০–১৬০ অক্ষর লিখুন।" : 'বিবরণ নেই।');
+            $add('description', 'বিবরণের দৈর্ঘ্য', $descLen > 0 ? 5 : 0, 25, $descLen > 0 ? "বিবরণ মাত্র {$descLen} অক্ষর — ১২০–১৬০ অক্ষর লিখুন।" : 'বিবরণ নেই।');
         }
 
         // 3–4. Focus keyword in title (20) and description (15)
         if ($focusKeyword === '') {
-            $add('keyword_title', 'Keyword in title', 0, 20, 'ফোকাস কিওয়ার্ড দেওয়া নেই।');
-            $add('keyword_desc', 'Keyword in description', 0, 15, 'ফোকাস কিওয়ার্ড দেওয়া নেই।');
+            $add('keyword_title', 'শিরোনামে খোঁজার শব্দ', 0, 20, 'ফোকাস কিওয়ার্ড দেওয়া নেই।');
+            $add('keyword_desc', 'বিবরণে খোঁজার শব্দ', 0, 15, 'ফোকাস কিওয়ার্ড দেওয়া নেই।');
         } else {
-            $add('keyword_title', 'Keyword in title', $inTitle ? 20 : 0, 20, $inTitle ? "“{$focusKeyword}” টাইটেলে আছে।" : "“{$focusKeyword}” টাইটেলে নেই — টাইটেলের শুরুতে রাখুন।");
-            $add('keyword_desc', 'Keyword in description', $inDesc ? 15 : 0, 15, $inDesc ? "“{$focusKeyword}” বিবরণে আছে।" : "“{$focusKeyword}” বিবরণে নেই — প্রথম বাক্যে রাখুন।");
+            $add('keyword_title', 'শিরোনামে খোঁজার শব্দ', $inTitle ? 20 : 0, 20, $inTitle ? "“{$focusKeyword}” টাইটেলে আছে।" : "“{$focusKeyword}” টাইটেলে নেই — টাইটেলের শুরুতে রাখুন।");
+            $add('keyword_desc', 'বিবরণে খোঁজার শব্দ', $inDesc ? 15 : 0, 15, $inDesc ? "“{$focusKeyword}” বিবরণে আছে।" : "“{$focusKeyword}” বিবরণে নেই — প্রথম বাক্যে রাখুন।");
         }
 
         // 5. Share image (10)
-        $add('image', 'Share image', $hasImage ? 10 : 0, 10, $hasImage ? 'শেয়ার ছবি আছে।' : 'নিজস্ব শেয়ার ছবি নেই (প্লেসহোল্ডার)।');
+        $add('image', 'শেয়ারের ছবি', $hasImage ? 10 : 0, 10, $hasImage ? 'শেয়ার ছবি আছে।' : 'নিজস্ব শেয়ার ছবি নেই (প্লেসহোল্ডার)।');
 
         // 6. Keywords (10)
-        $add('keywords', 'Keywords', $keywordsCount >= 3 ? 10 : 0, 10, $keywordsCount >= 3 ? "{$keywordsCount}টি কিওয়ার্ড।" : "মাত্র {$keywordsCount}টি কিওয়ার্ড — অন্তত ৩টি দিন।");
+        $add('keywords', 'খোঁজার শব্দগুলো', $keywordsCount >= 3 ? 10 : 0, 10, $keywordsCount >= 3 ? "{$keywordsCount}টি কিওয়ার্ড।" : "মাত্র {$keywordsCount}টি কিওয়ার্ড — অন্তত ৩টি দিন।");
 
         $score = min(100, array_sum(array_column($checks, 'earned')));
         $passed = $warnings = $critical = [];

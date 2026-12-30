@@ -1,3 +1,8 @@
+@php
+    use App\Support\Bn;
+    // which people this paper lists: said on the paper itself
+    $shown = ['approved' => 'অনুমোদিত আবেদন', 'confirmed' => 'অনুমোদিত আবেদন', 'pending' => 'দেখা বাকি আবেদন', 'rejected' => 'বাতিল আবেদন', 'attended' => 'উপস্থিত', 'selected' => 'নির্বাচিত', 'all' => 'সব আবেদন'][$currentStatus] ?? 'বাছাই করা আবেদন';
+@endphp
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -6,11 +11,9 @@
     <title>{{ $isLittleMagOnly ? 'লিটিলম্যাগাজিন সম্পাদক তালিকা ও ফরমসমূহ' : 'অংশগ্রহণকারী তালিকা ও আবেদন ফরমসমূহ' }} — {{ $campaign->title }}</title>
     
     {{-- Fonts --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/font-awesome-6.6.0/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">
 
     <style>
         :root {
@@ -350,7 +353,7 @@
                 <i class="fa-solid fa-print text-warning me-2"></i> 
                 {{ $isLittleMagOnly ? 'লিটিলম্যাগাজিন সম্পাদক তালিকা ও ফরম' : 'এক ক্লিকে সকল তালিকা ও ফরম প্রিন্ট' }}
             </span>
-            <span class="badge bg-secondary font-mono">{{ $totalCount }} টি এন্ট্রি ও ফরম</span>
+            <span class="badge bg-secondary font-mono">{{ Bn::num($totalCount) }} টি এন্ট্রি ও ফরম</span>
         </div>
 
         {{-- Interactive Section Toggles --}}
@@ -402,7 +405,7 @@
             <div class="form-check form-check-inline text-white m-0 d-flex align-items-center gap-1.5" style="cursor: pointer;">
                 <input class="form-check-input" type="checkbox" id="toggleForms" checked onchange="toggleSection('printFormsSection', this.checked)">
                 <label class="form-check-label fw-semibold small" for="toggleForms" style="cursor: pointer;">
-                    <i class="fa-solid fa-file-lines text-warning me-1"></i> ফরমগুলো ({{ $totalCount }})
+                    <i class="fa-solid fa-file-lines text-warning me-1"></i> ফরমগুলো ({{ Bn::num($totalCount) }})
                 </label>
             </div>
         </div>
@@ -452,13 +455,10 @@
             <div class="official-header d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-3">
                     @php
-                        $formLogo = $campaign->form_settings['logo_image'] ?? null;
-                        if ($formLogo && !str_starts_with($formLogo, 'http')) {
-                            $formLogo = '/storage/' . ltrim(preg_replace('#^(public/|storage/)+#', '', $formLogo), '/');
-                        }
+                        $formLogo = $campaign->formLogoUrl();
                     @endphp
                     @if($formLogo)
-                        <img src="{{ $formLogo }}" alt="Logo" class="official-logo">
+                        <img src="{{ $formLogo }}" alt="লোগো" class="official-logo">
                     @else
                         <div style="width: 50px; height: 50px; border-radius: 50%; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px;">
                             <i class="fa-solid fa-feather-pointed"></i>
@@ -470,20 +470,20 @@
                             {{ $isLittleMagOnly ? 'লিটিলম্যাগাজিন সম্পাদক তালিকা ও ডিরেক্টরি' : 'অফিশিয়াল অংশগ্রহণকারী ও প্রতিনিধি নিবন্ধন তালিকা' }}
                         </div>
                         <small class="text-secondary">
-                            আয়োজনে: আইডিয়া প্রকাশন &bull; ওয়েবসাইট: www.ideaabd.com &bull; তারিখ: {{ date('d M, Y') }}
+                            আয়োজনে: আইডিয়া প্রকাশন &bull; ওয়েবসাইট: www.ideaabd.com &bull; তারিখ: {{ Bn::date(now()) }}
                         </small>
                     </div>
                 </div>
 
                 <div class="text-end">
-                    <div class="fs-6 fw-bold text-dark">মোট নিবন্ধিত: {{ $totalCount }} জন</div>
-                    <small class="text-muted font-mono">মুদ্রণের তারিখ: {{ date('d/m/Y h:i A') }}</small>
+                    <div class="fs-6 fw-bold text-dark">{{ $shown }}: {{ Bn::num($totalCount) }} জন</div>
+                    <small class="text-muted font-mono">মুদ্রণের তারিখ: {{ Bn::date(now(), true) }}</small>
                 </div>
             </div>
 
             {{-- Summary Stats Pills --}}
             @php
-                $confirmedCount = $allRegistrations->whereIn('status', ['confirmed', 'approved', 'selected'])->count();
+                $confirmedCount = $allRegistrations->whereIn('status', \App\Support\CampaignFilter::APPROVED)->count();
                 $pendingCount = $allRegistrations->where('status', 'pending')->count();
                 $rejectedCount = $allRegistrations->where('status', 'rejected')->count();
                 $paidCount = $allRegistrations->where('payment_status', 'verified')->count();
@@ -491,22 +491,22 @@
             @endphp
             <div class="d-flex flex-wrap gap-2 mb-3">
                 <div class="stat-badge text-dark">
-                    <i class="fa-solid fa-users text-primary"></i> মোট এন্ট্রি: <strong>{{ $totalCount }}</strong>
+                    <i class="fa-solid fa-users text-primary"></i> মোট এন্ট্রি: <strong>{{ Bn::num($totalCount) }}</strong>
                 </div>
                 <div class="stat-badge text-success">
-                    <i class="fa-solid fa-circle-check"></i> অনুমোদিত: <strong>{{ $confirmedCount }}</strong>
+                    <i class="fa-solid fa-circle-check"></i> অনুমোদিত: <strong>{{ Bn::num($confirmedCount) }}</strong>
                 </div>
                 <div class="stat-badge text-warning-emphasis">
-                    <i class="fa-solid fa-clock"></i> পেন্ডিং: <strong>{{ $pendingCount }}</strong>
+                    <i class="fa-solid fa-clock"></i> পেন্ডিং: <strong>{{ Bn::num($pendingCount) }}</strong>
                 </div>
                 @if($rejectedCount > 0)
                     <div class="stat-badge text-danger">
-                        <i class="fa-solid fa-circle-xmark"></i> বাতিল: <strong>{{ $rejectedCount }}</strong>
+                        <i class="fa-solid fa-circle-xmark"></i> বাতিল: <strong>{{ Bn::num($rejectedCount) }}</strong>
                     </div>
                 @endif
                 @if($campaign->has_fee_or_donation)
                     <div class="stat-badge text-info-emphasis">
-                        <i class="fa-solid fa-receipt"></i> ফি যাচাইকৃত: <strong>{{ $paidCount }}</strong> (৳{{ number_format($totalFee) }})
+                        <i class="fa-solid fa-receipt"></i> ফি যাচাইকৃত: <strong>{{ Bn::num($paidCount) }}</strong> ({{ Bn::tk($totalFee) }})
                     </div>
                 @endif
             </div>
@@ -532,7 +532,7 @@
                             @endif
                         </div>
                         <span class="badge bg-light text-dark font-mono px-3 py-1 fw-bold" style="font-size: 11.5px;">
-                            মোট: {{ $groupTotal }} জন
+                            মোট: {{ Bn::num($groupTotal) }} জন
                         </span>
                     </div>
 
@@ -545,7 +545,7 @@
                                         <i class="fa-solid fa-location-dot text-primary me-1"></i> জেলা: <strong>{{ $districtName }}</strong>
                                     </div>
                                     <span class="badge bg-secondary-subtle text-dark border font-mono px-2 py-0.5" style="font-size: 11px;">
-                                        {{ $districtRegistrations->count() }} জন
+                                        {{ Bn::num($districtRegistrations->count()) }} জন
                                     </span>
                                 </div>
 
@@ -577,7 +577,7 @@
                                                 }
                                             @endphp
                                             <tr>
-                                                <td class="text-center font-mono fw-semibold" style="font-size: 14px;">{{ $globalSerial++ }}</td>
+                                                <td class="text-center font-mono fw-semibold" style="font-size: 14px;">{{ Bn::num($globalSerial++) }}</td>
                                                 <td class="font-mono fw-bold text-dark text-nowrap" style="font-size: 13.5px; white-space: nowrap;">{{ $reg->registration_number }}</td>
                                                 <td>
                                                     <div class="fw-bold text-dark" style="font-size: 15.5px; line-height: 1.3;">{{ $reg->name }}</div>
@@ -599,7 +599,7 @@
                                                 <td>
                                                     @if($campaign->isScholarship())
                                                         <div class="fw-medium text-dark" style="font-size: 14px;">{{ $reg->form_data['college_name'] ?? ($reg->institution_or_org ?: '-') }}</div>
-                                                        <small class="text-muted d-block" style="font-size: 12px;">{{ $reg->form_data['scholarship_degree'] ?? '' }} • {{ $reg->form_data['group'] ?? '' }} @if(!empty($reg->form_data['ssc_gpa'])) &bull; GPA: {{ $reg->form_data['ssc_gpa'] }} @endif</small>
+                                                        <small class="text-muted d-block" style="font-size: 12px;">{{ implode(' • ', array_filter([$reg->form_data['scholarship_degree'] ?? '', $reg->form_data['group'] ?? ''])) }} @if(!empty($reg->form_data['ssc_gpa'])) &bull; GPA: {{ $reg->form_data['ssc_gpa'] }} @endif</small>
                                                     @else
                                                         <span class="badge bg-light text-dark border py-1 px-2 fw-bold" style="font-size: 12px;">
                                                             <i class="fa-solid fa-feather-pointed text-warning me-1"></i>{{ $authorCat }}
@@ -619,10 +619,10 @@
                                                     <div class="fw-semibold text-dark" style="font-size: 13.5px; line-height: 1.25;">{{ $reg->resolved_thana ?: ($reg->thana ?: '-') }}</div>
                                                 </td>
                                                 @if($campaign->has_fee_or_donation)
-                                                    <td class="font-mono fw-semibold">৳{{ number_format($reg->amount_paid) }}</td>
+                                                    <td class="font-mono fw-semibold">{{ Bn::tk($reg->amount_paid) }}</td>
                                                     <td>
                                                         <span class="status-pill {{ $reg->payment_status === 'verified' ? 'status-confirmed' : 'status-pending' }}">
-                                                            {{ $reg->payment_status === 'verified' ? 'যাচাই করা' : ucfirst($reg->payment_status) }}
+                                                            {{ $reg->paymentLabel() }}
                                                         </span>
                                                         @if($reg->transaction_id)
                                                             <small class="font-mono text-muted d-block" style="font-size: 9.5px;">{{ $reg->transaction_id }}</small>
@@ -635,7 +635,7 @@
                                                     @elseif($reg->status === 'rejected')
                                                         <span class="status-pill status-rejected" style="font-size: 12px; padding: 3px 8px;">বাতিল হয়েছে</span>
                                                     @else
-                                                        <span class="status-pill status-pending" style="font-size: 12px; padding: 3px 8px;">{{ ucfirst($reg->status) }}</span>
+                                                        <span class="status-pill status-pending" style="font-size: 12px; padding: 3px 8px;">{{ $reg->statusLabel() }}</span>
                                                     @endif
                                                 </td>
                                                 <td class="signature-cell"></td>
@@ -675,7 +675,7 @@
                                         }
                                     @endphp
                                     <tr>
-                                        <td class="text-center font-mono fw-semibold" style="font-size: 14px;">{{ $globalSerial++ }}</td>
+                                        <td class="text-center font-mono fw-semibold" style="font-size: 14px;">{{ Bn::num($globalSerial++) }}</td>
                                         <td class="font-mono fw-bold text-dark text-nowrap" style="font-size: 13.5px; white-space: nowrap;">{{ $reg->registration_number }}</td>
                                         <td>
                                             <div class="fw-bold text-dark" style="font-size: 15.5px; line-height: 1.3;">{{ $reg->name }}</div>
@@ -697,7 +697,7 @@
                                         <td>
                                             @if($campaign->isScholarship())
                                                 <div class="fw-medium text-dark" style="font-size: 14px;">{{ $reg->form_data['college_name'] ?? ($reg->institution_or_org ?: '-') }}</div>
-                                                <small class="text-muted d-block" style="font-size: 12px;">{{ $reg->form_data['scholarship_degree'] ?? '' }} • {{ $reg->form_data['group'] ?? '' }} @if(!empty($reg->form_data['ssc_gpa'])) &bull; GPA: {{ $reg->form_data['ssc_gpa'] }} @endif</small>
+                                                <small class="text-muted d-block" style="font-size: 12px;">{{ implode(' • ', array_filter([$reg->form_data['scholarship_degree'] ?? '', $reg->form_data['group'] ?? ''])) }} @if(!empty($reg->form_data['ssc_gpa'])) &bull; GPA: {{ $reg->form_data['ssc_gpa'] }} @endif</small>
                                             @else
                                                 <span class="badge bg-light text-dark border py-0.5 px-2 fw-semibold" style="font-size: 11px;">
                                                     <i class="fa-solid fa-feather-pointed text-warning me-1"></i>{{ $authorCat }}
@@ -715,13 +715,13 @@
                                         </td>
                                         <td>
                                             <div class="fw-semibold text-dark" style="font-size: 14px;">{{ $reg->resolved_district ?: '-' }}</div>
-                                            <small class="text-muted d-block" style="font-size: 12px;">{{ $reg->resolved_division }} &bull; {{ $reg->thana ?: '' }}</small>
+                                            <small class="text-muted d-block" style="font-size: 12px;">{{ implode(' • ', array_filter([$reg->resolved_division, $reg->thana])) }}</small>
                                         </td>
                                         @if($campaign->has_fee_or_donation)
-                                            <td class="font-mono fw-semibold">৳{{ number_format($reg->amount_paid) }}</td>
+                                            <td class="font-mono fw-semibold">{{ Bn::tk($reg->amount_paid) }}</td>
                                             <td>
                                                 <span class="status-pill {{ $reg->payment_status === 'verified' ? 'status-confirmed' : 'status-pending' }}">
-                                                    {{ $reg->payment_status === 'verified' ? 'যাচাই করা' : ucfirst($reg->payment_status) }}
+                                                    {{ $reg->paymentLabel() }}
                                                 </span>
                                                 @if($reg->transaction_id)
                                                     <small class="font-mono text-muted d-block" style="font-size: 9.5px;">{{ $reg->transaction_id }}</small>
@@ -734,7 +734,7 @@
                                             @elseif($reg->status === 'rejected')
                                                 <span class="status-pill status-rejected" style="font-size: 12px; padding: 3px 8px;">বাতিল হয়েছে</span>
                                             @else
-                                                <span class="status-pill status-pending" style="font-size: 12px; padding: 3px 8px;">{{ ucfirst($reg->status) }}</span>
+                                                <span class="status-pill status-pending" style="font-size: 12px; padding: 3px 8px;">{{ $reg->statusLabel() }}</span>
                                             @endif
                                         </td>
                                         <td class="signature-cell"></td>
@@ -757,7 +757,7 @@
                     ক্যাম্পেইন: <strong>{{ $campaign->title }}</strong> &bull; আইডিয়া প্রকাশন ম্যানেজমেন্ট সিস্টেম
                 </div>
                 <div>
-                    মোট নিবন্ধিত এন্ট্রি: <strong>{{ $totalCount }} জন</strong>
+                    মোট নিবন্ধিত এন্ট্রি: <strong>{{ Bn::num($totalCount) }} জন</strong>
                 </div>
             </div>
         </div>
@@ -806,7 +806,7 @@
                         <div class="form-sheet-header d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center gap-3">
                                 @if($formLogo)
-                                    <img src="{{ $formLogo }}" alt="Logo" style="max-height: 52px; object-fit: contain;">
+                                    <img src="{{ $formLogo }}" alt="লোগো" style="max-height: 52px; object-fit: contain;">
                                 @else
                                     <div style="width: 44px; height: 44px; border-radius: 50%; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px;">
                                         <i class="fa-solid fa-feather-pointed"></i>
@@ -881,7 +881,7 @@
                                             <th>শিক্ষা প্রতিষ্ঠান:</th>
                                             <td>{{ $fData['college_name'] ?? ($reg->institution_or_org ?: '-') }}</td>
                                             <th>শ্রেণি / ডিগ্রি / বিষয়:</th>
-                                            <td>{{ trim(($fData['scholarship_degree'] ?? '') . ' • ' . ($fData['group'] ?? '') . ' • ' . ($fData['assigned_subject'] ?? '')) ?: '-' }}</td>
+                                            <td>{{ implode(' • ', array_filter([$fData['scholarship_degree'] ?? '', $fData['group'] ?? '', $fData['assigned_subject'] ?? ''])) ?: '-' }}</td>
                                         </tr>
                                     @else
                                         @if(!empty($penName))
@@ -956,7 +956,7 @@
                                     <th>জাতীয় পরিচয়পত্র / জন্মনিবন্ধন:</th>
                                     <td class="font-mono">{{ $fData['national_id'] ?? '-' }}</td>
                                     <th>পারিবারিক আয় / পেশা:</th>
-                                    <td>{{ $fData['father_occupation'] ?? '' }} (বার্ষিক আয়: ৳{{ number_format((float)($fData['annual_income'] ?? 0)) }})</td>
+                                    <td>{{ $fData['father_occupation'] ?? '' }} (বার্ষিক আয়: {{ Bn::tk((float) ($fData['annual_income'] ?? 0)) }})</td>
                                 </tr>
                                 @if(!empty($fData['pay_account_no']))
                                 <tr>
@@ -1002,9 +1002,9 @@
                             <table class="info-grid-table">
                                 <tr>
                                     <th>নিবন্ধন ফি:</th>
-                                    <td class="font-mono fw-bold">৳{{ number_format($reg->amount_paid) }}</td>
+                                    <td class="font-mono fw-bold">{{ Bn::tk($reg->amount_paid) }}</td>
                                     <th>পেমেন্ট মাধ্যম:</th>
-                                    <td>{{ ucfirst($reg->payment_method ?? 'N/A') }}</td>
+                                    <td>{{ $reg->payment_method ?: 'লেখা নেই' }}</td>
                                 </tr>
                                 <tr>
                                     <th>ট্রানজেকশন আইডি:</th>
@@ -1012,7 +1012,7 @@
                                     <th>পেমেন্ট স্ট্যাটাস:</th>
                                     <td>
                                         <span class="status-pill {{ $reg->payment_status === 'verified' ? 'status-confirmed' : 'status-pending' }}">
-                                            {{ $reg->payment_status === 'verified' ? 'Verified (যাচাইকৃত)' : ucfirst($reg->payment_status) }}
+                                            {{ $reg->paymentLabel() }}
                                         </span>
                                     </td>
                                 </tr>
@@ -1032,7 +1032,7 @@
 
                             <div class="text-center" style="font-size: 11px; color: #64748b;">
                                 <div>ভেরিফিকেশন লিংক: <span class="font-mono text-dark">www.ideaabd.com/card/{{ $reg->registration_number }}</span></div>
-                                <div>নিবন্ধন তারিখ: {{ $reg->created_at->format('d/m/Y h:i A') }}</div>
+                                <div>নিবন্ধন তারিখ: {{ Bn::date($reg->created_at, true) }}</div>
                             </div>
 
                             <div class="text-center" style="width: 240px;">

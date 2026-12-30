@@ -661,7 +661,7 @@
                             <i class="fa-solid fa-pen text-primary me-1"></i> বিশেষ নোট বা নির্দেশনা (Optional):
                         </label>
                         <textarea name="notes" rows="3" class="form-control rounded-3" 
-                                  placeholder="Any special terms, shipping notes, or purchase details...">{{ old('notes', $purchase->notes) }}</textarea>
+                                  placeholder="বিশেষ শর্ত, পরিবহন বা কেনার তথ্য">{{ old('notes', $purchase->notes) }}</textarea>
                     </div>
                 </div>
             </div>
@@ -796,6 +796,7 @@
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <form action="{{ route('admin.purchases.payments.store') }}" method="POST">
                 @csrf
+                <input type="hidden" name="submit_key" value="{{ Str::uuid() }}">
                 <input type="hidden" name="payment_target" value="specific_invoice">
                 <input type="hidden" name="purchase_id" value="{{ $purchase->id }}">
                 <input type="hidden" name="publisher_id" value="{{ $purchase->publisher_id }}">
@@ -1533,7 +1534,7 @@
             </td>
             <td class="text-end pe-3 fw-bold text-dark item-subtotal font-monospace fs-6">৳0.00</td>
             <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="Remove row">
+                <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="সারি সরান">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
             </td>
@@ -1602,17 +1603,17 @@
         tr.innerHTML = `
             <td class="ps-3 position-relative book-search-container">
                 <textarea name="items[${i}][title]" class="form-control item-title fw-semibold" rows="2"
-                       placeholder="Item / Description..." required style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">${name}</textarea>
+                       placeholder="পণ্য বা বিবরণ" required style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">${name}</textarea>
                 <input type="hidden" name="items[${i}][item_name]" value="${name}">
                 <input type="hidden" name="items[${i}][item_type]" value="raw_material">
             </td>
             <td>
                 <textarea name="items[${i}][author]" class="form-control item-author" rows="2"
-                       placeholder="Quality..." style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">${quality || ''}</textarea>
+                       placeholder="মান" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">${quality || ''}</textarea>
             </td>
             <td>
                 <textarea name="items[${i}][category_name]" class="form-control item-category" rows="2"
-                       placeholder="Size / Spec..." style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">${size || ''}</textarea>
+                       placeholder="মাপ" style="min-height: 48px; resize: vertical; line-height: 1.35; font-size: 0.88rem;">${size || ''}</textarea>
             </td>
             <td>
                 <input type="number" step="any" min="0" name="items[${i}][quantity]" class="form-control item-qty text-center fw-bold font-monospace" 
@@ -1640,7 +1641,7 @@
             </td>
             <td class="text-end pe-3 fw-bold text-dark item-subtotal font-monospace fs-6">৳${parseFloat(rate || 0).toFixed(2)}</td>
             <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="Remove row">
+                <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="সারি সরান">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
             </td>
@@ -1660,10 +1661,14 @@
     }
 
     function deletePaymentVoucher(paymentId, voucherNo, amount) {
-        if (!confirm(`আপনি কি নিশ্চিত যে ভাউচার #${voucherNo} (৳${amount.toFixed(2)}) মুছে ফেলতে চান? এটি বকেয়া হিসাবে পুনরায় যোগ হবে।`)) {
+        const reason = (window.prompt(`ভাউচার ${voucherNo} (৳${amount.toFixed(2)}) মুছলে টাকা আবার বাকিতে যোগ হবে। কেন মুছছেন?`) || '').trim();
+        if (!reason) {
             return;
         }
         const form = document.getElementById('deletePaymentForm');
+        let why = form.querySelector('[name=reason]');
+        if (!why) { why = document.createElement('input'); why.type = 'hidden'; why.name = 'reason'; form.append(why); }
+        why.value = reason;
         form.action = `{{ url('admin/purchases/payments') }}/${paymentId}`;
         form.submit();
     }

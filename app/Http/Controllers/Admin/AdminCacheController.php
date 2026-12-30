@@ -29,18 +29,18 @@ class AdminCacheController extends Controller
      * 'warm' = a page whose first visit rebuilds the key, or 'settings'.
      */
     private const KEYS = [
-        'site_global_settings_cache'      => ['সাইট সেটিংস', 'লোগো, যোগাযোগ, পেমেন্ট ও সব সেটিং', 'Settings', 'settings'],
-        'home_page_shared_data_v3'        => ['হোমপেজের ডেটা', 'হোমপেজের বই, ক্যাটাগরি ও ব্যানার', 'Homepage', '/'],
-        'site_menu_v1'                    => ['বিষয় মেনু', 'মেনুর বইয়ের বিষয়, প্রোডাক্ট ক্যাটাগরি ও অফার', 'Menu', '/'],
-        'site_header_authors_v3'          => ['হেডারের লেখক মেনু', 'মেনুতে দেখানো লেখক', 'Menu', '/'],
-        'site_header_blog_cats_v3'        => ['হেডারের ব্লগ মেনু', 'মেনুতে দেখানো ব্লগ ক্যাটাগরি', 'Menu', '/'],
+        'site_global_settings_cache'      => ['সাইট সেটিংস', 'লোগো, যোগাযোগ, পেমেন্ট ও সব সেটিং', 'সেটিংস', 'settings'],
+        'home_page_shared_data_v3'        => ['হোমপেজের ডেটা', 'হোমপেজের বই, ক্যাটাগরি ও ব্যানার', 'হোমপেজ', '/'],
+        'site_menu_v1'                    => ['বিষয় মেনু', 'মেনুর বইয়ের বিষয়, প্রোডাক্ট ক্যাটাগরি ও অফার', 'মেনু', '/'],
+        'site_header_authors_v3'          => ['হেডারের লেখক মেনু', 'মেনুতে দেখানো লেখক', 'মেনু', '/'],
+        'site_header_blog_cats_v3'        => ['হেডারের ব্লগ মেনু', 'মেনুতে দেখানো ব্লগ ক্যাটাগরি', 'মেনু', '/'],
         'master_sitemap_xml_v2'           => ['সাইটম্যাপ', 'গুগলের জন্য sitemap.xml', 'SEO', '/sitemap.xml'],
-        'active_currencies_list'          => ['মুদ্রার তালিকা', 'সক্রিয় মুদ্রা ও রেট', 'Currency', null],
-        'schema_all_tables_map'           => ['ডাটাবেস টেবিল ম্যাপ', 'কোন টেবিল/কলাম আছে তার দ্রুত তালিকা', 'System', null],
-        'admin_dash_pending_alerts'       => ['অ্যাডমিন অ্যালার্ট', 'বেলের পেন্ডিং অর্ডার, বই, ব্লগ', 'Admin', null],
-        'admin_pending_registrations_count' => ['পেন্ডিং রেজিস্ট্রেশন', 'সাইডবারের রেজিস্ট্রেশন ব্যাজ', 'Admin', null],
-        'admin_sidebar_pending_badges'    => ['সাইডবারের ব্যাজ', 'সাইডবারের সংখ্যাগুলো', 'Admin', null],
-        'db_schema_auto_healed_v2'        => ['ডাটাবেস স্বয়ংক্রিয় মেরামত', 'একবার-চলা ডাটাবেস চেক', 'System', null],
+        'active_currencies_list'          => ['মুদ্রার তালিকা', 'সক্রিয় মুদ্রা ও রেট', 'মুদ্রা', null],
+        'schema_all_tables_map'           => ['ডাটাবেস টেবিল ম্যাপ', 'কোন টেবিল/কলাম আছে তার দ্রুত তালিকা', 'সিস্টেম', null],
+        'admin_dash_pending_alerts'       => ['অ্যাডমিন অ্যালার্ট', 'বেলের পেন্ডিং অর্ডার, বই, ব্লগ', 'অ্যাডমিন', null],
+        'admin_pending_registrations_count' => ['পেন্ডিং রেজিস্ট্রেশন', 'সাইডবারের রেজিস্ট্রেশন ব্যাজ', 'অ্যাডমিন', null],
+        'admin_sidebar_pending_badges'    => ['সাইডবারের ব্যাজ', 'সাইডবারের সংখ্যাগুলো', 'অ্যাডমিন', null],
+        'db_schema_auto_healed_v2'        => ['ডাটাবেস স্বয়ংক্রিয় মেরামত', 'একবার-চলা ডাটাবেস চেক', 'সিস্টেম', null],
     ];
 
     /** Words that mark a value as secret when a key is inspected. */

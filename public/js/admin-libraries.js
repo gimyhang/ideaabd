@@ -41,15 +41,15 @@
         var map = { total: s.total, approved: s.approved, allocated: s.allocated, acknowledged: s.acknowledged, pending: s.pending, readers: s.readers, existing: s.existing };
         Object.keys(map).forEach(function (k) {
             document.querySelectorAll('[data-kpi="' + k + '"]').forEach(function (el) {
-                var v = Number(map[k]).toLocaleString();
+                var v = bnNum(Number(map[k]) || 0);
                 if (el.textContent.trim() !== v) { el.textContent = v; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
             });
         });
-        var r = document.querySelector('[data-kpi-sub="received"]'); if (r) r.textContent = Number(s.received).toLocaleString() + ' books delivered';
-        var d = document.querySelector('[data-kpi-sub="districts"]'); if (d) d.textContent = s.districts + ' districts covered';
-        var all = document.querySelector('[data-div-count="all"]'); if (all) all.textContent = Number(s.total).toLocaleString();
+        var r = document.querySelector('[data-kpi-sub="received"]'); if (r) r.textContent = bnNum(Number(s.received).toLocaleString()) + ' টি বই দেওয়া হয়েছে';
+        var d = document.querySelector('[data-kpi-sub="districts"]'); if (d) d.textContent = bnNum(s.districts) + 'টি জেলায়';
+        var all = document.querySelector('[data-div-count="all"]'); if (all) all.textContent = bnNum(Number(s.total).toLocaleString());
         Object.keys(s.divisions || {}).forEach(function (div) {
-            document.querySelectorAll('[data-div-count="' + div + '"]').forEach(function (el) { el.textContent = s.divisions[div]; });
+            document.querySelectorAll('[data-div-count="' + div + '"]').forEach(function (el) { el.textContent = bnNum(s.divisions[div]); });
         });
     }
     window.LibDyn = { applyStats: applyStats, refresh: function () { load(false); } };
@@ -70,7 +70,7 @@
               setExportLink();
               clearSelection();
           })
-          .catch(function (e) { if (e.name !== 'AbortError') toast('Could not refresh the list.', true); })
+          .catch(function (e) { if (e.name !== 'AbortError') toast('তালিকা আনা যায়নি।', true); })
           .finally(function () { holder.classList.remove('is-loading'); });
     }
 
@@ -141,7 +141,7 @@
             body: JSON.stringify({ action: act, ids: ids })
         }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
           .then(function (d) { toast(d.message); applyStats(d.stats); load(false); })
-          .catch(function () { toast('Bulk action failed.', true); })
+          .catch(function () { toast('কাজটি করা যায়নি।', true); })
           .finally(function () { b.disabled = false; });
     });
 

@@ -1,5 +1,5 @@
 @php
-    $pageTitle = 'নিবন্ধন আবেদন';
+    $pageTitle = 'নিবন্ধন';
     if (request('type') === 'author') {
         $pageTitle = 'লেখক নিবন্ধন';
     } elseif (request('type') === 'publisher') {
@@ -181,12 +181,12 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
 
     {{-- 2. search and filters --}}
     <div class="reg-box reg-filters">
-        <form action="{{ route('admin.registrations.index') }}" method="GET" class="row g-2 align-items-end">
+        <form action="{{ route('admin.registrations.index') }}" method="GET" class="row g-2 align-items-end" data-fold="আরও বাছাই">
             <div class="col-12 col-xl-4">
                 <label class="form-label small fw-semibold mb-1" for="regSearch">খুঁজুন</label>
                 <input type="search" id="regSearch" name="search" class="form-control" placeholder="নাম, ইমেইল, ফোন, দোকান বা #আইডি" value="{{ request('search') }}">
             </div>
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-xl-2 fold-x">
                 <label class="form-label small fw-semibold mb-1" for="regStatus">অবস্থা</label>
                 <select id="regStatus" name="status" class="form-select" onchange="this.form.submit()">
                     <option value="">সব অবস্থা</option>
@@ -195,7 +195,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-xl-2 fold-x">
                 <label class="form-label small fw-semibold mb-1" for="regType">ভূমিকা</label>
                 <select id="regType" name="type" class="form-select" onchange="if (this.form.more) this.form.more.value = ''; this.form.submit()">
                     <option value="">সব ভূমিকা</option>
@@ -205,7 +205,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                 </select>
             </div>
             @if ($more)
-                <div class="col-6 col-md-3 col-xl-2">
+                <div class="col-6 col-md-3 col-xl-2 fold-x">
                     <label class="form-label small fw-semibold mb-1" for="regMore">{{ $more[0] }}</label>
                     <select id="regMore" name="more" class="form-select" onchange="this.form.submit()">
                         <option value="">সব</option>
@@ -215,7 +215,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     </select>
                 </div>
             @endif
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-xl-2 fold-x">
                 <label class="form-label small fw-semibold mb-1" for="regSort">সাজান</label>
                 <select id="regSort" name="sort" class="form-select" onchange="this.form.submit()">
                     @foreach (['pending_first' => 'অপেক্ষমাণ আগে', 'latest' => 'নতুন আগে', 'oldest' => 'পুরনো আগে', 'name_asc' => 'নাম (অ → হ)', 'name_desc' => 'নাম (হ → অ)'] as $value => $label)
@@ -223,7 +223,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-xl-2 fold-x">
                 <label class="form-label small fw-semibold mb-1" for="regPer">প্রতি পাতায়</label>
                 <select id="regPer" name="per_page" class="form-select" onchange="this.form.submit()">
                     @foreach ([10, 20, 50, 100] as $size)
@@ -231,11 +231,11 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-xl-2 fold-x">
                 <label class="form-label small fw-semibold mb-1" for="regFrom">তারিখ থেকে</label>
                 <input type="date" id="regFrom" name="date_from" class="form-control" value="{{ request('date_from') }}">
             </div>
-            <div class="col-6 col-md-3 col-xl-2">
+            <div class="col-6 col-md-3 col-xl-2 fold-x">
                 <label class="form-label small fw-semibold mb-1" for="regTo">তারিখ পর্যন্ত</label>
                 <input type="date" id="regTo" name="date_to" class="form-control" value="{{ request('date_to') }}">
             </div>

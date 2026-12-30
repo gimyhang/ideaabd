@@ -27,12 +27,12 @@
                     <div class="card border border-primary-subtle rounded-3 p-3 mb-4 bg-light shadow-2xs">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="small fw-bold text-primary text-uppercase">
-                                <i class="fa-solid fa-eye me-1"></i>মেমো ও লেজার হেডার লাইভ প্রিভিউ (Live Preview):
+                                <i class="fa-solid fa-eye me-1"></i>মেমো ও লেজার হেডার লাইভ প্রিভিউ:
                             </span>
                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">রিয়েল-টাইম আপডেট</span>
                         </div>
                         <div class="d-flex align-items-center gap-3 p-3 bg-white rounded border">
-                            <img src="{{ $modalLogoSrc }}" id="brandingLivePreviewLogo" alt="Logo Preview" style="height: 52px; width: 120px; aspect-ratio: 2/1; object-fit: contain;" class="rounded border p-1 bg-light">
+                            <img src="{{ $modalLogoSrc }}" id="brandingLivePreviewLogo" alt="লোগো" style="height: 52px; width: 120px; aspect-ratio: 2/1; object-fit: contain;" class="rounded border p-1 bg-light">
                             <div class="flex-fill">
                                 <h5 class="fw-bold text-dark mb-0" id="brandingLivePreviewName">{{ $modalSettings['business_name'] ?? 'আইডিয়া প্রকাশন' }}</h5>
                                 <div class="text-muted small fw-medium" id="brandingLivePreviewTagline">{{ $modalSettings['tagline'] ?? 'Book Publication, Printing, Binding & Distribution' }}</div>
@@ -47,9 +47,9 @@
                     <div class="card border border-info-subtle rounded-3 p-3 mb-4 bg-info-subtle bg-opacity-10">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label class="form-label fw-bold text-dark mb-0">
-                                <i class="fa-solid fa-image text-info me-1.5"></i>প্রতিষ্ঠানের লোগো পরিবর্তন (Logo Upload & Wide Crop)
+                                <i class="fa-solid fa-image text-info me-1.5"></i>প্রতিষ্ঠানের লোগো পরিবর্তন
                             </label>
-                            <span class="badge bg-info text-dark fw-bold font-monospace">2:1 Widescreen</span>
+                            <span class="badge bg-info text-dark fw-bold font-monospace">২:১ চওড়া</span>
                         </div>
 
                         <input type="file" id="brandingLogoFileInput" class="form-control mb-2" accept="image/*">
@@ -90,12 +90,12 @@
                     {{-- Form Fields --}}
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">প্রতিষ্ঠানের নাম (Business / Org Name): <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">প্রতিষ্ঠানের নাম: <span class="text-danger">*</span></label>
                             <input type="text" name="business_name" id="brandingInputName" class="form-control" required value="{{ $modalSettings['business_name'] ?? 'আইডিয়া প্রকাশন' }}" oninput="brandingUpdateLivePreview()">
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">ট্যাগলাইন / বিবরণ (Tagline / Slogan):</label>
+                            <label class="form-label small fw-bold text-dark">ট্যাগলাইন / বিবরণ:</label>
                             <input type="text" name="tagline" id="brandingInputTagline" class="form-control" value="{{ $modalSettings['tagline'] ?? '' }}" oninput="brandingUpdateLivePreview()">
                         </div>
 
@@ -116,12 +116,12 @@
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-bold text-dark">অফিস ও শোরুমের পূর্ণাঙ্গ ঠিকানা (Office Address):</label>
+                            <label class="form-label small fw-bold text-dark">অফিস ও শোরুমের পূর্ণাঙ্গ ঠিকানা:</label>
                             <textarea name="address" id="brandingInputAddress" class="form-control" rows="2" placeholder="৩৮ বাংলাবাজার, ঢাকা-১১০০, বাংলাদেশ" oninput="brandingUpdateLivePreview()">{{ $modalSettings['address'] ?? '' }}</textarea>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-bold text-dark">বিল ও লেজারের সাধারণ শর্তাবলী ও পেমেন্ট নির্দেশিকা (Terms & Note):</label>
+                            <label class="form-label small fw-bold text-dark">বিল ও লেজারের সাধারণ শর্তাবলী ও পেমেন্ট নির্দেশিকা:</label>
                             <textarea name="terms_and_conditions" class="form-control" rows="2" placeholder="বকেয়া অর্থ সরাসরি ব্যাংক ট্রান্সফার, বিকাশ অথবা অফিসে পরিশোধ করে পাকা রসিদ গ্রহণ করুন...">{{ $modalSettings['terms_and_conditions'] ?? '' }}</textarea>
                         </div>
                     </div>
@@ -266,7 +266,7 @@
         window.addEventListener('touchmove', function(e) {
             if (!brandingIsDragging || e.touches.length !== 1) return;
             brandingCropX = e.touches[0].clientX - brandingDragStartX;
-            brandingCropY = e.touches[0].clientY - brandingCropY;
+            brandingCropY = e.touches[0].clientY - brandingDragStartY;
             renderBrandingCrop();
         }, {passive: true});
 

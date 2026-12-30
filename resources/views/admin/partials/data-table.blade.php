@@ -52,7 +52,7 @@
                                 <td class="{{ $i === 0 ? 'ps-3' : '' }} {{ empty($contentType) && $i === $last ? 'pe-3' : '' }} {{ $col['align'] ?? '' }}">
                                     @switch($col['type'] ?? 'text')
                                         @case('index')
-                                            <span class="text-muted small">{{ $rows->firstItem() + $n }}</span>
+                                            <span class="text-muted small">{{ \App\Support\Bn::text($rows->firstItem() + $n) }}</span>
                                             @break
 
                                         @case('strong')
@@ -71,11 +71,11 @@
                                             @break
 
                                         @case('money')
-                                            ৳{{ number_format((float)($value ?? 0), 2) }}
+                                            ৳{{ \App\Support\Bn::text(number_format((float)($value ?? 0), 2)) }}
                                             @break
 
                                         @case('date')
-                                            <span class="text-muted small">{{ $value ? \Carbon\Carbon::parse($value)->format('M d, Y') : '—' }}</span>
+                                            <span class="text-muted small">{{ \App\Support\Bn::text($value ? \Carbon\Carbon::parse($value)->format('M d, Y') : '—') }}</span>
                                             @break
 
                                         @case('bool')
@@ -129,12 +129,12 @@
         @if ($rows->hasPages())
             <div class="adm-card__foot d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="text-muted small">
-                    দেখানো হচ্ছে {{ $rows->firstItem() }}–{{ $rows->lastItem() }} of {{ $rows->total() }} results
+                    দেখানো হচ্ছে {{ \App\Support\Bn::text($rows->firstItem()) }}–{{ \App\Support\Bn::text($rows->lastItem()) }} of {{ \App\Support\Bn::text($rows->total()) }} টি পাওয়া গেছে
                 </span>
                 {{ $rows->onEachSide(1)->links() }}
             </div>
         @else
-            <div class="adm-card__foot text-muted small">মোট: {{ $rows->total() }} records</div>
+            <div class="adm-card__foot text-muted small">মোট: {{ \App\Support\Bn::text($rows->total()) }} টি</div>
         @endif
     @endif
 </div>

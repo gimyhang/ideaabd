@@ -70,17 +70,17 @@
                                 {{ $lib->district ?? '—' }}{{ $lib->thana ? ', ' . $lib->thana : '' }}
                             </div>
                             <div class="text-muted small text-truncate" style="max-width: 180px; font-size: 12px;" title="{{ $lib->address }}">
-                                {{ $fd['division'] ? $fd['division'] . ' • ' : '' }}{{ $lib->address }}
+                                {{ !empty($fd['division']) ? $fd['division'] . ' • ' : '' }}{{ $lib->address }}
                             </div>
                         </td>
 
                         {{-- Readers / Current Books --}}
                         <td>
                             <div class="small">
-                                <span class="text-muted">পাঠক:</span> <span class="fw-semibold text-dark">{{ $fd['reader_count'] ?? '—' }}</span>
+                                <span class="text-muted">পাঠক:</span> <span class="fw-semibold text-dark">{{ \App\Support\Bn::text($fd['reader_count'] ?? '—') }}</span>
                             </div>
                             <div class="small text-muted" style="font-size: 12px;">
-                                এখন বই আছে: <span class="fw-medium text-dark">{{ $fd['current_book_count'] ?? '—' }}</span>
+                                এখন বই আছে: <span class="fw-medium text-dark">{{ \App\Support\Bn::text($fd['current_book_count'] ?? '—') }}</span>
                             </div>
                             @php
                                 $hasPrev = ($fd['has_previous_books'] ?? '') === 'হ্যাঁ' || ($fd['has_previous_books'] ?? '') === 'yes' || (!empty($lib->has_previous_books) && $lib->has_previous_books !== 'না');
@@ -88,7 +88,7 @@
                             <div class="mt-1">
                                 @if($hasPrev)
                                     <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5" style="font-size: 12px;" title="আগের বছর বই পেয়েছে">
-                                        আগে পাওয়া বই: <strong>{{ $fd['previous_books_count'] ?? ($lib->previous_books_count ?? '—') }}</strong> ({{ $fd['previous_books_year'] ?? ($lib->previous_books_year ?? '') }})
+                                        আগে পাওয়া বই: <strong>{{ \App\Support\Bn::text($fd['previous_books_count'] ?? ($lib->previous_books_count ?? '—')) }}</strong> ({{ $fd['previous_books_year'] ?? ($lib->previous_books_year ?? '') }})
                                     </span>
                                 @else
                                     <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 12px;">
@@ -104,11 +104,11 @@
                                 <div class="fw-bold text-success fs-6">
                                     {{ $allocated }} <span class="small fw-normal text-muted">বই</span>
                                     @if(count($bookItems) > 0)
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1" style="font-size: 12px;">{{ count($bookItems) }} titles</span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1" style="font-size: 12px;">{{ \App\Support\Bn::text(count($bookItems)) }} টি শিরোনাম</span>
                                     @endif
                                 </div>
                                 <div class="text-muted small" style="font-size: 12px;">
-                                    <i class="fa-regular fa-calendar-check me-1"></i>{{ $dispatchedDate ? date('d M, Y', strtotime($dispatchedDate)) : 'No date' }}
+                                    <i class="fa-regular fa-calendar-check me-1"></i>{{ \App\Support\Bn::text($dispatchedDate ? date('d M, Y', strtotime($dispatchedDate)) : 'No date') }}
                                 </div>
                                 @if(!empty($fd['dispatch_tracking_no']))
                                     <span class="badge bg-light text-muted border px-1.5 py-0.5 mt-0.5" style="font-size: 12px;">ট্র্যাকিং: {{ $fd['dispatch_tracking_no'] }}</span>
@@ -122,11 +122,11 @@
                         <td>
                             @if($ackStatus === 'acknowledged')
                                 <span class="badge-ack-received d-inline-flex align-items-center gap-1 mb-1">
-                                    <i class="fa-solid fa-circle-check text-success"></i> পেয়েছে ({{ $receivedCount ?: $allocated }} বই)
+                                    <i class="fa-solid fa-circle-check text-success"></i> পেয়েছে ({{ \App\Support\Bn::text($receivedCount ?: $allocated) }} বই)
                                 </span>
                                 @if($receivedDate)
                                     <div class="text-muted small" style="font-size: 12px;">
-                                        {{ date('d M, Y', strtotime($receivedDate)) }}
+                                        {{ \App\Support\Bn::text(date('d M, Y', strtotime($receivedDate))) }}
                                     </div>
                                 @endif
                             @elseif($allocated > 0)
@@ -196,7 +196,7 @@
     @if($libraries->hasPages())
         <div class="card-footer bg-white border-top p-3 d-flex align-items-center justify-content-between">
             <div class="small text-muted">
-                দেখানো হচ্ছে {{ $libraries->firstItem() }} to {{ $libraries->lastItem() }} of {{ $libraries->total() }} libraries
+                দেখানো হচ্ছে {{ \App\Support\Bn::text($libraries->firstItem()) }} to {{ \App\Support\Bn::text($libraries->lastItem()) }} of {{ \App\Support\Bn::text($libraries->total()) }} টি পাঠাগার
             </div>
             <div>{{ $libraries->withPath(route('admin.libraries.index'))->links('pagination::bootstrap-5') }}</div>
         </div>

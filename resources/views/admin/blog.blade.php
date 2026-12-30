@@ -8,7 +8,7 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/blog-admin.css') }}?v={{ @filemtime(public_path('css/blog-admin.css')) ?: 1 }}">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+<link rel="stylesheet" href="{{ asset('vendor/cropperjs-1.6.2/cropper.min.css') }}">
 <link rel="stylesheet" href="{{ asset('css/extracted/admin-blog.css') }}">
 @endpush
 
@@ -58,7 +58,7 @@
             <div class="col-lg-3 col-md-4 text-center text-md-start">
                 <div class="d-inline-block position-relative">
                     <div class="banner-thumb-box shadow">
-                        <img src="{{ $blogOgBannerUrl }}" alt="Active Ideapatra Banner" id="heroBannerThumb">
+                        <img src="{{ $blogOgBannerUrl }}" alt="আইডিয়াপত্রের ব্যানার" id="heroBannerThumb">
                         <div class="position-absolute bottom-0 start-0 end-0 p-1.5 text-center bg-dark bg-opacity-75" style="font-size: 12px; backdrop-filter: blur(4px);">
                             <i class="fa-solid fa-share-nodes text-warning me-1"></i> ব্যানার
                         </div>
@@ -106,19 +106,19 @@
                 <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10 d-inline-block text-start" style="min-width: 200px;">
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
                         <span class="small text-white-50">মোট:</span>
-                        <span class="fw-bold fs-6 text-white">{{ number_format($stats['total'] ?? 0) }}</span>
+                        <span class="fw-bold fs-6 text-white">{{ \App\Support\Bn::text(number_format($stats['total'] ?? 0)) }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
                         <span class="small text-success"><i class="fa-solid fa-circle-check me-1"></i>প্রকাশিত:</span>
-                        <span class="fw-bold text-success">{{ number_format($stats['published'] ?? 0) }}</span>
+                        <span class="fw-bold text-success">{{ \App\Support\Bn::text(number_format($stats['published'] ?? 0)) }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
                         <span class="small text-warning"><i class="fa-solid fa-clock me-1"></i>অপেক্ষমাণ:</span>
-                        <span class="fw-bold text-warning">{{ number_format($stats['pending'] ?? 0) }}</span>
+                        <span class="fw-bold text-warning">{{ \App\Support\Bn::text(number_format($stats['pending'] ?? 0)) }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="small text-info"><i class="fa-solid fa-star me-1 text-warning"></i>বিশেষ:</span>
-                        <span class="fw-bold text-info">{{ number_format($stats['featured'] ?? 0) }}</span>
+                        <span class="fw-bold text-info">{{ \App\Support\Bn::text(number_format($stats['featured'] ?? 0)) }}</span>
                     </div>
                 </div>
             </div>
@@ -134,7 +134,7 @@
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small fw-semibold">মোট</span>
-                    <h3 class="fw-bold mb-0 text-primary">{{ number_format($stats['total'] ?? 0) }}</h3>
+                    <h3 class="fw-bold mb-0 text-primary">{{ \App\Support\Bn::text(number_format($stats['total'] ?? 0)) }}</h3>
                 </div>
                 <div class="rounded-circle bg-primary-subtle text-primary p-3"><i class="fa-solid fa-blog fs-4"></i></div>
             </div>
@@ -145,7 +145,7 @@
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small fw-semibold">প্রকাশিত</span>
-                    <h3 class="fw-bold mb-0 text-success">{{ number_format($stats['published'] ?? 0) }}</h3>
+                    <h3 class="fw-bold mb-0 text-success">{{ \App\Support\Bn::text(number_format($stats['published'] ?? 0)) }}</h3>
                 </div>
                 <div class="rounded-circle bg-success-subtle text-success p-3"><i class="fa-solid fa-check-double fs-4"></i></div>
             </div>
@@ -156,7 +156,7 @@
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small fw-semibold">অপেক্ষমাণ</span>
-                    <h3 class="fw-bold mb-0 text-warning">{{ number_format($stats['pending'] ?? 0) }}</h3>
+                    <h3 class="fw-bold mb-0 text-warning">{{ \App\Support\Bn::text(number_format($stats['pending'] ?? 0)) }}</h3>
                 </div>
                 <div class="rounded-circle bg-warning-subtle text-warning p-3"><i class="fa-solid fa-clock fs-4"></i></div>
             </div>
@@ -167,7 +167,7 @@
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small fw-semibold">স্থগিত</span>
-                    <h3 class="fw-bold mb-0 text-secondary">{{ number_format($stats['hold'] ?? 0) }}</h3>
+                    <h3 class="fw-bold mb-0 text-secondary">{{ \App\Support\Bn::text(number_format($stats['hold'] ?? 0)) }}</h3>
                 </div>
                 <div class="rounded-circle bg-secondary-subtle text-secondary p-3"><i class="fa-solid fa-pause-circle fs-4"></i></div>
             </div>
@@ -178,7 +178,7 @@
             <div class="d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small fw-semibold">বিশেষ</span>
-                    <h3 class="fw-bold mb-0 text-info">{{ number_format($stats['featured'] ?? 0) }}</h3>
+                    <h3 class="fw-bold mb-0 text-info">{{ \App\Support\Bn::text(number_format($stats['featured'] ?? 0)) }}</h3>
                 </div>
                 <div class="rounded-circle bg-info-subtle text-info p-3"><i class="fa-solid fa-star fs-4 text-warning"></i></div>
             </div>
@@ -190,23 +190,23 @@
 @php
     $curStatus = request('status') ?: 'all';
     $statusTabs = [
-        'all'       => ['All', $stats['total'] ?? null],
-        'pending'   => ['Pending', $stats['pending'] ?? null],
-        'published' => ['Published', $stats['published'] ?? null],
-        'hold'      => ['Hold', $stats['hold'] ?? null],
-        'featured'  => ['Featured', $stats['featured'] ?? null],
-        'draft'     => ['Draft', null],
-        'rejected'  => ['Rejected', null],
+        'all'       => ['সব', $stats['total'] ?? null],
+        'pending'   => ['অপেক্ষমাণ', $stats['pending'] ?? null],
+        'published' => ['প্রকাশিত', $stats['published'] ?? null],
+        'hold'      => ['স্থগিত', $stats['hold'] ?? null],
+        'featured'  => ['বাছাই করা', $stats['featured'] ?? null],
+        'draft'     => ['খসড়া', null],
+        'rejected'  => ['বাতিল', null],
     ];
 @endphp
 <nav class="blog-tabs mb-3" id="blogTabs" aria-label="লেখার অবস্থা">
     @foreach ($statusTabs as $key => [$label, $count])
         <a href="{{ route('admin.blog', array_filter(['status' => $key === 'all' ? null : $key, 'search' => request('search'), 'category' => request('category'), 'per_page' => request('per_page')])) }}"
            class="blog-tab {{ $curStatus === $key ? 'is-active' : '' }} {{ $key === 'pending' && ($count ?? 0) > 0 ? 'has-alert' : '' }}" data-status="{{ $key }}">
-            {{ $label }}@if ($count !== null)<b>{{ number_format($count) }}</b>@endif
+            {{ $label }}@if ($count !== null)<b>{{ \App\Support\Bn::text(number_format($count)) }}</b>@endif
         </a>
     @endforeach
-    <span class="blog-live ms-auto"><i class="blog-dot"></i> <span id="blogUpdated">live</span></span>
+    <span class="blog-live ms-auto"><i class="blog-dot"></i> <span id="blogUpdated">চালু</span></span>
 </nav>
 {{-- 3. Advanced Multi-Filter Bar --}}
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
@@ -249,9 +249,9 @@
             <!-- Items Per Page -->
             <div class="col-lg-2 col-md-3 col-6">
                 <select name="per_page" class="form-select" onchange="this.form.submit()">
-                    <option value="20" @selected(($perPage ?? 20) == 20)>20 per page</option>
-                    <option value="50" @selected(($perPage ?? 20) == 50)>50 per page</option>
-                    <option value="100" @selected(($perPage ?? 20) == 100)>100 per page</option>
+                    <option value="20" @selected(($perPage ?? 20) == 20)>এক পাতায় ২০টি</option>
+                    <option value="50" @selected(($perPage ?? 20) == 50)>এক পাতায় ৫০টি</option>
+                    <option value="100" @selected(($perPage ?? 20) == 100)>এক পাতায় ১০০টি</option>
                 </select>
             </div>
 
@@ -293,7 +293,7 @@
         </div>
 
         <div class="text-muted small">
-            দেখানো হচ্ছে {{ $posts->firstItem() ?? 0 }}–{{ $posts->lastItem() ?? 0 }} of {{ $posts->total() }} posts
+            দেখানো হচ্ছে {{ \App\Support\Bn::text($posts->firstItem() ?? 0) }}–{{ \App\Support\Bn::text($posts->lastItem() ?? 0) }} of {{ \App\Support\Bn::text($posts->total()) }} টি লেখা
         </div>
     </div>
 
@@ -342,7 +342,7 @@
                                 </td>
 
                                 <!-- Row Number -->
-                                <td class="text-muted small">{{ $posts->firstItem() + $n }}</td>
+                                <td class="text-muted small">{{ \App\Support\Bn::text($posts->firstItem() + $n) }}</td>
 
                                 <!-- Featured Star Toggle -->
                                 <td class="text-center">
@@ -440,24 +440,24 @@
                                             {{ $isPublished ? 'bg-success-subtle text-success border-success-subtle' : ($isHold ? 'bg-secondary-subtle text-secondary border-secondary-subtle' : ($isPending ? 'bg-warning-subtle text-warning border-warning-subtle' : ($isRejected ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'))) }}" 
                                             id="statusSelect{{ $post->id }}"
                                             onchange="updatePostStatus({{ $post->id }}, this.value)">
-                                        <option value="published" @selected($isPublished)>✓ Published</option>
+                                        <option value="published" @selected($isPublished)>প্রকাশিত</option>
                                         <option value="pending" @selected($isPending)>অপেক্ষমাণ</option>
                                         <option value="hold" @selected($isHold)>স্থগিত</option>
                                         <option value="draft" @selected($isDraft)>খসড়া</option>
-                                        <option value="rejected" @selected($isRejected)>✕ Rejected</option>
+                                        <option value="rejected" @selected($isRejected)>বাতিল</option>
                                     </select>
                                 </td>
 
                                 <!-- Views -->
                                 <td>
                                     <span class="badge bg-light text-muted border rounded-pill px-2 py-1 font-monospace">
-                                        <i class="fa-solid fa-eye text-primary me-1"></i>{{ number_format($post->views_count ?? $post->view_count ?? 0) }}
+                                        <i class="fa-solid fa-eye text-primary me-1"></i>{{ \App\Support\Bn::text(number_format($post->views_count ?? $post->view_count ?? 0)) }}
                                     </span>
                                 </td>
 
                                 <!-- Date -->
                                 <td class="text-muted small">
-                                    {{ $post->published_at ? $post->published_at->format('d M, Y') : ($post->created_at ? $post->created_at->format('d M, Y') : '—') }}
+                                    {{ \App\Support\Bn::text($post->published_at ? $post->published_at->format('d M, Y') : ($post->created_at ? $post->created_at->format('d M, Y') : '—')) }}
                                 </td>
 
                                 <!-- All Action Buttons (View, Edit Request, Approve, Hold, Reject, Edit, Delete) -->
@@ -562,7 +562,7 @@
             @if ($posts->hasPages())
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 bg-white border-top">
                     <span class="text-muted small">
-                        দেখানো হচ্ছে {{ $posts->firstItem() }} to {{ $posts->lastItem() }} of {{ $posts->total() }} posts
+                        দেখানো হচ্ছে {{ \App\Support\Bn::text($posts->firstItem()) }} to {{ \App\Support\Bn::text($posts->lastItem()) }} of {{ \App\Support\Bn::text($posts->total()) }} টি লেখা
                     </span>
                     {{ $posts->links() }}
                 </div>
@@ -635,13 +635,13 @@
                                                 <div class="p-3 bg-light rounded-4 border mb-3 text-center">
                                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                                         <span class="badge bg-white text-dark border small fw-bold">
-                                                            <i class="fa-solid fa-crop-simple text-primary me-1"></i> 1200 × 630 px (16:9 Ratio)
+                                                            <i class="fa-solid fa-crop-simple text-primary me-1"></i> ১২০০ × ৬৩০ পিক্সেল
                                                         </span>
                                                         <span class="small text-muted">ছবি ছাঁটা চালু</span>
                                                     </div>
 
                                                     <div class="banner-thumb-box mx-auto mb-2 shadow-xs" style="max-width: 320px; aspect-ratio: 16/9;">
-                                                        <img src="{{ $blogOgBannerUrl }}" alt="Banner Preview" id="modalBannerPreview">
+                                                        <img src="{{ $blogOgBannerUrl }}" alt="ব্যানারের নমুনা" id="modalBannerPreview">
                                                     </div>
 
                                                     <div class="text-start mt-3">
@@ -727,10 +727,10 @@
                                             <div class="col-12">
                                                 <label class="form-label small fw-bold text-dark mb-1">ফন্ট:</label>
                                                 <select name="font_family" id="custFontFamily" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif" @selected(($blogSettings['font_family'] ?? '') == "'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif")>Hind Siliguri (Modern & Standard)</option>
-                                                    <option value="'Kalpurush', 'SolaimanLipi', Georgia, serif" @selected(($blogSettings['font_family'] ?? '') == "'Kalpurush', 'SolaimanLipi', Georgia, serif")>Kalpurush (Classic Literary Serif)</option>
-                                                    <option value="'SolaimanLipi', 'Hind Siliguri', sans-serif" @selected(($blogSettings['font_family'] ?? '') == "'SolaimanLipi', 'Hind Siliguri', sans-serif")>SolaimanLipi (Clean Publication)</option>
-                                                    <option value="'Nikosh', 'Kalpurush', serif" @selected(($blogSettings['font_family'] ?? '') == "'Nikosh', 'Kalpurush', serif")>Nikosh (Institutional Font)</option>
+                                                    <option value="'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif" @selected(($blogSettings['font_family'] ?? '') == "'Hind Siliguri', 'Kalpurush', 'SolaimanLipi', sans-serif")>Hind Siliguri</option>
+                                                    <option value="'Kalpurush', 'SolaimanLipi', Georgia, serif" @selected(($blogSettings['font_family'] ?? '') == "'Kalpurush', 'SolaimanLipi', Georgia, serif")>Kalpurush</option>
+                                                    <option value="'SolaimanLipi', 'Hind Siliguri', sans-serif" @selected(($blogSettings['font_family'] ?? '') == "'SolaimanLipi', 'Hind Siliguri', sans-serif")>SolaimanLipi</option>
+                                                    <option value="'Nikosh', 'Kalpurush', serif" @selected(($blogSettings['font_family'] ?? '') == "'Nikosh', 'Kalpurush', serif")>Nikosh</option>
                                                 </select>
                                             </div>
 
@@ -749,11 +749,11 @@
                                             <div class="col-6">
                                                 <label class="form-label small fw-bold text-dark mb-1">গদ্যের লাইনের ফাঁক:</label>
                                                 <select name="line_height" id="custLineHeight" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="1.45" @selected(($blogSettings['line_height'] ?? '') == '1.45')>আঁটসাঁট (1.45)</option>
-                                                    <option value="1.55" @selected(($blogSettings['line_height'] ?? '') == '1.55')>ঘন (1.55)</option>
-                                                    <option value="1.6" @selected(($blogSettings['line_height'] ?? '') == '1.6' || !isset($blogSettings['line_height']))>সাধারণ (1.60)</option>
-                                                    <option value="1.75" @selected(($blogSettings['line_height'] ?? '') == '1.75')>বেশি ফাঁক (1.75)</option>
-                                                    <option value="1.9" @selected(($blogSettings['line_height'] ?? '') == '1.9')>খুব বেশি ফাঁক (1.90)</option>
+                                                    <option value="1.45" @selected(($blogSettings['line_height'] ?? '') == '1.45')>আঁটসাঁট</option>
+                                                    <option value="1.55" @selected(($blogSettings['line_height'] ?? '') == '1.55')>ঘন</option>
+                                                    <option value="1.6" @selected(($blogSettings['line_height'] ?? '') == '1.6' || !isset($blogSettings['line_height']))>সাধারণ</option>
+                                                    <option value="1.75" @selected(($blogSettings['line_height'] ?? '') == '1.75')>বেশি ফাঁক</option>
+                                                    <option value="1.9" @selected(($blogSettings['line_height'] ?? '') == '1.9')>খুব বেশি ফাঁক</option>
                                                 </select>
                                             </div>
 
@@ -761,10 +761,10 @@
                                             <div class="col-6">
                                                 <label class="form-label small fw-bold text-dark mb-1">কবিতার লাইনের ফাঁক:</label>
                                                 <select name="poetry_line_height" id="custPoetryLineHeight" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="1.35" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.35')>খুব ঘন (1.35)</option>
-                                                    <option value="1.45" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.45' || !isset($blogSettings['poetry_line_height']))>কবিতার সাধারণ (1.45)</option>
-                                                    <option value="1.55" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.55')>মাঝারি ফাঁক (1.55)</option>
-                                                    <option value="1.75" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.75')>বেশি ফাঁক (1.75)</option>
+                                                    <option value="1.35" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.35')>খুব ঘন</option>
+                                                    <option value="1.45" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.45' || !isset($blogSettings['poetry_line_height']))>কবিতার সাধারণ</option>
+                                                    <option value="1.55" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.55')>মাঝারি ফাঁক</option>
+                                                    <option value="1.75" @selected(($blogSettings['poetry_line_height'] ?? '') == '1.75')>বেশি ফাঁক</option>
                                                 </select>
                                             </div>
 
@@ -782,10 +782,10 @@
                                             <div class="col-12">
                                                 <label class="form-label small fw-bold text-dark mb-1">অনুচ্ছেদ ও স্তবকের ফাঁক:</label>
                                                 <select name="paragraph_margin" id="custParaMargin" class="form-select form-select-sm" onchange="updateLivePreview()">
-                                                    <option value="0.55rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.55rem')>খুব আঁটসাঁট (0.55rem)</option>
-                                                    <option value="0.85rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.85rem' || !isset($blogSettings['paragraph_margin']))>সাধারণ ঘন (0.85rem)</option>
-                                                    <option value="1.15rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.15rem')>সাধারণ ফাঁক (1.15rem)</option>
-                                                    <option value="1.5rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.5rem')>বেশি ফাঁক (1.5rem)</option>
+                                                    <option value="0.55rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.55rem')>খুব আঁটসাঁট</option>
+                                                    <option value="0.85rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '0.85rem' || !isset($blogSettings['paragraph_margin']))>সাধারণ ঘন</option>
+                                                    <option value="1.15rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.15rem')>সাধারণ ফাঁক</option>
+                                                    <option value="1.5rem" @selected(($blogSettings['paragraph_margin'] ?? '') == '1.5rem')>বেশি ফাঁক</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -989,7 +989,7 @@
             </div>
             <div class="modal-body p-3 text-center bg-light">
                 <div style="max-height: 440px; overflow: hidden; background: #000; border-radius: 8px;">
-                    <img id="bannerCropperImageEl" src="" alt="Crop Target" style="max-width: 100%; max-height: 440px; display: block; margin: 0 auto;">
+                    <img id="bannerCropperImageEl" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="যে ছবি কাটা হচ্ছে" style="max-width: 100%; max-height: 440px; display: block; margin: 0 auto;">
                 </div>
                 <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
                     <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="blogCropper && blogCropper.zoom(0.1)" title="বড় করুন">
@@ -1066,10 +1066,10 @@
                         অপেক্ষমাণ
                     </span>
                     <span class="badge bg-white bg-opacity-10 text-white-50 rounded-pill px-2 py-1 font-monospace" id="previewModalId">
-                        আইডি: #0
+                        আইডি: #০
                     </span>
                     <span class="badge bg-white bg-opacity-10 text-white rounded-pill px-2 py-1" id="previewModalReadTime">
-                        <i class="fa-solid fa-book-open me-1 text-warning"></i> 2 মিনিট পাঠ
+                        <i class="fa-solid fa-book-open me-1 text-warning"></i> ২ মিনিট পাঠ
                     </span>
                 </div>
                 <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
@@ -1148,7 +1148,7 @@
                                     <span class="badge bg-light text-dark border" id="origCategoryDisplay">—</span>
                                 </div>
                                 <div class="mb-2" id="origExcerptWrap">
-                                    <small class="text-muted d-block fw-semibold" style="font-size: 12px;">সারসংক্ষেপ (Excerpt)</small>
+                                    <small class="text-muted d-block fw-semibold" style="font-size: 12px;">সারসংক্ষেপ</small>
                                     <div class="p-2 bg-light rounded-3 small text-dark" style="max-height: 80px; overflow-y: auto;" id="origExcerptDisplay">—</div>
                                 </div>
                                 <div>
@@ -1221,7 +1221,7 @@
 
 @push('scripts')
 <script src="{{ asset('js/blog-admin.js') }}?v={{ @filemtime(public_path('js/blog-admin.js')) ?: 1 }}" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha384-jrOgQzBlDeUNdmQn3rUt/PZD+pdcRBdWd/HWRqRo+n2OR2QtGyjSaJC0GiCeH+ir" crossorigin="anonymous"></script>
+<script src="{{ asset('vendor/cropperjs-1.6.2/cropper.min.js') }}"></script>
 <script>window.__BLOG_CFG__={bulkNormalizeUrl:@json(route("admin.blog.bulk-normalize-typography"))};</script>
 <script src="{{ asset('js/extracted/admin-blog.js') }}"></script>
 @endpush

@@ -24,7 +24,7 @@
                 @endif
                 সার্ভারে সমস্যা হলেও যেন তথ্য হারিয়ে না যায়, প্রতি {{ $bkDue['every'] }} দিনে একবার সর্বশেষ ব্যাকআপ ডাউনলোড করে রাখুন।
             </p>
-            <small><i class="fa-solid fa-file-zipper"></i> {{ $bkDue['file'] }} · {{ $bkDue['size'] }} · {{ \Illuminate\Support\Carbon::createFromTimestamp($bkDue['created'])->locale('bn')->diffForHumans() }}</small>
+            <small><i class="fa-solid fa-file-zipper"></i> {{ $bkDue['file'] }} · {{ $bkDue['size'] }} · {{ \App\Support\Bn::text(\Illuminate\Support\Carbon::createFromTimestamp($bkDue['created'])->locale('bn')->diffForHumans()) }}</small>
             <div class="bkr-acts">
                 <a href="{{ route('admin.backup.download', $bkDue['file']) }}" class="bkr-btn is-go" data-bkr="download"><i class="fa-solid fa-download"></i> এখন ডাউনলোড করুন</a>
                 <button type="button" class="bkr-btn is-later" data-bkr="later"><i class="fa-regular fa-clock"></i> পরে মনে করিয়ে দিন</button>

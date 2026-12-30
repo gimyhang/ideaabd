@@ -767,6 +767,7 @@
             </div>
             <form action="{{ route('admin.purchases.payments.store') }}" method="POST">
                 @csrf
+                <input type="hidden" name="submit_key" value="{{ Str::uuid() }}">
                 <input type="hidden" name="purchase_id" value="{{ $purchase->id }}">
 
                 <div class="modal-body p-4">
@@ -796,12 +797,12 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-muted">চেক বা লেনদেন নম্বর</label>
-                        <input type="text" name="transaction_ref" class="form-control rounded-3" placeholder="ঐচ্ছিক (লেনদেন বা চেক নম্বর)">
+                        <input type="text" name="transaction_ref" class="form-control rounded-3" placeholder="নগদ টাকা ছাড়া সব মাধ্যমে লাগবে">
                     </div>
 
                     <div class="mb-2">
                         <label class="form-label small fw-semibold text-muted">নোট বা মন্তব্য</label>
-                        <textarea name="note" rows="2" class="form-control rounded-3" placeholder="Payment details or installment remarks..."></textarea>
+                        <textarea name="note" rows="2" class="form-control rounded-3" placeholder="পরিশোধ বা কিস্তির মন্তব্য"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">

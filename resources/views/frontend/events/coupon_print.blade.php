@@ -288,6 +288,7 @@
                 margin: 0 !important;
             }
         }
+            .coupon-no-label { font-family: 'Hind Siliguri', sans-serif; font-size: 9px; font-weight: 600; vertical-align: middle; }
     </style>
 </head>
 <body>
@@ -316,7 +317,7 @@
                 <div>
                     <div class="coupon-badge"><i class="fa-solid fa-mug-hot"></i> সকালের নাস্তা</div>
                     <div class="coupon-event-name">{{ $eventTitle }}</div>
-                    <div class="coupon-card-badge">কার্ড নং: {{ $cardNoFormatted }}</div>
+                    <div class="coupon-card-badge"><small class="coupon-no-label">কার্ড নং</small> {{ $cardNoFormatted }}</div>
                     <div class="coupon-participant-info">
                         <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
                         <span class="coupon-participant-category">{{ $pCat }}</span>
@@ -335,7 +336,7 @@
                 <div>
                     <div class="coupon-badge"><i class="fa-solid fa-cookie-bite"></i> স্নাকস (সকাল)</div>
                     <div class="coupon-event-name">{{ $eventTitle }}</div>
-                    <div class="coupon-card-badge">কার্ড নং: {{ $cardNoFormatted }}</div>
+                    <div class="coupon-card-badge"><small class="coupon-no-label">কার্ড নং</small> {{ $cardNoFormatted }}</div>
                     <div class="coupon-participant-info">
                         <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
                         <span class="coupon-participant-category">{{ $pCat }}</span>
@@ -354,7 +355,7 @@
                 <div>
                     <div class="coupon-badge"><i class="fa-solid fa-bowl-rice"></i> দুপুরের খাবার</div>
                     <div class="coupon-event-name">{{ $eventTitle }}</div>
-                    <div class="coupon-card-badge">কার্ড নং: {{ $cardNoFormatted }}</div>
+                    <div class="coupon-card-badge"><small class="coupon-no-label">কার্ড নং</small> {{ $cardNoFormatted }}</div>
                     <div class="coupon-participant-info">
                         <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
                         <span class="coupon-participant-category">{{ $pCat }}</span>
@@ -373,7 +374,7 @@
                 <div>
                     <div class="coupon-badge"><i class="fa-solid fa-mug-saucer"></i> বিকেলের স্নাকস</div>
                     <div class="coupon-event-name">{{ $eventTitle }}</div>
-                    <div class="coupon-card-badge">কার্ড নং: {{ $cardNoFormatted }}</div>
+                    <div class="coupon-card-badge"><small class="coupon-no-label">কার্ড নং</small> {{ $cardNoFormatted }}</div>
                     <div class="coupon-participant-info">
                         <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
                         <span class="coupon-participant-category">{{ $pCat }}</span>
@@ -391,7 +392,7 @@
                 <div>
                     <div class="coupon-badge"><i class="fa-solid fa-ticket"></i> র‍্যাফেল ড্র</div>
                     <div class="coupon-event-name">{{ $eventTitle }}</div>
-                    <div class="coupon-card-badge coupon-card-raffle">ড্র নং: {{ $cardNoFormatted }}</div>
+                    <div class="coupon-card-badge coupon-card-raffle"><small class="coupon-no-label">ড্র নং</small> {{ $cardNoFormatted }}</div>
                     <div class="coupon-participant-info">
                         <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
                         @if(!empty($pPhone))

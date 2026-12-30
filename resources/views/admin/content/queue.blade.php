@@ -16,7 +16,7 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     @foreach ($tabs as $key => $label)
         <a href="{{ route('admin.moderation', ['status' => $key]) }}" class="btn btn-sm rounded-pill {{ $status === $key ? 'btn-dark' : 'btn-outline-secondary' }}">
-            {{ $label }}@if ($key === 'pending' && $totalPending > 0) <span class="badge bg-danger ms-1">{{ $totalPending }}</span>@endif
+            {{ $label }}@if ($key === 'pending' && $totalPending > 0) <span class="badge bg-danger ms-1">{{ \App\Support\Bn::text($totalPending) }}</span>@endif
         </a>
     @endforeach
     <span class="ms-auto text-muted small">@bn(count($items))টি</span>
@@ -41,7 +41,7 @@
                         </td>
                         <td class="text-muted">{{ $item['credit'] ?: '—' }}</td>
                         <td><span class="badge rounded-pill {{ $chip[$item['status']] ?? 'bg-light text-dark' }}">{{ ucfirst($item['status']) }}</span></td>
-                        <td class="text-muted text-nowrap">{{ $item['created'] ? \Illuminate\Support\Carbon::parse($item['created'])->format('d M Y') : '—' }}</td>
+                        <td class="text-muted text-nowrap">{{ \App\Support\Bn::text($item['created'] ? \Illuminate\Support\Carbon::parse($item['created'])->format('d M Y') : '—') }}</td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('admin.content.edit', [$item['type'], $item['id']]) }}" class="btn btn-sm btn-outline-secondary">সম্পাদনা</a>
                             @if ($item['status'] !== 'approved')

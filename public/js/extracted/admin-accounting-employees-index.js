@@ -58,11 +58,11 @@ function onRateTypeChanged(prefix, rateType) {
         if (unitInput) unitInput.value = 'Week';
     } else if (rateType === 'project_fixed') {
         if (labelEl) labelEl.textContent = 'Project Fixed Fee (৳ / Project) *';
-        if (hintEl) hintEl.textContent = 'Total fixed contract amount';
+        if (hintEl) hintEl.textContent = 'চুক্তির মোট টাকা';
         if (unitInput) unitInput.value = 'Project';
     } else {
         if (labelEl) labelEl.textContent = 'Monthly Fixed Salary (৳ / Month) *';
-        if (hintEl) hintEl.textContent = 'Fixed basic monthly salary';
+        if (hintEl) hintEl.textContent = 'মাসিক মূল বেতন';
         if (unitInput) unitInput.value = 'Month';
     }
 }
@@ -186,9 +186,9 @@ function openQuickStaffDetails(employeeId) {
         if (data.success) {
             const emp = data.employee;
             const cfg = data.category_cfg || { icon: 'fa-solid fa-user', bg_color: '#eff6ff', text_color: '#1d4ed8', border_color: '#bfdbfe' };
-            const earned = Number(data.total_earned || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-            const paid = Number(data.total_paid || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-            const due = Number(data.balance_due || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+            const earned = bnNum(Number(data.total_earned || 0).toLocaleString('en-US', {minimumFractionDigits: 2}));
+            const paid = bnNum(Number(data.total_paid || 0).toLocaleString('en-US', {minimumFractionDigits: 2}));
+            const due = bnNum(Number(data.balance_due || 0).toLocaleString('en-US', {minimumFractionDigits: 2}));
             const statusClass = emp.status === 'active' ? 'text-success bg-success-subtle' : (emp.status === 'on_leave' ? 'text-warning bg-warning-subtle' : 'text-secondary bg-light');
 
             bodyEl.innerHTML = `

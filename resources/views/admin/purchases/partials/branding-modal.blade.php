@@ -29,7 +29,7 @@
                     <div class="card border rounded-3 p-3 mb-4 bg-light">
                         <span class="small fw-bold text-muted text-uppercase mb-2 d-block"><i class="fa-solid fa-eye me-1 text-primary"></i>ক্রয় মেমোর উপরের অংশ:</span>
                         <div class="d-flex align-items-center gap-3 p-2 bg-white rounded border">
-                            <img src="{{ $modalLogoSrc }}" id="previewHeaderLogo" alt="Logo Preview" style="height: 48px; width: 96px; aspect-ratio: 2/1; object-fit: contain; flex-shrink: 0; margin-right: 6px;">
+                            <img src="{{ $modalLogoSrc }}" id="previewHeaderLogo" alt="লোগো" style="height: 48px; width: 96px; aspect-ratio: 2/1; object-fit: contain; flex-shrink: 0; margin-right: 6px;">
                             <div class="d-flex flex-column justify-content-center" style="line-height: 1.35; padding-left: 2px;">
                                 <div class="fw-bold text-primary mb-0" id="previewHeaderTitle" style="font-size: 15.5px;">{{ $modalSettings['business_name'] ?? 'Idea Publication' }}</div>
                                 <div class="text-muted small mb-0" id="previewHeaderTagline" style="font-size: 12px;">{{ $modalSettings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</div>
@@ -75,7 +75,7 @@
                                 <div class="col-md-5 text-center">
                                     <span class="small fw-semibold text-muted d-block mb-2">ছাঁটার পরে (২:১ মাপ):</span>
                                     <div class="p-2 border rounded-3 bg-white d-inline-block shadow-xs mb-2">
-                                        <img id="cropperPreviewThumb" src="{{ $modalLogoSrc }}" alt="Live Crop Thumb" style="height: 50px; width: 100px; object-fit: contain;">
+                                        <img id="cropperPreviewThumb" src="{{ $modalLogoSrc }}" alt="কাটা ছবির নমুনা" style="height: 50px; width: 100px; object-fit: contain;">
                                     </div>
                                     <div class="small text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>লোগো সংরক্ষণের জন্য তৈরি</div>
                                 </div>
@@ -116,7 +116,7 @@
                                     নাম
                                 </label>
                                 <select name="challan_recipient_name_size" id="inputNameSize" class="form-select form-select-sm" onchange="updateRecipientPreview()">
-                                    @foreach(['11px'=>'Small (11px)', '12px'=>'Regular (12px)', '13px'=>'Medium (13px)', '14px'=>'Large (14px)', '15px'=>'Extra Large (15px)', '16px'=>'Huge (16px)', '18px'=>'Display (18px)'] as $val => $lbl)
+                                    @foreach(['11px'=>'ছোট (11px)', '12px'=>'সাধারণ (12px)', '13px'=>'মাঝারি (13px)', '14px'=>'বড় (14px)', '15px'=>'বেশ বড় (15px)', '16px'=>'খুব বড় (16px)', '18px'=>'Display (18px)'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($mRecipientNameSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
                                 </select>
@@ -127,7 +127,7 @@
                                     মোবাইল
                                 </label>
                                 <select name="challan_recipient_phone_size" id="inputPhoneSize" class="form-select form-select-sm" onchange="updateRecipientPreview()">
-                                    @foreach(['10.5px'=>'Small (10.5px)', '11.5px'=>'Regular (11.5px)', '12px'=>'Medium (12px)', '13px'=>'Large (13px)', '14px'=>'Extra Large (14px)', '15px'=>'Huge (15px)'] as $val => $lbl)
+                                    @foreach(['10.5px'=>'ছোট (10.5px)', '11.5px'=>'সাধারণ (11.5px)', '12px'=>'মাঝারি (12px)', '13px'=>'বড় (13px)', '14px'=>'বেশ বড় (14px)', '15px'=>'খুব বড় (15px)'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($mRecipientPhoneSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
                                 </select>
@@ -138,7 +138,7 @@
                                     ঠিকানা
                                 </label>
                                 <select name="challan_recipient_address_size" id="inputAddressSize" class="form-select form-select-sm" onchange="updateRecipientPreview()">
-                                    @foreach(['10px'=>'Small (10px)', '11px'=>'Regular (11px)', '11.5px'=>'Medium (11.5px)', '12px'=>'Large (12px)', '13px'=>'Extra Large (13px)', '14px'=>'Huge (14px)'] as $val => $lbl)
+                                    @foreach(['10px'=>'ছোট (10px)', '11px'=>'সাধারণ (11px)', '11.5px'=>'মাঝারি (11.5px)', '12px'=>'বড় (12px)', '13px'=>'বেশ বড় (13px)', '14px'=>'খুব বড় (14px)'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($mRecipientAddressSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
                                 </select>
@@ -149,7 +149,7 @@
                                     পদবি
                                 </label>
                                 <select name="challan_recipient_desig_size" id="inputDesigSize" class="form-select form-select-sm" onchange="updateRecipientPreview()">
-                                    @foreach(['10px'=>'Small (10px)', '11px'=>'Regular (11px)', '11.5px'=>'Medium (11.5px)', '12px'=>'Large (12px)', '13px'=>'Extra Large (13px)'] as $val => $lbl)
+                                    @foreach(['10px'=>'ছোট (10px)', '11px'=>'সাধারণ (11px)', '11.5px'=>'মাঝারি (11.5px)', '12px'=>'বড় (12px)', '13px'=>'বেশ বড় (13px)'] as $val => $lbl)
                                         <option value="{{ $val }}" {{ ($mRecipientDesigSize === $val) ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
                                 </select>
@@ -193,7 +193,7 @@
 
                         <div class="col-12">
                             <label class="form-label fw-semibold">শর্ত</label>
-                            <textarea name="terms_and_conditions" id="inputTerms" class="form-control" rows="2" placeholder="Standard terms, receiving conditions, etc.">{{ $modalSettings['terms_and_conditions'] ?? '' }}</textarea>
+                            <textarea name="terms_and_conditions" id="inputTerms" class="form-control" rows="2" placeholder="সাধারণ শর্ত ও মাল গ্রহণের নিয়ম">{{ $modalSettings['terms_and_conditions'] ?? '' }}</textarea>
                         </div>
                     </div>
                 </div>
@@ -387,7 +387,7 @@ if (typeof updateRecipientPreview !== 'function') {
         window.addEventListener('touchmove', function(e) {
             if (!pIsDragging || e.touches.length !== 1) return;
             pCropX = e.touches[0].clientX - pDragStartX;
-            pCropY = e.touches[0].clientY - pCropY;
+            pCropY = e.touches[0].clientY - pDragStartY;
             renderCropPurchases();
         }, {passive: true});
 

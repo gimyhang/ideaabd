@@ -2,7 +2,7 @@
 async function ajaxApproveEbook(id) {
     const result = await SwalConfirm({
         title: 'Approve',
-        text: 'Publish this e-book?',
+        text: 'ই-বুকটি প্রকাশ করবেন?',
         icon: 'question',
         confirmButtonText: '<i class="fa-solid fa-circle-check me-1"></i> Approve',
         confirmButtonColor: '#10b981',

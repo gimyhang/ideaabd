@@ -198,16 +198,16 @@
                 <div class="row g-2">
                     <div class="col-12 col-md-4">
                         <select id="f-author_role" name="author_role" class="form-select form-select-sm fw-semibold" onchange="onPrimaryRoleChange(this)">
-                            <option value="author" @selected($primaryAuthorRole === 'author')>Author (লেখক)</option>
-                            <option value="editor" @selected($primaryAuthorRole === 'editor')>Editor (সম্পাদক)</option>
-                            <option value="translator" @selected($primaryAuthorRole === 'translator')>Translator (অনুবাদক)</option>
+                            <option value="author" @selected($primaryAuthorRole === 'author')>লেখক</option>
+                            <option value="editor" @selected($primaryAuthorRole === 'editor')>সম্পাদক</option>
+                            <option value="translator" @selected($primaryAuthorRole === 'translator')>অনুবাদক</option>
                         </select>
                     </div>
                     <div class="col-12 col-md-8">
                         <select id="f-author_link_id" @if($primaryAuthorRole === 'author') name="author_ids[]" @endif required 
                                 class="form-select form-select-sm fw-semibold @error('author_names') is-invalid @enderror" 
                                 onchange="onPrimaryAuthorDropdownChange(this)">
-                            <option value="">— Select Author / Editor * —</option>
+                            <option value="">লেখক বা সম্পাদক বাছুন *</option>
                             @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
                                 <option value="{{ $aId }}" 
                                         data-name-bn="{{ $aDet['name_bn'] ?: $aDet['name'] }}" 
@@ -277,7 +277,7 @@
                                     <td class="contributor-col-dir align-middle">
                                         <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                         <select name="author_ids[]" class="form-select form-select-sm contributor-select author-directory-select" onchange="onAuthorSelectRowChange(this)">
-                                            <option value="">— Directory —</option>
+                                            <option value="">তালিকা থেকে</option>
                                             @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
                                                 <option value="{{ $aId }}" 
                                                         data-name-bn="{{ $aDet['name_bn'] }}" 
@@ -329,7 +329,7 @@
                                 <td class="contributor-col-dir align-middle">
                                     <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
-                                        <option value="">— Directory —</option>
+                                        <option value="">তালিকা থেকে</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
                                             <option value="{{ $aId }}" data-name-bn="{{ $aDet['name_bn'] }}" data-name-en="{{ $aDet['name_en'] }}">{{ $aDet['name'] }}</option>
                                         @endforeach
@@ -375,7 +375,7 @@
                                 <td class="contributor-col-dir align-middle">
                                     <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
-                                        <option value="">— Directory —</option>
+                                        <option value="">তালিকা থেকে</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
                                             <option value="{{ $aId }}" data-name-bn="{{ $aDet['name_bn'] }}" data-name-en="{{ $aDet['name_en'] }}">{{ $aDet['name'] }}</option>
                                         @endforeach
@@ -421,7 +421,7 @@
                                 <td class="contributor-col-dir align-middle">
                                     <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
-                                        <option value="">— Directory —</option>
+                                        <option value="">তালিকা থেকে</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
                                             <option value="{{ $aId }}" data-name-bn="{{ $aDet['name_bn'] }}" data-name-en="{{ $aDet['name_en'] }}">{{ $aDet['name'] }}</option>
                                         @endforeach
@@ -467,7 +467,7 @@
                                 <td class="contributor-col-dir align-middle">
                                     <label class="d-md-none small text-muted fw-bold mb-1">তালিকা</label>
                                     <select class="form-select form-select-sm contributor-select author-directory-select" onchange="onGenericContributorSelectChange(this)">
-                                        <option value="">— Directory —</option>
+                                        <option value="">তালিকা থেকে</option>
                                         @foreach (($lookups['authors_details'] ?? []) as $aId => $aDet)
                                             <option value="{{ $aId }}" data-name-bn="{{ $aDet['name_bn'] }}" data-name-en="{{ $aDet['name_en'] }}">{{ $aDet['name'] }}</option>
                                         @endforeach
@@ -682,7 +682,7 @@
                     <select id="f-category_id" name="category_id" required 
                             class="form-select form-select-sm fw-semibold @error('category_id') is-invalid @enderror" 
                             onchange="syncCategorySelects(this.value); updateLiveMockupCard();">
-                        <option value="">— Select Category —</option>
+                        <option value="">ক্যাটাগরি বাছুন</option>
                         @foreach (($lookups['categories'] ?? []) as $catId => $catLabel)
                             <option value="{{ $catId }}" @selected((string)$val('category_id') === (string)$catId)>{{ $catLabel }}</option>
                         @endforeach
@@ -710,7 +710,7 @@
                         <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0 fw-semibold" style="font-size: 12px;" onclick="toggleNewGenre()" aria-controls="newGenreBox" aria-expanded="false" id="newGenreToggle">নতুন</button>
                     </div>
                     <select id="f-genre_category" name="genre_category" class="form-select form-select-sm" onchange="syncGenre(this.value)">
-                        <option value="">— Genre —</option>
+                        <option value="">জনরা</option>
                         @include('partials.genre-options', ['selected' => old('genre_category', $record->genre_category ?? ''), 'lang' => 'both'])
                     </select>
                     <div id="newGenreBox" class="mt-1" hidden data-url="{{ route('admin.genres.store') }}">
@@ -727,7 +727,7 @@
                         <span>অনুষ্ঠান</span>
                     </label>
                     <select id="f-ekushey_category" name="ekushey_category" class="form-select form-select-sm">
-                        <option value="">— Event —</option>
+                        <option value="">উপলক্ষ</option>
                         @if ($isCustomBoimela)
                             {{-- A value saved earlier that is not in the list below: keep it instead of clearing it on save. --}}
                             <option value="{{ $currentBoimelaVal }}" selected>{{ $currentBoimelaVal }}</option>
@@ -755,7 +755,7 @@
                             // Older entries were saved as "General", "Adult" …: match key or label, ignoring case.
                             $audienceKey = collect($audienceOptions)->search(fn ($label, $key) => strcasecmp($key, $audienceNow) === 0 || strcasecmp($label, $audienceNow) === 0);
                         @endphp
-                        <option value="">— Audience —</option>
+                        <option value="">পাঠক</option>
                         @foreach ($audienceOptions as $key => $label)
                             <option value="{{ $key }}" @selected($audienceKey === $key)>{{ $label }}</option>
                         @endforeach
@@ -802,7 +802,7 @@
                     <div class="input-group input-group-sm">
                         <input type="number" id="f-weight" name="weight" value="{{ $val('weight') }}" min="0"
                                class="form-control @error('weight') is-invalid @enderror">
-                        <span class="input-group-text bg-white text-muted">gm</span>
+                        <span class="input-group-text bg-white text-muted">গ্রাম</span>
                     </div>
                     @error('weight')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 </div>
@@ -817,7 +817,7 @@
                         <span class="input-group-text bg-light px-1.5 text-muted">&times;</span>
                         <input type="number" step="0.1" min="0" id="f-book_width_cm" name="book_width_cm" 
                                value="{{ $val('book_width_cm') }}" class="form-control text-center" title="প্রস্থ (সেমি)" oninput="syncBookSizeCombined()">
-                        <span class="input-group-text bg-white px-1.5 text-muted">cm</span>
+                        <span class="input-group-text bg-white px-1.5 text-muted">সেমি</span>
                     </div>
                     <input type="hidden" id="f-book_size" name="book_size" value="{{ $val('book_size') }}">
                 </div>
@@ -1039,8 +1039,8 @@
                                 ? (str_starts_with($record->cover_image, 'http') ? $record->cover_image : asset('storage/' . ltrim($record->cover_image, '/')))
                                 : '';
                         @endphp
-                        <img id="mockupCoverImg" src="{{ $currCoverUrl }}" 
-                             alt="Cover" class="w-100 h-100 object-fit-cover {{ empty($currCoverUrl) ? 'd-none' : '' }}">
+                        <img id="mockupCoverImg" @if($currCoverUrl) src="{{ $currCoverUrl }}" @endif 
+                             alt="প্রচ্ছদ" class="w-100 h-100 object-fit-cover {{ empty($currCoverUrl) ? 'd-none' : '' }}">
                         <div id="mockupCoverPlaceholder" class="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-2 text-muted {{ !empty($currCoverUrl) ? 'd-none' : '' }}" style="background: #f1f5f9;">
                             <span class="small fw-semibold" style="font-size: 12px;">আগে দেখুন</span>
                         </div>
@@ -1098,7 +1098,7 @@
             {{-- Cover Upload Status --}}
             <div id="preview-container-cover_image" class="mt-2 p-2 bg-light rounded-3 border d-none">
                 <div class="d-flex align-items-center gap-2">
-                    <img id="preview-img-cover_image" src="" alt="প্রচ্ছদের নমুনা" class="rounded border shadow-xs" style="width: 42px; height: 58px; object-fit: cover;">
+                    <img id="preview-img-cover_image" alt="প্রচ্ছদের নমুনা" class="rounded border shadow-xs" style="width: 42px; height: 58px; object-fit: cover;">
                     <div class="flex-grow-1 overflow-hidden" style="min-width: 0;">
                         <div class="d-flex align-items-center gap-1 mb-0.5">
                             <span class="badge bg-success text-white py-0.5 px-1.5" style="font-size: 9.5px;">তৈরি</span>
@@ -1271,7 +1271,7 @@
                     <span>অনুমোদন</span>
                 </label>
                 <select id="f-mod_status" name="mod_status" class="form-select form-select-sm">
-                    @foreach (['approved' => 'Approved', 'pending' => 'Pending', 'rejected' => 'Rejected'] as $value => $text)
+                    @foreach (['approved' => 'অনুমোদিত', 'pending' => 'অপেক্ষমাণ', 'rejected' => 'বাতিল'] as $value => $text)
                         <option value="{{ $value }}" @selected($val('mod_status', 'approved') === $value)>{{ $text }}</option>
                     @endforeach
                 </select>
@@ -1421,7 +1421,7 @@
                        placeholder="" oninput="onAuthorNameTyped(this)">
             </td>
             <td class="contributor-col-action text-center align-middle pe-3">
-                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this); updateLiveMockupCard();" title="Remove">
+                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this); updateLiveMockupCard();" title="সরান">
                     &times;
                 </button>
             </td>
@@ -1458,7 +1458,7 @@
                        placeholder="" oninput="updateContributorSummary()">
             </td>
             <td class="contributor-col-action text-center align-middle pe-3">
-                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                     &times;
                 </button>
             </td>
@@ -1495,7 +1495,7 @@
                        placeholder="" oninput="updateContributorSummary()">
             </td>
             <td class="contributor-col-action text-center align-middle pe-3">
-                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                     &times;
                 </button>
             </td>
@@ -1532,7 +1532,7 @@
                        placeholder="" oninput="updateContributorSummary()">
             </td>
             <td class="contributor-col-action text-center align-middle pe-3">
-                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                     &times;
                 </button>
             </td>
@@ -1569,7 +1569,7 @@
                        placeholder="" oninput="updateContributorSummary()">
             </td>
             <td class="contributor-col-action text-center align-middle pe-3">
-                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="Remove">
+                <button type="button" class="btn btn-sm btn-outline-danger p-0 d-inline-flex align-items-center justify-content-center rounded-pill" style="width: 30px; height: 30px;" onclick="removeRepeaterRow(this)" title="সরান">
                     &times;
                 </button>
             </td>
@@ -1822,13 +1822,13 @@
         }
 
         if (offerEl) {
-            offerEl.textContent = '৳' + offerPrice.toFixed(2);
+            offerEl.textContent = '৳' + bnNum(offerPrice.toFixed(2));
         }
 
         if (savingsEl) {
             if (price > 0 && soldPct > 0) {
                 const savings = Math.round((price - offerPrice) * 100) / 100;
-                savingsEl.textContent = `৳${savings.toFixed(2)} (${soldPct}%)`;
+                savingsEl.textContent = `৳${bnNum(savings.toFixed(2))} (${bnNum(soldPct)}%)`;
             } else {
                 savingsEl.textContent = '৳0.00';
             }
@@ -1840,10 +1840,10 @@
                 const margin = Math.round((profit / offerPrice) * 1000) / 10;
                 if (profit >= 0) {
                     profitEl.className = 'badge bg-success-subtle text-success border border-success-subtle fw-bold ms-1';
-                    profitEl.textContent = `৳${profit.toFixed(2)} (${margin}%)`;
+                    profitEl.textContent = `৳${bnNum(profit.toFixed(2))} (${bnNum(margin)}%)`;
                 } else {
                     profitEl.className = 'badge bg-danger-subtle text-danger border border-danger-subtle fw-bold ms-1';
-                    profitEl.textContent = `Loss ৳${Math.abs(profit).toFixed(2)} (${margin}%)`;
+                    profitEl.textContent = `ক্ষতি ৳${bnNum(Math.abs(profit).toFixed(2))} (${bnNum(margin)}%)`;
                 }
             } else {
                 profitEl.className = 'badge bg-success-subtle text-success border border-success-subtle fw-bold ms-1';
@@ -1917,7 +1917,7 @@
         }
 
         if (offerEl) {
-            offerEl.textContent = '৳' + offerPrice.toFixed(2);
+            offerEl.textContent = '৳' + bnNum(offerPrice.toFixed(2));
         }
 
         if (profitEl) {
@@ -1926,10 +1926,10 @@
                 const margin = Math.round((profit / offerPrice) * 1000) / 10;
                 if (profit >= 0) {
                     profitEl.className = 'badge bg-success-subtle text-success border border-success-subtle fw-bold ms-1';
-                    profitEl.textContent = `৳${profit.toFixed(2)} (${margin}%)`;
+                    profitEl.textContent = `৳${bnNum(profit.toFixed(2))} (${bnNum(margin)}%)`;
                 } else {
                     profitEl.className = 'badge bg-danger-subtle text-danger border border-danger-subtle fw-bold ms-1';
-                    profitEl.textContent = `Loss ৳${Math.abs(profit).toFixed(2)} (${margin}%)`;
+                    profitEl.textContent = `ক্ষতি ৳${bnNum(Math.abs(profit).toFixed(2))} (${bnNum(margin)}%)`;
                 }
             } else {
                 profitEl.className = 'badge bg-success-subtle text-success border border-success-subtle fw-bold ms-1';
@@ -2125,7 +2125,7 @@
             .catch(() => {
                 // No guessing here: a guessed code could belong to another book. Left blank, the next free
                 // serial is given when the book is saved.
-                if (typeof showToast === 'function') showToast('Could not fetch a serial; one is given on save.', 'warning');
+                if (typeof showToast === 'function') showToast('সিরিয়াল আনা যায়নি, সেভ করলে নিজে বসবে।', 'warning');
             });
     };
 
@@ -2382,7 +2382,7 @@
             if (btn) {
                 const original = btn.dataset.label || btn.textContent;
                 btn.dataset.label = original;
-                btn.textContent = ok ? 'Copied' : 'Copy failed';
+                btn.textContent = ok ? 'কপি হয়েছে' : 'কপি হয়নি';
                 setTimeout(() => { btn.textContent = original; }, 1400);
             }
         };
@@ -2724,7 +2724,7 @@
             }
 
             const finalPrice = (discPrice > 0 && discPrice < price) ? discPrice : price;
-            mockFinal.textContent = finalPrice > 0 ? '৳' + finalPrice.toFixed(2) : '৳0.00';
+            mockFinal.textContent = finalPrice > 0 ? '৳' + bnNum(finalPrice.toFixed(2)) : '৳0.00';
 
             if (mockBadge) {
                 if (price > 0 && discPrice > 0 && discPrice < price) {

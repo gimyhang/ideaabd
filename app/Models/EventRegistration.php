@@ -44,6 +44,53 @@ class EventRegistration extends Model
         'previous_books_count' => 'integer',
     ];
 
+    public const STATUS_LABELS = ['confirmed' => 'অনুমোদিত', 'approved' => 'অনুমোদিত', 'selected' => 'নির্বাচিত', 'attended' => 'উপস্থিত', 'pending' => 'অপেক্ষমাণ', 'rejected' => 'বাতিল'];
+
+    public const PAYMENT_LABELS = ['verified' => 'যাচাই হয়েছে', 'pending' => 'যাচাই বাকি', 'free' => 'ফ্রি', 'waived' => 'মওকুফ', 'refunded' => 'ফেরত', 'paid' => 'পরিশোধিত'];
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+    }
+
+    public function paymentLabel(): string
+    {
+        return self::PAYMENT_LABELS[$this->payment_status] ?? (string) $this->payment_status;
+    }
+
+    /** Who the list names: the library for a library's application, else the person. */
+    public function displayName(): string
+    {
+        $library = $this->isLibrary() ? trim((string) ($this->institution_or_org ?: ($this->form_data['library_name'] ?? ''))) : '';
+
+        return $library !== '' ? $library : (string) $this->name;
+    }
+
+    /** Address of the person's picture, wherever the form stored it, or null. */
+    public function photoUrl(): ?string
+    {
+        $fd = $this->form_data ?? [];
+        $path = $fd['student_photo'] ?? $fd['photo'] ?? $fd['author_photo'] ?? null;
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        return preg_match('#^https?://#i', $path) ? $path : asset('storage/' . preg_replace('#^/?(?:public/|storage/)*#', '', $path));
+    }
+
+    /** Has the admin already said yes (in any form)? */
+    public function isApproved(): bool
+    {
+        return in_array($this->status, \App\Support\CampaignFilter::APPROVED, true);
+    }
+
+    protected static function booted(): void
+    {
+        $moved = fn (self $r) => \App\Support\CampaignAnalysis::touch($r->event_campaign_id);
+        static::saved($moved);
+        static::deleted($moved);
+    }
+
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(EventCampaign::class, 'event_campaign_id');

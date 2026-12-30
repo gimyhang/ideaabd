@@ -18,7 +18,7 @@
     @php
 
         $money = fn ($v) => ($v < 0 ? '−' : '') . '৳' . Bn::num(abs($v), fmod(round(abs($v), 2), 1) ? 2 : 0);
-        $monthName = fn (string $m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
+        $monthName = fn (string $m) => Bn::text(\Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->format('F Y'));
         $now = now()->format('Y-m');
         $fair = (now()->month >= 2 ? now()->year : now()->year - 1) . '-02';
         $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',

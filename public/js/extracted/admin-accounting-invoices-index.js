@@ -38,7 +38,7 @@ function copyInvoiceLink(url, invoiceNo) {
     navigator.clipboard.writeText(url).then(() => {
         showLiveToast(`Invoice #${invoiceNo} public link copied to clipboard!`, true);
     }).catch(() => {
-        showLiveToast(`Could not copy link. URL: ${url}`, false);
+        showLiveToast(`লিংক কপি হয়নি: ${url}`, false);
     });
 }
 
@@ -101,7 +101,7 @@ function confirmBulkDelete() {
 function executeBulkAction(action) {
     const ids = getSelectedDocIds();
     if (ids.length === 0) {
-        showLiveToast('Please select at least one document.', false);
+        showLiveToast('অন্তত একটি বিল বাছুন।', false);
         return;
     }
 
@@ -124,14 +124,14 @@ function executeBulkAction(action) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            showLiveToast(data.message || 'Action executed successfully!', true);
+            showLiveToast(data.message || 'কাজটি হয়েছে।', true);
             setTimeout(() => window.location.reload(), 800);
         } else {
-            showLiveToast(data.message || 'Action failed.', false);
+            showLiveToast(data.message || 'কাজটি হয়নি।', false);
         }
     })
     .catch(err => {
-        showLiveToast('Network error: ' + err.message, false);
+        showLiveToast('সংযোগ সমস্যা: ' + err.message, false);
     });
 }
 
@@ -213,13 +213,13 @@ function submitQuickPayment(e) {
                 }
             }
         } else {
-            showLiveToast(data.message || 'Payment submission failed.', false);
+            showLiveToast(data.message || 'পেমেন্ট জমা হয়নি।', false);
         }
     })
     .catch(err => {
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Save Payment';
-        showLiveToast('Network error: ' + err.message, false);
+        showLiveToast('সংযোগ সমস্যা: ' + err.message, false);
     });
 }
 
@@ -243,7 +243,7 @@ function submitQuickSms() {
     const sendBtn = document.getElementById('quickSmsSendBtn');
 
     if (!phone) {
-        showLiveToast('Please enter a valid mobile number.', false);
+        showLiveToast('সঠিক মোবাইল নম্বর দিন।', false);
         return;
     }
 
@@ -277,7 +277,7 @@ function submitQuickSms() {
     .catch(err => {
         sendBtn.disabled = false;
         sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send SMS Now';
-        showLiveToast('Network error: ' + err.message, false);
+        showLiveToast('সংযোগ সমস্যা: ' + err.message, false);
     });
 }
 

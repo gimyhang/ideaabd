@@ -4,7 +4,7 @@
 @section('heading', 'রয়্যালটি')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">E-Books</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">ই-বুক</a></li>
     <li class="breadcrumb-item active">রয়্যালটি</li>
 @endsection
 
@@ -36,15 +36,15 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <small class="text-muted d-block font-sans">সর্বমোট অর্জিত রয়্যালটি (৫০%)</small>
-                <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($stats['total_earned'], 2) }}</h4>
+                <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_earned'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">লেখকদের মোট প্রাপ্য আয়</small>
             </div>
         </div>
 
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
-                <small class="text-muted d-block font-sans">ইতিমধ্যে পরিশোধিত (Paid Out)</small>
-                <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ number_format($stats['total_paid'], 2) }}</h4>
+                <small class="text-muted d-block font-sans">ইতিমধ্যে পরিশোধিত</small>
+                <h4 class="fw-bold text-primary mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_paid'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">বিকাশ/নগদ/ব্যাংকে পরিশোধ</small>
             </div>
         </div>
@@ -52,7 +52,7 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-warning">
                 <small class="text-muted d-block font-sans">বর্তমান বকেয়া / ওয়ালেট ব্যালেন্স</small>
-                <h4 class="fw-bold text-warning-emphasis mb-0 font-monospace">৳{{ number_format($stats['current_balance'], 2) }}</h4>
+                <h4 class="fw-bold text-warning-emphasis mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['current_balance'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">লেখকদের ওয়ালেটে জমা</small>
             </div>
         </div>
@@ -60,7 +60,7 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-danger">
                 <small class="text-muted d-block font-sans">পেন্ডিং উত্তোলনের আবেদন</small>
-                <h4 class="fw-bold text-danger mb-0 font-monospace">৳{{ number_format($stats['pending_payouts'], 2) }}</h4>
+                <h4 class="fw-bold text-danger mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['pending_payouts'], 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">
                     <a href="{{ route('admin.author-payouts.index') }}" class="text-danger text-decoration-none fw-semibold">ক্লিয়ার করুন &rarr;</a>
                 </small>
@@ -72,7 +72,7 @@
     <div class="adm-card p-0 overflow-hidden shadow-sm border-0 rounded-4 bg-white">
         <div class="adm-card__head d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 p-md-4 border-bottom">
             <div>
-                <h5 class="fw-bold mb-1 text-dark">লেখকভিত্তিক রয়্যালটি ব্যালেন্স সামারি (Author Balances)</h5>
+                <h5 class="fw-bold mb-1 text-dark">লেখকভিত্তিক রয়্যালটি ব্যালেন্স সামারি</h5>
                 <p class="text-muted small mb-0">প্রতিটি লেখকের মোট অর্জিত রয়্যালটি, পরিশোধিত অর্থ ও বর্তমান উত্তোলনযোগ্য ব্যালেন্স।</p>
             </div>
 
@@ -90,9 +90,9 @@
                     <tr>
                         <th class="ps-4">লেখক নাম ও যোগাযোগ</th>
                         <th>মোট বিক্রি (কপি)</th>
-                        <th>অর্জিত রয়্যালটি (Total Earned)</th>
-                        <th>পরিশোধিত (Paid Royalty)</th>
-                        <th>বর্তমান ব্যালেন্স (Available)</th>
+                        <th>অর্জিত রয়্যালটি</th>
+                        <th>পরিশোধিত</th>
+                        <th>বর্তমান ব্যালেন্স</th>
                         <th>পেমেন্ট তথ্য</th>
                         <th class="text-end pe-4">অ্যাকশন</th>
                     </tr>
@@ -105,17 +105,17 @@
                                 <small class="d-block text-muted font-monospace">{{ $author->phone ?: $author->email }}</small>
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border font-monospace">{{ number_format($author->total_sales_count ?? 0) }} কপি</span>
+                                <span class="badge bg-light text-dark border font-monospace">{{ \App\Support\Bn::text(number_format($author->total_sales_count ?? 0)) }} কপি</span>
                             </td>
                             <td class="fw-bold text-success font-monospace">
-                                ৳{{ number_format($author->total_earned_sum ?? 0, 2) }}
+                                ৳{{ \App\Support\Bn::text(number_format($author->total_earned_sum ?? 0, 2)) }}
                             </td>
                             <td class="text-secondary font-monospace">
-                                ৳{{ number_format($author->total_paid_sum ?? ($author->total_payout_withdrawn ?? 0), 2) }}
+                                ৳{{ \App\Support\Bn::text(number_format($author->total_paid_sum ?? ($author->total_payout_withdrawn ?? 0), 2)) }}
                             </td>
                             <td>
                                 <span class="badge bg-warning-subtle text-dark border border-warning-subtle font-monospace fs-6 px-2.5 py-1">
-                                    ৳{{ number_format($author->wallet_balance ?? 0, 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($author->wallet_balance ?? 0, 2)) }}
                                 </span>
                             </td>
                             <td>
@@ -166,7 +166,7 @@
                 @csrf
                 <div class="modal-header border-bottom">
                     <h6 class="modal-title fw-bold text-dark">
-                        ম্যানুয়াল রয়্যালটি এডজাস্টমেন্ট (Credit / Debit)
+                        ম্যানুয়াল রয়্যালটি এডজাস্টমেন্ট
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
                 </div>
@@ -186,8 +186,8 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">এডজাস্টমেন্টের ধরন <span class="text-danger">*</span></label>
                         <select name="adjustment_type" required class="form-select form-select-sm rounded-3">
-                            <option value="credit">ক্রেডিট (Credit +) — লেখকের ব্যালেন্সে টাকা যোগ করুন</option>
-                            <option value="debit">ডেবিট (Debit -) — লেখকের ব্যালেন্স থেকে টাকা কর্তন করুন</option>
+                            <option value="credit">ক্রেডিট — লেখকের ব্যালেন্সে টাকা যোগ করুন</option>
+                            <option value="debit">ডেবিট — লেখকের ব্যালেন্স থেকে টাকা কর্তন করুন</option>
                         </select>
                     </div>
 

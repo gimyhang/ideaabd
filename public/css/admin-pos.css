@@ -33,8 +33,8 @@ body.dark-mode .ps {
 /*dm*/ :where(.dark-mode body, body.dark-mode) .ps-btn { background: var(--ps-card, #1c2738); border: 1px solid var(--ps-line, #565a62); }
 .ps-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
 /*dm*/ :where(.dark-mode body, body.dark-mode) .ps-btn:hover { background: #202b3f; border-color: #4f5b68; }
-.ps-btn--icon { width: 34px; padding: 0; }
-.ps-btn--sm { height: 30px; padding: 0 .6rem; font-size: .8rem; }
+.ps-btn--icon { width: 40px; height: 40px; padding: 0; }
+.ps-btn--sm { height: 36px; padding: 0 .6rem; font-size: .8rem; }
 .ps-btn--warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
 /*dm*/ :where(.dark-mode body, body.dark-mode) .ps-btn--warn { background: #564c22; color: #f6bf9d; }
 .ps-btn--primary { background: var(--ps-accent, #2563eb); border-color: transparent; color: #fff; }
@@ -182,8 +182,8 @@ body.dark-mode .ps {
 @keyframes psLineIn { from { background: #eff6ff; } }
 .ps-line__title { font-size: .85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-line__each { font-size: .75rem; color: var(--ps-muted); }
-.ps-step { display: inline-flex; align-items: center; border: 1px solid var(--ps-line); border-radius: 99px; height: 30px; }
-.ps-step button { width: 28px; height: 28px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 99px; font-size: .8rem; }
+.ps-step { display: inline-flex; align-items: center; border: 1px solid var(--ps-line); border-radius: 99px; height: 36px; }
+.ps-step button { width: 34px; height: 34px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 99px; font-size: .8rem; }
 .ps-step button:hover { background: #f1f5f9; }
 /*dm*/ :where(.dark-mode body, body.dark-mode) .ps-step button:hover { background: #202b3f; }
 .ps .ps-step input { width: 34px; height: 28px; padding: 0; border: 0; text-align: center; font-weight: 700; font-size: .85rem; background: transparent; box-shadow: none; -moz-appearance: textfield; }
@@ -483,7 +483,7 @@ body.dark-mode .ps {
 .ps-shelves { display: flex; flex-direction: column; gap: .4rem; }
 .ps-chips:empty { display: none; }
 .ps-chip__n { font-size: .75rem; opacity: .65; font-weight: 500; margin-left: .15rem; }
-.ps-chip--sm { height: 28px; padding: 0 .7rem; font-size: .78rem; }
+.ps-chip--sm { height: 34px; padding: 0 .7rem; font-size: .78rem; }
 .ps-chips--cats .ps-chip.is-active { background: #e0e7ff; border-color: #c7d2fe; color: #3730a3; }
 /*dm*/ :where(.dark-mode body, body.dark-mode) .ps-chips--cats .ps-chip.is-active { background: #1e284e; border-color: #324385; color: #b5c5d9; }
 .ps-shelves.is-muted { opacity: .55; }

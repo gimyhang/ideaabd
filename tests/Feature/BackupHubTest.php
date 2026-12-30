@@ -445,7 +445,7 @@ class BackupHubTest extends TestCase
 
         $html = $this->actingAs($this->admin())->get('/admin/backup')->assertOk()->getContent();
 
-        $this->assertStringContainsString('500 MB', $html);                 // quota comes from the setting
+        $this->assertStringContainsString('৫০০ MB', $html);                 // quota comes from the setting
         $this->assertStringContainsString('প্রতি সপ্তাহে · 03:15', $html);  // schedule comes from the saved settings
         $this->assertStringNotContainsString('2.0 GB Shared Hosting', $html);
         $this->assertStringNotContainsString('100% Protected', $html);

@@ -16,7 +16,7 @@
 
 <div class="s3d-card" style="--c:#0369a1">
     <h3>সেলারের ইনভয়েস</h3>
-    <p class="mb-3">মোট <b>{{ $billCount }}</b>টি বিল · বিক্রি <b>৳{{ number_format($sales, 2) }}</b> · বকেয়া <b class="text-danger">৳{{ number_format($due, 2) }}</b></p>
+    <p class="mb-3">মোট <b>{{ \App\Support\Bn::text($billCount) }}</b>টি বিল · বিক্রি <b>৳{{ \App\Support\Bn::text(number_format($sales, 2)) }}</b> · বকেয়া <b class="text-danger">৳{{ \App\Support\Bn::text(number_format($due, 2)) }}</b></p>
     <div class="d-flex flex-wrap gap-2">
         <a class="s3d-btn s3d-btn--blue" href="{{ route('subadmin.bills.index', ['seller_id' => $seller->id]) }}">সব ইনভয়েস</a>
         <a class="s3d-btn s3d-btn--green" href="{{ route('subadmin.dashboard', ['seller_id' => $seller->id]) }}">সেলার ড্যাশবোর্ড</a>
@@ -39,7 +39,7 @@
 <div class="s3d-card" style="--c:#6d3fd6">
     <h3>বেতন / কমিশন</h3>
     @if($summary)
-        <p class="small mb-2">এ মাসে প্রাপ্য (হিসাব অনুযায়ী): <b>৳{{ number_format($summary['total'], 2) }}</b>
+        <p class="small mb-2">এ মাসে প্রাপ্য (হিসাব অনুযায়ী): <b>৳{{ \App\Support\Bn::text(number_format($summary['total'], 2)) }}</b>
             @if($summary['target'] > 0) · টার্গেটের {{ $summary['progress'] }}% @endif</p>
     @endif
     @if($canSet)

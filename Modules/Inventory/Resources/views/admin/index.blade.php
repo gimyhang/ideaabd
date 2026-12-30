@@ -6,8 +6,8 @@
 
 @use('App\Services\BookProductionService', 'BPS')
 
-@section('title', 'বইয়ের জীবনচক্র ও স্টক')
-@section('heading', 'বইয়ের জীবনচক্র ও স্টক')
+@section('title', 'বইয়ের স্টক')
+@section('heading', 'বইয়ের স্টক')
 @section('breadcrumb')
     <li class="breadcrumb-item active" aria-current="page">স্টক</li>
 @endsection

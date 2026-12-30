@@ -55,7 +55,7 @@
                 <i class="fa-solid fa-folder-open"></i>
             </div>
             <div>
-                <div class="small text-muted fw-semibold">মূল বিষয় (Parent)</div>
+                <div class="small text-muted fw-semibold">মূল বিষয়</div>
                 <div class="fs-4 fw-bold text-warning">@bn($stats['parents']) <span class="fs-6 fw-normal text-muted">টি</span></div>
             </div>
         </div>
@@ -66,7 +66,7 @@
                 <i class="fa-solid fa-sitemap"></i>
             </div>
             <div>
-                <div class="small text-muted fw-semibold">উপ-ক্যাটাগরি (Sub)</div>
+                <div class="small text-muted fw-semibold">উপ-ক্যাটাগরি</div>
                 <div class="fs-4 fw-bold text-info">@bn($stats['children']) <span class="fs-6 fw-normal text-muted">টি</span></div>
             </div>
         </div>
@@ -85,7 +85,7 @@
         <div class="col-6 col-md-2">
             <select name="parent_id" class="form-select rounded-3" onchange="document.getElementById('catFilterForm').submit();">
                 <option value="">— সকল বিষয় —</option>
-                <option value="root" @selected(request('parent_id') === 'root')>মূল বিষয় সমূহ (Root)</option>
+                <option value="root" @selected(request('parent_id') === 'root')>মূল বিষয় সমূহ</option>
                 @foreach ($parentCategories as $pId => $pName)
                     <option value="{{ $pId }}" @selected((string)request('parent_id') === (string)$pId)>
                         উপ: {{ $pName }}
@@ -96,8 +96,8 @@
         <div class="col-6 col-md-2">
             <select name="is_active" class="form-select rounded-3" onchange="document.getElementById('catFilterForm').submit();">
                 <option value="">— সকল স্ট্যাটাস —</option>
-                <option value="1" @selected(request('is_active') === '1')>সক্রিয় (Active)</option>
-                <option value="0" @selected(request('is_active') === '0')>নিষ্ক্রিয় (Inactive)</option>
+                <option value="1" @selected(request('is_active') === '1')>সক্রিয়</option>
+                <option value="0" @selected(request('is_active') === '0')>নিষ্ক্রিয়</option>
             </select>
         </div>
         <div class="col-6 col-md-2">
@@ -249,7 +249,7 @@
                         </span>
                     @else
                         <span class="cat-parent-tag bg-warning-subtle text-warning border border-warning-subtle">
-                            মূল বিষয় (Root)
+                            মূল বিষয়
                         </span>
                     @endif
 
@@ -303,9 +303,9 @@
                     <th class="py-3 px-3" style="width: 50px;">#</th>
                     <th class="py-3 px-3" style="width: 70px;">কভার</th>
                     <th class="py-3 px-3">ক্যাটাগরি নাম ও স্লাগ</th>
-                    <th class="py-3 px-3">মূল বিষয় (Parent)</th>
+                    <th class="py-3 px-3">মূল বিষয়</th>
                     <th class="py-3 px-3 text-center">সংযুক্ত বই</th>
-                    <th class="py-3 px-3 text-center">ক্রম (Order)</th>
+                    <th class="py-3 px-3 text-center">ক্রম</th>
                     <th class="py-3 px-3 text-center">স্ট্যাটাস</th>
                     <th class="py-3 px-3 text-end" style="width: 140px;">অ্যাকশন</th>
                 </tr>
@@ -313,7 +313,7 @@
             <tbody>
                 @forelse($categories as $cat)
                     <tr>
-                        <td class="px-3 text-muted">{{ $loop->iteration + ($categories->currentPage() - 1) * $categories->perPage() }}</td>
+                        <td class="px-3 text-muted">{{ \App\Support\Bn::text($loop->iteration + ($categories->currentPage() - 1) * $categories->perPage()) }}</td>
                         <td class="px-3">
                             <div class="rounded-3 overflow-hidden d-flex align-items-center justify-content-center bg-light border shadow-2xs" style="width: 44px; height: 56px;">
                                 @php
@@ -349,7 +349,7 @@
                                     <i class="fa-solid fa-folder-open text-primary me-1"></i> {{ $cat->parent->name }}
                                 </span>
                             @else
-                                <span class="badge bg-primary-subtle text-primary border">মূল বিষয় (Root)</span>
+                                <span class="badge bg-primary-subtle text-primary border">মূল বিষয়</span>
                             @endif
                         </td>
                         <td class="px-3 text-center">

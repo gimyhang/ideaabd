@@ -16,7 +16,7 @@
             <div class="kpi" style="--bar: #e63946;">
                 <div class="kpi__icon bg-danger-subtle text-danger"><i class="fa-solid fa-envelope-open-text"></i></div>
                 <p class="kpi__label">খোলা টিকিট</p>
-                <h3 class="kpi__value text-dark">{{ number_format($openTicketsCount) }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($openTicketsCount)) }}</h3>
                 <p class="kpi__foot text-muted">উত্তর দেওয়া বাকি</p>
             </div>
         </div>
@@ -24,7 +24,7 @@
             <div class="kpi" style="--bar: #f4a261;">
                 <div class="kpi__icon bg-warning-subtle text-warning"><i class="fa-solid fa-spinner"></i></div>
                 <p class="kpi__label">কাজ চলছে</p>
-                <h3 class="kpi__value text-dark">{{ number_format($inProgressCount) }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($inProgressCount)) }}</h3>
                 <p class="kpi__foot text-muted">দেখা হচ্ছে</p>
             </div>
         </div>
@@ -32,7 +32,7 @@
             <div class="kpi" style="--bar: #2a9d8f;">
                 <div class="kpi__icon bg-success-subtle text-success"><i class="fa-solid fa-circle-check"></i></div>
                 <p class="kpi__label">সমাধান হওয়া টিকিট</p>
-                <h3 class="kpi__value text-dark">{{ number_format($resolvedCount) }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($resolvedCount)) }}</h3>
                 <p class="kpi__foot text-muted">সমাধান হওয়া সমস্যা</p>
             </div>
         </div>
@@ -88,7 +88,7 @@
                                         {{ ucfirst(str_replace('_', ' ', $t->status)) }}
                                     </span>
                                 </td>
-                                <td class="small text-muted">{{ $t->created_at->format('M d, Y') }}</td>
+                                <td class="small text-muted">{{ \App\Support\Bn::text($t->created_at->format('M d, Y')) }}</td>
                                 <td class="text-end pe-3">
                                     <a href="{{ route('admin.tickets.show', $t->id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5">
                                         উত্তর <i class="fa-solid fa-arrow-right ms-1"></i>

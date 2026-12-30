@@ -10,18 +10,19 @@
     $logoSrc = \App\Support\SiteSetting::billLogoUrl($bizLogo);
 
     $purchase = $payment->purchase;
-    $amount = (float) $payment->amount;
+    $amount = $total;
+    $methodName = \App\Models\PublisherPayment::paymentMethods()[$payment->payment_method] ?? $payment->payment_method;
     $party = $partyName ?: ($payment->vendor_name ?: 'সরবরাহকারী / ভেন্ডর');
     
     $amountWords = \App\Support\Bn::inWords($amount);
 @endphp
 
-@section('title', "পেমেন্ট ভাউচার — {$payment->payment_no}")
+@section('title', "পেমেন্ট ভাউচার — {$voucherNo}")
 @section('heading', "পেমেন্ট ভাউচার ও পরিশোধ রসিদ")
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.index') }}">ক্রয়</a></li>
     <li class="breadcrumb-item"><a href="{{ route('admin.purchases.ledger') }}">সরবরাহকারী খতিয়ান</a></li>
-    <li class="breadcrumb-item active" aria-current="page">ভাউচার নম্বর{{ $payment->payment_no }}</li>
+    <li class="breadcrumb-item active" aria-current="page">ভাউচার {{ $voucherNo }}</li>
 @endsection
 
 @section('actions')
@@ -32,8 +33,8 @@
         <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 shadow-sm fw-semibold" onclick="window.print()">
             <i class="fa-solid fa-print me-1.5"></i> প্রিন্ট / PDF ভাউচার
         </button>
-        <a href="{{ route('admin.purchases.ledger', ['party' => $payment->publisher_id ? 'pub_' . $payment->publisher_id : 'vendor_' . $payment->vendor_name]) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            ভেন্ডর লেজার
+        <a href="{{ route('admin.purchases.ledger', array_filter(['party' => $partyKey])) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            সরবরাহকারী খতিয়ান
         </a>
     </div>
 @endsection
@@ -114,7 +115,7 @@
                     <i class="fa-solid fa-money-bill-transfer me-1"></i> ডেবিট / পেমেন্ট ভাউচার
                 </span>
                 <div class="text-muted small mt-2">
-                    ভাউচার নং: <strong class="font-monospace text-dark">#{{ $payment->payment_no }}</strong>
+                    ভাউচার নং: <strong class="font-monospace text-dark">{{ $voucherNo }}</strong>
                 </div>
                 <div class="text-muted small">
                     তারিখ: <strong class="text-dark">{{ $payment->payment_date ? $payment->payment_date->format('d M, Y') : date('d M, Y') }}</strong>
@@ -147,10 +148,9 @@
                         <div class="fw-bold text-dark font-monospace">ক্রয় চালান/বিল #{{ $purchase->purchase_no }}</div>
                         <div class="small text-muted">মোট বিল: ৳{{ number_format($purchase->grand_total, 2) }} | বর্তমান বকেয়া: ৳{{ number_format($purchase->due_amount, 2) }}</div>
                     @else
-                        <div class="fw-semibold text-dark">চলতি খাতা / একাউন্ট জমা</div>
-                        <div class="small text-muted">সাপ্লায়ার চলতি লেজার থেকে সমন্বয়কৃত</div>
+                        <div class="fw-semibold text-dark">{{ $rows->count() > 1 ? \App\Support\Bn::num($rows->whereNotNull('purchase_id')->count()) . 'টি বিলের পরিশোধ' : 'অগ্রিম' }}</div>
                     @endif
-                    <div class="small text-muted mt-1">মাধ্যম: <strong>{{ ucfirst($payment->payment_method) }}</strong> @if($payment->transaction_ref) (Trx: {{ $payment->transaction_ref }}) @endif</div>
+                    <div class="small text-muted mt-1">মাধ্যম: <strong>{{ $methodName }}</strong> @if($payment->transaction_ref) (Trx: {{ $payment->transaction_ref }}) @endif</div>
                 </div>
             </div>
         </div>
@@ -167,32 +167,20 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="text-center fw-bold">১</td>
-                        <td>
-                            <div class="fw-bold text-dark">
-                                @if($purchase)
-                                    ক্রয় বিল #{{ $purchase->purchase_no }} এর কিস্তি / বকেয়া বিল পরিশোধ
-                                @else
-                                    সাপ্লায়ার/ভেন্ডরের বকেয়া খতিয়ানের বিপরীতে কিস্তি পরিশোধ
-                                @endif
-                            </div>
-                            @if($payment->note)
-                                <div class="text-muted small mt-1">নোট: {{ $payment->note }}</div>
-                            @endif
-                        </td>
-                        <td>
-                            <span class="badge bg-secondary-subtle text-dark border px-2.5 py-1">
-                                {{ ucfirst($payment->payment_method) }}
-                            </span>
-                            @if($payment->transaction_ref)
-                                <div class="small font-monospace text-muted mt-1">সূত্র: {{ $payment->transaction_ref }}</div>
-                            @endif
-                        </td>
-                        <td class="text-end font-monospace fw-bold fs-5 text-success">
-                            ৳{{ number_format($amount, 2) }}
-                        </td>
-                    </tr>
+                    @foreach($rows as $i => $row)
+                        <tr>
+                            <td class="text-center fw-bold">{{ \App\Support\Bn::num($i + 1) }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ $row->purchase ? 'ক্রয় বিল ' . $row->purchase->purchase_no : 'অগ্রিম' }}</div>
+                                @if($row->note && ($i === 0 || $row->note !== $rows[0]->note))<div class="text-muted small mt-1">নোট: {{ $row->note }}</div>@endif
+                            </td>
+                            <td>
+                                {{ $methodName }}
+                                @if($row->transaction_ref)<div class="small text-muted mt-1">{{ $row->transaction_ref }}</div>@endif
+                            </td>
+                            <td class="text-end fw-bold text-success">৳{{ number_format((float) $row->amount, 2) }}</td>
+                        </tr>
+                    @endforeach
                 </tbody>
                 <tfoot class="table-light">
                     <tr>

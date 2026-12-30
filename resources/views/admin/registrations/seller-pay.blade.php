@@ -27,7 +27,7 @@
                     @if($plan) · {{ SellerPayPlan::PAY_TYPES[$plan->pay_type] ?? '' }}@if($plan->hasSalary()) · মাসে {{ $tk($plan->monthly_salary) }}@endif @if($plan->hasCommission()) · {{ Bn::digits($rate($plan->commission_percent)) }}% {{ SellerPayPlan::BASES[$plan->commission_base] ?? '' }}@endif
                     @endif</div>
                 <div class="small">
-                    @if($account['number'] ?? null)টাকা পাঠানোর অ্যাকাউন্ট: <b>{{ SellerPayout::METHODS[$account['method'] ?? ''] ?? '' }} {{ $account['number'] }}</b>@if($account['name'] ?? null) ({{ $account['name'] }})@endif <span class="badge bg-success">যাচাই করা</span>
+                    @if($account['number'] ?? null)টাকা পাঠানোর অ্যাকাউন্ট: <b>{{ \App\Support\Bn::text(SellerPayout::METHODS[$account['method'] ?? ''] ?? '') }} {{ \App\Support\Bn::text($account['number']) }}</b>@if($account['name'] ?? null) ({{ \App\Support\Bn::text($account['name']) }})@endif <span class="badge bg-success">যাচাই করা</span>
                     @else<span class="text-danger">যাচাই করা পেমেন্ট অ্যাকাউন্ট নেই। টাকা পাঠানোর আগে নম্বর মিলিয়ে নিন।</span>@endif
                 </div>
             </div>
@@ -41,7 +41,7 @@
             </div>
         </div>
         <div class="s3d-stats mt-3">
-            <div class="s3d-stat s3d-stat--violet"><small>মোট পাওনা (সব মাস)</small><b>{{ $tk(array_sum(array_column($history, 'due'))) }}</b></div>
+            <div class="s3d-stat s3d-stat--violet"><small>মোট পাওনা (সব মাস)</small><b>{{ \App\Support\Bn::text($tk(array_sum(array_column($history, 'due')))) }}</b></div>
             <div class="s3d-stat s3d-stat--amber"><small>সেলারের হাতে নগদ</small><b>{{ $tk($cash) }}</b></div>
             @if($main)
                 <div class="s3d-stat"><small>ক্রেতার কাছ থেকে আদায়</small><b>{{ $tk($main['received']) }}</b></div>

@@ -854,25 +854,17 @@
 
 @section('content')
 @php
-    $adminLogo = $campaign->form_settings['logo_image'] ?? null;
-    if ($adminLogo && !str_starts_with($adminLogo, 'http')) {
-        $cleanAdminLogo = ltrim(preg_replace('#^(public/|storage/)+#', '', $adminLogo), '/');
-        $adminLogo = '/storage/' . $cleanAdminLogo;
-    }
-    $adminLogoSize = intval($campaign->form_settings['logo_size'] ?? 75);
-    $adminLogoWidth = intval($campaign->form_settings['logo_width'] ?? $adminLogoSize);
-    $adminLogoHeight = intval($campaign->form_settings['logo_height'] ?? $adminLogoSize);
-    $adminLogoFit = $campaign->form_settings['logo_fit'] ?? 'contain';
-    $logoShape = $campaign->form_settings['logo_shape'] ?? 'default';
-    $logoBorderWidth = intval($campaign->form_settings['logo_border_width'] ?? 0);
-    $logoBorderColor = $campaign->form_settings['logo_border_color'] ?? '#0f172a';
-    $emblemIcon = $campaign->form_settings['emblem_icon'] ?? 'fa-feather-pointed';
-    $logoOffsetX = intval($campaign->form_settings['logo_offset_x'] ?? 0);
-    $logoOffsetY = intval($campaign->form_settings['logo_offset_y'] ?? 0);
-    $logoBg = $campaign->form_settings['logo_bg'] ?? 'transparent';
-    $logoBgColor = ($logoBg === 'white' || $logoBg === '#ffffff') ? '#ffffff' : 'transparent';
-    $logoBorderRadius = $logoShape === 'circle' ? '50%' : ($logoShape === 'rounded' ? '12px' : '0px');
-    $logoBorderStyle = $logoBorderWidth > 0 ? "border: {$logoBorderWidth}px solid {$logoBorderColor};" : "";
+    $adminLogo = $campaign->formLogoUrl();
+    $look = $campaign->logoLook();
+    $adminLogoWidth = $look['width'];
+    $adminLogoHeight = $look['height'];
+    $adminLogoFit = $look['fit'];
+    $emblemIcon = $look['icon'];
+    $logoOffsetX = $look['x'];
+    $logoOffsetY = $look['y'];
+    $logoBgColor = $look['bg'];
+    $logoBorderRadius = $look['radius'];
+    $logoBorderStyle = $look['border'];
     $photoReqMode = $campaign->form_settings['photo_required'] ?? 'required';
     $enableNotableBooks = $campaign->form_settings['enable_notable_books'] ?? true;
     $enableMagazine = $campaign->form_settings['enable_magazine'] ?? true;
@@ -1025,7 +1017,7 @@
                 {{-- লোগো / এমব্লেম (বর্ডারলেস, এডমিন কর্তৃক নিয়ন্ত্রিত) --}}
                 <div class="lh-pad-emblem-left borderless-emblem-wrap" id="logoEmblemWrap" title="{{ $isAdmin ? 'লোগো পরিবর্তন ও সাইজ নির্ধারণ করতে হোভার করুন (অ্যাডমিন সেটিং)' : '' }}" style="transform: translate({{ $logoOffsetX }}px, {{ $logoOffsetY }}px);">
                     <div class="logo-display-container" id="logoDisplayContainer" style="width: {{ $adminLogoWidth }}px; height: {{ $adminLogoHeight }}px; border-radius: {{ $logoBorderRadius }}; {{ $logoBorderStyle }} background-color: {{ $logoBgColor }}; overflow: hidden;">
-                        <img id="customLogoImg" src="{{ $adminLogo ?: '' }}" alt="{{ $campaign->title }}" class="{{ $adminLogo ? '' : 'd-none' }}" style="{{ $adminLogo ? 'display: block;' : 'display: none !important;' }} width: 100%; height: 100%; object-fit: {{ $adminLogoFit }}; border-radius: {{ $logoBorderRadius }};" onerror="this.style.setProperty('display', 'none', 'important'); this.classList.add('d-none'); const iconEl = document.getElementById('defaultEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'flex', 'important'); iconEl.classList.remove('d-none'); iconEl.classList.add('d-flex'); }" onload="this.style.setProperty('display', 'block', 'important'); this.classList.remove('d-none'); const iconEl = document.getElementById('defaultEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'none', 'important'); iconEl.classList.add('d-none'); iconEl.classList.remove('d-flex'); }">
+                        <img id="customLogoImg" @if($adminLogo) src="{{ $adminLogo }}" @endif alt="{{ $campaign->title }}" class="{{ $adminLogo ? '' : 'd-none' }}" style="{{ $adminLogo ? 'display: block;' : 'display: none !important;' }} width: 100%; height: 100%; object-fit: {{ $adminLogoFit }}; border-radius: {{ $logoBorderRadius }};" onerror="this.style.setProperty('display', 'none', 'important'); this.classList.add('d-none'); const iconEl = document.getElementById('defaultEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'flex', 'important'); iconEl.classList.remove('d-none'); iconEl.classList.add('d-flex'); }" onload="this.style.setProperty('display', 'block', 'important'); this.classList.remove('d-none'); const iconEl = document.getElementById('defaultEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'none', 'important'); iconEl.classList.add('d-none'); iconEl.classList.remove('d-flex'); }">
                         <div id="defaultEmblemIcon" class="default-emblem-icon {{ $adminLogo ? 'd-none' : 'd-flex' }}" style="{{ $adminLogo ? 'display: none !important;' : 'display: flex !important;' }} font-size: {{ round(min($adminLogoWidth, $adminLogoHeight) * 0.55) }}px;">
                             <i class="fa-solid {{ $emblemIcon }}"></i>
                         </div>
@@ -1054,8 +1046,8 @@
 
                 {{-- মূল লেটার হেড বিবরণী --}}
                 @php
-                    $formVenue = $campaign->form_settings['form_venue'] ?? 'স্থান: সরকারি টিচার্স ট্রেনিং কলেজ, রংপুর, বাংলাদেশ';
-                    $formDate = $campaign->form_settings['form_date'] ?? 'তারিখ: ১৩ নভেম্বর ২০২৬';
+                    $formVenue = $campaign->formFacts()['venue'];
+                    $formDate = $campaign->formFacts()['date'];
                     $formOrg = $campaign->form_settings['form_org'] ?? 'নিবন্ধন সহযোগিতায়: আইডিয়া প্রকাশন &nbsp;|&nbsp; <span class="font-monospace">www.ideaabd.com</span>';
                     $formCopyTag = $campaign->form_settings['form_copy_tag'] ?? (!empty($existingRegistration) ? 'REGISTERED' : 'DELEGATE COPY');
                     $formSubhead = $campaign->form_settings['form_subhead'] ?? null;
@@ -1456,7 +1448,7 @@
 <script src="{{ asset('js/bd-geo-data.js') }}"></script>
 <script>
 let currentResidentType = 'domestic';
-let currentLogoSize = {{ $adminLogoSize }};
+let currentLogoSize = {{ $adminLogoHeight }};
 const isAdmin = {{ $isAdmin ? 'true' : 'false' }};
 const logoSettingsUrl = "{{ $isAdmin ? route('admin.event-campaigns.logo-settings', $campaign->id) : '' }}";
 const csrfToken = "{{ csrf_token() }}";
@@ -1475,7 +1467,6 @@ function handleCustomLogoUpload(input) {
     if (isAdmin && logoSettingsUrl) {
         const formData = new FormData();
         formData.append('logo_image', file);
-        formData.append('logo_size', currentLogoSize);
         formData.append('_token', csrfToken);
 
         fetch(logoSettingsUrl, {
@@ -1510,7 +1501,7 @@ function removeCustomLogo() {
     const defaultIcon = document.getElementById('defaultEmblemIcon');
     const fileInput = document.getElementById('customLogoFileInput');
     if (img) {
-        img.src = '';
+        img.removeAttribute('src');
         img.style.display = 'none';
     }
     if (defaultIcon) {
@@ -1533,7 +1524,7 @@ function removeCustomLogo() {
 
 let saveLogoSizeTimer = null;
 function adjustLogoSize(delta) {
-    currentLogoSize = Math.max(35, Math.min(150, currentLogoSize + delta));
+    currentLogoSize = Math.max({{ \App\Models\EventCampaign::LOGO_MIN }}, Math.min({{ \App\Models\EventCampaign::LOGO_MAX_HEIGHT }}, currentLogoSize + delta));
     applyLogoSize(currentLogoSize);
 
     if (isAdmin && logoSettingsUrl) {
@@ -1555,7 +1546,9 @@ function adjustLogoSize(delta) {
 function applyLogoSize(size) {
     const container = document.getElementById('logoDisplayContainer');
     if (container) {
-        container.style.width = size + 'px';
+        // width follows the height, so a wide logo stays wide
+        const ratio = container.offsetWidth / (container.offsetHeight || 1) || 1;
+        container.style.width = Math.round(size * ratio) + 'px';
         container.style.height = size + 'px';
     }
     const icon = document.querySelector('.default-emblem-icon');

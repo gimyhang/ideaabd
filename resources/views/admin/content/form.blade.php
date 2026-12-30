@@ -113,19 +113,19 @@
                         @if ($name === 'title')
                             <div class="col-12 mt-1 mb-1">
                                 <div class="d-flex align-items-center gap-2 pb-1.5 border-bottom text-dark fw-bold" style="font-size: 0.95rem;">
-                                    <span class="p-1.5 bg-primary-subtle text-primary rounded-circle small"><i class="fa-solid fa-book-bookmark"></i></span> ১. প্রাথমিক তথ্য ও লেখক/অবদানকারী (Basic Information & Contributors)
+                                    <span class="p-1.5 bg-primary-subtle text-primary rounded-circle small"><i class="fa-solid fa-book-bookmark"></i></span> ১. প্রাথমিক তথ্য ও লেখক/অবদানকারী
                                 </div>
                             </div>
                         @elseif ($name === 'published_at')
                             <div class="col-12 mt-3 mb-1">
                                 <div class="d-flex align-items-center gap-2 pb-1.5 border-bottom text-dark fw-bold" style="font-size: 0.95rem;">
-                                    <span class="p-1.5 bg-warning-subtle text-warning rounded-circle small"><i class="fa-solid fa-calendar-check"></i></span> ৩. প্রকাশনা, অর্ডার টাইপ ও স্টক (Publication, Order & Stock)
+                                    <span class="p-1.5 bg-warning-subtle text-warning rounded-circle small"><i class="fa-solid fa-calendar-check"></i></span> ৩. প্রকাশনা, অর্ডার টাইপ ও স্টক
                                 </div>
                             </div>
                         @elseif ($name === 'book_size')
                             <div class="col-12 mt-3 mb-1">
                                 <div class="d-flex align-items-center gap-2 pb-1.5 border-bottom text-dark fw-bold" style="font-size: 0.95rem;">
-                                    <span class="p-1.5 bg-secondary-subtle text-secondary rounded-circle small"><i class="fa-solid fa-ruler-combined"></i></span> ৪. বইয়ের মাপ ও শারীরিক বিবরণ (Physical Specifications)
+                                    <span class="p-1.5 bg-secondary-subtle text-secondary rounded-circle small"><i class="fa-solid fa-ruler-combined"></i></span> ৪. বইয়ের মাপ ও শারীরিক বিবরণ
                                 </div>
                             </div>
                         @elseif ($name === 'cover_image')
@@ -137,7 +137,7 @@
                         @elseif ($name === 'summary')
                             <div class="col-12 mt-3 mb-1">
                                 <div class="d-flex align-items-center gap-2 pb-1.5 border-bottom text-dark fw-bold" style="font-size: 0.95rem;">
-                                    <span class="p-1.5 bg-purple-subtle text-purple rounded-circle small" style="background-color: #f3e8ff; color: #7e22ce;"><i class="fa-solid fa-align-left"></i></span> ৬. বইয়ের সংক্ষেপ (Product Summary — সর্বোচ্চ ১০০০ শব্দ)
+                                    <span class="p-1.5 bg-purple-subtle text-purple rounded-circle small" style="background-color: #f3e8ff; color: #7e22ce;"><i class="fa-solid fa-align-left"></i></span> ৬. বইয়ের সংক্ষেপ (সর্বোচ্চ ১০০০ শব্দ)
                                 </div>
                             </div>
                         @endif
@@ -167,7 +167,7 @@
                             <div class="p-3 bg-light rounded-3 border">
                                 <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
                                     <label class="form-label small fw-bold text-dark mb-0">
-                                        <i class="fa-solid fa-pen-nib text-primary me-1"></i> প্রধান লেখক নির্বাচন (Author Selection) <span class="text-danger">*</span>
+                                        <i class="fa-solid fa-pen-nib text-primary me-1"></i> প্রধান লেখক নির্বাচন <span class="text-danger">*</span>
                                     </label>
                                     <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2.5 rounded-pill fw-semibold" 
                                             data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal" style="font-size: 12px;">
@@ -180,7 +180,7 @@
                                     <select name="author_link_id" id="f-author_link_id"
                                             class="form-select @error('author_link_id') is-invalid @enderror"
                                             onchange="onAuthorDirectoryChange(this)">
-                                        <option value="">— Select Author from Directory (Total: {{ count($authorOptions) }}) —</option>
+                                        <option value="">লেখক বাছুন (মোট {{ count($authorOptions) }}) —</option>
                                         @foreach ($authorOptions as $aId => $aName)
                                             <option value="{{ $aId }}" @selected((string)$curAuthorId === (string)$aId || (!$curAuthorId && $curAuthorName === $aName))>
                                                 {{ $aName }}
@@ -229,7 +229,7 @@
                             </div>
                             
                             <select id="f-category_id" name="category_id" class="form-select @error('category_id') is-invalid @enderror" onchange="updateLiveMockupCard()">
-                                <option value="">— Select Category —</option>
+                                <option value="">ক্যাটাগরি বাছুন</option>
                                 @foreach ($catOptions as $catId => $catLabel)
                                     <option value="{{ $catId }}" @selected((string) $current === (string) $catId)>
                                         {{ $catLabel }}
@@ -302,7 +302,7 @@
                                         লেখক বাছুন:
                                     </label>
                                     <select id="f-author_id" name="author_id" class="form-select @error('author_id') is-invalid @enderror" onchange="onBlogAuthorDropdownChange(this)">
-                                        <option value="">— Select Author —</option>
+                                        <option value="">লেখক বাছুন</option>
                                         @foreach ($authorOptions as $aId => $aName)
                                             <option value="{{ $aId }}" @selected((string) $selectedAuthorKey === (string) $aId)>
                                                 {{ $aName }}
@@ -333,7 +333,7 @@
                                     <div class="p-2.5 bg-white rounded-3 border" style="border-left: 3.5px solid #0284c7 !important;">
                                         <div class="d-flex align-items-center justify-content-between mb-1.5 pb-1 border-bottom">
                                             <label class="form-label small fw-bold text-dark mb-0" style="font-size: 12px;">
-                                                <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> রয়্যালটি ও পাঠক সম্মানী নিয়ন্ত্রণ (Royalty & Honorarium)
+                                                <i class="fa-solid fa-hand-holding-dollar text-primary me-1"></i> রয়্যালটি ও পাঠক সম্মানী নিয়ন্ত্রণ
                                             </label>
                                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle small" style="font-size: 12px;">
                                                 আইডিয়াপত্র
@@ -348,7 +348,7 @@
                                                            id="f-is_royalty_free_blog" name="is_royalty_free" value="1" 
                                                            @checked($isBlogRoyaltyFree) onchange="toggleBlogRoyaltyInputs(this)">
                                                     <label class="form-check-label fw-bold text-dark small cursor-pointer" for="f-is_royalty_free_blog" style="font-size: 12px;">
-                                                        <i class="fa-solid fa-gift text-warning me-1"></i> রয়্যালটি ফ্রি লেখা (Royalty-Free)
+                                                        <i class="fa-solid fa-gift text-warning me-1"></i> রয়্যালটি ফ্রি লেখা
                                                     </label>
                                                 </div>
                                                 <small class="text-muted d-block" style="font-size: 12px;">অন করলে এই লেখায় পাঠক সম্মানী লেখক ওয়ালেটে যাবে না (সম্পাদকীয়/ফ্রি পোস্ট)।</small>
@@ -427,7 +427,7 @@
                                     <summary class="fw-bold text-dark cursor-pointer d-flex align-items-center justify-content-between pb-2" style="font-size: 0.95rem; user-select: none;">
                                         <div class="d-flex align-items-center gap-2">
                                             <span class="p-1.5 bg-success-subtle text-success rounded-circle small"><i class="fa-solid fa-calculator"></i></span>
-                                            <span>২. বাঁধাই, সংস্করণ, মূল্য নির্ধারণ ও ক্রয়-বিক্রয় কমিশন হিসাব (Binding & Pricing Dropdown)</span>
+                                            <span>২. বাঁধাই, সংস্করণ, মূল্য নির্ধারণ ও ক্রয়-বিক্রয় কমিশন হিসাব</span>
                                         </div>
                                         <span class="badge bg-success-subtle text-success small rounded-pill px-2.5 py-1">
                                             <i class="fa-solid fa-chevron-down me-1"></i> ড্রপডাউন টগল
@@ -495,7 +495,7 @@
                                                         <div class="p-2.5 bg-white rounded-3 border mb-3">
                                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
                                                                 <span class="small fw-bold text-success"><i class="fa-solid fa-tags me-1"></i>গ্রাহকের ছাড়:</span>
-                                                                <span class="text-muted small" style="font-size: 12px;">2-Way Auto Sync</span>
+                                                                <span class="text-muted small" style="font-size: 12px;">দুদিকেই মিলে যাবে</span>
                                                             </div>
                                                             <div class="row g-2">
                                                                 <div class="col-6">
@@ -507,7 +507,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-6">
-                                                                    <label for="f-hardcover_discount_price" class="form-label small text-muted mb-1" style="font-size: 12px;">Offer Price (৳)</label>
+                                                                    <label for="f-hardcover_discount_price" class="form-label small text-muted mb-1" style="font-size: 12px;">ছাড়ের দাম (৳)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <span class="input-group-text bg-light fw-bold">৳</span>
                                                                         <input type="number" step="0.01" min="0" id="f-hardcover_discount_price" name="hardcover_discount_price" 
@@ -535,7 +535,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-6">
-                                                                    <label for="f-hardcover_cost_price_display" class="form-label small text-muted mb-1" style="font-size: 12px;">Cost Price (৳)</label>
+                                                                    <label for="f-hardcover_cost_price_display" class="form-label small text-muted mb-1" style="font-size: 12px;">কেনা দাম (৳)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <span class="input-group-text bg-light fw-bold">৳</span>
                                                                         <input type="number" step="0.01" min="0" id="f-hardcover_cost_price_display" 
@@ -576,7 +576,7 @@
                                                         <div class="p-2.5 bg-white rounded-3 border mb-3">
                                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
                                                                 <span class="small fw-bold text-success"><i class="fa-solid fa-tags me-1"></i>গ্রাহকের ছাড়:</span>
-                                                                <span class="text-muted small" style="font-size: 12px;">2-Way Auto Sync</span>
+                                                                <span class="text-muted small" style="font-size: 12px;">দুদিকেই মিলে যাবে</span>
                                                             </div>
                                                             <div class="row g-2">
                                                                 <div class="col-6">
@@ -588,7 +588,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-6">
-                                                                    <label for="f-discount_price" class="form-label small text-muted mb-1" style="font-size: 12px;">Offer Price (৳)</label>
+                                                                    <label for="f-discount_price" class="form-label small text-muted mb-1" style="font-size: 12px;">ছাড়ের দাম (৳)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <span class="input-group-text bg-light fw-bold">৳</span>
                                                                         <input type="number" step="0.01" min="0" id="f-discount_price" name="discount_price" 
@@ -616,7 +616,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-6">
-                                                                    <label for="f-cost_price" class="form-label small text-muted mb-1" style="font-size: 12px;">Cost Price (৳)</label>
+                                                                    <label for="f-cost_price" class="form-label small text-muted mb-1" style="font-size: 12px;">কেনা দাম (৳)</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <span class="input-group-text bg-light fw-bold">৳</span>
                                                                         <input type="number" step="0.01" min="0" id="f-cost_price" name="cost_price" 
@@ -665,7 +665,7 @@
 
                         @elseif ($name === 'discount_price')
                             <label for="f-discount_price" class="form-label small fw-semibold">
-                                {{ $field['label'] }} (Sale / Discounted Price)
+                                {{ $field['label'] }} (ছাড়ের দাম)
                             </label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light fw-bold">৳</span>
@@ -705,7 +705,7 @@
                         @elseif ($name === 'summary')
                             <div class="d-flex align-items-center justify-content-between mb-1">
                                 <label for="f-summary" class="form-label small fw-semibold text-dark mb-0">
-                                    <i class="fa-solid fa-file-lines text-primary me-1"></i> Product Summary (বইয়ের সংক্ষেপ — ১০০০ শব্দ)
+                                    <i class="fa-solid fa-file-lines text-primary me-1"></i> বইয়ের সংক্ষেপ (সর্বোচ্চ ১০০০ শব্দ)
                                 </label>
                                 <div class="word-counter-badge safe" id="summaryWordBadge">
                                     <i class="fa-solid fa-font me-1"></i> কথায়: <span id="summaryWordCount">0</span> / 1000
@@ -736,7 +736,7 @@
                             </div>
                             <textarea id="f-author_bio" name="author_bio" rows="4"
                                       class="form-control @error('author_bio') is-invalid @enderror"
-                                      placeholder="Author biography, literary background and key achievements (max 300 words)..."
+                                      placeholder="লেখকের পরিচয়, লেখালেখি ও অর্জন (সর্বোচ্চ ৩০০ শব্দ)"
                                       oninput="updateGenericWordCount(this, 300, 'authorBioWordCount', 'authorBioWordBadge', 'authorBioProgressBar', 'authorBioWarning')">{{ $current }}</textarea>
                             <div class="word-counter-progress">
                                 <div class="word-counter-progress__bar" id="authorBioProgressBar"></div>
@@ -761,7 +761,7 @@
                             </div>
                             <textarea id="f-description" name="description" rows="7"
                                       class="form-control @error('description') is-invalid @enderror"
-                                      placeholder="Complete book flap, table of contents or overview (max 400 words)..."
+                                      placeholder="বইয়ের ফ্ল্যাপ, সূচি বা সারকথা (সর্বোচ্চ ৪০০ শব্দ)"
                                       oninput="updateGenericWordCount(this, 400, 'descriptionWordCount', 'descriptionWordBadge', 'descriptionProgressBar', 'descriptionWarning')">{{ $current }}</textarea>
                             <div class="word-counter-progress">
                                 <div class="word-counter-progress__bar" id="descriptionProgressBar"></div>
@@ -996,7 +996,7 @@
                                     <select id="f-{{ $name }}" name="{{ $name }}"
                                             class="form-select @error($name) is-invalid @enderror"
                                             @if($name === 'cover_type') onchange="onCoverTypeChange()" @endif>
-                                        <option value="">— Select Option —</option>
+                                        <option value="">বাছুন</option>
                                         @foreach ($options as $optValue => $optLabel)
                                             <option value="{{ $optValue }}" @selected((string) $current === (string) $optValue)>
                                                 {{ $optLabel }}
@@ -1079,7 +1079,7 @@
                                     <div id="preview-container-{{ $name }}" class="d-none mb-2 p-2.5 bg-light rounded-3 border border-success border-opacity-50">
                                         <div class="d-flex align-items-center gap-3">
                                             @if ($isCover || $isAvatar)
-                                                <img id="preview-img-{{ $name }}" src="" alt="Preview" class="rounded border shadow-xs {{ $isAvatar ? 'rounded-circle' : '' }}" style="height: 65px; width: {{ $isAvatar ? '65px' : ($name === 'featured_image' ? '110px' : '50px') }}; object-fit: cover;">
+                                                <img id="preview-img-{{ $name }}" alt="নমুনা" class="rounded border shadow-xs {{ $isAvatar ? 'rounded-circle' : '' }}" style="height: 65px; width: {{ $isAvatar ? '65px' : ($name === 'featured_image' ? '110px' : '50px') }}; object-fit: cover;">
                                             @else
                                                 <div class="rounded-3 bg-danger-subtle text-danger d-flex align-items-center justify-content-center flex-shrink-0" style="width: 50px; height: 55px; font-size: 1.5rem;">
                                                     <i class="fa-solid fa-file-pdf"></i>
@@ -1209,7 +1209,7 @@
                                             </td>
                                             <td>
                                                 <select name="toc_articles[{{ $idx }}][author_id]" class="form-select form-select-sm">
-                                                    <option value="">— Select Author (Optional) —</option>
+                                                    <option value="">লেখক বাছুন (না দিলেও চলে)</option>
                                                     @foreach($authorList as $aId => $aName)
                                                         <option value="{{ $aId }}" @selected((string)$art->author_id === (string)$aId)>{{ $aName }}</option>
                                                     @endforeach
@@ -1236,7 +1236,7 @@
                                             </td>
                                             <td>
                                                 <select name="toc_articles[0][author_id]" class="form-select form-select-sm">
-                                                    <option value="">— Select Author (Optional) —</option>
+                                                    <option value="">লেখক বাছুন (না দিলেও চলে)</option>
                                                     @foreach($authorList as $aId => $aName)
                                                         <option value="{{ $aId }}">{{ $aName }}</option>
                                                     @endforeach
@@ -1284,8 +1284,8 @@
                 <div class="p-3 bg-light rounded-3 border text-center">
                     <div class="position-relative mx-auto mb-2" style="width: 125px; height: 185px;">
                         <img id="mockupCoverImg" 
-                             src="{{ ($editing && !empty($record->cover_image)) ? (str_starts_with($record->cover_image, 'http') ? $record->cover_image : asset('storage/' . ltrim($record->cover_image, '/'))) : 'https://placehold.co/300x450/e2e8f0/475569?text=Cover+Image' }}" 
-                             alt="Book Cover" class="rounded shadow-sm border w-100 h-100" style="object-fit: cover; aspect-ratio: 2/3; image-rendering: -webkit-optimize-contrast;">
+                             src="{{ ($editing && !empty($record->cover_image)) ? (str_starts_with($record->cover_image, 'http') ? $record->cover_image : asset('storage/' . ltrim($record->cover_image, '/'))) : '/images/placeholder/cover.svg' }}" 
+                             alt="বইয়ের প্রচ্ছদ" class="rounded shadow-sm border w-100 h-100" style="object-fit: cover; aspect-ratio: 2/3; image-rendering: -webkit-optimize-contrast;">
                         <span id="mockupDiscountBadge" class="badge bg-danger position-absolute top-0 start-0 m-1 shadow-xs d-none" style="font-size: 12px;">
                             -0%
                         </span>
@@ -1318,7 +1318,7 @@
                     <div class="position-relative mx-auto mb-2 rounded-3 overflow-hidden" style="max-height: 140px; aspect-ratio: 16/9; background: #e2e8f0;">
                         <img id="mockupCoverImg" 
                              src="{{ ($editing && !empty($record->featured_image)) ? (str_starts_with($record->featured_image, 'http') ? $record->featured_image : asset('storage/' . ltrim($record->featured_image, '/'))) : asset('images/og-banner.jpg') }}" 
-                             alt="Blog Cover" class="img-fluid w-100 h-100 object-fit-cover">
+                             alt="লেখার ছবি" class="img-fluid w-100 h-100 object-fit-cover">
                     </div>
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span id="mockupCategoryBadge" class="badge bg-primary text-white" style="font-size: 12px;">
@@ -1352,8 +1352,8 @@
                 <div class="p-3 bg-light rounded-3 border text-center">
                     <div class="position-relative mx-auto mb-2" style="max-width: 140px;">
                         <img id="mockupCoverImg" 
-                             src="{{ ($editing && !empty($record->cover_image)) ? (str_starts_with($record->cover_image, 'http') ? $record->cover_image : asset('storage/' . ltrim($record->cover_image, '/'))) : 'https://placehold.co/300x450/e2e8f0/475569?text=Webzine+Cover' }}" 
-                             alt="Webzine Cover" class="img-fluid rounded shadow-sm border" style="aspect-ratio: 2/3; object-fit: cover; width: 100%;">
+                             src="{{ ($editing && !empty($record->cover_image)) ? (str_starts_with($record->cover_image, 'http') ? $record->cover_image : asset('storage/' . ltrim($record->cover_image, '/'))) : '/images/placeholder/cover.svg' }}" 
+                             alt="ওয়েবজিনের প্রচ্ছদ" class="img-fluid rounded shadow-sm border" style="aspect-ratio: 2/3; object-fit: cover; width: 100%;">
                         <span id="mockupIssueBadge" class="badge bg-primary position-absolute top-0 start-0 m-1 shadow-xs">
                             {{ $editing ? ($record->issue_number ?? 'Issue') : 'Issue 1' }}
                         </span>
@@ -1394,8 +1394,8 @@
                 <div class="p-2.5 bg-light rounded-3 border text-center mb-3">
                     <div class="position-relative mx-auto mb-2 overflow-hidden rounded-3 shadow-sm border bg-dark" style="aspect-ratio: 16/9; max-width: 100%;">
                         <img id="blogMockupCoverImg" 
-                             src="{{ ($editing && !empty($record->featured_image)) ? (str_starts_with($record->featured_image, 'http') ? $record->featured_image : asset('storage/' . ltrim($record->featured_image, '/'))) : 'https://placehold.co/1200x675/022c22/fbbf24?text=Auto+Photocard+Cover' }}" 
-                             alt="Blog Cover" class="img-fluid w-100 h-100 object-fit-cover">
+                             src="{{ ($editing && !empty($record->featured_image)) ? (str_starts_with($record->featured_image, 'http') ? $record->featured_image : asset('storage/' . ltrim($record->featured_image, '/'))) : '/images/placeholder/wide.svg' }}" 
+                             alt="লেখার ছবি" class="img-fluid w-100 h-100 object-fit-cover">
                     </div>
                     <div id="blogMockupTitle" class="fw-bold text-dark text-truncate mb-0.5" style="font-size: 0.95rem;">
                         {{ $editing ? ($record->title ?? 'ব্লগ পোস্টের শিরোনাম') : 'ব্লগ পোস্টের শিরোনাম' }}
@@ -1422,7 +1422,7 @@
             <div class="mb-2.5">
                 <label for="f-submitted_by" class="form-label small fw-semibold mb-1">নিবন্ধিত ব্যবহারকারী</label>
                 <select id="f-submitted_by" name="submitted_by" class="form-select form-select-sm @error('submitted_by') is-invalid @enderror">
-                    <option value="">— Myself (Admin) —</option>
+                    <option value="">আমি নিজে (অ্যাডমিন)</option>
                     @foreach (($creditees ?? []) as $userId => $userLabel)
                         <option value="{{ $userId }}" @selected((string) $val('submitted_by') === (string) $userId)>
                             {{ $userLabel }}
@@ -1542,7 +1542,7 @@
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">মূল বিভাগ</label>
                         <select id="quick_cat_parent_id" name="parent_id" class="form-select form-select-sm">
-                            <option value="">— Primary —</option>
+                            <option value="">প্রধান</option>
                             @foreach ($lookups['categories'] ?? [] as $cId => $cName)
                                 <option value="{{ $cId }}">{{ $cName }}</option>
                             @endforeach
@@ -1724,13 +1724,13 @@
                             <span>•</span>
                             <span><i class="far fa-calendar-alt me-1"></i> {{ now()->format('d M, Y') }}</span>
                             <span>•</span>
-                            <span><i class="far fa-clock me-1"></i> 3 min read</span>
+                            <span><i class="far fa-clock me-1"></i> ৩ মিনিটের পড়া</span>
                         </div>
                     </div>
 
                     {{-- Featured Photocard / Cover Preview --}}
                     <div id="prevBlogCoverWrapper" class="text-center mb-4 d-none">
-                        <img id="prevBlogCoverImg" src="" alt="Cover Preview" class="img-fluid rounded-3 shadow-xs border" style="max-height: 380px; width: auto; object-fit: cover;">
+                        <img id="prevBlogCoverImg" alt="প্রচ্ছদ" class="img-fluid rounded-3 shadow-xs border" style="max-height: 380px; width: auto; object-fit: cover;">
                     </div>
 
                     {{-- Excerpt Callout --}}
@@ -2172,10 +2172,10 @@ function calculateLiveDiscount() {
             const savings = price - discount;
             const percent = Math.round((savings / price) * 100);
             badgeEl.className = 'mt-1 small fw-semibold text-success';
-            badgeEl.innerHTML = `<i class="fa-solid fa-tags me-1"></i> ${percent}% discount on paperback! Customer saves ৳${savings.toFixed(2)}`;
+            badgeEl.innerHTML = `<i class="fa-solid fa-tags me-1"></i> ${bnNum(percent)}% ছাড়, ক্রেতার বাঁচবে ৳${bnNum(savings.toFixed(2))}`;
         } else if (discount === price) {
             badgeEl.className = 'mt-1 small fw-semibold text-muted';
-            badgeEl.innerHTML = `No discount applied.`;
+            badgeEl.innerHTML = `কোনো ছাড় নেই।`;
         } else {
             badgeEl.className = 'mt-1 small fw-semibold text-danger';
             badgeEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Warning: Discounted price exceeds original price!`;
@@ -2202,10 +2202,10 @@ function calculateLiveHardcoverDiscount() {
             const savings = price - discount;
             const percent = Math.round((savings / price) * 100);
             badgeEl.className = 'mt-1 small fw-semibold text-success';
-            badgeEl.innerHTML = `<i class="fa-solid fa-tags me-1"></i> ${percent}% discount on hardcover! Customer saves ৳${savings.toFixed(2)}`;
+            badgeEl.innerHTML = `<i class="fa-solid fa-tags me-1"></i> ${bnNum(percent)}% ছাড়, ক্রেতার বাঁচবে ৳${bnNum(savings.toFixed(2))}`;
         } else if (discount === price) {
             badgeEl.className = 'mt-1 small fw-semibold text-muted';
-            badgeEl.innerHTML = `No discount applied.`;
+            badgeEl.innerHTML = `কোনো ছাড় নেই।`;
         } else {
             badgeEl.className = 'mt-1 small fw-semibold text-danger';
             badgeEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Hardcover discount price exceeds original price!`;
@@ -2253,7 +2253,7 @@ function addAuthorFieldGeneric() {
             </td>
             <td class="align-middle">
                 <input type="text" name="author_names_en[]" class="form-control form-control-sm author-name-en-input" 
-                       placeholder="Name in English..." oninput="onAuthorNameTyped(this)">
+                       placeholder="ইংরেজিতে নাম" oninput="onAuthorNameTyped(this)">
             </td>
             <td class="text-center align-middle pe-3">
                 <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeRepeaterRow(this); updateLiveMockupCard();" title="মুছে ফেলুন">
@@ -2278,7 +2278,7 @@ function addAuthorFieldGeneric() {
         <input type="text" name="author_names[]" class="form-control form-control-sm author-name-input" 
                placeholder="লেখক নাম (বাংলা)..." oninput="onAuthorNameTyped(this)">
         <input type="text" name="author_names_en[]" class="form-control form-control-sm author-name-en-input" 
-               placeholder="Author name (English)..." oninput="onAuthorNameTyped(this)">
+               placeholder="ইংরেজিতে লেখকের নাম" oninput="onAuthorNameTyped(this)">
         <button type="button" class="btn btn-outline-danger" onclick="removeRepeaterRow(this)">
             <i class="fa-solid fa-times"></i>
         </button>
@@ -2311,7 +2311,7 @@ function addTranslatorFieldGeneric() {
             </td>
             <td class="align-middle">
                 <input type="text" class="form-control form-control-sm contributor-name-en-input" 
-                       placeholder="Translator Name (EN)..." oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
+                       placeholder="ইংরেজিতে অনুবাদকের নাম" oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
             </td>
             <td class="text-center align-middle pe-3">
                 <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeRepeaterRow(this)" title="মুছে ফেলুন">
@@ -2362,7 +2362,7 @@ function addEditorFieldGeneric() {
             </td>
             <td class="align-middle">
                 <input type="text" class="form-control form-control-sm contributor-name-en-input" 
-                       placeholder="Editor Name (EN)..." oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
+                       placeholder="ইংরেজিতে সম্পাদকের নাম" oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
             </td>
             <td class="text-center align-middle pe-3">
                 <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeRepeaterRow(this)" title="মুছে ফেলুন">
@@ -2413,7 +2413,7 @@ function addRewriterFieldGeneric() {
             </td>
             <td class="align-middle">
                 <input type="text" class="form-control form-control-sm contributor-name-en-input" 
-                       placeholder="Adapter Name (EN)..." oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
+                       placeholder="ইংরেজিতে রূপান্তরকারীর নাম" oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
             </td>
             <td class="text-center align-middle pe-3">
                 <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeRepeaterRow(this)" title="মুছে ফেলুন">
@@ -2464,7 +2464,7 @@ function addCoverArtistFieldGeneric() {
             </td>
             <td class="align-middle">
                 <input type="text" class="form-control form-control-sm contributor-name-en-input" 
-                       placeholder="Cover Artist (EN)..." oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
+                       placeholder="ইংরেজিতে প্রচ্ছদশিল্পীর নাম" oninput="if (typeof updateContributorSummary === 'function') updateContributorSummary();">
             </td>
             <td class="text-center align-middle pe-3">
                 <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeRepeaterRow(this)" title="মুছে ফেলুন">
@@ -2659,7 +2659,7 @@ function updatePaperbackCalculationsGeneric() {
     }
 
     if (offerEl) {
-        offerEl.textContent = '৳' + offerPrice.toFixed(2);
+        offerEl.textContent = '৳' + bnNum(offerPrice.toFixed(2));
     }
 
     if (profitEl) {
@@ -2668,10 +2668,10 @@ function updatePaperbackCalculationsGeneric() {
             const margin = Math.round((profit / offerPrice) * 1000) / 10;
             if (profit >= 0) {
                 profitEl.className = 'text-success fw-bold';
-                profitEl.textContent = `৳${profit.toFixed(2)} (${margin}%)`;
+                profitEl.textContent = `৳${bnNum(profit.toFixed(2))} (${bnNum(margin)}%)`;
             } else {
                 profitEl.className = 'text-danger fw-bold';
-                profitEl.textContent = `Loss ৳${Math.abs(profit).toFixed(2)} (${margin}%)`;
+                profitEl.textContent = `ক্ষতি ৳${bnNum(Math.abs(profit).toFixed(2))} (${bnNum(margin)}%)`;
             }
         } else {
             profitEl.textContent = '৳0.00 (0%)';
@@ -2747,7 +2747,7 @@ function updateHardcoverCalculationsGeneric() {
     }
 
     if (offerEl) {
-        offerEl.textContent = '৳' + offerPrice.toFixed(2);
+        offerEl.textContent = '৳' + bnNum(offerPrice.toFixed(2));
     }
 
     if (profitEl) {
@@ -2756,10 +2756,10 @@ function updateHardcoverCalculationsGeneric() {
             const margin = Math.round((profit / offerPrice) * 1000) / 10;
             if (profit >= 0) {
                 profitEl.className = 'text-success fw-bold';
-                profitEl.textContent = `৳${profit.toFixed(2)} (${margin}%)`;
+                profitEl.textContent = `৳${bnNum(profit.toFixed(2))} (${bnNum(margin)}%)`;
             } else {
                 profitEl.className = 'text-danger fw-bold';
-                profitEl.textContent = `Loss ৳${Math.abs(profit).toFixed(2)} (${margin}%)`;
+                profitEl.textContent = `ক্ষতি ৳${bnNum(Math.abs(profit).toFixed(2))} (${bnNum(margin)}%)`;
             }
         } else {
             profitEl.textContent = '৳0.00 (0%)';
@@ -2864,7 +2864,7 @@ function clearAdminFileInputGeneric(inputId, containerId, mockupImgId) {
         }
     } else if (mockupImgId) {
         const mockup = document.getElementById(mockupImgId);
-        if (mockup) mockup.src = 'https://placehold.co/300x450/e2e8f0/475569?text=Cover+Image';
+        if (mockup) mockup.src = '/images/placeholder/cover.svg';
     }
 }
 
@@ -2988,9 +2988,9 @@ function updateLiveMockupCardGeneric() {
         }
 
         if (displayPrice > 0 && displayOrig > displayPrice) {
-            mockFinal.textContent = '৳' + displayPrice.toFixed(2);
+            mockFinal.textContent = '৳' + bnNum(displayPrice.toFixed(2));
             if (mockOriginal) {
-                mockOriginal.textContent = '৳' + displayOrig.toFixed(2);
+                mockOriginal.textContent = '৳' + bnNum(displayOrig.toFixed(2));
                 mockOriginal.classList.remove('d-none');
             }
             const percent = Math.round(((displayOrig - displayPrice) / displayOrig) * 100);
@@ -2999,7 +2999,7 @@ function updateLiveMockupCardGeneric() {
                 mockBadge.classList.remove('d-none');
             }
         } else if (displayPrice > 0) {
-            mockFinal.textContent = '৳' + displayPrice.toFixed(2);
+            mockFinal.textContent = '৳' + bnNum(displayPrice.toFixed(2));
             if (mockOriginal) mockOriginal.classList.add('d-none');
             if (mockBadge) mockBadge.classList.add('d-none');
         } else {
@@ -3138,7 +3138,7 @@ function previewAdminFileInput(input, containerId) {
         };
         reader.readAsDataURL(file);
     } else {
-        if (img) img.src = '';
+        if (img) img.removeAttribute('src');
         if (fname) fname.textContent = file.name;
         if (fsize) fsize.textContent = formattedSize + ' • ' + (file.type ? file.type.toUpperCase() : 'PDF Document');
         if (container) container.classList.remove('d-none');
@@ -3589,7 +3589,7 @@ function handleQuickCategorySubmit(e) {
 
             updateLiveMockupCard();
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
         }
     })
     .catch(err => {
@@ -3649,7 +3649,7 @@ function handleQuickBlogCategorySubmit(e) {
             updateLiveMockupCard();
             (window.adminNotice || alert)('Blog Category created and selected successfully!');
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
         }
     })
     .catch(err => {
@@ -3707,7 +3707,7 @@ function handleQuickPublisherSubmit(e) {
 
             (window.adminNotice || alert)('Publisher added and selected successfully!');
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
         }
     })
     .catch(err => {
@@ -3820,7 +3820,7 @@ function handleQuickAuthorSubmit(e) {
             if (typeof generateAutoBookCoverLive === 'function') generateAutoBookCoverLive();
             (window.adminNotice || alert)("লেখক '" + data.item.name + "' সফলভাবে যুক্ত ও সিলেক্ট করা হয়েছে!");
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'An error occurred')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'কাজটি হয়নি')}</div>`;
         }
     })
     .catch(err => {
@@ -3868,7 +3868,7 @@ function addWebzineTocRow() {
             </div>
         </td>
         <td class="text-center">
-            <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeWebzineTocRow(this)" title="Delete">
+            <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0" onclick="removeWebzineTocRow(this)" title="মুছুন">
                 <i class="fa-solid fa-trash-can"></i>
             </button>
         </td>

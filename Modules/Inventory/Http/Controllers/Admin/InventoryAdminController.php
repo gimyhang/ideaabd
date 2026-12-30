@@ -35,16 +35,16 @@ class InventoryAdminController extends Controller
     ];
 
     public const MOVEMENT_TYPES = [
-        'opening_balance'   => 'Opening',
-        'production_in'     => 'Production in',
-        'purchase_in'       => 'Purchase in',
-        'purchase_reversal' => 'Purchase reversal',
-        'transfer_out'      => 'Transfer out',
-        'transfer_in'       => 'Transfer in',
-        'sale_out'          => 'Sale out',
-        'wastage_out'       => 'Wastage',
-        'adjustment_in'     => 'Adjustment in',
-        'adjustment_out'    => 'Adjustment out',
+        'opening_balance'   => 'শুরুর স্টক',
+        'production_in'     => 'ছাপা থেকে এসেছে',
+        'purchase_in'       => 'কেনা',
+        'purchase_reversal' => 'কেনা ফেরত',
+        'transfer_out'      => 'অন্য জায়গায় গেছে',
+        'transfer_in'       => 'অন্য জায়গা থেকে এসেছে',
+        'sale_out'          => 'বিক্রি',
+        'wastage_out'       => 'নষ্ট',
+        'adjustment_in'     => 'হিসাব মেলাতে যোগ',
+        'adjustment_out'    => 'হিসাব মেলাতে বাদ',
     ];
 
     /** Lifecycle filters on the stock page: key => [label, hint]. */

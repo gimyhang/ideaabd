@@ -7,10 +7,14 @@ use App\Models\EventCampaign;
 use App\Models\EventRegistration;
 use App\Models\User;
 use App\Support\BangladeshGeo;
+use App\Support\Bn;
+use App\Support\CampaignAnalysis;
+use App\Support\CampaignFiles;
+use App\Support\CampaignFilter;
+use App\Support\CampaignSms;
+use App\Support\Csv;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -18,6 +22,65 @@ use Illuminate\Support\Str;
 class EventCampaignAdminController extends Controller
 {
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
+
+    private const COLOR = 'regex:/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/';
+
+    private const MESSAGES = [
+        'title.required'    => 'ক্যাম্পেইনের নাম লিখুন।',
+        'slug.required'     => 'পাতার ঠিকানা লিখুন।',
+        'slug.unique'       => 'এই ঠিকানাটি অন্য ক্যাম্পেইনে আছে। অন্য একটি দিন।',
+        'slug.alpha_dash'   => 'ঠিকানায় শুধু ইংরেজি অক্ষর, সংখ্যা আর হাইফেন দিন।',
+        'fee_amount.*'      => 'ফি শূন্য বা তার বেশি সংখ্যা হবে।',
+        'min_donation.*'    => 'সর্বনিম্ন অনুদান শূন্য বা তার বেশি সংখ্যা হবে।',
+        'ends_at.after_or_equal' => 'শেষ তারিখ শুরুর তারিখের আগে হতে পারে না।',
+        'ends_at.date'      => 'শেষ তারিখটি ঠিক নয়।',
+        'starts_at.date'    => 'শুরুর তারিখটি ঠিক নয়।',
+        'max_participants.*' => 'আসনসংখ্যা ১ বা তার বেশি পূর্ণসংখ্যা হবে।',
+        'redirect_url.url'  => 'লিংকটি https:// দিয়ে শুরু করে পুরো লিখুন।',
+        'contact_email.email' => 'ই-মেইল ঠিকানাটি ঠিক নয়।',
+        '*.regex'           => 'রং #1d4ed8 এই ধরনে দিন।',
+        'number_prefix.regex' => 'নম্বরের শুরুতে শুধু ইংরেজি অক্ষর ও সংখ্যা দিন (সর্বোচ্চ ১২টি)।',
+        'banner_image.max'  => 'ব্যানার ৬ MB-র বেশি হতে পারে না।',
+        'banner_image.uploaded' => 'ব্যানার আপলোড হয়নি, ফাইলটি বড়। ছোট ছবি দিন।',
+        'banner_image.*'    => 'ব্যানারে JPG, PNG, WebP বা AVIF ছবি দিন।',
+        'form_logo_image.max' => 'লোগো ৮ MB-র বেশি হতে পারে না।',
+        'form_logo_image.uploaded' => 'লোগো আপলোড হয়নি, ফাইলটি বড়। ছোট ছবি দিন।',
+        'logo_image.max'    => 'লোগো ৮ MB-র বেশি হতে পারে না।',
+        'logo_image.uploaded' => 'লোগো আপলোড হয়নি, ফাইলটি বড়। ছোট ছবি দিন।',
+        '*.mimes'           => 'এই ধরনের ফাইল নেওয়া যায় না। JPG, PNG, WebP বা SVG দিন।',
+        '*.max'             => 'লেখা বা ফাইলটি বেশি বড়।',
+        '*.in'              => 'তালিকা থেকে একটি বেছে নিন।',
+    ];
+
+    /** An address must not open another page of the site; a campaign keeping its own address is never stopped. */
+    private function freeSlug(?EventCampaign $campaign = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($campaign) {
+            $slug = strtolower(trim((string) $value));
+            if ($campaign && $slug === strtolower((string) $campaign->slug)) {
+                return;
+            }
+            if ($why = EventCampaign::slugProblem($slug)) {
+                $fail($why);
+            }
+        };
+    }
+
+    private function wantsJson(Request $request): bool
+    {
+        return $request->wantsJson() || $request->ajax();
+    }
+
+    /** The same answer as JSON for the page's buttons, or a message on the page. */
+    private function reply(Request $request, string $message, array $data = [], bool $ok = true, int $status = 422)
+    {
+        if ($this->wantsJson($request)) {
+            return response()->json(['success' => $ok, 'message' => $message] + $data, $ok ? 200 : $status);
+        }
+
+        return $ok ? back()->with('success', $message) : back()->withInput()->with('error', $message);
+    }
+
     /**
      * Display list of all Event Campaigns and Registrations.
      */
@@ -26,7 +89,7 @@ class EventCampaignAdminController extends Controller
         $campaignsQuery = EventCampaign::withCount([
             'registrations',
             'registrations as confirmed_registrations_count' => function ($q) {
-                $q->whereIn('status', ['confirmed', 'selected', 'approved']);
+                $q->whereIn('status', CampaignFilter::APPROVED);
             },
             'registrations as pending_registrations_count' => function ($q) {
                 $q->where('status', 'pending');
@@ -36,9 +99,9 @@ class EventCampaignAdminController extends Controller
         if ($request->filled('search')) {
             $s = trim($request->search);
             $campaignsQuery->where(function ($q) use ($s) {
-                $q->where('title', 'like', "%{$s}%")
-                  ->orWhere('slug', 'like', "%{$s}%")
-                  ->orWhere('badge_text', 'like', "%{$s}%");
+                foreach (['title', 'slug', 'badge_text'] as $column) {
+                    CampaignFilter::contains($q, $column, $s);
+                }
             });
         }
 
@@ -61,7 +124,7 @@ class EventCampaignAdminController extends Controller
 
         // Stats summary
         $totalCampaigns = EventCampaign::count();
-        $activeCampaigns = EventCampaign::where('is_active', true)->count();
+        $activeCampaigns = EventCampaign::where('is_active', true)->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))->count();
         $totalRegistrations = EventRegistration::count();
         $totalCollected = EventRegistration::where('payment_status', 'verified')->sum('amount_paid');
 
@@ -97,7 +160,7 @@ class EventCampaignAdminController extends Controller
     {
         $validated = $request->validate([
             'title'                => 'required|string|max:255',
-            'slug'                 => 'required|string|max:100|alpha_dash|unique:event_campaigns,slug',
+            'slug'                 => ['required', 'string', 'max:100', 'alpha_dash:ascii', 'unique:event_campaigns,slug', $this->freeSlug()],
             'type'                 => 'required|string|in:event,donation,scholarship,competition,workshop,library,book_grant,writer',
             'badge_text'           => 'nullable|string|max:50',
             'short_description'    => 'nullable|string|max:500',
@@ -120,10 +183,10 @@ class EventCampaignAdminController extends Controller
             'contact_email'        => 'nullable|email|max:100',
             'custom_fields_json'   => 'nullable|string',
             'form_settings_json'   => 'nullable|string',
-        ]);
+        ], self::MESSAGES);
 
         if ($request->hasFile('banner_image')) {
-            $validated['banner_image'] = \App\Services\ImageOptimizerService::convertAndStore($request->file('banner_image'), 'campaigns', 'public');
+            $validated['banner_image'] = CampaignFiles::store($request->file('banner_image'), 'campaigns');
         }
 
         $validated['has_fee_or_donation'] = !empty($request->has_fee_or_donation);
@@ -147,7 +210,7 @@ class EventCampaignAdminController extends Controller
         $campaign = EventCampaign::create($validated);
 
         return redirect()->route('admin.event-campaigns.show', $campaign->id)
-            ->with('success', "Campaign '{$campaign->title}' created successfully.");
+            ->with('success', "'{$campaign->title}' তৈরি হয়েছে।");
     }
 
     /**
@@ -157,419 +220,22 @@ class EventCampaignAdminController extends Controller
     {
         $campaign->loadCount('registrations');
 
-        $regQuery = $campaign->registrations()->with('user');
+        $analysis = CampaignAnalysis::for($campaign);
+        $counts = CampaignAnalysis::counts($campaign);
 
-        // Search
-        if ($request->filled('search')) {
-            $s = trim($request->search);
-            $regQuery->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%")
-                  ->orWhere('registration_number', 'like', "%{$s}%")
-                  ->orWhere('institution_or_org', 'like', "%{$s}%")
-                  ->orWhere('district', 'like', "%{$s}%")
-                  ->orWhere('thana', 'like', "%{$s}%")
-                  ->orWhere('form_data->magazine_name', 'like', "%{$s}%")
-                  ->orWhere('form_data->author_category', 'like', "%{$s}%")
-                  ->orWhere('form_data->author_categories', 'like', "%{$s}%")
-                  ->orWhere('form_data->perm_division', 'like', "%{$s}%");
-            });
+        // a district outside the chosen division would show nobody: the division wins
+        [, $district] = CampaignFilter::place((string) $request->query('division'), (string) $request->query('district'));
+        if ($district === '' && $request->filled('district')) {
+            $request->offsetUnset('district');
+            $request->query->remove('district');
         }
+        $regQuery = CampaignFilter::apply($campaign->registrations()->with('user'), $request, ['conflicts' => $analysis['conflictIds']]);
 
-        if ($request->filled('status')) {
-            $regQuery->where('status', $request->status);
-        }
-
-        if ($request->filled('payment_status')) {
-            $regQuery->where('payment_status', $request->payment_status);
-        }
-
-        // Division & District conflict safeguard
-        if ($request->filled('division') && $request->filled('district')) {
-            $rawDiv = trim($request->division);
-            $canonicalDiv = BangladeshGeo::normalizeDivision($rawDiv) ?: $rawDiv;
-            $divDistricts = BangladeshGeo::DIVISIONS[$canonicalDiv] ?? [];
-            $canonicalDst = BangladeshGeo::normalizeDistrict(trim($request->district));
-            if (!empty($divDistricts) && !empty($canonicalDst) && !in_array($canonicalDst, $divDistricts, true)) {
-                // If selected district does not belong to the selected division, unset district so all division results show
-                $request->offsetUnset('district');
-                $request->query->remove('district');
-            }
-        }
-
-        // Division filter (handles both Bengali & English variants)
-        if ($request->filled('division')) {
-            $rawDiv = trim($request->division);
-            $canonicalDiv = BangladeshGeo::normalizeDivision($rawDiv) ?: $rawDiv;
-            $divVariants = BangladeshGeo::getVariants($canonicalDiv);
-
-            // Also include all districts belonging to this division
-            $divDistricts = BangladeshGeo::DIVISIONS[$canonicalDiv] ?? [];
-            $allDistVariants = [];
-            foreach ($divDistricts as $dName) {
-                $allDistVariants = array_merge($allDistVariants, BangladeshGeo::getVariants($dName));
-            }
-            $allDistVariants = array_values(array_unique(array_filter($allDistVariants)));
-
-            $regQuery->where(function ($q) use ($divVariants, $allDistVariants) {
-                $q->where(function ($sq) use ($divVariants) {
-                    foreach ($divVariants as $v) {
-                        $sq->orWhere('form_data->perm_division', $v)
-                           ->orWhere('form_data->division', $v)
-                           ->orWhere('form_data->perm_division', 'like', "%{$v}%")
-                           ->orWhere('form_data->division', 'like', "%{$v}%");
-                    }
-                });
-                if (!empty($allDistVariants)) {
-                    $q->orWhereIn('district', $allDistVariants)
-                      ->orWhereIn('form_data->district', $allDistVariants)
-                      ->orWhereIn('form_data->perm_district', $allDistVariants)
-                      ->orWhereIn('form_data->permanent_district', $allDistVariants);
-                }
-            });
-        }
-
-        // District filter (handles both Bengali & English variants)
-        if ($request->filled('district')) {
-            $rawDst = trim($request->district);
-            $canonicalDst = BangladeshGeo::normalizeDistrict($rawDst) ?: $rawDst;
-            $dstVariants = BangladeshGeo::getVariants($canonicalDst);
-
-            $regQuery->where(function ($q) use ($dstVariants) {
-                $q->whereIn('district', $dstVariants)
-                  ->orWhereIn('form_data->district', $dstVariants)
-                  ->orWhereIn('form_data->perm_district', $dstVariants)
-                  ->orWhereIn('form_data->permanent_district', $dstVariants)
-                  ->orWhere(function ($sq) use ($dstVariants) {
-                      foreach ($dstVariants as $v) {
-                          $sq->orWhere('district', 'like', "%{$v}%")
-                             ->orWhere('form_data->district', 'like', "%{$v}%")
-                             ->orWhere('form_data->perm_district', 'like', "%{$v}%")
-                             ->orWhere('form_data->permanent_district', 'like', "%{$v}%");
-                      }
-                  });
-            });
-        }
-
-        // Category / Author Category & Little Magazine filter
-        if ($request->filled('category')) {
-            $cat = trim($request->category);
-            if ($cat === 'littlemag' || $cat === 'লিটিলম্যাগ' || $cat === 'লিটিলম্যাগাজিন' || $cat === 'লিটিলম্যাগ সম্পাদক' || $cat === 'ছোটকাগজ') {
-                $regQuery->where(function ($q) {
-                    $q->where(function ($sq) {
-                        $sq->whereNotNull('form_data->magazine_name')
-                           ->where('form_data->magazine_name', '!=', '');
-                    })
-                    ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-                });
-            } else {
-                $regQuery->where(function ($q) use ($cat) {
-                    $q->where('form_data->author_category', 'like', "%{$cat}%")
-                      ->orWhere('form_data->author_categories', 'like', "%{$cat}%")
-                      ->orWhere('designation_or_class', 'like', "%{$cat}%")
-                      ->orWhere('form_data->genres', 'like', "%{$cat}%");
-                });
-            }
-        } elseif ($request->boolean('is_littlemag')) {
-            $regQuery->where(function ($q) {
-                $q->where(function ($sq) {
-                    $sq->whereNotNull('form_data->magazine_name')
-                       ->where('form_data->magazine_name', '!=', '');
-                })
-                ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-            });
-        }
-
-        // Alphabetical or Custom Sorting
-        $sort = $request->input('sort', 'latest');
-        if ($sort === 'alpha' || $sort === 'name') {
-            $regQuery->orderBy('name', 'asc');
-        } elseif ($sort === 'alpha_desc') {
-            $regQuery->orderBy('name', 'desc');
-        } elseif ($sort === 'oldest') {
-            $regQuery->oldest();
-        } elseif ($sort === 'reg_no') {
-            $regQuery->orderBy('registration_number', 'asc');
-        } else {
-            $regQuery->latest();
-        }
-
-        // Smart Auto-Invalidating Conflict Analysis & Campaign Metrics Cache
-        $regCount = $campaign->registrations_count ?? $campaign->registrations()->count();
-        $maxUpdated = $campaign->registrations()->max('updated_at') ?? '0';
-        $analysisCacheKey = "camp_{$campaign->id}_analysis_v_{$regCount}_{$maxUpdated}";
-
-        $analysis = Cache::remember($analysisCacheKey, 300, function () use ($campaign) {
-            $normPhoneFn = function ($phone) {
-                if (!$phone) return '';
-                $digits = preg_replace('/[^0-9]/', '', (string)$phone);
-                if (str_starts_with($digits, '880') && strlen($digits) === 13) {
-                    $digits = substr($digits, 2);
-                }
-                return $digits;
-            };
-
-            // Query only lightweight columns needed for analysis to minimize memory and DB I/O
-            $allCampaignRegistrations = $campaign->registrations()
-                ->select([
-                    'id', 'event_campaign_id', 'user_id', 'registration_number',
-                    'name', 'phone', 'email', 'district', 'designation_or_class',
-                    'status', 'payment_status', 'amount_paid', 'form_data', 'created_at'
-                ])
-                ->with(['user:id,phone'])
-                ->get();
-
-            $phoneGroups = [];
-            $emailGroups = [];
-
-            foreach ($allCampaignRegistrations as $r) {
-                $pNorm = $normPhoneFn($r->phone);
-                if (!empty($pNorm)) {
-                    $phoneGroups[$pNorm][] = [
-                        'id'     => $r->id,
-                        'reg_no' => $r->registration_number,
-                        'name'   => $r->name,
-                        'phone'  => $r->phone,
-                    ];
-                }
-
-                if (!empty($r->email)) {
-                    $eNorm = strtolower(trim($r->email));
-                    $emailGroups[$eNorm][] = [
-                        'id'     => $r->id,
-                        'reg_no' => $r->registration_number,
-                        'name'   => $r->name,
-                        'email'  => $r->email,
-                    ];
-                }
-            }
-
-            $conflictMap = [];
-            $conflictRegIds = [];
-            $duplicatePhoneMap = [];
-
-            foreach ($phoneGroups as $pNorm => $group) {
-                if (count($group) > 1) {
-                    $duplicatePhoneMap[$pNorm] = count($group);
-                }
-            }
-
-            $geoConflictRegIds = [];
-            $phoneConflictRegIds = [];
-
-            foreach ($allCampaignRegistrations as $r) {
-                $pNorm = $normPhoneFn($r->phone);
-                $hasDupPhone = !empty($pNorm) && isset($phoneGroups[$pNorm]) && count($phoneGroups[$pNorm]) > 1;
-                $otherPhoneRegs = $hasDupPhone 
-                    ? array_values(array_filter($phoneGroups[$pNorm], fn($item) => $item['id'] !== $r->id))
-                    : [];
-
-                $userPhoneNorm = $r->user ? $normPhoneFn($r->user->phone) : '';
-                $hasUserMismatch = ($r->user && !empty($userPhoneNorm) && !empty($pNorm) && $userPhoneNorm !== $pNorm);
-
-                $eNorm = !empty($r->email) ? strtolower(trim($r->email)) : '';
-                $hasDupEmail = !empty($eNorm) && isset($emailGroups[$eNorm]) && count($emailGroups[$eNorm]) > 1;
-                $otherEmailRegs = $hasDupEmail 
-                    ? array_values(array_filter($emailGroups[$eNorm], fn($item) => $item['id'] !== $r->id))
-                    : [];
-
-                // Division & District Geo Conflict Checking
-                $rawDiv = $r->form_data['perm_division'] ?? ($r->form_data['division'] ?? null);
-                $rawDist = $r->district ?: ($r->form_data['perm_district'] ?? ($r->form_data['permanent_district'] ?? ($r->form_data['district'] ?? null)));
-                $normDiv = BangladeshGeo::normalizeDivision($rawDiv);
-                $normDist = BangladeshGeo::normalizeDistrict($rawDist);
-                $expectedDivForDist = BangladeshGeo::getDivisionForDistrict($normDist);
-
-                $hasGeoConflict = false;
-                $geoConflictDetails = null;
-
-                if (!empty($normDiv) && !empty($expectedDivForDist) && $normDiv !== $expectedDivForDist) {
-                    $hasGeoConflict = true;
-                    $geoConflictDetails = "বিভাগ অমিল: জেলা '{$normDist}' মূলত {$expectedDivForDist} বিভাগের অন্তর্ভুক্ত, কিন্তু বিভাগে '{$normDiv}' দেওয়া রয়েছে।";
-                } elseif (!empty($rawDist) && ($normDist === 'অনির্ধারিত জেলা' || !in_array($normDist, array_merge(...array_values(BangladeshGeo::DIVISIONS)), true))) {
-                    $hasGeoConflict = true;
-                    $geoConflictDetails = "অজ্ঞাত জেলা: '{$rawDist}' বাংলাদেশের ৬৪ জেলার তালিকায় পাওয়া যায়নি।";
-                }
-
-                if ($hasDupPhone || $hasUserMismatch || $hasDupEmail || $hasGeoConflict) {
-                    $conflictRegIds[] = $r->id;
-                    if ($hasGeoConflict) {
-                        $geoConflictRegIds[] = $r->id;
-                    }
-                    if ($hasDupPhone || $hasUserMismatch || $hasDupEmail) {
-                        $phoneConflictRegIds[] = $r->id;
-                    }
-
-                    $conflictMap[$r->id] = [
-                        'has_conflict'          => true,
-                        'duplicate_phone'       => $hasDupPhone,
-                        'other_regs_with_phone' => $otherPhoneRegs,
-                        'user_mismatch'         => $hasUserMismatch,
-                        'user_phone'            => $r->user?->phone,
-                        'duplicate_email'       => $hasDupEmail,
-                        'other_regs_with_email' => $otherEmailRegs,
-                        'geo_conflict'          => $hasGeoConflict,
-                        'geo_conflict_details'  => $geoConflictDetails,
-                        'norm_div'              => $normDiv,
-                        'norm_dist'             => $normDist,
-                        'expected_div'          => $expectedDivForDist,
-                    ];
-                }
-            }
-
-            $totalConflictCount = count(array_unique($conflictRegIds));
-            $phoneConflictCount = count(array_unique($phoneConflictRegIds));
-            $geoConflictCount   = count(array_unique($geoConflictRegIds));
-
-            $totalRegistrations = $allCampaignRegistrations->count();
-            $totalCollected = $allCampaignRegistrations->where('payment_status', 'verified')->sum('amount_paid');
-            $pendingCount = $allCampaignRegistrations->where('status', 'pending')->count();
-            $confirmedCount = $allCampaignRegistrations->whereIn('status', ['confirmed', 'approved', 'selected', 'attended'])->count();
-
-            $geoDatabase = [];
-            $divisionStats = [];
-            $districtStats = [];
-            $littleMagList = collect();
-            $categoryStats = [];
-
-            foreach ($allCampaignRegistrations as $reg) {
-                $dist = $reg->resolved_district;
-                $div = $reg->resolved_division;
-
-                if (!isset($geoDatabase[$div])) {
-                    $geoDatabase[$div] = [];
-                    $divisionStats[$div] = 0;
-                }
-                if (!isset($geoDatabase[$div][$dist])) {
-                    $geoDatabase[$div][$dist] = collect();
-                    $districtStats[$dist] = 0;
-                }
-
-                $geoDatabase[$div][$dist]->push($reg);
-                $divisionStats[$div]++;
-                $districtStats[$dist]++;
-
-                if ($reg->isLittleMagEditor()) {
-                    $littleMagList->push($reg);
-                }
-
-                // Extract all author categories & roles
-                $cats = [];
-                if (!empty($reg->form_data['author_categories']) && is_array($reg->form_data['author_categories'])) {
-                    $cats = array_merge($cats, $reg->form_data['author_categories']);
-                } elseif (!empty($reg->form_data['author_category'])) {
-                    $parts = array_map('trim', explode(',', $reg->form_data['author_category']));
-                    $cats = array_merge($cats, $parts);
-                }
-                if (!empty($reg->designation_or_class) && !in_array($reg->designation_or_class, $cats, true)) {
-                    $cats[] = trim($reg->designation_or_class);
-                }
-                if ($reg->isLittleMagEditor()) {
-                    $cats[] = 'লিটিলম্যাগ সম্পাদক';
-                }
-                $cats = array_unique(array_filter($cats));
-                foreach ($cats as $cName) {
-                    $categoryStats[$cName] = ($categoryStats[$cName] ?? 0) + 1;
-                }
-            }
-            arsort($categoryStats);
-
-            // Sort Divisions alphabetically (Bengali Unicode collation)
-            uksort($geoDatabase, function ($a, $b) {
-                if ($a === 'অনির্ধারিত বিভাগ') return 1;
-                if ($b === 'অনির্ধারিত বিভাগ') return -1;
-                return strcmp($a, $b);
-            });
-
-            // Within each Division, sort Districts alphabetically and participants alphabetically
-            foreach ($geoDatabase as $divName => $dists) {
-                uksort($geoDatabase[$divName], function ($a, $b) {
-                    if ($a === 'অনির্ধারিত জেলা') return 1;
-                    if ($b === 'অনির্ধারিত জেলা') return -1;
-                    return strcmp($a, $b);
-                });
-
-                foreach ($geoDatabase[$divName] as $dName => $pList) {
-                    $geoDatabase[$divName][$dName] = $pList->sort(function ($a, $b) {
-                        return strcmp($a->name, $b->name);
-                    })->values();
-                }
-            }
-
-            // Sort Little Magazine List alphabetically (by Magazine Name, then Editor Name)
-            $littleMagList = $littleMagList->sort(function ($a, $b) {
-                $magA = $a->magazine_name ?: $a->name;
-                $magB = $b->magazine_name ?: $b->name;
-                return strcmp($magA, $magB);
-            })->values();
-
-            $totalLittleMagCount = $littleMagList->count();
-            $totalGeoDivisions = count(array_filter(array_keys($geoDatabase), fn($d) => $d !== 'অনির্ধারিত বিভাগ'));
-            $totalGeoDistricts = count(array_filter(array_keys($districtStats), fn($d) => $d !== 'অনির্ধারিত জেলা'));
-
-            return [
-                'totalRegistrations'   => $totalRegistrations,
-                'totalCollected'       => $totalCollected,
-                'pendingCount'         => $pendingCount,
-                'confirmedCount'       => $confirmedCount,
-                'duplicatePhoneMap'    => $duplicatePhoneMap,
-                'phoneConflictCount'   => $phoneConflictCount,
-                'geoConflictCount'     => $geoConflictCount,
-                'totalConflictCount'   => $totalConflictCount,
-                'conflictRegIds'       => array_values(array_unique($conflictRegIds)),
-                'geoConflictRegIds'    => array_values(array_unique($geoConflictRegIds)),
-                'phoneConflictRegIds'  => array_values(array_unique($phoneConflictRegIds)),
-                'conflictMap'          => $conflictMap,
-                'geoDatabase'          => $geoDatabase,
-                'divisionStats'        => $divisionStats,
-                'districtStats'        => $districtStats,
-                'categoryStats'        => $categoryStats,
-                'littleMagList'        => $littleMagList,
-                'totalLittleMagCount'  => $totalLittleMagCount,
-                'totalGeoDivisions'    => $totalGeoDivisions,
-                'totalGeoDistricts'    => $totalGeoDistricts,
-            ];
-        });
-
-        // Unpack cached analysis instantly without re-querying
-        $totalRegistrations  = $analysis['totalRegistrations'];
-        $totalCollected      = $analysis['totalCollected'];
-        $pendingCount        = $analysis['pendingCount'];
-        $confirmedCount      = $analysis['confirmedCount'] ?? 0;
-        $selectedCount       = $confirmedCount;
-        $duplicatePhoneMap   = $analysis['duplicatePhoneMap'];
-        $phoneConflictCount  = $analysis['phoneConflictCount'];
-        $geoConflictCount    = $analysis['geoConflictCount'];
-        $totalConflictCount  = $analysis['totalConflictCount'];
-        $conflictMap         = $analysis['conflictMap'];
-        $geoDatabase         = $analysis['geoDatabase'];
-        $divisionStats       = $analysis['divisionStats'];
-        $districtStats       = $analysis['districtStats'];
-        $categoryStats       = $analysis['categoryStats'];
-        $littleMagList       = $analysis['littleMagList'];
-        $totalLittleMagCount = $analysis['totalLittleMagCount'];
-        $totalGeoDivisions   = $analysis['totalGeoDivisions'];
-        $totalGeoDistricts   = $analysis['totalGeoDistricts'];
-
-        // Fast Conflict Filtering
-        if ($request->boolean('has_conflict')) {
-            $conflictType = $request->input('conflict_type');
-            if ($conflictType === 'geo') {
-                $targetIds = $analysis['geoConflictRegIds'];
-            } elseif ($conflictType === 'phone') {
-                $targetIds = $analysis['phoneConflictRegIds'];
-            } else {
-                $targetIds = $analysis['conflictRegIds'];
-            }
-            $regQuery->whereIn('id', !empty($targetIds) ? $targetIds : [-1]);
-        }
+        $sort = (string) $request->input('sort', 'latest');
+        $totalRegistrations = $counts['total'];
+        $pendingCount = $counts['pending'];
+        $selectedCount = $counts['confirmed'];
+        $activeFilters = array_diff_key(CampaignFilter::query($request), ['sort' => 1]);
 
         $perPage = (int) $request->input('per_page', $campaign->table_settings['per_page'] ?? 25);
         if (!in_array($perPage, [10, 25, 50, 100, 250], true)) {
@@ -578,29 +244,50 @@ class EventCampaignAdminController extends Controller
 
         $registrations = $regQuery->paginate($perPage)->withQueryString();
 
+        // typing in the search box asks for the rows only
+        if ($request->boolean('rows') && $request->ajax()) {
+            return response()->json([
+                'rows'  => view('admin.event_campaigns.partials.rows', compact('campaign', 'registrations', 'perPage') + ['conflictMap' => $analysis['conflictMap']])->render(),
+                'pager' => (string) $registrations->links(),
+                'total' => $registrations->total(),
+                'counts' => array_map([Bn::class, 'num'], $counts + ['conflicts' => $analysis['totalConflictCount'], 'geo' => $analysis['geoConflictCount'], 'phone' => $analysis['phoneConflictCount'], 'littlemag' => $analysis['totalLittleMagCount'], 'shown' => $registrations->total()]),
+            ]);
+        }
+
         return view('admin.event_campaigns.show', compact(
-            'campaign',
-            'registrations',
-            'totalRegistrations',
-            'totalCollected',
-            'pendingCount',
-            'selectedCount',
-            'perPage',
-            'geoDatabase',
-            'divisionStats',
-            'districtStats',
-            'categoryStats',
-            'littleMagList',
-            'totalLittleMagCount',
-            'totalGeoDivisions',
-            'totalGeoDistricts',
-            'duplicatePhoneMap',
-            'phoneConflictCount',
-            'geoConflictCount',
-            'totalConflictCount',
-            'conflictMap',
-            'sort'
-        ));
+            'campaign', 'registrations', 'counts', 'totalRegistrations', 'pendingCount', 'selectedCount', 'perPage', 'sort', 'activeFilters'
+        ) + \Illuminate\Support\Arr::except($analysis, ['conflictIds']));
+    }
+
+    /** One person's windows (details, edit, message, marks): fetched when a button in the row is pressed. */
+    public function registrationDialogs(EventRegistration $registration)
+    {
+        $registration->load('campaign', 'user');
+        abort_unless($registration->campaign, 404);
+        $conflicts = CampaignAnalysis::for($registration->campaign)['conflictMap'];
+
+        return response()->view('admin.event_campaigns.partials.dialogs', [
+            'campaign' => $registration->campaign, 'reg' => $registration, 'conflict' => $conflicts[$registration->id] ?? null,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /** The place list, the little magazine list, the form studio and the card designer: each fetched when it is opened. */
+    public function tab(Request $request, EventCampaign $campaign, string $tab)
+    {
+        if (in_array($tab, ['form', 'card'], true)) {
+            abort_unless($request->user()?->hasPermission('users.manage'), 403);
+
+            return response()->view('admin.event_campaigns.partials.' . ($tab === 'form' ? 'form_studio' : 'card_design'), compact('campaign'))->header('Cache-Control', 'no-store');
+        }
+        $campaign->loadCount('registrations');
+        $analysis = CampaignAnalysis::for($campaign);
+        $data = compact('campaign') + \Illuminate\Support\Arr::except($analysis, ['conflictIds'])
+            + ['totalRegistrations' => $campaign->registrations_count, 'pendingCount' => CampaignAnalysis::counts($campaign)['pending'], 'selectedCount' => CampaignAnalysis::counts($campaign)['confirmed']];
+
+        return response()->view(...($tab === 'geo'
+            ? ['admin.event_campaigns.partials.geo_database', $data + ['geoDatabase' => CampaignAnalysis::geoList($campaign)]]
+            : ['admin.event_campaigns.partials.littlemag_directory', $data + ['littleMagList' => CampaignAnalysis::littleMags($campaign)]]
+        ))->header('Cache-Control', 'no-store');
     }
 
     /**
@@ -618,7 +305,7 @@ class EventCampaignAdminController extends Controller
     {
         $validated = $request->validate([
             'title'                => 'required|string|max:255',
-            'slug'                 => 'required|string|max:100|alpha_dash|unique:event_campaigns,slug,' . $campaign->id,
+            'slug'                 => ['required', 'string', 'max:100', 'alpha_dash:ascii', 'unique:event_campaigns,slug,' . $campaign->id, $this->freeSlug($campaign)],
             'type'                 => 'required|string|in:event,donation,scholarship,competition,workshop,library,book_grant,writer',
             'badge_text'           => 'nullable|string|max:50',
             'short_description'    => 'nullable|string|max:500',
@@ -648,31 +335,23 @@ class EventCampaignAdminController extends Controller
             'sch_logo_side'        => 'nullable|in:left,center,hidden',
             'number_prefix'        => ['nullable', 'regex:/^[A-Za-z0-9]{1,12}$/'],
             'form_logo_image'      => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:8192',
-        ], [
-            'banner_image.max' => 'Banner is larger than 6 MB.',
-            'banner_image.uploaded' => 'Banner upload failed (file too large for the server). Pick a smaller image.',
-            'form_logo_image.max' => 'Logo is larger than 8 MB.',
-            'form_logo_image.uploaded' => 'Logo upload failed (file too large for the server). Pick a smaller image.',
-        ]);
+        ], self::MESSAGES);
+        $drop = [];   // replaced files, removed only after the campaign is saved
 
         if ($request->hasFile('banner_image')) {
-            // Store the new file first; the old one is removed only once the new one is safely saved.
-            $validated['banner_image'] = \App\Services\ImageOptimizerService::convertAndStore($request->file('banner_image'), 'campaigns', 'public');
-            if ($campaign->banner_image && Storage::disk('public')->exists($campaign->banner_image)) {
-                Storage::disk('public')->delete($campaign->banner_image);
-            }
+            $validated['banner_image'] = CampaignFiles::store($request->file('banner_image'), 'campaigns');
+            $drop[] = $campaign->banner_image;
         } elseif ($request->boolean('remove_banner')) {
-            if ($campaign->banner_image && Storage::disk('public')->exists($campaign->banner_image)) {
-                Storage::disk('public')->delete($campaign->banner_image);
-            }
             $validated['banner_image'] = null;
+            $drop[] = $campaign->banner_image;
         }
         unset($validated['remove_banner'], $validated['form_logo_image'], $validated['sch_title'], $validated['sch_heading'], $validated['sch_session'], $validated['sch_logo_side'], $validated['number_prefix']);
 
         $validated['has_fee_or_donation'] = !empty($request->has_fee_or_donation);
         $validated['is_donation_flexible'] = !empty($request->is_donation_flexible);
         $validated['is_active'] = $request->has('is_active') ? (bool) $request->is_active : true;
-        $validated['slug'] = strtolower(trim($validated['slug']));
+        $campaign->moveTo($validated['slug']);   // an old address keeps opening this campaign
+        unset($validated['slug']);
         $validated['theme_color'] = ($validated['theme_color'] ?? null) ?: '#0284c7';
 
         if ($request->has('custom_fields_json')) {
@@ -686,22 +365,19 @@ class EventCampaignAdminController extends Controller
             if (is_array($decoded)) {
                 // The logo file path is owned by the server. The page's copy can be stale (e.g. the logo was
                 // changed from the campaign page meanwhile) and would point at a deleted file.
-                unset($decoded['logo_image']);
+                unset($decoded['logo_image'], $decoded['logo_url'], $decoded['old_slugs'], $decoded['card_design']);
                 $fSettings = array_merge($fSettings, $decoded);
             }
         }
 
         // Form logo handling from edit page
         if ($request->boolean('remove_form_logo')) {
-            if (!empty($fSettings['logo_image']) && Storage::disk('public')->exists($fSettings['logo_image'])) {
-                Storage::disk('public')->delete($fSettings['logo_image']);
-            }
-            unset($fSettings['logo_image']);
+            array_push($drop, $fSettings['logo_image'] ?? null, $fSettings['logo_url'] ?? null);
+            unset($fSettings['logo_image'], $fSettings['logo_url']);
         } elseif ($request->hasFile('form_logo_image')) {
-            $newLogo = \App\Services\ImageOptimizerService::convertAndStore($request->file('form_logo_image'), 'campaigns/logos', 'public');
-            if (!empty($fSettings['logo_image']) && Storage::disk('public')->exists($fSettings['logo_image'])) {
-                Storage::disk('public')->delete($fSettings['logo_image']);
-            }
+            $newLogo = CampaignFiles::store($request->file('form_logo_image'), 'campaigns/logos');
+            array_push($drop, $fSettings['logo_image'] ?? null, $fSettings['logo_url'] ?? null);
+            unset($fSettings['logo_url']);
             $fSettings['logo_image'] = $newLogo;
         }
 
@@ -714,7 +390,12 @@ class EventCampaignAdminController extends Controller
         }
 
         if ($request->filled('form_logo_size')) {
-            $fSettings['logo_size'] = max(30, min(200, intval($request->form_logo_size)));
+            $size = (int) $request->form_logo_size;
+            if ($size !== $campaign->logoLook()['height']) {   // untouched slider: keep the width and height set in the studio
+                $fSettings['logo_width'] = max(EventCampaign::LOGO_MIN, min(EventCampaign::LOGO_MAX_WIDTH, $size));
+                $fSettings['logo_height'] = max(EventCampaign::LOGO_MIN, min(EventCampaign::LOGO_MAX_HEIGHT, $size));
+                $fSettings['logo_size'] = $fSettings['logo_height'];
+            }
         }
         if ($request->has('form_venue')) {
             $fSettings['form_venue'] = trim($request->input('form_venue'));
@@ -732,9 +413,10 @@ class EventCampaignAdminController extends Controller
         $validated['form_settings'] = $fSettings;
 
         $campaign->update($validated);
+        array_map([CampaignFiles::class, 'drop'], $drop);
 
         return redirect()->route('admin.event-campaigns.show', $campaign->id)
-            ->with('success', 'Campaign updated successfully.');
+            ->with('success', 'ক্যাম্পেইন সংরক্ষণ করা হয়েছে।');
     }
 
     /**
@@ -745,15 +427,15 @@ class EventCampaignAdminController extends Controller
         $validated = $request->validate([
             'title'      => 'required|string|max:255',
             'badge_text' => 'nullable|string|max:50',
-            'slug'       => 'nullable|string|max:100|alpha_dash|unique:event_campaigns,slug,' . $campaign->id,
-        ]);
+            'slug'       => ['nullable', 'string', 'max:100', 'alpha_dash:ascii', 'unique:event_campaigns,slug,' . $campaign->id, $this->freeSlug($campaign)],
+        ], self::MESSAGES);
 
         $campaign->title = trim($validated['title']);
         if ($request->has('badge_text')) {
             $campaign->badge_text = $validated['badge_text'];
         }
         if (!empty($validated['slug'])) {
-            $campaign->slug = strtolower(trim($validated['slug']));
+            $campaign->moveTo($validated['slug']);
         }
         $campaign->save();
 
@@ -764,11 +446,11 @@ class EventCampaignAdminController extends Controller
                 'badge_text' => $campaign->badge_text,
                 'slug'       => $campaign->slug,
                 'public_url' => $campaign->public_url,
-                'message'    => 'Title updated successfully.',
+                'message'    => 'নাম সংরক্ষণ করা হয়েছে।',
             ]);
         }
 
-        return back()->with('success', 'Title updated successfully.');
+        return back()->with('success', 'নাম সংরক্ষণ করা হয়েছে।');
     }
 
     /**
@@ -789,11 +471,11 @@ class EventCampaignAdminController extends Controller
             return response()->json([
                 'success'        => true,
                 'table_settings' => $campaign->table_settings,
-                'message'        => 'Table settings updated.',
+                'message'        => 'তালিকার সাজ সংরক্ষণ করা হয়েছে।',
             ]);
         }
 
-        return back()->with('success', 'Table settings updated.');
+        return back()->with('success', 'তালিকার সাজ সংরক্ষণ করা হয়েছে।');
     }
 
     /**
@@ -801,18 +483,19 @@ class EventCampaignAdminController extends Controller
      */
     public function toggleStatus(Request $request, EventCampaign $campaign)
     {
-        $campaign->is_active = !$campaign->is_active;
+        $campaign->is_active = $request->has('is_active') ? $request->boolean('is_active') : !$campaign->is_active;
         $campaign->save();
+        $said = $campaign->is_active ? 'নিবন্ধন চালু হয়েছে।' : 'নিবন্ধন বন্ধ হয়েছে।';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success'   => true,
                 'is_active' => (bool) $campaign->is_active,
-                'message'   => $campaign->is_active ? 'Campaign activated.' : 'Campaign deactivated.',
+                'message'   => $said,
             ]);
         }
 
-        return back()->with('success', $campaign->is_active ? 'Campaign activated.' : 'Campaign deactivated.');
+        return back()->with('success', $said);
     }
 
     /**
@@ -822,33 +505,52 @@ class EventCampaignAdminController extends Controller
     {
         $newSlug = $campaign->slug . '-copy';
         $counter = 1;
-        while (EventCampaign::where('slug', $newSlug)->exists()) {
+        while (EventCampaign::withTrashed()->where('slug', $newSlug)->exists()) {
             $newSlug = $campaign->slug . '-copy-' . (++$counter);
         }
 
         $clone = $campaign->replicate();
-        $clone->title = $campaign->title . ' (Copy)';
+        $clone->title = $campaign->title . ' (কপি)';
         $clone->slug = $newSlug;
         $clone->is_active = false; // cloned starts as inactive
+        // the copy gets its own picture files, so changing or deleting one campaign's logo never touches the other
+        $clone->banner_image = CampaignFiles::copy($campaign->banner_image);
+        $fs = is_array($campaign->form_settings) ? $campaign->form_settings : [];
+        unset($fs['old_slugs']);
+        foreach (['logo_image', 'logo_url'] as $key) {
+            if (!empty($fs[$key])) {
+                $fs[$key] = CampaignFiles::copy($fs[$key]);
+            }
+        }
+        foreach (['bg_image', 'logo_image', 'event_logo_image'] as $key) {
+            if (!empty($fs['card_design'][$key])) {
+                $fs['card_design'][$key] = CampaignFiles::copy($fs['card_design'][$key]);
+            }
+        }
+        $clone->form_settings = $fs;
         $clone->created_at = now();
         $clone->updated_at = now();
         $clone->save();
 
         return redirect()->route('admin.event-campaigns.edit', $clone->id)
-            ->with('success', "Campaign cloned successfully as '{$clone->title}'. Configure settings and activate.");
+            ->with('success', "'{$clone->title}' নামে কপি হয়েছে। দেখে নিয়ে চালু করুন।");
     }
 
     /**
      * Delete an Event Campaign.
      * Note: Users who registered remain intact in users table as registered customers!
      */
-    public function destroy(EventCampaign $campaign)
+    public function destroy(Request $request, EventCampaign $campaign)
     {
         $title = $campaign->title;
+        $count = $campaign->registrations()->count();
+        if ($count > 0 && trim(Bn::latin($request->input('confirm_count'))) !== (string) $count) {
+            return back()->with('error', "'{$title}'-এ " . Bn::num($count) . 'টি নিবন্ধন আছে। মুছতে হলে নিশ্চিত করার ঘরে নিবন্ধনের সংখ্যাটি লিখুন।');
+        }
         $campaign->delete();
 
         return redirect()->route('admin.event-campaigns.index')
-            ->with('success', "Campaign '{$title}' deleted. Registered customers remain safe in Users list.");
+            ->with('success', "'{$title}' মুছে ফেলা হয়েছে। নিবন্ধিত মানুষের অ্যাকাউন্ট আগের মতোই আছে।");
     }
 
     /**
@@ -902,12 +604,12 @@ class EventCampaignAdminController extends Controller
         // One registration per phone number per campaign, the same rule as the public form
         $duplicate = EventRegistration::where('event_campaign_id', $campaign->id)->whereIn('phone', $queryPhones)->first();
         if ($duplicate) {
-            $msg = "This mobile number is already registered in this campaign (#{$duplicate->registration_number} - {$duplicate->name}).";
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => $msg], 422);
-            }
+            return $this->reply($request, "এই মোবাইল নম্বরে আগেই নিবন্ধন আছে (#{$duplicate->registration_number}, {$duplicate->name})।", [], false);
+        }
 
-            return back()->withInput()->with('error', $msg);
+        // Seats: the admin may go over the limit, but only knowingly
+        if ($campaign->isFull() && !$request->boolean('over_limit')) {
+            return $this->reply($request, 'আসন পূর্ণ (' . Bn::num($campaign->max_participants) . 'টি)। তবু যোগ করতে চাইলে "আসন পূর্ণ হলেও যোগ করুন" ঘরে টিক দিন।', ['full' => true], false);
         }
 
         // Auto Create or Find User
@@ -935,7 +637,7 @@ class EventCampaignAdminController extends Controller
                 'role'              => User::ROLE_CUSTOMER,
                 'reg_status'        => User::STATUS_APPROVED,
                 'reg_type'          => 'buyer',
-                'phone_verified_at' => now(),
+                'phone_verified_at' => null,   // typed by the admin; its owner has not proved it yet
                 'reg_data'          => [
                     'registered_via_admin_campaign' => $campaign->slug,
                     'registered_at'                 => now()->toDateTimeString(),
@@ -1051,20 +753,12 @@ class EventCampaignAdminController extends Controller
             'payment_status'       => $payStatus,
             'transaction_id'       => $validated['transaction_id'] ?? null,
             'status'               => $regStatus,
-            'admin_notes'          => $validated['admin_notes'] ?? 'Added manually by admin',
+            'admin_notes'          => $validated['admin_notes'] ?? 'অ্যাডমিন যোগ করেছেন',
             'form_data'            => $formData,
             'ip_address'           => $request->ip(),
         ]);
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success'      => true,
-                'registration' => $registration,
-                'message'      => "Participant #{$regNumber} ({$registration->name}) successfully registered!",
-            ]);
-        }
-
-        return back()->with('success', "Participant #{$regNumber} ({$registration->name}) successfully registered by Admin.");
+        return $this->reply($request, "#{$regNumber} ({$registration->name}) যোগ হয়েছে।", ['registration' => $registration]);
     }
 
     /**
@@ -1096,6 +790,7 @@ class EventCampaignAdminController extends Controller
 
         $formData = $registration->form_data ?? [];
         $updateData = [];
+        $oldPhoto = null;
 
         if (isset($validated['pen_name'])) {
             $formData['pen_name'] = $validated['pen_name'];
@@ -1150,12 +845,13 @@ class EventCampaignAdminController extends Controller
                 $isEditor = (mb_strpos($catSingle, 'সম্পাদক') !== false || mb_strpos($catSingle, 'লিটিলম্যাগ') !== false);
                 if (!$isEditor) {
                     if ($request->boolean('clear_magazine') || !$request->filled('magazine_name')) {
-                        unset($formData['magazine_name']);
-                        unset($formData['magazine_issue_count']);
+                        $formData = $this->putMagazineAside($formData, $registration->form_data ?? []);
                     }
                     if ($registration->designation_or_class === 'সম্পাদক' || mb_strpos((string)$registration->designation_or_class, 'সম্পাদক') !== false) {
                         $updateData['designation_or_class'] = $catSingle;
                     }
+                } else {
+                    $formData = $this->bringMagazineBack($formData);
                 }
             }
         } elseif ($request->has('author_categories') && is_array($request->input('author_categories'))) {
@@ -1183,24 +879,16 @@ class EventCampaignAdminController extends Controller
         if ($request->filled('cropped_photo_data')) {
             $base64 = $request->input('cropped_photo_data');
             if (preg_match('/^data:image\/(\w+);base64,/', $base64)) {
-                $data = substr($base64, strpos($base64, ',') + 1);
-                $data = base64_decode($data);
-                if ($data !== false) {
-                    $oldPhoto = $formData['student_photo'] ?? ($formData['author_photo'] ?? null);
-                    if ($oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
-                        Storage::disk('public')->delete($oldPhoto);
-                    }
-                    $filename = \App\Services\ImageOptimizerService::convertBase64AndStore($base64, 'campaigns/participants', 'public')
-                        ?: tap('campaigns/participants/' . Str::random(32) . '.jpg', fn ($p) => Storage::disk('public')->put($p, $data));
-                    $formData['author_photo'] = $filename;
-                    $formData['student_photo'] = $filename;
+                $filename = \App\Services\ImageOptimizerService::convertBase64AndStore($base64, 'campaigns/participants', 'public');
+                if (!$filename) {
+                    return $this->reply($request, 'ছবিটি পড়া যায়নি। অন্য একটি ছবি দিন।', [], false);
                 }
+                $oldPhoto = $formData['student_photo'] ?? ($formData['author_photo'] ?? null);
+                $formData['author_photo'] = $filename;
+                $formData['student_photo'] = $filename;
             }
         } elseif ($request->hasFile('photo')) {
             $oldPhoto = $formData['student_photo'] ?? ($formData['author_photo'] ?? null);
-            if ($oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
-                Storage::disk('public')->delete($oldPhoto);
-            }
             $newPhoto = \App\Services\ImageOptimizerService::convertAndStore($request->file('photo'), 'campaigns/participants', 'public');
             $formData['author_photo'] = $newPhoto;
             $formData['student_photo'] = $newPhoto;
@@ -1221,36 +909,93 @@ class EventCampaignAdminController extends Controller
 
         $registration->update($updateData);
 
+        if (is_string($oldPhoto) && $oldPhoto !== '' && Storage::disk('public')->exists($oldPhoto)) {
+            Storage::disk('public')->delete($oldPhoto);   // the new picture is safely saved by now
+        }
+
+        $note = '';
         if ($request->boolean('sync_user_phone') && $registration->user && !empty($updateData['phone'])) {
-            $registration->user->update(['phone' => $updateData['phone']]);
+            $note = $this->setAccountPhone($registration->user, $updateData['phone'], $request->user());
+            $note = $note ? ' তবে অ্যাকাউন্টের নম্বর বদলানো হয়নি: ' . $note : ' অ্যাকাউন্টের নম্বরও বদলেছে।';
         }
 
-        // SMS notification on status transitions
-        if (!in_array($oldStatus, ['confirmed', 'selected', 'approved'], true) && in_array($registration->status, ['confirmed', 'selected'], true)) {
-            try {
-                $this->smsLater($registration->phone, $this->approvalSmsText($registration));
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("Update Registration Approval SMS error: " . $e->getMessage());
-            }
-        } elseif ($oldStatus !== 'rejected' && $registration->status === 'rejected') {
-            try {
-                $this->smsLater($registration->phone, $this->rejectionSmsText($registration));
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning("Update Registration Rejection SMS error: " . $e->getMessage());
-            }
-        }
+        $sms = $this->tellAboutStatus($registration, $oldStatus, $request->boolean('send_sms', true));
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success'      => true,
-                'registration' => $registration,
-                'message'      => "Participant #{$registration->registration_number} updated successfully.",
-            ]);
-        }
-
-        return back()->with('success', "Participant #{$registration->registration_number} updated successfully.");
+        return $this->reply($request, "#{$registration->registration_number} সংরক্ষণ হয়েছে।" . ($sms ? ' এসএমএস পাঠানো হচ্ছে।' : '') . $note, ['registration' => $registration]);
     }
 
+    /** The magazine's name is kept aside when its editor becomes a writer, so a wrong click can be undone. */
+    private function putMagazineAside(array $new, array $old): array
+    {
+        $kept = array_filter(['magazine_name' => $old['magazine_name'] ?? null, 'magazine_issue_count' => $old['magazine_issue_count'] ?? null], fn ($v) => trim((string) $v) !== '');
+        if ($kept) {
+            $new['previous_magazine'] = $kept;
+        }
+        unset($new['magazine_name'], $new['magazine_issue_count']);
+
+        return $new;
+    }
+
+    private function bringMagazineBack(array $formData): array
+    {
+        if (trim((string) ($formData['magazine_name'] ?? '')) === '' && !empty($formData['previous_magazine']) && is_array($formData['previous_magazine'])) {
+            $formData = array_merge($formData, \Illuminate\Support\Arr::only($formData['previous_magazine'], ['magazine_name', 'magazine_issue_count']));
+            unset($formData['previous_magazine']);
+        }
+
+        return $formData;
+    }
+
+    /**
+     * Gives an account another phone number, or says why not. The number is a login and a password-reset address:
+     * it must not belong to someone else, only the administrator touches a staff account, and its owner proves it again.
+     */
+    private function setAccountPhone(User $user, string $phone, ?User $by): ?string
+    {
+        $info = \App\Support\PhoneNormalizer::normalize($phone);
+        if (empty($info['core']) || strlen($info['core']) < 7) {
+            return 'নম্বরটি ঠিক নয়।';
+        }
+        if (!$by?->isAdmin() && (!in_array($user->role, [User::ROLE_CUSTOMER, null, ''], true) || $user->custom_role_id)) {
+            return 'এই অ্যাকাউন্টের নম্বর শুধু প্রধান অ্যাডমিন বদলাতে পারেন।';
+        }
+        $other = User::where('id', '!=', $user->id)->whereIn('phone', $info['query_phones'])->first();
+        if ($other) {
+            return "এই নম্বরে আরেকটি অ্যাকাউন্ট আছে (#{$other->id}, {$other->name})।";
+        }
+        if (in_array($user->phone, $info['query_phones'], true)) {
+            return null;
+        }
+        $data = is_array($user->reg_data) ? $user->reg_data : [];
+        unset($data['phone_verified_at']);
+        $user->forceFill(['phone' => $info['local_phone'], 'phone_verified_at' => null, 'reg_data' => $data])->save();
+
+        return null;
+    }
+
+    /** SMS only when the answer is new: yes to someone not yet approved, or no to someone not yet refused. */
+    private function tellAboutStatus(EventRegistration $r, ?string $oldStatus, bool $send = true): bool
+    {
+        $wasYes = in_array($oldStatus, CampaignFilter::APPROVED, true);
+        $text = match (true) {
+            $r->status === 'selected' && $oldStatus !== 'selected' && $r->isScholarship() => CampaignSms::selected($r),
+            in_array($r->status, ['confirmed', 'approved', 'selected'], true) && !$wasYes => CampaignSms::approval($r),
+            $r->status === 'rejected' && $oldStatus !== 'rejected' => CampaignSms::rejection($r),
+            default => null,
+        };
+        if (!$send || $text === null || !$r->phone) {
+            return false;
+        }
+        try {
+            $this->smsLater($r->phone, $text, $r);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Campaign status SMS error: ' . $e->getMessage());
+
+            return false;
+        }
+    }
     /**
      * Delete individual participant registration.
      */
@@ -1259,23 +1004,10 @@ class EventCampaignAdminController extends Controller
         $regNumber = $registration->registration_number;
         $name = $registration->name;
 
-        // Delete uploaded photo if exists
-        $formData = $registration->form_data ?? [];
-        $photo = $formData['student_photo'] ?? ($formData['author_photo'] ?? null);
-        if ($photo && Storage::disk('public')->exists($photo)) {
-            Storage::disk('public')->delete($photo);
-        }
-
+        // the photo stays: a deleted registration can still be brought back whole
         $registration->delete();
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => "Participant #{$regNumber} ({$name}) has been deleted successfully.",
-            ]);
-        }
-
-        return back()->with('success', "Participant #{$regNumber} ({$name}) has been deleted successfully.");
+        return $this->reply($request, "#{$regNumber} ({$name}) মুছে ফেলা হয়েছে।");
     }
 
     /**
@@ -1283,41 +1015,40 @@ class EventCampaignAdminController extends Controller
      */
     public function syncUserPhone(Request $request, EventRegistration $registration)
     {
-        $direction = $request->input('direction', 'to_reg'); // 'to_reg' or 'to_user'
         $user = $registration->user;
 
         if (!$user && !empty($registration->phone)) {
-            $foundUser = \App\Models\User::where('phone', $registration->phone)->first();
-            if ($foundUser) {
-                $registration->update(['user_id' => $foundUser->id]);
-                return response()->json([
-                    'success' => true,
-                    'message' => "নিবন্ধনটি ইউজার #{$foundUser->id} ({$foundUser->name})-এর সাথে সফলভাবে লিংক করা হয়েছে।",
-                ]);
+            $found = User::whereIn('phone', \App\Support\PhoneNormalizer::normalize($registration->phone)['query_phones'])->first();
+            if ($found) {
+                $registration->update(['user_id' => $found->id]);
+
+                return $this->safeJsonSuccess("নিবন্ধনটি {$found->name}-এর অ্যাকাউন্টের (#{$found->id}) সঙ্গে যুক্ত হয়েছে।");
             }
         }
-
-        if ($user) {
-            if ($direction === 'to_user') {
-                $user->update(['phone' => $registration->phone]);
-                $msg = "ইউজার #{$user->id}-এর ফোন নম্বর পরিবর্তন করে {$registration->phone} করা হয়েছে।";
-            } else {
-                $registration->update(['phone' => $user->phone]);
-                $msg = "নিবন্ধনের ফোন নম্বর পরিবর্তন করে ইউজারের ফোন নম্বর ({$user->phone}) অনুযায়ী সিঙ্ক করা হয়েছে।";
-            }
-
-            return response()->json([
-                'success' => true,
-                'message' => $msg,
-            ]);
+        if (!$user) {
+            return $this->safeJsonError('কোনো অ্যাকাউন্ট পাওয়া যায়নি।', 404);
         }
 
-        return response()->json([
-            'success' => false,
-            'message' => 'কোনো ইউজার অ্যাকাউন্ট পাওয়া যায়নি।',
-        ], 404);
+        if ($request->input('direction', 'to_reg') === 'to_user') {
+            if ($why = $this->setAccountPhone($user, (string) $registration->phone, $request->user())) {
+                return $this->safeJsonError($why);
+            }
+
+            return $this->safeJsonSuccess("{$user->name}-এর অ্যাকাউন্টের নম্বর এখন {$user->phone}। প্রথমবার ব্যবহারে নম্বরটি যাচাই করতে হবে।");
+        }
+
+        if (!$user->phone) {
+            return $this->safeJsonError('অ্যাকাউন্টে কোনো নম্বর নেই।');
+        }
+        $taken = EventRegistration::where('event_campaign_id', $registration->event_campaign_id)->where('id', '!=', $registration->id)
+            ->whereIn('phone', \App\Support\PhoneNormalizer::normalize($user->phone)['query_phones'])->first();
+        if ($taken) {
+            return $this->safeJsonError("এই নম্বরে আরেকটি নিবন্ধন আছে (#{$taken->registration_number}, {$taken->name})।");
+        }
+        $registration->update(['phone' => $user->phone]);
+
+        return $this->safeJsonSuccess("নিবন্ধনের নম্বর এখন অ্যাকাউন্টের মতো: {$user->phone}");
     }
-
     /**
      * Resolve Division/District Geo conflict by syncing the canonical division for the participant's district.
      */
@@ -1328,13 +1059,14 @@ class EventCampaignAdminController extends Controller
         $expectedDiv = $normDist ? \App\Support\BangladeshGeo::getDivisionForDistrict($normDist) : null;
 
         if (empty($expectedDiv)) {
-            $expectedDiv = $request->input('target_division');
+            $expectedDiv = BangladeshGeo::normalizeDivision((string) $request->input('target_division'));
+            $expectedDiv = isset(BangladeshGeo::DIVISIONS[$expectedDiv]) ? $expectedDiv : null;
         }
 
         if (empty($expectedDiv)) {
             return response()->json([
                 'success' => false,
-                'message' => "জেলা '{$rawDist}'-এর জন্য কোনো নির্ধারিত বিভাগ পাওয়া যায়নি।",
+                'message' => "'{$rawDist}' কোন বিভাগে, তা বের করা যায়নি। জেলার বানান ঠিক করুন।",
             ], 422);
         }
 
@@ -1345,9 +1077,6 @@ class EventCampaignAdminController extends Controller
         }
 
         $updateData = ['form_data' => $formData];
-        if (\Illuminate\Support\Facades\Schema::hasColumn('entries', 'division')) {
-            $updateData['division'] = $expectedDiv;
-        }
 
         $registration->update($updateData);
 
@@ -1389,15 +1118,12 @@ class EventCampaignAdminController extends Controller
                     $formData['division'] = $expectedDiv;
                 }
                 $updateData = ['form_data' => $formData];
-                if (\Illuminate\Support\Facades\Schema::hasColumn('entries', 'division')) {
-                    $updateData['division'] = $expectedDiv;
-                }
                 $reg->update($updateData);
                 $resolvedCount++;
             }
         }
 
-        $msg = "মোট {$resolvedCount}টি নিবন্ধনের বিভাগ-জেলা অমিল স্বয়ংক্রিয়ভাবে সংশোধন করা হয়েছে।";
+        $msg = Bn::num($resolvedCount) . 'টি নিবন্ধনের বিভাগ ঠিক করা হয়েছে।';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -1428,8 +1154,8 @@ class EventCampaignAdminController extends Controller
         ]);
 
         $msg = $newAwarded 
-            ? "Applicant #{$registration->registration_number} ({$registration->name}) is SELECTED for Scholarship!"
-            : "Applicant #{$registration->registration_number} ({$registration->name}) scholarship selection removed.";
+            ? "#{$registration->registration_number} ({$registration->name}) বৃত্তির জন্য নির্বাচিত হয়েছেন।"
+            : "#{$registration->registration_number} ({$registration->name}) নির্বাচিত তালিকা থেকে বাদ গেছেন।";
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -1454,38 +1180,17 @@ class EventCampaignAdminController extends Controller
             'campaign' => 'Event Action: ' . $campaignTitle,
         ]);
     }
-    /** Approval SMS worded for the registration's own campaign (library, scholarship or event). */
-    protected function approvalSmsText(EventRegistration $registration): string
+
+    private function statusFrom(string $word): ?string
     {
-        $registration->loadMissing('campaign');
-        $no = $registration->registration_number;
-        $campaignTitle = $registration->campaign?->title ?: 'বৃত্তি কার্যক্রম';
-
-        if ($registration->isLibrary()) {
-            return "আইডিয়া প্রকাশন — আপনার পাঠাগারের নিবন্ধন (#{$no}) অনুমোদিত হয়েছে। স্লিপ ডাউনলোড: " . $registration->securedUrl();
-        }
-        if ($registration->isScholarship()) {
-            return "আইডিয়া প্রকাশন — '{$campaignTitle}'-এ আপনার আবেদন (#{$no}) অনুমোদিত হয়েছে। ফরম: " . $registration->scholarshipUrl('print');
-        }
-
-        return "রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলায় আপনাকে স্বাগত। Download your card: " . $registration->securedUrl() . " — আইডিয়া প্রকাশন";
-    }
-
-    /** Rejection SMS worded for the registration's own campaign. */
-    protected function rejectionSmsText(EventRegistration $registration): string
-    {
-        $registration->loadMissing('campaign');
-        $no = $registration->registration_number;
-        $campaignTitle = $registration->campaign?->title ?: 'কার্যক্রম';
-
-        if ($registration->isLibrary()) {
-            return "আইডিয়া প্রকাশন — দুঃখিত, আপনার পাঠাগারের নিবন্ধন (#{$no}) অনুমোদন করা সম্ভব হয়নি। অনুসন্ধানে: 01726976982";
-        }
-        if ($registration->isScholarship()) {
-            return "আইডিয়া প্রকাশন — '{$campaignTitle}'-এ আপনার আবেদন (#{$no}) গৃহীত হয়নি। অনুসন্ধানে: 01726976982";
-        }
-
-        return "রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলা ২০২৬-এ আপনার নিবন্ধনটি বাতিল করা হয়েছে। অনুসন্ধানে: 01726976982 — আইডিয়া প্রকাশন";
+        return match (strtolower(trim($word))) {
+            'rejected', 'reject', 'cancel', 'cancelled' => 'rejected',
+            'pending', 'unapprove', 'unapproved', 'reset', 'mark_pending' => 'pending',
+            'confirmed', 'confirm', 'approved', 'approve' => 'confirmed',
+            'selected', 'select' => 'selected',
+            'attended', 'attend', 'mark_attended' => 'attended',
+            default => null,
+        };
     }
 
     /**
@@ -1493,104 +1198,32 @@ class EventCampaignAdminController extends Controller
      */
     public function toggleApproval(Request $request, EventRegistration $registration)
     {
-        $rawStatus = strtolower(trim((string)($request->input('status') ?: $request->input('action'))));
-        if (in_array($rawStatus, ['rejected', 'reject', 'cancel', 'cancelled', 'বাতিল'], true)) {
-            $newStatus = 'rejected';
-        } elseif (in_array($rawStatus, ['pending', 'unapprove', 'unapproved', 'reset', 'পেন্ডিং'], true)) {
-            $newStatus = 'pending';
-        } elseif (in_array($rawStatus, ['confirmed', 'confirm', 'approved', 'approve', 'এপ্রুভ'], true)) {
-            $newStatus = 'confirmed';
-        } elseif (in_array($rawStatus, ['selected', 'select'], true)) {
-            $newStatus = 'selected';
-        } elseif (in_array($rawStatus, ['attended', 'attend'], true)) {
-            $newStatus = 'attended';
-        } else {
-            $isApproved = in_array($registration->status, ['confirmed', 'selected', 'approved', 'attended'], true);
-            $newStatus = $isApproved ? 'pending' : 'confirmed';
+        $new = $this->statusFrom((string) ($request->input('status') ?: $request->input('action')))
+            ?? ($registration->isApproved() ? 'pending' : 'confirmed');
+        $old = $registration->status;
+        // "approve" for someone who already came (or is already approved) changes nothing and sends nothing
+        $same = $old === $new || ($new === 'confirmed' && $registration->isApproved());
+        if (!$same) {
+            $registration->update(['status' => $new]);
         }
+        $sms = !$same && $this->tellAboutStatus($registration, $old, $request->boolean('send_sms', true));
 
-        $registration->update([
-            'status' => $newStatus,
+        $who = "#{$registration->registration_number} ({$registration->name})";
+        $msg = $same
+            ? "{$who} আগে থেকেই {$registration->statusLabel()}। কিছু বদলায়নি, এসএমএসও যায়নি।"
+            : "{$who} এখন {$registration->statusLabel()}।" . ($sms ? ' এসএমএস পাঠানো হচ্ছে।' : '');
+
+        $counts = $registration->campaign ? CampaignAnalysis::counts($registration->campaign) : ['pending' => 0, 'confirmed' => 0];
+
+        return $this->reply($request, $msg, [
+            'status'          => $registration->status,
+            'status_label'    => $registration->statusLabel(),
+            'approved'        => $registration->isApproved(),
+            'sms'             => $sms,
+            'registration_id' => $registration->id,
+            'pending_count'   => $counts['pending'],
+            'confirmed_count' => $counts['confirmed'],
         ]);
-
-        $campaign = $registration->campaign;
-        if ($campaign) {
-            Cache::forget("campaign_analysis_{$campaign->id}");
-            Cache::forget("campaign_confirmed_count_{$campaign->id}");
-            Cache::forget("campaign_pending_count_{$campaign->id}");
-        }
-
-        $pendingCount = $campaign ? $campaign->registrations()->where('status', 'pending')->count() : 0;
-        $confirmedCount = $campaign ? $campaign->registrations()->whereIn('status', ['confirmed', 'selected', 'approved', 'attended'])->count() : 0;
-
-        if ($newStatus === 'confirmed' || $newStatus === 'selected') {
-            // SMS on approval
-            try {
-                $this->smsLater($registration->phone, $this->approvalSmsText($registration), $registration);
-            } catch (\Throwable $e) {
-                Log::warning("Approval SMS error: " . $e->getMessage());
-            }
-
-            $msg = "নিবন্ধন #{$registration->registration_number} ({$registration->name}) সফলভাবে এপ্রুভ (Approved) করা হয়েছে এবং স্বাগত ও কার্ড ডাউনলোড লিংক পাঠানো হয়েছে!";
-            
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json([
-                    'success'         => true,
-                    'status'          => $newStatus,
-                    'status_label'    => $newStatus === 'selected' ? 'Selected' : 'Confirmed',
-                    'approved'        => true,
-                    'message'         => $msg,
-                    'registration_id' => $registration->id,
-                    'pending_count'   => $pendingCount,
-                    'confirmed_count' => $confirmedCount,
-                ]);
-            }
-
-            return back()->with('success', $msg);
-        }
-
-        if ($newStatus === 'rejected') {
-            // SMS on rejection / cancellation
-            try {
-                $this->smsLater($registration->phone, $this->rejectionSmsText($registration), $registration);
-            } catch (\Throwable $e) {
-                Log::warning("Rejection SMS error: " . $e->getMessage());
-            }
-
-            $msg = "নিবন্ধন #{$registration->registration_number} ({$registration->name}) সফলভাবে বাতিল (Rejected) করা হয়েছে এবং নোটিশ পাঠানো হয়েছে!";
-
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json([
-                    'success'         => true,
-                    'status'          => 'rejected',
-                    'status_label'    => 'Rejected',
-                    'approved'        => false,
-                    'message'         => $msg,
-                    'registration_id' => $registration->id,
-                    'pending_count'   => $pendingCount,
-                    'confirmed_count' => $confirmedCount,
-                ]);
-            }
-
-            return back()->with('warning', $msg);
-        }
-
-        $msg = "নিবন্ধন #{$registration->registration_number} ({$registration->name}) স্ট্যাটাস পেন্ডিং (Pending) করা হয়েছে।";
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success'         => true,
-                'status'          => 'pending',
-                'status_label'    => 'Pending',
-                'approved'        => false,
-                'message'         => $msg,
-                'registration_id' => $registration->id,
-                'pending_count'   => $pendingCount,
-                'confirmed_count' => $confirmedCount,
-            ]);
-        }
-
-        return back()->with('info', $msg);
     }
 
     /**
@@ -1598,144 +1231,77 @@ class EventCampaignAdminController extends Controller
      */
     public function bulkAction(Request $request, EventCampaign $campaign)
     {
-        $action = $request->input('action');
-        $rawIds = $request->input('selected_ids');
-        $ids = is_array($rawIds) ? $rawIds : json_decode($rawIds, true);
+        $action = (string) $request->input('action');
+        $raw = $request->input('selected_ids');
+        $ids = array_values(array_unique(array_filter(array_map('intval', is_array($raw) ? $raw : (json_decode((string) $raw, true) ?: [])))));
+        if (!$ids) {
+            return $this->reply($request, 'আগে তালিকা থেকে অন্তত একজনকে বেছে নিন।', [], false);
+        }
 
-        if (empty($ids) || !is_array($ids)) {
-            if ($request->wantsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => 'কোনো অংশগ্রহণকারী নির্বাচন করা হয়নি।'], 422);
+        $regs = $campaign->registrations()->whereIn('id', $ids)->get()->each->setRelation('campaign', $campaign);
+        $total = $regs->count();
+        $send = $request->boolean('send_sms', true);
+        $changed = $sent = 0;
+        $status = $action === 'select_scholarship' ? 'selected' : ($action === 'delete' ? null : $this->statusFrom($action));
+
+        if ($status) {
+            foreach ($regs as $r) {
+                if ($r->status === $status || ($status === 'confirmed' && $r->isApproved())) {
+                    continue;
+                }
+                $old = $r->status;
+                $data = ['status' => $status];
+                if ($action === 'select_scholarship') {
+                    $data['form_data'] = ['is_scholarship_awarded' => true, 'scholarship_awarded_at' => now()->toDateTimeString()] + ($r->form_data ?? []);
+                }
+                $r->update($data);
+                $changed++;
+                $sent += $this->tellAboutStatus($r, $old, $send) ? 1 : 0;
             }
-            return back()->with('error', 'No participants selected for bulk action.');
+            $msg = Bn::num($changed) . ' জন এখন ' . EventRegistration::STATUS_LABELS[$status] . '।'
+                . ($changed < $total ? ' ' . Bn::num($total - $changed) . ' জন আগে থেকেই তাই ছিলেন।' : '')
+                . ($sent ? ' ' . Bn::num($sent) . ' জনকে এসএমএস পাঠানো হচ্ছে।' : '');
+        } elseif ($action === 'verify_payment') {
+            foreach ($regs->where('payment_status', 'pending') as $r) {
+                $r->update(['payment_status' => 'verified']);
+                $changed++;
+            }
+            $msg = Bn::num($changed) . ' জনের পেমেন্ট যাচাই করা হয়েছে।' . ($changed < $total ? ' বাকিদের যাচাই করার কিছু ছিল না।' : '');
+        } elseif ($action === 'resolve_geo') {
+            foreach ($regs as $r) {
+                $dist = BangladeshGeo::normalizeDistrict(trim((string) ($r->district ?? $r->form_data['district'] ?? $r->form_data['perm_district'] ?? '')));
+                $div = $dist ? BangladeshGeo::getDivisionForDistrict($dist) : null;
+                $fd = (array) ($r->form_data ?? []);
+                if (!$div || ($fd['perm_division'] ?? null) === $div) {
+                    continue;
+                }
+                $fd['perm_division'] = $div;
+                if (isset($fd['division'])) {
+                    $fd['division'] = $div;
+                }
+                $r->update(['form_data' => $fd]);
+                $changed++;
+            }
+            $msg = Bn::num($changed) . 'টি নিবন্ধনের বিভাগ ঠিক করা হয়েছে।';
+        } elseif ($action === 'delete') {
+            $regs->each->delete();
+            $changed = $total;
+            $msg = Bn::num($total) . 'টি নিবন্ধন মুছে ফেলা হয়েছে।';
+        } else {
+            return $this->reply($request, 'এই কাজটি চেনা যায়নি।', [], false, 400);
         }
 
-        $query = $campaign->registrations()->whereIn('id', $ids);
-        $count = $query->count();
+        $counts = CampaignAnalysis::counts($campaign);
 
-        switch ($action) {
-            case 'approve':
-            case 'confirm':
-                $regs = $query->with('campaign')->get();
-                foreach ($regs as $r) {
-                    $r->update(['status' => 'confirmed']);
-                    try {
-                        $this->smsLater($r->phone, $this->approvalSmsText($r));
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::warning("Bulk Approval SMS error: " . $e->getMessage());
-                    }
-                }
-                $msg = "{$count} participant(s) approved and notified via SMS with card download link.";
-                break;
-
-            case 'reject':
-            case 'cancel':
-                $regs = $query->with('campaign')->get();
-                foreach ($regs as $r) {
-                    $r->update(['status' => 'rejected']);
-                    try {
-                        $this->smsLater($r->phone, $this->rejectionSmsText($r));
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::warning("Bulk Rejection SMS error: " . $e->getMessage());
-                    }
-                }
-                $msg = "{$count} participant(s) rejected and notified via SMS.";
-                break;
-
-            case 'select_scholarship':
-                $regs = $query->with('campaign')->get();
-                foreach ($regs as $r) {
-                    $fd = $r->form_data ?? [];
-                    $fd['is_scholarship_awarded'] = true;
-                    $fd['scholarship_awarded_at'] = now()->toDateTimeString();
-                    $r->update(['status' => 'selected', 'form_data' => $fd]);
-                    try {
-                        $downloadUrl = $r->scholarshipUrl('print');
-                        $smsText = "অভিনন্দন! '{$r->campaign->title}'-এ আপনি বৃত্তির জন্য প্রাথমিকভাবে নির্বাচিত হয়েছেন। কার্ড ডাউনলোড লিংক: {$downloadUrl} — আইডিয়া প্রকাশন";
-                        $this->smsLater($r->phone, $smsText);
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::warning("Scholarship Selection SMS Error: " . $e->getMessage());
-                    }
-                }
-                $msg = "{$count} applicant(s) marked as Selected for Scholarship & notified via SMS.";
-                break;
-
-            case 'mark_pending':
-            case 'pending':
-            case 'unapprove':
-                $query->update(['status' => 'pending']);
-                $msg = "{$count} participant(s) marked as Pending.";
-                break;
-
-            case 'mark_attended':
-                $query->update(['status' => 'attended']);
-                $msg = "{$count} participant(s) marked as Attended.";
-                break;
-
-            case 'verify_payment':
-                $query->update(['payment_status' => 'verified']);
-                $msg = "{$count} participant(s) payment marked as Verified.";
-                break;
-
-            case 'resolve_geo':
-                $resolved = 0;
-                $regs = $query->get();
-                foreach ($regs as $reg) {
-                    $rawDist = trim($reg->district ?? $reg->form_data['district'] ?? $reg->form_data['perm_district'] ?? '');
-                    $normDist = \App\Support\BangladeshGeo::normalizeDistrict($rawDist);
-                    $expectedDiv = $normDist ? \App\Support\BangladeshGeo::getDivisionForDistrict($normDist) : null;
-                    if ($expectedDiv) {
-                        $fd = (array) ($reg->form_data ?? []);
-                        $fd['perm_division'] = $expectedDiv;
-                        if (isset($fd['division'])) {
-                            $fd['division'] = $expectedDiv;
-                        }
-                        $updateData = ['form_data' => $fd];
-                        if (\Illuminate\Support\Facades\Schema::hasColumn('entries', 'division')) {
-                            $updateData['division'] = $expectedDiv;
-                        }
-                        $reg->update($updateData);
-                        $resolved++;
-                    }
-                }
-                $msg = "নির্বাচিত {$resolved}টি আবেদনের বিভাগ-জেলা অমিল সংশোধন করা হয়েছে।";
-                break;
-
-            case 'delete':
-                $query->delete();
-                $msg = "{$count} participant(s) removed successfully.";
-                break;
-
-            default:
-                if ($request->wantsJson() || $request->ajax()) {
-                    return response()->json(['success' => false, 'message' => 'Invalid bulk action specified.'], 400);
-                }
-                return back()->with('error', 'Invalid bulk action specified.');
-        }
-
-        if ($campaign) {
-            Cache::forget("campaign_analysis_{$campaign->id}");
-            Cache::forget("campaign_confirmed_count_{$campaign->id}");
-            Cache::forget("campaign_pending_count_{$campaign->id}");
-        }
-
-        $pendingCount = $campaign->registrations()->where('status', 'pending')->count();
-        $confirmedCount = $campaign->registrations()->whereIn('status', ['confirmed', 'selected', 'approved', 'attended'])->count();
-
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success'         => true,
-                'count'           => $count,
-                'action'          => $action,
-                'message'         => $msg,
-                'selected_ids'    => $ids,
-                'pending_count'   => $pendingCount,
-                'confirmed_count' => $confirmedCount,
-            ]);
-        }
-
-        return back()->with('success', $msg);
+        return $this->reply($request, $msg, [
+            'count'           => $changed,
+            'sms_count'       => $sent,
+            'action'          => $action,
+            'selected_ids'    => $ids,
+            'pending_count'   => $counts['pending'],
+            'confirmed_count' => $counts['confirmed'],
+        ]);
     }
-
     /**
      * Update Custom Delegate Card Background Design & Theme.
      */
@@ -1743,194 +1309,146 @@ class EventCampaignAdminController extends Controller
     {
         try {
             $fSettings = $campaign->form_settings ?? [];
-            $cardDesign = $fSettings['card_design'] ?? [];
+            $cardDesign = is_array($fSettings['card_design'] ?? null) ? $fSettings['card_design'] : [];
+            $drop = [];   // replaced pictures, removed only after the design is saved
+
+            // what goes into the card's style is a number in range, a colour, or a word from a list
+            $int = fn (string $key, int $default, int $min, int $max) => max($min, min($max, (int) $request->input($key, $cardDesign[$key] ?? $default)));
+            $color = function (string $input, string $key, string $default) use ($request, $cardDesign) {
+                $saved = EventCampaign::hexColor($cardDesign[$key] ?? null, $default);
+
+                return EventCampaign::hexColor($request->input($input), $saved);
+            };
+            $text = fn (string $key, string $default, int $max = 300) => Str::limit(trim(strip_tags((string) $request->input($key, $cardDesign[$key] ?? $default))), $max, '');
+            $pick = fn (string $key, string $default, array $list) => in_array($request->input($key, $cardDesign[$key] ?? $default), $list, true) ? $request->input($key, $cardDesign[$key] ?? $default) : $default;
 
             // 1. Background Image Handling
             if ($request->boolean('remove_bg_image')) {
-                if (!empty($cardDesign['bg_image']) && Storage::disk('public')->exists($cardDesign['bg_image'])) {
-                    Storage::disk('public')->delete($cardDesign['bg_image']);
-                }
+                $drop[] = $cardDesign['bg_image'] ?? null;
                 $cardDesign['bg_image'] = null;
             } elseif ($request->hasFile('card_bg_image')) {
-                $request->validate([
-                    'card_bg_image' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:12288',
-                ]);
-                if (!empty($cardDesign['bg_image']) && Storage::disk('public')->exists($cardDesign['bg_image'])) {
-                    Storage::disk('public')->delete($cardDesign['bg_image']);
-                }
-                $path = \App\Services\ImageOptimizerService::convertAndStore($request->file('card_bg_image'), 'campaigns/cards', 'public');
+                $request->validate(['card_bg_image' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:12288'], self::MESSAGES);
+                $path = CampaignFiles::store($request->file('card_bg_image'), 'campaigns/cards');
+                $drop[] = $cardDesign['bg_image'] ?? null;
                 $cardDesign['bg_image'] = $path;
             }
 
-            // 1.1 Logo Image Handling (Upload / Remove)
-            if ($request->boolean('remove_logo_image')) {
-                if (!empty($cardDesign['logo_image']) && Storage::disk('public')->exists($cardDesign['logo_image'])) {
-                    Storage::disk('public')->delete($cardDesign['logo_image']);
-                }
-                $cardDesign['logo_image'] = null;
-            } elseif ($request->hasFile('card_logo_image')) {
-                $request->validate([
-                    'card_logo_image' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:8192',
-                ]);
-                if (!empty($cardDesign['logo_image']) && Storage::disk('public')->exists($cardDesign['logo_image'])) {
-                    Storage::disk('public')->delete($cardDesign['logo_image']);
-                }
-                $logoPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('card_logo_image'), 'campaigns/logos', 'public');
-                $cardDesign['logo_image'] = $logoPath;
-            }
+            // 1.1 The card has one logo, the event's own. Settings of the first one, which no card draws, go away.
+            $drop[] = $cardDesign['logo_image'] ?? null;
+            unset($cardDesign['logo_image'], $cardDesign['logo_size'], $cardDesign['logo_offset_x'], $cardDesign['logo_offset_y'], $cardDesign['show_logo_border'], $cardDesign['logo_border_width']);
 
             // 1.2 Event Logo Image Handling (হেডারের দ্বিতীয় ইভেন্ট লোগো)
             if ($request->boolean('remove_event_logo_image')) {
-                if (!empty($cardDesign['event_logo_image']) && Storage::disk('public')->exists($cardDesign['event_logo_image'])) {
-                    Storage::disk('public')->delete($cardDesign['event_logo_image']);
-                }
+                $drop[] = $cardDesign['event_logo_image'] ?? null;
                 $cardDesign['event_logo_image'] = null;
             } elseif ($request->hasFile('card_event_logo_image')) {
-                $request->validate([
-                    'card_event_logo_image' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:8192',
-                ]);
-                if (!empty($cardDesign['event_logo_image']) && Storage::disk('public')->exists($cardDesign['event_logo_image'])) {
-                    Storage::disk('public')->delete($cardDesign['event_logo_image']);
-                }
-                $eventLogoPath = \App\Services\ImageOptimizerService::convertAndStore($request->file('card_event_logo_image'), 'campaigns/logos', 'public');
+                $request->validate(['card_event_logo_image' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:8192'], self::MESSAGES);
+                $eventLogoPath = CampaignFiles::store($request->file('card_event_logo_image'), 'campaigns/logos');
+                $drop[] = $cardDesign['event_logo_image'] ?? null;
                 $cardDesign['event_logo_image'] = $eventLogoPath;
             }
 
-            $cardDesign['show_logo_border']  = $request->has('show_logo_border');
-            $cardDesign['logo_border_width'] = intval($request->input('logo_border_width', $cardDesign['logo_border_width'] ?? 0));
             // the designer's switch (a hidden 0 + a checkbox 1); remembered as a real choice from now on
-            $cardDesign['show_event_logo']   = $request->boolean('show_event_logo');
-            $cardDesign['event_logo_set']    = true;
-            $cardDesign['event_logo_size']   = intval($request->input('event_logo_size', $cardDesign['event_logo_size'] ?? 64));
-            $cardDesign['event_logo_offset_x'] = intval($request->input('event_logo_offset_x', $cardDesign['event_logo_offset_x'] ?? 0));
-            $cardDesign['event_logo_offset_y'] = intval($request->input('event_logo_offset_y', $cardDesign['event_logo_offset_y'] ?? 0));
+            $set = [
+                'show_event_logo' => $request->boolean('show_event_logo'),
+                'event_logo_set'  => true,
+                'event_logo_size' => $int('event_logo_size', 64, 20, 200),
+                'event_logo_offset_x' => $int('event_logo_offset_x', 0, -300, 300),
+                'event_logo_offset_y' => $int('event_logo_offset_y', 0, -300, 300),
 
-            // 2. Colors & Typography
-            $cardDesign['bg_color']          = $request->input('card_bg_color', $cardDesign['bg_color'] ?? '#c98c21');
-            $cardDesign['theme_color']       = $request->input('card_theme_color', $cardDesign['theme_color'] ?? '#7f1d1d');
-            $cardDesign['text_color']        = $request->input('card_text_color', $cardDesign['text_color'] ?? '#ffffff');
-            $cardDesign['plate_bg_color']    = $request->input('plate_bg_color', $cardDesign['plate_bg_color'] ?? '#ecd8b4');
-            $cardDesign['card_theme']        = $request->input('card_theme', $cardDesign['card_theme'] ?? 'ochre_gold');
-            $cardDesign['font_family']       = $request->input('font_family', $cardDesign['font_family'] ?? 'Hind Siliguri');
+                'card_theme'  => preg_replace('/[^a-z0-9_-]/i', '', $text('card_theme', 'ochre_gold', 30)) ?: 'ochre_gold',
+                'font_family' => $pick('font_family', 'Hind Siliguri', array_merge(EventCampaign::FORM_FONTS, ['SolaimanLipi'])),
+                'bg_overlay_opacity' => $int('bg_overlay_opacity', 0, 0, 100),
+                'bg_blur'     => $int('bg_blur', 0, 0, 20),
 
-            // 2.1 Fine-grained Text Colors
-            $cardDesign['anniv_color']       = $request->input('anniv_color', $cardDesign['anniv_color'] ?? '#ffffff');
-            $cardDesign['title_color']       = $request->input('title_color', $cardDesign['title_color'] ?? '#ffffff');
-            $cardDesign['subtitle_color']    = $request->input('subtitle_color', $cardDesign['subtitle_color'] ?? '#ffffff');
-            $cardDesign['name_color']        = $request->input('name_color', $cardDesign['name_color'] ?? '#0f172a');
-            $cardDesign['meta_color']        = $request->input('meta_color', $cardDesign['meta_color'] ?? '#334155');
-            $cardDesign['quote_color']       = $request->input('quote_color', $cardDesign['quote_color'] ?? '#ffffff');
-            $cardDesign['org_color']         = $request->input('org_color', $cardDesign['org_color'] ?? '#ffffff');
+                'show_header'      => $request->has('show_header'),
+                'show_logo'        => false,
+                'anniversary_text' => $text('anniversary_text', ''),
+                'title_text'       => $text('title_text', ''),
+                'subtitle_text'    => $text('subtitle_text', ''),
+                'show_badge'       => false,
+                'badge_text'       => Str::limit(trim(strip_tags((string) $request->input('card_badge_text', ''))), 60, ''),
 
-            // 2.2 Background Effects & Filters
-            $cardDesign['bg_overlay_opacity']= intval($request->input('bg_overlay_opacity', $cardDesign['bg_overlay_opacity'] ?? 0));
-            $cardDesign['bg_overlay_color']  = $request->input('bg_overlay_color', $cardDesign['bg_overlay_color'] ?? '#000000');
-            $cardDesign['bg_blur']           = intval($request->input('bg_blur', $cardDesign['bg_blur'] ?? 0));
-            
-            // 3. Header Texts & Logo Sizing (Header toggle is dynamic)
-            $cardDesign['show_header']       = $request->has('show_header');
-            $cardDesign['show_logo']         = false;
-            $cardDesign['logo_size']         = intval($request->input('logo_size', $cardDesign['logo_size'] ?? 58));
-            $cardDesign['logo_offset_x']     = intval($request->input('logo_offset_x', $cardDesign['logo_offset_x'] ?? 0));
-            $cardDesign['logo_offset_y']     = intval($request->input('logo_offset_y', $cardDesign['logo_offset_y'] ?? 0));
-            $cardDesign['anniversary_text']  = $request->input('anniversary_text', '');
-            $cardDesign['title_text']        = $request->input('title_text', '');
-            $cardDesign['subtitle_text']     = $request->input('subtitle_text', '');
-            
-            // 4. Badge & Card No
-            $cardDesign['show_badge']        = false; // আমন্ত্রণ ব্যাজ ও কার্ড নম্বর ডিলিট করা হয়েছে
-            $cardDesign['badge_text']        = $request->input('card_badge_text', '');
-            
-            // 5. Author Photo, Shape & Studio Filters (ফটো এডিটর স্যুট)
-            $cardDesign['show_photo']          = $request->has('show_photo');
-            $cardDesign['photo_size']          = intval($request->input('photo_size', 82));
-            $cardDesign['photo_offset_x']      = intval($request->input('photo_offset_x', $cardDesign['photo_offset_x'] ?? 0));
-            $cardDesign['photo_offset_y']      = intval($request->input('photo_offset_y', $cardDesign['photo_offset_y'] ?? 0));
-            $cardDesign['photo_scale']         = intval($request->input('photo_scale', $cardDesign['photo_scale'] ?? 100));
-            $cardDesign['photo_border_radius'] = $request->input('photo_border_radius', $cardDesign['photo_border_radius'] ?? '50%');
-            $cardDesign['photo_border_width']  = intval($request->input('photo_border_width', $cardDesign['photo_border_width'] ?? 3));
-            $cardDesign['photo_border_color']  = $request->input('photo_border_color', $cardDesign['photo_border_color'] ?? '#ffffff');
-            $cardDesign['photo_shadow']        = $request->input('photo_shadow', $cardDesign['photo_shadow'] ?? 'soft');
-            $cardDesign['photo_brightness']    = intval($request->input('photo_brightness', $cardDesign['photo_brightness'] ?? 100));
-            $cardDesign['photo_contrast']      = intval($request->input('photo_contrast', $cardDesign['photo_contrast'] ?? 100));
-            $cardDesign['photo_grayscale']     = intval($request->input('photo_grayscale', $cardDesign['photo_grayscale'] ?? 0));
-            $cardDesign['photo_sepia']         = intval($request->input('photo_sepia', $cardDesign['photo_sepia'] ?? 0));
-            $cardDesign['photo_name_gap']      = intval($request->input('photo_name_gap', $cardDesign['photo_name_gap'] ?? 10));
-            
-            // 6. Name Plate & Typography (Artificial box / shade removed, pure clean text)
-            $cardDesign['show_name_plate']       = false;
-            $cardDesign['show_plate_bg']         = false;
-            $cardDesign['text_shadow']           = $request->input('text_shadow', $cardDesign['text_shadow'] ?? 'white');
-            $cardDesign['name_font_size']        = intval($request->input('name_font_size', 16));
-            $cardDesign['name_offset_x']        = intval($request->input('name_offset_x', $cardDesign['name_offset_x'] ?? 0));
-            $cardDesign['name_offset_y']        = intval($request->input('name_offset_y', $cardDesign['name_offset_y'] ?? 0));
-            $cardDesign['designation_font_size'] = intval($request->input('designation_font_size', $cardDesign['designation_font_size'] ?? 10));
-            $cardDesign['location_font_size']    = intval($request->input('location_font_size', $cardDesign['location_font_size'] ?? 9));
-            $cardDesign['name_line_height']      = floatval($request->input('name_line_height', $cardDesign['name_line_height'] ?? 1.25));
-            $cardDesign['name_spacing']          = intval($request->input('name_spacing', $cardDesign['name_spacing'] ?? 2));
-            $cardDesign['plate_padding']         = 0;
+                'show_photo'          => $request->has('show_photo'),
+                'photo_size'          => $int('photo_size', 82, 30, 200),
+                'photo_offset_x'      => $int('photo_offset_x', 0, -300, 300),
+                'photo_offset_y'      => $int('photo_offset_y', 0, -300, 300),
+                'photo_scale'         => $int('photo_scale', 100, 40, 300),
+                'photo_border_radius' => $pick('photo_border_radius', '50%', ['50%', '20px', '10px', '0px']),
+                'photo_border_width'  => $int('photo_border_width', 3, 0, 20),
+                'photo_shadow'        => $pick('photo_shadow', 'soft', ['soft', 'deep', 'glow', 'none']),
+                'photo_brightness'    => $int('photo_brightness', 100, 20, 200),
+                'photo_contrast'      => $int('photo_contrast', 100, 20, 200),
+                'photo_grayscale'     => $int('photo_grayscale', 0, 0, 100),
+                'photo_sepia'         => $int('photo_sepia', 0, 0, 100),
+                'photo_name_gap'      => $int('photo_name_gap', 10, 0, 100),
 
-            // Nameplate Background Shade & Separation Controls
-            $cardDesign['plate_bg_opacity']      = 0;
-            $cardDesign['plate_border_width']    = 0;
-            $cardDesign['plate_border_color']    = 'transparent';
-            $cardDesign['plate_border_radius']   = 0;
-            $cardDesign['designation_color']     = $request->input('designation_color', $cardDesign['designation_color'] ?? ($cardDesign['meta_color'] ?? '#334155'));
-            $cardDesign['location_color']        = $request->input('location_color', $cardDesign['location_color'] ?? ($cardDesign['meta_color'] ?? '#475569'));
-            
-            // 7. Quotation & Artwork (Artwork removed for clean photocard)
-            $cardDesign['show_quote']        = $request->has('show_quote');
-            $cardDesign['quote_text']        = $request->input('quote_text', "সাহিত্য উৎসব ও লিটিলম্যাগমেলায়\nআপনার উপস্থিতি ও অংশগ্রহণ\nআমাদের সম্মানিত করবে ।");
-            $cardDesign['quote_font_size']   = intval($request->input('quote_font_size', $cardDesign['quote_font_size'] ?? 11));
-            $cardDesign['quote_offset_x']    = intval($request->input('quote_offset_x', $cardDesign['quote_offset_x'] ?? 0));
-            $cardDesign['quote_offset_y']    = intval($request->input('quote_offset_y', $cardDesign['quote_offset_y'] ?? 0));
-            $cardDesign['show_artwork']      = false;
-            
-            // 8. Verification QR Code & Attendance Settings (স্বাক্ষর বাদ হয়ে অটোমেটিক ভেরিফাই কিউ আর কোড)
-            $cardDesign['show_qr_code']      = $request->has('show_qr_code') || $request->has('show_organizers');
-            $cardDesign['show_organizers']   = $cardDesign['show_qr_code'];
-            $cardDesign['qr_code_size']      = intval($request->input('qr_code_size', $cardDesign['qr_code_size'] ?? 78));
-            $cardDesign['qr_offset_x']        = intval($request->input('qr_offset_x', $cardDesign['qr_offset_x'] ?? 0));
-            $cardDesign['qr_offset_y']        = intval($request->input('qr_offset_y', $cardDesign['qr_offset_y'] ?? 0));
-            $cardDesign['qr_caption_text']   = $request->input('qr_caption_text', $cardDesign['qr_caption_text'] ?? 'উপস্থিতি যাচাই ও নিশ্চিতকরণ QR কোড');
-            $cardDesign['qr_subtext']        = $request->input('qr_subtext', $cardDesign['qr_subtext'] ?? 'ক্লিক বা স্ক্যান করলেই অনুষ্ঠানে উপস্থিতি নিশ্চিত হবে');
-            
-            $cardDesign['org_1_name']        = $request->input('org_1_name', $cardDesign['org_1_name'] ?? 'সাকিল মাসুদ');
-            $cardDesign['org_1_role']        = $request->input('org_1_role', $cardDesign['org_1_role'] ?? "সদস্যসচিব, প্রতিষ্ঠাবার্ষিকী আয়োজক কমিটি ২০২৬\nও সাধারণ সম্পাদক, ফিরেদেখা");
-            $cardDesign['org_1_phone']       = $request->input('org_1_phone', $cardDesign['org_1_phone'] ?? '০১৭২৬৯৭৬৯৮২');
-            
-            $cardDesign['org_2_name']        = $request->input('org_2_name', $cardDesign['org_2_name'] ?? 'বাবুল সরকার');
-            $cardDesign['org_2_role']        = $request->input('org_2_role', $cardDesign['org_2_role'] ?? "আহ্বায়ক, প্রতিষ্ঠাবার্ষিকী আয়োজক কমিটি ২০২৬\nও সাহিত্য সম্পাদক, ফিরেদেখা");
-            $cardDesign['org_2_phone']       = $request->input('org_2_phone', $cardDesign['org_2_phone'] ?? '01763170342');
-            
-            $cardDesign['org_3_name']        = $request->input('org_3_name', $cardDesign['org_3_name'] ?? 'তাপস মাহমুদ');
-            $cardDesign['org_3_role']        = $request->input('org_3_role', $cardDesign['org_3_role'] ?? "সভাপতি,\nফিরেদেখা");
-            $cardDesign['org_3_phone']       = $request->input('org_3_phone', $cardDesign['org_3_phone'] ?? '01820-547307');
+                // the name stands on the picture without a plate behind it
+                'show_name_plate' => false, 'show_plate_bg' => false, 'plate_padding' => 0, 'plate_bg_opacity' => 0,
+                'plate_border_width' => 0, 'plate_border_color' => 'transparent', 'plate_border_radius' => 0,
+                'text_shadow'           => $pick('text_shadow', 'white', ['white', 'none']),
+                'name_font_size'        => $int('name_font_size', 16, 8, 48),
+                'name_offset_x'         => $int('name_offset_x', 0, -300, 300),
+                'name_offset_y'         => $int('name_offset_y', 0, -300, 300),
+                'designation_font_size' => $int('designation_font_size', 10, 6, 36),
+                'location_font_size'    => $int('location_font_size', 9, 6, 36),
+                'name_line_height'      => max(0.8, min(3, (float) $request->input('name_line_height', $cardDesign['name_line_height'] ?? 1.25))),
+                'name_spacing'          => $int('name_spacing', 2, 0, 40),
 
-            // 9. Custom Floating Objects (Stickers, Stamps, Badges, Watermarks)
+                'show_quote'      => $request->has('show_quote'),
+                'quote_text'      => $text('quote_text', '', 500),
+                'quote_font_size' => $int('quote_font_size', 11, 6, 40),
+                'quote_offset_x'  => $int('quote_offset_x', 0, -300, 300),
+                'quote_offset_y'  => $int('quote_offset_y', 0, -300, 300),
+                'show_artwork'    => false,
+
+                'show_qr_code'    => $request->has('show_qr_code') || $request->has('show_organizers'),
+                'qr_code_size'    => $int('qr_code_size', 78, 40, 200),
+                'qr_offset_x'     => $int('qr_offset_x', 0, -300, 300),
+                'qr_offset_y'     => $int('qr_offset_y', 0, -300, 300),
+                'qr_caption_text' => $text('qr_caption_text', 'উপস্থিতি যাচাই ও নিশ্চিতকরণ QR কোড', 150),
+                'qr_subtext'      => $text('qr_subtext', 'ক্লিক বা স্ক্যান করলেই অনুষ্ঠানে উপস্থিতি নিশ্চিত হবে', 150),
+            ];
+            $set['show_organizers'] = $set['show_qr_code'];
+            foreach ([['card_bg_color', 'bg_color', '#c98c21'], ['card_theme_color', 'theme_color', '#7f1d1d'], ['card_text_color', 'text_color', '#ffffff'],
+                ['plate_bg_color', 'plate_bg_color', '#ecd8b4'], ['anniv_color', 'anniv_color', '#ffffff'], ['title_color', 'title_color', '#ffffff'],
+                ['subtitle_color', 'subtitle_color', '#ffffff'], ['name_color', 'name_color', '#0f172a'], ['meta_color', 'meta_color', '#334155'],
+                ['quote_color', 'quote_color', '#ffffff'], ['org_color', 'org_color', '#ffffff'], ['bg_overlay_color', 'bg_overlay_color', '#000000'],
+                ['photo_border_color', 'photo_border_color', '#ffffff'], ['designation_color', 'designation_color', '#334155'], ['location_color', 'location_color', '#475569']] as [$input, $key, $default]) {
+                $set[$key] = $color($input, $key, $default);
+            }
+            foreach ([1, 2, 3] as $n) {   // organisers: only what this campaign's admin wrote
+                foreach (['name' => 100, 'role' => 200, 'phone' => 30] as $part => $max) {
+                    if ($request->has("org_{$n}_{$part}")) {
+                        $set["org_{$n}_{$part}"] = $text("org_{$n}_{$part}", '', $max);
+                    }
+                }
+            }
+            $cardDesign = array_merge($cardDesign, $set);
+
+            // Stickers, stamps and other pictures placed on the card
             if ($request->has('custom_objects_json')) {
-                $rawJson = $request->input('custom_objects_json');
-                $decoded = json_decode($rawJson, true);
+                $decoded = json_decode((string) $request->input('custom_objects_json'), true);
                 if (is_array($decoded)) {
-                    $cardDesign['custom_objects'] = $decoded;
+                    $cardDesign['custom_objects'] = $this->cleanObjects($decoded);
                 }
             }
 
             $fSettings['card_design'] = $cardDesign;
             $campaign->update(['form_settings' => $fSettings]);
+            array_map([CampaignFiles::class, 'drop'], $drop);
 
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success'        => true,
                     'card_design'    => $cardDesign,
                     'bg_image_url'   => !empty($cardDesign['bg_image']) ? asset('storage/' . $cardDesign['bg_image']) : null,
-                    'logo_image_url'       => !empty($cardDesign['logo_image']) ? asset('storage/' . $cardDesign['logo_image']) : null,
                     'event_logo_image_url' => !empty($cardDesign['event_logo_image']) ? asset('storage/' . $cardDesign['event_logo_image']) : null,
-                    'message'              => 'কার্ড ডিজাইন ও স্টুডিও সেটিংস সফলভাবে সংরক্ষিত হয়েছে।',
+                    'message'              => 'কার্ডের ডিজাইন সংরক্ষণ হয়েছে।',
                 ]);
             }
 
-            return back()->with('success', 'Delegate card background design and customizer settings saved successfully.');
+            return back()->with('success', 'কার্ডের ডিজাইন সংরক্ষণ হয়েছে।');
         } catch (\Illuminate\Validation\ValidationException $ve) {
             $msg = implode(' ', \Illuminate\Support\Arr::flatten($ve->errors()));
             if ($request->wantsJson() || $request->ajax()) {
@@ -1946,6 +1464,40 @@ class EventCampaignAdminController extends Controller
         }
     }
 
+    /** Objects on the card: known keys only, numbers in range, and a picture from our own storage or drawn in the page. */
+    private function cleanObjects(array $objects): array
+    {
+        $out = [];
+        foreach (array_slice(array_values($objects), 0, 40) as $o) {
+            $url = is_array($o) ? trim((string) ($o['url'] ?? '')) : '';
+            $rel = CampaignFiles::relative($url);
+            if (str_starts_with($url, 'data:image/')) {
+                $ok = strlen($url) < 700000 && preg_match('#^data:image/(png|jpe?g|webp|gif|svg\+xml)[;,][^"\'<>\s]*$#i', $url);
+            } else {
+                $ok = $rel !== null && str_starts_with($rel, 'campaigns/') && Storage::disk('public')->exists($rel);
+                $url = $ok ? asset('storage/' . $rel) : '';
+            }
+            if (!$ok) {
+                continue;
+            }
+            $n = fn (string $k, float $default, float $min, float $max) => max($min, min($max, is_numeric($o[$k] ?? null) ? (float) $o[$k] : $default));
+            $out[] = [
+                'id'       => preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($o['id'] ?? '')) ?: 'obj_' . Str::random(8),
+                'name'     => Str::limit(strip_tags((string) ($o['name'] ?? '')), 60, ''),
+                'type'     => preg_replace('/[^a-z_-]/i', '', (string) ($o['type'] ?? 'image')) ?: 'image',
+                'url'      => $url,
+                'x'        => $n('x', 50, -500, 1000),
+                'y'        => $n('y', 50, -500, 1000),
+                'width'    => $n('width', 60, 5, 600),
+                'opacity'  => $n('opacity', 100, 0, 100),
+                'rotation' => $n('rotation', 0, -360, 360),
+                'zIndex'   => (int) $n('zIndex', 10, 0, 200),
+            ];
+        }
+
+        return $out;
+    }
+
     /**
      * Upload an object/sticker/badge asset for the card customizer studio.
      */
@@ -1954,9 +1506,9 @@ class EventCampaignAdminController extends Controller
         try {
             $request->validate([
                 'object_file' => 'required|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:12288',
-            ]);
+            ], self::MESSAGES);
 
-            $path = $request->file('object_file')->store('campaigns/objects', 'public');
+            $path = CampaignFiles::store($request->file('object_file'), 'campaigns/objects');
             $url = asset('storage/' . $path);
 
             return response()->json([
@@ -1984,25 +1536,20 @@ class EventCampaignAdminController extends Controller
      */
     public function updateVivaEvaluation(Request $request, EventRegistration $registration)
     {
-        $vivaAttendance = floatval($request->input('viva_attendance', 0));
-        $vivaDocs = floatval($request->input('viva_documents', 0));
-        $vivaAttire = floatval($request->input('viva_attire', 0));
-        $vivaFuture = floatval($request->input('viva_future_plan', 0));
-        $vivaReading = floatval($request->input('viva_reading_habit', 0));
-        $vivaVolunteer = floatval($request->input('viva_volunteer_exp', 0));
-        $vivaIq = floatval($request->input('viva_iq', 0));
-
-        $totalScore = $vivaAttendance + $vivaDocs + $vivaAttire + $vivaFuture + $vivaReading + $vivaVolunteer + $vivaIq;
-
-        $formData = $registration->form_data ?? [];
-        $formData['viva_attendance']    = $vivaAttendance;
-        $formData['viva_documents']     = $vivaDocs;
-        $formData['viva_attire']        = $vivaAttire;
-        $formData['viva_future_plan']   = $vivaFuture;
-        $formData['viva_reading_habit'] = $vivaReading;
-        $formData['viva_volunteer_exp'] = $vivaVolunteer;
-        $formData['viva_iq']            = $vivaIq;
-        $formData['viva_total']         = $totalScore;
+        // the sheet's own maximum for each head: 50 in all
+        $limits = ['viva_attendance' => 1, 'viva_documents' => 2, 'viva_attire' => 10, 'viva_future_plan' => 10, 'viva_reading_habit' => 10, 'viva_volunteer_exp' => 10, 'viva_iq' => 7];
+        $marks = [];
+        $names = ['viva_attendance' => 'উপস্থিতি', 'viva_documents' => 'কাগজপত্র', 'viva_attire' => 'পোশাক ও আচরণ', 'viva_future_plan' => 'ভবিষ্যৎ পরিকল্পনা', 'viva_reading_habit' => 'পাঠাভ্যাস', 'viva_volunteer_exp' => 'স্বেচ্ছাসেবা', 'viva_iq' => 'সাধারণ জ্ঞান'];
+        foreach ($limits as $key => $max) {
+            $typed = trim(Bn::latin($request->input($key, 0)));
+            $value = $typed === '' ? 0.0 : $typed;
+            if (!is_numeric($value) || $value < 0 || $value > $max) {
+                return $this->reply($request, "{$names[$key]}: নম্বর ০ থেকে " . Bn::num($max) . '-এর মধ্যে হবে।', ['field' => $key], false);
+            }
+            $marks[$key] = (float) $value;
+        }
+        $totalScore = array_sum($marks);
+        $formData = array_merge($registration->form_data ?? [], $marks, ['viva_total' => $totalScore]);
 
         $isAwarded = $request->boolean('is_awarded', false);
         if ($isAwarded) {
@@ -2015,7 +1562,7 @@ class EventCampaignAdminController extends Controller
             'form_data' => $formData,
         ]);
 
-        $msg = "Viva evaluation for #{$registration->registration_number} saved. Total Score: {$totalScore}/50.";
+        $msg = "#{$registration->registration_number}-এর নম্বর সংরক্ষণ হয়েছে: " . Bn::num($totalScore, fmod($totalScore, 1) ? 1 : 0) . '/৫০';
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -2095,7 +1642,7 @@ class EventCampaignAdminController extends Controller
     {
         $type = $request->input('type');
         $format = strtolower($request->input('format', ''));
-        $targetDivision = $request->input('division');
+        $targetDivision = is_scalar($request->input('division')) ? (string) $request->input('division') : null;
 
         // 1. Little Magazine Directory Export
         if ($type === 'littlemag') {
@@ -2103,7 +1650,7 @@ class EventCampaignAdminController extends Controller
         }
 
         // 2. Division & District Wise Geo Database Export
-        if ($type === 'geo' || ($format === 'excel' && $request->input('group_by') === 'division') || (!$campaign->isScholarship() && $request->filled('division'))) {
+        if ($type === 'geo' || ($format === 'excel' && $request->input('group_by') === 'division') || (!$type && !$campaign->isScholarship() && $request->filled('division'))) {
             return $this->exportGeoDatabase($request, $campaign, $targetDivision, $format ?: 'excel');
         }
 
@@ -2113,68 +1660,8 @@ class EventCampaignAdminController extends Controller
         }
 
         // 4. Standard / General Participants Export
-        $filename = "participants_{$campaign->slug}_" . date('Y-m-d') . ".csv";
-        $regQuery = $campaign->registrations();
-
-        if ($request->input('sort') === 'alpha' || $request->input('sort') === 'name') {
-            $regQuery->orderBy('name', 'asc');
-        } else {
-            $regQuery->latest();
-        }
-
-        if ($request->filled('status')) {
-            $rawStatus = trim($request->status);
-            if ($rawStatus === 'confirmed' || $rawStatus === 'approved') {
-                $regQuery->whereIn('status', ['confirmed', 'selected', 'approved', 'attended']);
-            } elseif ($rawStatus !== 'all') {
-                $regQuery->where('status', $rawStatus);
-            }
-        }
-
-        if ($request->filled('category')) {
-            $cat = trim($request->category);
-            if ($cat === 'littlemag' || $cat === 'লিটিলম্যাগ' || $cat === 'লিটিলম্যাগাজিন' || $cat === 'লিটিলম্যাগ সম্পাদক' || $cat === 'ছোটকাগজ') {
-                $regQuery->where(function ($q) {
-                    $q->where(function ($sq) {
-                        $sq->whereNotNull('form_data->magazine_name')
-                           ->where('form_data->magazine_name', '!=', '');
-                    })
-                    ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-                });
-            } else {
-                $regQuery->where(function ($q) use ($cat) {
-                    $q->where('form_data->author_category', 'like', "%{$cat}%")
-                      ->orWhere('form_data->author_categories', 'like', "%{$cat}%")
-                      ->orWhere('designation_or_class', 'like', "%{$cat}%")
-                      ->orWhere('form_data->genres', 'like', "%{$cat}%")
-                      ->orWhere('form_data->category', 'like', "%{$cat}%");
-                });
-            }
-        }
-
-        if ($request->filled('district')) {
-            $rawDst = trim($request->district);
-            $canonicalDst = BangladeshGeo::normalizeDistrict($rawDst) ?: $rawDst;
-            $dstVariants = BangladeshGeo::getVariants($canonicalDst);
-
-            $regQuery->where(function ($q) use ($dstVariants) {
-                $q->whereIn('district', $dstVariants)
-                  ->orWhere(function ($sq) use ($dstVariants) {
-                      foreach ($dstVariants as $v) {
-                          $sq->orWhere('district', 'like', "%{$v}%")
-                             ->orWhere('form_data->district', $v)
-                             ->orWhere('form_data->perm_district', $v)
-                             ->orWhere('form_data->district', 'like', "%{$v}%")
-                             ->orWhere('form_data->perm_district', 'like', "%{$v}%");
-                      }
-                  });
-            });
-        }
-
-        $registrations = $regQuery->get();
+        $filters = CampaignFilter::query($request);
+        $registrations = CampaignFilter::apply($campaign->registrations(), $filters, $this->conflictOption($campaign, $filters))->get();
 
         if ($request->input('group_by') === 'division') {
             $divisionPriority = [
@@ -2195,39 +1682,39 @@ class EventCampaignAdminController extends Controller
             });
         }
 
-        $headers = [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        // the columns that mean something for this kind of campaign
+        $columns = [
+            'নিবন্ধন নম্বর' => fn ($r) => $r->registration_number,
+            ($campaign->isLibrary() ? 'পাঠাগার / আবেদনকারী' : 'নাম') => fn ($r) => $r->name,
+            'মোবাইল' => fn ($r) => Csv::phone($r->phone),
+            'ই-মেইল' => fn ($r) => $r->email,
+            'বিভাগ' => fn ($r) => $r->resolved_division,
+            'জেলা' => fn ($r) => $r->resolved_district,
+            'উপজেলা / থানা' => fn ($r) => $r->resolved_thana,
+            'ঠিকানা' => fn ($r) => $r->address,
+            'ক্যাটাগরি' => fn ($r) => $campaign->isLibrary() ? ($r->form_data['library_type'] ?? '') : $r->resolved_category,
+            'প্রতিষ্ঠান' => fn ($r) => $r->institution_or_org ?: ($r->designation_or_class ?? ''),
+        ];
+        if ($campaign->isWriter()) {
+            $columns['পত্রিকা'] = fn ($r) => $r->magazine_name;
+        }
+        if ($campaign->has_fee_or_donation) {
+            $columns += [
+                'টাকা' => fn ($r) => Csv::n($r->amount_paid),
+                'লেনদেন নম্বর' => fn ($r) => $r->transaction_id,
+                'পেমেন্ট' => fn ($r) => $r->paymentLabel(),
+            ];
+        }
+        $columns += [
+            'অবস্থা' => fn ($r) => $r->statusLabel(),
+            'নিবন্ধনের তারিখ' => fn ($r) => $r->created_at?->format('Y-m-d H:i'),
         ];
 
-        $callback = function () use ($registrations) {
-            $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF"); // UTF-8 BOM
-            fputcsv($handle, ['Reg Number', 'Name', 'Phone', 'Email', 'Division', 'District', 'Thana', 'Category', 'Institution/Genre', 'Magazine Name', 'Amount Paid', 'Trx ID', 'Payment Status', 'Status', 'Registered At']);
-
+        return Csv::download('participants_' . $campaign->slug, array_keys($columns), (function () use ($registrations, $columns) {
             foreach ($registrations as $r) {
-                fputcsv($handle, [
-                    $r->registration_number,
-                    $r->name,
-                    $r->phone,
-                    $r->email,
-                    $r->resolved_division,
-                    $r->resolved_district,
-                    $r->resolved_thana ?: 'N/A',
-                    $r->resolved_category,
-                    $r->institution_or_org ?: ($r->designation_or_class ?? ''),
-                    $r->magazine_name ?: '',
-                    $r->amount_paid,
-                    $r->transaction_id,
-                    $r->payment_status,
-                    $r->status,
-                    $r->created_at->format('Y-m-d H:i:s'),
-                ]);
+                yield array_map(fn ($c) => $c($r), array_values($columns));
             }
-            fclose($handle);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        })());
     }
 
     /**
@@ -2236,43 +1723,8 @@ class EventCampaignAdminController extends Controller
     protected function exportScholarship(Request $request, EventCampaign $campaign)
     {
         $filename = "scholarship_applications_{$campaign->slug}_" . date('Y-m-d') . ".csv";
-        $regQuery = $campaign->registrations();
-
-        if ($request->filled('status')) {
-            $rawStatus = trim($request->status);
-            if ($rawStatus === 'confirmed' || $rawStatus === 'approved') {
-                $regQuery->whereIn('status', ['confirmed', 'selected', 'approved', 'attended']);
-            } elseif ($rawStatus !== 'all') {
-                $regQuery->where('status', $rawStatus);
-            }
-        }
-        if ($request->filled('division')) {
-            $rawDiv = trim($request->division);
-            $canonicalDiv = BangladeshGeo::normalizeDivision($rawDiv) ?: $rawDiv;
-            $divVariants = BangladeshGeo::getVariants($canonicalDiv);
-            $regQuery->where(function ($q) use ($divVariants) {
-                foreach ($divVariants as $v) {
-                    $q->orWhere('form_data->perm_division', 'like', "%{$v}%")
-                      ->orWhere('form_data->division', 'like', "%{$v}%");
-                }
-            });
-        }
-        if ($request->filled('district')) {
-            $rawDst = trim($request->district);
-            $canonicalDst = BangladeshGeo::normalizeDistrict($rawDst) ?: $rawDst;
-            $dstVariants = BangladeshGeo::getVariants($canonicalDst);
-            $regQuery->where(function ($q) use ($dstVariants) {
-                $q->whereIn('district', $dstVariants)
-                  ->orWhere(function ($sq) use ($dstVariants) {
-                      foreach ($dstVariants as $v) {
-                          $sq->orWhere('district', 'like', "%{$v}%")
-                             ->orWhere('form_data->district', 'like', "%{$v}%");
-                      }
-                  });
-            });
-        }
-
-        $registrations = $regQuery->orderBy('id')->get();
+        $filters = CampaignFilter::query($request);
+        $registrations = CampaignFilter::apply($campaign->registrations(), $filters, ['sort' => 'oldest'] + $this->conflictOption($campaign, $filters))->get();
 
         if ($request->input('group_by') === 'division') {
             $divisionPriority = [
@@ -2390,43 +1842,16 @@ class EventCampaignAdminController extends Controller
      */
     protected function exportLittleMag(Request $request, EventCampaign $campaign, string $format = 'csv')
     {
-        $filename = "littlemag_editors_{$campaign->slug}_" . date('Y-m-d') . ".csv";
-        $allRegs = $campaign->registrations()->latest()->get();
-        $registrations = $allRegs->filter(fn($r) => $r->isLittleMagEditor())->sort(function ($a, $b) {
-            $magA = $a->magazine_name ?: $a->name;
-            $magB = $b->magazine_name ?: $b->name;
-            return strcmp($magA, $magB);
-        })->values();
+        $columns = ['নিবন্ধন নম্বর', 'পত্রিকা', 'সম্পাদক', 'সংখ্যা', 'বিভাগ', 'জেলা', 'উপজেলা / থানা', 'মোবাইল', 'ই-মেইল', 'অবস্থা', 'নিবন্ধনের তারিখ'];
+        $filters = CampaignFilter::query($request);
+        $ids = CampaignFilter::apply($campaign->registrations(), $filters, $this->conflictOption($campaign, $filters))->pluck('id')->flip();
 
-        $headers = [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ];
-
-        $callback = function () use ($registrations) {
-            $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF"); // UTF-8 BOM
-            fputcsv($handle, ['Reg Number', 'Magazine Name (পত্রিকা)', 'Editor Name (সম্পাদক)', 'Issue Count (সংখ্যা)', 'Division (বিভাগ)', 'District (জেলা)', 'Thana (থানা)', 'Phone (মোবাইল)', 'Email', 'Status', 'Registered At']);
-
-            foreach ($registrations as $r) {
-                fputcsv($handle, [
-                    $r->registration_number,
-                    $r->magazine_name ?: 'N/A',
-                    $r->name,
-                    $r->magazine_issue_count ?: 'N/A',
-                    $r->resolved_division,
-                    $r->resolved_district,
-                    $r->resolved_thana ?: 'N/A',
-                    $r->phone,
-                    $r->email,
-                    $r->status,
-                    $r->created_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-            fclose($handle);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return Csv::download('littlemag_editors_' . $campaign->slug, $columns, CampaignAnalysis::littleMags($campaign)
+            ->filter(fn ($r) => $ids->has($r->id))
+            ->map(fn ($r) => [
+                $r->registration_number, $r->magazine_name, $r->name, $r->magazine_issue_count, $r->resolved_division, $r->resolved_district,
+                $r->resolved_thana, Csv::phone($r->phone), $r->email, $r->statusLabel(), $r->created_at?->format('Y-m-d H:i'),
+            ]));
     }
 
     /**
@@ -2434,7 +1859,8 @@ class EventCampaignAdminController extends Controller
      */
     protected function exportGeoDatabase(Request $request, EventCampaign $campaign, ?string $targetDivision = null, string $format = 'excel')
     {
-        $allCampaignRegistrations = $campaign->registrations()->with('user')->get();
+        $filters = CampaignFilter::query($request);
+        $allCampaignRegistrations = CampaignFilter::apply($campaign->registrations()->with('user'), $filters, ['except' => ['division', 'district']] + $this->conflictOption($campaign, $filters))->get();
 
         // 1. Filter by specific division if requested
         if (!empty($targetDivision)) {
@@ -2731,7 +2157,7 @@ class EventCampaignAdminController extends Controller
                         $thana = $r->resolved_thana ?: ($r->thana ?: '—');
                         $addr = $r->address ?: ($r->form_data['perm_address'] ?? ($r->form_data['present_address'] ?? '—'));
 
-                        fputcsv($handle, [
+                        fputcsv($handle, array_map([Csv::class, 'cell'], [
                             $sl++,
                             $r->name,
                             $cat ?: '—',
@@ -2742,10 +2168,10 @@ class EventCampaignAdminController extends Controller
                             $r->phone,
                             $r->email ?: '—',
                             $r->registration_number,
-                            ucfirst($r->payment_status),
-                            ucfirst($r->status),
+                            $r->paymentLabel(),
+                            $r->statusLabel(),
                             $r->created_at ? $r->created_at->format('Y-m-d H:i:s') : '—',
-                        ]);
+                        ]));
                     }
 
                     fputcsv($handle, ["{$distName} জেলার মোট অংশগ্রহণকারী: {$distCount} জন"]);
@@ -2779,39 +2205,50 @@ class EventCampaignAdminController extends Controller
      */
     public function updateFormCustomizer(Request $request, EventCampaign $campaign)
     {
-        $formSettings = $campaign->form_settings ?: [];
+        $request->validate([
+            'logo_image'           => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:8192',
+            'title'                => 'sometimes|required|string|max:255',
+            'badge_text'           => 'nullable|string|max:50',
+            'short_description'    => 'nullable|string|max:500',
+            'success_message'      => 'nullable|string|max:500',
+            'form_venue'           => 'nullable|string|max:200',
+            'form_date'            => 'nullable|string|max:120',
+            'form_org'             => 'nullable|string|max:200',
+            'form_subhead'         => 'nullable|string|max:200',
+            'form_copy_tag'        => 'nullable|string|max:60',
+            'form_notice_text'     => 'nullable|string|max:1000',
+            'theme_color'          => ['nullable', self::COLOR],
+            'form_border_color'    => ['nullable', self::COLOR],
+            'form_bg_label'        => ['nullable', self::COLOR],
+            'logo_border_color'    => ['nullable', self::COLOR],
+            'fee_amount'           => 'nullable|numeric|min:0|max:9999999',
+            'payment_instructions' => 'nullable|string|max:2000',
+            'max_participants'     => 'nullable|integer|min:0|max:1000000',
+            'ends_at'              => 'nullable|date',
+        ], self::MESSAGES);
+        $formSettings = is_array($campaign->form_settings) ? $campaign->form_settings : [];
+        $drop = [];   // replaced files, removed only after the settings are saved
 
-        // 1. Remove Logo Handling
+        // 1. Logo: one file, whichever page set it before
         if ($request->boolean('remove_logo')) {
-            if (!empty($formSettings['logo_image']) && Storage::disk('public')->exists($formSettings['logo_image'])) {
-                Storage::disk('public')->delete($formSettings['logo_image']);
-            }
-            unset($formSettings['logo_image']);
+            array_push($drop, $formSettings['logo_image'] ?? null, $formSettings['logo_url'] ?? null);
+            unset($formSettings['logo_image'], $formSettings['logo_url']);
         } elseif ($request->hasFile('logo_image')) {
-            $request->validate([
-                'logo_image' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg,gif,bmp|max:8192',
-            ]);
-            if (!empty($formSettings['logo_image']) && Storage::disk('public')->exists($formSettings['logo_image'])) {
-                Storage::disk('public')->delete($formSettings['logo_image']);
-            }
-            $path = \App\Services\ImageOptimizerService::convertAndStore($request->file('logo_image'), 'campaigns/logos', 'public');
+            $path = CampaignFiles::store($request->file('logo_image'), 'campaigns/logos');
+            array_push($drop, $formSettings['logo_image'] ?? null, $formSettings['logo_url'] ?? null);
+            unset($formSettings['logo_url']);
             $formSettings['logo_image'] = $path;
         }
 
         // 2. Logo Dimensions (Width & Height), Shape, Border, Position, Fit & Background
-        if ($request->filled('logo_width')) {
-            $formSettings['logo_width'] = max(30, min(350, intval($request->logo_width)));
+        $only = $request->filled('logo_size') && !$request->filled('logo_width') && !$request->filled('logo_height');
+        foreach (['logo_width' => EventCampaign::LOGO_MAX_WIDTH, 'logo_height' => EventCampaign::LOGO_MAX_HEIGHT] as $key => $max) {
+            if ($only || $request->filled($key)) {
+                $formSettings[$key] = max(EventCampaign::LOGO_MIN, min($max, (int) $request->input($only ? 'logo_size' : $key)));
+            }
         }
-        if ($request->filled('logo_height')) {
-            $formSettings['logo_height'] = max(30, min(250, intval($request->logo_height)));
-        }
-        if ($request->filled('logo_size')) {
-            $formSettings['logo_size'] = max(30, min(350, intval($request->logo_size)));
-            if (empty($formSettings['logo_width'])) $formSettings['logo_width'] = $formSettings['logo_size'];
-            if (empty($formSettings['logo_height'])) $formSettings['logo_height'] = $formSettings['logo_size'];
-        }
-        if (!empty($formSettings['logo_width']) && empty($formSettings['logo_size'])) {
-            $formSettings['logo_size'] = $formSettings['logo_width'];
+        if (!empty($formSettings['logo_height'])) {
+            $formSettings['logo_size'] = $formSettings['logo_height'];
         }
         if ($request->has('logo_fit')) {
             $formSettings['logo_fit'] = in_array($request->logo_fit, ['contain', 'cover', 'fill', 'scale-down'], true) ? $request->logo_fit : 'contain';
@@ -2826,7 +2263,7 @@ class EventCampaignAdminController extends Controller
             $formSettings['logo_border_color'] = trim($request->logo_border_color);
         }
         if ($request->filled('emblem_icon')) {
-            $formSettings['emblem_icon'] = trim($request->emblem_icon);
+            $formSettings['emblem_icon'] = isset(EventCampaign::EMBLEMS[$request->emblem_icon]) ? $request->emblem_icon : $campaign->defaultEmblem();
         }
         if ($request->has('logo_offset_x')) {
             $formSettings['logo_offset_x'] = max(-150, min(150, intval($request->logo_offset_x)));
@@ -2867,11 +2304,13 @@ class EventCampaignAdminController extends Controller
             $formSettings['form_bg_label'] = trim($request->input('form_bg_label'));
         }
         if ($request->filled('font_family')) {
-            $formSettings['font_family'] = trim($request->input('font_family'));
+            $formSettings['font_family'] = in_array($request->input('font_family'), EventCampaign::FORM_FONTS, true) ? $request->input('font_family') : EventCampaign::FORM_FONTS[0];
         }
 
         // 5. Notice / Announcement Banner
-        $formSettings['form_notice_active'] = $request->boolean('form_notice_active');
+        if ($request->has('form_notice_active')) {   // a form without this switch leaves the notice as it is
+            $formSettings['form_notice_active'] = $request->boolean('form_notice_active');
+        }
         if ($request->has('form_notice_text')) {
             $formSettings['form_notice_text'] = trim($request->input('form_notice_text'));
         }
@@ -2890,7 +2329,8 @@ class EventCampaignAdminController extends Controller
                 $cleanCats = [];
                 foreach ($cats as $cat) {
                     $cat = trim(is_array($cat) ? ($cat['name'] ?? '') : $cat);
-                    if (!empty($cat) && !in_array($cat, $cleanCats, true)) {
+                    $cat = Str::limit(strip_tags($cat), 100, '');
+                    if ($cat !== '' && count($cleanCats) < 60 && !in_array($cat, $cleanCats, true)) {
                         $cleanCats[] = $cat;
                     }
                 }
@@ -2941,7 +2381,7 @@ class EventCampaignAdminController extends Controller
             $campaign->has_fee_or_donation = $request->boolean('has_fee_or_donation');
         }
         if ($request->has('fee_amount')) {
-            $campaign->fee_amount = floatval($request->input('fee_amount', 0));
+            $campaign->fee_amount = max(0, (float) $request->input('fee_amount', 0));
         }
         if ($request->has('payment_instructions')) {
             $campaign->payment_instructions = trim($request->input('payment_instructions'));
@@ -2959,15 +2399,17 @@ class EventCampaignAdminController extends Controller
 
         $campaign->form_settings = $formSettings;
         $campaign->save();
+        array_map([CampaignFiles::class, 'drop'], $drop);
 
-        $logoUrl = !empty($formSettings['logo_image']) ? '/storage/' . ltrim(preg_replace('#^(public/|storage/)+#', '', $formSettings['logo_image']), '/') : null;
+        $logoUrl = $campaign->formLogoUrl();
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success'       => true,
-                'message'       => 'রেজিস্ট্রেশন ফরম ও লোগো কাস্টমাইজেশন সফলভাবে সংরক্ষিত হয়েছে।',
+                'message'       => 'ফরমের সাজ সংরক্ষণ হয়েছে।',
                 'logo_url'      => $logoUrl,
-                'logo_size'     => $formSettings['logo_size'] ?? 70,
+                'logo_size'     => $campaign->logoLook()['height'],
+                'logo_look'     => $campaign->logoLook(),
                 'title'         => $campaign->title,
                 'badge_text'    => $campaign->badge_text,
                 'form_venue'    => $formSettings['form_venue'] ?? '',
@@ -2979,7 +2421,7 @@ class EventCampaignAdminController extends Controller
             ]);
         }
 
-        return back()->with('success', 'রেজিস্ট্রেশন ফরম ও লোগো কাস্টমাইজেশন সফলভাবে সংরক্ষিত হয়েছে।');
+        return back()->with('success', 'ফরমের সাজ সংরক্ষণ হয়েছে।');
     }
 
     /**
@@ -2990,115 +2432,22 @@ class EventCampaignAdminController extends Controller
         return $this->updateFormCustomizer($request, $campaign);
     }
 
+    /** Ids behind "has a mismatch", looked up only when that filter is on. */
+    private function conflictOption(EventCampaign $campaign, array $filters): array
+    {
+        return empty($filters['has_conflict']) ? [] : ['conflicts' => CampaignAnalysis::for($campaign)['conflictIds']];
+    }
+
     /**
      * One-command clean printing for all registered participants.
      */
     public function printAll(Request $request, EventCampaign $campaign)
     {
         $campaign->loadCount('registrations');
-        $query = $campaign->registrations();
-
-        // Apply filters if passed via query (default to 'approved' to exclude pending by default as requested)
-        $currentStatus = $request->input('status', 'approved');
-        if ($currentStatus === 'confirmed' || $currentStatus === 'approved') {
-            $query->whereIn('status', ['confirmed', 'selected', 'approved', 'attended']);
-        } elseif ($currentStatus === 'pending') {
-            $query->where('status', 'pending');
-        } elseif ($currentStatus === 'rejected') {
-            $query->where('status', 'rejected');
-        } elseif ($currentStatus !== 'all' && !empty($currentStatus)) {
-            $query->where('status', $currentStatus);
-        }
-        if ($request->filled('payment_status')) {
-            $query->where('payment_status', $request->payment_status);
-        }
-        if ($request->filled('division')) {
-            $rawDiv = trim($request->division);
-            $canonicalDiv = \App\Support\BangladeshGeo::normalizeDivision($rawDiv) ?: $rawDiv;
-            $divVariants = \App\Support\BangladeshGeo::getVariants($canonicalDiv);
-            $query->where(function ($q) use ($divVariants) {
-                foreach ($divVariants as $v) {
-                    $q->orWhere('form_data->perm_division', 'like', "%{$v}%")
-                      ->orWhere('form_data->division', 'like', "%{$v}%");
-                }
-            });
-        }
-        if ($request->filled('district')) {
-            $rawDst = trim($request->district);
-            $canonicalDst = \App\Support\BangladeshGeo::normalizeDistrict($rawDst) ?: $rawDst;
-            $dstVariants = \App\Support\BangladeshGeo::getVariants($canonicalDst);
-            $query->where(function ($q) use ($dstVariants) {
-                $q->whereIn('district', $dstVariants)
-                  ->orWhere(function ($sq) use ($dstVariants) {
-                      foreach ($dstVariants as $v) {
-                          $sq->orWhere('district', 'like', "%{$v}%")
-                             ->orWhere('form_data->district', 'like', "%{$v}%");
-                      }
-                  });
-            });
-        }
-        if ($request->filled('category')) {
-            $cat = trim($request->category);
-            if ($cat === 'littlemag' || $cat === 'লিটিলম্যাগ' || $cat === 'লিটিলম্যাগাজিন' || $cat === 'লিটিলম্যাগ সম্পাদক' || $cat === 'ছোটকাগজ') {
-                $query->where(function ($q) {
-                    $q->where(function ($sq) {
-                        $sq->whereNotNull('form_data->magazine_name')
-                           ->where('form_data->magazine_name', '!=', '');
-                    })
-                    ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-                });
-            } else {
-                $query->where(function ($q) use ($cat) {
-                    $q->where('form_data->author_category', 'like', "%{$cat}%")
-                      ->orWhere('form_data->author_categories', 'like', "%{$cat}%")
-                      ->orWhere('designation_or_class', 'like', "%{$cat}%")
-                      ->orWhere('form_data->genres', 'like', "%{$cat}%")
-                      ->orWhere('form_data->category', 'like', "%{$cat}%");
-                });
-            }
-        }
-        if ($request->boolean('is_littlemag') || $request->input('type') === 'littlemag') {
-            $query->where(function ($q) {
-                $q->where(function ($sq) {
-                    $sq->whereNotNull('form_data->magazine_name')
-                       ->where('form_data->magazine_name', '!=', '');
-                })
-                ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-            });
-        }
-        if ($request->filled('search')) {
-            $s = trim($request->search);
-            $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%")
-                  ->orWhere('registration_number', 'like', "%{$s}%")
-                  ->orWhere('district', 'like', "%{$s}%")
-                  ->orWhere('thana', 'like', "%{$s}%")
-                  ->orWhere('form_data->magazine_name', 'like', "%{$s}%");
-            });
-        }
-
-        $sort = $request->input('sort', 'latest');
-        if ($sort === 'alpha' || $sort === 'name') {
-            $query->orderBy('name', 'asc');
-        } elseif ($sort === 'alpha_desc') {
-            $query->orderBy('name', 'desc');
-        } elseif ($sort === 'oldest') {
-            $query->orderBy('id', 'asc');
-        } elseif ($sort === 'reg_no') {
-            $query->orderBy('registration_number', 'asc');
-        } else {
-            $query->orderBy('id', 'desc');
-        }
-
-        $rawRegistrations = $query->get();
+        // approved people only unless the page asks for others; the print says so
+        $currentStatus = (string) $request->input('status', 'approved') ?: 'approved';
+        $filters = $request->input('type') === 'littlemag' ? ['is_littlemag' => '1'] + CampaignFilter::query($request) : CampaignFilter::query($request);
+        $rawRegistrations = CampaignFilter::apply($campaign->registrations(), $filters, ['status' => 'approved'] + $this->conflictOption($campaign, $filters))->get();
         $totalCount = $rawRegistrations->count();
         $isLittleMagOnly = $request->boolean('is_littlemag') || $request->input('type') === 'littlemag';
 
@@ -3184,104 +2533,9 @@ class EventCampaignAdminController extends Controller
     public function downloadAllCards(Request $request, EventCampaign $campaign)
     {
         $campaign->loadCount('registrations');
-        $query = $campaign->registrations();
-
-        // Default to approved registrations only
-        $status = $request->input('status', 'approved');
-        if ($status === 'approved' || $status === 'confirmed') {
-            $query->whereIn('status', ['confirmed', 'selected', 'approved', 'attended']);
-        } elseif ($status !== 'all' && !empty($status)) {
-            $query->where('status', $status);
-        }
-        if ($request->filled('payment_status')) {
-            $query->where('payment_status', $request->payment_status);
-        }
-        if ($request->filled('division')) {
-            $rawDiv = trim($request->division);
-            $canonicalDiv = \App\Support\BangladeshGeo::normalizeDivision($rawDiv) ?: $rawDiv;
-            $divVariants = \App\Support\BangladeshGeo::getVariants($canonicalDiv);
-            $query->where(function ($q) use ($divVariants) {
-                foreach ($divVariants as $v) {
-                    $q->orWhere('form_data->perm_division', 'like', "%{$v}%")
-                      ->orWhere('form_data->division', 'like', "%{$v}%");
-                }
-            });
-        }
-        if ($request->filled('district')) {
-            $rawDst = trim($request->district);
-            $canonicalDst = \App\Support\BangladeshGeo::normalizeDistrict($rawDst) ?: $rawDst;
-            $dstVariants = \App\Support\BangladeshGeo::getVariants($canonicalDst);
-            $query->where(function ($q) use ($dstVariants) {
-                $q->whereIn('district', $dstVariants)
-                  ->orWhere(function ($sq) use ($dstVariants) {
-                      foreach ($dstVariants as $v) {
-                          $sq->orWhere('district', 'like', "%{$v}%")
-                             ->orWhere('form_data->district', 'like', "%{$v}%");
-                      }
-                  });
-            });
-        }
-        if ($request->filled('category')) {
-            $cat = trim($request->category);
-            if ($cat === 'littlemag' || $cat === 'লিটিলম্যাগ' || $cat === 'লিটিলম্যাগাজিন' || $cat === 'লিটিলম্যাগ সম্পাদক' || $cat === 'ছোটকাগজ') {
-                $query->where(function ($q) {
-                    $q->where(function ($sq) {
-                        $sq->whereNotNull('form_data->magazine_name')
-                           ->where('form_data->magazine_name', '!=', '');
-                    })
-                    ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                    ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-                });
-            } else {
-                $query->where(function ($q) use ($cat) {
-                    $q->where('form_data->author_category', 'like', "%{$cat}%")
-                      ->orWhere('form_data->author_categories', 'like', "%{$cat}%")
-                      ->orWhere('designation_or_class', 'like', "%{$cat}%")
-                      ->orWhere('form_data->genres', 'like', "%{$cat}%")
-                      ->orWhere('form_data->category', 'like', "%{$cat}%");
-                });
-            }
-        }
-        if ($request->boolean('is_littlemag') || $request->input('type') === 'littlemag') {
-            $query->where(function ($q) {
-                $q->where(function ($sq) {
-                    $sq->whereNotNull('form_data->magazine_name')
-                       ->where('form_data->magazine_name', '!=', '');
-                })
-                ->orWhere('form_data->author_categories', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('form_data->author_category', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('designation_or_class', 'like', '%লিটিলম্যাগ%')
-                ->orWhere('designation_or_class', 'like', '%সম্পাদক%');
-            });
-        }
-        if ($request->filled('search')) {
-            $s = trim($request->search);
-            $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%")
-                  ->orWhere('registration_number', 'like', "%{$s}%")
-                  ->orWhere('district', 'like', "%{$s}%")
-                  ->orWhere('thana', 'like', "%{$s}%");
-            });
-        }
-
-        $sort = $request->input('sort', 'reg_no');
-        if ($sort === 'alpha' || $sort === 'name') {
-            $query->orderBy('name', 'asc');
-        } elseif ($sort === 'alpha_desc') {
-            $query->orderBy('name', 'desc');
-        } elseif ($sort === 'oldest') {
-            $query->orderBy('id', 'asc');
-        } elseif ($sort === 'latest') {
-            $query->orderBy('id', 'desc');
-        } else {
-            $query->orderBy('registration_number', 'asc');
-        }
-
-        $registrations = $query->get();
+        $filters = $request->input('type') === 'littlemag' ? ['is_littlemag' => '1'] + CampaignFilter::query($request) : CampaignFilter::query($request);
+        $status = (string) $request->input('status', 'approved') ?: 'approved';
+        $registrations = CampaignFilter::apply($campaign->registrations(), $filters, ['status' => 'approved', 'sort' => 'reg_no'] + $this->conflictOption($campaign, $filters))->get();
         $totalCount = $registrations->count();
 
         // Card Design Customizer Settings
@@ -3315,6 +2569,7 @@ class EventCampaignAdminController extends Controller
      */
     public function printCoupons(Request $request, EventCampaign $campaign)
     {
+        abort_if($campaign->isLibrary() || $campaign->isScholarship(), 404);   // coupons are for people who come to an event
         $campaign->loadCount('registrations');
 
         $isGuest = $request->boolean('guest') || $request->input('type') === 'guest';
@@ -3323,7 +2578,7 @@ class EventCampaignAdminController extends Controller
 
         // Total count of approved registrations for tab badge
         $approvedCount = $campaign->registrations()
-            ->whereIn('status', ['confirmed', 'selected', 'approved', 'attended'])
+            ->whereIn('status', CampaignFilter::APPROVED)
             ->count();
 
         if ($isGuest) {
@@ -3348,79 +2603,10 @@ class EventCampaignAdminController extends Controller
             $totalCount = $registrations->count();
             $registrationChunks = $registrations->chunk(5);
         } else {
-            $query = $campaign->registrations();
-
-            // Food & Raffle coupons are strictly for approved/confirmed participants only (pending registrations are excluded)
-            $query->whereIn('status', ['confirmed', 'selected', 'approved', 'attended']);
+            // Food & Raffle coupons are strictly for approved participants (pending registrations are excluded)
             $currentStatus = 'approved';
-
-            // Division filter
-            if ($request->filled('division')) {
-                $rawDiv = trim($request->division);
-                $canonicalDiv = \App\Support\BangladeshGeo::normalizeDivision($rawDiv) ?: $rawDiv;
-                $divVariants = \App\Support\BangladeshGeo::getVariants($canonicalDiv);
-                $query->where(function ($q) use ($divVariants) {
-                    foreach ($divVariants as $v) {
-                        $q->orWhere('form_data->perm_division', 'like', "%{$v}%")
-                          ->orWhere('form_data->division', 'like', "%{$v}%");
-                    }
-                });
-            }
-
-            // District filter
-            if ($request->filled('district')) {
-                $rawDst = trim($request->district);
-                $canonicalDst = \App\Support\BangladeshGeo::normalizeDistrict($rawDst) ?: $rawDst;
-                $dstVariants = \App\Support\BangladeshGeo::getVariants($canonicalDst);
-                $query->where(function ($q) use ($dstVariants) {
-                    $q->whereIn('district', $dstVariants)
-                      ->orWhere(function ($sq) use ($dstVariants) {
-                          foreach ($dstVariants as $v) {
-                              $sq->orWhere('district', 'like', "%{$v}%")
-                                 ->orWhere('form_data->district', 'like', "%{$v}%");
-                          }
-                      });
-                });
-            }
-
-            // Category filter
-            if ($request->filled('category')) {
-                $cat = trim($request->category);
-                $query->where(function ($q) use ($cat) {
-                    $q->where('form_data->author_category', 'like', "%{$cat}%")
-                      ->orWhere('form_data->author_categories', 'like', "%{$cat}%")
-                      ->orWhere('designation_or_class', 'like', "%{$cat}%")
-                      ->orWhere('form_data->genres', 'like', "%{$cat}%")
-                      ->orWhere('form_data->category', 'like', "%{$cat}%");
-                });
-            }
-
-            // Search query
-            if ($request->filled('search')) {
-                $s = trim($request->search);
-                $query->where(function ($q) use ($s) {
-                    $q->where('name', 'like', "%{$s}%")
-                      ->orWhere('phone', 'like', "%{$s}%")
-                      ->orWhere('email', 'like', "%{$s}%")
-                      ->orWhere('registration_number', 'like', "%{$s}%");
-                });
-            }
-
-            // Sorting by reg no / ID
-            $sort = $request->input('sort', 'reg_no');
-            if ($sort === 'alpha' || $sort === 'name') {
-                $query->orderBy('name', 'asc');
-            } elseif ($sort === 'alpha_desc') {
-                $query->orderBy('name', 'desc');
-            } elseif ($sort === 'latest') {
-                $query->orderBy('id', 'desc');
-            } elseif ($sort === 'oldest') {
-                $query->orderBy('id', 'asc');
-            } else {
-                $query->orderBy('registration_number', 'asc')->orderBy('id', 'asc');
-            }
-
-            $registrations = $query->get();
+            $filters = ['status' => 'approved'] + CampaignFilter::query($request);
+            $registrations = CampaignFilter::apply($campaign->registrations(), $filters, ['sort' => 'reg_no'] + $this->conflictOption($campaign, $filters))->get();
             $totalCount = $registrations->count();
 
             // 5 strips per A4 sheet pagination grouping for clean print without overlapping
@@ -3446,7 +2632,8 @@ class EventCampaignAdminController extends Controller
     public function printSingleCoupon(Request $request, EventRegistration $registration)
     {
         $campaign = $registration->campaign;
-        if (!in_array($registration->status, ['confirmed', 'selected', 'approved', 'attended'], true)) {
+        abort_if(!$campaign || $campaign->isLibrary() || $campaign->isScholarship(), 404);
+        if (!$registration->isApproved()) {
             abort(403, 'খাবার ও র‍্যাফেল ড্র কুপন শুধুমাত্র অনুমোদিত অংশগ্রহণকারীদের জন্য প্রযোজ্য।');
         }
         return view('admin.event_campaigns.single_coupon', compact('campaign', 'registration'));
@@ -3480,28 +2667,10 @@ class EventCampaignAdminController extends Controller
             return back()->with('error', $msg);
         }
 
-        // Replace dynamic template placeholders
-        $campaign = $registration->campaign;
-        $cardUrl = $registration->securedUrl();
-        $venue = $campaign?->form_settings['form_venue'] ?? 'রংপুর';
-        $eventDate = $campaign?->form_settings['form_date'] ?? ($campaign?->starts_at ? $campaign->starts_at->format('d M Y') : '২০২৬');
-        $eventTitle = $campaign?->title ?? 'রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলা';
-
-        $finalMessage = str_replace([
-            '{name}',
-            '{reg_no}',
-            '{card_url}',
-            '{event_title}',
-            '{venue}',
-            '{date}',
-        ], [
-            $registration->name,
-            $registration->registration_number,
-            $cardUrl,
-            $eventTitle,
-            $venue,
-            $eventDate,
-        ], $validated['message']);
+        if ($registration->campaign && ($why = CampaignSms::problem($registration->campaign, $validated['message']))) {
+            return $this->reply($request, $why, [], false);
+        }
+        $finalMessage = CampaignSms::fill($registration, $validated['message']);
 
         try {
             $res = \App\Services\SmsService::send($phone, $finalMessage, [
@@ -3555,11 +2724,9 @@ class EventCampaignAdminController extends Controller
         
         $formData['author_category'] = $targetCategory;
         $formData['author_categories'] = [$targetCategory];
+        // the magazine's name is kept aside: choosing the editor category again brings it back
+        $formData = $this->putMagazineAside($formData, $formData);
         
-        // Remove magazine flags
-        unset($formData['magazine_name']);
-        unset($formData['magazine_issue_count']);
-
         $updateData = [
             'form_data' => $formData,
         ];
@@ -3595,57 +2762,31 @@ class EventCampaignAdminController extends Controller
             'message'               => 'required|string|max:1000',
             'target_group'          => 'required|string|in:all,confirmed,pending,selected,filtered,custom_ids',
             'selected_ids'          => 'nullable|string',
-            'division'              => 'nullable|string',
-            'district'              => 'nullable|string',
             'avoid_duplicate_phone' => 'nullable|boolean',
-        ]);
+            'dry_run'               => 'nullable|boolean',
+        ], ['message.required' => 'বার্তা লিখুন।', 'message.max' => 'বার্তা ১০০০ অক্ষরের মধ্যে রাখুন।', 'target_group.*' => 'কাদের পাঠাবেন, বেছে নিন।']);
 
-        $query = $campaign->registrations();
-
-        // Target group filter
-        switch ($validated['target_group']) {
-            case 'confirmed':
-                $query->whereIn('status', ['confirmed', 'selected', 'approved', 'attended']);
-                break;
-            case 'pending':
-                $query->where('status', 'pending');
-                break;
-            case 'selected':
-                $query->where('status', 'selected');
-                break;
-            case 'custom_ids':
-                $ids = json_decode($validated['selected_ids'] ?? '[]', true) ?: [];
-                if (!empty($ids) && is_array($ids)) {
-                    $query->whereIn('id', $ids);
-                } else {
-                    return response()->json(['success' => false, 'message' => 'কোনো অংশগ্রহণকারী নির্বাচন করা হয়নি।'], 422);
-                }
-                break;
-            case 'filtered':
-                if (!empty($validated['division'])) {
-                    $div = trim($validated['division']);
-                    $query->where(function($q) use ($div) {
-                        $q->where('form_data->perm_division', $div)
-                          ->orWhere('form_data->division', $div)
-                          ->orWhere('form_data->perm_division', 'like', "%{$div}%");
-                    });
-                }
-                if (!empty($validated['district'])) {
-                    $dst = trim($validated['district']);
-                    $query->where(function($q) use ($dst) {
-                        $q->where('district', $dst)
-                          ->orWhere('form_data->district', $dst)
-                          ->orWhere('form_data->perm_district', $dst);
-                    });
-                }
-                break;
-            case 'all':
-            default:
-                // All participants of this campaign
-                break;
+        if ($why = CampaignSms::problem($campaign, $validated['message'])) {
+            return $this->safeJsonError($why);
         }
 
-        $registrations = $query->with('campaign')->get();
+        $query = $campaign->registrations();
+        $group = $validated['target_group'];
+        if ($group === 'custom_ids') {
+            $ids = array_filter(array_map('intval', json_decode($validated['selected_ids'] ?? '[]', true) ?: []));
+            if (!$ids) {
+                return $this->safeJsonError('আগে তালিকা থেকে অন্তত একজনকে বেছে নিন।');
+            }
+            $query->whereIn('id', $ids);
+        } elseif ($group === 'filtered') {
+            // exactly the people the list shows with the filters now on
+            $filters = CampaignFilter::query($request);
+            CampaignFilter::apply($query, $filters, $this->conflictOption($campaign, $filters));
+        } elseif ($group !== 'all') {
+            CampaignFilter::status($query, $group);
+        }
+
+        $registrations = $query->get();
 
         if ($registrations->isEmpty()) {
             return response()->json([
@@ -3655,70 +2796,29 @@ class EventCampaignAdminController extends Controller
         }
 
         $rawMessage = $validated['message'];
-        $venue = $campaign->form_settings['form_venue'] ?? 'রংপুর';
-        $eventDate = $campaign->form_settings['form_date'] ?? ($campaign->starts_at ? $campaign->starts_at->format('d M Y') : '২০ অক্টোবর ২০২৬');
-        $eventTitle = $campaign->title;
-
-        $messages = [];
-        $failedCount = 0;
-        $seenPhones = [];
-        $avoidDup = $request->boolean('avoid_duplicate_phone', true);
-
-        foreach ($registrations as $r) {
-            $phone = trim($r->phone ?? '');
-            if (empty($phone)) {
-                $failedCount++;
-                continue;
-            }
-
-            $normPhone = \App\Support\PhoneNormalizer::toE164($phone);
-            if (empty($normPhone)) {
-                $failedCount++;
-                continue;
-            }
-
-            if ($avoidDup && isset($seenPhones[$normPhone])) {
-                continue; // Skip duplicate phone number
-            }
-            $seenPhones[$normPhone] = true;
-
-            // Replace dynamic placeholders
-            $cardUrl = $r->securedUrl();
-            $msg = str_replace([
-                '{name}',
-                '{reg_no}',
-                '{card_url}',
-                '{event_title}',
-                '{venue}',
-                '{date}',
-            ], [
-                $r->name,
-                $r->registration_number,
-                $cardUrl,
-                $eventTitle,
-                $venue,
-                $eventDate,
-            ], $rawMessage);
-
-            $messages[] = [
-                'to'      => $normPhone,
-                'message' => $msg,
-            ];
-        }
+        $plan = CampaignSms::plan($registrations, $campaign, $rawMessage, $request->boolean('avoid_duplicate_phone', true));
+        $messages = $plan['messages'];
+        $failedCount = $plan['no_phone'];
 
         if (empty($messages)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'নির্বাচিত তালিকায় কোনো বৈধ মোবাইল নম্বর পাওয়া যায়নি।',
-            ], 422);
+            return $this->safeJsonError('এই তালিকায় ব্যবহার করার মতো কোনো মোবাইল নম্বর নেই।');
         }
 
-        $sentCount = 0;
-        $hasDynamicTags = str_contains($rawMessage, '{name}')
-            || str_contains($rawMessage, '{reg_no}')
-            || str_contains($rawMessage, '{card_url}');
+        // what will go out, before anything does
+        if ($request->boolean('dry_run')) {
+            return response()->json([
+                'success'    => true,
+                'recipients' => count($messages),
+                'parts'      => $plan['parts'],
+                'no_phone'   => $plan['no_phone'],
+                'repeated'   => $plan['repeated'],
+                'sample'     => $messages[0]['message'],
+                'message'    => Bn::num(count($messages)) . ' জনকে ' . Bn::num($plan['parts']) . 'টি এসএমএস যাবে।',
+            ]);
+        }
 
-        if ($hasDynamicTags) {
+        $sentCount = $unsure = 0;
+        if (str_contains($rawMessage, '{')) {   // every tag is filled for each person
             // Many-to-Many Bulk API (sent in fast batches of 100 per gateway request)
             $res = \App\Services\SmsService::sendManyToMany($messages, [
                 'source'   => 'admin',
@@ -3726,11 +2826,12 @@ class EventCampaignAdminController extends Controller
                 'campaign' => 'Event Campaign: ' . $campaign->title,
             ]);
 
+            $unsure = intval($res['uncertain'] ?? 0);
             $sentCount = intval($res['total_sent'] ?? 0);
             $failedCount += (count($messages) - $sentCount);
 
-            // If Many API returned 0 (e.g. gateway Many API issue), fallback to quick sequential dispatch
-            if ($sentCount === 0 && count($messages) > 0) {
+            // Bulk refused outright: send one by one. Never when the gateway may already have taken them (it would send twice).
+            if ($sentCount === 0 && $unsure === 0 && count($res['denied'] ?? []) < count($messages)) {
                 foreach ($messages as $item) {
                     try {
                         $singleRes = \App\Services\SmsService::send($item['to'], $item['message'], [
@@ -3757,17 +2858,26 @@ class EventCampaignAdminController extends Controller
             ]);
 
             $sentCount = intval($res['sent'] ?? 0);
+            $unsure = intval($res['uncertain'] ?? 0);
             $failedCount += intval($res['failed'] ?? (count($phones) - $sentCount));
         }
 
+        $failedCount = max(0, $failedCount - $unsure);
+        $parts = [$sentCount > 0 ? Bn::num($sentCount) . ' জনকে বার্তা পাঠানো হয়েছে।' : ($unsure ? '' : 'বার্তা পাঠানো যায়নি।')];
+        if ($unsure > 0) {
+            $parts[] = Bn::num($unsure) . ' জনের খবর নিশ্চিত নয়: গেটওয়ে উত্তর দেয়নি, বার্তা গিয়ে থাকতে পারে। আবার পাঠানোর আগে এসএমএস তালিকা দেখুন।';
+        }
+        if ($failedCount > 0) {
+            $parts[] = Bn::num($failedCount) . 'টি নম্বরে যায়নি।';
+        }
+
         return response()->json([
-            'success'      => $sentCount > 0,
-            'message'      => $sentCount > 0
-                ? "{$sentCount} জন অংশগ্রহণকারীকে সফলভাবে ইভেন্ট আপডেট বার্তা পাঠানো হয়েছে!" . ($failedCount > 0 ? " ({$failedCount}টি নম্বর বাদ/ব্যর্থ)" : '')
-                : "বার্তা প্রেরণে ব্যর্থ হয়েছে।" . ($failedCount > 0 ? " ({$failedCount}টি নম্বর বাদ/ব্যর্থ)" : ''),
-            'sent_count'   => $sentCount,
-            'failed_count' => $failedCount,
-            'total_target' => $registrations->count(),
+            'success'         => $sentCount > 0,
+            'message'         => trim(implode(' ', $parts)),
+            'sent_count'      => $sentCount,
+            'failed_count'    => $failedCount,
+            'uncertain_count' => $unsure,
+            'total_target'    => $registrations->count(),
         ]);
     }
 }

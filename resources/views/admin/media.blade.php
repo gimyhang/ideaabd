@@ -30,7 +30,7 @@
             <div class="md-hero-title">
                 <div>
                     <h2>ছবি ও ফাইল</h2>
-                    <p><span data-stat="count">—</span> images · <span data-stat="bytes">—</span></p>
+                    <p><span data-stat="count">—</span> টি ছবি · <span data-stat="bytes">—</span></p>
                 </div>
             </div>
             <div class="md-actions">
@@ -122,7 +122,7 @@
 
     <div class="md-resultbar">
         <label class="md-check"><input type="checkbox" id="mdCheckPage"><span></span></label>
-        <span id="mdResultText">Loading…</span>
+        <span id="mdResultText">আসছে…</span>
         <button type="button" class="md-linkbtn" id="mdClearFilters" hidden>বাছাই মুছুন</button>
     </div>
 
@@ -132,7 +132,7 @@
     {{-- Selection bar --}}
     <div class="md-selbar" id="mdSelbar" hidden>
         <div class="md-selbar-info">
-            <b id="mdSelCount">0</b> selected
+            <b id="mdSelCount">0</b> বাছাই করা
             <button type="button" class="md-linkbtn" id="mdSelAll">সব বাছুন <span id="mdSelAllCount"></span></button>
         </div>
         <div class="md-selbar-acts">
@@ -178,8 +178,8 @@
                 <label class="md-drop" id="mdDrop">
                     <input type="file" id="mdFiles" multiple accept="image/*" hidden>
                     <i class="fa-solid fa-images"></i>
-                    <strong>ছবি এখানে ছাড়ুন অথবা <u>choose</u></strong>
-                    <span>JPG, PNG, WebP, SVG, GIF · up to 10 MB each · Ctrl+V to paste</span>
+                    <strong>ছবি এখানে ছাড়ুন অথবা <u>বাছুন</u></strong>
+                    <span>JPG, PNG, WebP, SVG বা GIF, প্রতিটি সর্বোচ্চ ১০ এমবি। Ctrl+V দিয়েও ছবি বসানো যায়।</span>
                 </label>
                 <div class="md-upload-opts">
                     <label class="md-field"><span>ফোল্ডার</span>

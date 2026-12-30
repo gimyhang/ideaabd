@@ -22,6 +22,9 @@ class PublisherPayment extends Model
         'transaction_ref',
         'note',
         'recorded_by',
+        'batch_no',      // rows of one payout share it
+        'submit_key',    // the form it came from
+        'attachment',
     ];
 
     protected $casts = [
@@ -54,13 +57,13 @@ class PublisherPayment extends Model
     public static function paymentMethods(): array
     {
         return [
-            'cash'     => 'নগদ (Cash)',
-            'bank'     => 'ব্যাংক ট্রান্সফার (Bank Transfer)',
-            'bkash'    => 'বিকাশ (bKash)',
-            'nagad'    => 'নগদ (Nagad)',
-            'rocket'   => 'রকেট (Rocket)',
-            'cheque'   => 'চেক (Cheque)',
-            'other'    => 'অন্যান্য (Other)',
+            'cash'     => 'নগদ টাকা',
+            'bank'     => 'ব্যাংক',
+            'bkash'    => 'বিকাশ',
+            'nagad'    => 'নগদ অ্যাপ (Nagad)',
+            'rocket'   => 'রকেট',
+            'cheque'   => 'চেক',
+            'other'    => 'অন্যান্য',
         ];
     }
 

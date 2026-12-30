@@ -7,7 +7,7 @@ function calculateWorkTotal() {
     const earnedInput = document.getElementById('workEarnedAmountInput');
 
     if (displayEl) {
-        displayEl.textContent = '৳' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        displayEl.textContent = '৳' + bnNum(total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     }
     if (earnedInput) {
         earnedInput.value = total.toFixed(2);

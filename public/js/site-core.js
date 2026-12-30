@@ -384,7 +384,7 @@ document.addEventListener('submit', function(e) {
 
 document.addEventListener('click', function(e) {
     var trigger = e.target.closest('[onclick*="confirm("], [data-confirm]');
-    if (!trigger || trigger.dataset.confirmed) return;
+    if (!trigger || trigger.tagName === 'FORM' || trigger.dataset.confirmed) return;   // a form asks when it is sent, not at every click in it
     var onclickAttr = trigger.getAttribute('onclick');
     var confirmMsg = trigger.dataset.confirm;
     if (!confirmMsg && onclickAttr && onclickAttr.includes('confirm(')) {

@@ -71,7 +71,7 @@
                         <td>{{ \App\Support\OrderPayment::word($o->payment_method) }}
                             @if($o->transaction_id)<div class="op-trx">{{ $o->transaction_id }} <button type="button" class="pg-copy" data-copy="{{ $o->transaction_id }}">কপি</button></div>@endif
                             @if($o->payment_phone)<div class="op-sub">{{ $o->payment_phone }} থেকে</div>@endif</td>
-                        <td class="op-money"><strong>{{ $taka($o->total_amount) }}</strong>@if($state === 'partial')<div class="op-sub">পেয়েছি {{ $taka($o->amountPaid()) }}</div><div class="op-sub op-due">বাকি {{ $taka($o->amountDue()) }}</div>@endif</td>
+                        <td class="op-money"><strong>{{ \App\Support\Bn::text($taka($o->total_amount)) }}</strong>@if($state === 'partial')<div class="op-sub">পেয়েছি {{ $taka($o->amountPaid()) }}</div><div class="op-sub op-due">বাকি {{ $taka($o->amountDue()) }}</div>@endif</td>
                         <td data-label="পেমেন্ট"><span class="op-pay op-pay--{{ $state }} pg-still">{{ $dead && $state === 'due' ? 'নিতে হবে না' : \App\Support\OrderPayment::STATES[$state] }}</span></td>
                         <td data-label="অবস্থা">
                             @if((! $dead && in_array($state, ['verify', 'due', 'partial'], true)) || in_array($state, ['paid', 'partial'], true))
@@ -90,7 +90,7 @@
                 </tbody>
             </table>
         </div>
-        @if($orders->hasPages())<div class="op-foot"><span>{{ $num($orders->firstItem()) }}–{{ $num($orders->lastItem()) }} / {{ $num($orders->total()) }}</span>{{ $orders->links('pagination::bootstrap-5') }}</div>@endif
+        @if($orders->hasPages())<div class="op-foot"><span>{{ \App\Support\Bn::text($num($orders->firstItem())) }}–{{ \App\Support\Bn::text($num($orders->lastItem())) }} / {{ \App\Support\Bn::text($num($orders->total())) }}</span>{{ $orders->links('pagination::bootstrap-5') }}</div>@endif
     </div>
 @else
     <form method="POST" action="{{ route('admin.payments.update') }}" enctype="multipart/form-data" id="payForm" class="pg-form" autocomplete="off">
@@ -117,8 +117,8 @@
                     <label><input type="radio" name="g[bkash][mode]" value="automated" @checked($was('bkash', 'mode') === 'automated')> বিকাশের নিজের পাতায় (মার্চেন্ট API লাগে)</label>
                 </fieldset>
                 <div class="pg-grid" id="bkashKeys" @if($was('bkash', 'mode') !== 'automated') hidden @endif>
-                    <div><label class="op-label" for="bk_u">Username</label><input id="bk_u" name="g[bkash][username]" value="{{ $was('bkash', 'username') }}" class="form-control op-mono" maxlength="200" autocomplete="off"></div>
-                    @foreach(['password' => 'Password', 'app_key' => 'App Key', 'app_secret' => 'App Secret'] as $k => $w)
+                    <div><label class="op-label" for="bk_u">ইউজার নাম</label><input id="bk_u" name="g[bkash][username]" value="{{ $was('bkash', 'username') }}" class="form-control op-mono" maxlength="200" autocomplete="off"></div>
+                    @foreach(['password' => 'পাসওয়ার্ড (Password)', 'app_key' => 'অ্যাপ কী (App Key)', 'app_secret' => 'গোপন কী (App Secret)'] as $k => $w)
                         @include('admin.payments.secret', ['gw' => 'bkash', 'k' => $k, 'w' => $w])
                     @endforeach
                     @include('admin.payments.sandbox', ['gw' => 'bkash'])
@@ -130,8 +130,8 @@
         <section class="op-card pg-way" style="--way:#1d4ed8">
             <header><h2>কার্ড ও অনলাইন ব্যাংকিং (SSLCommerz)</h2>@include('admin.payments.switch', ['gw' => 'sslcommerz', 'name' => 'কার্ড'])</header>
             <div class="pg-grid">
-                <div><label class="op-label" for="ssl_id">Store ID</label><input id="ssl_id" name="g[sslcommerz][store_id]" value="{{ $was('sslcommerz', 'store_id') }}" class="form-control op-mono" maxlength="200" autocomplete="off"></div>
-                @include('admin.payments.secret', ['gw' => 'sslcommerz', 'k' => 'store_passwd', 'w' => 'Store Password'])
+                <div><label class="op-label" for="ssl_id">দোকানের আইডি</label><input id="ssl_id" name="g[sslcommerz][store_id]" value="{{ $was('sslcommerz', 'store_id') }}" class="form-control op-mono" maxlength="200" autocomplete="off"></div>
+                @include('admin.payments.secret', ['gw' => 'sslcommerz', 'k' => 'store_passwd', 'w' => 'স্টোর পাসওয়ার্ড (Store Password)'])
                 @include('admin.payments.sandbox', ['gw' => 'sslcommerz'])
             </div>
         </section>

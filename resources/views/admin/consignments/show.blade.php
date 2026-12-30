@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@php $tk = fn ($v) => '৳' . number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0); @endphp
+@php $tk = fn ($v) => '৳' . \App\Support\Bn::text(number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0)); @endphp
 
 @section('title', $c->party_name . ' — কনসাইনমেন্ট')
 @section('heading', $c->party_name)
@@ -30,13 +30,13 @@
     @if($errors->any()) <div class="alert alert-danger py-2">{{ $errors->first() }}</div> @endif
 
     <section class="cg-card cg-summary">
-        <div><div class="lbl">দোকানে আছে</div><div class="val">{{ number_format($s['left']) }} কপি</div><div class="cg-sub">{{ $tk($s['left_value']) }} মুদ্রিত মূল্যে</div></div>
-        <div><div class="lbl">বিক্রি হয়েছে</div><div class="val">{{ number_format($s['sold']) }}</div><div class="cg-sub">বিল {{ $tk($s['sold_net']) }}</div></div>
-        <div><div class="lbl">ফেরত</div><div class="val">{{ number_format($s['returned']) }}</div></div>
+        <div><div class="lbl">দোকানে আছে</div><div class="val">{{ \App\Support\Bn::text(number_format($s['left'])) }} কপি</div><div class="cg-sub">{{ $tk($s['left_value']) }} মুদ্রিত মূল্যে</div></div>
+        <div><div class="lbl">বিক্রি হয়েছে</div><div class="val">{{ \App\Support\Bn::text(number_format($s['sold'])) }}</div><div class="cg-sub">বিল {{ $tk($s['sold_net']) }}</div></div>
+        <div><div class="lbl">ফেরত</div><div class="val">{{ \App\Support\Bn::text(number_format($s['returned'])) }}</div></div>
         <div class="ms-md-auto text-md-end">
-            <div class="lbl">{{ $c->consignment_no }} · {{ $c->sent_date->format('d M Y') }}</div>
+            <div class="lbl">{{ $c->consignment_no }} · {{ \App\Support\Bn::text($c->sent_date->format('d M Y')) }}</div>
             <div class="cg-sub">{{ collect([$c->party_phone, $c->party_address])->filter()->implode(' · ') }}</div>
-            <div class="cg-sub">কমিশন {{ rtrim(rtrim(number_format($c->commission_percent, 2), '0'), '.') }}% · <span class="cg-pill {{ $c->status }}">{{ $c->status === 'open' ? 'চলমান' : 'শেষ' }}</span></div>
+            <div class="cg-sub">কমিশন {{ \App\Support\Bn::text(rtrim(rtrim(number_format($c->commission_percent, 2), '0'), '.')) }}% · <span class="cg-pill {{ $c->status }}">{{ $c->status === 'open' ? 'চলমান' : 'শেষ' }}</span></div>
         </div>
     </section>
 
@@ -49,7 +49,7 @@
                         <td><div class="fw-semibold">{{ $i->title }}</div></td>
                         <td class="cg-num">{{ $tk($i->unit_price) }}</td>
                         <td class="cg-num">{{ $i->qty_sent }}</td>
-                        <td class="cg-num">{{ $i->qty_sold }}</td>
+                        <td class="cg-num">{{ \App\Support\Bn::text($i->qty_sold) }}</td>
                         <td class="cg-num">{{ $i->qty_returned }}</td>
                         <td class="cg-num fw-bold">{{ $i->left() ?: '—' }}</td>
                     </tr>
@@ -64,16 +64,16 @@
             <tbody>
                 @foreach($c->events as $e)
                     <tr>
-                        <td style="width: 120px;" class="cg-sub">{{ $e->event_date->format('d M Y') }}</td>
+                        <td style="width: 120px;" class="cg-sub">{{ \App\Support\Bn::text($e->event_date->format('d M Y')) }}</td>
                         <td>
                             <span class="fw-semibold">{{ $e->label() }}</span>
-                            <span class="cg-sub">· {{ collect($e->lines)->sum('qty') }} কপি{{ $e->note ? ' · ' . $e->note : '' }}</span>
+                            <span class="cg-sub">· {{ \App\Support\Bn::text(collect($e->lines)->sum('qty')) }} কপি{{ $e->note ? ' · ' . $e->note : '' }}</span>
                         </td>
                         <td class="cg-num">{{ $tk($e->amount) }}</td>
                         <td class="text-end" style="width: 160px;">
                             @if($e->invoice)
                                 <a href="{{ route('admin.accounting.invoices.show', $e->invoice) }}" class="small">বিল #{{ $e->invoice->invoice_no }}</a>
-                                <div class="cg-sub">{{ $e->invoice->due_amount > 0 ? 'বাকি ' . $tk($e->invoice->due_amount) : 'পরিশোধিত' }}</div>
+                                <div class="cg-sub">{{ \App\Support\Bn::text($e->invoice->due_amount > 0 ? 'বাকি ' . $tk($e->invoice->due_amount) : 'পরিশোধিত') }}</div>
                             @endif
                         </td>
                     </tr>

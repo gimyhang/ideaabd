@@ -4,12 +4,12 @@
 @include('admin.accounting._modern')
 @endpush
 
-@section('title', 'টাকার প্রতিবেদন')
-@section('heading', 'প্রতিবেদন')
+@section('title', 'আয়-ব্যয় প্রতিবেদন')
+@section('heading', 'আয়-ব্যয় প্রতিবেদন')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
-    <li class="breadcrumb-item active" aria-current="page">প্রতিবেদন</li>
+    <li class="breadcrumb-item active" aria-current="page">আয়-ব্যয় প্রতিবেদন</li>
 @endsection
 
 @section('actions')
@@ -42,7 +42,7 @@
                         <i class="fa-solid fa-calendar-check me-1.5"></i>{{ $periodLabel }}
                     </span>
                     <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1.5 font-monospace small">
-                        {{ $startDate->format('d M, Y') }} — {{ $endDate->format('d M, Y') }}
+                        {{ \App\Support\Bn::text($startDate->format('d M, Y')) }} — {{ \App\Support\Bn::text($endDate->format('d M, Y')) }}
                     </span>
                 </div>
 
@@ -73,7 +73,7 @@
                         <select name="month" class="form-select form-select-sm rounded-3 fw-semibold ms-1" style="width: auto;" onchange="this.form.submit()">
                             @for($m = 1; $m <= 12; $m++)
                                 <option value="{{ $m }}" @selected($month == $m)>
-                                    {{ \Carbon\Carbon::create(null, $m, 1)->format('F') }}
+                                    {{ \App\Support\Bn::text(\Carbon\Carbon::create(null, $m, 1)->format('F')) }}
                                 </option>
                             @endfor
                         </select>
@@ -116,11 +116,11 @@
                         <i class="fa-solid fa-arrow-trend-up fs-6"></i>
                     </span>
                 </div>
-                <h3 class="fw-bold text-dark mb-2 font-monospace">৳{{ number_format($totalIncome, 2) }}</h3>
+                <h3 class="fw-bold text-dark mb-2 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalIncome, 2)) }}</h3>
                 @foreach($incomeSources as $source => $taka)
-                    <div class="d-flex justify-content-between small text-muted"><span>{{ $source }}</span><span class="font-monospace">৳{{ number_format($taka, 0) }}</span></div>
+                    <div class="d-flex justify-content-between small text-muted"><span>{{ $source }}</span><span class="font-monospace">৳{{ \App\Support\Bn::text(number_format($taka, 0)) }}</span></div>
                 @endforeach
-                <div class="d-flex justify-content-between small text-muted border-top mt-1 pt-1"><span>এর মধ্যে বই ও পণ্য বিক্রি</span><span class="font-monospace">৳{{ number_format($bookSalesIncome, 0) }}</span></div>
+                <div class="d-flex justify-content-between small text-muted border-top mt-1 pt-1"><span>এর মধ্যে বই ও পণ্য বিক্রি</span><span class="font-monospace">৳{{ \App\Support\Bn::text(number_format($bookSalesIncome, 0)) }}</span></div>
             </div>
         </div>
 
@@ -133,7 +133,7 @@
                         <i class="fa-solid fa-print fs-6"></i>
                     </span>
                 </div>
-                <h3 class="fw-bold text-warning mb-2 font-monospace">৳{{ number_format($productionCost, 2) }}</h3>
+                <h3 class="fw-bold text-warning mb-2 font-monospace">৳{{ \App\Support\Bn::text(number_format($productionCost, 2)) }}</h3>
                 <p class="small text-muted mb-0">কাগজ, প্রেস, ছাপা ও বাঁধাই</p>
             </div>
         </div>
@@ -147,8 +147,8 @@
                         <i class="fa-solid fa-users-gear fs-6"></i>
                     </span>
                 </div>
-                <h3 class="fw-bold text-danger mb-2 font-monospace">৳{{ number_format($payrollCost + $otherExpense, 2) }}</h3>
-                <p class="small text-muted mb-0">বেতন ও মজুরি ৳{{ number_format($payrollCost, 0) }} &nbsp;|&nbsp; অন্যান্য ৳{{ number_format($otherExpense, 0) }}</p>
+                <h3 class="fw-bold text-danger mb-2 font-monospace">৳{{ \App\Support\Bn::text(number_format($payrollCost + $otherExpense, 2)) }}</h3>
+                <p class="small text-muted mb-0">বেতন ও মজুরি ৳{{ \App\Support\Bn::text(number_format($payrollCost, 0)) }} &nbsp;|&nbsp; অন্যান্য ৳{{ \App\Support\Bn::text(number_format($otherExpense, 0)) }}</p>
             </div>
         </div>
 
@@ -162,10 +162,10 @@
                         <i class="fa-solid {{ $netProfit >= 0 ? 'fa-sack-dollar' : 'fa-triangle-exclamation' }} fs-6"></i>
                     </span>
                 </div>
-                <h3 class="fw-bold text-white mb-2 font-monospace">৳{{ number_format($netProfit, 2) }}</h3>
+                <h3 class="fw-bold text-white mb-2 font-monospace">৳{{ \App\Support\Bn::text(number_format($netProfit, 2)) }}</h3>
                 <div class="d-flex align-items-center justify-content-between text-white-50 small mt-1">
                     <span>লাভ: <strong class="text-white">{{ $netProfitMargin }}%</strong></span>
-                    <span>মোট: <strong class="text-white font-monospace">৳{{ number_format($grossProfit, 0) }}</strong></span>
+                    <span>মোট: <strong class="text-white font-monospace">৳{{ \App\Support\Bn::text(number_format($grossProfit, 0)) }}</strong></span>
                 </div>
             </div>
         </div>
@@ -205,7 +205,7 @@
                         <h6 class="fw-bold text-dark mb-0">উৎপাদন</h6>
                     </div>
                     <span class="badge bg-white text-dark border rounded-pill px-3 py-1 small fw-semibold font-monospace">
-                        ৳{{ number_format($productionCost, 2) }}
+                        ৳{{ \App\Support\Bn::text(number_format($productionCost, 2)) }}
                     </span>
                 </div>
                 <div class="card-body p-0">
@@ -230,10 +230,10 @@
                                             {{ $pItem->category }}
                                         </td>
                                         <td class="text-center small text-muted">{{ $pItem->count }}</td>
-                                        <td class="text-end fw-bold text-dark font-monospace">৳{{ number_format($pItem->total, 2) }}</td>
+                                        <td class="text-end fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($pItem->total, 2)) }}</td>
                                         <td class="text-end pe-4">
                                             <div class="d-flex align-items-center justify-content-end gap-2">
-                                                <span class="small fw-semibold text-muted font-monospace">{{ $pct }}%</span>
+                                                <span class="small fw-semibold text-muted font-monospace">{{ \App\Support\Bn::text($pct) }}%</span>
                                                 <div class="progress flex-grow-1" style="height: 6px; max-width: 60px;">
                                                     <div class="progress-bar bg-warning" role="progressbar" style="width: {{ $pct }}%"></div>
                                                 </div>
@@ -264,7 +264,7 @@
                     </div>
                     @php $totalOp = $payrollCost + $otherExpense; @endphp
                     <span class="badge bg-white text-dark border rounded-pill px-3 py-1 small fw-semibold font-monospace">
-                        ৳{{ number_format($totalOp, 2) }}
+                        ৳{{ \App\Support\Bn::text(number_format($totalOp, 2)) }}
                     </span>
                 </div>
                 <div class="card-body p-0">
@@ -289,10 +289,10 @@
                                             {{ $oItem->category }}
                                         </td>
                                         <td class="text-center small text-muted">{{ $oItem->count }}</td>
-                                        <td class="text-end fw-bold text-dark font-monospace">৳{{ number_format($oItem->total, 2) }}</td>
+                                        <td class="text-end fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($oItem->total, 2)) }}</td>
                                         <td class="text-end pe-4">
                                             <div class="d-flex align-items-center justify-content-end gap-2">
-                                                <span class="small fw-semibold text-muted font-monospace">{{ $pctOp }}%</span>
+                                                <span class="small fw-semibold text-muted font-monospace">{{ \App\Support\Bn::text($pctOp) }}%</span>
                                                 <div class="progress flex-grow-1" style="height: 6px; max-width: 60px;">
                                                     <div class="progress-bar bg-danger" role="progressbar" style="width: {{ $pctOp }}%"></div>
                                                 </div>
@@ -321,7 +321,7 @@
                 <span class="p-1.5 rounded bg-primary-subtle text-primary"><i class="fa-solid fa-list-check"></i></span>
                 <h6 class="fw-bold text-dark mb-0">লেনদেন</h6>
                 <span class="badge bg-light text-muted border rounded-pill px-2.5 py-1 small" id="trxCountBadge">
-                    {{ count($transactions) }}
+                    {{ \App\Support\Bn::text(count($transactions)) }}
                 </span>
             </div>
 
@@ -391,7 +391,7 @@
                                     {{ $trx->type === 'expense' ? '৳' . number_format($trx->amount, 2) : '—' }}
                                 </td>
                                 <td class="text-end pe-4 fw-bold font-monospace {{ $runningBalance >= 0 ? 'text-dark' : 'text-danger' }}">
-                                    ৳{{ number_format($runningBalance, 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($runningBalance, 2)) }}
                                 </td>
                             </tr>
                         @empty
@@ -406,10 +406,10 @@
                     <tfoot class="bg-light table-light fw-bold">
                         <tr>
                             <td colspan="4" class="ps-4 text-dark py-3">মোট</td>
-                            <td class="text-end text-success font-monospace py-3">৳{{ number_format($totalIncome, 2) }}</td>
-                            <td class="text-end text-danger font-monospace py-3">৳{{ number_format($totalExpense, 2) }}</td>
+                            <td class="text-end text-success font-monospace py-3">৳{{ \App\Support\Bn::text(number_format($totalIncome, 2)) }}</td>
+                            <td class="text-end text-danger font-monospace py-3">৳{{ \App\Support\Bn::text(number_format($totalExpense, 2)) }}</td>
                             <td class="text-end pe-4 fs-6 font-monospace py-3 {{ $netProfit >= 0 ? 'text-success' : 'text-danger' }}">
-                                ৳{{ number_format($netProfit, 2) }}
+                                ৳{{ \App\Support\Bn::text(number_format($netProfit, 2)) }}
                             </td>
                         </tr>
                     </tfoot>

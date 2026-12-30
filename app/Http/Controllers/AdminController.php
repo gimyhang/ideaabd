@@ -3360,56 +3360,17 @@ class AdminController extends Controller
 
         $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickPublisherPayment'));
 
-        $paymentNo = \App\Models\PublisherPayment::nextPaymentNo();
-        $amount = (float) $validated['amount'];
-        $trxRef = $validated['transaction_ref'] ?? ($validated['transaction_id'] ?? null);
-        $note = $validated['note'] ?? ($validated['notes'] ?? null);
-
-        $payment = DB::transaction(function () use ($publisher, $validated, $paymentNo, $amount, $trxRef, $note) {
-            // Settle oldest unpaid PublisherPurchase invoices FIFO
-            $remaining = $amount;
-            $firstPurchaseId = null;
-
-            $unpaidPurchases = \App\Models\PublisherPurchase::where('publisher_id', $publisher->id)
-                ->where('due_amount', '>', 0)
-                ->orderBy('purchase_date', 'asc')
-                ->orderBy('id', 'asc')
-                ->get();
-
-            foreach ($unpaidPurchases as $purchase) {
-                if ($remaining <= 0) {
-                    break;
-                }
-                if (!$firstPurchaseId) {
-                    $firstPurchaseId = $purchase->id;
-                }
-                $due = (float) $purchase->due_amount;
-                $apply = min($remaining, $due);
-                $newPaid = round((float) $purchase->paid_amount + $apply, 2);
-                $newDue = max(0.0, round($due - $apply, 2));
-
-                $purchase->update([
-                    'paid_amount'    => $newPaid,
-                    'due_amount'     => $newDue,
-                    'payment_status' => $newDue <= 0.001 ? 'paid' : 'partial',
-                ]);
-
-                $remaining = round($remaining - $apply, 2);
-            }
-
-            return \App\Models\PublisherPayment::create([
-                'purchase_id'     => $firstPurchaseId,
-                'publisher_id'    => $publisher->id,
-                'vendor_name'     => $publisher->name,
-                'payment_no'      => $paymentNo,
-                'payment_date'    => $validated['payment_date'] ?? now()->toDateString(),
-                'amount'          => $amount,
-                'payment_method'  => $validated['payment_method'] ?? 'cash',
-                'transaction_ref' => $trxRef,
-                'note'            => $note,
-                'recorded_by'     => auth()->id(),
-            ]);
-        });
+        $amount = round((float) $validated['amount'], 2);
+        $method = $validated['payment_method'] ?? 'cash';
+        $rows = \App\Support\SupplierLedger::pay(\App\Support\SupplierLedger::resolve('pub_' . $publisher->id), [
+            'amount' => $amount,
+            'date'   => $validated['payment_date'] ?? now()->toDateString(),
+            'method' => $method,
+            'ref'    => $validated['transaction_ref'] ?? ($validated['transaction_id'] ?? null),
+            'note'   => $validated['note'] ?? ($validated['notes'] ?? null),
+        ]);
+        $payment = $rows->first();
+        $paymentNo = $payment->payment_no;
 
         $this->accessService->log('publisher_quick_payment', "প্রকাশক '{$publisher->name}' কে ৳{$amount} পরিশোধ রেকর্ড করা হয়েছে (#{$paymentNo})");
 
@@ -3541,7 +3502,7 @@ class AdminController extends Controller
                 ? round((($price - $costPrice) / $price) * 100, 1)
                 : 0;
 
-            $coverUrl = 'https://placehold.co/100x150/e2e8f0/475569?text=Cover';
+            $coverUrl = '/images/placeholder/cover.svg';
             if ($book->cover_image) {
                 if (str_starts_with($book->cover_image, 'http')) {
                     $coverUrl = $book->cover_image;

@@ -1,10 +1,10 @@
 @extends('layouts.admin')
 
-@section('title', 'ই-বুক')
-@section('heading', 'ই-বুক')
+@section('title', 'সব ই-বুক')
+@section('heading', 'সব ই-বুক')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">E-Books Directory</li>
+    <li class="breadcrumb-item active" aria-current="page">সব ই-বুক</li>
 @endsection
 
 @push('styles')
@@ -48,10 +48,10 @@
     @php
         $noFilter = !request()->hasAny(['price_type', 'is_active', 'mod_status', 'category_id', 'author_id', 'search']);
         $kpis = [
-            ['Total',   $stats['total'] ?? 0,       route('admin.ebooks'), $noFilter, 'primary'],
-            ['Pending', $stats['pending'] ?? 0,     route('admin.ebooks', array_merge(request()->except(['mod_status', 'page']), ['mod_status' => 'pending'])), request('mod_status') === 'pending', 'warning'],
-            ['Live',    $stats['active'] ?? 0,      route('admin.ebooks', array_merge(request()->except(['is_active', 'page']), ['is_active' => '1'])), request('is_active') === '1', 'success'],
-            ['Sold',    $stats['total_sales'] ?? 0, route('admin.ebooks', array_merge(request()->except(['price_type', 'page']), ['price_type' => 'paid'])), request('price_type') === 'paid', 'info'],
+            ['মোট',   $stats['total'] ?? 0,       route('admin.ebooks'), $noFilter, 'primary'],
+            ['অপেক্ষমাণ', $stats['pending'] ?? 0,     route('admin.ebooks', array_merge(request()->except(['mod_status', 'page']), ['mod_status' => 'pending'])), request('mod_status') === 'pending', 'warning'],
+            ['চালু',    $stats['active'] ?? 0,      route('admin.ebooks', array_merge(request()->except(['is_active', 'page']), ['is_active' => '1'])), request('is_active') === '1', 'success'],
+            ['বিক্রি',    $stats['total_sales'] ?? 0, route('admin.ebooks', array_merge(request()->except(['price_type', 'page']), ['price_type' => 'paid'])), request('price_type') === 'paid', 'info'],
         ];
         $advKeys = ['category_id', 'author_id', 'price_type', 'mod_status', 'is_active'];
         $advCount = collect($advKeys)->filter(fn ($k) => request()->filled($k))->count();
@@ -60,7 +60,7 @@
         @foreach($kpis as [$kLabel, $kValue, $kUrl, $kActive, $kTone])
             <a href="{{ $kUrl }}" class="bk-kpi bk-kpi--{{ $kTone }} {{ $kActive ? 'is-active' : '' }}">
                 <span class="bk-kpi__label">{{ $kLabel }}</span>
-                <span class="bk-kpi__value">{{ number_format($kValue) }}</span>
+                <span class="bk-kpi__value">{{ \App\Support\Bn::text(number_format($kValue)) }}</span>
             </a>
         @endforeach
     </div>
@@ -103,21 +103,21 @@
                     <button type="submit" class="btn btn-primary bk-search__go">খুঁজুন</button>
                 </div>
                 <button type="button" class="btn btn-outline-secondary bk-filter-toggle" data-bs-toggle="collapse" data-bs-target="#ebAdmFilters" aria-expanded="{{ $advCount ? 'true' : 'false' }}">
-                    বাছাই @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ $advCount }}</span>@endif
+                    বাছাই @if($advCount)<span class="badge bg-primary rounded-pill ms-1">{{ \App\Support\Bn::text($advCount) }}</span>@endif
                 </button>
                 <select name="sort" class="form-select bk-sort" onchange="this.form.submit()" aria-label="সাজান">
-                    @foreach(['latest' => 'Newest', 'oldest' => 'Oldest', 'title_asc' => 'A → Z', 'price_low' => 'Price ↑', 'price_high' => 'Price ↓', 'sales_high' => 'Bestseller'] as $v => $l)
+                    @foreach(['latest' => 'নতুন আগে', 'oldest' => 'পুরনো আগে', 'title_asc' => 'নাম অনুসারে', 'price_low' => 'দাম: কম থেকে বেশি', 'price_high' => 'দাম: বেশি থেকে কম', 'sales_high' => 'বেশি বিক্রি'] as $v => $l)
                         <option value="{{ $v }}" @selected(request('sort', 'latest') === $v)>{{ $l }}</option>
                     @endforeach
                 </select>
             </div>
 
             <div class="bk-chips" role="group" aria-label="দ্রুত বাছাই">
-                @foreach([['All', []], ['Live', ['is_active' => '1']], ['Draft', ['is_active' => '0']], ['Pending', ['mod_status' => 'pending']], ['Free', ['price_type' => 'free']], ['Paid', ['price_type' => 'paid']]] as [$cl, $cp])
+                @foreach([['সব', []], ['চালু', ['is_active' => '1']], ['খসড়া', ['is_active' => '0']], ['অপেক্ষমাণ', ['mod_status' => 'pending']], ['ফ্রি', ['price_type' => 'free']], ['দাম আছে', ['price_type' => 'paid']]] as [$cl, $cp])
                     @php $on = $cp ? collect($cp)->every(fn ($v, $k) => (string) request($k) === (string) $v) : $noFilter; @endphp
                     <a href="{{ route('admin.ebooks', array_merge(request()->only(['search', 'sort', 'per_page']), $cp)) }}" class="bk-chip {{ $on ? 'is-active' : '' }}">{{ $cl }}</a>
                 @endforeach
-                <span class="bk-count">{{ number_format($ebooks->total()) }}</span>
+                <span class="bk-count">{{ \App\Support\Bn::text(number_format($ebooks->total())) }}</span>
             </div>
 
             <div class="collapse {{ $advCount ? 'show' : '' }}" id="ebAdmFilters">
@@ -185,7 +185,7 @@
                 <tbody class="small">
                     @forelse ($ebooks as $index => $ebook)
                         @php
-                            $coverUrl = $ebook->cover_url ?: 'https://placehold.co/100x150/0284c7/ffffff?text=E-Book';
+                            $coverUrl = $ebook->cover_url ?: '/images/placeholder/cover.svg';
                             $price = (float) $ebook->price;
                             $discount = (float) ($ebook->discount_price ?? 0);
                             $hasDiscount = $discount > 0 && $discount < $price;
@@ -195,7 +195,7 @@
                         <tr id="ebook-row-{{ $ebook->id }}">
                             {{-- Index --}}
                             <td class="ps-3 text-muted font-monospace">
-                                {{ ($ebooks->currentPage() - 1) * $ebooks->perPage() + $index + 1 }}
+                                {{ \App\Support\Bn::text(($ebooks->currentPage() - 1) * $ebooks->perPage() + $index + 1) }}
                             </td>
                             
                             {{-- Ebook Cover & Details --}}
@@ -218,7 +218,7 @@
                                                 <span class="badge bg-light text-muted border font-monospace px-1.5 py-0.5">{{ $ebook->isbn }}</span>
                                             @endif
                                             @if($ebook->pages)
-                                                <span><i class="fa-solid fa-file-lines me-0.5"></i>{{ $ebook->pages }}p</span>
+                                                <span><i class="fa-solid fa-file-lines me-0.5"></i>{{ \App\Support\Bn::text($ebook->pages) }}p</span>
                                             @endif
                                             @if(\App\Support\EbookShop::hasSample($ebook))
                                                 <span class="badge bg-info-subtle text-info" style="font-size: 9.5px;">নমুনা দেখুন</span>
@@ -274,10 +274,10 @@
                                 @if($isFree)
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold">বিনামূল্যে</span>
                                 @elseif($hasDiscount)
-                                    <div class="fw-bold text-primary font-monospace">৳{{ number_format($discount, 2) }}</div>
-                                    <div class="small text-muted text-decoration-line-through font-monospace">৳{{ number_format($price, 2) }}</div>
+                                    <div class="fw-bold text-primary font-monospace">৳{{ \App\Support\Bn::text(number_format($discount, 2)) }}</div>
+                                    <div class="small text-muted text-decoration-line-through font-monospace">৳{{ \App\Support\Bn::text(number_format($price, 2)) }}</div>
                                 @else
-                                    <div class="fw-bold text-dark font-monospace">৳{{ number_format($price, 2) }}</div>
+                                    <div class="fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($price, 2)) }}</div>
                                 @endif
                                 <div class="small text-success fw-semibold font-monospace mt-0.5" style="font-size: 12px;">
                                     রয়্যালটি: {{ $ebook->royalty_percentage ?: '50' }}%
@@ -286,8 +286,8 @@
 
                             {{-- Sales / Downloads --}}
                             <td>
-                                <strong class="text-dark font-monospace fs-6">{{ number_format($ebook->sales_count ?? 0) }}</strong>
-                                <small class="text-muted d-block">sold • {{ number_format($ebook->read_count ?? $ebook->download_count ?? 0) }} reads</small>
+                                <strong class="text-dark font-monospace fs-6">{{ \App\Support\Bn::text(number_format($ebook->sales_count ?? 0)) }}</strong>
+                                <small class="text-muted d-block">টি বিক্রি • {{ \App\Support\Bn::text(number_format($ebook->read_count ?? $ebook->download_count ?? 0)) }} বার পড়া</small>
                             </td>
 
                             {{-- Moderation Review Status --}}
@@ -353,7 +353,7 @@
 
                                     {{-- Delete --}}
                                     <form action="{{ route('admin.content.destroy', ['type' => 'ebooks', 'id' => $ebook->id]) }}" method="POST" class="d-inline"
-                                          data-confirm="Delete this e-book?" data-confirm-title="মুছুন">
+                                          data-confirm="এই ই-বুক মুছবেন?" data-confirm-title="মুছুন">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0.5" title="মুছুন">
@@ -416,7 +416,7 @@
         @if ($ebooks->hasPages())
             <div class="p-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <small class="text-muted">
-                    দেখানো হচ্ছে {{ $ebooks->firstItem() }} to {{ $ebooks->lastItem() }} of {{ $ebooks->total() }} e-books
+                    দেখানো হচ্ছে {{ \App\Support\Bn::text($ebooks->firstItem()) }} to {{ \App\Support\Bn::text($ebooks->lastItem()) }} of {{ \App\Support\Bn::text($ebooks->total()) }} টি ই-বুক
                 </small>
                 <div>{{ $ebooks->links() }}</div>
             </div>

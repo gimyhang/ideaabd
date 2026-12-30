@@ -2,6 +2,7 @@
 
 @section('heading', 'ক্যাম্পেইন সম্পাদনা')
 @section('title', 'ক্যাম্পেইন সম্পাদনা: ' . $campaign->title)
+@section('hide_header', true)
 
 @section('content')
 @php
@@ -28,7 +29,7 @@
                     <li class="breadcrumb-item active text-primary" aria-current="page">সম্পাদনা</li>
                 </ol>
             </nav>
-            <h2 class="h3 fw-bold mb-0 text-gray-900">ক্যাম্পেইন সম্পাদনা</h2>
+            <h1 class="h4 fw-bold mb-0">{{ $campaign->title }}</h1>
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary rounded-pill px-3 py-1.5 small fw-semibold">
@@ -89,14 +90,9 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">ধরন <span class="text-danger">*</span></label>
                             <select name="type" class="form-select" required>
-                                <option value="writer" {{ old('type', $campaign->type) == 'writer' ? 'selected' : '' }}>Writer / Conference (লেখক ও সাহিত্য সম্মেলন)</option>
-                                <option value="event" {{ old('type', $campaign->type) == 'event' ? 'selected' : '' }}>Event (সাধারণ ইভেন্ট নিবন্ধন)</option>
-                                <option value="library" {{ old('type', $campaign->type) == 'library' ? 'selected' : '' }}>Library / Book Grant (পাঠাগার বই অনুদান)</option>
-                                <option value="scholarship" {{ old('type', $campaign->type) == 'scholarship' ? 'selected' : '' }}>বৃত্তি</option>
-                                <option value="donation" {{ old('type', $campaign->type) == 'donation' ? 'selected' : '' }}>অনুদান</option>
-                                <option value="competition" {{ old('type', $campaign->type) == 'competition' ? 'selected' : '' }}>প্রতিযোগিতা</option>
-                                <option value="workshop" {{ old('type', $campaign->type) == 'workshop' ? 'selected' : '' }}>কর্মশালা</option>
-                                <option value="writer" {{ old('type', $campaign->type) == 'writer' ? 'selected' : '' }}>সাহিত্য উৎসব</option>
+                                @foreach(\App\Models\EventCampaign::TYPE_LABELS as $k => $l)
+                                    <option value="{{ $k }}" @selected(old('type', $campaign->type) === $k)>{{ $l }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -119,11 +115,11 @@
                         <label class="form-label fw-semibold text-dark small">ব্যানারের ছবি</label>
                         @if($campaign->banner_image)
                             <div class="mb-2">
-                                <img src="{{ asset('storage/' . $campaign->banner_image) }}" alt="Current Banner" class="rounded-3 img-fluid border" style="max-height: 120px; object-fit: cover;">
+                                <img src="{{ asset('storage/' . $campaign->banner_image) }}" alt="এখনকার ব্যানার" class="rounded-3 img-fluid border" style="max-height: 120px; object-fit: cover;">
                             </div>
                         @endif
                         <input type="file" name="banner_image" id="bannerInput" class="form-control" accept="image/*" onchange="previewBanner(this)">
-                        <small class="text-muted" style="font-size: 12px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP)। বড় ছবি নিজে নিজে ছোট হবে।</small>
+                        <small class="text-muted" style="font-size: 12px;">ভালো মাপ: ১২০০×৫০০ পিক্সেল। বড় ছবি নিজে নিজে ছোট হবে।</small>
                         @if($campaign->banner_image)
                             <div class="form-check mt-1">
                                 <input class="form-check-input" type="checkbox" name="remove_banner" value="1" id="removeBannerCheck">
@@ -131,7 +127,7 @@
                             </div>
                         @endif
                         <div id="bannerPreviewContainer" class="mt-2 d-none">
-                            <img id="bannerPreviewImg" src="" alt="Preview" class="rounded-3 img-fluid border" style="max-height: 160px; object-fit: cover;">
+                            <img id="bannerPreviewImg" alt="নতুন ব্যানার" class="rounded-3 img-fluid border" style="max-height: 160px; object-fit: cover;">
                         </div>
                     </div>
 
@@ -139,21 +135,18 @@
                     <div class="mb-3 p-3 bg-light rounded-3 border">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <label class="form-label fw-bold text-dark small mb-0">
-                                <i class="fa-solid fa-stamp text-primary me-1"></i> ফরম অফিশিয়াল লোগো (Form Letterhead Logo)
+                                <i class="fa-solid fa-stamp text-primary me-1"></i> ফরমের লোগো
                             </label>
                             <span class="badge bg-secondary-subtle text-secondary small">রেজিস্ট্রেশন ফরম ও প্যাড</span>
                         </div>
                         @php
-                            $formLogo = $campaign->form_settings['logo_image'] ?? null;
-                            if ($formLogo && !str_starts_with($formLogo, 'http') && !str_starts_with($formLogo, '/')) {
-                                $formLogo = asset('storage/' . $formLogo);
-                            }
-                            $formLogoSize = intval($campaign->form_settings['logo_size'] ?? 70);
+                            $formLogo = $campaign->formLogoUrl();
+                            $formLogoSize = (int) ($campaign->form_settings['logo_size'] ?? 0) ?: \App\Models\EventCampaign::LOGO_DEFAULT;
                         @endphp
                         <div class="d-flex align-items-center gap-3 mb-2">
                             <div id="formLogoPreviewBox" class="border rounded-2 p-1 bg-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 80px; height: 80px;">
                                 @if($formLogo)
-                                    <img id="editPageFormLogoImg" src="{{ $formLogo }}" alt="Form Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                    <img id="editPageFormLogoImg" src="{{ $formLogo }}" alt="ফরমের লোগো" style="max-width: 100%; max-height: 100%; object-fit: contain;">
                                 @else
                                     <div id="editPageFormLogoPlaceholder" class="text-muted text-center small">
                                         <i class="fa-solid fa-feather-pointed fs-3 text-secondary"></i>
@@ -164,8 +157,8 @@
                                 <input type="file" name="form_logo_image" class="form-control form-control-sm mb-1.5" accept="image/*" onchange="previewFormLogo(this)">
                                 <div class="d-flex align-items-center gap-3 flex-wrap">
                                     <div class="d-flex align-items-center gap-1.5">
-                                        <label class="small text-muted mb-0" style="font-size: 12px;">সাইজ (px):</label>
-                                        <input type="number" name="form_logo_size" class="form-control form-control-sm" style="width: 80px;" value="{{ $formLogoSize }}" min="35" max="180">
+                                        <label class="small text-muted mb-0" style="font-size: 12px;">সাইজ:</label>
+                                        <input type="number" name="form_logo_size" class="form-control form-control-sm" style="width: 80px;" value="{{ $formLogoSize }}" min="{{ \App\Models\EventCampaign::LOGO_MIN }}" max="{{ \App\Models\EventCampaign::LOGO_MAX_HEIGHT }}">
                                     </div>
                                     @if($formLogo)
                                         <div class="form-check m-0">
@@ -206,7 +199,7 @@
                                 <div class="col-md-3">
                                     <label class="form-label small text-muted mb-1">লোগোর জায়গা</label>
                                     <select name="sch_logo_side" class="form-select form-select-sm">
-                                        @foreach(['left' => 'Left', 'center' => 'Above title', 'hidden' => 'Hidden'] as $v => $l)
+                                        @foreach(['left' => 'বাঁয়ে', 'center' => 'শিরোনামের উপরে', 'hidden' => 'দেখাবে না'] as $v => $l)
                                             <option value="{{ $v }}" @selected(old('sch_logo_side', $schHdr['logo_side']) === $v)>{{ $l }}</option>
                                         @endforeach
                                     </select>
@@ -218,24 +211,24 @@
                     {{-- Form Letterhead Header Details (স্থান, তারিখ, সহযোগিতা, কপি স্ট্যাম্প) --}}
                     <div class="mb-3 p-3 bg-light rounded-3 border">
                         <label class="form-label fw-bold text-dark small mb-2">
-                            <i class="fa-solid fa-pen-nib text-success me-1"></i> ফরম হেডার প্যাড তথ্য (Venue, Date & Org)
+                            <i class="fa-solid fa-pen-nib text-success me-1"></i> ফরমের উপরের তথ্য
                         </label>
                         <div class="row g-2 mb-2">
                             <div class="col-md-6">
-                                <label class="form-label small text-muted mb-1">স্থান / ভেন্যু (Venue)</label>
-                                <input type="text" name="form_venue" class="form-control form-control-sm" value="{{ old('form_venue', $campaign->form_settings['form_venue'] ?? 'স্থান: সরকারি টিচার্স ট্রেনিং কলেজ, রংপুর, বাংলাদেশ') }}" placeholder="স্থান: সরকারি টিচার্স ট্রেনিং কলেজ...">
+                                <label class="form-label small text-muted mb-1">স্থান</label>
+                                <input type="text" name="form_venue" class="form-control form-control-sm" value="{{ old('form_venue', $campaign->formFacts()['venue']) }}" placeholder="স্থান: সরকারি টিচার্স ট্রেনিং কলেজ...">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small text-muted mb-1">তারিখ / সময় (Date)</label>
-                                <input type="text" name="form_date" class="form-control form-control-sm" value="{{ old('form_date', $campaign->form_settings['form_date'] ?? 'তারিখ: ১৩ নভেম্বর ২০২৬') }}" placeholder="তারিখ: ১৩ নভেম্বর ২০২৬">
+                                <label class="form-label small text-muted mb-1">তারিখ</label>
+                                <input type="text" name="form_date" class="form-control form-control-sm" value="{{ old('form_date', $campaign->formFacts()['date']) }}" placeholder="তারিখ: ১৩ নভেম্বর ২০২৬">
                             </div>
                         </div>
                         <div class="mb-2">
-                            <label class="form-label small text-muted mb-1">সহযোগিতা / আয়োজক লাইন (Organization)</label>
+                            <label class="form-label small text-muted mb-1">আয়োজক বা সহযোগী</label>
                             <input type="text" name="form_org" class="form-control form-control-sm" value="{{ old('form_org', $campaign->form_settings['form_org'] ?? 'নিবন্ধন সহযোগিতায়: আইডিয়া প্রকাশন | www.ideaabd.com') }}" placeholder="নিবন্ধন সহযোগিতায়: আইডিয়া প্রকাশন | www.ideaabd.com">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small text-muted mb-1">কপি স্ট্যাম্প ট্যাগ (Copy Tag)</label>
+                            <label class="form-label small text-muted mb-1">কপির নাম</label>
                             <input type="text" name="form_copy_tag" class="form-control form-control-sm font-monospace" value="{{ old('form_copy_tag', $campaign->form_settings['form_copy_tag'] ?? 'DELEGATE COPY') }}" placeholder="DELEGATE COPY">
                         </div>
                     </div>
@@ -258,7 +251,7 @@
                             <thead class="table-light text-secondary text-uppercase" style="font-size: 12px;">
                                 <tr>
                                     <th class="ps-3 py-2">ঘর</th>
-                                    <th class="py-2">Display Title / Label (টাইটেল চেঞ্জ)</th>
+                                    <th class="py-2">ফরমে যে নাম দেখাবে</th>
                                     <th class="pe-3 py-2 text-end" style="width: 100px;">চালু</th>
                                 </tr>
                             </thead>
@@ -334,10 +327,10 @@
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                            Custom Fields (কমানো / বাড়ানো)
+                            নিজের প্রশ্ন
                         </h5>
                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="addCustomField()">
-                            Add Field (বাড়ানো)
+                            প্রশ্ন যোগ করুন
                         </button>
                     </div>
                     <p class="text-muted small mb-3">
@@ -348,7 +341,7 @@
                         {{-- Injected by JS --}}
                     </div>
                     <div id="emptyFieldsNotice" class="text-center py-3 text-muted border rounded-3 bg-light" style="font-size: 13px;">
-                        <i class="fa-solid fa-layer-group me-1 text-secondary"></i> No custom fields configured. Click "Add Field" to create new questions.
+                        <i class="fa-solid fa-layer-group me-1 text-secondary"></i> এখনো কোনো প্রশ্ন যোগ করা হয়নি।
                     </div>
                 </div>
 
@@ -368,8 +361,8 @@
                     <div id="feeSettingsSection" class="{{ old('has_fee_or_donation', $campaign->has_fee_or_donation) ? '' : 'd-none' }}">
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">Fixed Fee (৳)</label>
-                                <input type="number" step="0.01" name="fee_amount" class="form-control" placeholder="0.00" value="{{ old('fee_amount', $campaign->fee_amount) }}">
+                                <label class="form-label fw-semibold text-dark small">নির্দিষ্ট ফি (৳)</label>
+                                <input type="number" step="0.01" min="0" name="fee_amount" class="form-control" placeholder="0.00" value="{{ old('fee_amount', $campaign->fee_amount) }}">
                             </div>
                             <div class="col-md-6">
                                 <div class="form-check form-switch mt-4 pt-2">
@@ -383,8 +376,8 @@
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">Min Donation (৳)</label>
-                                <input type="number" step="0.01" name="min_donation" class="form-control" placeholder="10.00" value="{{ old('min_donation', $campaign->min_donation) }}">
+                                <label class="form-label fw-semibold text-dark small">কমপক্ষে কত (৳)</label>
+                                <input type="number" step="0.01" min="0" name="min_donation" class="form-control" placeholder="10.00" value="{{ old('min_donation', $campaign->min_donation) }}">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-dark small">টাকা নেওয়ার মাধ্যম</label>
@@ -417,13 +410,13 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" aria-label="রং #0284c7" title="#0284c7" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0284c7;" onclick="pickColor('#0284c7')"></button>
-                        <button type="button" aria-label="রং #10b981" title="#10b981" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #10b981;" onclick="pickColor('#10b981')"></button>
-                        <button type="button" aria-label="রং #8b5cf6" title="#8b5cf6" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #8b5cf6;" onclick="pickColor('#8b5cf6')"></button>
-                        <button type="button" aria-label="রং #f43f5e" title="#f43f5e" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #f43f5e;" onclick="pickColor('#f43f5e')"></button>
-                        <button type="button" aria-label="রং #d97706" title="#d97706" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #d97706;" onclick="pickColor('#d97706')"></button>
-                        <button type="button" aria-label="রং #4f46e5" title="#4f46e5" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #4f46e5;" onclick="pickColor('#4f46e5')"></button>
-                        <button type="button" aria-label="রং #0f172a" title="#0f172a" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0f172a;" onclick="pickColor('#0f172a')"></button>
+                        <button type="button" aria-label="রং #0284c7" title="#0284c7" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #0284c7;" onclick="pickColor('#0284c7')"></button>
+                        <button type="button" aria-label="রং #10b981" title="#10b981" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #10b981;" onclick="pickColor('#10b981')"></button>
+                        <button type="button" aria-label="রং #8b5cf6" title="#8b5cf6" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #8b5cf6;" onclick="pickColor('#8b5cf6')"></button>
+                        <button type="button" aria-label="রং #f43f5e" title="#f43f5e" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #f43f5e;" onclick="pickColor('#f43f5e')"></button>
+                        <button type="button" aria-label="রং #d97706" title="#d97706" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #d97706;" onclick="pickColor('#d97706')"></button>
+                        <button type="button" aria-label="রং #4f46e5" title="#4f46e5" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #4f46e5;" onclick="pickColor('#4f46e5')"></button>
+                        <button type="button" aria-label="রং #0f172a" title="#0f172a" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #0f172a;" onclick="pickColor('#0f172a')"></button>
                     </div>
                 </div>
 
@@ -445,7 +438,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">সর্বোচ্চ কতজন</label>
-                        <input type="number" name="max_participants" class="form-control" placeholder="সীমা না থাকলে খালি রাখুন" value="{{ old('max_participants', $campaign->max_participants) }}">
+                        <input type="number" min="1" name="max_participants" class="form-control" placeholder="সীমা না থাকলে খালি রাখুন" value="{{ old('max_participants', $campaign->max_participants) }}">
                     </div>
 
                     <div class="form-check form-switch mb-1">
@@ -590,11 +583,11 @@ function renderCustomFields() {
                 <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Type</label>
                     <select class="form-select form-select-sm" onchange="updateField(${index}, 'type', this.value)">
-                        <option value="text" ${field.type === 'text' ? 'selected' : ''}>Text</option>
-                        <option value="number" ${field.type === 'number' ? 'selected' : ''}>Number</option>
-                        <option value="email" ${field.type === 'email' ? 'selected' : ''}>Email</option>
-                        <option value="select" ${field.type === 'select' ? 'selected' : ''}>Dropdown</option>
-                        <option value="textarea" ${field.type === 'textarea' ? 'selected' : ''}>Textarea</option>
+                        <option value="text" ${field.type === 'text' ? 'selected' : ''}>ছোট লেখা</option>
+                        <option value="number" ${field.type === 'number' ? 'selected' : ''}>সংখ্যা</option>
+                        <option value="email" ${field.type === 'email' ? 'selected' : ''}>ই-মেইল</option>
+                        <option value="select" ${field.type === 'select' ? 'selected' : ''}>তালিকা থেকে বাছাই</option>
+                        <option value="textarea" ${field.type === 'textarea' ? 'selected' : ''}>বড় লেখা</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-2 d-flex align-items-center justify-content-between pt-md-3">
@@ -603,20 +596,20 @@ function renderCustomFields() {
                         <label class="form-check-label small" for="req_${index}">Req</label>
                     </div>
                     <div class="d-flex align-items-center gap-1">
-                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="Move Up">
+                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="উপরে নিন" aria-label="উপরে নিন">
                             <i class="fa-solid fa-arrow-up" style="font-size: 12px;"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, 1)" ${index === customFields.length - 1 ? 'disabled' : ''} title="Move Down">
+                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, 1)" ${index === customFields.length - 1 ? 'disabled' : ''} title="নিচে নিন" aria-label="নিচে নিন">
                             <i class="fa-solid fa-arrow-down" style="font-size: 12px;"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="removeCustomField(${index})" title="Remove (কমানো)">
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="removeCustomField(${index})" title="সরান" aria-label="সরান">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
                 </div>
                 ${field.type === 'select' ? `
                     <div class="col-12 mt-2">
-                        <label class="form-label small fw-semibold text-dark mb-1">Dropdown Options (Comma-separated)</label>
+                        <label class="form-label small fw-semibold text-dark mb-1">বাছাইয়ের তালিকা (কমা দিয়ে আলাদা)</label>
                         <input type="text" class="form-control form-control-sm" placeholder="S, M, L, XL, XXL" value="${escapeHtml(field.options || '')}" oninput="updateField(${index}, 'options', this.value)">
                     </div>
                 ` : ''}
@@ -679,7 +672,7 @@ function previewFormLogo(input) {
         reader.onload = function(e) {
             const box = document.getElementById('formLogoPreviewBox');
             if (box) {
-                box.innerHTML = `<img src="${e.target.result}" alt="Preview" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
+                box.innerHTML = `<img src="${e.target.result}" alt="নমুনা" style="max-width: 100%; max-height: 100%; object-fit: contain;">`;
             }
         };
         reader.readAsDataURL(input.files[0]);

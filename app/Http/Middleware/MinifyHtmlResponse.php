@@ -17,6 +17,10 @@ class MinifyHtmlResponse
     {
         $response = $next($request);
 
+        if ($request->is('admin/*', 'admin')) {
+            return $this->squeezeAdminPage($request, $response);
+        }
+
         if (!$this->shouldMinify($request, $response)) {
             return $response;
         }
@@ -35,6 +39,37 @@ class MinifyHtmlResponse
         $content = \App\Support\HtmlSpeed::optimize($content);
         $minified = $this->compressHtml($content);
         $response->setContent($minified);
+
+        return $response;
+    }
+
+    /**
+     * Admin pages: only the indentation between two tags goes (a third of the page), text stays exactly as it was.
+     */
+    protected function squeezeAdminPage(Request $request, Response $response): Response
+    {
+        $isPage = $request->isMethod('GET') && $response->getStatusCode() === 200 && $response instanceof \Illuminate\Http\Response
+            && str_contains((string) $response->headers->get('Content-Type', 'text/html'), 'text/html')
+            && !$response->headers->has('Content-Disposition');
+        $html = $isPage ? $response->getContent() : null;
+        if (!is_string($html) || !str_contains($html, 'class="adm-content"')) {
+            return $response;
+        }
+
+        // Scripts, text boxes and preformatted text are left alone; everything between them is squeezed.
+        $parts = preg_split('#(<(script|textarea|pre)\b[^>]*>.*?</\2>)#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $response;
+        }
+        $out = '';
+        for ($i = 0, $n = count($parts); $i < $n; $i += 3) {
+            $out .= preg_replace('/>[ \t]*\r?\n\s*</', ">\n<", $parts[$i]) ?? $parts[$i];
+            $out .= $parts[$i + 1] ?? '';
+        }
+        // setContent() would drop the view tests and debuggers read from the response
+        $original = $response->original;
+        $response->setContent($out);
+        $response->original = $original;
 
         return $response;
     }

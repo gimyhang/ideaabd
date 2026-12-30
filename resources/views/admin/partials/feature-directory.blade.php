@@ -1,5 +1,5 @@
 @php
-    $featureGroups = \App\Support\AdminNavigation::groups(auth()->user(), includeActions: true);
+    $featureGroups = \App\Support\AdminNavigation::groups(auth()->user(), actionsOnly: true);
     $featureCount = array_sum(array_map('count', $featureGroups));
 @endphp
 
@@ -9,19 +9,19 @@
         <div class="feature-directory__title">
             <i class="fa-solid fa-grip feature-directory__mark" aria-hidden="true"></i>
             <div>
-                <h2 id="feature-directory-title">মেনু ও ফিচার</h2>
-                <span>{{ \App\Support\Bn::num($featureCount) }}টি শর্টকাট</span>
+                <h2 id="feature-directory-title">নতুন কাজ শুরু করুন</h2>
+                <span>{{ \App\Support\Bn::num($featureCount) }}টি কাজ এক চাপে</span>
             </div>
         </div>
         <label class="feature-search" hidden>
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <input type="search" aria-label="ফিচার খুঁজুন" placeholder="ফিচার খুঁজুন" autocomplete="off">
+            <input type="search" aria-label="কাজ খুঁজুন" placeholder="কাজ খুঁজুন" autocomplete="off">
         </label>
         <button type="button" class="feature-directory__toggle" aria-expanded="false" aria-controls="featureDirectoryBody">
-            <span>সব শর্টকাট দেখুন</span> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            <span>সব কাজ দেখুন</span> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
         </button>
     </header>
-    <nav class="feature-filters" aria-label="ফিচারের বিভাগ" hidden>
+    <nav class="feature-filters" aria-label="কাজের ধরন" hidden>
         @foreach ($featureGroups as $group => $items)
             <button type="button" data-feature-group="{{ $group ?: 'General' }}" aria-controls="feature-group-{{ $group ?: 'General' }}" aria-pressed="false">
                 {{ \App\Support\AdminNavigation::label($group ?: 'General') }}
@@ -45,7 +45,7 @@
                 </div>
             </section>
         @endforeach
-        <p class="m-0" role="status" data-feature-empty hidden>এই নামে কোনো ফিচার পাওয়া যায়নি।</p>
+        <p class="m-0" role="status" data-feature-empty hidden>এই নামে কোনো কাজ পাওয়া যায়নি।</p>
     </div>
 </section>
 @push('scripts')

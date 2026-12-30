@@ -97,7 +97,7 @@ function handleEditFieldChange(source) {
     const dispDed = document.getElementById('editDisplayDeductions');
     const dispGross = document.getElementById('editDisplayGross');
 
-    if (dispNet) dispNet.textContent = '৳' + net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (dispDed) dispDed.textContent = '৳' + totalDeductions.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (dispGross) dispGross.textContent = '৳' + gross.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (dispNet) dispNet.textContent = '৳' + bnNum(net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    if (dispDed) dispDed.textContent = '৳' + bnNum(totalDeductions.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    if (dispGross) dispGross.textContent = '৳' + bnNum(gross.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }

@@ -126,7 +126,12 @@
             store('ideaabd.orderAlertAsked', '1');
             Notification.requestPermission().finally(function () { b.remove(); });
         };
-        if (bar) { b.className = 'adm-newsbtn'; b.style.cssText = ''; b.title = 'নতুন অর্ডার এলে এই কম্পিউটারে জানাবে'; bar.appendChild(b); } else toastBox().appendChild(b);
+        if (bar) {
+            b.className = 'btn btn-primary btn-sm'; b.style.cssText = ''; b.textContent = 'চালু করুন';
+            var say = document.createElement('span'); say.textContent = 'নতুন অর্ডার এলে এই কম্পিউটারের পর্দায় জানাবে';
+            bar.append(say, b);
+            b.addEventListener('click', function () { say.remove(); });
+        } else toastBox().appendChild(b);
     }
 
     // ── Polling ──────────────────────────────────────────────

@@ -2,6 +2,7 @@
 
 @section('heading', 'নতুন ক্যাম্পেইন')
 @section('title', 'নতুন ক্যাম্পেইন')
+@section('hide_header', true)
 
 @section('content')
 <div class="container-fluid px-3 px-md-4 py-4">
@@ -15,7 +16,7 @@
                     <li class="breadcrumb-item active text-primary" aria-current="page">নতুন</li>
                 </ol>
             </nav>
-            <h2 class="h3 fw-bold mb-0 text-gray-900">নতুন ক্যাম্পেইন</h2>
+            <h1 class="h4 fw-bold mb-0">নতুন ক্যাম্পেইন</h1>
         </div>
         <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 small">
             ফিরুন
@@ -70,14 +71,9 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">ধরন <span class="text-danger">*</span></label>
                             <select name="type" class="form-select" required>
-                                <option value="writer" {{ old('type') == 'writer' ? 'selected' : '' }}>Writer / Conference (লেখক ও সাহিত্য সম্মেলন)</option>
-                                <option value="event" {{ old('type', 'event') == 'event' ? 'selected' : '' }}>Event (সাধারণ ইভেন্ট নিবন্ধন)</option>
-                                <option value="library" {{ old('type') == 'library' ? 'selected' : '' }}>Library / Book Grant (পাঠাগার বই অনুদান)</option>
-                                <option value="scholarship" {{ old('type') == 'scholarship' ? 'selected' : '' }}>বৃত্তি</option>
-                                <option value="donation" {{ old('type') == 'donation' ? 'selected' : '' }}>অনুদান</option>
-                                <option value="competition" {{ old('type') == 'competition' ? 'selected' : '' }}>প্রতিযোগিতা</option>
-                                <option value="workshop" {{ old('type') == 'workshop' ? 'selected' : '' }}>কর্মশালা</option>
-                                <option value="writer" {{ old('type') == 'writer' ? 'selected' : '' }}>সাহিত্য উৎসব</option>
+                                @foreach(\App\Models\EventCampaign::TYPE_LABELS as $k => $l)
+                                    <option value="{{ $k }}" @selected(old('type', 'event') === $k)>{{ $l }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -88,20 +84,20 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">ছোট বিবরণ</label>
-                        <textarea name="short_description" rows="2" class="form-control" placeholder="Teaser summary displayed below header...">{{ old('short_description') }}</textarea>
+                        <textarea name="short_description" rows="2" class="form-control" >{{ old('short_description') }}</textarea>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">পুরো বিবরণ ও নিয়ম</label>
-                        <textarea name="description" rows="6" class="form-control" placeholder="Detailed instructions, terms, and guidelines...">{{ old('description') }}</textarea>
+                        <textarea name="description" rows="6" class="form-control" >{{ old('description') }}</textarea>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">ব্যানারের ছবি</label>
                         <input type="file" name="banner_image" id="bannerInput" class="form-control" accept="image/*" onchange="previewBanner(this)">
-                        <small class="text-muted" style="font-size: 12px;">ভালো মাপ: 1200x500px (JPG, PNG, WebP, সর্বোচ্চ 2MB)।</small>
+                        <small class="text-muted" style="font-size: 12px;">ভালো মাপ: ১২০০×৫০০ পিক্সেল (JPG, PNG, WebP, সর্বোচ্চ 2MB)।</small>
                         <div id="bannerPreviewContainer" class="mt-2 d-none">
-                            <img id="bannerPreviewImg" src="" alt="Preview" class="rounded-3 img-fluid border" style="max-height: 160px; object-fit: cover;">
+                            <img id="bannerPreviewImg" alt="নতুন ব্যানার" class="rounded-3 img-fluid border" style="max-height: 160px; object-fit: cover;">
                         </div>
                     </div>
                 </div>
@@ -123,7 +119,7 @@
                             <thead class="table-light text-secondary text-uppercase" style="font-size: 12px;">
                                 <tr>
                                     <th class="ps-3 py-2">ঘর</th>
-                                    <th class="py-2">Display Title / Label (টাইটেল চেঞ্জ)</th>
+                                    <th class="py-2">ফরমে যে নাম দেখাবে</th>
                                     <th class="pe-3 py-2 text-end" style="width: 100px;">চালু</th>
                                 </tr>
                             </thead>
@@ -199,10 +195,10 @@
                 <div class="card border-0 shadow-xs rounded-4 bg-white p-4 mb-4">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                            Custom Fields (কমানো / বাড়ানো)
+                            নিজের প্রশ্ন
                         </h5>
                         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold" onclick="addCustomField()">
-                            Add Field (বাড়ানো)
+                            প্রশ্ন যোগ করুন
                         </button>
                     </div>
                     <p class="text-muted small mb-3">
@@ -213,7 +209,7 @@
                         {{-- Injected by JS --}}
                     </div>
                     <div id="emptyFieldsNotice" class="text-center py-3 text-muted border rounded-3 bg-light" style="font-size: 13px;">
-                        <i class="fa-solid fa-layer-group me-1 text-secondary"></i> No custom fields configured. Click "Add Field" to create new questions.
+                        <i class="fa-solid fa-layer-group me-1 text-secondary"></i> এখনো কোনো প্রশ্ন যোগ করা হয়নি।
                     </div>
                 </div>
 
@@ -233,8 +229,8 @@
                     <div id="feeSettingsSection" class="{{ old('has_fee_or_donation') ? '' : 'd-none' }}">
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">Fixed Fee (৳)</label>
-                                <input type="number" step="0.01" name="fee_amount" class="form-control" placeholder="0.00" value="{{ old('fee_amount', '0.00') }}">
+                                <label class="form-label fw-semibold text-dark small">নির্দিষ্ট ফি (৳)</label>
+                                <input type="number" step="0.01" min="0" name="fee_amount" class="form-control" placeholder="0.00" value="{{ old('fee_amount', '0.00') }}">
                             </div>
                             <div class="col-md-6">
                                 <div class="form-check form-switch mt-4 pt-2">
@@ -248,8 +244,8 @@
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold text-dark small">Min Donation (৳)</label>
-                                <input type="number" step="0.01" name="min_donation" class="form-control" placeholder="10.00" value="{{ old('min_donation', '10.00') }}">
+                                <label class="form-label fw-semibold text-dark small">কমপক্ষে কত (৳)</label>
+                                <input type="number" step="0.01" min="0" name="min_donation" class="form-control" placeholder="10.00" value="{{ old('min_donation', '10.00') }}">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold text-dark small">টাকা নেওয়ার মাধ্যম</label>
@@ -282,13 +278,13 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-2">
-                        <button type="button" aria-label="রং #0284c7" title="#0284c7" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0284c7;" onclick="pickColor('#0284c7')"></button>
-                        <button type="button" aria-label="রং #10b981" title="#10b981" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #10b981;" onclick="pickColor('#10b981')"></button>
-                        <button type="button" aria-label="রং #8b5cf6" title="#8b5cf6" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #8b5cf6;" onclick="pickColor('#8b5cf6')"></button>
-                        <button type="button" aria-label="রং #f43f5e" title="#f43f5e" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #f43f5e;" onclick="pickColor('#f43f5e')"></button>
-                        <button type="button" aria-label="রং #d97706" title="#d97706" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #d97706;" onclick="pickColor('#d97706')"></button>
-                        <button type="button" aria-label="রং #4f46e5" title="#4f46e5" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #4f46e5;" onclick="pickColor('#4f46e5')"></button>
-                        <button type="button" aria-label="রং #0f172a" title="#0f172a" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; background: #0f172a;" onclick="pickColor('#0f172a')"></button>
+                        <button type="button" aria-label="রং #0284c7" title="#0284c7" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #0284c7;" onclick="pickColor('#0284c7')"></button>
+                        <button type="button" aria-label="রং #10b981" title="#10b981" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #10b981;" onclick="pickColor('#10b981')"></button>
+                        <button type="button" aria-label="রং #8b5cf6" title="#8b5cf6" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #8b5cf6;" onclick="pickColor('#8b5cf6')"></button>
+                        <button type="button" aria-label="রং #f43f5e" title="#f43f5e" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #f43f5e;" onclick="pickColor('#f43f5e')"></button>
+                        <button type="button" aria-label="রং #d97706" title="#d97706" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #d97706;" onclick="pickColor('#d97706')"></button>
+                        <button type="button" aria-label="রং #4f46e5" title="#4f46e5" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #4f46e5;" onclick="pickColor('#4f46e5')"></button>
+                        <button type="button" aria-label="রং #0f172a" title="#0f172a" class="btn btn-sm rounded-circle p-0 color-swatch" style="width: 26px; height: 26px; --swatch: #0f172a;" onclick="pickColor('#0f172a')"></button>
                     </div>
                 </div>
 
@@ -310,7 +306,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">সর্বোচ্চ কতজন</label>
-                        <input type="number" name="max_participants" class="form-control" placeholder="সীমা না থাকলে খালি রাখুন" value="{{ old('max_participants') }}">
+                        <input type="number" min="1" name="max_participants" class="form-control" placeholder="সীমা না থাকলে খালি রাখুন" value="{{ old('max_participants') }}">
                     </div>
 
                     <div class="form-check form-switch mb-1">
@@ -344,7 +340,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold text-dark small">সফল হলে যা দেখাবে</label>
-                        <textarea name="success_message" rows="2" class="form-control" placeholder="Registration successful!">{{ old('success_message') }}</textarea>
+                        <textarea name="success_message" rows="2" class="form-control" placeholder="আপনার নিবন্ধন জমা হয়েছে।">{{ old('success_message') }}</textarea>
                     </div>
 
                     <div class="mb-3">
@@ -353,7 +349,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100 py-2.5 rounded-pill fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> ক্যাম্পেইন প্রকাশ করুন
+                        <i class="fa-solid fa-cloud-arrow-up"></i> ক্যাম্পেইন তৈরি করুন
                     </button>
                 </div>
 
@@ -470,11 +466,11 @@ function renderCustomFields() {
                 <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-dark mb-1">Type</label>
                     <select class="form-select form-select-sm" onchange="updateField(${index}, 'type', this.value)">
-                        <option value="text" ${field.type === 'text' ? 'selected' : ''}>Text</option>
-                        <option value="number" ${field.type === 'number' ? 'selected' : ''}>Number</option>
-                        <option value="email" ${field.type === 'email' ? 'selected' : ''}>Email</option>
-                        <option value="select" ${field.type === 'select' ? 'selected' : ''}>Dropdown</option>
-                        <option value="textarea" ${field.type === 'textarea' ? 'selected' : ''}>Textarea</option>
+                        <option value="text" ${field.type === 'text' ? 'selected' : ''}>ছোট লেখা</option>
+                        <option value="number" ${field.type === 'number' ? 'selected' : ''}>সংখ্যা</option>
+                        <option value="email" ${field.type === 'email' ? 'selected' : ''}>ই-মেইল</option>
+                        <option value="select" ${field.type === 'select' ? 'selected' : ''}>তালিকা থেকে বাছাই</option>
+                        <option value="textarea" ${field.type === 'textarea' ? 'selected' : ''}>বড় লেখা</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-2 d-flex align-items-center justify-content-between pt-md-3">
@@ -483,20 +479,20 @@ function renderCustomFields() {
                         <label class="form-check-label small" for="req_${index}">Req</label>
                     </div>
                     <div class="d-flex align-items-center gap-1">
-                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="Move Up">
+                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="উপরে নিন" aria-label="উপরে নিন">
                             <i class="fa-solid fa-arrow-up" style="font-size: 12px;"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, 1)" ${index === customFields.length - 1 ? 'disabled' : ''} title="Move Down">
+                        <button type="button" class="btn btn-sm btn-light border p-1 text-muted" onclick="moveCustomField(${index}, 1)" ${index === customFields.length - 1 ? 'disabled' : ''} title="নিচে নিন" aria-label="নিচে নিন">
                             <i class="fa-solid fa-arrow-down" style="font-size: 12px;"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="removeCustomField(${index})" title="Remove (কমানো)">
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0 p-1" onclick="removeCustomField(${index})" title="সরান" aria-label="সরান">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
                 </div>
                 ${field.type === 'select' ? `
                     <div class="col-12 mt-2">
-                        <label class="form-label small fw-semibold text-dark mb-1">Dropdown Options (Comma-separated)</label>
+                        <label class="form-label small fw-semibold text-dark mb-1">বাছাইয়ের তালিকা (কমা দিয়ে আলাদা)</label>
                         <input type="text" class="form-control form-control-sm" placeholder="S, M, L, XL, XXL" value="${escapeHtml(field.options || '')}" oninput="updateField(${index}, 'options', this.value)">
                     </div>
                 ` : ''}

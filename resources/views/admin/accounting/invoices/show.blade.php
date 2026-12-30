@@ -135,7 +135,7 @@
                     @csrf
                     @method('PATCH')
                     <select name="proposal_status" class="form-select form-select-sm" aria-label="কোটেশনের অবস্থা">
-                        @foreach(['draft' => 'খসড়া', 'sent' => 'পাঠানো', 'accepted' => 'Accepted', 'rejected' => 'বাতিল হয়েছে'] as $status => $label)
+                        @foreach(['draft' => 'খসড়া', 'sent' => 'পাঠানো', 'accepted' => 'গৃহীত', 'rejected' => 'বাতিল হয়েছে'] as $status => $label)
                             <option value="{{ $status }}" @selected($invoice->proposal_status === $status)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -192,7 +192,7 @@
         {{-- Convert to Invoice/Challan if currently Quotation or Tender --}}
         @if(in_array($invoice->type, ['quotation', 'tender']))
             <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
-                  data-confirm="Are you sure you want to convert this quotation/tender into a final invoice/bill?" data-confirm-title="বিল বানান" data-confirm-icon="question">
+                  data-confirm="এই কোটেশন বা টেন্ডার থেকে বিল বানাবেন?" data-confirm-title="বিল বানান" data-confirm-icon="question">
                 @csrf
                 <input type="hidden" name="target_type" value="invoice">
                 <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold shadow-sm">
@@ -201,7 +201,7 @@
             </form>
 
             <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
-                  data-confirm="Are you sure you want to convert this quotation/tender into a delivery challan?" data-confirm-title="চালান বানান" data-confirm-icon="question">
+                  data-confirm="এই কোটেশন বা টেন্ডার থেকে চালান বানাবেন?" data-confirm-title="চালান বানান" data-confirm-icon="question">
                 @csrf
                 <input type="hidden" name="target_type" value="challan">
                 <button type="submit" class="btn btn-info text-white btn-sm rounded-pill px-3 fw-semibold shadow-sm">
@@ -219,9 +219,7 @@
 @section('content')
 <link rel="stylesheet" href="{{ asset('css/invoice-management.css') }}">
 <link href="{{ asset('css/kalpurush-font.css') }}" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
 
 {{-- Idea Accounting Unified Navigation Bar --}}
 <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white d-print-none">
@@ -2068,7 +2066,7 @@ function searchEmailLogs(query) {
 }
 
 function deleteEmailLogEntry(invoiceId, logId, btn) {
-    if (!confirm('Are you sure you want to delete this email log entry?')) {
+    if (!confirm('এই ইমেইলের রেকর্ড মুছবেন?')) {
         return;
     }
 
@@ -2452,7 +2450,7 @@ function togglePaymentScope(scope) {
             noteInput.value = '';
         }
         if (helpText) {
-            helpText.textContent = 'Total amount adjusted or paid on the bill including VAT/Tax deductions.';
+            helpText.textContent = 'ভ্যাট ও কর কাটাসহ বিলে মোট যত টাকা মিটল।';
         }
     }
     calculateVatTaxDeductions();
@@ -2610,9 +2608,9 @@ function updateCalcDisplays(net, deductions, gross) {
     const dDed = document.getElementById('displayCalcDeductions');
     const dGross = document.getElementById('displayCalcGross');
 
-    if (dNet) dNet.textContent = '৳' + Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (dDed) dDed.textContent = '৳' + Number(deductions || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    if (dGross) dGross.textContent = '৳' + Number(gross || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (dNet) dNet.textContent = '৳' + bnNum(Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    if (dDed) dDed.textContent = '৳' + bnNum(Number(deductions || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    if (dGross) dGross.textContent = '৳' + bnNum(Number(gross || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }
 </script>
 @endif
@@ -2734,7 +2732,7 @@ function updateCalcDisplays(net, deductions, gross) {
                             <i class="fa-solid fa-eye me-1 text-primary"></i>উপরের অংশ দেখুন
                         </span>
                         <div class="d-flex align-items-center gap-3.5 p-2.5 bg-white rounded border">
-                            <img src="{{ $logoSrc }}" id="previewHeaderLogo" alt="Logo Preview" style="height: 48px; width: 96px; aspect-ratio: 2/1; object-fit: contain; flex-shrink: 0; margin-right: 6px;">
+                            <img src="{{ $logoSrc }}" id="previewHeaderLogo" alt="লোগো" style="height: 48px; width: 96px; aspect-ratio: 2/1; object-fit: contain; flex-shrink: 0; margin-right: 6px;">
                             <div class="d-flex flex-column justify-content-center" style="line-height: 1.35; padding-left: 2px;">
                                 <div class="fw-bold text-primary mb-0" id="previewHeaderTitle" style="font-size: 15.5px;">{{ $settings['business_name'] ?? 'Idea Publication' }}</div>
                                 <div class="text-muted small mb-0" id="previewHeaderTagline" style="font-size: 10.5px;">{{ $settings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</div>
@@ -2795,7 +2793,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                 <div class="col-md-5 text-center">
                                     <span class="small fw-semibold text-muted d-block mb-1">ছাঁটার পরে:</span>
                                     <div class="p-2 border rounded-3 bg-white d-inline-block shadow-xs mb-1">
-                                        <img id="cropperPreviewThumb" src="{{ $logoSrc }}" alt="Live Crop Thumb" style="height: 50px; width: 100px; object-fit: contain;">
+                                        <img id="cropperPreviewThumb" src="{{ $logoSrc }}" alt="কাটা ছবির নমুনা" style="height: 50px; width: 100px; object-fit: contain;">
                                     </div>
                                     <div class="small text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>তৈরি</div>
                                 </div>
@@ -2839,7 +2837,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                         <div class="p-1 border rounded bg-light d-inline-block shadow-2xs">
                                             <img id="mfsQrPreviewImg" 
                                                  src="{{ !empty($settings['mfs_qr_image']) ? \App\Support\SiteSetting::resolveImageUrl($settings['mfs_qr_image']) : asset('images/logo.png') }}" 
-                                                 alt="MFS QR Preview" 
+                                                 alt="মোবাইল পেমেন্টের কিউআর" 
                                                  style="width: 50px; height: 50px; object-fit: contain; {{ empty($settings['mfs_qr_image']) ? 'opacity: 0.35; filter: grayscale(1);' : '' }}">
                                         </div>
                                     </div>
@@ -2872,7 +2870,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                         <div class="p-1 border rounded bg-light d-inline-block shadow-2xs">
                                             <img id="bankQrPreviewImg" 
                                                  src="{{ !empty($settings['bank_qr_image']) ? \App\Support\SiteSetting::resolveImageUrl($settings['bank_qr_image']) : asset('images/logo.png') }}" 
-                                                 alt="Bank QR Preview" 
+                                                 alt="ব্যাংকের কিউআর" 
                                                  style="width: 50px; height: 50px; object-fit: contain; {{ empty($settings['bank_qr_image']) ? 'opacity: 0.35; filter: grayscale(1);' : '' }}">
                                         </div>
                                     </div>
@@ -3027,7 +3025,7 @@ function updateCalcDisplays(net, deductions, gross) {
                             <div class="col-md-12">
                                 <label class="form-label small fw-semibold text-dark mb-1">সাধারণ শর্তাবলি</label>
                                 <textarea name="quotation_default_terms" class="form-control form-control-sm rounded-2" rows="2" 
-                                          placeholder="Enter default quotation terms...">{{ $settings['quotation_default_terms'] ?? "1. Delivery will be provided within scheduled timeline upon purchase order.\n2. Price is adjustable upon changes in specifications." }}</textarea>
+                                          placeholder="কোটেশনে যে শর্ত সব সময় থাকবে">{{ $settings['quotation_default_terms'] ?? "1. Delivery will be provided within scheduled timeline upon purchase order.\n2. Price is adjustable upon changes in specifications." }}</textarea>
                             </div>
                         </div>
                     </div>
@@ -3110,7 +3108,7 @@ function updateCalcDisplays(net, deductions, gross) {
                                     <span><i class="fa-solid fa-file-contract text-primary me-1"></i>সাধারণ শর্তাবলি</span>
                                     <small class="text-muted">নতুন বিল ও কোটেশনে নিজে নিজে বসবে</small>
                                 </label>
-                                <textarea name="terms_and_conditions" id="inputTerms" class="form-control rounded-3" rows="3" placeholder="Enter default commercial terms and conditions...">{{ $settings['terms_and_conditions'] ?? "1. Payment is due within 15 days of invoice date via Cash, Bank Transfer, or MFS (bKash/Nagad).\n2. Goods once sold in good condition are non-returnable without prior written consent.\n3. Quotations and price schedules remain valid for 30 days from date of issuance.\n4. All disputes are subject to the exclusive jurisdiction of competent courts in Bangladesh." }}</textarea>
+                                <textarea name="terms_and_conditions" id="inputTerms" class="form-control rounded-3" rows="3" placeholder="বিলে যে শর্ত সব সময় থাকবে">{{ $settings['terms_and_conditions'] ?? "1. Payment is due within 15 days of invoice date via Cash, Bank Transfer, or MFS (bKash/Nagad).\n2. Goods once sold in good condition are non-returnable without prior written consent.\n3. Quotations and price schedules remain valid for 30 days from date of issuance.\n4. All disputes are subject to the exclusive jurisdiction of competent courts in Bangladesh." }}</textarea>
                             </div>
                         </div>
                     </div>

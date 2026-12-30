@@ -1,0 +1,8 @@
+/* The row of page keys on the purchase and stock pages. The keys themselves come from admin-keys.css. */
+.pm { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pm .btn { white-space: nowrap; text-decoration: none; }
+@media (max-width: 767.98px) {
+    .pm { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; margin-bottom: 12px; }
+    body .pm .btn:not(.btn-link):not(.btn-close) { min-height: 42px; padding: .3rem .35rem; font-size: 14px; }
+}
+@media print { .pm { display: none !important; } }

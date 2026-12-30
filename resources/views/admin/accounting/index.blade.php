@@ -4,10 +4,13 @@
 @include('admin.accounting._modern')
 @endpush
 
-@section('title', 'হিসাব')
-@section('heading', 'হিসাব')
+@php
+    $hubName = request('stream') !== 'invoices' ? 'লেনদেন' : (request('calculator') || request('calc') ? 'ক্যালকুলেটর' : (request('type') === 'quotation' ? 'কোটেশন' : 'বিল ও চালান'));
+@endphp
+@section('title', $hubName)
+@section('heading', $hubName)
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">হিসাব</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ $hubName }}</li>
 @endsection
 
 @section('actions')
@@ -55,54 +58,54 @@
                    class="stream-tab-btn {{ ($stream === 'all' || empty($stream)) ? 'active' : '' }}" data-stream="all">
                     <i class="fa-solid fa-layer-group text-warning"></i>
                     <span>সব</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['all_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['all_count'])) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', array_merge(request()->except('stream', 'page'), ['stream' => 'online'])) }}" 
                    class="stream-tab-btn {{ $stream === 'online' ? 'active' : '' }}" data-stream="online">
                     <i class="fa-solid fa-cart-shopping text-success"></i>
                     <span>অনলাইন</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['online_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['online_count'])) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', array_merge(request()->except('stream', 'page'), ['stream' => 'offline'])) }}" 
                    class="stream-tab-btn {{ $stream === 'offline' ? 'active' : '' }}" data-stream="offline">
                     <i class="fa-solid fa-store text-info"></i>
                     <span>অফলাইন</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['offline_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['offline_count'])) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', array_merge(request()->except('stream', 'page', 'type'), ['stream' => 'invoices'])) }}" 
                    class="stream-tab-btn {{ $stream === 'invoices' && request('type') !== 'quotation' ? 'active' : '' }}" data-stream="invoices">
                     <i class="fa-solid fa-file-invoice-dollar text-primary"></i>
                     <span>বিল</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['invoices_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['invoices_count'])) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', ['stream' => 'invoices', 'type' => 'quotation']) }}" class="stream-tab-btn {{ $stream === 'invoices' && request('type') === 'quotation' ? 'active' : '' }}" data-stream="quotations">
                     <span>কোটেশন</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format(\App\Models\IdeaInvoice::where('type', 'quotation')->count()) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format(\App\Models\IdeaInvoice::where('type', 'quotation')->count())) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', array_merge(request()->except('stream', 'page'), ['stream' => 'income'])) }}" 
                    class="stream-tab-btn {{ $stream === 'income' ? 'active' : '' }}" data-stream="income">
                     <i class="fa-solid fa-arrow-trend-up text-success"></i>
                     <span>আয়</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['income_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['income_count'])) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', array_merge(request()->except('stream', 'page'), ['stream' => 'expense'])) }}" 
                    class="stream-tab-btn {{ $stream === 'expense' ? 'active' : '' }}" data-stream="expense">
                     <i class="fa-solid fa-arrow-trend-down text-danger"></i>
                     <span>খরচ</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['expense_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['expense_count'])) }}</span>
                 </a>
 
                 <a href="{{ route('admin.accounting.index', array_merge(request()->except('stream', 'page'), ['stream' => 'purchases'])) }}" 
                    class="stream-tab-btn {{ $stream === 'purchases' ? 'active' : '' }}" data-stream="purchases">
                     <i class="fa-solid fa-boxes-packing text-purple" style="color: #8b5cf6;"></i>
                     <span>ক্রয়</span>
-                    <span class="badge bg-light text-dark border rounded-pill">{{ number_format($stats['purchases_count']) }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['purchases_count'])) }}</span>
                 </a>
             </div>
 
@@ -128,7 +131,7 @@
 {{-- Document types of the invoices stream (invoice, challan, quotation, tender) --}}
 @if ($stream === 'invoices')
     @php
-        $docTypes = ['' => 'All', 'invoice' => 'Invoices', 'challan' => 'Challans', 'quotation' => 'Quotations', 'tender' => 'Tenders'];
+        $docTypes = ['' => 'সব', 'invoice' => 'বিল', 'challan' => 'চালান', 'quotation' => 'কোটেশন', 'tender' => 'টেন্ডার'];
         $typeCounts = \App\Models\IdeaInvoice::selectRaw('type, COUNT(*) as n')->groupBy('type')->pluck('n', 'type');
     @endphp
     <div class="doc-type-bar" role="tablist" aria-label="কাগজের ধরন">
@@ -136,7 +139,7 @@
             <a href="{{ route('admin.accounting.index', array_filter(array_merge(request()->except('type', 'page', 'calculator', 'calc'), ['stream' => 'invoices', 'type' => $key]))) }}"
                class="doc-type-pill {{ (string) request('type', '') === (string) $key ? 'active' : '' }}">
                 {{ $label }}
-                <span>{{ number_format($key === '' ? $typeCounts->sum() : ($typeCounts[$key] ?? 0)) }}</span>
+                <span>{{ \App\Support\Bn::text(number_format($key === '' ? $typeCounts->sum() : ($typeCounts[$key] ?? 0))) }}</span>
             </a>
         @endforeach
         @if (request('type') === 'quotation')
@@ -161,15 +164,15 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">মোট বিক্রি</span>
-                    <h4 class="fw-bold text-primary mb-0 mt-1.5 font-monospace" id="kpiTurnover">৳{{ number_format($stats['total_turnover'], 2) }}</h4>
+                    <h4 class="fw-bold text-primary mb-0 mt-1.5 font-monospace" id="kpiTurnover">৳{{ \App\Support\Bn::text(number_format($stats['total_turnover'], 2)) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-primary-subtle text-primary flex-shrink-0" style="border: 1px solid #bfdbfe;">
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(37, 99, 235, 0.12) !important;">
-                <span>বিল: <strong class="text-dark" id="kpiTurnoverInvoices">৳{{ number_format($stats['invoices_total']) }}</strong></span>
-                <span>অনলাইন: <strong class="text-dark" id="kpiTurnoverOnline">৳{{ number_format($stats['orders_total']) }}</strong></span>
+                <span>বিল: <strong class="text-dark" id="kpiTurnoverInvoices">৳{{ \App\Support\Bn::text(number_format($stats['invoices_total'])) }}</strong></span>
+                <span>অনলাইন: <strong class="text-dark" id="kpiTurnoverOnline">৳{{ \App\Support\Bn::text(number_format($stats['orders_total'])) }}</strong></span>
             </div>
         </div>
     </div>
@@ -181,17 +184,17 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">আদায়</span>
-                    <h4 class="fw-bold text-success mb-0 mt-1.5 font-monospace" id="kpiCollected">৳{{ number_format($stats['total_collected'], 2) }}</h4>
+                    <h4 class="fw-bold text-success mb-0 mt-1.5 font-monospace" id="kpiCollected">৳{{ \App\Support\Bn::text(number_format($stats['total_collected'], 2)) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-success-subtle text-success flex-shrink-0" style="border: 1px solid #bbf7d0;">
                     <i class="fa-solid fa-hand-holding-dollar"></i>
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(22, 163, 74, 0.15) !important;">
-                <span>আজ: <strong class="text-success" id="kpiCollectedToday">৳{{ number_format($stats['today_income']) }}</strong></span>
-                <span>মাস: <strong class="text-dark" id="kpiCollectedMonth">৳{{ number_format($stats['this_month_income']) }}</strong></span>
+                <span>আজ: <strong class="text-success" id="kpiCollectedToday">৳{{ \App\Support\Bn::text(number_format($stats['today_income'])) }}</strong></span>
+                <span>মাস: <strong class="text-dark" id="kpiCollectedMonth">৳{{ \App\Support\Bn::text(number_format($stats['this_month_income'])) }}</strong></span>
             </div>
-            <div class="small text-muted mt-1 {{ abs($stats['bills_waiting']) < 0.01 ? 'd-none' : '' }}" style="font-size: 12px;" id="kpiWaitingRow">সেলারদের হাতে, অফিসে আসেনি: <a href="{{ route('admin.seller-ledger.index') }}" class="fw-bold text-danger" id="kpiWaiting">৳{{ number_format($stats['bills_waiting']) }}</a></div>
+            <div class="small text-muted mt-1 {{ abs($stats['bills_waiting']) < 0.01 ? 'd-none' : '' }}" style="font-size: 12px;" id="kpiWaitingRow">সেলারদের হাতে, অফিসে আসেনি: <a href="{{ route('admin.seller-ledger.index') }}" class="fw-bold text-danger" id="kpiWaiting">৳{{ \App\Support\Bn::text(number_format($stats['bills_waiting'])) }}</a></div>
         </div>
     </div>
 
@@ -202,16 +205,16 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">বাকি</span>
-                    <h4 class="fw-bold text-warning mb-0 mt-1.5 font-monospace" id="kpiDue" style="color: #ea580c !important;">৳{{ number_format($stats['total_due'], 2) }}</h4>
+                    <h4 class="fw-bold text-warning mb-0 mt-1.5 font-monospace" id="kpiDue" style="color: #ea580c !important;">৳{{ \App\Support\Bn::text(number_format($stats['total_due'], 2)) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-warning-subtle text-warning flex-shrink-0" style="border: 1px solid #fed7aa; color: #ea580c !important;">
                     <i class="fa-solid fa-clock-rotate-left"></i>
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(234, 88, 12, 0.15) !important;">
-                <span>অর্ডার: <strong class="text-dark">৳{{ number_format($stats['orders_due']) }}</strong></span>
-                <span>বিল: <strong class="text-dark" id="kpiDueInvoice">৳{{ number_format($stats['invoices_due']) }}</strong></span>
-                <span>সেলার বিল: <strong class="text-dark" id="kpiDueSeller">৳{{ number_format($stats['bills_due']) }}</strong></span>
+                <span>অর্ডার: <strong class="text-dark">৳{{ \App\Support\Bn::text(number_format($stats['orders_due'])) }}</strong></span>
+                <span>বিল: <strong class="text-dark" id="kpiDueInvoice">৳{{ \App\Support\Bn::text(number_format($stats['invoices_due'])) }}</strong></span>
+                <span>সেলার বিল: <strong class="text-dark" id="kpiDueSeller">৳{{ \App\Support\Bn::text(number_format($stats['bills_due'])) }}</strong></span>
             </div>
         </div>
     </div>
@@ -223,15 +226,15 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">খরচ</span>
-                    <h4 class="fw-bold text-danger mb-0 mt-1.5 font-monospace" id="kpiExpenses">৳{{ number_format($stats['total_expenses'], 2) }}</h4>
+                    <h4 class="fw-bold text-danger mb-0 mt-1.5 font-monospace" id="kpiExpenses">৳{{ \App\Support\Bn::text(number_format($stats['total_expenses'], 2)) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-danger-subtle text-danger flex-shrink-0" style="border: 1px solid #fecdd3;">
                     <i class="fa-solid fa-cart-arrow-down"></i>
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(225, 29, 72, 0.15) !important;">
-                <span>আজ: <strong class="text-danger" id="kpiExpenseToday">৳{{ number_format($stats['today_expense']) }}</strong></span>
-                <span>মাস: <strong class="text-dark" id="kpiExpenseMonth">৳{{ number_format($stats['this_month_expense']) }}</strong></span>
+                <span>আজ: <strong class="text-danger" id="kpiExpenseToday">৳{{ \App\Support\Bn::text(number_format($stats['today_expense'])) }}</strong></span>
+                <span>মাস: <strong class="text-dark" id="kpiExpenseMonth">৳{{ \App\Support\Bn::text(number_format($stats['this_month_expense'])) }}</strong></span>
             </div>
         </div>
     </div>
@@ -243,14 +246,14 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-uppercase text-muted fw-bold" style="font-size: 12px; letter-spacing: 0.5px;">স্থিতি</span>
-                    <h4 class="fw-bold {{ $stats['net_balance'] >= 0 ? 'text-info' : 'text-danger' }} mb-0 mt-1.5 font-monospace" id="kpiBalance" style="{{ $stats['net_balance'] >= 0 ? 'color: #0891b2 !important;' : '' }}">৳{{ number_format($stats['net_balance'], 2) }}</h4>
+                    <h4 class="fw-bold {{ $stats['net_balance'] >= 0 ? 'text-info' : 'text-danger' }} mb-0 mt-1.5 font-monospace" id="kpiBalance" style="{{ $stats['net_balance'] >= 0 ? 'color: #0891b2 !important;' : '' }}">৳{{ \App\Support\Bn::text(number_format($stats['net_balance'], 2)) }}</h4>
                 </div>
                 <div class="acc-stat-icon bg-info-subtle text-info flex-shrink-0" style="border: 1px solid #cffafe; color: #0891b2 !important;">
                     <i class="fa-solid fa-wallet"></i>
                 </div>
             </div>
             <div class="d-flex align-items-center justify-content-between pt-2.5 mt-auto border-top small text-muted" style="font-size: 12px; border-top: 1px solid rgba(8, 145, 178, 0.15) !important;">
-                <span>মাস: <strong class="{{ $stats['this_month_net'] >= 0 ? 'text-success' : 'text-danger' }}" id="kpiBalanceMonth">৳{{ number_format($stats['this_month_net']) }}</strong></span>
+                <span>মাস: <strong class="{{ $stats['this_month_net'] >= 0 ? 'text-success' : 'text-danger' }}" id="kpiBalanceMonth">৳{{ \App\Support\Bn::text(number_format($stats['this_month_net'])) }}</strong></span>
                 <span class="badge {{ $stats['net_balance'] >= 0 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle' }} rounded-pill px-2 py-0.5" id="kpiBalanceBadge" style="font-size: 12px;">
                     {{ $stats['net_balance'] >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি' }}
                 </span>
@@ -324,20 +327,20 @@
                     <i class="fa-solid fa-chart-simple me-1"></i> চার্ট
                 </button>
                 <div class="small text-muted font-monospace ps-2">
-                    মোট: <strong class="text-primary">{{ $paginatedRecords->total() }}</strong>টি রেকর্ড
+                    মোট: <strong class="text-primary">{{ \App\Support\Bn::text($paginatedRecords->total()) }}</strong>টি রেকর্ড
                 </div>
             </div>
         </div>
 
         {{-- Filter & Search Form --}}
-        <form action="{{ route('admin.accounting.index') }}" method="GET" class="row g-2.5 align-items-center" id="accountingFilterForm">
+        <form action="{{ route('admin.accounting.index') }}" method="GET" class="acc-filter" id="accountingFilterForm" data-fold="আরও বাছাই">
             <input type="hidden" name="stream" id="filterStreamInput" value="{{ $stream }}">
             @if($stream === 'invoices' && in_array(request('type'), ['quotation', 'tender'], true))
                 <input type="hidden" name="type" value="{{ request('type') }}">
             @endif
 
             {{-- 1. Unified Search Input --}}
-            <div class="col-12 col-md-3">
+            <div class="acc-filter__q">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light border-end-0 text-muted" style="border: 1px solid #cbd5e1; border-right: none;"><i class="fa-solid fa-magnifying-glass"></i></span>
                     <input type="text" name="search" id="liveSearchInput" class="form-control form-control-sm border-start-0 ps-0" 
@@ -351,7 +354,7 @@
             </div>
 
             {{-- 2. Stream Filter --}}
-            <div class="col-6 col-md-2">
+            <div class="fold-x">
                 <select name="stream" class="form-select form-select-sm" onchange="this.form.submit()" style="border: 1px solid #cbd5e1;">
                     <option value="all" @selected($stream === 'all' || empty($stream))>সব</option>
                     <option value="online" @selected($stream === 'online')>অনলাইন</option>
@@ -365,17 +368,17 @@
 
             {{-- 3. Payment Status Filter --}}
             @if($stream === 'invoices' && in_array(request('type'), ['quotation', 'tender'], true))
-            <div class="col-6 col-md-2">
+            <div class="fold-x">
                 <select name="proposal_status" class="form-select form-select-sm" onchange="this.form.submit()" style="border: 1px solid #cbd5e1;">
                     <option value="">সব</option>
-                    @foreach(['draft' => 'Draft', 'sent' => 'Sent', 'accepted' => 'Accepted', 'rejected' => 'Rejected', 'expired' => 'Expired'] as $status => $label)
+                    @foreach(['draft' => 'খসড়া', 'sent' => 'পাঠানো', 'accepted' => 'গৃহীত', 'rejected' => 'বাতিল', 'expired' => 'মেয়াদ শেষ'] as $status => $label)
                         <option value="{{ $status }}" @selected($proposalStatus === $status)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
             @endif
             @unless($stream === 'invoices' && in_array(request('type'), ['quotation', 'tender'], true))
-                <div class="col-6 col-md-1.5">
+                <div class="fold-x">
                     <select name="payment_status" class="form-select form-select-sm" onchange="this.form.submit()" style="border: 1px solid #cbd5e1;">
                         <option value="">অবস্থা</option>
                         <option value="paid" @selected($paymentStatus === 'paid')>পরিশোধিত</option>
@@ -387,7 +390,7 @@
 
             {{-- 4. Payment Method Filter --}}
             @unless($stream === 'invoices' && in_array(request('type'), ['quotation', 'tender'], true))
-                <div class="col-6 col-md-1.5">
+                <div class="fold-x">
                     <select name="payment_method" class="form-select form-select-sm" onchange="this.form.submit()" style="border: 1px solid #cbd5e1;">
                         <option value="">মাধ্যম</option>
                         <option value="Cash" @selected($paymentMethod === 'Cash')>নগদ টাকা</option>
@@ -401,17 +404,17 @@
             @endunless
 
             {{-- 5. Date From & To --}}
-            <div class="col-6 col-md-1.5">
-                <input type="date" name="date_from" class="form-control form-control-sm" value="{{ $dateFrom }}" title="থেকে" style="border: 1px solid #cbd5e1;">
+            <div class="fold-x">
+                <input type="date" name="date_from" class="form-control form-control-sm" value="{{ $dateFrom }}" title="যে তারিখ থেকে" aria-label="যে তারিখ থেকে" style="border: 1px solid #cbd5e1;">
             </div>
-            <div class="col-6 col-md-1.5">
-                <input type="date" name="date_to" class="form-control form-control-sm" value="{{ $dateTo }}" title="পর্যন্ত" style="border: 1px solid #cbd5e1;">
+            <div class="fold-x">
+                <input type="date" name="date_to" class="form-control form-control-sm" value="{{ $dateTo }}" title="যে তারিখ পর্যন্ত" aria-label="যে তারিখ পর্যন্ত" style="border: 1px solid #cbd5e1;">
             </div>
 
             {{-- 6. Submit & Reset --}}
-            <div class="col-6 col-md-1 d-flex gap-1.5">
-                <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold" title="বাছাই">
-                    <i class="fa-solid fa-filter"></i>
+            <div class="d-flex gap-1.5">
+                <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                    <i class="fa-solid fa-filter"></i> বাছুন
                 </button>
                 @if(request()->hasAny(['search', 'payment_status', 'payment_method', 'date_from', 'date_to', 'date_preset', 'category']))
                     <a href="{{ route('admin.accounting.index', ['stream' => $stream]) }}" class="btn btn-light btn-sm border text-muted" title="মুছে দিন" style="border: 1px solid #cbd5e1;">
@@ -460,7 +463,7 @@
 
         <div class="d-flex align-items-center gap-2">
             <span class="badge bg-light text-dark border rounded-pill px-3 py-1.5 font-monospace" style="font-size: 12px; border: 1px solid #cbd5e1;">
-                পৃষ্ঠা {{ $paginatedRecords->currentPage() }} / {{ $paginatedRecords->lastPage() }}
+                পৃষ্ঠা {{ \App\Support\Bn::text($paginatedRecords->currentPage()) }} / {{ \App\Support\Bn::text($paginatedRecords->lastPage()) }}
             </span>
         </div>
     </div>
@@ -492,7 +495,7 @@
     @if ($paginatedRecords->hasPages())
         <div class="card-footer bg-white border-top py-3.5 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2" id="tablePaginationFooter" style="border-top: 1px solid #e2e8f0;">
             <div class="small text-muted">
-                দেখানো হচ্ছে <strong>{{ $paginatedRecords->firstItem() ?? 0 }}</strong> থেকে <strong>{{ $paginatedRecords->lastItem() ?? 0 }}</strong>, মোট {{ $paginatedRecords->total() }}টি
+                দেখানো হচ্ছে <strong>{{ \App\Support\Bn::text($paginatedRecords->firstItem() ?? 0) }}</strong> থেকে <strong>{{ \App\Support\Bn::text($paginatedRecords->lastItem() ?? 0) }}</strong>, মোট {{ \App\Support\Bn::text($paginatedRecords->total()) }}টি
             </div>
             <div>
                 {{ $paginatedRecords->links('pagination::bootstrap-5') }}
@@ -536,7 +539,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Amount (৳) *</label>
+                        <label class="form-label small fw-bold text-dark">টাকা (৳) *</label>
                         <div class="input-group">
                             <span class="input-group-text bg-success text-white fw-bold">৳</span>
                             <input type="number" step="0.01" name="amount" id="quickPayAmountInput" class="form-control fw-bold text-success fs-5 rounded-end-3" placeholder="0.00" min="0.01" required>
@@ -640,7 +643,7 @@
                             <input type="text" name="title" class="form-control rounded-3" placeholder="আয়ের ছোট বিবরণ" required style="border: 1px solid #cbd5e1;">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Amount (৳) *</label>
+                            <label class="form-label small fw-bold text-dark">টাকা (৳) *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-success text-white fw-bold">৳</span>
                                 <input type="number" step="0.01" name="amount" class="form-control rounded-end-3 fw-bold text-success fs-5" placeholder="0.00" min="0.01" required style="border: 1px solid #cbd5e1;">
@@ -734,7 +737,7 @@
                             <input type="text" name="title" class="form-control rounded-3" placeholder="খরচের ছোট বিবরণ" required style="border: 1px solid #cbd5e1;">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-bold text-dark">Amount (৳) *</label>
+                            <label class="form-label small fw-bold text-dark">টাকা (৳) *</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-danger text-white fw-bold">৳</span>
                                 <input type="number" step="0.01" name="amount" class="form-control rounded-end-3 fw-bold text-danger fs-5" placeholder="0.00" min="0.01" required style="border: 1px solid #cbd5e1;">
@@ -784,7 +787,7 @@ function openUniversalQuickPayModal(targetType, targetId, docNo, dueAmount, cust
     const sub = document.getElementById('quickPayDocSubtitle');
     if (sub) sub.textContent = '#' + docNo;
     document.getElementById('quickPayCustomerName').textContent = customerName || 'Client';
-    document.getElementById('quickPayDueText').textContent = '৳' + Number(dueAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('quickPayDueText').textContent = '৳' + bnNum(Number(dueAmount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     
     const amountInput = document.getElementById('quickPayAmountInput');
     amountInput.value = dueAmount > 0 ? dueAmount.toFixed(2) : '';

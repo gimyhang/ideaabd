@@ -22,7 +22,7 @@
         <div class="col-md-4 col-6">
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: {{ $tile['color'] }}">
                 <p class="kpi__label small text-muted fw-semibold mb-1">{{ $tile['label'] }}</p>
-                <p class="kpi__value fs-4 fw-bold mb-0" style="color: {{ $tile['color'] }}">{{ number_format($tile['value']) }}</p>
+                <p class="kpi__value fs-4 fw-bold mb-0" style="color: {{ $tile['color'] }}">{{ \App\Support\Bn::text(number_format($tile['value'])) }}</p>
                 <span class="kpi__icon" style="background: {{ $tile['color'] }}1a; color: {{ $tile['color'] }}">
                     <i class="fa-solid fa-{{ $tile['icon'] }}"></i>
                 </span>
@@ -36,7 +36,7 @@
     'placeholder' => 'Search by name, email or phone...',
     'selects'     => [
         ['name' => 'role', 'label' => 'সব ভূমিকা', 'options' => [
-            'sub_admin' => 'Sub-Admin', 'seller' => 'বিক্রেতা',
+            'sub_admin' => 'সাব-অ্যাডমিন', 'seller' => 'বিক্রেতা',
         ]],
     ],
 ])
@@ -82,14 +82,14 @@
                                     {{ $member->role === 'sub_admin' ? 'কর্মকর্তা' : 'বিক্রেতা' }}
                                 </span>
                             </td>
-                            <td class="text-end text-muted small">{{ number_format($stat->bills ?? 0) }}</td>
-                            <td class="text-end fw-semibold">৳{{ number_format($stat->revenue ?? 0, 2) }}</td>
+                            <td class="text-end text-muted small">{{ \App\Support\Bn::text(number_format($stat->bills ?? 0)) }}</td>
+                            <td class="text-end fw-semibold">৳{{ \App\Support\Bn::text(number_format($stat->revenue ?? 0, 2)) }}</td>
                             <td>
                                 <span class="badge bg-{{ $member->is_active ? 'success' : 'secondary' }}-subtle text-{{ $member->is_active ? 'success' : 'secondary' }} border rounded-pill px-2.5 py-1">
                                     {{ $member->is_active ? 'চালু' : 'বন্ধ' }}
                                 </span>
                             </td>
-                            <td class="text-muted small">{{ $member->created_at->format('d M, Y') }}</td>
+                            <td class="text-muted small">{{ \App\Support\Bn::text($member->created_at->format('d M, Y')) }}</td>
                             <td class="pe-3">
                                 <div class="d-flex justify-content-end gap-1">
                                     <a href="{{ route('admin.sub-admins.show', $member) }}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5" title="বিস্তারিত দেখুন">
@@ -117,11 +117,11 @@
 
         @if ($staff->hasPages())
             <div class="adm-card__foot p-3 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="text-muted small">দেখানো হচ্ছে {{ $staff->firstItem() }} to {{ $staff->lastItem() }} of {{ $staff->total() }} records</span>
+                <span class="text-muted small">দেখানো হচ্ছে {{ \App\Support\Bn::text($staff->firstItem()) }} to {{ \App\Support\Bn::text($staff->lastItem()) }} of {{ \App\Support\Bn::text($staff->total()) }} টি</span>
                 {{ $staff->onEachSide(1)->links() }}
             </div>
         @else
-            <div class="adm-card__foot p-3 border-top bg-light text-muted small">মোট: {{ $staff->total() }} records</div>
+            <div class="adm-card__foot p-3 border-top bg-light text-muted small">মোট: {{ \App\Support\Bn::text($staff->total()) }} টি</div>
         @endif
     @endif
 </div>

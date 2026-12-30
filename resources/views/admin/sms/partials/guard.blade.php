@@ -55,7 +55,7 @@
             <h5 class="mb-0 fw-bold">সীমিত ও ব্লক করা নম্বর</h5>
             <div class="small text-muted">মুক্ত করলে নম্বরটির গণনা শূন্য থেকে শুরু হয়।</div>
         </div>
-        <span class="badge rounded-pill text-bg-light border">{{ $restrictions->count() }}</span>
+        <span class="badge rounded-pill text-bg-light border">{{ \App\Support\Bn::text($restrictions->count()) }}</span>
     </div>
 
     <div class="table-responsive">
@@ -71,12 +71,12 @@
                             @if($r->isBlocked())
                                 <span class="badge rounded-pill text-bg-danger">ওটিপি ব্লক</span>
                             @else
-                                <span class="badge rounded-pill text-bg-warning">{{ $r->restricted_until->diffForHumans(null, true) }} বাকি</span>
+                                <span class="badge rounded-pill text-bg-warning">{{ \App\Support\Bn::text($r->restricted_until->diffForHumans(null, true)) }} বাকি</span>
                             @endif
                         </td>
                         <td class="small">{{ $r->reason ?: '—' }}</td>
-                        <td class="small text-muted">{{ count($r->violation_days ?? []) }} দিন</td>
-                        <td class="small text-muted text-nowrap">{{ $r->last_attempt_at?->format('d M, h:i A') ?? '—' }}</td>
+                        <td class="small text-muted">{{ \App\Support\Bn::text(count($r->violation_days ?? [])) }} দিন</td>
+                        <td class="small text-muted text-nowrap">{{ \App\Support\Bn::text($r->last_attempt_at?->format('d M, h:i A') ?? '—') }}</td>
                         <td class="text-end">
                             <form action="{{ route('admin.sms.restrictions.release') }}" method="POST" onsubmit="return confirm('নম্বরটি মুক্ত করবেন?');" class="d-inline">
                                 @csrf

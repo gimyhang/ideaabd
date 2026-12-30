@@ -65,7 +65,7 @@
             <a href="#security" class="vr-nav__pill">
                 <i class="fa-solid fa-shield-halved"></i> নিরাপত্তা
                 @if(count($unblockedSuspects))
-                    <span class="vr-pill-badge vr-pill-badge--danger" id="vrNavSuspectBadge">{{ count($unblockedSuspects) }}</span>
+                    <span class="vr-pill-badge vr-pill-badge--danger" id="vrNavSuspectBadge">{{ \App\Support\Bn::text(count($unblockedSuspects)) }}</span>
                 @endif
             </a>
             <a href="#live-feed" class="vr-nav__pill"><i class="fa-solid fa-satellite-dish"></i> লাইভ ভিজিট</a>
@@ -75,7 +75,7 @@
             @if(count($unblockedSuspects))
                 <button type="button" class="vr-btn vr-btn--danger vr-btn--sm" id="vrQuickBulkBlock"
                         data-ips='@json(array_column($unblockedSuspects, "ip"))'>
-                    <i class="fa-solid fa-ban"></i> সব সন্দেহজনক ব্লক (<span data-suspect-open>{{ count($unblockedSuspects) }}</span>)
+                    <i class="fa-solid fa-ban"></i> সব সন্দেহজনক ব্লক (<span data-suspect-open>{{ \App\Support\Bn::text(count($unblockedSuspects)) }}</span>)
                 </button>
             @endif
             <button type="button" class="vr-btn vr-btn--warn vr-btn--sm" data-cleanup-days="7" title="টোটাল ভিজিট অক্ষত রেখে ৭ দিন আগের সব লগ মুছুন">
@@ -123,7 +123,7 @@
             </div>
         </div>
 
-        <div class="row g-3 mb-3">
+        <div class="row g-3 mb-3" data-fold="কখন ও কোথা থেকে আসে" data-fold-self>
             <div class="col-12 col-xl-8">
                 <div class="vr-card h-100">
                     <div class="vr-card__head"><h6><i class="fa-solid fa-fire"></i> কখন বেশি আসে</h6><small class="text-muted">দিন × ঘণ্টা</small></div>
@@ -138,7 +138,7 @@
             </div>
         </div>
 
-        <div class="row g-3 mb-3">
+        <div class="row g-3 mb-3" data-fold="দেশ, ব্রাউজার ও পাতার হিসাব" data-fold-self>
             <div class="col-12 col-md-6 col-xl-4">
                 <div class="vr-card h-100">
                     <div class="vr-card__head"><h6><i class="fa-solid fa-earth-asia"></i> দেশ</h6></div>
@@ -149,7 +149,7 @@
                 <div class="vr-card h-100">
                     <div class="vr-card__head">
                         <h6><i class="fa-solid fa-microchip"></i> প্রযুক্তি</h6>
-                        <div class="vr-mini-seg" id="vrTechSeg"><button type="button" class="is-on" data-tech="browsers">ব্রাউজার</button><button type="button" data-tech="os">OS</button><button type="button" data-tech="models">মডেল</button></div>
+                        <div class="vr-mini-seg" id="vrTechSeg"><button type="button" class="is-on" data-tech="browsers">ব্রাউজার</button><button type="button" data-tech="os">সিস্টেম</button><button type="button" data-tech="models">মডেল</button></div>
                     </div>
                     <div class="vr-bars" id="vrTech"></div>
                 </div>
@@ -183,10 +183,10 @@
         </div>
 
         <div class="vr-sec__kpis">
-            <div><span>সন্দেহজনক IP (২৪ ঘণ্টা)</span><b class="{{ count($s['suspects']) ? 'text-danger' : '' }}" id="vrSuspectCount">{{ number_format(count($s['suspects'])) }}</b></div>
-            <div><span>ব্লক করা IP</span><b id="vrBlockedCount">{{ number_format($s['blocked']->count()) }}</b><small id="vrAutoBlockCount">{{ $s['auto'] }}টি স্বয়ংক্রিয়</small></div>
-            <div><span>বট / স্ক্রিপ্টের ভিউ (২৪ ঘণ্টা)</span><b>{{ number_format($s['bot_hits']) }}</b></div>
-            <div><span>আলাদা IP (২৪ ঘণ্টা)</span><b>{{ number_format($s['ips_24h']) }}</b></div>
+            <div><span>সন্দেহজনক IP (২৪ ঘণ্টা)</span><b class="{{ count($s['suspects']) ? 'text-danger' : '' }}" id="vrSuspectCount">{{ \App\Support\Bn::text(number_format(count($s['suspects']))) }}</b></div>
+            <div><span>ব্লক করা IP</span><b id="vrBlockedCount">{{ \App\Support\Bn::text(number_format($s['blocked']->count())) }}</b><small id="vrAutoBlockCount">{{ $s['auto'] }}টি স্বয়ংক্রিয়</small></div>
+            <div><span>বট / স্ক্রিপ্টের ভিউ (২৪ ঘণ্টা)</span><b>{{ \App\Support\Bn::text(number_format($s['bot_hits'])) }}</b></div>
+            <div><span>আলাদা IP (২৪ ঘণ্টা)</span><b>{{ \App\Support\Bn::text(number_format($s['ips_24h'])) }}</b></div>
         </div>
 
         <div class="row g-3">
@@ -197,7 +197,7 @@
                         @if(count($unblockedSuspects))
                             <button type="button" class="vr-btn vr-btn--danger vr-btn--xs" id="vrBulkBlockBtn"
                                     data-ips='@json(array_column($unblockedSuspects, "ip"))'>
-                                <i class="fa-solid fa-ban"></i> সবগুলো ২৪ ঘঃ ব্লক (<span data-suspect-open>{{ count($unblockedSuspects) }}</span>)
+                                <i class="fa-solid fa-ban"></i> সবগুলো ২৪ ঘঃ ব্লক (<span data-suspect-open>{{ \App\Support\Bn::text(count($unblockedSuspects)) }}</span>)
                             </button>
                         @endif
                     </div>
@@ -218,7 +218,7 @@
                                             <div class="small text-muted">{{ $x['place'] ?: 'অজানা' }} · {{ $x['last'] }}</div>
                                         </td>
                                         <td>@isset($x['risk'])<span class="vr-risk vr-risk--{{ $x['level'] }}" title="ঝুঁকি-স্কোর ১০০-এর মধ্যে">{{ ['high' => 'উচ্চ', 'mid' => 'মাঝারি', 'low' => 'কম'][$x['level']] }} · {{ $x['risk'] }}</span>@endisset @foreach($x['why'] as $w)<span class="vr-why">{{ $w }}</span>@endforeach</td>
-                                        <td class="text-end fw-semibold">{{ number_format($x['hits']) }}</td>
+                                        <td class="text-end fw-semibold">{{ \App\Support\Bn::text(number_format($x['hits'])) }}</td>
                                         <td class="text-end text-nowrap" data-suspect-act>
                                             @if($x['blocked'])
                                                 <button type="button" class="vr-btn vr-btn--soft vr-btn--xs" data-quick-unblock="{{ $x['ip'] }}">
@@ -272,7 +272,7 @@
                                         <div class="min-w-0">
                                             <button type="button" class="vr-ip" data-ip="{{ $b->ip }}">{{ $b->ip }}</button>
                                             <span class="vr-tag {{ $b->source === 'auto' ? 'vr-tag--auto' : 'vr-tag--manual' }}">{{ $b->source === 'auto' ? 'স্বয়ংক্রিয়' : 'অ্যাডমিন' }}</span>
-                                            <div class="small text-muted text-truncate">{{ $b->reason }} · {{ $b->expires_at ? \Illuminate\Support\Carbon::parse($b->expires_at)->diffForHumans(null, true) . ' বাকি' : 'স্থায়ী' }}</div>
+                                            <div class="small text-muted text-truncate">{{ $b->reason }} · {{ \App\Support\Bn::text($b->expires_at ? \Illuminate\Support\Carbon::parse($b->expires_at)->diffForHumans(null, true) . ' বাকি' : 'স্থায়ী') }}</div>
                                         </div>
                                         <button type="button" class="vr-btn vr-btn--soft vr-btn--xs" data-quick-unblock="{{ $b->ip }}" title="এক ক্লিকে আনব্লক">
                                             <i class="fa-solid fa-lock-open"></i> আনব্লক
@@ -294,11 +294,11 @@
             <div>
                 <h6 class="mb-1 fw-bold">ভিজিটর লগ ও স্টোরেজ</h6>
                 <div class="small text-muted">
-                    মোট লগ: <b id="vrStorageRows">{{ number_format($st['rows']) }}</b>টি
+                    মোট লগ: <b id="vrStorageRows">{{ \App\Support\Bn::text(number_format($st['rows'])) }}</b>টি
                     @if($st['db_mb'] !== null)
-                        · ডাটাবেস: <b id="vrStorageMb">{{ $st['db_mb'] }} MB</b>
+                        · ডাটাবেস: <b id="vrStorageMb">{{ \App\Support\Bn::text($st['db_mb']) }} এমবি</b>
                     @endif
-                    · সামারি বাকি: <b id="vrStoragePending">{{ number_format($st['pending_days']) }}</b> দিন
+                    · সামারি বাকি: <b id="vrStoragePending">{{ \App\Support\Bn::text(number_format($st['pending_days'])) }}</b> দিন
                 </div>
                 <div class="small text-success mt-1"><i class="fa-solid fa-shield-halved me-1"></i>মোছার আগে ডেইলি সামারিতে সেভ হয় — <b>সর্বমোট ভিজিট ও ৩০/৯০ দিনের কাউন্ট</b> কখনো কমবে না।</div>
             </div>

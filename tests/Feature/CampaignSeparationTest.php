@@ -249,7 +249,7 @@ class CampaignSeparationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('rsu26', $c->fresh()->slug);
-        $this->get('/rsu')->assertOk();
+        $this->followingRedirects()->get('/rsu')->assertOk();   // an address already shared leads to the new one
         $this->assertSame(1, EventCampaign::count());
     }
 }

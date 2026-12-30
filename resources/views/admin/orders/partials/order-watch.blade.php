@@ -14,7 +14,7 @@
                 <div>
                     <b>{{ $a->name ?: 'নাম লেখেননি' }}</b>
                     @if($a->phone)<a class="op-phone" href="tel:{{ $a->phone }}">{{ $a->phone }}</a>@endif
-                    <small>{{ $a->updated_at?->locale('bn')->diffForHumans() }}@if($a->tries > 1) · {{ \App\Support\Bn::num($a->tries) }} বার চেষ্টা@endif</small>
+                    <small>{{ \App\Support\Bn::text($a->updated_at?->locale('bn')->diffForHumans()) }}@if($a->tries > 1) · {{ \App\Support\Bn::num($a->tries) }} বার চেষ্টা@endif</small>
                     <div class="op-sub">{{ collect($a->items)->map(fn ($i) => ($i['title'] ?? '') . ' ×' . \App\Support\Bn::num($i['qty'] ?? 1))->implode(', ') ?: 'পণ্যের নাম পাওয়া যায়নি' }}</div>
                     @if($a->address)<div class="op-sub">{{ $a->address }}</div>@endif
                     <div class="op-watch__why">{{ $a->reason }}</div>

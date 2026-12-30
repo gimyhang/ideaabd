@@ -186,4 +186,47 @@
     doc.addEventListener('keydown', function (e) {
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('div[role=button][tabindex], div[role=link][tabindex]')) { e.preventDefault(); e.target.click(); }
     });
+
+    /* 11 ── Phones: extra filters and long details wait behind one button (see css/admin-phone.css) */
+    doc.querySelectorAll('[data-fold]').forEach(function (box, n) {
+        var self = box.hasAttribute('data-fold-self'), first = self ? box : box.querySelector('.fold-x');
+        if (!first) return;
+        if (!box.id) box.id = 'fold' + n;
+        var b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-outline-secondary fold-btn' + (self ? ' mb-3' : '');
+        b.setAttribute('aria-expanded', 'false');
+        b.setAttribute('aria-controls', box.id);
+        b.innerHTML = '<span></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+        b.firstChild.textContent = box.dataset.fold;
+        // a dot tells that one of the hidden filters is in use
+        var used = !self && box.tagName === 'FORM' && Array.prototype.some.call(box.querySelectorAll('.fold-x select, select.fold-x, .fold-x input[type=date]'), function (f) {
+            return f.tagName === 'SELECT' ? !!f.value && f.selectedIndex > 0 && !/^(sort|per_page)$/.test(f.name) : !!f.value;
+        });
+        if (used) { b.classList.add('is-set'); b.title = 'এখানে একটি বাছাই চালু আছে'; }
+        b.addEventListener('click', function () { b.setAttribute('aria-expanded', box.classList.toggle('is-open') ? 'true' : 'false'); });
+        // filters: before the first hidden box; a list: after its last visible row
+        if (self || box.tagName === 'FORM') first.parentNode.insertBefore(b, first); else box.appendChild(b);
+    });
+
+    /* 12 ── Date boxes show a Bangla date instead of mm/dd/yyyy */
+    var MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    var native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    function isDate(f) { return f.type === 'date' || f.type === 'month'; }
+    function paintDate(f) {
+        var v = native.get.call(f), p = v.split('-');
+        f.classList.toggle('is-blank', !v);
+        f.setAttribute('data-bn', v ? ((p[2] ? Number(p[2]) + ' ' : '') + MONTHS[p[1] - 1] + ' ' + p[0]).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }) : (f.type === 'month' ? 'মাস বাছুন' : 'তারিখ বাছুন'));
+    }
+    function paintDates(root) { root.querySelectorAll('input[type=date], input[type=month]').forEach(paintDate); }
+    if (native && native.set) {
+        // scripts that fill a form set .value directly, which fires no event
+        Object.defineProperty(HTMLInputElement.prototype, 'value', { configurable: true, enumerable: native.enumerable, get: native.get, set: function (v) { native.set.call(this, v); if (isDate(this)) paintDate(this); } });
+        paintDates(doc);
+        ['input', 'change', 'focusout'].forEach(function (ev) { doc.addEventListener(ev, function (e) { if (isDate(e.target)) paintDate(e.target); }); });
+        doc.addEventListener('reset', function (e) { setTimeout(function () { paintDates(e.target); }, 0); });
+        new MutationObserver(function (list) {
+            list.forEach(function (m) { m.addedNodes.forEach(function (el) { if (el.nodeType === 1) { if (el.matches('input[type=date], input[type=month]')) paintDate(el); else paintDates(el); } }); });
+        }).observe(body, { childList: true, subtree: true });
+    }
 })();

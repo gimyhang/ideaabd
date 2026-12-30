@@ -39,10 +39,10 @@
                 dt.items.add(out);
                 input.files = dt.files;
                 note.className = 'small mt-1 text-success';
-                note.textContent = 'Optimized: ' + Math.round(file.size / 1024) + ' KB → ' + Math.round(blob.size / 1024) + ' KB';
+                note.textContent = 'ছবি ছোট করা হয়েছে: ' + Math.round(file.size / 1024).toLocaleString('bn-BD') + ' কেবি থেকে ' + Math.round(blob.size / 1024).toLocaleString('bn-BD') + ' কেবি';
             }, type, 0.86);
         };
-        img.onerror = function () { URL.revokeObjectURL(url); note.className = 'small mt-1 text-danger'; note.textContent = 'This file could not be read as an image.'; };
+        img.onerror = function () { URL.revokeObjectURL(url); note.className = 'small mt-1 text-danger'; note.textContent = 'ফাইলটি ছবি হিসেবে পড়া গেল না।'; };
         img.src = url;
     }
 

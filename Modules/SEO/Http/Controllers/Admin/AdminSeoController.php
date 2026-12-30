@@ -75,18 +75,18 @@ class AdminSeoController extends Controller
 
     /** Check key => short name shown on the dashboard. */
     private const ISSUES = [
-        'title'         => 'Title length',
-        'description'   => 'Description length',
-        'keyword_title' => 'Keyword in title',
-        'keyword_desc'  => 'Keyword in description',
-        'image'         => 'Share image',
-        'keywords'      => 'Keywords',
+        'title'         => 'শিরোনামের দৈর্ঘ্য',
+        'description'   => 'বিবরণের দৈর্ঘ্য',
+        'keyword_title' => 'শিরোনামে খোঁজার শব্দ',
+        'keyword_desc'  => 'বিবরণে খোঁজার শব্দ',
+        'image'         => 'শেয়ারের ছবি',
+        'keywords'      => 'খোঁজার শব্দগুলো',
     ];
 
     /** Everything the dashboard shows above the table, from one pass over the records. */
     private function overview(): array
     {
-        $types = ['Book' => 'Books', 'BlogPost' => 'Posts', 'Author' => 'Authors', 'Publisher' => 'Publishers', 'Ebook' => 'Ebooks', 'Webzine' => 'Webzines', 'ResearchPaper' => 'Research', 'Page' => 'Pages'];
+        $types = ['Book' => 'বই', 'BlogPost' => 'ব্লগ', 'Author' => 'লেখক', 'Publisher' => 'প্রকাশক', 'Ebook' => 'ই-বুক', 'Webzine' => 'ওয়েবজিন', 'ResearchPaper' => 'গবেষণা', 'Page' => 'পাতা'];
         $o = [
             'total' => 0, 'avg' => 0, 'perfect' => 0, 'strong' => 0, 'fair' => 0, 'weak' => 0, 'missing_desc' => 0,
             'buckets' => ['100' => 0, '80–99' => 0, '50–79' => 0, '0–49' => 0],

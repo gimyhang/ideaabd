@@ -11,7 +11,7 @@
                 <span class="tr-badges">
                     @if($row['custom'])<span class="tr-badge is-custom">নিজের মতো</span>@endif
                     @if(!$row['done'])<span class="tr-badge is-missing">নেই</span>@endif
-                    @if($row['warn'])<span class="tr-badge is-warn" title="English text lacks a :placeholder used in Bangla">Check :vars</span>@endif
+                    @if($row['warn'])<span class="tr-badge is-warn" title="বাংলায় যে ফাঁকা ঘর আছে, ইংরেজিতে তা নেই">:vars মিলিয়ে দেখুন</span>@endif
                     @foreach($row['vars'] as $var)<span class="tr-var">:{{ $var }}</span>@endforeach
                 </span>
                 @if($canEdit)
@@ -50,13 +50,13 @@
         <div class="tr-empty">
             <i class="fa-solid fa-language"></i>
             <strong>কিছু পাওয়া যায়নি</strong>
-            <span>বাছাই বদলান{{ $canEdit ? ', or press Sync to list the language files' : '' }}.</span>
+            <span>বাছাই বদলান{{ $canEdit ? ' অথবা ভাষার ফাইলের লেখা আনতে মিলিয়ে নিন' : '' }}.</span>
         </div>
     @endforelse
 </div>
 @if($paginator->hasPages())
     <nav class="tr-pager" aria-label="পৃষ্ঠা">
-        <span class="tr-pager-info">{{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} of {{ $paginator->total() }}</span>
+        <span class="tr-pager-info">{{ \App\Support\Bn::text($paginator->firstItem()) }}–{{ \App\Support\Bn::text($paginator->lastItem()) }} of {{ \App\Support\Bn::text($paginator->total()) }}</span>
         {{ $paginator->onEachSide(1)->links('vendor.pagination.bootstrap-5') }}
     </nav>
 @endif

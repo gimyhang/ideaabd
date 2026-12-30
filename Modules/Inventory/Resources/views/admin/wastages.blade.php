@@ -42,7 +42,7 @@
                         <td>{{ $w->location?->name }}</td>
                         <td class="text-end fw-bold text-danger">{{ number_format($w->quantity) }}</td>
                         <td>{{ $reasons[$w->reason] ?? $w->reason }}</td>
-                        <td>{{ ucfirst(str_replace('_', ' ', (string) $w->action_taken)) }}</td>
+                        <td>{{ ['disposed' => 'ফেলে দেওয়া', 'returned_to_press' => 'প্রেসে ফেরত', 'repaired' => 'মেরামত করা', 'other' => 'অন্যান্য'][$w->action_taken] ?? $w->action_taken }}</td>
                         <td>{{ $w->reporter?->name ?? '—' }}</td>
                     </tr>
                 @empty
@@ -61,13 +61,13 @@
             <div class="modal-header"><h5 class="modal-title">নষ্ট বই</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button></div>
             <div class="modal-body">
                 <div class="row">
-                    <div class="col-12">@include('inventory::admin._picker', ['name' => 'book_id', 'label' => 'Book', 'locationSelector' => '#wsLocation'])</div>
+                    <div class="col-12">@include('inventory::admin._picker', ['name' => 'book_id', 'label' => 'বই', 'locationSelector' => '#wsLocation'])</div>
                     <div class="col-6"><label class="form-label">লোকেশন</label><select name="location_id" id="wsLocation" class="form-select" required>@foreach ($locations as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach</select></div>
                     <div class="col-6"><label class="form-label">কপি</label><input type="number" name="quantity" min="1" class="form-control" required></div>
                     <div class="col-6"><label class="form-label">কারণ</label><select name="reason" class="form-select" required>@foreach ($reasons as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></div>
                     <div class="col-6">
                         <label class="form-label">ব্যবস্থা</label>
-                        <select name="action_taken" class="form-select">@foreach (['disposed', 'returned_to_press', 'repaired', 'other'] as $a)<option value="{{ $a }}">{{ ucfirst(str_replace('_', ' ', $a)) }}</option>@endforeach</select>
+                        <select name="action_taken" class="form-select">@foreach (['disposed' => 'ফেলে দেওয়া', 'returned_to_press' => 'প্রেসে ফেরত', 'repaired' => 'মেরামত করা', 'other' => 'অন্যান্য'] as $a => $al)<option value="{{ $a }}">{{ $al }}</option>@endforeach</select>
                     </div>
                     <div class="col-12"><label class="form-label">নোট</label><input name="notes" class="form-control" maxlength="1000"></div>
                 </div>

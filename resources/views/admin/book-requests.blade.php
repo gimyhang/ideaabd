@@ -30,7 +30,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="text-muted small fw-semibold">মোট অনুরোধ</span>
-                        <h3 class="fw-bold text-dark mb-0 mt-1">{{ number_format($stats['total']) }}</h3>
+                        <h3 class="fw-bold text-dark mb-0 mt-1">{{ \App\Support\Bn::text(number_format($stats['total'])) }}</h3>
                     </div>
                     <div class="rounded-circle bg-primary-subtle text-primary p-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;">
                         <i class="fa-solid fa-book-open fs-5"></i>
@@ -46,7 +46,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="text-muted small fw-semibold">অপেক্ষমাণ</span>
-                        <h3 class="fw-bold text-warning mb-0 mt-1">{{ number_format($stats['pending']) }}</h3>
+                        <h3 class="fw-bold text-warning mb-0 mt-1">{{ \App\Support\Bn::text(number_format($stats['pending'])) }}</h3>
                     </div>
                     <div class="rounded-circle bg-warning-subtle text-warning p-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;">
                         <i class="fa-solid fa-clock fs-5"></i>
@@ -62,7 +62,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="text-muted small fw-semibold">কাজ চলছে</span>
-                        <h3 class="fw-bold text-info mb-0 mt-1">{{ number_format($stats['processing']) }}</h3>
+                        <h3 class="fw-bold text-info mb-0 mt-1">{{ \App\Support\Bn::text(number_format($stats['processing'])) }}</h3>
                     </div>
                     <div class="rounded-circle bg-info-subtle text-info p-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;">
                         <i class="fa-solid fa-spinner fs-5"></i>
@@ -78,7 +78,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="text-muted small fw-semibold">বই তৈরি আছে</span>
-                        <h3 class="fw-bold text-success mb-0 mt-1">{{ number_format($stats['available']) }}</h3>
+                        <h3 class="fw-bold text-success mb-0 mt-1">{{ \App\Support\Bn::text(number_format($stats['available'])) }}</h3>
                     </div>
                     <div class="rounded-circle bg-success-subtle text-success p-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;">
                         <i class="fa-solid fa-circle-check fs-5"></i>
@@ -94,7 +94,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="text-muted small fw-semibold">শেষ হয়েছে</span>
-                        <h3 class="fw-bold text-secondary mb-0 mt-1">{{ number_format($stats['closed']) }}</h3>
+                        <h3 class="fw-bold text-secondary mb-0 mt-1">{{ \App\Support\Bn::text(number_format($stats['closed'])) }}</h3>
                     </div>
                     <div class="rounded-circle bg-secondary-subtle text-secondary p-3 d-flex align-items-center justify-content-center" style="width: 46px; height: 46px;">
                         <i class="fa-solid fa-circle-xmark fs-5"></i>
@@ -172,7 +172,7 @@
         <div id="bulkActionBar" class="p-2.5 bg-primary-subtle border-bottom d-flex align-items-center justify-content-between px-3" style="display: none;">
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-primary rounded-pill px-2.5" id="selectedCountBadge">0</span>
-                <span class="small fw-bold text-primary">request(s) selected</span>
+                <span class="small fw-bold text-primary">টি অনুরোধ বাছাই করা</span>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <select name="bulk_action" class="form-select form-select-sm rounded-pill" style="width: 170px;" required>
@@ -279,7 +279,7 @@
                             <td>
                                 <div class="d-flex align-items-center gap-1">
                                     <div class="small text-dark font-monospace line-clamp-2" style="font-size: 0.78rem;" id="notesText-{{ $req->id }}" title="{{ $req->admin_notes }}">
-                                        {{ $req->admin_notes ?: 'No notes' }}
+                                        {{ $req->admin_notes ?: 'নোট নেই' }}
                                     </div>
                                     <button type="button" class="btn btn-xs btn-light border-0 p-1 text-muted" onclick="openNotesModal({{ $req->id }}, '{{ addslashes($req->admin_notes ?? '') }}')" title="নোট বদলান">
                                         <i class="fa-solid fa-pen" style="font-size: 12px;"></i>
@@ -301,8 +301,8 @@
 
                             {{-- Created Date --}}
                             <td>
-                                <div class="small text-dark">{{ $req->created_at->format('d M, Y') }}</div>
-                                <small class="text-muted" style="font-size: 12px;">{{ $req->created_at->diffForHumans() }}</small>
+                                <div class="small text-dark">{{ \App\Support\Bn::text($req->created_at->format('d M, Y')) }}</div>
+                                <small class="text-muted" style="font-size: 12px;">{{ \App\Support\Bn::text($req->created_at->diffForHumans()) }}</small>
                             </td>
 
                             {{-- Actions --}}
@@ -347,7 +347,7 @@
     @if($requests->hasPages())
         <div class="card-footer bg-white border-top py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="text-muted small">
-                দেখানো হচ্ছে <strong>{{ $requests->firstItem() }} - {{ $requests->lastItem() }}</strong> of <strong>{{ $requests->total() }}</strong> requests
+                দেখানো হচ্ছে <strong>{{ \App\Support\Bn::text($requests->firstItem()) }} - {{ \App\Support\Bn::text($requests->lastItem()) }}</strong> of <strong>{{ \App\Support\Bn::text($requests->total()) }}</strong> টি অনুরোধ
             </div>
             <div>
                 {{ $requests->links() }}
@@ -405,7 +405,7 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-bold">গ্রাহকের কথা</label>
-                        <textarea name="additional_info" rows="2" class="form-control rounded-3" placeholder="Specific notes or requirements..."></textarea>
+                        <textarea name="additional_info" rows="2" class="form-control rounded-3" placeholder="বিশেষ চাহিদা বা মন্তব্য"></textarea>
                     </div>
 
                     <div class="row g-2">
@@ -446,7 +446,7 @@
             <form id="notesForm" onsubmit="saveAdminNotes(event)">
                 <div class="modal-body p-3">
                     <input type="hidden" id="notesReqId" value="">
-                    <textarea id="notesTextarea" class="form-control rounded-3" rows="4" placeholder="Internal tracking notes..."></textarea>
+                    <textarea id="notesTextarea" class="form-control rounded-3" rows="4" placeholder="নিজেদের জন্য নোট"></textarea>
                 </div>
                 <div class="modal-footer bg-light p-2 border-top">
                     <button type="button" class="btn btn-light btn-sm border rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>

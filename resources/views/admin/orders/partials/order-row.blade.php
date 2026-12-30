@@ -63,7 +63,7 @@
     </td>
 
     <td data-label="টাকা" class="op-money">
-        <strong>{{ $taka($order->total_amount) }}</strong>
+        <strong>{{ \App\Support\Bn::text($taka($order->total_amount)) }}</strong>
         @if($state === 'partial')<div class="op-sub op-due">বাকি {{ $taka($due) }}</div>@endif
     </td>
 

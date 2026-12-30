@@ -61,20 +61,20 @@
     </div>
 
     <!-- 1. Spotlight Search Bar (Instant Filter) -->
-    <div class="adm-side__search-wrap">
+    <div class="adm-side__search-wrap" title="মেনু খুঁজুন">
         <div class="adm-side__search-box">
             <i class="fa-solid fa-magnifying-glass adm-side__search-icon"></i>
             <input type="text" id="admSidebarSearch" class="adm-side__search-input" placeholder="মেনু খুঁজুন" aria-label="মেনু খুঁজুন" autocomplete="off">
             <span id="admSidebarMatchCounter" class="adm-side__match-badge d-none">0</span>
             <span class="adm-side__search-shortcut" id="admSidebarShortcut">Ctrl K</span>
-            <button type="button" id="admSidebarSearchClear" class="adm-side__search-clear" title="সার্চ মুছুন">
+            <button type="button" id="admSidebarSearchClear" class="adm-side__search-clear" title="লেখা মুছুন" aria-label="লেখা মুছুন">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
     </div>
 
     <!-- 2. Recently opened pages (filled from this browser's history by the script below) -->
-    <div class="adm-side__favorites" id="admRecent" aria-label="সম্প্রতি দেখা" hidden></div>
+    <div class="adm-side__favorites" id="admRecent" role="group" aria-label="সম্প্রতি দেখা পাতা"></div>
 
     <!-- 3. Dynamic Collapsible Navigation Tree -->
     <nav class="adm-nav" id="admNavTree" aria-label="প্রধান মেনু">
@@ -94,9 +94,9 @@
             @endphp
 
             @if (! empty($items))
-                @if ($group)
-                    <div class="adm-nav__group {{ $groupHasActive ? 'is-active-group' : '' }}" data-group-id="{{ $groupId }}" data-feature-group="{{ $group }}">
-                        <button type="button" class="adm-nav__group-header" aria-expanded="true" aria-controls="{{ $groupId }}" onclick="toggleNavGroup('{{ $groupId }}')">
+                @if ($group && count($items) > 1)
+                    <div class="adm-nav__group {{ $groupHasActive ? 'is-active-group' : 'is-collapsed' }}" data-group-id="{{ $groupId }}" data-feature-group="{{ $group }}">
+                        <button type="button" class="adm-nav__group-header" aria-expanded="{{ $groupHasActive ? 'true' : 'false' }}" aria-controls="{{ $groupId }}" onclick="toggleNavGroup('{{ $groupId }}')">
                             <span>{{ $t($group) }}</span>
                             <i class="fa-solid fa-chevron-down adm-nav__group-chevron" aria-hidden="true"></i>
                         </button>
@@ -140,16 +140,16 @@
                                     $href = $item['url'] ?? route($item['route'], $item['params'] ?? []);
                                 @endphp
                                 <a href="{{ $href }}"
-                                   class="adm-nav__link {{ $active ? 'is-active' : '' }}" @if (!empty($item['sub'])) style="margin-inline-start: 16px;" @endif
-                                   data-label="{{ strtolower($item['label'] . ' ' . $group . ' ' . $t($item['label']) . ' ' . $t($group)) }}"
-                                   data-tooltip="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
+                                   class="adm-nav__link {{ $active ? 'is-active' : '' }} {{ !empty($item['sub']) ? 'adm-nav__link--sub' : ($item['route'] === 'admin.registrations.index' ? 'adm-nav__link--reg' : '') }}"
+                                   data-label="{{ \App\Support\AdminNavigation::words($item, $group) }}"
+                                   title="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
                                    @isset($item['target']) target="{{ $item['target'] }}" rel="noopener" @endisset
                                    @if ($active) id="activeNavItem" aria-current="page" @endif>
                                     
                                     <i class="fa-solid fa-{{ $item['icon'] }} {{ in_array($item['icon'], ['comment-sms', 'envelope-open-text', 'money-bill-transfer', 'credit-card', 'building-columns', 'hand-holding-dollar', 'wallet', 'receipt'], true) ? '' : 'adm-nav__compact-icon' }}" aria-hidden="true"></i>
                                     <span class="adm-nav__text">{{ $t($item['label']) }}</span>
                                     @if (! empty($item['badge']))
-                                        <span class="badge {{ $item['badgeClass'] ?? 'bg-primary' }}">{{ $item['badge'] }}</span>
+                                        <span class="badge {{ $item['badgeClass'] ?? 'bg-primary' }}">{{ \App\Support\Bn::num($item['badge']) }}</span>
                                     @endif
                                 </a>
                             @endforeach
@@ -159,13 +159,14 @@
                     {{-- Top level (Dashboard) --}}
                     @foreach ($items as $item)
                         @php
-                            $active = request()->routeIs($item['route']);
-                            $href = $item['url'] ?? route($item['route']);
+                            $active = request()->routeIs($item['route'], preg_replace('/\.index$/', '', $item['route']) . '.*', ...($item['active'] ?? []));
+                            $href = $item['url'] ?? route($item['route'], $item['params'] ?? []);
                         @endphp
                         <a href="{{ $href }}"
                            class="adm-nav__link {{ $active ? 'is-active' : '' }}"
-                           data-label="{{ strtolower($item['label'] . ' ' . $t($item['label'])) }}"
-                           data-tooltip="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
+                           data-label="{{ \App\Support\AdminNavigation::words($item) }}"
+                           title="{{ $t($item['label']) }}" aria-label="{{ $t($item['label']) }}"
+                           @isset($item['target']) target="{{ $item['target'] }}" rel="noopener" @endisset
                            @if ($active) id="activeNavItem" aria-current="page" @endif>
                             
                             <i class="fa-solid fa-{{ $item['icon'] }} adm-nav__compact-icon" aria-hidden="true"></i>
@@ -180,173 +181,11 @@
 
     <div class="adm-side__foot adm-brand__text d-flex justify-content-between align-items-center">
         <button type="button" class="adm-foldall" onclick="toggleAllNavGroups()" id="admToggleGroups">
-            সব বিভাগ গুটিয়ে নিন
+            মেনু গুটিয়ে নিন
         </button>
     </div>
 </aside>
 
-@push('scripts')
-<script>
-(function() {
-    // 1. Accordion Group State & LocalStorage Management
-    const STORAGE_KEY = 'adm_nav_folded';   // null = never touched: only the group in use is open
-    let collapsedGroups = null;
-    try {
-        collapsedGroups = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    } catch(e) {
-        collapsedGroups = null;
-    }
-
-    // Recently opened menu pages: the current one is remembered, the others become quick chips
-    (function () {
-        const KEY = 'adm_recent_pages', box = document.getElementById('admRecent');
-        let list = [];
-        try { list = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
-        const known = new Set(Array.from(document.querySelectorAll('#admNavTree .adm-nav__link')).map(a => a.getAttribute('href')));
-        if (!Array.isArray(list)) list = [];
-        list = list.filter(x => x && known.has(x.h)); // menu changed or no permission any more
-        const cur = document.getElementById('activeNavItem');
-        if (cur) {
-            const h = cur.getAttribute('href'), t = (cur.querySelector('.adm-nav__text') || cur).textContent.trim();
-            list = [{ h, t }].concat(list.filter(x => x.h !== h)).slice(0, 7);
-            try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
-        }
-        if (!box) return;
-        const chips = list.filter(x => !cur || x.h !== cur.getAttribute('href')).slice(0, 5);
-        chips.forEach(x => {
-            const a = document.createElement('a');
-            a.className = 'adm-side__fav-chip';
-            a.href = x.h; a.title = x.t; a.setAttribute('data-tooltip', x.t);
-            const sp = document.createElement('span'); sp.textContent = x.t; a.appendChild(sp);
-            box.appendChild(a);
-        });
-        box.hidden = chips.length === 0;
-    })();
-
-    const tree = document.getElementById('admNavTree');
-    const groups = Array.from(tree.querySelectorAll('.adm-nav__group'));
-    const links = Array.from(tree.querySelectorAll('.adm-nav__link'));
-    const searchInput = document.getElementById('admSidebarSearch');
-    const clearBtn = document.getElementById('admSidebarSearchClear');
-    const shortcutBadge = document.getElementById('admSidebarShortcut');
-    const matchBadge = document.getElementById('admSidebarMatchCounter');
-    const toggleAll = document.getElementById('admToggleGroups');
-    const folded = new Set(Array.isArray(collapsedGroups) ? collapsedGroups : groups.map(group => group.dataset.groupId));
-    groups.filter(group => group.classList.contains('is-active-group'))
-        .forEach(group => folded.delete(group.dataset.groupId));
-
-    function setFolded(group, collapsed) {
-        group.classList.toggle('is-collapsed', collapsed);
-        group.querySelector('button').setAttribute('aria-expanded', String(!collapsed));
-    }
-
-    function updateToggleLabel() {
-        toggleAll.textContent = groups.some(group => !group.classList.contains('is-collapsed'))
-            ? 'সব বিভাগ গুটিয়ে নিন' : 'সব বিভাগ খুলুন';
-    }
-
-    function remember(group, collapse) {
-        if (collapse) folded.add(group.dataset.groupId);
-        else folded.delete(group.dataset.groupId);
-        setFolded(group, collapse);
-    }
-
-    function saveGroups() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(folded)));
-        updateToggleLabel();
-    }
-
-    window.toggleNavGroup = function(groupId) {
-        const group = document.getElementById(groupId).closest('.adm-nav__group');
-        const collapse = !group.classList.contains('is-collapsed');
-        if (searchInput.value.trim()) return setFolded(group, collapse);
-        remember(group, collapse);
-        saveGroups();
-    };
-
-    window.toggleAllNavGroups = function() {
-        const collapse = groups.some(group => !group.classList.contains('is-collapsed'));
-        groups.forEach(group => remember(group, collapse));
-        saveGroups();
-    };
-
-    function filterMenu() {
-        const term = searchInput.value.trim().toLowerCase();
-        let matches = 0;
-        links.forEach(link => {
-            link.hidden = !link.dataset.label.includes(term);
-            if (!link.hidden) matches++;
-        });
-        groups.forEach(group => {
-            group.hidden = !group.querySelector('.adm-nav__link:not([hidden])');
-            setFolded(group, !term && folded.has(group.dataset.groupId));
-        });
-        clearBtn.style.display = term ? 'block' : 'none';
-        shortcutBadge.hidden = Boolean(term);
-        matchBadge.textContent = String(matches);
-        matchBadge.classList.toggle('d-none', !term);
-        document.getElementById('admNavEmpty').hidden = matches > 0;
-        toggleAll.hidden = Boolean(term) || !groups.length;
-        updateToggleLabel();
-    }
-
-    function clearSearchFilter() {
-        searchInput.value = '';
-        filterMenu();
-    }
-
-    searchInput.addEventListener('input', filterMenu);
-    searchInput.addEventListener('keydown', function(e) {
-        if (e.key !== 'ArrowDown') return;
-        const first = links.find(link => link.getClientRects().length > 0);
-        if (first) {
-            e.preventDefault();
-            first.focus();
-        }
-    });
-    clearBtn.addEventListener('click', function() {
-        clearSearchFilter();
-        searchInput.focus();
-    });
-    shortcutBadge.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
-    filterMenu();
-
-    // Global Shortcut: Ctrl+K or Cmd+K focuses search
-    document.addEventListener('keydown', function(e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-            e.preventDefault();
-            if (searchInput) {
-                const mobile = window.matchMedia('(max-width: 991.98px)').matches;
-                if (mobile ? !document.body.classList.contains('side-open') : document.body.classList.contains('side-mini')) {
-                    document.querySelector('.adm-top [data-side-toggle]').click();
-                }
-                searchInput.focus();
-                searchInput.select();
-            }
-        } else if (e.key === 'Escape' && document.activeElement === searchInput) {
-            searchInput.value = '';
-            clearSearchFilter();
-            searchInput.blur();
-        }
-    });
-
-    // 3. Smart Auto-Scroll to Active Item on Page Load & Drawer Open
-    function scrollToActiveNav() {
-        const activeItem = document.getElementById('activeNavItem');
-        const navContainer = document.getElementById('admNavTree');
-        if (activeItem && navContainer) {
-            const itemRect = activeItem.getBoundingClientRect();
-            const navRect = navContainer.getBoundingClientRect();
-            if (itemRect.top < navRect.top || itemRect.bottom > navRect.bottom) {
-                activeItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }
-        }
-    }
-
-    setTimeout(scrollToActiveNav, 180);
-    window.addEventListener('side-open', function() {
-        setTimeout(scrollToActiveNav, 250);
-    });
-})();
-</script>
-@endpush
+{{-- Runs here, not at the end of the page: folds, short links and scroll are in place before the menu is drawn --}}
+<script src="{{ asset('js/admin-sidebar.js') }}?v={{ @filemtime(public_path('js/admin-sidebar.js')) ?: 1 }}"></script>
+<noscript><style>.adm-nav { visibility: visible !important; } .adm-nav__group.is-collapsed .adm-nav__group-items { display: flex !important; }</style></noscript>

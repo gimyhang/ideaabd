@@ -561,7 +561,7 @@
                 </div>
                 <div class="card-body p-4">
                     <textarea name="notes" rows="3" class="form-control rounded-3" 
-                              placeholder="Special terms, shipping notes, transport info..."></textarea>
+                              placeholder="বিশেষ শর্ত বা পরিবহনের তথ্য"></textarea>
                 </div>
             </div>
 
@@ -1722,10 +1722,10 @@
             <td class="text-end pe-3 fw-bold text-dark item-subtotal fs-6 font-monospace">৳0.00</td>
             <td class="text-center">
                 <div class="d-flex align-items-center justify-content-center gap-1">
-                    <button type="button" class="btn btn-sm btn-outline-secondary p-1.5 rounded-circle border-0" onclick="toggleExtraDetails(${i})" title="Extra Details">
+                    <button type="button" class="btn btn-sm btn-outline-secondary p-1.5 rounded-circle border-0" onclick="toggleExtraDetails(${i})" title="আরও তথ্য">
                         <i class="fa-solid fa-sliders text-secondary"></i>
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="Remove Row">
+                    <button type="button" class="btn btn-sm btn-outline-danger p-1.5 rounded-circle border-0" onclick="removeRow(this)" title="সারি সরান">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>

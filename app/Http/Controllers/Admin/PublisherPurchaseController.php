@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\PublisherPurchase;
 use App\Models\PublisherPurchaseItem;
 use App\Models\PublisherPayment;
+use App\Support\Csv;
+use App\Support\SupplierLedger;
 use Modules\Publisher\Models\Publisher;
 use Modules\Book\Models\Book;
 use Modules\Book\Models\Category;
@@ -20,67 +22,25 @@ use Illuminate\Http\JsonResponse;
 class PublisherPurchaseController extends Controller
 {
     use \App\Http\Controllers\Concerns\HasControllerUtilities;
-    /**
-     * List all purchases (Separated into 3 classes: Books, Raw Materials, and Other Purchases).
-     */
+    public const STATES = ['' => 'সব অবস্থা', 'open' => 'টাকা বাকি আছে', 'overdue' => 'তারিখ পেরিয়েছে', 'due' => 'কিছুই দেওয়া হয়নি', 'partial' => 'আংশিক দেওয়া', 'paid' => 'শোধ'];
+
+    private const PAID_FOR = ['' => 'সব পরিশোধ', 'bill' => 'বিলের টাকা', 'loose' => 'বিলে বসেনি'];
+
+    /** All purchase bills: one set of filters for the list, the totals and the export. */
     public function index(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         \App\Support\RawMaterialStock::ensureSchema(); // first visit after deploy: creates the stock book
 
-        $category = $request->input('category'); // 'books', 'raw_materials', 'other', 'stationery', 'electronics' or null (all)
-        if (!in_array($category, ['books', 'raw_materials', 'other', 'stationery', 'electronics', 'appliance', 'grocery'], true)) {
-            $category = null;
+        $f = $this->billFilters($request);
+        $bills = fn (array $skip = []) => $this->billsWhere(PublisherPurchase::query(), array_diff_key($f, array_flip($skip)) + ['type' => '', 'age' => '']);
+
+        if (self::text($request, 'export') === 'csv') {
+            return $this->billsCsv($this->billsSorted($bills(), $f), $f);
         }
-        $search = $request->string('search')->trim()->value();
-        $publisherId = (int) $request->string('publisher_id')->value() ?: null;
-        $paymentStatus = $request->string('payment_status')->trim()->value();
-        $period = $request->string('period')->trim()->value();
-        [$dateFrom, $dateTo] = $this->periodRange($period, self::day($request->input('date_from')), self::day($request->input('date_to')));
-
-        // one set of filters for the list, the totals and the export
-        $filter = function ($q) use ($category, $search, $publisherId, $paymentStatus, $dateFrom, $dateTo) {
-            return $q
-                ->when($category, function ($q) use ($category) {
-                    if ($category === 'books') {
-                        $q->where(fn ($sub) => $sub->where('purchase_category', 'books')->orWhereNull('purchase_category'));
-                    } else {
-                        $q->where('purchase_category', $category);
-                    }
-                })
-                ->when($search, function ($q, $term) {
-                    $like = '%' . $term . '%';
-                    $q->where(function ($w) use ($like) {
-                        $w->where('purchase_no', 'like', $like)
-                          ->orWhere('publisher_memo_no', 'like', $like)
-                          ->orWhere('supplier_name', 'like', $like)
-                          ->orWhere('vendor_name', 'like', $like)
-                          ->orWhere('vendor_phone', 'like', $like)
-                          ->orWhereHas('publisher', fn ($p) => $p->where('name', 'like', $like))
-                          ->orWhereHas('items', fn ($i) => $i->where('book_title', 'like', $like)->orWhere('item_name', 'like', $like));
-                    });
-                })
-                ->when($publisherId, fn ($q) => $q->where('publisher_id', $publisherId))
-                ->when($paymentStatus === 'overdue', fn ($q) => $q->where('due_amount', '>', 0)->whereNotNull('due_date')->whereDate('due_date', '<', now()->toDateString()))
-                ->when($paymentStatus && !in_array($paymentStatus, ['all', 'overdue'], true), fn ($q) => $q->where('payment_status', $paymentStatus))
-                ->when($dateFrom, fn ($q) => $q->whereDate('purchase_date', '>=', $dateFrom))
-                ->when($dateTo, fn ($q) => $q->whereDate('purchase_date', '<=', $dateTo));
-        };
-
-        if ($request->input('export') === 'csv') {
-            return $this->exportPurchasesCsv($filter(PublisherPurchase::query()));
-        }
-
-        $purchases = $filter(PublisherPurchase::query())
-            ->with(['publisher', 'items.book', 'payments'])
-            ->latest('purchase_date')
-            ->latest('id')
-            ->paginate(20)->withQueryString();
-
-        $publishers = Publisher::orderBy('name')->pluck('name', 'id')->all();
 
         // totals of everything the filters select (not only this page)
         $today = now()->toDateString();
-        $t = $filter(PublisherPurchase::query())->toBase()->selectRaw("
+        $t = $bills()->toBase()->selectRaw('
                 COUNT(*) AS n,
                 COALESCE(SUM(grand_total), 0) AS total,
                 COALESCE(SUM(discount_amount), 0) AS discount,
@@ -88,110 +48,133 @@ class PublisherPurchaseController extends Controller
                 COALESCE(SUM(due_amount), 0) AS due,
                 COALESCE(SUM(CASE WHEN due_amount > 0 THEN 1 ELSE 0 END), 0) AS due_count,
                 COALESCE(SUM(CASE WHEN due_amount > 0 AND due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END), 0) AS overdue_count,
-                COALESCE(SUM(CASE WHEN due_amount > 0 AND due_date IS NOT NULL AND due_date < ? THEN due_amount ELSE 0 END), 0) AS overdue_due", [$today, $today])
+                COALESCE(SUM(CASE WHEN due_amount > 0 AND due_date IS NOT NULL AND due_date < ? THEN due_amount ELSE 0 END), 0) AS overdue_due', [$today, $today])
             ->first();
 
-        // due aging: how old the unpaid bills are (by purchase date)
-        $aging = ['0-30' => 0.0, '31-60' => 0.0, '61-90' => 0.0, '90+' => 0.0];
-        $todayStart = now()->startOfDay();
-        foreach ($filter(PublisherPurchase::query())->where('due_amount', '>', 0)->toBase()->get(['purchase_date', 'due_amount']) as $r) {
-            $days = $r->purchase_date ? (int) \Carbon\Carbon::parse($r->purchase_date)->startOfDay()->diffInDays($todayStart, false) : 0;
-            $bucket = $days <= 30 ? '0-30' : ($days <= 60 ? '31-60' : ($days <= 90 ? '61-90' : '90+'));
-            $aging[$bucket] += (float) $r->due_amount;
+        // how old the unpaid bills are, by purchase date
+        $aging = array_fill_keys(array_keys(SupplierLedger::AGES), 0.0);
+        foreach ($bills(['age'])->where('due_amount', '>', 0)->toBase()->get(['purchase_date', 'due_amount']) as $r) {
+            $days = $r->purchase_date ? (int) \Carbon\Carbon::parse($r->purchase_date)->startOfDay()->diffInDays(now()->startOfDay(), false) : 0;
+            $aging[$days <= 30 ? 'current' : ($days <= 60 ? 'days_30' : ($days <= 90 ? 'days_60' : 'days_90p'))] += (float) $r->due_amount;
         }
+        $counts = $bills(['type'])->toBase()->select('purchase_category')->selectRaw('COUNT(*) AS n')->groupBy('purchase_category')->get()
+            ->groupBy(fn ($r) => $r->purchase_category ?: 'books')->map(fn ($g) => (int) $g->sum('n'));
 
-        // tab counts: one grouped query
-        $byCat = PublisherPurchase::query()->toBase()
-            ->selectRaw("COALESCE(purchase_category, 'books') AS c, COUNT(*) AS n, COALESCE(SUM(grand_total), 0) AS s")
-            ->groupByRaw("COALESCE(purchase_category, 'books')")->get()->keyBy('c');
-        $cnt = fn ($c) => (int) ($byCat[$c]->n ?? 0);
-        $sum = fn ($c) => (float) ($byCat[$c]->s ?? 0);
+        $per = $request->boolean('all') ? max(1, (int) $t->n) : 25;
+        $page = min(max(1, (int) ceil($t->n / $per)), max(1, (int) self::text($request, 'page')));
+        $purchases = $this->billsSorted($bills(), $f)->with('publisher')->withCount('items')->paginate($per, ['*'], 'page', $page)->withQueryString();
 
-        $stats = [
-            'total_invoices'    => (int) $t->n,
-            'total_purchase'    => (float) $t->total,
-            'total_discount'    => (float) $t->discount,
-            'total_paid'        => (float) $t->paid,
-            'total_due'         => (float) $t->due,
-            'due_count'         => (int) $t->due_count,
-            'overdue_count'     => (int) $t->overdue_count,
-            'overdue_due'       => (float) $t->overdue_due,
-            'paid_ratio'        => (float) $t->total > 0 ? round((float) $t->paid / (float) $t->total * 100, 1) : 0,
-            'aging'             => $aging,
-            'all_invoices'      => (int) $byCat->sum('n'),
-            'books_count'       => $cnt('books'),
-            'books_total'       => $sum('books'),
-            'raw_count'         => $cnt('raw_materials'),
-            'raw_total'         => $sum('raw_materials'),
-            'other_count'       => $cnt('other'),
-            'other_total'       => $sum('other'),
-            'stationery_count'  => $cnt('stationery'),
-            'electronics_count' => $cnt('electronics'),
-            'grocery_count'     => $cnt('grocery'),
-            'appliance_count'   => $cnt('appliance'),
-        ];
-
-        $settings = IdeaAccountingController::getInvoiceSettings();
-
-        return view('admin.purchases.index', compact('purchases', 'publishers', 'stats', 'search', 'publisherId', 'paymentStatus', 'dateFrom', 'dateTo', 'category', 'settings', 'period'));
+        return view('admin.purchases.index', [
+            'purchases' => $purchases, 'f' => $f, 't' => $t, 'aging' => $aging, 'counts' => $counts, 'states' => self::STATES,
+            'choices' => SupplierLedger::choices(), 'periods' => SupplierLedgerController::PERIODS, 'periodText' => SupplierLedgerController::periodText($f),
+            'methods' => PublisherPayment::paymentMethods(), 'needsRef' => SupplierLedgerController::NEEDS_REF, 'settings' => IdeaAccountingController::getInvoiceSettings(),
+            'canPay' => $request->user()->hasPermission('purchases.pay'), 'canDelete' => $request->user()->hasPermission('purchases.delete'),
+        ]);
     }
 
-    /** Quick periods for the list. Bangladesh fiscal year: 1 July – 30 June. */
+    /** A text of the address; anything else (search[]=…) is empty. */
+    private static function text(Request $request, string $key): string
+    {
+        $v = $request->input($key);
+
+        return is_scalar($v) ? trim((string) $v) : '';
+    }
+
+    private function billFilters(Request $request): array
+    {
+        $pick = fn (string $v, array $of) => array_key_exists($v, $of) ? $v : '';
+        $period = $pick(self::text($request, 'period'), SupplierLedgerController::PERIODS);
+        [$from, $to] = SupplierLedger::period($period) ?? [self::day($request->input('date_from')), self::day($request->input('date_to'))];
+        if ($period === '' && ($from || $to)) {
+            $period = 'custom';
+        }
+        $turned = $from && $to && $from > $to;
+        if ($turned) {
+            [$from, $to] = [$to, $from];
+        }
+        $party = self::text($request, 'party') ?: ((int) self::text($request, 'publisher_id') ? 'pub_' . (int) self::text($request, 'publisher_id') : '');
+
+        return [
+            'search' => mb_substr(self::text($request, 'search'), 0, 100),
+            'type'   => $pick(self::text($request, 'category') ?: self::text($request, 'type'), SupplierLedger::TYPES),
+            'state'  => $pick(self::text($request, 'payment_status'), self::STATES),
+            'age'    => $pick(self::text($request, 'age'), SupplierLedger::AGES),
+            'party'  => $party !== '' ? SupplierLedger::resolve($party) : null,
+            'period' => $period, 'from' => $from, 'to' => $to, 'turned' => $turned,
+            'sort'   => $pick(self::text($request, 'sort'), ['date' => 1, 'total' => 1, 'paid' => 1, 'due' => 1]),
+            'dir'    => $pick(self::text($request, 'dir'), ['asc' => 1, 'desc' => 1]),
+        ];
+    }
+
+    private function billsWhere($q, array $f)
+    {
+        $today = now()->toDateString();
+        $ago = fn (int $days) => now()->subDays($days)->toDateString();
+        $q->when($f['type'] === 'books', fn ($q) => $q->where(fn ($w) => $w->where('purchase_category', 'books')->orWhereNull('purchase_category')->orWhere('purchase_category', '')))
+            ->when($f['type'] && $f['type'] !== 'books', fn ($q) => $q->where('purchase_category', $f['type']))
+            ->when($f['search'] !== '', function ($q) use ($f) {
+                $like = '%' . addcslashes($f['search'], '\\%_') . '%';
+                $phone = preg_replace('/\D/', '', \App\Support\Bn::latin($f['search']));
+                $q->where(function ($w) use ($like, $phone) {
+                    foreach (['purchase_no', 'publisher_memo_no', 'supplier_name', 'vendor_name', 'vendor_phone', 'notes'] as $col) {
+                        $w->orWhere($col, 'like', $like);
+                    }
+                    $w->orWhereHas('publisher', fn ($p) => $p->where('name', 'like', $like)->orWhere('phone', 'like', $like))
+                        ->orWhereHas('items', fn ($i) => $i->where('book_title', 'like', $like)->orWhere('item_name', 'like', $like))
+                        ->orWhereHas('payments', fn ($p) => $p->where('payment_no', 'like', $like)->orWhere('transaction_ref', 'like', $like));
+                    if (strlen($phone) >= 6) {
+                        $w->orWhere('vendor_phone', 'like', "%{$phone}%");
+                    }
+                });
+            })
+            ->when($f['party'], fn ($q) => SupplierLedger::billsOf($q, $f['party']))
+            ->when($f['state'] === 'open', fn ($q) => $q->where('due_amount', '>', 0))
+            ->when($f['state'] === 'overdue', fn ($q) => $q->where('due_amount', '>', 0)->whereNotNull('due_date')->whereDate('due_date', '<', $today))
+            ->when(in_array($f['state'], ['due', 'partial', 'paid'], true), fn ($q) => $q->where('payment_status', $f['state']))
+            ->when($f['from'], fn ($q) => $q->whereDate('purchase_date', '>=', $f['from']))
+            ->when($f['to'], fn ($q) => $q->whereDate('purchase_date', '<=', $f['to']));
+        if ($f['age']) {
+            [$newest, $oldest] = ['current' => [null, 30], 'days_30' => [31, 60], 'days_60' => [61, 90], 'days_90p' => [91, null]][$f['age']];
+            $q->where('due_amount', '>', 0)
+                ->when($newest !== null, fn ($q) => $q->whereDate('purchase_date', '<=', $ago($newest)))
+                ->when($oldest !== null, fn ($q) => $q->whereDate('purchase_date', '>=', $ago($oldest)));
+        }
+
+        return $q;
+    }
+
+    private function billsSorted($q, array $f)
+    {
+        $col = ['date' => 'purchase_date', 'total' => 'grand_total', 'paid' => 'paid_amount', 'due' => 'due_amount'][$f['sort'] ?: 'date'];
+
+        return $q->orderBy($col, $dir = $f['dir'] ?: 'desc')->orderBy('id', $dir);
+    }
+
     /** A real date typed in the address, or null. */
     private static function day(mixed $value): ?string
     {
         return is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
     }
 
-    private function periodRange(?string $period, ?string $from, ?string $to): array
+    /** Every bill the filters select, one line each. */
+    private function billsCsv($query, array $f): \Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $now = now();
-        $fyStart = $now->month >= 7 ? $now->copy()->month(7)->startOfMonth() : $now->copy()->subYear()->month(7)->startOfMonth();
+        $rows = (function () use ($query) {
+            $sum = [0, 0, 0, 0, 0];
+            foreach ($query->with(['publisher:id,name,phone', 'items:id,purchase_id,item_name,book_title,quantity,reams_quantity'])->lazy(300) as $p) {
+                $money = [$p->total_amount, $p->discount_amount, $p->grand_total, $p->paid_amount, $p->due_amount];
+                foreach ($money as $i => $v) {
+                    $sum[$i] += (float) $v;
+                }
+                $items = $p->items->map(fn ($i) => trim(($i->item_name ?: $i->book_title) . ' x' . ((float) $i->reams_quantity > 0 ? (float) $i->reams_quantity : $i->quantity)))->implode('; ');
+                yield [$p->purchase_no, $p->publisher_memo_no, $p->purchase_date?->format('Y-m-d'), SupplierLedger::TYPES[$p->purchase_category ?: 'books'] ?? $p->purchase_category, $p->party_name, Csv::phone($p->party_phone),
+                    $items, ...array_map(fn ($v) => Csv::n($v), $money), ['paid' => 'শোধ', 'partial' => 'আংশিক'][$p->payment_status] ?? 'বাকি', $p->due_date?->format('Y-m-d'), $p->notes];
+            }
+            yield ['মোট', '', '', '', '', '', '', ...array_map(fn ($v) => Csv::n($v), $sum), '', '', ''];
+        })();
 
-        return match ($period) {
-            'today'      => [$now->toDateString(), $now->toDateString()],
-            'month'      => [$now->copy()->startOfMonth()->toDateString(), $now->copy()->endOfMonth()->toDateString()],
-            'last_month' => [$now->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(), $now->copy()->subMonthNoOverflow()->endOfMonth()->toDateString()],
-            'fy'         => [$fyStart->toDateString(), $fyStart->copy()->addYear()->subDay()->toDateString()],
-            'year'       => [$now->copy()->startOfYear()->toDateString(), $now->copy()->endOfYear()->toDateString()],
-            default      => [
-                $from && strtotime($from) ? date('Y-m-d', strtotime($from)) : null,
-                $to && strtotime($to) ? date('Y-m-d', strtotime($to)) : null,
-            ],
-        };
-    }
-
-    /** Every purchase the filters select, one line each, for Excel (UTF-8 with BOM so Bangla opens correctly). */
-    private function exportPurchasesCsv($query): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        $labels = ['books' => 'Books', 'raw_materials' => 'Raw materials', 'other' => 'Other', 'stationery' => 'Stationery', 'electronics' => 'Electronics', 'appliance' => 'Appliance', 'grocery' => 'Grocery'];
-        $name = 'purchases-' . now()->format('Y-m-d') . '.csv';
-
-        return response()->streamDownload(function () use ($query, $labels) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Invoice', 'Memo no', 'Date', 'Type', 'Vendor', 'Phone', 'Items', 'Subtotal', 'Discount', 'Total', 'Paid', 'Due', 'Status', 'Due date', 'Notes']);
-            $sums = [0, 0, 0, 0, 0];
-            $query->with(['publisher:id,name,phone', 'items:id,purchase_id,item_name,book_title,quantity,reams_quantity'])
-                ->orderBy('purchase_date')->orderBy('id')
-                ->chunk(300, function ($rows) use ($out, $labels, &$sums) {
-                    foreach ($rows as $p) {
-                        $items = $p->items->map(fn ($i) => trim(($i->item_name ?: $i->book_title) . ' x' . ((float) $i->reams_quantity > 0 ? rtrim(rtrim(number_format((float) $i->reams_quantity, 3, '.', ''), '0'), '.') : $i->quantity)))->implode('; ');
-                        fputcsv($out, [
-                            $p->purchase_no, $p->publisher_memo_no, optional($p->purchase_date)->format('Y-m-d'),
-                            $labels[$p->purchase_category ?: 'books'] ?? $p->purchase_category, $p->party_name, $p->party_phone,
-                            $items, number_format((float) $p->total_amount, 2, '.', ''), number_format((float) $p->discount_amount, 2, '.', ''),
-                            number_format((float) $p->grand_total, 2, '.', ''), number_format((float) $p->paid_amount, 2, '.', ''),
-                            number_format((float) $p->due_amount, 2, '.', ''), $p->payment_status, optional($p->due_date)->format('Y-m-d'),
-                            preg_replace('/\s+/u', ' ', (string) $p->notes),
-                        ]);
-                        $sums[0] += (float) $p->total_amount; $sums[1] += (float) $p->discount_amount; $sums[2] += (float) $p->grand_total;
-                        $sums[3] += (float) $p->paid_amount; $sums[4] += (float) $p->due_amount;
-                    }
-                });
-            fputcsv($out, ['TOTAL', '', '', '', '', '', '', ...array_map(fn ($v) => number_format($v, 2, '.', ''), $sums), '', '', '']);
-            fclose($out);
-        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Csv::download('purchases' . ($f['from'] ? '-' . $f['from'] : '') . ($f['to'] ? '-to-' . $f['to'] : ''),
+            ['বিল নম্বর', 'মেমো নম্বর', 'তারিখ', 'ধরন', 'সরবরাহকারী', 'মোবাইল', 'পণ্য', 'উপমোট', 'ছাড়', 'মোট', 'পরিশোধ', 'বাকি', 'অবস্থা', 'শোধের তারিখ', 'নোট'], $rows);
     }
 
     /**
@@ -356,9 +339,10 @@ class PublisherPurchaseController extends Controller
             ];
         }
 
-        $purchasesQuery = PublisherPurchase::query()
-            ->when($publisherId, fn($q) => $q->where('publisher_id', $publisherId))
-            ->when(!$publisherId && !empty($vendorName), fn($q) => $q->where(fn($sub) => $sub->where('vendor_name', $vendorName)->orWhere('supplier_name', $vendorName)))
+        $party = \App\Support\SupplierLedger::resolve($publisherId ? 'pub_' . $publisherId : 'vendor_' . $vendorName)
+            ?? ['key' => 'vendor_' . $vendorName, 'pub_id' => $publisherId, 'vendor' => $vendorName, 'names' => [$vendorName]];
+        $publisherId = $party['pub_id'];
+        $purchasesQuery = \App\Support\SupplierLedger::billsOf(PublisherPurchase::query(), $party)
             ->when($excludePurchaseId, fn($q) => $q->where('id', '!=', $excludePurchaseId))
             ->when($beforeDate, fn($q) => $q->whereDate('purchase_date', '<=', $beforeDate))
             ->orderBy('purchase_date', 'asc')
@@ -392,10 +376,7 @@ class PublisherPurchaseController extends Controller
         }
 
         // Deduct standalone payments if any
-        $standalonePayments = PublisherPayment::whereNull('purchase_id')
-            ->when($publisherId, fn($q) => $q->where('publisher_id', $publisherId))
-            ->when(!$publisherId && !empty($vendorName), fn($q) => $q->where('vendor_name', $vendorName))
-            ->sum('amount');
+        $standalonePayments = \App\Support\SupplierLedger::paymentsOf(PublisherPayment::whereNull('purchase_id'), $party)->sum('amount');
 
         $totalPaid += (float) $standalonePayments;
         $netDue = max(0, $previousDue - (float)$standalonePayments);
@@ -825,6 +806,9 @@ class PublisherPurchaseController extends Controller
                 throw \Illuminate\Validation\ValidationException::withMessages(['paid_amount' => 'প্রদত্ত অর্থ (৳' . number_format($initialPaid, 2) . ') মোট ক্রয়মূল্যের (৳' . number_format($grandTotal, 2) . ') চেয়ে বেশি হতে পারে না।']);
             }
 
+            if ($initialPaid > 0 && ! auth()->user()?->hasPermission('purchases.pay')) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['paid_amount' => 'টাকা দেওয়ার অনুমতি আপনার নেই। পরিশোধ ০ রেখে বিলটি রাখুন।']);
+            }
             if ($initialPaid > 0) {
                 $payNo = PublisherPayment::nextPaymentNo();
                 $trxRef = $request->input('transaction_ref');
@@ -871,7 +855,7 @@ class PublisherPurchaseController extends Controller
     public function edit(PublisherPurchase $purchase): View|RedirectResponse
     {
         if (in_array($purchase->purchase_category, ['stationery', 'electronics', 'appliance', 'grocery'], true)) {
-            return redirect()->route('admin.purchases.show', $purchase->id)->with('info', 'Delete and re-enter to change item purchases.');
+            return redirect()->route('admin.purchases.show', $purchase->id)->with('info', 'দোকানের পণ্যের বিল সংশোধন করা যায় না। ভুল হলে মুছে আবার লিখুন।');
         }
 
         $purchase->load(['publisher', 'items.book.category', 'payments.recorder']);
@@ -1262,6 +1246,9 @@ class PublisherPurchaseController extends Controller
     public function show(PublisherPurchase $purchase): View|JsonResponse
     {
         $purchase->load(['publisher', 'items.book.category', 'payments.recorder', 'creator']);
+        if (request()->boolean('peek')) {   // the quick look on the list
+            return view('admin.purchases.partials.bill-peek', ['p' => $purchase, 'canPay' => request()->user()->hasPermission('purchases.pay')]);
+        }
         $paymentMethods = PublisherPayment::paymentMethods();
         $settings = IdeaAccountingController::getInvoiceSettings();
 
@@ -1297,652 +1284,106 @@ class PublisherPurchaseController extends Controller
         ));
     }
 
-    /**
-     * Repayment history, installment payments list, and vendor ledger overview.
-     */
-    public function payments(Request $request): View
+    /** The money paid to suppliers. One line is one voucher, however many bills it paid. */
+    public function payments(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $publisherId = (int) $request->string('publisher_id')->value() ?: null;
-        $vendorName = $request->string('vendor_name')->trim()->value();
-        $method = $request->string('payment_method')->value() ?: null;
-        $category = $request->string('category')->value() ?: null;
-        $dateFrom = self::day($request->input('date_from'));
-        $dateTo = self::day($request->input('date_to'));
-        $search = $request->string('search')->trim()->value();
+        $f = $this->billFilters($request);
+        $pick = fn (string $key, array $of) => array_key_exists($v = self::text($request, $key), $of) ? $v : '';
+        $methods = PublisherPayment::paymentMethods();
+        if (! $f['party'] && self::text($request, 'vendor_name') !== '') {
+            $f['party'] = SupplierLedger::byName(self::text($request, 'vendor_name'));
+        }
+        $f['method'] = $pick('payment_method', $methods);
+        $f['kind'] = $pick('kind', self::PAID_FOR);
+        $f['sort'] = $pick('sort', ['date' => 1, 'amount' => 1]);
+        $writers = \App\Models\User::whereIn('id', PublisherPayment::whereNotNull('recorded_by')->distinct()->select('recorded_by'))->orderBy('name')->pluck('name', 'id')->all();
+        $f['by'] = $pick('by', $writers);
 
-        $query = PublisherPayment::query()
-            ->with(['publisher', 'purchase', 'recorder'])
-            ->when($publisherId, fn($q) => $q->where('publisher_id', $publisherId))
-            ->when($vendorName, function($q) use ($vendorName) {
-                $q->where(function($sub) use ($vendorName) {
-                    $sub->where('vendor_name', $vendorName)
-                        ->orWhereHas('purchase', fn($p) => $p->where('vendor_name', $vendorName)->orWhere('supplier_name', $vendorName));
-                });
-            })
-            ->when($method, fn($q) => $q->where('payment_method', $method))
-            ->when($category, function($q) use ($category) {
-                $q->whereHas('purchase', fn($p) => $p->where('purchase_category', $category));
-            })
-            ->when($dateFrom, fn($q) => $q->whereDate('payment_date', '>=', $dateFrom))
-            ->when($dateTo, fn($q) => $q->whereDate('payment_date', '<=', $dateTo))
-            ->when($search, function($q, $term) {
-                $like = '%' . $term . '%';
-                $q->where(function ($w) use ($like) {
-                    $w->where('payment_no', 'like', $like)
-                      ->orWhere('transaction_ref', 'like', $like)
-                      ->orWhere('note', 'like', $like)
-                      ->orWhere('vendor_name', 'like', $like)
-                      ->orWhereHas('publisher', fn($p) => $p->where('name', 'like', $like))
-                      ->orWhereHas('purchase', fn($p) => $p->where(fn($x) => $x->where('purchase_no', 'like', $like)->orWhere('vendor_name', 'like', $like)->orWhere('supplier_name', 'like', $like)));
-                });
-            })
-            ->latest('payment_date')
-            ->latest('id');
+        $voucher = SupplierLedger::voucherSql();
+        $rows = fn (array $change = []) => PublisherPayment::query()->whereIn(DB::raw($voucher), $this->paymentsWhere(PublisherPayment::query(), $change + $f)->select(DB::raw($voucher)));
+        $list = fn () => $rows()->toBase()->selectRaw("{$voucher} AS v, SUM(amount) AS amount, MAX(payment_date) AS paid_on, MIN(id) AS first_id")->groupBy('v')   // by its alias: MySQL does not match the expression
+            ->orderBy($f['sort'] === 'amount' ? 'amount' : 'paid_on', $f['dir'] ?: 'desc')->orderBy('first_id', $f['dir'] ?: 'desc');
 
-        $payments = $query->paginate(20)->withQueryString();
-
-        $publishers = Publisher::orderBy('name')->pluck('name', 'id')->all();
-        $paymentMethods = PublisherPayment::paymentMethods();
-
-        // Get unique vendors (raw materials, press, paper shops, other)
-        $rawVendors = PublisherPurchase::whereNotNull('vendor_name')
-            ->where('vendor_name', '!=', '')
-            ->distinct()
-            ->pluck('vendor_name')
-            ->merge(
-                PublisherPurchase::whereNotNull('supplier_name')
-                    ->where('supplier_name', '!=', '')
-                    ->distinct()
-                    ->pluck('supplier_name')
-            )
-            ->unique()
-            ->sort()
-            ->values()
-            ->all();
-
-        // Fetch all pending purchases with safe party name and due amounts
-        $pendingPurchases = PublisherPurchase::whereIn('payment_status', ['due', 'partial'])
-            ->with('publisher')
-            ->orderBy('purchase_date')
-            ->get();
-
-        // Overall stats
-        $totalPaidSum = (float) PublisherPayment::sum('amount');
-        $totalDueSum = (float) PublisherPurchase::sum('due_amount');
-        $totalPurchaseSum = (float) PublisherPurchase::sum('grand_total');
-        $pendingCount = $pendingPurchases->count();
-
-        // Build summary cards for vendor ledger
-        $vendorLedgers = $this->buildVendorLedgersSummary();
-        $settings = IdeaAccountingController::getInvoiceSettings();
-
-        return view('admin.purchases.payments', compact(
-            'payments', 'publishers', 'rawVendors', 'paymentMethods', 'pendingPurchases',
-            'totalPaidSum', 'totalDueSum', 'totalPurchaseSum', 'pendingCount',
-            'vendorLedgers', 'publisherId', 'vendorName', 'method', 'category', 'dateFrom', 'dateTo', 'search', 'settings'
-        ));
-    }
-
-    /**
-     * Dedicated Vendor / Supplier / Press / Paper Shop Running Ledger & Statement.
-     */
-    public function ledger(Request $request): View
-    {
-        $publisherId = (int) $request->string('publisher_id')->value() ?: null;
-        $vendorName = $request->string('vendor_name')->trim()->value();
-        $partyKey = $request->string('party')->value(); // e.g. "pub_1" or "vendor_XYZ"
-        $category = $request->string('category')->value() ?: null;
-        $search = $request->string('search')->trim()->value();
-        $hasDue = $request->boolean('has_due');
-        $dateFrom = self::day($request->input('date_from'));
-        $dateTo = self::day($request->input('date_to'));
-
-        if (!empty($partyKey)) {
-            if (str_starts_with($partyKey, 'pub_')) {
-                $publisherId = (int) substr($partyKey, 4);
-                $vendorName = null;
-            } elseif (str_starts_with($partyKey, 'vendor_')) {
-                $vendorName = substr($partyKey, 7);
-                $publisherId = null;
-            }
+        if (self::text($request, 'export') === 'csv') {
+            return $this->paymentsCsv($list()->pluck('v')->all(), $f, $methods);
         }
 
-        $publishers = Publisher::orderBy('name')->pluck('name', 'id')->all();
-        $rawVendors = PublisherPurchase::whereNotNull('vendor_name')
-            ->where('vendor_name', '!=', '')
-            ->distinct()
-            ->pluck('vendor_name')
-            ->unique()
-            ->sort()
-            ->values()
-            ->all();
+        $sums = fn ($q) => $q->toBase()->selectRaw("COUNT(DISTINCT {$voucher}) AS n, COALESCE(SUM(amount), 0) AS total, COALESCE(SUM(CASE WHEN purchase_id IS NULL THEN amount ELSE 0 END), 0) AS loose")->first();
+        $t = $sums($rows());
+        [$from, $to] = SupplierLedger::period('month');
+        $month = $sums($rows(['from' => $from, 'to' => $to]));
+        $byMethod = $rows(['method' => ''])->toBase()->select('payment_method')->selectRaw('SUM(amount) AS total')->groupBy('payment_method')->pluck('total', 'payment_method')->all();
+        $due = $f['party'] ? SupplierLedger::statement($f['party'])['due'] : round(array_sum(array_column(SupplierLedger::summaries(), 'current_due')), 2);   // the same figure as the ledger
 
-        $paymentMethods = PublisherPayment::paymentMethods();
-        $invoiceSettings = IdeaAccountingController::getInvoiceSettings();
+        $per = $request->boolean('all') ? max(1, (int) $t->n) : 25;
+        $page = min(max(1, (int) ceil($t->n / $per)), max(1, (int) self::text($request, 'page')));
+        $vouchers = $list()->paginate($per, ['*'], 'page', $page, (int) $t->n)->withQueryString();
 
-        // If a specific party is selected, generate their detailed running statement
-        $statement = null;
-        $activeParty = null;
-
-        if ($publisherId || !empty($vendorName)) {
-            $statement = $this->generatePartyStatement($publisherId, $vendorName, $dateFrom, $dateTo);
-            $activeParty = $statement['party'];
-        }
-
-        $allSummaries = $this->buildVendorLedgersSummary($search, $category, $hasDue, $dateFrom, $dateTo);
-
-        return view('admin.purchases.ledger', compact(
-            'publishers', 'rawVendors', 'paymentMethods', 'statement', 'activeParty',
-            'allSummaries', 'publisherId', 'vendorName', 'category', 'search', 'hasDue',
-            'dateFrom', 'dateTo', 'invoiceSettings'
-        ));
-    }
-
-    /**
-     * Printable Official Vendor Payment Voucher Slip.
-     */
-    public function paymentVoucher(PublisherPayment $payment): View
-    {
-        $payment->load(['purchase.publisher', 'recorder']);
-        $settings = IdeaAccountingController::getInvoiceSettings();
-        
-        $partyName = $payment->party_name;
-        $partyPhone = $payment->purchase ? ($payment->purchase->party_phone ?: ($payment->publisher?->phone ?? '—')) : '—';
-        $partyAddress = $payment->purchase ? ($payment->purchase->party_address ?: ($payment->publisher?->address ?? '—')) : '—';
-        
-        return view('admin.purchases.voucher', compact('payment', 'settings', 'partyName', 'partyPhone', 'partyAddress'));
-    }
-
-    /**
-     * Record a new payment (either against a specific purchase or direct to supplier ledger with FIFO auto-settlement).
-    */
-    public function storePayment(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'payment_target'  => 'nullable|in:specific_invoice,supplier_account',
-            'purchase_id'     => 'nullable|integer|exists:publisher_purchases,id',
-            'publisher_id'    => 'nullable|integer|exists:publishers,id',
-            'vendor_name'     => 'nullable|string|max:255',
-            'payment_date'    => 'required|date',
-            'amount'          => 'required|numeric|min:0.01',
-            'payment_method'  => 'required|string|max:50',
-            'transaction_ref' => 'nullable|string|max:100',
-            'note'            => 'nullable|string|max:500',
-            'due_date'        => 'nullable|date', // Optional next installment deadline
-        ], [
-            'amount.required' => 'পরিশোধের পরিমাণ টাকা দিন।',
-            'amount.min'      => 'পরিশোধের পরিমাণ কমপক্ষে ০.০১ টাকা হতে হবে।',
+        return view('admin.purchases.payments', [
+            'vouchers' => $vouchers, 'parts' => $this->voucherParts($vouchers->pluck('v')->all()), 'f' => $f, 't' => $t, 'month' => $month, 'due' => $due, 'byMethod' => $byMethod,
+            'kinds' => self::PAID_FOR, 'writers' => $writers, 'voids' => SupplierLedger::voids($f['party']), 'choices' => SupplierLedger::choices(),
+            'periods' => SupplierLedgerController::PERIODS, 'periodText' => SupplierLedgerController::periodText($f), 'methods' => $methods, 'needsRef' => SupplierLedgerController::NEEDS_REF,
+            'settings' => IdeaAccountingController::getInvoiceSettings(),
+            'canPay' => $request->user()->hasPermission('purchases.pay'), 'canDelete' => $request->user()->hasPermission('purchases.delete'),
         ]);
+    }
 
-        $amount = (float) $validated['amount'];
-        $paymentDate = $validated['payment_date'];
-        $paymentMethod = $validated['payment_method'];
-        $trxRef = $validated['transaction_ref'] ?? null;
-        $note = $validated['note'] ?? null;
-        $dueDate = $request->filled('due_date') ? $request->input('due_date') : null;
-
-        return DB::transaction(function () use ($validated, $amount, $paymentDate, $paymentMethod, $trxRef, $note, $dueDate) {
-            $purchaseId = !empty($validated['purchase_id']) ? (int)$validated['purchase_id'] : null;
-
-            // 1. SPECIFIC INVOICE PAYMENT
-            if ($purchaseId) {
-                $purchase = PublisherPurchase::whereKey($purchaseId)->lockForUpdate()->firstOrFail();
-                $purchaseDue = round(max(0, (float) $purchase->grand_total - (float) $purchase->payments()->sum('amount')), 2);
-                if ($amount > $purchaseDue + 0.004) {
-                    $msg = 'পরিশোধের পরিমাণ (৳' . number_format($amount, 2) . ') বকেয়ার (৳' . number_format($purchaseDue, 2) . ') চেয়ে বেশি হতে পারে না।';
-                    if (request()->wantsJson() || request()->ajax()) {
-                        return response()->json(['success' => false, 'message' => $msg], 422);
+    private function paymentsWhere($q, array $f)
+    {
+        return $q->when($f['party'], fn ($q) => SupplierLedger::paidTo($q, $f['party']))
+            ->when($f['method'], fn ($q) => $q->where('payment_method', $f['method']))
+            ->when($f['by'], fn ($q) => $q->where('recorded_by', $f['by']))
+            ->when($f['kind'] === 'bill', fn ($q) => $q->whereNotNull('purchase_id'))
+            ->when($f['kind'] === 'loose', fn ($q) => $q->whereNull('purchase_id'))
+            ->when($f['type'], fn ($q) => $q->whereHas('purchase', fn ($p) => $f['type'] === 'books'
+                ? $p->where(fn ($w) => $w->where('purchase_category', 'books')->orWhereNull('purchase_category')->orWhere('purchase_category', '')) : $p->where('purchase_category', $f['type'])))
+            ->when($f['from'], fn ($q) => $q->whereDate('payment_date', '>=', $f['from']))
+            ->when($f['to'], fn ($q) => $q->whereDate('payment_date', '<=', $f['to']))
+            ->when($f['search'] !== '', function ($q) use ($f) {
+                $like = '%' . addcslashes($f['search'], '\\%_') . '%';
+                $q->where(function ($w) use ($like) {
+                    foreach (['payment_no', 'transaction_ref', 'note', 'vendor_name'] as $col) {
+                        $w->orWhere($col, 'like', $like);
                     }
-                    return back()->withInput()->with('error', $msg);
-                }
-                $payNo = PublisherPayment::nextPaymentNo();
-
-                PublisherPayment::create([
-                    'purchase_id'     => $purchase->id,
-                    'publisher_id'    => $purchase->publisher_id,
-                    'vendor_name'     => $purchase->vendor_name ?: $purchase->supplier_name,
-                    'payment_no'      => $payNo,
-                    'payment_date'    => $paymentDate,
-                    'amount'          => $amount,
-                    'payment_method'  => $paymentMethod,
-                    'transaction_ref' => $trxRef,
-                    'note'            => $note,
-                    'recorded_by'     => auth()->id(),
-                ]);
-
-                if ($dueDate !== null || request()->has('due_date')) {
-                    $purchase->due_date = $dueDate;
-                }
-
-                $purchase->recalculate();
-
-                $party = $purchase->party_name;
-
-                if (request()->wantsJson() || request()->ajax()) {
-                    return response()->json([
-                        'success'        => true,
-                        'message'        => "Payment of ৳" . number_format($amount, 2) . " recorded for invoice #{$purchase->purchase_no} (Voucher #{$payNo})",
-                        'purchase_id'    => $purchase->id,
-                        'purchase_no'    => $purchase->purchase_no,
-                        'paid_amount'    => (float)$purchase->paid_amount,
-                        'due_amount'     => (float)$purchase->due_amount,
-                        'payment_status' => $purchase->payment_status,
-                    ]);
-                }
-
-                return back()->with('success', "ইনভয়েস #{$purchase->purchase_no} ({$party})-এর বিপরীতে ৳" . number_format($amount, 2) . " টাকা সফলভাবে পরিশোধ রেকর্ড করা হয়েছে (ভাউচার #{$payNo})।");
-            }
-
-            // 2. SUPPLIER ACCOUNT / RUNNING LEDGER PAYMENT (FIFO Auto-Settlement across due invoices)
-            $publisherId = !empty($validated['publisher_id']) ? (int)$validated['publisher_id'] : null;
-            $vendorName = trim((string)($validated['vendor_name'] ?? ''));
-
-            if (!$publisherId && empty($vendorName)) {
-                if (request()->wantsJson() || request()->ajax()) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'অনুগ্রহ করে একটি ক্রয় ইনভয়েস নির্বাচন করুন অথবা সরবরাহকারী/ভেন্ডরের নাম দিন।',
-                    ], 422);
-                }
-                return back()->withInput()->withErrors(['purchase_id' => 'অনুগ্রহ করে একটি ক্রয় ইনভয়েস নির্বাচন করুন অথবা সরবরাহকারী/ভেন্ডরের নাম দিন।']);
-            }
-
-            // Find all pending / partial due purchases for this party in chronological order
-            $duePurchasesQuery = PublisherPurchase::whereIn('payment_status', ['due', 'partial'])
-                ->orderBy('purchase_date', 'asc')
-                ->orderBy('id', 'asc');
-
-            if ($publisherId) {
-                $duePurchasesQuery->where('publisher_id', $publisherId);
-                $pubModel = Publisher::find($publisherId);
-                $partyDisplayName = $pubModel ? $pubModel->name : 'প্রকাশনী #' . $publisherId;
-            } else {
-                $duePurchasesQuery->where(function($q) use ($vendorName) {
-                    $q->where('vendor_name', $vendorName)->orWhere('supplier_name', $vendorName);
+                    $w->orWhereHas('publisher', fn ($p) => $p->where('name', 'like', $like)->orWhere('phone', 'like', $like))
+                        ->orWhereHas('purchase', fn ($p) => $p->where(function ($x) use ($like) {
+                            foreach (['purchase_no', 'publisher_memo_no', 'vendor_name', 'supplier_name', 'vendor_phone'] as $col) {
+                                $x->orWhere($col, 'like', $like);
+                            }
+                        }));
                 });
-                $partyDisplayName = $vendorName;
-            }
-
-            $duePurchases = $duePurchasesQuery->get();
-            $remainingPayment = $amount;
-            $settledInvoices = [];
-
-            foreach ($duePurchases as $p) {
-                if ($remainingPayment <= 0.001) {
-                    break;
-                }
-
-                $pDue = (float) $p->due_amount;
-                if ($pDue <= 0) continue;
-
-                $allocatedAmount = min($remainingPayment, $pDue);
-                $payNo = PublisherPayment::nextPaymentNo();
-
-                PublisherPayment::create([
-                    'purchase_id'     => $p->id,
-                    'publisher_id'    => $p->publisher_id,
-                    'vendor_name'     => $p->vendor_name ?: ($p->supplier_name ?: $vendorName),
-                    'payment_no'      => $payNo,
-                    'payment_date'    => $paymentDate,
-                    'amount'          => $allocatedAmount,
-                    'payment_method'  => $paymentMethod,
-                    'transaction_ref' => $trxRef,
-                    'note'            => $note ? "{$note} [সাপ্লায়ার চলতি খাতা থেকে সমন্বয়]" : "সাপ্লায়ার চলতি খাতা থেকে ইনভয়েস #{$p->purchase_no} সমন্বয়",
-                    'recorded_by'     => auth()->id(),
-                ]);
-
-                if ($dueDate !== null || request()->has('due_date')) {
-                    $p->due_date = $dueDate;
-                }
-
-                $p->recalculate();
-                $settledInvoices[] = "#{$p->purchase_no} (৳" . number_format($allocatedAmount, 2) . ")";
-                $remainingPayment -= $allocatedAmount;
-            }
-
-            // If there was extra money or no due invoices at all, record a standalone unallocated payment on account
-            if ($remainingPayment > 0.001 || empty($settledInvoices)) {
-                $payNo = PublisherPayment::nextPaymentNo();
-                PublisherPayment::create([
-                    'purchase_id'     => null,
-                    'publisher_id'    => $publisherId,
-                    'vendor_name'     => $vendorName ?: null,
-                    'payment_no'      => $payNo,
-                    'payment_date'    => $paymentDate,
-                    'amount'          => $remainingPayment > 0.001 ? $remainingPayment : $amount,
-                    'payment_method'  => $paymentMethod,
-                    'transaction_ref' => $trxRef,
-                    'note'            => $note ? "{$note} [চলতি খাতা অগ্রিম/অতিরিক্ত জমা]" : "চলতি খাতা জমা / কিস্তি",
-                    'recorded_by'     => auth()->id(),
-                ]);
-            }
-
-            $settledSummary = !empty($settledInvoices) ? ' (' . implode(', ', $settledInvoices) . ')' : '';
-
-            if (request()->wantsJson() || request()->ajax()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => "Payment of ৳" . number_format($amount, 2) . " recorded for {$partyDisplayName}{$settledSummary}",
-                ]);
-            }
-
-            return back()->with('success', "{$partyDisplayName}-এর চলতি খাতায় ৳" . number_format($amount, 2) . " টাকা সফলভাবে জমা ও সমন্বয় করা হয়েছে{$settledSummary}!");
-        });
-    }
-
-    /**
-     * Delete an existing repayment and re-sync invoice dues.
-     */
-    public function destroyPayment(PublisherPayment $payment): RedirectResponse
-    {
-        $purchase = $payment->purchase;
-        $amount = (float) $payment->amount;
-        $voucherNo = $payment->payment_no;
-
-        $payment->delete();
-
-        if ($purchase) {
-            $purchase->recalculate();
-        }
-
-        return back()->with('success', "পরিশোধ ভাউচার #{$voucherNo} (৳" . number_format($amount, 2) . ") সফলভাবে মুছে ফেলা হয়েছে এবং বকেয়া পুনঃগণনা করা হয়েছে।");
-    }
-
-    /**
-     * Helper to build master ledger summaries for all active suppliers / vendors / publishers with aging.
-     */
-    public function buildVendorLedgersSummary(?string $search = null, ?string $categoryFilter = null, bool $hasDueOnly = false, ?string $dateFrom = null, ?string $dateTo = null): array
-    {
-        $purchases = PublisherPurchase::with('publisher')
-            ->when($dateFrom, fn($q) => $q->whereDate('purchase_date', '>=', $dateFrom))
-            ->when($dateTo, fn($q) => $q->whereDate('purchase_date', '<=', $dateTo))
-            ->when($categoryFilter, fn($q) => $q->where('purchase_category', $categoryFilter))
-            ->get();
-
-        $standalonePayments = PublisherPayment::with('publisher')->whereNull('purchase_id')
-            ->when($dateFrom, fn ($q) => $q->whereDate('payment_date', '>=', $dateFrom))
-            ->when($dateTo, fn ($q) => $q->whereDate('payment_date', '<=', $dateTo))->get();
-
-        $parties = [];
-        $today = \Carbon\Carbon::today();
-
-        // 1. Process from purchases
-        foreach ($purchases as $p) {
-            $isPub = !empty($p->publisher_id) && $p->publisher;
-            $key = $isPub ? 'pub_' . $p->publisher_id : 'vendor_' . ($p->vendor_name ?: ($p->supplier_name ?: 'Unknown'));
-            $name = $p->party_name;
-            $category = $p->purchase_category ?: ($isPub ? 'books' : 'raw_materials');
-            $phone = $p->party_phone ?: ($isPub ? ($p->publisher->phone ?? '—') : '—');
-            $address = $p->party_address ?: ($isPub ? ($p->publisher->address ?? '—') : '—');
-
-            if (!isset($parties[$key])) {
-                $parties[$key] = [
-                    'key'              => $key,
-                    'party_type'       => $isPub ? 'publisher' : 'vendor',
-                    'publisher_id'     => $p->publisher_id,
-                    'vendor_name'      => $p->vendor_name ?: $p->supplier_name,
-                    'name'             => $name,
-                    'phone'            => $phone,
-                    'address'          => $address,
-                    'category'         => $category,
-                    'total_billed'     => 0.0,
-                    'total_paid'       => 0.0,
-                    'current_due'      => 0.0,
-                    'advance'          => 0.0,
-                    'invoice_count'    => 0,
-                    'overdue_count'    => 0,
-                    'last_transaction' => null,
-                    'aging'            => [
-                        'current'  => 0.0, // 0-30 days
-                        'days_30'  => 0.0, // 31-60 days
-                        'days_60'  => 0.0, // 61-90 days
-                        'days_90p' => 0.0, // 90+ days
-                    ],
-                ];
-            }
-
-            if ($phone !== '—' && $parties[$key]['phone'] === '—') {
-                $parties[$key]['phone'] = $phone;
-            }
-            if ($address !== '—' && $parties[$key]['address'] === '—') {
-                $parties[$key]['address'] = $address;
-            }
-
-            $parties[$key]['total_billed'] += (float)$p->grand_total;
-            $parties[$key]['total_paid'] += (float)$p->paid_amount;
-            $pDue = (float)$p->due_amount;
-            $parties[$key]['current_due'] += $pDue;
-            $parties[$key]['invoice_count'] += 1;
-
-            if ($p->is_overdue) {
-                $parties[$key]['overdue_count'] += 1;
-            }
-
-            if (!$parties[$key]['last_transaction'] || $p->purchase_date > $parties[$key]['last_transaction']) {
-                $parties[$key]['last_transaction'] = $p->purchase_date;
-            }
-
-            // Calculate Accounts Payable Aging
-            if ($pDue > 0) {
-                $pDate = $p->purchase_date ?: $p->created_at;
-                $days = $pDate ? (int) $pDate->copy()->startOfDay()->diffInDays($today) : 0;
-                $parties[$key]['aging'][IdeaAccountingController::ageBucket($days)] += $pDue;
-            }
-        }
-
-        // 2. Adjust standalone payments on account
-        foreach ($standalonePayments as $pay) {
-            $isPub = !empty($pay->publisher_id);
-            $key = $isPub ? 'pub_' . $pay->publisher_id : 'vendor_' . ($pay->vendor_name ?: 'Unknown');
-
-            if ($categoryFilter && ! isset($parties[$key])) {
-                continue;
-            }
-            $parties[$key] ??= [
-                'key' => $key, 'party_type' => $isPub ? 'publisher' : 'vendor', 'publisher_id' => $pay->publisher_id, 'vendor_name' => $pay->vendor_name,
-                'name' => $pay->party_name, 'phone' => $pay->publisher?->phone ?: '—', 'address' => $pay->publisher?->address ?: '—', 'category' => $isPub ? 'books' : 'raw_materials',
-                'total_billed' => 0.0, 'total_paid' => 0.0, 'current_due' => 0.0, 'advance' => 0.0, 'invoice_count' => 0, 'overdue_count' => 0, 'last_transaction' => $pay->payment_date,
-                'aging' => ['current' => 0.0, 'days_30' => 0.0, 'days_60' => 0.0, 'days_90p' => 0.0],
-            ];
-            $row = &$parties[$key];
-            $left = (float) $pay->amount;
-            $row['total_paid'] += $left;
-            $covered = min($left, $row['current_due']);
-            $row['current_due'] = round($row['current_due'] - $covered, 2);
-            $row['advance'] = round($row['advance'] + $left - $covered, 2);
-            foreach (['days_90p', 'days_60', 'days_30', 'current'] as $bucket) {   // the oldest dues are covered first
-                $use = min($covered, $row['aging'][$bucket]);
-                $row['aging'][$bucket] = round($row['aging'][$bucket] - $use, 2);
-                $covered -= $use;
-            }
-            unset($row);
-        }
-
-        // Filter search term
-        if (!empty($search)) {
-            $term = mb_strtolower($search);
-            $parties = array_filter($parties, function ($c) use ($term) {
-                return str_contains(mb_strtolower($c['name']), $term) ||
-                       str_contains(mb_strtolower($c['phone']), $term) ||
-                       str_contains(mb_strtolower($c['address']), $term);
             });
-        }
-
-        // Filter has_due only
-        if ($hasDueOnly) {
-            $parties = array_filter($parties, fn($c) => $c['current_due'] > 0);
-        }
-
-        // Sort parties by highest due balance first
-        uasort($parties, fn($a, $b) => $b['current_due'] <=> $a['current_due']);
-
-        return array_values($parties);
     }
 
-    /**
-     * Helper to generate full chronological statement for a specific vendor or publisher.
-     */
-    public function generatePartyStatement(?int $publisherId, ?string $vendorName, ?string $dateFrom, ?string $dateTo): array
+    /** The rows of each voucher: voucher number => payments. */
+    private function voucherParts(array $numbers): \Illuminate\Support\Collection
     {
-        $purchasesQuery = PublisherPurchase::with(['items', 'payments.recorder'])
-            ->when($publisherId, fn($q) => $q->where('publisher_id', $publisherId))
-            ->when(!$publisherId && $vendorName, fn($q) => $q->where(fn($sub) => $sub->where('vendor_name', $vendorName)->orWhere('supplier_name', $vendorName)));
+        return PublisherPayment::with(['purchase.publisher', 'publisher', 'recorder:id,name'])->whereIn(DB::raw(SupplierLedger::voucherSql()), $numbers)->orderBy('id')->get()
+            ->groupBy(fn ($p) => $p->batch_no ?: $p->payment_no);
+    }
 
-        $paymentsQuery = PublisherPayment::with(['purchase', 'recorder'])
-            ->when($publisherId, fn($q) => $q->where('publisher_id', $publisherId))
-            ->when(!$publisherId && $vendorName, fn($q) => $q->where(fn($sub) => $sub->where('vendor_name', $vendorName)->orWhereHas('purchase', fn($p) => $p->where('vendor_name', $vendorName)->orWhere('supplier_name', $vendorName))));
-
-        $allPurchases = $purchasesQuery->get();
-        $allPayments = $paymentsQuery->get();
-        $latestPurchase = $allPurchases->last();
-
-        $partyInfo = [
-            'name'     => $publisherId ? (Publisher::find($publisherId)?->name ?? 'Publisher #' . $publisherId) : ($vendorName ?: 'Vendor'),
-            'phone'    => $publisherId ? (Publisher::find($publisherId)?->phone ?? '—') : ($latestPurchase?->party_phone ?? '—'),
-            'address'  => $publisherId ? (Publisher::find($publisherId)?->address ?? '—') : ($latestPurchase?->party_address ?? '—'),
-            'category' => $publisherId ? 'books' : ($allPurchases->first()?->purchase_category ?? 'raw_materials'),
-            'type'     => $publisherId ? 'publisher' : 'vendor',
-            'pub_id'   => $publisherId,
-            'vendor'   => $vendorName,
-        ];
-
-        // Due Purchases for Quick Settlement
-        $duePurchases = $allPurchases->filter(fn($p) => (float)$p->due_amount > 0);
-
-        // Combine into unified entries
-        $entries = [];
-
-        foreach ($allPurchases as $pur) {
-            $itemTitles = $pur->items->pluck('item_name')->filter()->take(3)->implode(', ');
-            $desc = "ক্রয় চালান/বিল #{$pur->purchase_no}";
-            if ($itemTitles) $desc .= " ({$itemTitles})";
-
-            $entries[] = [
-                'date'        => $pur->purchase_date ? $pur->purchase_date->format('Y-m-d') : $pur->created_at->format('Y-m-d'),
-                'sort_time'   => $pur->purchase_date ? $pur->purchase_date->timestamp : $pur->created_at->timestamp,
-                'type'        => 'purchase',
-                'type_label'  => 'বাকিতে ক্রয় দাবি (Purchase)',
-                'ref_no'      => $pur->purchase_no,
-                'purchase_id' => $pur->id,
-                'due_date'    => $pur->due_date ? $pur->due_date->format('d M, Y') : null,
-                'is_overdue'  => $pur->is_overdue,
-                'description' => $desc,
-                'category'    => $pur->purchase_category,
-                'debit'       => (float) $pur->grand_total, // Payable added
-                'credit'      => 0.0,
-                'notes'       => $pur->notes,
-            ];
-
-            // If this purchase has legacy paid_amount > 0 and no explicit payments linked
-            $hasLinkedPayments = $allPayments->where('purchase_id', $pur->id)->count() > 0;
-            if (!$hasLinkedPayments && (float)$pur->paid_amount > 0) {
-                $entries[] = [
-                    'date'        => $pur->purchase_date ? $pur->purchase_date->format('Y-m-d') : $pur->created_at->format('Y-m-d'),
-                    'sort_time'   => ($pur->purchase_date ? $pur->purchase_date->timestamp : $pur->created_at->timestamp) + 1,
-                    'type'        => 'payment',
-                    'type_label'  => 'অগ্রিম পরিশোধ (Advance Paid)',
-                    'ref_no'      => $pur->purchase_no . '-ADV',
-                    'purchase_id' => $pur->id,
-                    'payment_id'  => null,
-                    'description' => "ক্রয় চালান #{$pur->purchase_no} এর অগ্রিম পরিশোধ",
-                    'category'    => $pur->purchase_category,
-                    'debit'       => 0.0,
-                    'credit'      => (float) $pur->paid_amount,
-                    'notes'       => 'অগ্রিম পরিশোধ',
-                    'method'      => $pur->payment_method ?: 'cash',
-                ];
-            }
-        }
-
-        foreach ($allPayments as $pay) {
-            $desc = "পরিশোধ / কিস্তি প্রদান (ভাউচার #{$pay->payment_no})";
-            if ($pay->purchase) {
-                $desc .= " — বিল #{$pay->purchase->purchase_no}";
-            }
-            if ($pay->transaction_ref) {
-                $desc .= " (Trx: {$pay->transaction_ref})";
-            }
-
-            $entries[] = [
-                'date'        => $pay->payment_date ? $pay->payment_date->format('Y-m-d') : $pay->created_at->format('Y-m-d'),
-                'sort_time'   => ($pay->payment_date ? $pay->payment_date->timestamp : $pay->created_at->timestamp) + 1, // payments after purchases on same day
-                'type'        => 'payment',
-                'type_label'  => 'কিস্তি পরিশোধ (Payment)',
-                'ref_no'      => $pay->payment_no,
-                'purchase_id' => $pay->purchase_id,
-                'payment_id'  => $pay->id,
-                'description' => $desc,
-                'category'    => $pay->purchase?->purchase_category ?? 'payment',
-                'debit'       => 0.0,
-                'credit'      => (float) $pay->amount, // Paid
-                'notes'       => $pay->note,
-                'method'      => $pay->payment_method,
-            ];
-        }
-
-        // Sort chronologically
-        usort($entries, fn($a, $b) => $a['sort_time'] <=> $b['sort_time']);
-
-        // Calculate opening balance before $dateFrom if filter is active
-        $openingBalance = 0.0;
-        $totalBilled = 0.0;
-        $totalPaid = 0.0;
-        $filteredEntries = [];
-
-        if ($dateFrom) {
-            foreach ($entries as $e) {
-                if ($e['date'] < $dateFrom) {
-                    $openingBalance += ($e['debit'] - $e['credit']);
-                    $totalBilled += $e['debit'];
-                    $totalPaid += $e['credit'];
+    private function paymentsCsv(array $numbers, array $f, array $methods): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $rows = (function () use ($numbers, $methods) {
+            $sum = $loose = 0.0;
+            foreach (array_chunk($numbers, 300) as $some) {
+                $parts = $this->voucherParts($some);
+                foreach ($some as $no) {
+                    $g = $parts[$no] ?? collect();
+                    if (! $p = $g->first()) {
+                        continue;
+                    }
+                    $sum += $all = (float) $g->sum('amount');
+                    $loose += $free = (float) $g->whereNull('purchase_id')->sum('amount');
+                    yield [$no, $p->payment_date?->format('Y-m-d'), $p->party_name, $g->map(fn ($r) => $r->purchase?->purchase_no)->filter()->unique()->implode('; '), $methods[$p->payment_method] ?? $p->payment_method,
+                        $p->transaction_ref, Csv::n($all), Csv::n($free), $p->note, $p->recorder?->name];
                 }
             }
-            if ($openingBalance != 0) {
-                $filteredEntries[] = [
-                    'date'        => $dateFrom,
-                    'sort_time'   => strtotime($dateFrom) - 1,
-                    'type'        => 'opening',
-                    'type_label'  => 'প্রারম্ভিক জের (Opening Balance)',
-                    'ref_no'      => 'B/F',
-                    'purchase_id' => null,
-                    'payment_id'  => null,
-                    'description' => "বিগত হিসাব হতে প্রারম্ভিক জের (Opening Balance brought forward)",
-                    'category'    => 'opening',
-                    'debit'       => $openingBalance > 0 ? $openingBalance : 0.0,
-                    'credit'      => $openingBalance < 0 ? abs($openingBalance) : 0.0,
-                    'notes'       => 'পূর্বের জের',
-                    'method'      => null,
-                    'balance'     => $openingBalance,
-                ];
-            }
-        }
+            yield ['মোট', '', '', '', '', '', Csv::n($sum), Csv::n($loose), '', ''];
+        })();
 
-        $runningBalance = $openingBalance;
-
-        foreach ($entries as $e) {
-            if ($dateFrom && $e['date'] < $dateFrom) {
-                continue;
-            }
-            if ($dateTo && $e['date'] > $dateTo) {
-                continue;
-            }
-
-            $runningBalance += ($e['debit'] - $e['credit']);
-            $e['balance'] = $runningBalance;
-            $totalBilled += $e['debit'];
-            $totalPaid += $e['credit'];
-            $filteredEntries[] = $e;
-        }
-
-        return [
-            'party'           => $partyInfo,
-            'entries'         => array_values($filteredEntries),
-            'due_purchases'   => $duePurchases,
-            'total_billed'    => $totalBilled,
-            'total_paid'      => $totalPaid,
-            'net_due_balance' => max(0, $totalBilled - $totalPaid),
-            'total_entries'   => count($filteredEntries),
-        ];
+        return Csv::download('supplier-payments' . ($f['from'] ? '-' . $f['from'] : '') . ($f['to'] ? '-to-' . $f['to'] : ''),
+            ['ভাউচার', 'তারিখ', 'সরবরাহকারী', 'বিল', 'মাধ্যম', 'লেনদেন নম্বর', 'টাকা', 'বিলে বসেনি', 'নোট', 'লিখেছেন'], $rows);
     }
 
     /**
@@ -1954,7 +1395,8 @@ class PublisherPurchaseController extends Controller
         \App\Support\RawMaterialStock::ensureSchema(); // DDL before the transaction
 
         // The copies of this memo go out again
-        DB::transaction(function () use ($purchase, $no) {
+        $kept = 0.0;
+        DB::transaction(function () use ($purchase, $no, &$kept) {
         foreach ($purchase->items as $item) {
             if ($item->book_id) {
                 $this->moveCopies((int) $item->book_id, -(int) round($item->quantity), $purchase, "Purchase #{$no} deleted");
@@ -1971,115 +1413,101 @@ class PublisherPurchaseController extends Controller
             }
         }
 
-        $purchase->payments()->delete();
+        $kept = \App\Support\SupplierLedger::keepPayments($purchase);   // money that went out did go out
         $purchase->items()->delete();
         $purchase->delete();
         });
         \App\Support\RawMaterialStock::syncPurchase($purchase); // trashed: its stock-in moves go away
+        app(\App\Services\AdminAccessService::class)->log('purchase_delete', "ক্রয় বিল {$no} (৳{$purchase->grand_total}) মোছা হয়েছে", PublisherPurchase::class, $purchase->id);
 
         return redirect()->route('admin.purchases.index')
-            ->with('success', "ক্রয় ইনভয়েস #{$no} সফলভাবে মুছে ফেলা হয়েছে এবং ইনভেন্টরি স্টক সমন্বয় করা হয়েছে।");
+            ->with('success', "ক্রয় ইনভয়েস #{$no} সফলভাবে মুছে ফেলা হয়েছে এবং ইনভেন্টরি স্টক সমন্বয় করা হয়েছে।"
+                . ($kept > 0 ? ' এই বিলে দেওয়া ' . \App\Support\Bn::tk($kept) . ' সরবরাহকারীর অগ্রিম হিসেবে রাখা হয়েছে; টাকা আসলে দেওয়া না হয়ে থাকলে খতিয়ান থেকে পরিশোধটি মুছুন।' : ''));
     }
 
-    /**
-     * Monthly Purchase & Sales Comprehensive Report.
-     */
+    /** One month: what was sold, bought and paid, beside the five months before it. */
     public function monthlyReport(Request $request): View
     {
-        $month = (int) ($request->string('month')->value() ?: date('n'));
-        $year = (int) ($request->string('year')->value() ?: date('Y'));
-
-        if ($month < 1 || $month > 12) {
-            $month = (int) date('n');
+        $month = (int) self::text($request, 'month') ?: (int) now()->month;
+        $year = (int) self::text($request, 'year') ?: (int) now()->year;
+        if ($month < 1 || $month > 12 || $year < 2020 || $year > now()->year + 1) {
+            [$month, $year] = [(int) now()->month, (int) now()->year];
         }
-        if ($year < 2020 || $year > 2035) {
-            $year = (int) date('Y');
-        }
+        $start = \Carbon\Carbon::create($year, $month, 1)->startOfDay();
+        [$from, $to] = [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
 
-        $startDate = sprintf('%04d-%02d-01', $year, $month);
-        $endDate = date('Y-m-t', strtotime($startDate));
-
-        // 1. All Purchases in this month
-        $purchases = PublisherPurchase::with(['publisher', 'items.book', 'payments'])
-            ->whereDate('purchase_date', '>=', $startDate)
-            ->whereDate('purchase_date', '<=', $endDate)
-            ->latest('purchase_date')
-            ->get();
-
-        $booksPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'books' || is_null($p->purchase_category));
-        $rawPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'raw_materials');
-        $otherPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'other');
-        $stationeryPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'stationery');
-        $electronicsPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'electronics');
-        $groceryPurchases = $purchases->filter(fn($p) => $p->purchase_category === 'grocery');
-
-        // Raw Materials Categorized Breakdown (কাগজ, ছাপা বিল, বাঁধাই বিল, প্লেট, কালি, অন্যান্য)
-        $rawItems = PublisherPurchaseItem::whereHas('purchase', function($q) use ($startDate, $endDate) {
-            $q->where('purchase_category', 'raw_materials')
-              ->whereDate('purchase_date', '>=', $startDate)
-              ->whereDate('purchase_date', '<=', $endDate);
-        })->get();
-
-        $paperTotal = 0; $printTotal = 0; $bindingTotal = 0; $plateTotal = 0; $otherRawTotal = 0;
-        foreach ($rawItems as $rItem) {
-            $name = mb_strtolower($rItem->item_name ?: $rItem->book_title);
-            $sub = (float) $rItem->subtotal;
-            if (str_contains($name, 'কাগজ') || str_contains($name, 'paper') || str_contains($name, 'রিম') || str_contains($name, 'আর্টকার্ড')) {
-                $paperTotal += $sub;
-            } elseif (str_contains($name, 'ছাপা') || str_contains($name, 'প্রিন্ট') || str_contains($name, 'print') || str_contains($name, 'কালার') || str_contains($name, 'ইম্প্রেশন')) {
-                $printTotal += $sub;
-            } elseif (str_contains($name, 'বাঁধাই') || str_contains($name, 'বাইন্ডিং') || str_contains($name, 'bind') || str_contains($name, 'ল্যামিনেশন')) {
-                $bindingTotal += $sub;
-            } elseif (str_contains($name, 'প্লেট') || str_contains($name, 'plate')) {
-                $plateTotal += $sub;
-            } else {
-                $otherRawTotal += $sub;
-            }
+        $months = [];
+        for ($i = 0; $i < 6; $i++) {
+            $a = $start->copy()->subMonths($i);
+            [$x, $y] = [$a->toDateString(), $a->copy()->endOfMonth()->toDateString()];
+            $sales = $this->salesBetween($x, $y);
+            $sold = round(array_sum(array_column($sales, 'total')), 2);
+            $bought = round((float) PublisherPurchase::whereDate('purchase_date', '>=', $x)->whereDate('purchase_date', '<=', $y)->sum('grand_total'), 2);
+            $months[] = ['start' => $a, 'sales' => $sales, 'sold' => $sold, 'bought' => $bought, 'left' => round($sold - $bought, 2),
+                'paid' => round((float) PublisherPayment::whereDate('payment_date', '>=', $x)->whereDate('payment_date', '<=', $y)->sum('amount'), 2)];
         }
 
-        // 2. Sales in this month (from Orders)
-        $orders = \App\Models\Order::counted()
-            ->whereDate('created_at', '>=', $startDate)
-            ->whereDate('created_at', '<=', $endDate)
-            ->latest()
-            ->get();
+        $inMonth = fn () => PublisherPurchase::query()->whereDate('purchase_date', '>=', $from)->whereDate('purchase_date', '<=', $to);
+        $bills = $inMonth()->with('publisher')->get(['id', 'publisher_id', 'vendor_name', 'supplier_name', 'purchase_category', 'grand_total', 'paid_amount', 'due_amount']);
+        $sum = fn ($g) => ['n' => $g->count(), 'total' => (float) $g->sum('grand_total'), 'paid' => (float) $g->sum('paid_amount'), 'due' => (float) $g->sum('due_amount')];
+        $byType = $bills->groupBy(fn ($p) => ! $p->purchase_category ? 'books' : (isset(SupplierLedger::TYPES[$p->purchase_category]) ? $p->purchase_category : 'other'))->map($sum)->sortByDesc('total');
+        $bySupplier = $bills->groupBy(fn ($p) => $p->publisher_id ? 'pub_' . $p->publisher_id : (($n = SupplierLedger::norm($p->vendor_name ?: $p->supplier_name)) === '' ? SupplierLedger::NONE : 'vendor_' . $n))
+            ->map(fn ($g, $key) => $sum($g) + ['key' => str_starts_with($key, 'vendor_') ? 'vendor_' . ($g[0]->vendor_name ?: $g[0]->supplier_name) : $key, 'name' => $key === SupplierLedger::NONE ? 'নাম লেখা নেই' : $g[0]->party_name])
+            ->sortByDesc('total');
 
-        $onlineSales = (float) $orders->sum('total_amount');
-        // the counter, the sellers' bills and the shop's own bills sell the same books
-        $between = fn ($q, string $column) => $q->whereDate($column, '>=', $startDate)->whereDate($column, '<=', $endDate);
-        $posSales = \App\Support\SchemaCache::has('pos_sales') ? (float) $between(\App\Models\PosSale::where('status', '!=', 'voided'), 'created_at')->sum('total') : 0.0;
-        $sellerSales = \App\Support\SchemaCache::has('bills') ? (float) $between(\App\Models\Bill::sales(), 'bill_date')->sum('total') : 0.0;
-        $invoiceSales = array_sum(array_column(\App\Support\CashFigures::invoiceSales(\Carbon\Carbon::parse($startDate)->toDateString(), \Carbon\Carbon::parse($endDate)->toDateString()), 'total'));
-        $salesBy = ['অনলাইন অর্ডার' => $onlineSales, 'কাউন্টার' => $posSales, 'সেলার বিল' => $sellerSales, 'বিল ও চালান' => (float) $invoiceSales];
-        $totalSalesAmount = array_sum($salesBy);
-        $totalOrdersCount = $orders->count();
-        $deliveredOrders = $orders->where('status', 'delivered');
-        $deliveredSalesAmount = (float) $deliveredOrders->sum('total_amount');
+        // the orders carry customers' names and phones: only for those who may open the orders
+        $canOrders = \App\Http\Middleware\RoleMiddleware::canOpen($request->user(), 'admin.ecommerce-orders.show');
+        $show = $canOrders && self::text($request, 'list') === 'orders' ? 'orders' : 'bills';
+        $q = $show === 'orders'
+            ? \App\Models\Order::counted()->where('created_at', '>=', $from)->where('created_at', '<', $start->copy()->addMonth()->toDateString())->latest()->latest('id')
+            : $inMonth()->with('publisher')->withCount('items')->latest('purchase_date')->latest('id');
+        $n = $show === 'orders' ? $months[0]['sales']['orders']['n'] : $bills->count();
+        $per = $request->boolean('all') ? max(1, $n) : 25;
+        $page = min(max(1, (int) ceil($n / $per)), max(1, (int) self::text($request, 'page')));
 
-        // Financial Totals
-        $totalPurchaseAmount = (float) $purchases->sum('grand_total');
-        $totalPurchasePaid = (float) $purchases->sum('paid_amount');
-        $totalPurchaseDue = (float) $purchases->sum('due_amount');
+        return view('admin.purchases.monthly-report', [
+            'month' => $month, 'year' => $year, 'start' => $start, 'from' => $from, 'until' => $to, 'months' => $months, 'now' => $months[0], 'before' => $months[1],
+            'bills' => $sum($bills), 'byType' => $byType, 'bySupplier' => $bySupplier, 'press' => $byType->has('raw_materials') ? $this->pressCosts($from, $to) : [],
+            'show' => $show, 'rows' => $q->paginate($per, ['*'], 'page', $page, $n)->withQueryString(), 'canOrders' => $canOrders,
+            'canBooks' => \App\Http\Middleware\RoleMiddleware::canOpen($request->user(), 'admin.accounting.index'), 'settings' => IdeaAccountingController::getInvoiceSettings(),
+        ]);
+    }
 
-        $booksPurchaseTotal = (float) $booksPurchases->sum('grand_total');
-        $rawPurchaseTotal = (float) $rawPurchases->sum('grand_total');
-        $otherPurchaseTotal = (float) $otherPurchases->sum('grand_total');
-        $stationeryPurchaseTotal = (float) $stationeryPurchases->sum('grand_total');
-        $electronicsPurchaseTotal = (float) $electronicsPurchases->sum('grand_total');
-        $appliancePurchases = $purchases->filter(fn($p) => $p->purchase_category === 'appliance');
+    /** Sales of some days from the four books the shop keeps; a sale written in two of them is counted once. */
+    private function salesBetween(string $from, string $to): array
+    {
+        $next = \Carbon\Carbon::parse($to)->addDay()->toDateString();
+        $sum = function ($q, string $column) {
+            $r = $q->toBase()->selectRaw("COUNT(*) AS n, COALESCE(SUM({$column}), 0) AS total")->first();
 
-        $netBalance = $totalSalesAmount - $totalPurchaseAmount;
-        $settings = IdeaAccountingController::getInvoiceSettings();
+            return ['n' => (int) $r->n, 'total' => round((float) $r->total, 2)];
+        };
+        $none = ['n' => 0, 'total' => 0.0];
+        $office = \App\Support\CashFigures::invoiceSales($from, $to);
 
-        return view('admin.purchases.monthly-report', compact(
-            'month', 'year', 'startDate', 'endDate',
-            'purchases', 'booksPurchases', 'rawPurchases', 'otherPurchases', 'stationeryPurchases', 'electronicsPurchases', 'groceryPurchases',
-            'stationeryPurchaseTotal', 'electronicsPurchaseTotal', 'appliancePurchases', 'salesBy',
-            'totalPurchaseAmount', 'totalPurchasePaid', 'totalPurchaseDue',
-            'booksPurchaseTotal', 'rawPurchaseTotal', 'otherPurchaseTotal',
-            'paperTotal', 'printTotal', 'bindingTotal', 'plateTotal', 'otherRawTotal',
-            'orders', 'totalSalesAmount', 'totalOrdersCount', 'deliveredSalesAmount', 'netBalance', 'settings'
-        ));
+        return [
+            'orders'   => $sum(\App\Models\Order::counted()->where('created_at', '>=', $from)->where('created_at', '<', $next), 'total_amount'),
+            'pos'      => \App\Support\SchemaCache::has('pos_sales') ? $sum(\App\Models\PosSale::where('status', '!=', 'voided')->where('created_at', '>=', $from)->where('created_at', '<', $next), 'total') : $none,
+            'bills'    => \App\Support\SchemaCache::has('bills') ? $sum(\App\Models\Bill::once()->dated($from, $to), 'total') : $none,
+            'invoices' => ['n' => (int) array_sum(array_column($office, 'count')), 'total' => round((float) array_sum(array_column($office, 'total')), 2)],
+        ];
+    }
+
+    /** What the paper and press bills of some days were for, by the words of each line. */
+    private function pressCosts(string $from, string $to): array
+    {
+        $words = ['কাগজ' => ['কাগজ', 'paper', 'রিম', 'আর্টকার্ড', 'আর্ট কার্ড'], 'ছাপা' => ['ছাপা', 'প্রিন্ট', 'print', 'কালার', 'ইম্প্রেশন'],
+            'বাঁধাই' => ['বাঁধাই', 'বাইন্ডিং', 'bind', 'ল্যামিনেশন'], 'প্লেট' => ['প্লেট', 'plate']];
+        $out = array_fill_keys([...array_keys($words), 'অন্যান্য'], 0.0);
+        $lines = PublisherPurchaseItem::whereHas('purchase', fn ($q) => $q->where('purchase_category', 'raw_materials')->whereDate('purchase_date', '>=', $from)->whereDate('purchase_date', '<=', $to))
+            ->toBase()->get(['item_name', 'book_title', 'subtotal']);
+        foreach ($lines as $l) {
+            $name = mb_strtolower((string) ($l->item_name ?: $l->book_title));
+            $kind = collect($words)->search(fn ($list) => Str::contains($name, $list)) ?: 'অন্যান্য';
+            $out[$kind] += (float) $l->subtotal;
+        }
+
+        return array_filter($out);
     }
 
     private function bengaliToEnglish(string $text): string

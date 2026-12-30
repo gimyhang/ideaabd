@@ -60,7 +60,7 @@ body.dark-mode {
 
 /* Banner / Header Bar */
 .lib-header-banner {
-    background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #059669 100%);
+    background: linear-gradient(135deg, var(--lib-primary-dark) 0%, var(--lib-primary) 70%);
     color: #ffffff;
     padding: 20px 24px;
     position: relative;
@@ -191,7 +191,7 @@ body.dark-mode {
 .lib-progress-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #10b981 0%, #047857 100%);
+    background: linear-gradient(90deg, var(--lib-accent) 0%, var(--lib-primary) 100%);
     border-radius: 10px;
     transition: width 0.35s ease;
 }
@@ -575,7 +575,7 @@ body.dark-mode {
 
 .lib-word-badge.badge-safe {
     background: #ecfdf5;
-    color: #047857;
+    color: var(--lib-primary);
     border: 1px solid #a7f3d0;
 }
 
@@ -620,7 +620,7 @@ body.dark-mode {
 }
 
 .lib-btn-submit {
-    background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #059669 100%);
+    background: linear-gradient(135deg, var(--lib-primary-dark) 0%, var(--lib-primary) 70%);
     color: #ffffff;
     font-size: 15px;
     font-weight: 700;
@@ -637,7 +637,7 @@ body.dark-mode {
 }
 
 .lib-btn-submit:hover:not(:disabled) {
-    background: #064e3b;
+    background: var(--lib-primary-dark);
     transform: translateY(-1px);
     color: #ffffff;
 }
@@ -780,7 +780,7 @@ body.dark-mode .lib-auth-gate-card {
 }
 
 .lib-auth-gate-header {
-    background: linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%);
+    background: linear-gradient(135deg, var(--lib-primary-dark) 0%, var(--lib-primary) 70%);
     color: #ffffff;
     padding: 16px 22px;
     display: flex;
@@ -858,7 +858,7 @@ body.dark-mode .lib-auth-tab-btn:hover:not(.active) {
 }
 
 .lib-auth-tab-btn.active {
-    background: #047857;
+    background: var(--lib-primary);
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(4, 120, 87, 0.3);
 }
@@ -894,7 +894,7 @@ body.dark-mode .lib-auth-tab-btn:hover:not(.active) {
 }
 
 .lib-pwd-eye:hover {
-    color: #047857;
+    color: var(--lib-primary);
     background: #f1f5f9;
 }
 
@@ -914,7 +914,7 @@ body.dark-mode .lib-pwd-eye:hover {
 }
 
 .lib-otp-box-card:focus-within {
-    border-color: #047857;
+    border-color: var(--lib-primary);
     background: #ffffff;
     box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
 }
@@ -938,7 +938,7 @@ body.dark-mode .lib-otp-box-card {
 }
 
 .lib-otp-code-input:focus {
-    border-color: #047857 !important;
+    border-color: var(--lib-primary) !important;
     box-shadow: 0 0 0 2px rgba(4, 120, 87, 0.2) !important;
 }
 
@@ -951,7 +951,7 @@ body.dark-mode .lib-otp-code-input {
 
 /* Action Button */
 .lib-btn-auth-action {
-    background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #059669 100%);
+    background: linear-gradient(135deg, var(--lib-primary-dark) 0%, var(--lib-primary) 70%);
     border: none;
     color: #ffffff;
     font-size: 14.5px;
@@ -968,7 +968,7 @@ body.dark-mode .lib-otp-code-input {
 }
 
 .lib-btn-auth-action:hover:not(:disabled) {
-    background: #064e3b;
+    background: var(--lib-primary-dark);
     box-shadow: 0 6px 16px rgba(4, 120, 87, 0.35);
     transform: translateY(-1px);
     color: #ffffff;
@@ -1006,7 +1006,7 @@ body.dark-mode .lib-user-badge-bar {
     align-items: center;
     gap: 12px;
     font-size: 14px;
-    color: #064e3b;
+    color: var(--lib-primary-dark);
 }
 
 [data-bs-theme="dark"] .lib-user-info-text,

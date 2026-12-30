@@ -54,13 +54,13 @@ function showToast(message, type = 'success') {
             Object.entries(data.stats || {}).forEach(([k, v]) => {
                 const key = { approved: 'approved', pending: 'pending', total: 'all', verified: 'verified', with_books: 'books', no_books: 'nobooks', registered_users: 'portal' }[k];
                 const el = key && document.querySelector('[data-ad-stat="' + key + '"]');
-                if (el) el.textContent = Number(v).toLocaleString('en-US');
+                if (el) el.textContent = bnNum(Number(v).toLocaleString('en-US'));
             });
             const url = base + (q ? '?' + q : '');
             if (push) history.pushState({ ad: q }, '', url); else history.replaceState({ ad: q }, '', url);
             updateBulkSelectionState();
         } catch (e) {
-            if (e.name !== 'AbortError') showToast('Could not load authors. Please try again.', 'error');
+            if (e.name !== 'AbortError') showToast('লেখকদের তালিকা আনা যায়নি। আবার চেষ্টা করুন।', 'error');
         } finally {
             results.setAttribute('aria-busy', 'false');
             page.classList.remove('is-loading');

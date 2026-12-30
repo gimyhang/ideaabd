@@ -58,7 +58,7 @@
         <div class="sec-secret">
             <div>
                 <div class="fw-bold mb-1"><i class="fa-solid fa-shield-halved me-1 text-success"></i> নতুন পাসওয়ার্ড তৈরি হয়েছে</div>
-                <div class="small opacity-75">{{ $pData['user_name'] }} · {{ $pData['user_email'] ?: $pData['user_phone'] }}@if($pData['force_change']) · must change at first login @endif</div>
+                <div class="small opacity-75">{{ $pData['user_name'] }} · {{ $pData['user_email'] ?: $pData['user_phone'] }}@if($pData['force_change']) · প্রথমবার ঢুকেই বদলাতে হবে @endif</div>
                 <div class="small mt-1 text-warning"><i class="fa-solid fa-eye-slash me-1"></i> একবারই দেখা যাবে — এখনই কপি করুন</div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -76,7 +76,7 @@
         <div class="sec-secret" style="background:linear-gradient(135deg,#1e3a8a,#2563eb)">
             <div>
                 <div class="fw-bold mb-1"><i class="fa-solid fa-shield-halved me-1 text-warning"></i> একবারের পাসওয়ার্ড তৈরি হয়েছে</div>
-                <div class="small opacity-75">{{ $otpData['user_name'] }} · {{ $otpData['user_email'] ?: $otpData['user_phone'] }} · expires {{ $otpData['expires_at'] }}</div>
+                <div class="small opacity-75">{{ $otpData['user_name'] }} · {{ $otpData['user_email'] ?: $otpData['user_phone'] }} · মেয়াদ {{ $otpData['expires_at'] }}</div>
                 <div class="small mt-1 text-warning"><i class="fa-solid fa-eye-slash me-1"></i> একবারই দেখা যাবে — এখনই কপি করুন</div>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -97,7 +97,7 @@
                     <circle class="track" cx="60" cy="60" r="54" fill="none" stroke-width="10"/>
                     <circle class="bar" cx="60" cy="60" r="54" fill="none" stroke-width="10" stroke-dasharray="{{ $circ }}" stroke-dashoffset="{{ $circ }}"/>
                 </svg>
-                <div class="sec-ring-num"><b>{{ $health['score'] }}</b><small>/ 100</small></div>
+                <div class="sec-ring-num"><b>{{ \App\Support\Bn::text($health['score']) }}</b><small>/ ১০০</small></div>
             </div>
             <div>
                 <span class="sec-grade {{ $health['grade'] }}">
@@ -112,9 +112,9 @@
 
         <div class="sec-card sec-card-pad">
             <div class="fw-bold mb-3">নিরাপত্তার তালিকা</div>
-            <div class="sec-checks">
+            <div class="sec-checks" data-fold="যেগুলো ঠিক আছে">
                 @foreach($health['checks'] as $c)
-                    <div class="sec-check {{ $c['state'] }}">
+                    <div class="sec-check {{ $c['state'] }} {{ $c['state'] === 'ok' ? 'fold-x' : '' }}">
                         <div class="sec-dot"><i class="fa-solid {{ $c['state'] === 'ok' ? 'fa-check' : ($c['state'] === 'warn' ? 'fa-exclamation' : 'fa-xmark') }}"></i></div>
                         <div><b>{{ $c['label'] }}</b><span>{{ $c['detail'] }}</span></div>
                     </div>
@@ -126,15 +126,15 @@
     {{-- KPIs --}}
     <div class="sec-kpis">
         @foreach([
-            ['pending_requests', 'Pending requests', 'fa-envelope-open-text', '#d97706', 'Password reset help'],
-            ['security_issues', 'সন্দেহজনক', 'fa-triangle-exclamation', '#dc2626', '3+ failed attempts'],
-            ['total_blocked_ips', 'Blocked IPs', 'fa-ban', '#7f1d1d', 'Auto or manual block'],
-            ['locked_10min_ips', 'Temporarily locked', 'fa-clock', '#0891b2', '10-minute cooldown'],
-            ['forced_changes', 'Password change due', 'fa-key', '#2563eb', 'Force-change enabled'],
+            ['pending_requests', 'অপেক্ষমাণ আবেদন', 'fa-envelope-open-text', '#d97706', 'পাসওয়ার্ড ভুলে গেছেন'],
+            ['security_issues', 'সন্দেহজনক', 'fa-triangle-exclamation', '#dc2626', '৩ বা তার বেশি ভুল চেষ্টা'],
+            ['total_blocked_ips', 'বন্ধ আইপি', 'fa-ban', '#7f1d1d', 'নিজে থেকে বা হাতে বন্ধ'],
+            ['locked_10min_ips', 'সাময়িক বন্ধ', 'fa-clock', '#0891b2', '১০ মিনিটের জন্য'],
+            ['forced_changes', 'পাসওয়ার্ড বদল বাকি', 'fa-key', '#2563eb', 'বদলাতে বলা হয়েছে'],
         ] as [$key, $label, $icon, $color, $sub])
             <div class="sec-card sec-kpi" style="--kpi: {{ $color }}">
                 <div class="lbl"><i class="fa-solid {{ $icon }} me-1"></i>{{ $label }}</div>
-                <div class="num" data-stat="{{ $key }}">{{ number_format($stats[$key]) }}</div>
+                <div class="num" data-stat="{{ $key }}">{{ \App\Support\Bn::text(number_format($stats[$key])) }}</div>
                 <div class="sub">{{ $sub }}</div>
             </div>
         @endforeach
@@ -144,7 +144,7 @@
     <div class="sec-card sec-card-pad">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <div class="fw-bold">ঝুঁকি ধরে আইপি</div>
-            <span class="muted small">{{ array_sum($threats) }} tracked</span>
+            <span class="muted small">{{ \App\Support\Bn::text(array_sum($threats)) }} টি নজরে</span>
         </div>
         <div class="sec-threat">
             <i class="c" style="width: {{ $threats['critical'] / $threatTotal * 100 }}%"></i>
@@ -153,10 +153,10 @@
             <i class="l" style="width: {{ $threats['low'] / $threatTotal * 100 }}%"></i>
         </div>
         <div class="sec-legend">
-            <span>● Critical <b data-threat="critical">{{ $threats['critical'] }}</b></span>
-            <span>● High <b data-threat="high">{{ $threats['high'] }}</b></span>
-            <span>● Medium <b data-threat="medium">{{ $threats['medium'] }}</b></span>
-            <span>● Low <b data-threat="low">{{ $threats['low'] }}</b></span>
+            <span>● মারাত্মক <b data-threat="critical">{{ $threats['critical'] }}</b></span>
+            <span>● বেশি <b data-threat="high">{{ $threats['high'] }}</b></span>
+            <span>● মাঝারি <b data-threat="medium">{{ $threats['medium'] }}</b></span>
+            <span>● কম <b data-threat="low">{{ $threats['low'] }}</b></span>
         </div>
     </div>
 
@@ -215,7 +215,7 @@
         @if($tab === 'requests')
             <div class="sec-table-wrap">
                 <table class="sec-table">
-                    <thead><tr><th>ব্যবহারকারী</th><th>পরিচয়</th><th>বার্তা</th><th>IP &amp; time</th><th class="c">অবস্থা</th><th class="r">কাজ</th></tr></thead>
+                    <thead><tr><th>ব্যবহারকারী</th><th>পরিচয়</th><th>বার্তা</th><th>আইপি ও সময়</th><th class="c">অবস্থা</th><th class="r">কাজ</th></tr></thead>
                     <tbody>
                     @forelse($requests as $req)
                         <tr>
@@ -232,7 +232,7 @@
                             <td style="max-width:260px"><div class="muted small">{{ $req->reason_notes ?: 'Could not reset the password by link' }}</div>
                                 @if($req->otp_code)<span class="sec-chip info mono mt-1">ওটিপি {{ $req->otp_code }}</span>@endif
                             </td>
-                            <td><div class="mono small">{{ $req->user_ip ?: '—' }}</div><div class="muted" style="font-size: 12px" title="{{ $req->created_at }}">{{ $req->created_at->locale('en')->diffForHumans() }}</div></td>
+                            <td><div class="mono small">{{ $req->user_ip ?: '—' }}</div><div class="muted" style="font-size: 12px" title="{{ $req->created_at }}">{{ \App\Support\Bn::text($req->created_at->locale('bn')->diffForHumans()) }}</div></td>
                             <td class="c">
                                 @if($req->status === 'resolved')<span class="sec-chip ok"><i class="fa-solid fa-circle-check"></i> কোড পাঠানো হয়েছে</span>
                                 @elseif($req->status === 'rejected')<span class="sec-chip bad">বাতিল হয়েছে</span>
@@ -256,7 +256,7 @@
                     </tbody>
                 </table>
             </div>
-            @if($requests->hasPages())<div class="p-3 d-flex justify-content-between align-items-center"><span class="muted small">{{ $requests->total() }} total</span>{{ $requests->links() }}</div>@endif
+            @if($requests->hasPages())<div class="p-3 d-flex justify-content-between align-items-center"><span class="muted small">মোট {{ \App\Support\Bn::text($requests->total()) }}</span>{{ $requests->links() }}</div>@endif
 
         {{-- ============ ACTIVITY ============ --}}
         @elseif($tab === 'activity')
@@ -268,7 +268,7 @@
                             <span class="dot {{ $tone }}"><i class="fa-solid {{ $ic }}"></i></span>
                             <div class="d-flex justify-content-between gap-3 flex-wrap">
                                 <div>{{ $a->description }}</div>
-                                <span class="muted small" title="{{ $a->created_at }}">{{ $a->created_at->locale('en')->diffForHumans() }}</span>
+                                <span class="muted small" title="{{ $a->created_at }}">{{ \App\Support\Bn::text($a->created_at->locale('bn')->diffForHumans()) }}</span>
                             </div>
                             <div class="muted small mt-1"><i class="fa-solid fa-user-shield me-1"></i>{{ $a->user?->name ?? 'সিস্টেম' }} · <span class="mono">{{ $a->ip_address ?: '—' }}</span></div>
                         </li>
@@ -307,12 +307,12 @@
                             </td>
                             <td class="c">
                                 @if($log->is_blocked)<span class="sec-chip bad"><i class="fa-solid fa-ban"></i> বন্ধ করা</span>
-                                @elseif($locked)<span class="sec-chip warn"><i class="fa-solid fa-clock"></i> Locked · {{ $log->locked_until->locale('en')->diffForHumans(null, true) }}</span>
+                                @elseif($locked)<span class="sec-chip warn"><i class="fa-solid fa-clock"></i> বন্ধ · {{ \App\Support\Bn::text($log->locked_until->locale('bn')->diffForHumans(null, true)) }}</span>
                                 @elseif($log->is_security_issue)<span class="sec-chip bad"><i class="fa-solid fa-shield-halved"></i> সন্দেহজনক</span>
                                 @else<span class="sec-chip mute">সাধারণ</span>@endif
                                 <div class="mt-1"><span class="sec-chip {{ in_array($lvl, ['critical', 'high']) ? 'bad' : ($lvl === 'medium' ? 'warn' : 'mute') }}" style="font-size: 12px">{{ strtoupper($lvl) }}</span></div>
                             </td>
-                            <td><div class="small">{{ $log->updated_at->format('d M, h:i A') }}</div><div class="muted" style="font-size: 12px">{{ $log->updated_at->locale('en')->diffForHumans() }}</div></td>
+                            <td><div class="small">{{ \App\Support\Bn::text($log->updated_at->format('d M, h:i A')) }}</div><div class="muted" style="font-size: 12px">{{ \App\Support\Bn::text($log->updated_at->locale('bn')->diffForHumans()) }}</div></td>
                             <td class="r">
                                 <div class="d-inline-flex gap-1">
                                     @if($log->is_blocked || $locked || $log->is_security_issue)
@@ -343,13 +343,13 @@
                     </tbody>
                 </table>
             </div>
-            @if($blockedLogs->hasPages())<div class="p-3 d-flex justify-content-between align-items-center"><span class="muted small">{{ $blockedLogs->total() }} total</span>{{ $blockedLogs->links() }}</div>@endif
+            @if($blockedLogs->hasPages())<div class="p-3 d-flex justify-content-between align-items-center"><span class="muted small">মোট {{ \App\Support\Bn::text($blockedLogs->total()) }}</span>{{ $blockedLogs->links() }}</div>@endif
         @endif
     </div>
 
     <form id="secBulkForm" action="{{ route('admin.users.security.bulk') }}" method="POST" class="d-none">@csrf<input type="hidden" name="action" value=""></form>
     <div class="sec-bulk" id="secBulk">
-        <b><span id="secBulkCount">0</span> selected</b>
+        <b><span id="secBulkCount">0</span> বাছাই করা</b>
         <button type="button" class="sec-btn sm ok" data-bulk="unblock"><i class="fa-solid fa-lock-open"></i> খুলে দিন</button>
         <button type="button" class="sec-btn sm danger" data-bulk="block"><i class="fa-solid fa-ban"></i> বন্ধ করুন</button>
     </div>
@@ -380,7 +380,7 @@
                             <label class="form-check-label small fw-semibold" for="forceChangeToggle">প্রথম লগইনে পাসওয়ার্ড বদলাতে হবে</label>
                         </div>
                     </div>
-                    <div class="modal-footer"><button type="button" class="sec-btn" data-bs-dismiss="modal">বাতিল</button><button class="sec-btn primary">Set password &amp; unblock</button></div>
+                    <div class="modal-footer"><button type="button" class="sec-btn" data-bs-dismiss="modal">বাতিল</button><button class="sec-btn primary">পাসওয়ার্ড দিন ও খুলে দিন</button></div>
                 </form>
             </div>
         </div>
@@ -423,7 +423,7 @@
                     <input type="text" name="ip_address" class="form-control mono mb-3" placeholder="103.205.71.12" required>
                     <label class="form-label small fw-bold">কারণ (ঐচ্ছিক)</label>
                     <input type="text" name="block_reason" class="form-control" maxlength="255" placeholder="সন্দেহজনক কাজ">
-                    <div class="small muted mt-2"><i class="fa-solid fa-circle-info me-1"></i> আপনার এখনকার আইপি ({{ $myIp }}) cannot be blocked.</div>
+                    <div class="small muted mt-2"><i class="fa-solid fa-circle-info me-1"></i> আপনার এখনকার আইপি ({{ $myIp }}) বন্ধ করা যাবে না।</div>
                 </div>
                 <div class="modal-footer"><button type="button" class="sec-btn" data-bs-dismiss="modal">বাতিল</button><button class="sec-btn danger">আইপি বন্ধ করুন</button></div>
             </form>

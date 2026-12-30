@@ -11,13 +11,13 @@
         <div class="sms-health__title">
             {{ $h['title'] }}
             @if($h['failed24'] > 0)
-                <span class="sms-health__chip">গত ২৪ ঘণ্টায় {{ number_format($h['failed24']) }}টি ব্যর্থ</span>
+                <span class="sms-health__chip">গত ২৪ ঘণ্টায় {{ \App\Support\Bn::text(number_format($h['failed24'])) }}টি ব্যর্থ</span>
             @endif
         </div>
         @if($h['fix'])
             <div class="sms-health__fix">{{ $h['fix'] }}</div>
         @elseif($h['last_sent'])
-            <div class="sms-health__fix">শেষ সফল SMS: {{ \Illuminate\Support\Carbon::parse($h['last_sent'])->diffForHumans() }} · সেন্ডার {{ $credentials['sender_id'] ?? '—' }} · key {{ $credentials['api_key_masked'] ?: '—' }}</div>
+            <div class="sms-health__fix">শেষ সফল SMS: {{ \App\Support\Bn::text(\Illuminate\Support\Carbon::parse($h['last_sent'])->diffForHumans()) }} · সেন্ডার {{ $credentials['sender_id'] ?? '—' }} · কী {{ $credentials['api_key_masked'] ?: '—' }}</div>
         @endif
         @if($tone === 'err' && $h['kind'] === 'key')
             <div class="sms-health__note"><i class="fa-solid fa-circle-info me-1"></i> key ঠিক না হওয়া পর্যন্ত অর্ডার, OTP ও নোটিফিকেশন SMS যাবে না (ইমেইল চলবে)।</div>

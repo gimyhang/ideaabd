@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\Admin\EventCampaignAdminController;
 use App\Models\EventCampaign;
 use App\Models\EventRegistration;
 use App\Models\User;
@@ -126,8 +125,7 @@ class ScholarshipRenamedSlugTest extends TestCase
         $this->post('/jsb', $this->payload())->assertSessionHasNoErrors();
         $reg = EventRegistration::with('campaign')->firstOrFail();
 
-        $controller = app(EventCampaignAdminController::class);
-        $text = (new \ReflectionMethod($controller, 'approvalSmsText'))->invoke($controller, $reg);
+        $text = \App\Support\CampaignSms::approval($reg);
 
         $this->assertStringContainsString($reg->registration_number, $text);
         $this->assertStringContainsString('signature=', $text, 'the scholarship form only opens through a signed link');

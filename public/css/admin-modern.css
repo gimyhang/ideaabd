@@ -97,6 +97,7 @@ a[data-no-access] {
     [data-feature-group="Content"] { --feature-hue: 322; }
     [data-feature-group="Sales"] { --feature-hue: 348; }
     [data-feature-group="Users"] { --feature-hue: 244; }
+    [data-feature-group="Outreach"] { --feature-hue: 84; }
     [data-feature-group="System"] { --feature-hue: 202; }
     [data-feature-group="Seller"] { --feature-hue: 34; }
     [data-feature-group="Website"] { --feature-hue: 137; }

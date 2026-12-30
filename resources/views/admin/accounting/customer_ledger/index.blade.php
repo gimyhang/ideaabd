@@ -22,23 +22,23 @@
     $aging90p = collect($allSummaries)->sum(fn($c) => $c['aging']['days_90p'] ?? 0);
 
     // ৳1,250 / ৳1,250.50: paisa only when there is some
-    $tk = fn ($v) => '৳' . number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0);
+    $tk = fn ($v) => '৳' . \App\Support\Bn::text(number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0));
 
-    $pageTitle = $activeCustomer ? "{$activeCustomer['name']} — কাস্টমার লেজার" : "কাস্টমার লেজার";
+    $pageTitle = $activeCustomer ? "{$activeCustomer['name']} — গ্রাহক খতিয়ান" : "গ্রাহক খতিয়ান";
 @endphp
 
 @section('title', $pageTitle)
 @section('heading')
-    <span class="fs-5 fw-bold text-dark">{{ $activeCustomer ? $activeCustomer['name'] : 'কাস্টমার লেজার' }}</span>
+    <span class="fs-5 fw-bold text-dark">{{ $activeCustomer ? $activeCustomer['name'] : 'গ্রাহক খতিয়ান' }}</span>
 @endsection
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.accounting.index') }}">হিসাব</a></li>
     @if($activeCustomer)
-        <li class="breadcrumb-item"><a href="{{ route('admin.accounting.customer-ledger.index') }}">কাস্টমার লেজার</a></li>
+        <li class="breadcrumb-item"><a href="{{ route('admin.accounting.customer-ledger.index') }}">গ্রাহক খতিয়ান</a></li>
         <li class="breadcrumb-item active" aria-current="page">স্টেটমেন্ট</li>
     @else
-        <li class="breadcrumb-item active" aria-current="page">কাস্টমার লেজার</li>
+        <li class="breadcrumb-item active" aria-current="page">গ্রাহক খতিয়ান</li>
     @endif
 @endsection
 
@@ -93,11 +93,11 @@
         <section class="lg-summary no-print">
             <div class="lg-due">
                 <div class="lg-label">মোট বাকি</div>
-                <div class="lg-amount {{ $totalDueAll > 0 ? 'text-danger' : 'text-success' }}">{{ $tk($totalDueAll) }}</div>
+                <div class="lg-amount {{ $totalDueAll > 0 ? 'text-danger' : 'text-success' }}">{{ \App\Support\Bn::text($tk($totalDueAll)) }}</div>
                 <div class="lg-meta">
-                    {{ number_format($totalCustomersCount) }} কাস্টমার · বিল {{ $tk($totalBilledAll) }} · জমা {{ $tk($totalPaidAll) }}
+                    {{ \App\Support\Bn::text(number_format($totalCustomersCount)) }} কাস্টমার · বিল {{ \App\Support\Bn::text($tk($totalBilledAll)) }} · জমা {{ \App\Support\Bn::text($tk($totalPaidAll)) }}
                     @if($totalOverdueCount > 0)
-                        · <span class="text-danger">{{ $totalOverdueCount }} মেয়াদোত্তীর্ণ</span>
+                        · <span class="text-danger">{{ \App\Support\Bn::text($totalOverdueCount) }} মেয়াদোত্তীর্ণ</span>
                     @endif
                 </div>
                 @php $sellerDue = (float) rescue(fn () => \App\Models\Bill::once()->sum('due_amount'), 0, false); @endphp
@@ -193,7 +193,7 @@
                     <div class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-bold fs-6 mb-1">
                         <i class="fa-solid fa-book-bookmark me-1"></i> বিবরণী
                     </div>
-                    <div class="text-muted small">তারিখ: <strong class="text-dark">{{ date('d M, Y') }}</strong></div>
+                    <div class="text-muted small">তারিখ: <strong class="text-dark">{{ \App\Support\Bn::text(date('d M, Y')) }}</strong></div>
                 </div>
             </div>
 
@@ -259,15 +259,15 @@
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom small">
                             <span class="text-muted">বিল হয়েছে:</span>
-                            <span class="fw-bold font-monospace text-dark">৳{{ number_format($statement['total_debit'], 2) }}</span>
+                            <span class="fw-bold font-monospace text-dark">৳{{ \App\Support\Bn::text(number_format($statement['total_debit'], 2)) }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-1 border-bottom small">
                             <span class="text-muted">পরিশোধ:</span>
-                            <span class="fw-bold font-monospace text-success">৳{{ number_format($statement['total_credit'], 2) }}</span>
+                            <span class="fw-bold font-monospace text-success">৳{{ \App\Support\Bn::text(number_format($statement['total_credit'], 2)) }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-2 fw-bold fs-6 {{ $statement['net_due'] > 0 ? 'text-danger' : 'text-success' }}">
                             <span>বাকি:</span>
-                            <span class="font-monospace">৳{{ number_format($statement['net_due'], 2) }}</span>
+                            <span class="font-monospace">৳{{ \App\Support\Bn::text(number_format($statement['net_due'], 2)) }}</span>
                         </div>
                     </div>
                 </div>
@@ -278,14 +278,14 @@
                 <div class="alert alert-warning border-warning-subtle rounded-3 p-3 mb-4 no-print">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div>
-                            <strong class="text-dark"><i class="fa-solid fa-triangle-exclamation text-warning me-1.5"></i>বাকি বিল ({{ count($statement['due_invoices']) }}):</strong>
+                            <strong class="text-dark"><i class="fa-solid fa-triangle-exclamation text-warning me-1.5"></i>বাকি বিল ({{ \App\Support\Bn::text(count($statement['due_invoices'])) }}):</strong>
                             <div class="small text-muted mt-1 d-flex flex-wrap gap-1.5">
                                 @foreach($statement['due_invoices'] as $di)
                                     <span class="badge bg-white text-dark border p-1.5 font-monospace">
-                                        বিল নম্বর{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})
+                                        বিল নম্বর{{ $di->invoice_no }} (বাকি: ৳{{ \App\Support\Bn::text(number_format($di->due_amount, 2)) }})
                                         @if($di->due_date)
                                             <span class="{{ $di->is_overdue ? 'text-danger fw-bold' : 'text-primary' }} ms-1">
-                                                | Exp: {{ $di->due_date->format('d/m/y') }}
+                                                | Exp: {{ \App\Support\Bn::text($di->due_date->format('d/m/y')) }}
                                             </span>
                                         @endif
                                     </span>
@@ -323,7 +323,7 @@
                         @if($statement['opening_balance'] != 0)
                             <tr class="table-light">
                                 <td colspan="7" class="text-end fw-bold">আগের স্থিতি:</td>
-                                <td class="text-end fw-bold font-monospace text-danger">৳{{ number_format($statement['opening_balance'], 2) }}</td>
+                                <td class="text-end fw-bold font-monospace text-danger">৳{{ \App\Support\Bn::text(number_format($statement['opening_balance'], 2)) }}</td>
                                 <td class="no-print"></td>
                             </tr>
                         @endif
@@ -332,7 +332,7 @@
                             <tr>
                                 <td class="text-center small text-muted">{{ $idx + 1 }}</td>
                                 <td class="font-monospace small text-dark fw-medium">
-                                    {{ date('d M, Y', strtotime($entry['date'])) }}
+                                    {{ \App\Support\Bn::text(date('d M, Y', strtotime($entry['date']))) }}
                                 </td>
                                 <td>
                                     @if($entry['type'] === 'invoice')
@@ -366,13 +366,13 @@
                                     @endif
                                 </td>
                                 <td class="text-end font-monospace fw-semibold {{ $entry['debit'] > 0 ? 'text-danger' : 'text-muted' }}">
-                                    {{ $entry['debit'] > 0 ? '৳' . number_format($entry['debit'], 2) : '—' }}
+                                    {{ \App\Support\Bn::text($entry['debit'] > 0 ? '৳' . number_format($entry['debit'], 2) : '—') }}
                                 </td>
                                 <td class="text-end font-monospace fw-bold {{ $entry['credit'] > 0 ? 'text-success' : 'text-muted' }}">
-                                    {{ $entry['credit'] > 0 ? '৳' . number_format($entry['credit'], 2) : '—' }}
+                                    {{ \App\Support\Bn::text($entry['credit'] > 0 ? '৳' . number_format($entry['credit'], 2) : '—') }}
                                 </td>
                                 <td class="text-end font-monospace fw-bold {{ $entry['balance'] > 0 ? 'text-danger' : 'text-success' }}">
-                                    ৳{{ number_format($entry['balance'], 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($entry['balance'], 2)) }}
                                 </td>
                                 <td class="text-center no-print">
                                     @if($entry['type'] === 'invoice')
@@ -402,10 +402,10 @@
                     <tfoot class="table-light">
                         <tr class="fw-bold">
                             <td colspan="5" class="text-end">মোট:</td>
-                            <td class="text-end font-monospace text-danger">৳{{ number_format($statement['total_debit'], 2) }}</td>
-                            <td class="text-end font-monospace text-success">৳{{ number_format($statement['total_credit'], 2) }}</td>
+                            <td class="text-end font-monospace text-danger">৳{{ \App\Support\Bn::text(number_format($statement['total_debit'], 2)) }}</td>
+                            <td class="text-end font-monospace text-success">৳{{ \App\Support\Bn::text(number_format($statement['total_credit'], 2)) }}</td>
                             <td class="text-end font-monospace fs-6 {{ $statement['net_due'] > 0 ? 'text-danger' : 'text-success' }}">
-                                {{ $statement['advance'] > 0 ? 'অগ্রিম ৳' . number_format($statement['advance'], 2) : '৳' . number_format($statement['net_due'], 2) }}
+                                {{ \App\Support\Bn::text($statement['advance'] > 0 ? 'অগ্রিম ৳' . number_format($statement['advance'], 2) : '৳' . number_format($statement['net_due'], 2)) }}
                             </td>
                             <td class="no-print"></td>
                         </tr>
@@ -439,7 +439,7 @@
                     </div>
                     <div class="col-4">
                         <div class="text-muted small" style="font-size: 12px;">
-                            ছাপা: {{ date('d/m/Y h:i A') }}<br>
+                            ছাপা: {{ \App\Support\Bn::text(date('d/m/Y h:i A')) }}<br>
                             কম্পিউটারে তৈরি বিবরণী
                         </div>
                     </div>
@@ -543,10 +543,10 @@
                         <div class="mb-3">
                             <label class="form-label small fw-bold text-dark">বিল (ঐচ্ছিক):</label>
                             <select name="invoice_id" id="ledgerInvoiceSelect" class="form-select" onchange="onLedgerInvoiceChange(this)">
-                                <option value="" data-due="{{ $statement['balance_now'] }}">পুরনো বিল আগে, নিজে থেকে (মোট বাকি ৳{{ number_format($statement['balance_now'], 2) }})</option>
+                                <option value="" data-due="{{ $statement['balance_now'] }}">পুরনো বিল আগে, নিজে থেকে (মোট বাকি ৳{{ \App\Support\Bn::text(number_format($statement['balance_now'], 2)) }})</option>
                                 @foreach($statement['due_invoices'] as $di)
                                     <option value="{{ $di->id }}" data-due="{{ $di->due_amount }}">
-                                        বিল নম্বর{{ $di->invoice_no }} (Due: ৳{{ number_format($di->due_amount, 2) }})
+                                        বিল নম্বর{{ $di->invoice_no }} (বাকি: ৳{{ \App\Support\Bn::text(number_format($di->due_amount, 2)) }})
                                     </option>
                                 @endforeach
                             </select>
@@ -570,10 +570,10 @@
                                 <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>হিসাবের ধরন:</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <input type="radio" class="btn-check" name="ledger_calc_mode" id="ledgerCalcModeGross" value="gross" checked onchange="switchLedgerCalcMode('gross')">
-                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeGross" style="font-size: 12px;">1. Gross (From Due)</label>
+                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeGross" style="font-size: 12px;">১. মোট (বাকি থেকে)</label>
                                     
                                     <input type="radio" class="btn-check" name="ledger_calc_mode" id="ledgerCalcModeNet" value="net" onchange="switchLedgerCalcMode('net')">
-                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeNet" style="font-size: 12px;">2. Net (From Received)</label>
+                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="ledgerCalcModeNet" style="font-size: 12px;">২. নিট (পাওয়া টাকা থেকে)</label>
                                 </div>
                             </div>
 
@@ -582,7 +582,7 @@
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-bold text-dark mb-0">VDS (ভ্যাট):</label>
+                                            <label class="form-label small fw-bold text-dark mb-0">ভ্যাট:</label>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerVatRate(0)">0%</button>
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerVatRate(5)">5%</button>
@@ -603,7 +603,7 @@
                                 <div class="col-md-6 col-12">
                                     <div class="p-2.5 bg-white rounded-3 border">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-bold text-dark mb-0">TDS (কর):</label>
+                                            <label class="form-label small fw-bold text-dark mb-0">কর:</label>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerTaxRate(0)">0%</button>
                                                 <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1.5" onclick="setLedgerTaxRate(2)">2%</button>
@@ -953,9 +953,9 @@
         const dDed = document.getElementById('displayLedgerCalcDeductions');
         const dGross = document.getElementById('displayLedgerCalcGross');
 
-        if (dNet) dNet.textContent = '৳' + Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        if (dDed) dDed.textContent = '৳' + Number(deductions || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        if (dGross) dGross.textContent = '৳' + Number(gross || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (dNet) dNet.textContent = '৳' + bnNum(Number(net || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        if (dDed) dDed.textContent = '৳' + bnNum(Number(deductions || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        if (dGross) dGross.textContent = '৳' + bnNum(Number(gross || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     }
 
     // Quick Date Preset Handler
@@ -1025,7 +1025,7 @@
             // Skip action column (last column)
             const len = cols.length > 1 ? cols.length - 1 : cols.length;
             for (let j = 0; j < len; j++) {
-                let text = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, ' ').replace(/\s+/g, ' ').trim();
+                let text = cols[j].innerText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\r\n|\n|\r)/gm, ' ').replace(/\s+/g, ' ').trim();
                 text = text.replace(/"/g, '""');
                 row.push('"' + text + '"');
             }
@@ -1057,7 +1057,7 @@
             const cols = rows[i].querySelectorAll('td, th');
             const len = cols.length > 1 ? cols.length - 1 : cols.length;
             for (let j = 0; j < len; j++) {
-                row.push(cols[j].innerText.replace(/(\r\n|\n|\r)/gm, ' ').replace(/\s+/g, ' ').trim());
+                row.push(cols[j].innerText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\r\n|\n|\r)/gm, ' ').replace(/\s+/g, ' ').trim());
             }
             text.push(row.join('\t'));
         }

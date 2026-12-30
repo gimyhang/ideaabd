@@ -39,15 +39,15 @@
     </div>
 
     <section class="cg-card cg-summary">
-        <div><div class="lbl">স্টক শেষ</div><div class="val {{ $counts['out'] ? 'text-danger' : '' }}">{{ number_format($counts['out']) }}</div><div class="cg-sub">টি বই, সম্প্রতি বিক্রি হয়েছে</div></div>
-        <div><div class="lbl">কমে এসেছে</div><div class="val">{{ number_format($counts['low']) }}</div><div class="cg-sub">{{ $settings['level'] }} কপি বা তার কম, অথবা {{ $settings['cover_days'] }} দিনের মধ্যে শেষ</div></div>
-        <div><div class="lbl">ছাপাতে / আনাতে হবে</div><div class="val">{{ number_format($toOrder) }} কপি</div><div class="cg-sub">প্রায় দুই মাসের বিক্রির হিসাবে</div></div>
+        <div><div class="lbl">স্টক শেষ</div><div class="val {{ $counts['out'] ? 'text-danger' : '' }}">{{ \App\Support\Bn::text(number_format($counts['out'])) }}</div><div class="cg-sub">টি বই, সম্প্রতি বিক্রি হয়েছে</div></div>
+        <div><div class="lbl">কমে এসেছে</div><div class="val">{{ \App\Support\Bn::text(number_format($counts['low'])) }}</div><div class="cg-sub">{{ \App\Support\Bn::text($settings['level']) }} কপি বা তার কম, অথবা {{ \App\Support\Bn::text($settings['cover_days']) }} দিনের মধ্যে শেষ</div></div>
+        <div><div class="lbl">ছাপাতে / আনাতে হবে</div><div class="val">{{ \App\Support\Bn::text(number_format($toOrder)) }} কপি</div><div class="cg-sub">প্রায় দুই মাসের বিক্রির হিসাবে</div></div>
     </section>
 
     <form class="cg-filter no-print" method="GET" action="{{ route('admin.stock-alerts.index') }}">
         <input type="search" name="q" class="form-control" value="{{ $q }}" placeholder="বইয়ের নাম" aria-label="বই খুঁজুন">
         <div class="cg-seg">
-            @foreach(['' => 'সব (' . $counts['all'] . ')', 'out' => 'শেষ (' . $counts['out'] . ')', 'low' => 'কম (' . $counts['low'] . ')'] as $k => $label)
+            @foreach(['' => 'সব (' . \App\Support\Bn::text($counts['all']) . ')', 'out' => 'শেষ (' . \App\Support\Bn::text($counts['out']) . ')', 'low' => 'কম (' . \App\Support\Bn::text($counts['low']) . ')'] as $k => $label)
                 <a href="{{ route('admin.stock-alerts.index', array_filter(['state' => $k, 'q' => $q])) }}" class="{{ $state === $k ? 'on' : '' }}">{{ $label }}</a>
             @endforeach
         </div>
@@ -74,12 +74,12 @@
                             <tr class="{{ $r['state'] === 'out' ? 'cg-edge-bad' : 'cg-edge-warn' }}">
                                 <td>
                                     <a href="{{ route('admin.inventory.book', $r['book']->id) }}" class="cg-name">{{ $r['book']->title }}</a>
-                                    <div class="cg-sub">মূল্য ৳{{ number_format((float) $r['book']->price) }}</div>
+                                    <div class="cg-sub">মূল্য ৳{{ \App\Support\Bn::text(number_format((float) $r['book']->price)) }}</div>
                                 </td>
                                 <td class="cg-num">
-                                    @if($r['state'] === 'out')<span class="cg-pill bad">শেষ</span>@else<b>{{ number_format($r['stock']) }}</b>@endif
+                                    @if($r['state'] === 'out')<span class="cg-pill bad">শেষ</span>@else<b>{{ \App\Support\Bn::text(number_format($r['stock'])) }}</b>@endif
                                 </td>
-                                <td class="cg-num">{{ $r['sold30'] ? number_format($r['sold30']) : '—' }}</td>
+                                <td class="cg-num">{{ \App\Support\Bn::text($r['sold30'] ? number_format($r['sold30']) : '—') }}</td>
                                 <td class="cg-num">
                                     @if($r['state'] === 'out')
                                         <span class="cg-sub">—</span>
@@ -89,7 +89,7 @@
                                         <span class="cg-sub">সীমার নিচে</span>
                                     @endif
                                 </td>
-                                <td class="cg-num fw-semibold">{{ $r['order'] ? number_format($r['order']) : '—' }}</td>
+                                <td class="cg-num fw-semibold">{{ \App\Support\Bn::text($r['order'] ? number_format($r['order']) : '—') }}</td>
                                 @if($hasLevel)
                                     <td class="no-print">
                                         <form method="POST" action="{{ route('admin.stock-alerts.level', $r['book']->id) }}" class="cg-inline">

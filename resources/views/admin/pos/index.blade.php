@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'POS — স্টলের বিক্রি')
-@section('heading', 'কাউন্টার')
+@section('title', 'কাউন্টার (POS)')
+@section('heading', 'কাউন্টার (POS)')
 
 @section('breadcrumb')
     <li class="breadcrumb-item active">কাউন্টার</li>
@@ -43,7 +43,7 @@
             <div class="ps-register__dot"></div>
             <div class="ps-register__text">
                 <div class="ps-register__name" data-f="reg-name">{{ $register->name ?? 'রেজিস্টার খোলা নেই' }}</div>
-                <div class="ps-register__sub" data-f="reg-sub">{{ $register ? (($register->stallLocationId() ? 'স্টক: ' . $register->stockPlace?->name : null) ?: ($register->location ?: 'খোলা হয়েছে ' . $register->created_at->format('h:i A'))) : 'বিক্রি শুরু করতে রেজিস্টার খুলুন' }}</div>
+                <div class="ps-register__sub" data-f="reg-sub">{{ \App\Support\Bn::text($register ? (($register->stallLocationId() ? 'স্টক: ' . $register->stockPlace?->name : null) ?: ($register->location ?: 'খোলা হয়েছে ' . $register->created_at->format('h:i A'))) : 'বিক্রি শুরু করতে রেজিস্টার খুলুন') }}</div>
             </div>
             <button type="button" class="ps-link" data-action="open-register" data-f="reg-btn" @if($register) hidden @endif>খুলুন</button>
         </div>
@@ -395,6 +395,6 @@
 @endsection
 
 @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer integrity="sha384-IkRTkdAeAAAqE2ct5zNAfMiX8+H35pGJp8j7+ZFwh7PKaJh5eunsOFAb9l6Z9R7r" crossorigin="anonymous"></script>
+    <script src="{{ asset('vendor/quagga2-1.8.4/quagga.min.js') }}" defer></script>
     <script src="{{ asset('js/admin-pos.js') }}?v={{ @filemtime(public_path('js/admin-pos.js')) }}" defer></script>
 @endpush

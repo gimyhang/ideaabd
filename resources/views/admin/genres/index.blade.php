@@ -18,9 +18,9 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
                 <h5 class="fw-bold mb-0">জনরার তালিকা</h5>
-                <small class="text-muted">One list for the book form and publisher portal; changes apply everywhere.</small>
+                <small class="text-muted">বইয়ের ফরম আর প্রকাশকের পাতায় একই তালিকা; এখানে বদলালে সবখানে বদলাবে।</small>
             </div>
-            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="genreCount">{{ $genres->where('is_active', true)->count() }} active</span>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2" id="genreCount">{{ \App\Support\Bn::text($genres->where('is_active', true)->count()) }} চালু</span>
         </div>
 
         <div class="table-responsive">
@@ -48,7 +48,7 @@
                         <td><code>{{ $g->slug }}</code></td>
                         <td><input type="text" class="form-control form-control-sm" data-field="name_en" value="{{ $g->name_en }}" maxlength="150"></td>
                         <td><input type="text" class="form-control form-control-sm" data-field="name_bn" value="{{ $g->name_bn }}" maxlength="150"></td>
-                        <td class="text-center"><span class="badge bg-light text-dark border" data-books>{{ $g->books_count }}</span></td>
+                        <td class="text-center"><span class="badge bg-light text-dark border" data-books>{{ \App\Support\Bn::text($g->books_count) }}</span></td>
                         <td class="text-center"><div class="form-check form-switch d-inline-block m-0"><input class="form-check-input" type="checkbox" data-field="is_active" @checked($g->is_active)></div></td>
                         <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-delete title="{{ $g->books_count ? 'ব্যবহারে আছে — বন্ধ করে রাখুন' : 'মুছুন' }}" @disabled($g->books_count > 0)><i class="fa-solid fa-trash-can"></i></button></td>
                     </tr>
@@ -69,9 +69,9 @@
     <div class="card border-0 shadow-sm rounded-4 p-3 p-md-4">
         <h6 class="fw-bold mb-3">জনরা যোগ করুন</h6>
         <form id="genreAdd" class="row g-2 align-items-end">
-            <div class="col-md-3"><label class="form-label small fw-bold">পাতার ঠিকানা (slug) <span class="text-muted fw-normal">(optional)</span></label><input type="text" name="slug" class="form-control" placeholder="made automatically" pattern="[a-z0-9_]+" maxlength="100"></div>
-            <div class="col-md-4"><label class="form-label small fw-bold">ইংরেজি</label><input type="text" name="name_en" class="form-control" maxlength="150" placeholder="optional if Bangla is given"></div>
-            <div class="col-md-3"><label class="form-label small fw-bold">বাংলা</label><input type="text" name="name_bn" class="form-control" maxlength="150" placeholder="optional if English is given"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold">পাতার ঠিকানা (slug) <span class="text-muted fw-normal">(না দিলেও চলে)</span></label><input type="text" name="slug" class="form-control" placeholder="made automatically" pattern="[a-z0-9_]+" maxlength="100"></div>
+            <div class="col-md-4"><label class="form-label small fw-bold">ইংরেজি</label><input type="text" name="name_en" class="form-control" maxlength="150" placeholder="বাংলা দিলে না দিলেও চলবে"></div>
+            <div class="col-md-3"><label class="form-label small fw-bold">বাংলা</label><input type="text" name="name_bn" class="form-control" maxlength="150" placeholder="ইংরেজি দিলে না দিলেও চলবে"></div>
             <div class="col-md-2"><button class="btn btn-primary w-100 fw-bold">যোগ করুন</button></div>
         </form>
         <div class="small text-muted mt-2">Type the name in Bangla or English (or both); the slug is made for you. It is permanent (books store it).</div>
@@ -101,7 +101,7 @@
     tbody.addEventListener('change', function (e) {
         var f = e.target.dataset.field; if (!f) return;
         var tr = e.target.closest('tr'), val = f === 'is_active' ? e.target.checked : e.target.value.trim();
-        if (f === 'name_en' && !val) { toast('English name is required.', true); return; }
+        if (f === 'name_en' && !val) { toast('ইংরেজি নাম লাগবে।', true); return; }
         call('PUT', root.dataset.base + '/' + tr.dataset.id, (function (o) { o[f] = val; return o; })({}))
             .then(function (d) { toast(d.message); recount(); })
             .catch(function (err) { toast(err.message, true); if (f === 'is_active') e.target.checked = !e.target.checked; });

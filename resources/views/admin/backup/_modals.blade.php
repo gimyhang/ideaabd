@@ -3,7 +3,7 @@
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content text-center p-4 bk-progress">
             <div class="bk-progress-orb mx-auto mb-3"><i class="fa-solid fa-database" id="progressIcon"></i></div>
-            <h6 class="mb-1 fw-bold" id="progressTitle">Backup চলছে</h6>
+            <h6 class="mb-1 fw-bold" id="progressTitle">ব্যাকআপ চলছে</h6>
             <small class="text-muted d-block" id="progressNote">পেজটি বন্ধ করবেন না</small>
             <div class="bk-progress-bar mt-3"><i></i></div>
             <small class="text-muted d-block mt-2 font-monospace" id="progressTime">০:০০</small>

@@ -1,33 +1,16 @@
 @extends('layouts.admin')
 
-@section('title', 'ব্যবহারকারী')
-@section('heading', 'ব্যবহারকারী')
+@section('title', 'সব ব্যবহারকারী')
+@section('heading', 'সব ব্যবহারকারী')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">ব্যবহারকারী</li>
+    <li class="breadcrumb-item active" aria-current="page">সব ব্যবহারকারী</li>
 @endsection
 
 @section('actions')
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <a href="{{ route('admin.customers') }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-tag me-1.5"></i> ক্রেতা
-        </a>
-        <a href="{{ route('admin.event-campaigns.index') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-calendar-check me-1.5"></i> অনুষ্ঠান
-        </a>
-        <a href="{{ route('admin.registrations.index') }}" class="btn btn-outline-warning text-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-check me-1.5"></i> অংশীদারের আবেদন
-        </a>
-        <a href="{{ route('admin.authors') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-pen-nib me-1.5"></i> লেখক
-        </a>
-        <a href="{{ route('admin.sub-admins.create') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-user-shield me-1.5"></i> কর্মী
-        </a>
-        <a href="{{ route('admin.users.security.index') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 shadow-xs">
-            <i class="fa-solid fa-shield-halved me-1.5"></i> নিরাপত্তা
-        </a>
-    </div>
+    <a href="{{ route('admin.registrations.index') }}" class="btn btn-outline-secondary"><i class="fa-solid fa-user-check"></i> অংশীদারের আবেদন</a>
+    <a href="{{ route('admin.users.security.index') }}" class="btn btn-outline-secondary"><i class="fa-solid fa-shield-halved"></i> নিরাপত্তা</a>
+    <a href="{{ route('admin.sub-admins.create') }}" class="btn btn-primary"><i class="fa-solid fa-user-plus"></i> নতুন কর্মী</a>
 @endsection
 
 @section('content')
@@ -60,13 +43,13 @@
                         </span>
                         @if(($counts['authors_pending'] ?? 0) > 0)
                             <span class="badge bg-danger rounded-pill px-2 py-0.5 small badge-pulse" title="অনুমোদন বাকি">
-                                {{ $counts['authors_pending'] }} অপেক্ষমাণ
+                                {{ \App\Support\Bn::text($counts['authors_pending']) }} অপেক্ষমাণ
                             </span>
                         @endif
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
-                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['authors'] ?? 0) }}</h4>
-                        <small class="text-success fw-semibold" style="font-size: 12px;">{{ number_format($counts['authors_approved'] ?? 0) }} অনুমোদিত</small>
+                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ \App\Support\Bn::text(number_format($counts['authors'] ?? 0)) }}</h4>
+                        <small class="text-success fw-semibold" style="font-size: 12px;">{{ \App\Support\Bn::text(number_format($counts['authors_approved'] ?? 0)) }} অনুমোদিত</small>
                     </div>
                 </div>
             </a>
@@ -81,11 +64,10 @@
                             <i class="fa-solid fa-cart-shopping text-info"></i>
                             <span>ক্রেতা</span>
                         </span>
-                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-1.5" style="font-size: 12px;">ক্রেতা</span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
-                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['customers'] ?? 0) }}</h4>
-                        <small class="text-muted" style="font-size: 12px;">{{ number_format($counts['customers_active'] ?? 0) }} চালু</small>
+                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ \App\Support\Bn::text(number_format($counts['customers'] ?? 0)) }}</h4>
+                        <small class="text-muted" style="font-size: 12px;">{{ \App\Support\Bn::text(number_format($counts['customers_active'] ?? 0)) }} চালু</small>
                     </div>
                 </div>
             </a>
@@ -102,7 +84,7 @@
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
-                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['publishers'] ?? 0) }}</h4>
+                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ \App\Support\Bn::text(number_format($counts['publishers'] ?? 0)) }}</h4>
                         <small class="text-muted" style="font-size: 12px;">অ্যাকাউন্ট</small>
                     </div>
                 </div>
@@ -120,7 +102,7 @@
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
-                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['sellers'] ?? 0) }}</h4>
+                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ \App\Support\Bn::text(number_format($counts['sellers'] ?? 0)) }}</h4>
                         <small class="text-muted" style="font-size: 12px;">সেলার</small>
                     </div>
                 </div>
@@ -138,7 +120,7 @@
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
-                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['staff'] ?? 0) }}</h4>
+                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ \App\Support\Bn::text(number_format($counts['staff'] ?? 0)) }}</h4>
                         <small class="text-muted" style="font-size: 12px;">এডমিন</small>
                     </div>
                 </div>
@@ -156,7 +138,7 @@
                         </span>
                     </div>
                     <div class="d-flex align-items-baseline justify-content-between mt-1">
-                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ number_format($counts['total'] ?? 0) }}</h4>
+                        <h4 class="fw-bold mb-0 text-dark font-monospace">{{ \App\Support\Bn::text(number_format($counts['total'] ?? 0)) }}</h4>
                         <small class="text-muted" style="font-size: 12px;">মোট</small>
                     </div>
                 </div>
@@ -223,11 +205,11 @@
 
                 {{-- Per Page & Reset --}}
                 <div class="col-6 col-md-3 col-lg-2 d-flex align-items-center justify-content-end gap-1.5">
-                    <select name="per_page" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
-                        <option value="10" @selected($perPage == 10)>10</option>
-                        <option value="20" @selected($perPage == 20)>20</option>
-                        <option value="50" @selected($perPage == 50)>50</option>
-                        <option value="100" @selected($perPage == 100)>100</option>
+                    <select name="per_page" class="form-select form-select-sm" aria-label="প্রতি পাতায় কতজন" onchange="this.form.submit()">
+                        <option value="10" @selected($perPage == 10)>১০টি করে</option>
+                        <option value="20" @selected($perPage == 20)>২০টি করে</option>
+                        <option value="50" @selected($perPage == 50)>৫০টি করে</option>
+                        <option value="100" @selected($perPage == 100)>১০০টি করে</option>
                     </select>
 
                     @if(request()->hasAny(['search', 'reg_status', 'is_active', 'sort', 'per_page']))
@@ -283,7 +265,7 @@
             </div>
 
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1.5 fw-bold font-monospace">
-                মোট: {{ number_format($users->total()) }}
+                মোট: {{ \App\Support\Bn::text(number_format($users->total())) }}
             </span>
         </div>
 
@@ -345,7 +327,7 @@
                                     @if(auth()->user()->isAdmin() && !$user->isSubAdmin())
                                         <input type="checkbox" class="form-check-input user-check d-block mx-auto mb-1" value="{{ $user->id }}" data-name="{{ $user->name }}" data-status="{{ $user->reg_status }}" aria-label="{{ $user->name }} বাছুন">
                                     @endif
-                                    {{ $users->firstItem() + $index }}
+                                    {{ \App\Support\Bn::text($users->firstItem() + $index) }}
                                 </td>
 
                                 {{-- 2. Role Specific Info Column --}}
@@ -397,7 +379,7 @@
                                     <td>
                                         @if($authorRecord)
                                             <a href="{{ route('admin.authors', ['search' => $authorRecord->name]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1 mb-1 d-inline-block">
-                                                <i class="fa-solid fa-book me-1"></i>{{ $authorRecord->books_count ?? 0 }} বই
+                                                <i class="fa-solid fa-book me-1"></i>{{ \App\Support\Bn::text($authorRecord->books_count ?? 0) }} বই
                                             </a>
                                             <div class="small text-muted font-monospace" style="font-size: 12px;">
                                                 /{{ Str::limit($authorRecord->slug, 14) }}
@@ -448,7 +430,7 @@
                                     </td>
 
                                     {{-- Date --}}
-                                    <td class="text-muted small">{{ $user->created_at ? $user->created_at->format('d M, Y') : '—' }}</td>
+                                    <td class="text-muted small">{{ \App\Support\Bn::text($user->created_at ? $user->created_at->format('d M, Y') : '—') }}</td>
 
                                 @elseif(in_array($role, ['buyer', 'customer']))
                                     {{-- CUSTOMER VIEW --}}
@@ -484,14 +466,14 @@
                                     {{-- Orders --}}
                                     <td>
                                         <a href="{{ route('admin.ecommerce-orders', ['customer' => $user->id]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill text-decoration-none px-2.5 py-1">
-                                            <i class="fa-solid fa-box-archive me-1"></i>{{ $ordersCount }} অর্ডার
+                                            <i class="fa-solid fa-box-archive me-1"></i>{{ \App\Support\Bn::text($ordersCount) }} অর্ডার
                                         </a>
                                     </td>
 
                                     {{-- Points --}}
                                     <td>
                                         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5 font-monospace">
-                                            <i class="fa-solid fa-star text-warning me-1"></i>{{ number_format($user->loyalty_points ?? 0) }} pts
+                                            <i class="fa-solid fa-star text-warning me-1"></i>{{ \App\Support\Bn::text(number_format($user->loyalty_points ?? 0)) }} পয়েন্ট
                                         </span>
                                     </td>
 
@@ -505,7 +487,7 @@
                                     </td>
 
                                     {{-- Date --}}
-                                    <td class="text-muted small">{{ $user->created_at ? $user->created_at->format('d M, Y') : '—' }}</td>
+                                    <td class="text-muted small">{{ \App\Support\Bn::text($user->created_at ? $user->created_at->format('d M, Y') : '—') }}</td>
 
                                 @else
                                     {{-- GENERAL VIEW FOR ALL ROLES --}}
@@ -557,7 +539,7 @@
                                     </td>
 
                                     {{-- Date --}}
-                                    <td class="text-muted small">{{ $user->created_at ? $user->created_at->format('d M, Y') : '—' }}</td>
+                                    <td class="text-muted small">{{ \App\Support\Bn::text($user->created_at ? $user->created_at->format('d M, Y') : '—') }}</td>
                                 @endif
 
                                 {{-- Function Actions (Single Word Titles) --}}
@@ -572,16 +554,6 @@
                                             <span>পাসওয়ার্ড</span>
                                         </button>
 
-                                        {{-- 1b. View this user's own dashboard (administrator only, read-only) --}}
-                                        @if (auth()->user()->isAdmin() && !$user->isAdmin() && $user->id !== auth()->id())
-                                            <form method="POST" action="{{ route('admin.users.impersonate', $user->id) }}" class="d-inline m-0">
-                                                @csrf
-                                                <button type="submit" class="action-pill-btn bg-light text-dark" title="এই ব্যবহারকারীর ড্যাশবোর্ড খুলুন (শুধু দেখা)">
-                                                    <span>ড্যাশবোর্ড</span>
-                                                </button>
-                                            </form>
-                                        @endif
-
                                         {{-- 2. Role Assignment (administrator only, as on the server) --}}
                                         @if (auth()->user()->isAdmin() && $user->id !== auth()->id())
                                         <button type="button" class="action-pill-btn bg-light text-success" 
@@ -590,17 +562,6 @@
                                             <i class="fa-solid fa-user-gear"></i>
                                             <span>ভূমিকা</span>
                                         </button>
-                                        @endif
-
-                                        {{-- 3. Direct Link depending on Role --}}
-                                        @if(\App\Support\AccountRole::has($user, 'author'))
-                                            <a href="{{ route('admin.authors', ['search' => $user->name]) }}" class="action-pill-btn bg-light text-dark" title="তালিকা দেখুন">
-                                                <i class="fa-solid fa-arrow-up-right-from-square text-muted"></i>
-                                            </a>
-                                        @elseif(\App\Support\AccountRole::main($user) === 'buyer')
-                                            <a href="{{ route('admin.ecommerce-orders', ['customer' => $user->id]) }}" class="action-pill-btn bg-light text-dark" title="অর্ডার দেখুন">
-                                                <i class="fa-solid fa-bag-shopping text-muted"></i>
-                                            </a>
                                         @endif
 
                                         {{-- 4. More Options Dropdown --}}
@@ -614,6 +575,19 @@
                                                         <i class="fa-solid fa-file-invoice text-info me-2"></i> বিস্তারিত
                                                     </a>
                                                 </li>
+                                                @if (auth()->user()->isAdmin() && !$user->isAdmin() && $user->id !== auth()->id())
+                                                    <li>
+                                                        <form method="POST" action="{{ route('admin.users.impersonate', $user->id) }}" class="m-0">
+                                                            @csrf
+                                                            <button type="submit" class="dropdown-item py-1.5"><i class="fa-solid fa-eye text-primary me-2"></i> এর ড্যাশবোর্ড দেখুন</button>
+                                                        </form>
+                                                    </li>
+                                                @endif
+                                                @if(\App\Support\AccountRole::has($user, 'author'))
+                                                    <li><a href="{{ route('admin.authors', ['search' => $user->name]) }}" class="dropdown-item py-1.5"><i class="fa-solid fa-pen-nib text-muted me-2"></i> লেখকের তালিকায়</a></li>
+                                                @elseif(\App\Support\AccountRole::main($user) === 'buyer')
+                                                    <li><a href="{{ route('admin.ecommerce-orders', ['customer' => $user->id]) }}" class="dropdown-item py-1.5"><i class="fa-solid fa-bag-shopping text-muted me-2"></i> অর্ডার</a></li>
+                                                @endif
                                                 <li>
                                                     <form action="{{ route('admin.users.security.generate-otp') }}" method="POST" class="m-0"
                                                           data-confirm="{{ $user->name }} এর জন্য একবারের ওটিপি তৈরি করবেন?">
@@ -662,7 +636,7 @@
         @if($users->hasPages())
             <div class="card-footer bg-white border-top p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="small text-muted">
-                    দেখানো হচ্ছে {{ $users->firstItem() }} to {{ $users->lastItem() }} of {{ number_format($users->total()) }} users
+                    দেখানো হচ্ছে {{ \App\Support\Bn::text($users->firstItem()) }} to {{ \App\Support\Bn::text($users->lastItem()) }} of {{ \App\Support\Bn::text(number_format($users->total())) }} জন
                 </span>
                 <div>
                     {{ $users->links('pagination::bootstrap-5') }}

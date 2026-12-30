@@ -76,8 +76,11 @@ class RawMaterialStock
             self::createTables();
             Cache::put(self::SCHEMA_FLAG, true, 86400);
             if (!Cache::get(self::BACKFILL_FLAG)) {
-                self::backfill();
-                Cache::forever(self::BACKFILL_FLAG, true);
+                // several people opening the page at once: one of them does it
+                Cache::lock('rms:backfill', 120)->get(function () {
+                    self::backfill();
+                    Cache::forever(self::BACKFILL_FLAG, true);
+                });
             }
             return true;
         } catch (\Throwable $e) {
@@ -125,6 +128,8 @@ class RawMaterialStock
             return;
         }
         try {
+            DB::transaction(function () use ($purchase) {
+            PublisherPurchase::withTrashed()->whereKey($purchase->id)->lockForUpdate()->value('id');   // two rebuilds of one bill never mix
             RawMaterialMove::where('purchase_id', $purchase->id)->delete();
             if ($purchase->trashed() || $purchase->purchase_category !== 'raw_materials') {
                 return;
@@ -154,6 +159,7 @@ class RawMaterialStock
                     'created_by'       => $purchase->created_by,
                 ]);
             }
+            });
         } catch (\Throwable $e) {
             Log::warning("RawMaterialStock::syncPurchase #{$purchase->id}: " . $e->getMessage());
         }
@@ -294,6 +300,30 @@ class RawMaterialStock
     public static function averageCost(int $materialId, ?string $until = null): float
     {
         return (float) (self::totals([$materialId], $until)[$materialId]['avg_cost'] ?? 0);
+    }
+
+    /**
+     * The least there is at the end of any day from this date on: what can be taken out on that date without a later
+     * day going below zero. $except leaves one move out of the count.
+     */
+    public static function lowestFrom(int $materialId, string $from, ?int $except = null): float
+    {
+        $bal = 0.0;
+        $low = null;
+        $days = DB::table('raw_material_moves')->where('raw_material_id', $materialId)->when($except, fn ($q) => $q->where('id', '!=', $except))
+            ->groupBy('moved_at')->orderBy('moved_at')->selectRaw("moved_at, SUM(CASE WHEN type = 'out' THEN -qty ELSE qty END) AS q")->get();
+        foreach ($days as $d) {
+            $day = substr((string) $d->moved_at, 0, 10);
+            if ($day > $from && $low === null) {
+                $low = $bal;
+            }
+            $bal += (float) $d->q;
+            if ($day >= $from) {
+                $low = $low === null ? $bal : min($low, $bal);
+            }
+        }
+
+        return round($low ?? $bal, 3);
     }
 
     /** Moves of a material, oldest first, with the running balance. */

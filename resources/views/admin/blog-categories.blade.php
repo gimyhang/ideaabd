@@ -27,7 +27,7 @@
             </div>
             <div>
                 <div class="small text-muted fw-semibold">মোট বিভাগ</div>
-                <div class="fs-4 fw-bold text-dark">{{ number_format($stats['total']) }}</div>
+                <div class="fs-4 fw-bold text-dark">{{ \App\Support\Bn::text(number_format($stats['total'])) }}</div>
             </div>
         </div>
     </div>
@@ -38,7 +38,7 @@
             </div>
             <div>
                 <div class="small text-muted fw-semibold">চালু বিভাগ</div>
-                <div class="fs-4 fw-bold text-success">{{ number_format($stats['active']) }}</div>
+                <div class="fs-4 fw-bold text-success">{{ \App\Support\Bn::text(number_format($stats['active'])) }}</div>
             </div>
         </div>
     </div>
@@ -115,7 +115,7 @@
                         </td>
                         <td>
                             <a href="{{ route('admin.blog', ['category' => $category->slug]) }}" class="badge bg-primary-subtle text-primary border border-primary-subtle text-decoration-none px-2.5 py-1 rounded-pill">
-                                {{ number_format($category->posts_count ?? 0) }} posts
+                                {{ \App\Support\Bn::text(number_format($category->posts_count ?? 0)) }} টি লেখা
                             </a>
                         </td>
                         <td>

@@ -286,7 +286,7 @@
                                             <option value="monogram" selected>নামের প্রথম অক্ষর</option>
                                             <option value="open_book">খোলা বই</option>
                                             <option value="feather_quill">পালকের কলম</option>
-                                            <option value="geometric_star">8-Point Star</option>
+                                            <option value="geometric_star">আট কোণা তারা</option>
                                             <option value="none">কিছু না</option>
                                         </select>
                                     </div>
@@ -326,8 +326,8 @@
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <span class="badge bg-dark px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 12px; letter-spacing: 0.5px;">প্রচ্ছদ (২:৩ মাপ)</span>
                                 <div class="btn-group btn-group-sm" role="group">
-                                    <button type="button" class="btn btn-outline-secondary active btn-xs px-2.5 py-0.5" id="studioView2dBtn" onclick="switchStudioPreviewMode('2d')">2D Flat</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-xs px-2.5 py-0.5" id="studioView3dBtn" onclick="switchStudioPreviewMode('3d')">3D Mockup</button>
+                                    <button type="button" class="btn btn-outline-secondary active btn-xs px-2.5 py-0.5" id="studioView2dBtn" onclick="switchStudioPreviewMode('2d')">সমতল</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-xs px-2.5 py-0.5" id="studioView3dBtn" onclick="switchStudioPreviewMode('3d')">বইয়ের মতো</button>
                                 </div>
                             </div>
 
@@ -342,13 +342,13 @@
                             <div id="studio3dPreviewWrap" class="d-none justify-content-center py-2">
                                 <div class="book-mockup-3d-wrap">
                                     <div class="book-mockup-3d position-relative mx-auto" style="width: 190px; height: 285px;">
-                                        <img id="studio3dMockupImg" src="" alt="3D Cover" class="w-100 h-100 object-fit-cover rounded-end shadow-lg">
+                                        <img id="studio3dMockupImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="3D Cover" class="w-100 h-100 object-fit-cover rounded-end shadow-lg">
                                     </div>
                                 </div>
                             </div>
 
                             <div class="text-muted small mt-2" style="font-size: 12px;">
-                                কোন ধরনের ফাইল: <strong>WebP (600 × 900 px)</strong> • High Resolution
+                                কোন ধরনের ফাইল: <strong>WebP (600 × 900 px)</strong> • পরিষ্কার ছাপা
                             </div>
                         </div>
 

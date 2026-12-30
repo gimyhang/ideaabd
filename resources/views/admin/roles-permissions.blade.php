@@ -19,10 +19,10 @@
 @php
     $rolesC = collect($roles);
     $modCfg = \App\Models\AdminPermission::MODULE_CONFIG;
-    $modShort = ['dashboard' => 'Dashboard', 'catalog' => 'Catalog', 'sales' => 'Sales', 'accounting' => 'Accounting', 'staff' => 'Staff', 'editorial' => 'Editorial', 'marketing' => 'Marketing', 'support' => 'Support', 'ebooks' => 'Ebooks', 'security' => 'Security', 'system' => 'System'];
+    $modShort = ['dashboard' => 'ড্যাশবোর্ড', 'catalog' => 'ক্যাটালগ', 'sales' => 'বিক্রি', 'accounting' => 'হিসাব', 'staff' => 'কর্মী', 'editorial' => 'সম্পাদনা', 'marketing' => 'প্রচার', 'support' => 'সহায়তা', 'ebooks' => 'ই-বুক', 'security' => 'নিরাপত্তা', 'system' => 'সিস্টেম'];
     $payload = [
         'roles' => $rolesC->map(fn ($r) => [
-            'id' => $r->id, 'slug' => $r->slug, 'name' => $r->name, 'department' => $r->department,
+            'id' => $r->id, 'slug' => $r->slug, 'name' => \App\Support\Bn::name($r->name), 'department' => \App\Support\Bn::name($r->department),
             'description' => $r->description, 'color' => $r->badge_color ?: '#2563eb',
             'icon' => $r->icon ?: 'fa-solid fa-user-shield', 'system' => (bool) $r->is_system,
         ])->values(),
@@ -43,16 +43,16 @@
     ];
     $depts = ['Digital Marketing', 'Content & Editorial', 'Technical & IT', 'Operations & Support', 'Executive'];
     $templates = [
-        ['Digital Marketer', 'Digital Marketing', '#0284c7', 'fa-solid fa-bullhorn', 'বিজ্ঞাপন, এসইও ও সোশ্যাল মিডিয়া দেখেন।'],
-        ['Chief Editor', 'Content & Editorial', '#ca8a04', 'fa-solid fa-feather-pointed', 'পাণ্ডুলিপি সম্পাদনা, ব্লগ ও বইয়ের লেখা অনুমোদন।'],
-        ['IT Admin', 'Technical & IT', '#16a34a', 'fa-solid fa-laptop-code', 'সাইট, ব্যাকআপ ও সার্ভার সেটিংস দেখেন।'],
-        ['Finance Officer', 'Operations & Support', '#7c3aed', 'fa-solid fa-money-check-dollar', 'ভাউচার, পেমেন্ট ও হিসাবের রিপোর্ট দেখেন।'],
-        ['Support Agent', 'Operations & Support', '#ea580c', 'fa-solid fa-headset', 'ক্রেতার কল, বার্তা ও অভিযোগের উত্তর দেন।'],
+        ['ডিজিটাল মার্কেটার', 'Digital Marketing', '#0284c7', 'fa-solid fa-bullhorn', 'বিজ্ঞাপন, এসইও ও সোশ্যাল মিডিয়া দেখেন।'],
+        ['প্রধান সম্পাদক', 'Content & Editorial', '#ca8a04', 'fa-solid fa-feather-pointed', 'পাণ্ডুলিপি সম্পাদনা, ব্লগ ও বইয়ের লেখা অনুমোদন।'],
+        ['আইটি অ্যাডমিন', 'Technical & IT', '#16a34a', 'fa-solid fa-laptop-code', 'সাইট, ব্যাকআপ ও সার্ভার সেটিংস দেখেন।'],
+        ['হিসাব কর্মকর্তা', 'Operations & Support', '#7c3aed', 'fa-solid fa-money-check-dollar', 'ভাউচার, পেমেন্ট ও হিসাবের রিপোর্ট দেখেন।'],
+        ['সহায়তা কর্মী', 'Operations & Support', '#ea580c', 'fa-solid fa-headset', 'ক্রেতার কল, বার্তা ও অভিযোগের উত্তর দেন।'],
     ];
     $kpis = [
-        ['ভূমিকা', $stats['total_roles'], $stats['custom_roles'] . 'টি নিজের বানানো', '#2563eb'],
-        ['অনুমতি', $stats['total_permissions'], $permissions->count() . 'টি বিভাগে', '#0891b2'],
-        ['কর্মী', $stats['total_staff'], $stats['active_staff'] . ' জন চালু' . ($stats['suspended_staff'] > 0 ? ' · ' . $stats['suspended_staff'] . ' জন বন্ধ' : ''), '#16a34a'],
+        ['ভূমিকা', $stats['total_roles'], \App\Support\Bn::text($stats['custom_roles']) . 'টি নিজের বানানো', '#2563eb'],
+        ['অনুমতি', $stats['total_permissions'], \App\Support\Bn::text($permissions->count()) . 'টি বিভাগে', '#0891b2'],
+        ['কর্মী', $stats['total_staff'], \App\Support\Bn::text($stats['active_staff']) . ' জন চালু' . ($stats['suspended_staff'] > 0 ? ' · ' . \App\Support\Bn::text($stats['suspended_staff']) . ' জন বন্ধ' : ''), '#16a34a'],
         ['আলাদা অনুমতি', $stats['direct_overrides'], 'জন কর্মীর নিজস্ব অনুমতি আছে', '#d97706'],
     ];
 @endphp
@@ -76,7 +76,7 @@
         @foreach($kpis as [$label, $num, $sub, $color])
             <div class="iam-kpi" style="--c: {{ $color }}">
                 <div class="l">{{ $label }}</div>
-                <div class="n">{{ number_format($num) }}</div>
+                <div class="n">{{ \App\Support\Bn::text(number_format($num)) }}</div>
                 <div class="s">{{ $sub }}</div>
             </div>
         @endforeach
@@ -86,7 +86,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 border-bottom" style="border-color: var(--iam-line) !important">
             <ul class="nav iam-tabs" role="tablist">
                 <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#iamAccess" type="button"><i class="fa-solid fa-key"></i> প্রবেশাধিকার</button></li>
-                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamRoles" type="button"><i class="fa-solid fa-users-gear"></i> ভূমিকা <span class="badge bg-primary rounded-pill">{{ $rolesC->count() }}</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamRoles" type="button"><i class="fa-solid fa-users-gear"></i> ভূমিকা <span class="badge bg-primary rounded-pill">{{ \App\Support\Bn::text($rolesC->count()) }}</span></button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#staffTabPane" type="button"><i class="fa-solid fa-user-shield"></i> কর্মী <span class="badge bg-success rounded-pill">{{ $stats['total_staff'] }}</span></button></li>
                 <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#iamAudit" type="button"><i class="fa-solid fa-clock-rotate-left"></i> কাজের খাতা</button></li>
             </ul>
@@ -125,7 +125,7 @@
                     <div id="iamMatrix" hidden></div>
 
                     <div class="iam-save" id="iamSave">
-                        <b><span id="iamDirtyN">0</span> unsaved <span id="iamDirtyS">changes</span></b>
+                        <b><span id="iamDirtyN">0</span> সংরক্ষণ বাকি <span id="iamDirtyS">টি বদল</span></b>
                         <button type="button" class="iam-btn sm" data-act="discard">বাদ দিন</button>
                         <button type="button" class="iam-btn sm primary" data-act="save">সংরক্ষণ</button>
                     </div>
@@ -145,15 +145,15 @@
                                 <div class="d-flex align-items-center gap-3">
                                     <span class="iam-role-ico lg" style="background: {{ $r->badge_color }}"><i class="{{ $r->icon }}"></i></span>
                                     <div class="flex-grow-1" style="min-width:0">
-                                        <h6 class="fw-bold mb-0 text-truncate">{{ $r->name }}</h6>
-                                        <small class="iam-muted">{{ $r->department }}</small>
+                                        <h6 class="fw-bold mb-0 text-truncate">{{ \App\Support\Bn::name($r->name) }}</h6>
+                                        <small class="iam-muted">{{ \App\Support\Bn::name($r->department) }}</small>
                                     </div>
                                     <span class="iam-tag">{{ $r->is_system ? 'সিস্টেম' : 'নিজের মতো' }}</span>
                                 </div>
                                 <p class="iam-muted small mb-0" style="min-height:36px">{{ $r->description ?: 'No description.' }}</p>
                                 <div class="d-flex gap-4 small">
-                                    <div><span class="iam-muted d-block">কর্মী</span><b class="fs-6">{{ $r->getUsersCount() }}</b></div>
-                                    <div><span class="iam-muted d-block">অনুমতি</span><b class="fs-6">{{ $count }}</b></div>
+                                    <div><span class="iam-muted d-block">কর্মী</span><b class="fs-6">{{ \App\Support\Bn::text($r->getUsersCount()) }}</b></div>
+                                    <div><span class="iam-muted d-block">অনুমতি</span><b class="fs-6">{{ \App\Support\Bn::text($count) }}</b></div>
                                     <code class="ms-auto align-self-end">{{ $r->slug }}</code>
                                 </div>
                                 <div class="d-flex gap-2 pt-2 border-top" style="border-color: var(--iam-line) !important">
@@ -163,7 +163,7 @@
                                     <button type="button" class="iam-btn sm" data-role-clone="{{ json_encode(['id' => $r->id, 'name' => $r->name]) }}"><i class="fa-solid fa-copy"></i> নকল করুন</button>
                                     @if(!$r->is_system)
                                         <form action="{{ route('admin.roles.destroy', $r->id) }}" method="POST" class="ms-auto"
-                                              data-confirm="Delete the role '{{ $r->name }}'? Staff assigned to it will lose its permissions." data-confirm-title="ভূমিকা মুছুন" data-confirm-icon="warning" data-confirm-btn="Yes, delete" data-cancel-btn="Cancel">
+                                              data-confirm="“{{ \App\Support\Bn::name($r->name) }}” ভূমিকা মুছবেন? যেসব কর্মীর এই ভূমিকা আছে তাঁদের অনুমতি চলে যাবে।" data-confirm-title="ভূমিকা মুছুন" data-confirm-icon="warning" data-confirm-btn="Yes, delete" data-cancel-btn="Cancel">
                                             @csrf @method('DELETE')
                                             <button class="iam-btn sm danger icon" title="মুছুন"><i class="fa-solid fa-trash-can"></i></button>
                                         </form>
@@ -182,7 +182,7 @@
                         <input type="search" name="search" class="iam-input" style="min-width:240px" value="{{ request('search') }}" placeholder="নাম, ই-মেইল বা ফোন" autocomplete="off">
                         <select name="role" class="iam-select">
                             <option value="">সব ভূমিকা</option>
-                            @foreach($rolesC as $rf)<option value="{{ $rf->slug }}" @selected(request('role') === $rf->slug)>{{ $rf->name }}</option>@endforeach
+                            @foreach($rolesC as $rf)<option value="{{ $rf->slug }}" @selected(request('role') === $rf->slug)>{{ \App\Support\Bn::name($rf->name) }}</option>@endforeach
                         </select>
                         <select name="status" class="iam-select">
                             <option value="">সব অবস্থা</option>
@@ -227,8 +227,8 @@
                                     </td>
                                     <td>
                                         @if($grants || $denies)
-                                            @if($grants)<span class="iam-chip-s ok">+{{ $grants }} grant</span>@endif
-                                            @if($denies)<span class="iam-chip-s bad">−{{ $denies }} deny</span>@endif
+                                            @if($grants)<span class="iam-chip-s ok">+{{ $grants }} দেওয়া</span>@endif
+                                            @if($denies)<span class="iam-chip-s bad">−{{ $denies }} বন্ধ</span>@endif
                                         @else
                                             <span class="iam-muted small">ভূমিকা অনুযায়ী</span>
                                         @endif
@@ -267,7 +267,7 @@
                         <tbody>
                         @forelse($recentLogs as $log)
                             <tr>
-                                <td class="text-nowrap">{{ $log->created_at ? $log->created_at->format('d M Y, h:i A') : '—' }}<div class="iam-muted" style="font-size: 12px">{{ $log->created_at ? $log->created_at->locale('en')->diffForHumans() : '' }}</div></td>
+                                <td class="text-nowrap">{{ \App\Support\Bn::text($log->created_at ? $log->created_at->format('d M Y, h:i A') : '—') }}<div class="iam-muted" style="font-size: 12px">{{ \App\Support\Bn::text($log->created_at ? $log->created_at->locale('bn')->diffForHumans() : '') }}</div></td>
                                 <td><b>{{ $log->user?->name ?? 'সিস্টেম' }}</b><div class="iam-muted" style="font-size: 12px">{{ $log->user?->email }}</div></td>
                                 <td><span class="iam-chip-s mute">{{ $log->action_type }}</span></td>
                                 <td>{{ $log->description }}</td>
@@ -302,8 +302,8 @@
                     <div class="row g-3">
                         <div class="col-md-7"><label class="form-label small fw-bold">নাম</label><input type="text" name="name" class="form-control" required maxlength="100"></div>
                         <div class="col-md-5"><label class="form-label small fw-bold">বিভাগ</label>
-                            <select name="department" class="form-select" required>@foreach($depts as $d)<option value="{{ $d }}">{{ $d }}</option>@endforeach</select></div>
-                        <div class="col-md-6"><label class="form-label small fw-bold">পাতার ঠিকানা (slug) <span class="iam-muted fw-normal">(optional)</span></label><input type="text" name="slug" class="form-control font-monospace" maxlength="60" placeholder="marketing_lead"></div>
+                            <select name="department" class="form-select" required>@foreach($depts as $d)<option value="{{ $d }}">{{ \App\Support\Bn::name($d) }}</option>@endforeach</select></div>
+                        <div class="col-md-6"><label class="form-label small fw-bold">পাতার ঠিকানা (slug) <span class="iam-muted fw-normal">(না দিলেও চলে)</span></label><input type="text" name="slug" class="form-control font-monospace" maxlength="60" placeholder="marketing_lead"></div>
                         <div class="col-md-3"><label class="form-label small fw-bold">রঙ</label><input type="color" name="badge_color" class="form-control form-control-color w-100" value="#2563eb"></div>
                         <div class="col-md-3"><label class="form-label small fw-bold">আইকন</label><input type="text" name="icon" class="form-control" value="fa-solid fa-user-shield" maxlength="60"></div>
                         <div class="col-12"><label class="form-label small fw-bold">বিবরণ</label><textarea name="description" class="form-control" rows="2" maxlength="500"></textarea></div>
@@ -335,7 +335,7 @@
                     <label class="form-label small fw-bold">ভূমিকা</label>
                     <select name="custom_role_id" class="form-select mb-3">
                         <option value="">সাধারণ ভূমিকা</option>
-                        @foreach($rolesC as $ra)@if($ra->slug !== 'admin')<option value="{{ $ra->id }}">{{ $ra->name }} ({{ $ra->department }})</option>@endif @endforeach
+                        @foreach($rolesC as $ra)@if($ra->slug !== 'admin')<option value="{{ $ra->id }}">{{ \App\Support\Bn::name($ra->name) }} ({{ \App\Support\Bn::name($ra->department) }})</option>@endif @endforeach
                     </select>
                     <label class="form-label small fw-bold">অনুমোদিত আইপি</label>
                     <input type="text" name="ip_whitelist" class="form-control font-monospace" placeholder="103.145.23.10, 192.168.1.1">
@@ -348,14 +348,14 @@
 
     <div class="modal fade" id="iamInspector" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable"><div class="modal-content rounded-4 shadow-lg">
-            <div class="modal-header"><div><h6 class="modal-title fw-bold mb-0">Override · <span class="iam-insp-name"></span></h6><small class="iam-muted iam-insp-sub"></small></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
+            <div class="modal-header"><div><h6 class="modal-title fw-bold mb-0">আলাদা · <span class="iam-insp-name"></span></h6><small class="iam-muted iam-insp-sub"></small></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button></div>
             <form method="POST" action="">
                 @csrf
                 <div class="modal-body">
                     <div id="iamInspLoader" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
                     <div id="iamInspBody" hidden>
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                            <div class="small iam-muted">Default follows the role · <b class="text-success">দিন</b> adds access · <b class="text-danger">বন্ধ</b> blocks it.</div>
+                            <div class="small iam-muted">সাধারণত ভূমিকা অনুযায়ী · <b class="text-success">দিন</b> অনুমতি দেয় · <b class="text-danger">বন্ধ</b> বন্ধ করে।</div>
                             <input type="search" id="iamInspSearch" class="iam-input" placeholder="অনুমতি খুঁজুন">
                         </div>
                         <div class="iam-insp-list d-flex flex-column gap-3"></div>

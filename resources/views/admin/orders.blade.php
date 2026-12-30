@@ -1,9 +1,9 @@
 @extends('layouts.admin')
 
-@section('title', 'বিল')
-@section('heading', 'বিল')
+@section('title', 'হাতে লেখা অর্ডার')
+@section('heading', 'হাতে লেখা অর্ডার')
 @section('breadcrumb')
-    <li class="breadcrumb-item active" aria-current="page">বিল</li>
+    <li class="breadcrumb-item active" aria-current="page">হাতে লেখা অর্ডার</li>
 @endsection
 
 @section('actions')
@@ -29,9 +29,9 @@
                     @if (is_null($tile['value']))
                         <span class="text-muted fs-5">—</span>
                     @elseif (! empty($tile['money']))
-                        ৳{{ number_format($tile['value'], 2) }}
+                        ৳{{ \App\Support\Bn::text(number_format($tile['value'], 2)) }}
                     @else
-                        {{ number_format($tile['value']) }}
+                        {{ \App\Support\Bn::text(number_format($tile['value'])) }}
                     @endif
                 </p>
                 <span class="kpi__icon" style="background: {{ $tile['color'] }}1a; color: {{ $tile['color'] }}">
@@ -54,8 +54,8 @@
 
 @include('admin.partials.data-table', [
     'rows'      => $bills,
-    'empty'     => 'No orders found',
-    'emptyHint' => 'Seller and store invoices will appear here once generated.',
+    'empty'     => 'কোনো অর্ডার নেই',
+    'emptyHint' => 'সেলার বা দোকানের বিল তৈরি হলে এখানে দেখা যাবে।',
     'emptyIcon' => 'receipt',
     'columns'   => [
         ['key' => 'bill_no',        'label' => 'বিল নম্বর',        'type' => 'strong'],

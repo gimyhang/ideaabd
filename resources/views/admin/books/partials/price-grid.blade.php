@@ -37,7 +37,7 @@
             </tr>
         </thead>
         <tbody>
-            @foreach (['paperback' => 'Paperback', 'hardcover' => 'Hardcover'] as $row => $rowLabel)
+            @foreach (['paperback' => 'পেপারব্যাক', 'hardcover' => 'হার্ডকভার'] as $row => $rowLabel)
                 @continue(!isset($bpgRows[$row]))
                 <tr data-bpg-row="{{ $row }}" @unless($bpgShow($row)) hidden @endunless>
                     <th scope="row" class="bpg-col-bind">{{ $rowLabel }}</th>

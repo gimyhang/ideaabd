@@ -212,7 +212,7 @@
         if (!Array.isArray(list)) return;
         const wrap = $('#vrBlockedWrap');
         const cnt = $('#vrBlockedCount'), autoCnt = $('#vrAutoBlockCount');
-        if (cnt) cnt.textContent = list.length.toLocaleString('en-US');
+        if (cnt) cnt.textContent = bnNum(list.length.toLocaleString('en-US'));
         if (autoCnt) autoCnt.textContent = list.filter((x) => x.source === 'auto').length + 'টি স্বয়ংক্রিয়';
         if (!wrap) return;
         if (!list.length) {
@@ -339,9 +339,9 @@
             const st = res.data.storage;
             if (st) {
                 const rEl = $('#vrStorageRows'), mEl = $('#vrStorageMb'), pEl = $('#vrStoragePending');
-                if (rEl) rEl.textContent = Number(st.rows || 0).toLocaleString('en-US');
+                if (rEl) rEl.textContent = bnNum(Number(st.rows || 0).toLocaleString('en-US'));
                 if (mEl && st.db_mb != null) mEl.textContent = st.db_mb + ' MB';
-                if (pEl) pEl.textContent = Number(st.pending_days || 0).toLocaleString('en-US');
+                if (pEl) pEl.textContent = bnNum(Number(st.pending_days || 0).toLocaleString('en-US'));
             }
             toast(true, res.data.message || 'ক্লিনআপ সম্পন্ন হয়েছে।');
             loadPeriod(currentPeriod, true);

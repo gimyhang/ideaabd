@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@php $tk = fn ($v) => '৳' . number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0); @endphp
+@php $tk = fn ($v) => '৳' . \App\Support\Bn::text(number_format((float) $v, abs((float) $v - round((float) $v)) > 0.004 ? 2 : 0)); @endphp
 
 @section('title', 'বইমেলা ও স্টলের হিসাব')
 @section('heading', 'বইমেলা ও স্টলের হিসাব')
@@ -35,11 +35,11 @@
     </form>
 
     <section class="cg-card cg-summary">
-        <div><div class="lbl">মোট বিক্রি</div><div class="val">{{ $tk($totals['net']) }}</div><div class="cg-sub">ছাড় {{ $tk($totals['discount']) }}</div></div>
-        <div><div class="lbl">বই</div><div class="val">{{ number_format($totals['copies']) }} কপি</div><div class="cg-sub">{{ number_format($totals['bills']) }} বিল · {{ $totals['days'] }} দিন</div></div>
-        <div><div class="lbl">নগদ / অনলাইন</div><div class="val" style="font-size: 18px;">{{ $tk($totals['cash']) }} <span class="cg-sub">/</span> {{ $tk($totals['online']) }}</div></div>
+        <div><div class="lbl">মোট বিক্রি</div><div class="val">{{ \App\Support\Bn::text($tk($totals['net'])) }}</div><div class="cg-sub">ছাড় {{ \App\Support\Bn::text($tk($totals['discount'])) }}</div></div>
+        <div><div class="lbl">বই</div><div class="val">{{ \App\Support\Bn::text(number_format($totals['copies'])) }} কপি</div><div class="cg-sub">{{ \App\Support\Bn::text(number_format($totals['bills'])) }} বিল · {{ \App\Support\Bn::text($totals['days']) }} দিন</div></div>
+        <div><div class="lbl">নগদ / অনলাইন</div><div class="val" style="font-size: 18px;">{{ \App\Support\Bn::text($tk($totals['cash'])) }} <span class="cg-sub">/</span> {{ \App\Support\Bn::text($tk($totals['online'])) }}</div></div>
         @if($best)
-            <div><div class="lbl">সেরা দিন</div><div class="val" style="font-size: 18px;">{{ $best['date']->format('d M') }}</div><div class="cg-sub">{{ $tk($best['net']) }}</div></div>
+            <div><div class="lbl">সেরা দিন</div><div class="val" style="font-size: 18px;">{{ \App\Support\Bn::text($best['date']->format('d M')) }}</div><div class="cg-sub">{{ $tk($best['net']) }}</div></div>
         @endif
     </section>
 
@@ -51,9 +51,9 @@
                     <tbody>
                         @forelse($days as $d)
                             <tr>
-                                <td>{{ $d['date']->format('d M Y') }} <span class="cg-sub">{{ $d['date']->locale('bn')->isoFormat('dddd') }}</span></td>
+                                <td>{{ \App\Support\Bn::text($d['date']->format('d M Y')) }} <span class="cg-sub">{{ \App\Support\Bn::text($d['date']->locale('bn')->isoFormat('dddd')) }}</span></td>
                                 <td class="cg-num">{{ $d['bills'] }}</td>
-                                <td class="cg-num">{{ $d['copies'] }}</td>
+                                <td class="cg-num">{{ \App\Support\Bn::text($d['copies']) }}</td>
                                 <td class="cg-num d-none d-md-table-cell">{{ $tk($d['cash']) }}</td>
                                 <td class="cg-num d-none d-md-table-cell">{{ $tk($d['online']) }}</td>
                                 <td class="cg-num fw-bold">{{ $tk($d['net']) }}</td>
@@ -71,7 +71,7 @@
                     <thead><tr><th>সবচেয়ে বেশি বিক্রি</th><th class="text-end">কপি</th><th class="text-end">টাকা</th></tr></thead>
                     <tbody>
                         @forelse($books as $b)
-                            <tr><td>{{ $b['title'] }}</td><td class="cg-num">{{ $b['copies'] }}</td><td class="cg-num">{{ $tk($b['amount']) }}</td></tr>
+                            <tr><td>{{ $b['title'] }}</td><td class="cg-num">{{ \App\Support\Bn::text($b['copies']) }}</td><td class="cg-num">{{ \App\Support\Bn::text($tk($b['amount'])) }}</td></tr>
                         @empty
                             <tr><td colspan="3" class="text-center text-muted py-4">—</td></tr>
                         @endforelse
@@ -83,7 +83,7 @@
                     <div class="cg-head">
                         <div>
                             <h2 class="cg-section-title">স্টলে বাকি বই</h2>
-                            <div class="cg-sub">{{ $place->name }} · {{ number_format($shelf->sum('quantity')) }} কপি · মুদ্রিত মূল্যে {{ $tk($shelf->sum(fn ($i) => $i->quantity * (float) ($i->book->price ?? 0))) }}</div>
+                            <div class="cg-sub">{{ $place->name }} · {{ \App\Support\Bn::text(number_format($shelf->sum('quantity'))) }} কপি · মুদ্রিত মূল্যে {{ \App\Support\Bn::text($tk($shelf->sum(fn ($i) => $i->quantity * (float) ($i->book->price ?? 0)))) }}</div>
                         </div>
                         <div class="d-flex gap-2 no-print">
                             <a href="{{ route('admin.inventory.transfers') }}" class="btn btn-light border btn-sm text-nowrap">বই পাঠান</a>
@@ -99,12 +99,12 @@
                     <table class="table cg-table">
                         <tbody>
                             @forelse($shelf->take(15) as $i)
-                                <tr><td>{{ $i->book->title ?? ('#' . $i->book_id) }}</td><td class="cg-num fw-semibold">{{ $i->quantity }}</td></tr>
+                                <tr><td>{{ $i->book->title ?? ('#' . $i->book_id) }}</td><td class="cg-num fw-semibold">{{ \App\Support\Bn::text($i->quantity) }}</td></tr>
                             @empty
                                 <tr><td class="cg-empty">স্টলের তাকে আর কোনো বই নেই।</td></tr>
                             @endforelse
                             @if($shelf->count() > 15)
-                                <tr><td colspan="2" class="cg-sub">আরও {{ $shelf->count() - 15 }}টি বই…</td></tr>
+                                <tr><td colspan="2" class="cg-sub">আরও {{ \App\Support\Bn::text($shelf->count() - 15) }}টি বই…</td></tr>
                             @endif
                         </tbody>
                     </table>

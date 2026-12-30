@@ -115,7 +115,7 @@
                         <tr>
                             <td>
                                 @php
-                                    $imgUrl = $post->cover_url ?: ($post->featured_image ? (str_starts_with($post->featured_image, 'http') ? $post->featured_image : asset('storage/' . ltrim($post->featured_image, '/'))) : 'https://placehold.co/100x70?text=Post');
+                                    $imgUrl = $post->cover_url ?: ($post->featured_image ? (str_starts_with($post->featured_image, 'http') ? $post->featured_image : asset('storage/' . ltrim($post->featured_image, '/'))) : '/images/placeholder/wide.svg');
                                 @endphp
                                 <img src="{{ $imgUrl }}" alt="{{ $post->title }}" class="rounded shadow-xs object-fit-cover" style="width: 52px; height: 38px;">
                             </td>

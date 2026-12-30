@@ -64,7 +64,7 @@ class DashboardTrafficTest extends TestCase
         $this->assertStringContainsString('United States', $html);
         $this->assertStringContainsString('Bangladesh', $html);
         $this->assertStringContainsString('মোবাইল: <strong>', $html);
-        $this->assertStringContainsString('<title>Bangladesh: 4 visits', $html, 'map beacon shows the real count');
+        $this->assertStringContainsString('<title>Bangladesh: ৪ বার দেখা', $html, 'map beacon shows the real count');
         $this->assertStringNotContainsString('এখনো কোনো দর্শকের তথ্য নেই।', $html);
     }
 

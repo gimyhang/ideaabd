@@ -10,8 +10,8 @@
             const qty = Number(tr.querySelector('[data-q]').value) || 0, price = Number(tr.querySelector('[data-p]').value) || 0;
             q += qty; v += qty * price;
         });
-        $('cgSumQty').textContent = q ? q.toLocaleString('en-IN') + ' কপি' : '';
-        $('cgSumValue').textContent = v ? '৳' + Math.round(v).toLocaleString('en-IN') : '';
+        $('cgSumQty').textContent = q ? bnNum(q) + ' কপি' : '';
+        $('cgSumValue').textContent = v ? '৳' + bnNum(Math.round(v)) : '';
         $('cgEmpty').textContent = rows.children.length ? rows.children.length + 'টি বই' : 'এখনও কোনো বই যোগ হয়নি';
     }
     function addRow(b) {

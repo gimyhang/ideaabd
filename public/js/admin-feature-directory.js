@@ -19,7 +19,7 @@
         const visible = open || search.value.trim() !== '';
         directory.classList.toggle('is-collapsed', !visible);
         toggle.setAttribute('aria-expanded', String(visible));
-        toggle.querySelector('span').textContent = visible ? 'গুটিয়ে রাখুন' : 'সব শর্টকাট দেখুন';
+        toggle.querySelector('span').textContent = visible ? 'গুটিয়ে রাখুন' : 'সব কাজ দেখুন';
     }
     toggle.addEventListener('click', () => {
         open = directory.classList.contains('is-collapsed');

@@ -29,7 +29,7 @@
             <div class="modal-body p-0 bg-secondary bg-opacity-10 d-flex flex-column align-items-center justify-content-center" style="min-height: 72vh;">
                 {{-- PDF Viewer Container --}}
                 <div id="samplePdfViewerContainer" class="w-100 h-100 d-none" style="min-height: 72vh;">
-                    <iframe id="samplePdfIframe" src="" class="w-100 border-0" style="height: 72vh; display: block;" title="PDF দেখুন"></iframe>
+                    <iframe id="samplePdfIframe" src="about:blank" class="w-100 border-0" style="height: 72vh; display: block;" title="PDF দেখুন"></iframe>
                 </div>
 
                 {{-- Multi-Images Viewer Container --}}

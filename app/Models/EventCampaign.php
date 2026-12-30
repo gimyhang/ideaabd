@@ -98,6 +98,151 @@ class EventCampaign extends Model
         return null;
     }
 
+    /** One range and one starting size for the form logo, whichever screen sets or shows it. */
+    public const LOGO_MIN = 30;
+    public const LOGO_MAX_WIDTH = 350;
+    public const LOGO_MAX_HEIGHT = 250;
+    public const LOGO_DEFAULT = 75;
+
+    /** What a campaign is called on screen, by its type. */
+    public const TYPE_LABELS = [
+        'event' => 'অনুষ্ঠান', 'writer' => 'লেখক নিবন্ধন', 'library' => 'পাঠাগার', 'book_grant' => 'বই অনুদান', 'scholarship' => 'শিক্ষাবৃত্তি',
+        'donation' => 'অনুদান', 'competition' => 'প্রতিযোগিতা', 'workshop' => 'কর্মশালা',
+    ];
+
+    /** Icons an admin can pick for a form without a logo. */
+    public const EMBLEMS = [
+        'fa-feather-pointed' => 'পালক কলম', 'fa-book-open' => 'খোলা বই', 'fa-graduation-cap' => 'গ্র্যাজুয়েশন টুপি', 'fa-file-signature' => 'ফরম ও স্বাক্ষর',
+        'fa-award' => 'সম্মাননা', 'fa-star' => 'তারা', 'fa-pen-nib' => 'কলমের নিব', 'fa-scroll' => 'সনদ',
+    ];
+
+    public const FORM_FONTS = ['Hind Siliguri', 'Noto Serif Bengali', 'Tiro Bangla', 'Kalpurush', 'Inter'];
+
+    /** The logo of the registration form: uploaded in the studio, else the older link the library page saved. */
+    public function formLogoPath(): ?string
+    {
+        $fs = is_array($this->form_settings) ? $this->form_settings : [];
+        foreach ([$fs['logo_image'] ?? null, $fs['logo_url'] ?? null] as $p) {
+            if (is_string($p) && trim($p) !== '') {
+                return trim($p);
+            }
+        }
+
+        return null;
+    }
+
+    /** Address of the form logo, or null when none is set or its file is gone (so no broken picture is drawn). */
+    public function formLogoUrl(): ?string
+    {
+        $p = $this->formLogoPath();
+        if ($p === null || str_starts_with($p, 'data:image')) {
+            return $p;
+        }
+        if ($rel = \App\Support\CampaignFiles::relative($p)) {
+            if (\Illuminate\Support\Facades\Storage::disk('public')->exists($rel) || is_file(public_path('storage/' . $rel))) {
+                return '/storage/' . $rel;
+            }
+            if (is_file(public_path($rel))) {
+                return '/' . $rel;
+            }
+
+            return null;
+        }
+        if (! preg_match('#^https?://[^/]+(/.*)$#i', $p, $m)) {
+            return null;
+        }
+
+        // this site's own public file by full address (e.g. /images/logo.png), or a picture kept elsewhere
+        return is_file(public_path(ltrim($m[1], '/'))) ? $m[1] : $p;
+    }
+
+    /** Place and date lines of the form as people read them: what is saved, else what this form has always shown. */
+    public function formFacts(): array
+    {
+        $fs = is_array($this->form_settings) ? $this->form_settings : [];
+        $old = in_array((string) $this->slug, self::LEGACY_SLUGS[self::KIND_WRITER], true)
+            ? ['venue' => 'স্থান: সরকারি টিচার্স ট্রেনিং কলেজ, রংপুর, বাংলাদেশ', 'date' => 'তারিখ: ১৩ নভেম্বর ২০২৬'] : [];
+
+        return [
+            'venue' => (string) ($fs['form_venue'] ?? $old['venue'] ?? ''),
+            'date'  => (string) ($fs['form_date'] ?? $old['date'] ?? ($this->starts_at ? 'তারিখ: ' . \App\Support\Bn::date($this->starts_at) : '')),
+        ];
+    }
+
+    public function defaultEmblem(): string
+    {
+        return match ($this->kind()) {
+            self::KIND_SCHOLARSHIP => 'fa-graduation-cap',
+            self::KIND_LIBRARY     => 'fa-book-open',
+            self::KIND_WRITER      => 'fa-feather-pointed',
+            default                => 'fa-file-signature',
+        };
+    }
+
+    /**
+     * How the form logo is drawn: the same numbers for the forms, the prints and the studio. A smaller place passes
+     * its own limits and the logo shrinks inside them in proportion.
+     */
+    public function logoLook(int $maxWidth = self::LOGO_MAX_WIDTH, int $maxHeight = self::LOGO_MAX_HEIGHT): array
+    {
+        $fs = is_array($this->form_settings) ? $this->form_settings : [];
+        $size = (int) ($fs['logo_size'] ?? 0) ?: self::LOGO_DEFAULT;
+        $w = max(self::LOGO_MIN, min(self::LOGO_MAX_WIDTH, (int) ($fs['logo_width'] ?? 0) ?: $size));
+        $h = max(self::LOGO_MIN, min(self::LOGO_MAX_HEIGHT, (int) ($fs['logo_height'] ?? 0) ?: $size));
+        $k = min(1, $maxWidth / $w, $maxHeight / $h);
+        $shape = in_array($fs['logo_shape'] ?? '', ['circle', 'rounded', 'square'], true) ? $fs['logo_shape'] : 'default';
+        $color = self::hexColor($fs['logo_border_color'] ?? null, '#0f172a');
+        $border = max(0, min(10, (int) ($fs['logo_border_width'] ?? 0)));
+
+        return [
+            'width'  => (int) round($w * $k),
+            'height' => (int) round($h * $k),
+            'fit'    => in_array($fs['logo_fit'] ?? '', ['cover', 'fill', 'scale-down'], true) ? $fs['logo_fit'] : 'contain',
+            'shape'  => $shape,
+            'radius' => match ($shape) { 'circle' => '50%', 'rounded' => '12px', default => '0px' },
+            'border_width' => $border,
+            'border_color' => $color,
+            'border' => $border ? "border: {$border}px solid {$color};" : '',
+            'x'      => max(-150, min(150, (int) ($fs['logo_offset_x'] ?? 0))),
+            'y'      => max(-150, min(150, (int) ($fs['logo_offset_y'] ?? 0))),
+            'bg'     => in_array($fs['logo_bg'] ?? '', ['white', '#ffffff'], true) ? '#ffffff' : 'transparent',
+            'icon'   => isset(self::EMBLEMS[$fs['emblem_icon'] ?? '']) ? $fs['emblem_icon'] : $this->defaultEmblem(),
+        ];
+    }
+
+    /** #rrggbb as typed, or the fallback: colours go straight into style tags. */
+    public static function hexColor(mixed $value, string $default = '#0284c7'): string
+    {
+        return is_string($value) && preg_match('/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', trim($value)) ? trim($value) : $default;
+    }
+
+    /** Why an address cannot be a campaign's: it already opens another page of the site. Null when it is free. */
+    public static function slugProblem(string $slug): ?string
+    {
+        $slug = strtolower(trim($slug));
+        if (in_array($slug, array_merge(...array_values(self::LEGACY_SLUGS)), true)) {
+            return null;
+        }
+        $taken = file_exists(public_path($slug)) || collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
+            ->contains(fn ($route) => strtok(trim($route->uri(), '/'), '/') === $slug);
+
+        return $taken ? "'{$slug}' ঠিকানাটি সাইটের অন্য পাতায় ব্যবহার হয়। অন্য একটি ঠিকানা দিন।" : null;
+    }
+
+    /** Changes the address and remembers the old one, so links already shared keep opening this campaign. */
+    public function moveTo(string $slug): void
+    {
+        $slug = strtolower(trim($slug));
+        $old = (string) $this->getOriginal('slug');
+        $this->slug = $slug;
+        if ($old === '' || $old === $slug) {
+            return;
+        }
+        $fs = is_array($this->form_settings) ? $this->form_settings : [];
+        $fs['old_slugs'] = array_slice(array_values(array_unique(array_diff([...(array) ($fs['old_slugs'] ?? []), $old], [$slug]))), -10);
+        $this->form_settings = $fs;
+    }
+
     /** The event logo as a data: URI (prints, PDFs and card images work without extra requests), or null. */
     public function eventLogoDataUri(): ?string
     {
@@ -136,8 +281,8 @@ class EventCampaign extends Model
             'date'       => $en($fs['form_date'] ?? null),
             'copy_tag'   => $en($fs['form_copy_tag'] ?? null),
             'logo_side'  => $side,
-            'logo_size'  => max(30, min(120, (int) ($fs['logo_size'] ?? 60))),
-            'logo_image' => $fs['logo_image'] ?? null,
+            'logo_size'  => $this->logoLook(160, 120)['height'],
+            'logo_image' => $this->formLogoPath(),
         ];
     }
 
@@ -251,6 +396,12 @@ class EventCampaign extends Model
         $exact = static::where('slug', $slug)->first();
         if ($exact) {
             return $exact;
+        }
+        // an address this campaign had before the admin renamed it
+        $moved = static::where('form_settings', 'like', '%old_slugs%')->orderByDesc('is_active')->orderBy('id')->get()
+            ->first(fn (self $c) => in_array($slug, (array) ($c->form_settings['old_slugs'] ?? []), true));
+        if ($moved) {
+            return $moved;
         }
 
         $kind = collect(self::LEGACY_SLUGS)->search(fn ($slugs) => in_array($slug, $slugs, true));

@@ -221,6 +221,8 @@ class LibraryRegistrationAdminController extends Controller
             'custom_css'          => '',
             'custom_js'           => '',
         ], $campaign->form_settings ?? []);
+        $formSettings['logo_url'] = $campaign->formLogoUrl() ?: asset('images/logo.png');
+        $formSettings['logo_size'] = $formSettings['slip_logo_size'] ?? 24;
 
         return view('admin.libraries.index', compact('libraries', 'campaign', 'stats', 'divisions', 'formSettings', 'perPage'));
     }
@@ -275,21 +277,31 @@ class LibraryRegistrationAdminController extends Controller
             'logo_file'           => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:4096',
         ]);
 
-        if ($request->hasFile('logo_file')) {
-            $file = $request->file('logo_file');
-            $path = \App\Services\ImageOptimizerService::convertAndStore($file, 'campaigns/logos', 'public');
-            $validated['logo_url'] = asset('storage/' . $path);
-        }
-
-        unset($validated['logo_file']);
-
         $currentSettings = $campaign->form_settings ?? [];
+        $drop = [];   // replaced logo, removed only after the settings are saved
+        $typed = trim((string) ($validated['logo_url'] ?? ''));
+        if ($request->hasFile('logo_file')) {
+            $drop = [$currentSettings['logo_image'] ?? null, $currentSettings['logo_url'] ?? null];
+            unset($currentSettings['logo_url']);
+            $currentSettings['logo_image'] = \App\Support\CampaignFiles::store($request->file('logo_file'), 'campaigns/logos');
+        } elseif ($typed !== '' && $typed !== ($campaign->formLogoUrl() ?: asset('images/logo.png'))) {
+            $drop = [$currentSettings['logo_image'] ?? null];   // another address typed in: it replaces the uploaded logo
+            unset($currentSettings['logo_image']);
+            $currentSettings['logo_url'] = $typed;
+        }
+        // the slip has its own logo size; the form's size is set in the form studio
+        if (isset($validated['logo_size'])) {
+            $currentSettings['slip_logo_size'] = (int) $validated['logo_size'];
+        }
+        unset($validated['logo_file'], $validated['logo_url'], $validated['logo_size']);
+
         $updatedSettings = array_merge($currentSettings, array_filter($validated, fn($v) => !is_null($v)));
 
         $campaign->update([
             'form_settings' => $updatedSettings,
             'theme_color'   => $validated['theme_color'] ?? $campaign->theme_color,
         ]);
+        array_map([\App\Support\CampaignFiles::class, 'drop'], $drop);
 
         $msg = 'পাঠাগারের ফর্ম ও প্রিন্ট সেটিংস সংরক্ষিত হয়েছে।';
 

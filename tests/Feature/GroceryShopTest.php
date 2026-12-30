@@ -113,7 +113,7 @@ class GroceryShopTest extends TestCase
             'items' => [['product_id' => $sweet->id, 'quantity' => 6, 'cost_price' => 250], ['title' => 'লবণ', 'quantity' => 10, 'cost_price' => 30, 'sale_price' => 40]]])->assertSessionHasNoErrors();
         $this->assertSame([10, 'grocery'], [(int) $sweet->fresh()->stock, Product::where('title', 'লবণ')->value('type')]);
         $purchase = PublisherPurchase::where('purchase_no', 'GRC-T-1')->firstOrFail();
-        $this->get(route('admin.purchases.index', ['category' => 'grocery']))->assertOk()->assertSee('GRC-T-1')->assertSee('গ্রোসারি (1)');
+        $this->get(route('admin.purchases.index', ['category' => 'grocery']))->assertOk()->assertSee('GRC-T-1')->assertSee('গ্রোসারি (১)');
         $this->get(route('admin.purchases.monthly-report'))->assertOk()->assertSee('গ্রোসারি');
         $this->get(route('admin.purchases.items.stock', ['type' => 'grocery']))->assertOk()->assertSee('লবণ');
         $this->get(route('admin.purchases.edit', $purchase))->assertRedirect(route('admin.purchases.show', $purchase->id));

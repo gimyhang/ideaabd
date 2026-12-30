@@ -32,7 +32,7 @@
         if (!el) return;
         var c = el.querySelector('circle.v'), r = 15, C = 2 * Math.PI * r;
         if (c) c.setAttribute('stroke-dashoffset', (C * (1 - Math.max(0, Math.min(100, score)) / 100)).toFixed(2));
-        var b = el.querySelector('b'); if (b) b.textContent = score;
+        var b = el.querySelector('b'); if (b) b.textContent = bn(score);
         el.className = el.className.replace(/seo-tone-\w+/g, '').trim() + ' seo-tone-' + tone(score);
     }
 
@@ -43,7 +43,7 @@
         requestAnimationFrame(function () { setTimeout(function () { v.setAttribute('stroke-dashoffset', v.dataset.targetOffset); }, 60); });
         if (num && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             var t0 = null;
-            (function step(t) { t0 = t0 || t; var p = Math.min(1, (t - t0) / 900); num.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); })(performance.now());
+            (function step(t) { t0 = t0 || t; var p = Math.min(1, (t - t0) / 900); num.textContent = bn(Math.round(target * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); })(performance.now());
         }
     }
 
@@ -56,11 +56,12 @@
     }
 
     /* ---------- full scan, slice by slice (no request runs long enough to time out) ---------- */
+    function bn(v) { return String(v).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
     var scanning = false;
-    var NAMES = { books: 'Books', blog: 'Posts', authors: 'Authors', publishers: 'Publishers', ebooks: 'Ebooks', webzines: 'Webzines', research: 'Research', pages: 'Pages', cleanup: 'Cleaning up' };
+    var NAMES = { books: 'বই', blog: 'ব্লগ', authors: 'লেখক', publishers: 'প্রকাশক', ebooks: 'ই-বুক', webzines: 'ওয়েবজিন', research: 'গবেষণা', pages: 'পাতা', cleanup: 'পুরনোগুলো সরানো হচ্ছে' };
     function scanAll() {
         if (scanning) return;
-        if (!confirm('Scan every book, post, author and page and rewrite their tags?\nTitles and descriptions you wrote by hand are kept.')) return;
+        if (!confirm('সব বই, ব্লগ, লেখক ও পাতা যাচাই করে সার্চের লেখা নতুন করে তৈরি হবে।\nআপনার হাতে লেখা শিরোনাম ও বিবরণ বদলাবে না। শুরু করবেন?')) return;
         scanning = true;
         var box = $('[data-scan-box]'), fill = $('[data-scan-fill]'), label = $('[data-scan-label]'), pct = $('[data-scan-pct]'), acts = $('[data-scan-actions]');
         box.hidden = false; if (acts) acts.hidden = true;
@@ -69,21 +70,21 @@
         var done = 0, total = 1, retries = 0;
         function show(kind) {
             var p = Math.min(100, Math.round(done * 100 / total));
-            fill.style.width = p + '%'; pct.textContent = p + '%';
-            label.textContent = (NAMES[kind] || kind) + ' · ' + done.toLocaleString() + ' / ' + total.toLocaleString();
+            fill.style.width = p + '%'; pct.textContent = bn(p) + '%';
+            label.textContent = (NAMES[kind] || kind) + ' · ' + bn(done) + ' / ' + bn(total);
         }
         function next(kind, after) {
             show(kind);
             send(page.dataset.stepUrl, { kind: kind, after: after || 0 }).then(function (r) {
                 retries = 0; done += r.scanned || 0; show(r.kind);
                 if (r.next) return next(r.next, r.after);
-                fill.style.width = '100%'; pct.textContent = '100%';
-                label.textContent = 'Done — average ' + (r.overview ? r.overview.avg : '') + '/100' + (r.removed ? ' · ' + r.removed + ' stale removed' : '');
+                fill.style.width = '100%'; pct.textContent = '১০০%';
+                label.textContent = 'শেষ — গড় নম্বর ' + bn(r.overview ? r.overview.avg : '') + '/১০০' + (r.removed ? ' · ' + bn(r.removed) + 'টি পুরনো সরানো হয়েছে' : '');
                 window.removeEventListener('beforeunload', guard);
                 setTimeout(function () { location.reload(); }, 900);
             }).catch(function (e) {
                 if (retries++ < 3) { setTimeout(function () { next(kind, after); }, 1500 * retries); return; }
-                scanning = false; label.textContent = 'Stopped: ' + e.message + ' — press Scan to continue.';
+                scanning = false; label.textContent = 'থেমে গেছে: ' + e.message + ' — আবার চাপলে এগোবে।';
                 $$('[data-seo-scan]').forEach(function (b) { b.disabled = false; });
                 if (acts) acts.hidden = false;
                 window.removeEventListener('beforeunload', guard);
@@ -103,23 +104,23 @@
         var row = document.querySelector('tr[data-row="' + it.id + '"]');
         if (!row) return;
         setRing(row.querySelector('[data-cell="score"]'), it.seo_score);
-        var t = row.querySelector('[data-cell="title"]'); if (t) { t.textContent = it.meta_title || 'No title'; t.title = it.meta_title; }
-        var d = row.querySelector('[data-cell="desc"]'); if (d) { d.textContent = it.meta_description || 'No description'; d.title = it.meta_description; }
+        var t = row.querySelector('[data-cell="title"]'); if (t) { t.textContent = it.meta_title || 'শিরোনাম নেই'; t.title = it.meta_title; }
+        var d = row.querySelector('[data-cell="desc"]'); if (d) { d.textContent = it.meta_description || 'বিবরণ নেই'; d.title = it.meta_description; }
         var k = row.querySelector('[data-cell="keyword"]');
         if (k) k.outerHTML = it.focus_keyword ? '<span class="seo-kw" data-cell="keyword"><i class="fa-solid fa-key"></i>' + esc(it.focus_keyword.length > 34 ? it.focus_keyword.slice(0, 33) + '…' : it.focus_keyword) + '</span>' : '<span class="text-muted small" data-cell="keyword">—</span>';
-        var l = row.querySelector('[data-cell="desclen"]'); if (l) { var n = len(it.meta_description); l.textContent = n + ' chars'; l.className = 'seo-len ' + (n >= 120 && n <= 160 ? 'ok' : 'warn'); }
+        var l = row.querySelector('[data-cell="desclen"]'); if (l) { var n = len(it.meta_description); l.textContent = bn(n) + ' অক্ষর'; l.className = 'seo-len ' + (n >= 120 && n <= 160 ? 'ok' : 'warn'); }
         var fx = row.querySelector('[data-fix]'); if (fx) fx.hidden = it.seo_score >= 100;
         row.classList.add('seo-flash'); setTimeout(function () { row.classList.remove('seo-flash'); }, 1200);
     }
     function fix(id, btn) {
         var it = items[id]; if (!it) return Promise.resolve();
-        if (it.manual && !confirm('This page has text written by hand. Replace it with text generated from the page?')) return Promise.resolve();
+        if (it.manual && !confirm('এই পাতার লেখা আপনি হাতে লিখেছেন। সেটি সরিয়ে নতুন লেখা বসবে?')) return Promise.resolve();
         if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
         return send(it.fix_url, {}).then(function (r) {
             if (r.removed) { var row = document.querySelector('tr[data-row="' + id + '"]'); if (row) row.remove(); toast(r.message); return null; }
             paintRow(r.item); toast(r.message); return r.item;
         }).catch(function (e) { toast(e.message, true); }).finally(function () {
-            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Fix'; }
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> ঠিক করুন'; }
         });
     }
     document.addEventListener('click', function (e) {
@@ -150,7 +151,7 @@
     function meter(key, n, lo, hi, max) {
         var c = modalEl.querySelector('[data-count="' + key + '"]'), m = modalEl.querySelector('[data-meter="' + key + '"]');
         var state = n === 0 ? 'bad' : (n >= lo && n <= hi ? 'ok' : (n > hi ? 'warn' : 'bad'));
-        c.textContent = n + ' / ' + hi; c.className = 'seo-count ' + state;
+        c.textContent = bn(n) + ' / ' + bn(hi); c.className = 'seo-count ' + state;
         m.style.width = Math.min(100, n * 100 / max) + '%'; m.className = state;
     }
     function hl(text, word) {
@@ -161,11 +162,11 @@
     function preview() {
         var t = F.title.value.trim(), d = F.desc.value.trim(), k = F.focus.value.trim();
         meter('title', len(t), 30, 65, 80); meter('desc', len(d), 120, 160, 200);
-        P('title').innerHTML = hl(Array.from(t).length > 65 ? Array.from(t).slice(0, 64).join('') + '…' : t || 'Page title', k);
-        P('desc').innerHTML = hl(Array.from(d).length > 160 ? Array.from(d).slice(0, 159).join('') + '…' : d || 'Description', k);
+        P('title').innerHTML = hl(Array.from(t).length > 65 ? Array.from(t).slice(0, 64).join('') + '…' : t || 'পাতার শিরোনাম', k);
+        P('desc').innerHTML = hl(Array.from(d).length > 160 ? Array.from(d).slice(0, 159).join('') + '…' : d || 'বিবরণ', k);
         var url = F.canon.value.trim() || ('https://www.ideaabd.com' + (cur.url_path || '/'));
         P('url').textContent = url.replace(/^https?:\/\//, '').replace(/\//g, ' › ');
-        P('stitle').textContent = t || 'Page title'; P('sdesc').textContent = d || 'Description';
+        P('stitle').textContent = t || 'পাতার শিরোনাম'; P('sdesc').textContent = d || 'বিবরণ';
         try { P('host').textContent = new URL(url).host.replace(/^www\./, ''); } catch (e) { }
         var img = F.img.value.trim(), box = P('img');
         if (/^(https?:\/\/|\/)/i.test(img) && !/^\/\//.test(img)) {
@@ -178,14 +179,14 @@
         setRing(M('ring'), score || 0);
         M('checks').innerHTML = (checks || []).map(function (c) {
             var ic = c.status === 'pass' ? 'fa-circle-check' : (c.status === 'warn' ? 'fa-circle-exclamation' : 'fa-circle-xmark');
-            return '<li class="' + c.status + '"><i class="fa-solid ' + ic + '"></i><div><b>' + esc(c.label) + '</b><span>' + esc(c.hint) + '</span></div><em>' + c.earned + '/' + c.max + '</em></li>';
+            return '<li class="' + c.status + '"><i class="fa-solid ' + ic + '"></i><div><b>' + esc(c.label) + '</b><span>' + esc(c.hint) + '</span></div><em>' + bn(c.earned) + '/' + bn(c.max) + '</em></li>';
         }).join('');
     }
     function analyze() {
-        M('live').textContent = 'checking…';
+        M('live').textContent = 'দেখা হচ্ছে…';
         send(page.dataset.analyzeUrl, { meta_title: F.title.value, meta_description: F.desc.value, meta_keywords: F.kw.value, focus_keyword: F.focus.value, og_image: F.img.value })
-            .then(function (a) { renderChecks(a.checks, a.score); M('live').textContent = 'live'; })
-            .catch(function () { M('live').textContent = 'offline'; });
+            .then(function (a) { renderChecks(a.checks, a.score); M('live').textContent = 'এখনকার'; })
+            .catch(function () { M('live').textContent = 'সংযোগ নেই'; });
     }
     form.addEventListener('input', function () { preview(); clearTimeout(at); at = setTimeout(analyze, 350); });
     form.addEventListener('change', function () { clearTimeout(at); at = setTimeout(analyze, 150); });

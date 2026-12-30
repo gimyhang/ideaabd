@@ -51,7 +51,7 @@
                 <div class="d-flex align-items-center gap-2">
                     <h2 class="h6 fw-bold mb-0 text-dark">অপেক্ষমাণ কাজ</h2>
                     <span class="badge {{ $totalAlertsCount > 0 ? 'bg-danger text-white' : 'bg-success text-white' }} rounded-pill font-monospace" id="totalPendingCountBadge">
-                        {{ $totalAlertsCount }}
+                        {{ \App\Support\Bn::text($totalAlertsCount) }}
                     </span>
                 </div>
             </div>
@@ -65,7 +65,7 @@
                         type="button" data-bs-toggle="modal" data-bs-target="#pendingActionCenterModal">
                     
                     <span>কাজের তালিকা</span>
-                    <span class="badge bg-danger text-white rounded-pill ms-1" id="actionPanelCountBadge">{{ $totalAlertsCount }}</span>
+                    <span class="badge bg-danger text-white rounded-pill ms-1" id="actionPanelCountBadge">{{ \App\Support\Bn::text($totalAlertsCount) }}</span>
                 </button>
             </div>
         </div>
@@ -81,7 +81,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">নিবন্ধন</div>
-                                    <span class="text-danger fw-bold font-monospace small" id="pendingCardCount-users">{{ $regCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-danger fw-bold font-monospace small" id="pendingCardCount-users">{{ \App\Support\Bn::text($regCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -98,7 +98,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">অর্ডার</div>
-                                    <span class="text-warning-emphasis fw-bold font-monospace small" id="pendingCardCount-orders">{{ $orderCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-warning-emphasis fw-bold font-monospace small" id="pendingCardCount-orders">{{ \App\Support\Bn::text($orderCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -115,7 +115,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">ব্লগ</div>
-                                    <span class="text-success fw-bold font-monospace small" id="pendingCardCount-blogs">{{ $blogCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-success fw-bold font-monospace small" id="pendingCardCount-blogs">{{ \App\Support\Bn::text($blogCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -132,7 +132,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">বই</div>
-                                    <span class="text-primary fw-bold font-monospace small" id="pendingCardCount-books">{{ $bookCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-primary fw-bold font-monospace small" id="pendingCardCount-books">{{ \App\Support\Bn::text($bookCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -149,7 +149,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">ই-বুক</div>
-                                    <span class="text-secondary fw-bold font-monospace small" id="pendingCardCount-ebooks">{{ $ebookCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-secondary fw-bold font-monospace small" id="pendingCardCount-ebooks">{{ \App\Support\Bn::text($ebookCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -166,7 +166,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">বইয়ের অনুরোধ</div>
-                                    <span class="text-info-emphasis fw-bold font-monospace small" id="pendingCardCount-requests">{{ $bookReqCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-info-emphasis fw-bold font-monospace small" id="pendingCardCount-requests">{{ \App\Support\Bn::text($bookReqCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -183,7 +183,7 @@
                             <div class="d-flex align-items-center gap-2.5">
                                 <div>
                                     <div class="fw-bold text-dark small">পাণ্ডুলিপি</div>
-                                    <span class="text-dark fw-bold font-monospace small" id="pendingCardCount-submissions">{{ $submissionCount + $authorUpdateCount }}টি অপেক্ষমাণ</span>
+                                    <span class="text-dark fw-bold font-monospace small" id="pendingCardCount-submissions">{{ \App\Support\Bn::text($submissionCount + $authorUpdateCount) }}টি অপেক্ষমাণ</span>
                                 </div>
                             </div>
                         </div>
@@ -258,7 +258,7 @@
 
             <a href="{{ route('admin.sms.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold shadow-xs">
                 SMS পাঠান
-                <span class="badge bg-primary text-white rounded-pill ms-1 font-monospace" id="admDashboardSmsBalanceBadge" style="{{ isset($smsInfo['balance']) && $smsInfo['balance'] !== null ? '' : 'display:none;' }}">{{ isset($smsInfo['balance']) && $smsInfo['balance'] !== null ? number_format((float)$smsInfo['balance']) : '' }}</span>
+                <span class="badge bg-primary text-white rounded-pill ms-1 font-monospace" id="admDashboardSmsBalanceBadge" style="{{ isset($smsInfo['balance']) && $smsInfo['balance'] !== null ? '' : 'display:none;' }}">{{ \App\Support\Bn::text(isset($smsInfo['balance']) && $smsInfo['balance'] !== null ? number_format((float)$smsInfo['balance']) : '') }}</span>
             </a>
             <a href="{{ route('admin.pos.index') }}" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 fw-semibold">
                 কাউন্টার (POS)
@@ -343,8 +343,8 @@
                 @if(!empty($badDate))<span class="text-danger ms-2">তারিখ ঠিক নয়, তাই সেটি বাদ দেওয়া হয়েছে।</span>@endif
             </div>
             <div>
-                দর্শক: <strong @if (!empty($stats['visitor']['filtered_uniques_approx'])) title="৩১ দিনের বেশি সময়: প্রতিদিনের আলাদা ভিজিটর যোগ করা (একই ভিজিটর একাধিক দিনে একাধিকবার গোনা)" @endif>{{ !empty($stats['visitor']['filtered_uniques_approx']) ? '≈' : '' }}{{ number_format($stats['visitor']['filtered_uniques'] ?? 0) }}</strong> |
-                মোট বিক্রয়: <strong>৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</strong>
+                দর্শক: <strong @if (!empty($stats['visitor']['filtered_uniques_approx'])) title="৩১ দিনের বেশি সময়: প্রতিদিনের আলাদা ভিজিটর যোগ করা (একই ভিজিটর একাধিক দিনে একাধিকবার গোনা)" @endif>{{ !empty($stats['visitor']['filtered_uniques_approx']) ? '≈' : '' }}{{ \App\Support\Bn::text(number_format($stats['visitor']['filtered_uniques'] ?? 0)) }}</strong> |
+                মোট বিক্রয়: <strong>৳{{ \App\Support\Bn::text(number_format($stats['filtered_revenue'] ?? 0, 2)) }}</strong>
             </div>
         </div>
         @php
@@ -372,7 +372,7 @@
                         @if (($dbUpdate['status']['state'] ?? '') === 'failed')
                             আগের ডাটাবেস আপডেট সম্পূর্ণ হয়নি: <code class="text-break">{{ \Illuminate\Support\Str::limit($dbUpdate['status']['output'] ?? '', 200) }}</code>
                         @endif
-                        ডাটাবেসে {{ count($dbUpdate['pending']) }} টি আপডেট বাকি — না চালালে কিছু ফিচার (ভিজিটর হিসাব, এসএমএস ক্যাম্পেইন ইত্যাদি) কাজ করবে না।
+                        ডাটাবেসে {{ \App\Support\Bn::text(count($dbUpdate['pending'])) }} টি আপডেট বাকি — না চালালে কিছু ফিচার (ভিজিটর হিসাব, এসএমএস ক্যাম্পেইন ইত্যাদি) কাজ করবে না।
                     </span>
                     @if ($dbUpdate['can'] && !empty($dbUpdate['pending']))
                         <form method="POST" action="{{ route('admin.system.database-update') }}" class="ms-auto" onsubmit="this.querySelector('button').disabled = true;">
@@ -395,9 +395,9 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: var(--ok);">
                 <p class="kpi__label">আজকের মোট বিক্রয়</p>
-                <h3 class="kpi__value text-dark">৳{{ number_format($stats['today_revenue'] ?? 0, 2) }}</h3>
+                <h3 class="kpi__value text-dark">৳{{ \App\Support\Bn::text(number_format($stats['today_revenue'] ?? 0, 2)) }}</h3>
                 <p class="kpi__foot d-flex align-items-center justify-content-between">
-                    <span>অনলাইন ৳{{ number_format($stats['today_online'] ?? 0) }} · কাউন্টার ৳{{ number_format($stats['pos']['today_sales'] ?? 0) }}</span>
+                    <span>অনলাইন ৳{{ \App\Support\Bn::text(number_format($stats['today_online'] ?? 0)) }} · কাউন্টার ৳{{ \App\Support\Bn::text(number_format($stats['pos']['today_sales'] ?? 0)) }}</span>
                     @if (($stats['revenue_growth'] ?? 0) > 0)
                         <span class="text-success fw-bold" title="গতকালের তুলনায়"><i class="fa-solid fa-arrow-trend-up me-1"></i>+{{ $stats['revenue_growth'] }}%</span>
                     @elseif (($stats['revenue_growth'] ?? 0) < 0)
@@ -411,10 +411,10 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: var(--brand);">
                 <p class="kpi__label">অনলাইন অর্ডার · {{ $periodName }}</p>
-                <h3 class="kpi__value text-dark">{{ $stats['filtered_orders'] ?? 0 }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text($stats['filtered_orders'] ?? 0) }}</h3>
                 <p class="kpi__foot">
-                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">অপেক্ষমাণ: {{ $stats['pending_orders'] ?? 0 }}</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1">ডেলিভারি: {{ $stats['delivered_orders'] ?? 0 }}</span>
+                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill">অপেক্ষমাণ: {{ \App\Support\Bn::text($stats['pending_orders'] ?? 0) }}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1">ডেলিভারি: {{ \App\Support\Bn::text($stats['delivered_orders'] ?? 0) }}</span>
                 </p>
             </div>
         </div>
@@ -423,9 +423,9 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: #ff6b35;">
                 <p class="kpi__label">আজকের কাউন্টার ও বিল</p>
-                <h3 class="kpi__value text-dark">৳{{ number_format($stats['pos']['today_sales'] ?? 0, 2) }}</h3>
+                <h3 class="kpi__value text-dark">৳{{ \App\Support\Bn::text(number_format($stats['pos']['today_sales'] ?? 0, 2)) }}</h3>
                 <p class="kpi__foot">
-                    <strong>{{ $stats['pos']['today_count'] ?? 0 }}</strong>টি বিক্রি · এর মধ্যে সেলার ৳{{ number_format($stats['pos']['today_sellers'] ?? 0) }} · <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">কাউন্টার খুলুন</a>
+                    <strong>{{ \App\Support\Bn::text($stats['pos']['today_count'] ?? 0) }}</strong>টি বিক্রি · এর মধ্যে সেলার ৳{{ \App\Support\Bn::text(number_format($stats['pos']['today_sellers'] ?? 0)) }} · <a href="{{ route('admin.pos.index') }}" class="text-decoration-none fw-semibold">কাউন্টার খুলুন</a>
                 </p>
             </div>
         </div>
@@ -434,9 +434,9 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="kpi" style="--bar: #7048e8;">
                 <p class="kpi__label">মোট বিক্রয় · {{ $periodName }}</p>
-                <h3 class="kpi__value text-dark">৳{{ number_format($stats['filtered_revenue'] ?? 0, 2) }}</h3>
+                <h3 class="kpi__value text-dark">৳{{ \App\Support\Bn::text(number_format($stats['filtered_revenue'] ?? 0, 2)) }}</h3>
                 <p class="kpi__foot" title="≈ ${{ number_format($stats['revenue_usd'] ?? 0, 2) }} USD · €{{ number_format($stats['revenue_eur'] ?? 0, 2) }} EUR">
-                    অনলাইন ৳{{ number_format($stats['online_revenue'] ?? 0) }} · কাউন্টার ৳{{ number_format(($stats['counter_revenue'] ?? 0) - ($stats['seller_revenue'] ?? 0)) }} · সেলার ৳{{ number_format($stats['seller_revenue'] ?? 0) }} · বিল ও চালান ৳{{ number_format($stats['invoice_revenue'] ?? 0) }}
+                    অনলাইন ৳{{ \App\Support\Bn::text(number_format($stats['online_revenue'] ?? 0)) }} · কাউন্টার ৳{{ \App\Support\Bn::text(number_format(($stats['counter_revenue'] ?? 0) - ($stats['seller_revenue'] ?? 0))) }} · সেলার ৳{{ \App\Support\Bn::text(number_format($stats['seller_revenue'] ?? 0)) }} · বিল ও চালান ৳{{ \App\Support\Bn::text(number_format($stats['invoice_revenue'] ?? 0)) }}
                 </p>
             </div>
         </div>
@@ -481,7 +481,7 @@
                                             </span>
                                         </td>
                                         <td class="fw-semibold text-dark">{{ $tx['customer'] }}</td>
-                                        <td class="fw-bold text-dark font-monospace">৳{{ number_format($tx['amount'], 2) }}</td>
+                                        <td class="fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($tx['amount'], 2)) }}</td>
                                         <td>
                                             <span class="badge bg-light text-dark border">{{ $tx['status_label'] }}</span>
                                         </td>
@@ -514,14 +514,14 @@
                     {{-- Target Progress --}}
                     <div class="d-flex justify-content-between align-items-center mb-1.5">
                         <span class="small fw-semibold text-muted">আজকের লক্ষ্য</span>
-                        <span class="fw-bold text-primary font-monospace">{{ $target['achievement_percent'] }}% পূরণ</span>
+                        <span class="fw-bold text-primary font-monospace">{{ \App\Support\Bn::text($target['achievement_percent']) }}% পূরণ</span>
                     </div>
                     <div class="progress mb-3" style="height: 10px; border-radius: 6px;">
                         <div class="progress-bar bg-gradient bg-primary" role="progressbar" style="width: {{ $target['achievement_percent'] }}%;" aria-valuenow="{{ $target['achievement_percent'] }}" aria-valuemin="0" aria-valuemax="100"></div>
                     </div>
                     <div class="d-flex justify-content-between text-muted small mb-3">
-                        <span>আজকের বিক্রয়: <strong>৳{{ number_format($stats['today_revenue'] ?? 0, 2) }}</strong></span>
-                        <span>লক্ষ্য: <strong>৳{{ number_format($target['daily_target'] ?? 50000) }}</strong></span>
+                        <span>আজকের বিক্রয়: <strong>৳{{ \App\Support\Bn::text(number_format($stats['today_revenue'] ?? 0, 2)) }}</strong></span>
+                        <span>লক্ষ্য: <strong>৳{{ \App\Support\Bn::text(number_format($target['daily_target'] ?? 50000)) }}</strong></span>
                     </div>
 
                     @if (auth()->user()?->hasPermission('settings.manage'))
@@ -544,7 +544,7 @@
                         <div>
                             <div class="d-flex justify-content-between mb-0.5">
                                 <span>অনলাইন অর্ডার</span>
-                                <span class="fw-bold font-monospace">{{ $channels['ecom']['share'] ?? 0 }}%</span>
+                                <span class="fw-bold font-monospace">{{ \App\Support\Bn::text($channels['ecom']['share'] ?? 0) }}%</span>
                             </div>
                             <div class="progress" style="height: 5px;">
                                 <div class="progress-bar bg-primary" style="width: {{ $channels['ecom']['share'] ?? 0 }}%;"></div>
@@ -553,7 +553,7 @@
                         <div>
                             <div class="d-flex justify-content-between mb-0.5">
                                 <span>কাউন্টার ও বিল</span>
-                                <span class="fw-bold font-monospace">{{ $channels['pos']['share'] ?? 0 }}%</span>
+                                <span class="fw-bold font-monospace">{{ \App\Support\Bn::text($channels['pos']['share'] ?? 0) }}%</span>
                             </div>
                             <div class="progress" style="height: 5px;">
                                 <div class="progress-bar bg-success" style="width: {{ $channels['pos']['share'] ?? 0 }}%;"></div>
@@ -562,7 +562,7 @@
                         <div>
                             <div class="d-flex justify-content-between mb-0.5">
                                 <span>ই-বুক সদস্যতা</span>
-                                <span class="fw-bold font-monospace">{{ $channels['ebook']['share'] ?? 0 }}%</span>
+                                <span class="fw-bold font-monospace">{{ \App\Support\Bn::text($channels['ebook']['share'] ?? 0) }}%</span>
                             </div>
                             <div class="progress" style="height: 5px;">
                                 <div class="progress-bar bg-info" style="width: {{ $channels['ebook']['share'] ?? 0 }}%;"></div>
@@ -628,7 +628,7 @@
                     @endif
                     <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 small">
                         @foreach($payWays as $key => [$word, $color])
-                            @if(($stats['payment_split'][$key] ?? 0) > 0)<span class="badge" style="background: {{ $color }}">{{ $word }} ৳{{ number_format($stats['payment_split'][$key]) }}</span>@endif
+                            @if(($stats['payment_split'][$key] ?? 0) > 0)<span class="badge" style="background: {{ $color }}">{{ $word }} ৳{{ \App\Support\Bn::text(number_format($stats['payment_split'][$key])) }}</span>@endif
                         @endforeach
                     </div>
                 </div>
@@ -708,7 +708,7 @@
                                         <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
                                     </circle>
                                 @endif
-                                <circle cx="{{ $mx }}" cy="{{ $my }}" r="{{ $i === 0 ? 4.5 : 3.5 }}" fill="{{ $i === 0 ? '#10b981' : '#38bdf8' }}"><title>{{ $spot['country'] }}: {{ number_format($spot['visitors']) }} visits ({{ $spot['share'] }})</title></circle>
+                                <circle cx="{{ $mx }}" cy="{{ $my }}" r="{{ $i === 0 ? 4.5 : 3.5 }}" fill="{{ $i === 0 ? '#10b981' : '#38bdf8' }}"><title>{{ $spot['country'] }}: {{ \App\Support\Bn::text(number_format($spot['visitors'])) }} বার দেখা ({{ $spot['share'] }})</title></circle>
                             @endif
                         @endforeach
                     </svg>
@@ -757,7 +757,7 @@
                                 </div>
 
                                 <div class="text-end" style="min-width: 75px;">
-                                    <span class="fw-bold small text-dark font-monospace">{{ number_format($ct['visitors']) }}</span>
+                                    <span class="fw-bold small text-dark font-monospace">{{ \App\Support\Bn::text(number_format($ct['visitors'])) }}</span>
                                     <span class="text-muted d-block font-monospace" style="font-size: 12px;">{{ $ct['share'] }}</span>
                                 </div>
                             </div>
@@ -829,7 +829,7 @@
                                             <span class="pill pill--info text-uppercase">{{ $order->payment_method ?? 'COD' }}</span>
                                         </td>
                                         <td class="fw-bold text-dark">
-                                            ৳{{ number_format($order->total_amount, 2) }}
+                                            ৳{{ \App\Support\Bn::text(number_format($order->total_amount, 2)) }}
                                         </td>
                                         <td>
                                             <span class="dord-chip" data-dord-chip="{{ $order->id }}" data-tone="{{ $order->status_badge }}">{{ $order->statusWord() }}</span>
@@ -928,9 +928,9 @@
                                 </div>
                                 <div class="text-end ps-3">
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="border-color: #bbf7d0;">
-                                        {{ $tb->sales_count ?? 0 }} কপি
+                                        {{ \App\Support\Bn::text($tb->sales_count ?? 0) }} কপি
                                     </span>
-                                    <div class="small fw-bold text-dark font-monospace mt-1">৳{{ number_format($tb->discount_price ?? $tb->price, 2) }}</div>
+                                    <div class="small fw-bold text-dark font-monospace mt-1">৳{{ \App\Support\Bn::text(number_format($tb->discount_price ?? $tb->price, 2)) }}</div>
                                 </div>
                             </div>
                         @empty
@@ -1016,7 +1016,7 @@
                     কর্মী যোগ করুন
                 </button>
                 <a href="{{ route('admin.accounting.employees.index') }}" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold" style="border: 1px solid #cbd5e1;">
-                    কর্মী তালিকা ({{ $empStats['total_employees'] }})
+                    কর্মী তালিকা ({{ \App\Support\Bn::text($empStats['total_employees']) }})
                 </a>
                 <a href="{{ route('admin.accounting.salary.index') }}" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold" style="border: 1px solid #86efac;">
                     বেতন
@@ -1060,7 +1060,7 @@
                             </div>
                             <div class="border-start ps-3 px-2" style="border-left: 1px solid #f1f5f9;">
                                 <span class="text-muted d-block mb-1" style="font-size: 12px;">মাসিক বেতন</span>
-                                <strong class="text-primary font-monospace fs-6">৳{{ number_format($empStats['total_monthly_payroll'], 0) }}</strong>
+                                <strong class="text-primary font-monospace fs-6">৳{{ \App\Support\Bn::text(number_format($empStats['total_monthly_payroll'], 0)) }}</strong>
                             </div>
                         </div>
                     </div>
@@ -1097,10 +1097,10 @@
                                                     </div>
                                                 </td>
                                                 <td class="text-center py-2.5">
-                                                    <span class="badge bg-light text-dark border font-monospace px-2.5 py-1 rounded-pill" style="border: 1px solid #e2e8f0;">{{ $dData['count'] }}</span>
+                                                    <span class="badge bg-light text-dark border font-monospace px-2.5 py-1 rounded-pill" style="border: 1px solid #e2e8f0;">{{ \App\Support\Bn::text($dData['count']) }}</span>
                                                 </td>
                                                 <td class="text-end py-2.5 font-monospace fw-bold text-dark">
-                                                    ৳{{ number_format($dData['payroll'], 2) }}
+                                                    ৳{{ \App\Support\Bn::text(number_format($dData['payroll'], 2)) }}
                                                 </td>
                                                 <td class="py-2.5 px-3">
                                                     <span class="text-muted" style="font-size: 12px;">{{ implode(', ', array_slice($dData['skills'], 0, 3)) }}</span>
@@ -1126,22 +1126,22 @@
                     {{-- Live Filter Tabs --}}
                     <div class="d-flex flex-wrap gap-2" id="dashboardStaffFilterTabs">
                         <button type="button" onclick="filterDashboardStaffTable('all')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-bold btn-dark text-white staff-filter-btn" data-filter="all">
-                            সব ({{ $empStats['total_employees'] }})
+                            সব ({{ \App\Support\Bn::text($empStats['total_employees']) }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('digital_marketing')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="digital_marketing" style="border: 1px solid #cbd5e1;">
-                            ডিজিটাল মার্কেটিং ({{ $dm['count'] }})
+                            ডিজিটাল মার্কেটিং ({{ \App\Support\Bn::text($dm['count']) }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('content_editorial')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="content_editorial" style="border: 1px solid #cbd5e1;">
-                            লেখা ও সম্পাদনা ({{ $ce['count'] }})
+                            লেখা ও সম্পাদনা ({{ \App\Support\Bn::text($ce['count']) }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('technical_it')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="technical_it" style="border: 1px solid #cbd5e1;">
-                            কারিগরি ও আইটি ({{ $ti['count'] }})
+                            কারিগরি ও আইটি ({{ \App\Support\Bn::text($ti['count']) }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('operations_support')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="operations_support" style="border: 1px solid #cbd5e1;">
-                            কার্যক্রম ({{ $os['count'] }})
+                            কার্যক্রম ({{ \App\Support\Bn::text($os['count']) }})
                         </button>
                         <button type="button" onclick="filterDashboardStaffTable('press_artisans')" class="btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn" data-filter="press_artisans" style="border: 1px solid #cbd5e1;">
-                            প্রেস ও কারিগর ({{ $pa['count'] }})
+                            প্রেস ও কারিগর ({{ \App\Support\Bn::text($pa['count']) }})
                         </button>
                     </div>
 
@@ -1315,24 +1315,24 @@
                         <select class="form-select form-select-sm rounded-pill border-primary fw-semibold" id="dashRolePresetSelect" onchange="applyDashEmployeePreset(this.value)">
                             <option value="">ভূমিকা বেছে নিন</option>
                             <optgroup label="Digital Marketing">
-                                <option value='{"name":"","desig":"Digital Marketing Specialist & Media Buyer","dept":"Digital Marketing (ডিজিটাল মার্কেটিং)","type":"monthly","skill":"Digital Marketing Specialist & Media Buyer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>Digital Marketing Specialist (Monthly: ৳25,000)</option>
-                                <option value='{"name":"","desig":"SEO & Social Media Campaign Manager","dept":"Digital Marketing (ডিজিটাল মার্কেটিং)","type":"monthly","skill":"SEO & Social Media Campaign Manager","rate_type":"monthly","unit":"Month","rate":20000.00,"schedule":"monthly"}'>SEO & Social Media Manager (Monthly: ৳20,000)</option>
+                                <option value='{"name":"","desig":"Digital Marketing Specialist & Media Buyer","dept":"Digital Marketing (ডিজিটাল মার্কেটিং)","type":"monthly","skill":"Digital Marketing Specialist & Media Buyer","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>ডিজিটাল মার্কেটিং (মাসে ৳২৫,০০০)</option>
+                                <option value='{"name":"","desig":"SEO & Social Media Campaign Manager","dept":"Digital Marketing (ডিজিটাল মার্কেটিং)","type":"monthly","skill":"SEO & Social Media Campaign Manager","rate_type":"monthly","unit":"Month","rate":20000.00,"schedule":"monthly"}'>এসইও ও সোশ্যাল মিডিয়া (মাসে ৳২০,০০০)</option>
                             </optgroup>
                             <optgroup label="Content & Editorial">
-                                <option value='{"name":"","desig":"Executive Editor & Content Lead","dept":"Content & Editorial (কনটেন্ট ও সম্পাদকীয়)","type":"monthly","skill":"Executive Editor & Content Lead","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>Executive Editor & Content Lead (Monthly: ৳25,000)</option>
-                                <option value='{"name":"","desig":"Proofreader & Sub-Editor","dept":"Content & Editorial (কনটেন্ট ও সম্পাদকীয়)","type":"contract_piece","skill":"Proofreader & Sub-Editor","rate_type":"per_forma","unit":"Forma","rate":25.00,"schedule":"weekly"}'>Proofreader & Sub-Editor (Piece-rate: ৳25.00 / Forma)</option>
+                                <option value='{"name":"","desig":"Executive Editor & Content Lead","dept":"Content & Editorial (কনটেন্ট ও সম্পাদকীয়)","type":"monthly","skill":"Executive Editor & Content Lead","rate_type":"monthly","unit":"Month","rate":25000.00,"schedule":"monthly"}'>নির্বাহী সম্পাদক (মাসে ৳২৫,০০০)</option>
+                                <option value='{"name":"","desig":"Proofreader & Sub-Editor","dept":"Content & Editorial (কনটেন্ট ও সম্পাদকীয়)","type":"contract_piece","skill":"Proofreader & Sub-Editor","rate_type":"per_forma","unit":"Forma","rate":25.00,"schedule":"weekly"}'>প্রুফ রিডার (ফর্মাপ্রতি ৳২৫)</option>
                             </optgroup>
                             <optgroup label="Technical & IT">
-                                <option value='{"name":"","desig":"Full-Stack Web & Software Developer","dept":"Technical & IT (টেকনিক্যাল ও আইটি)","type":"monthly","skill":"Full-Stack Web & Software Developer","rate_type":"monthly","unit":"Month","rate":35000.00,"schedule":"monthly"}'>Full-Stack Web & Software Developer (Monthly: ৳35,000)</option>
-                                <option value='{"name":"","desig":"IT Support & System Administrator","dept":"Technical & IT (টেকনিক্যাল ও আইটি)","type":"monthly","skill":"IT Support & System Administrator","rate_type":"monthly","unit":"Month","rate":22000.00,"schedule":"monthly"}'>IT Support & Systems Admin (Monthly: ৳22,000)</option>
+                                <option value='{"name":"","desig":"Full-Stack Web & Software Developer","dept":"Technical & IT (টেকনিক্যাল ও আইটি)","type":"monthly","skill":"Full-Stack Web & Software Developer","rate_type":"monthly","unit":"Month","rate":35000.00,"schedule":"monthly"}'>ওয়েব ও সফটওয়্যার ডেভেলপার (মাসে ৳৩৫,০০০)</option>
+                                <option value='{"name":"","desig":"IT Support & System Administrator","dept":"Technical & IT (টেকনিক্যাল ও আইটি)","type":"monthly","skill":"IT Support & System Administrator","rate_type":"monthly","unit":"Month","rate":22000.00,"schedule":"monthly"}'>আইটি সহায়তা (মাসে ৳২২,০০০)</option>
                             </optgroup>
                             <optgroup label="Operations & Support">
-                                <option value='{"name":"","desig":"Customer Support & CRM Executive","dept":"Operations & Support (অপারেশনস ও সাপোর্ট)","type":"monthly","skill":"Customer Support & CRM Executive","rate_type":"monthly","unit":"Month","rate":18000.00,"schedule":"monthly"}'>Customer Support & CRM Executive (Monthly: ৳18,000)</option>
-                                <option value='{"name":"","desig":"Order Fulfillment & Dispatch Officer","dept":"Operations & Support (অপারেশনস ও সাপোর্ট)","type":"monthly","skill":"Order Fulfillment & Dispatch Officer","rate_type":"monthly","unit":"Month","rate":16000.00,"schedule":"monthly"}'>Order Fulfillment & Dispatch Officer (Monthly: ৳16,000)</option>
-                                <option value='{"name":"","desig":"Office Assistant / Peon","dept":"Operations & Support (অপারেশনস ও সাপোর্ট)","type":"daily","skill":"Office Assistant / Peon","rate_type":"daily","unit":"Day","rate":650.00,"schedule":"daily"}'>Office Assistant / Peon (Daily: ৳650 / Day)</option>
+                                <option value='{"name":"","desig":"Customer Support & CRM Executive","dept":"Operations & Support (অপারেশনস ও সাপোর্ট)","type":"monthly","skill":"Customer Support & CRM Executive","rate_type":"monthly","unit":"Month","rate":18000.00,"schedule":"monthly"}'>গ্রাহক সেবা (মাসে ৳১৮,০০০)</option>
+                                <option value='{"name":"","desig":"Order Fulfillment & Dispatch Officer","dept":"Operations & Support (অপারেশনস ও সাপোর্ট)","type":"monthly","skill":"Order Fulfillment & Dispatch Officer","rate_type":"monthly","unit":"Month","rate":16000.00,"schedule":"monthly"}'>অর্ডার ও ডেলিভারি (মাসে ৳১৬,০০০)</option>
+                                <option value='{"name":"","desig":"Office Assistant / Peon","dept":"Operations & Support (অপারেশনস ও সাপোর্ট)","type":"daily","skill":"Office Assistant / Peon","rate_type":"daily","unit":"Day","rate":650.00,"schedule":"daily"}'>অফিস সহকারী (দিনে ৳৬৫০)</option>
                             </optgroup>
                             <optgroup label="Press & Production Artisans">
-                                <option value='{"name":"","desig":"Master Book Binder","dept":"ছাপাখানা ও বাঁধাই (Press & Book Binding)","type":"contract_piece","skill":"Master Book Binder","rate_type":"per_book","unit":"Book","rate":4.50,"schedule":"per_job"}'>Master Book Binder (৳4.50 / Book Binding)</option>
+                                <option value='{"name":"","desig":"Master Book Binder","dept":"ছাপাখানা ও বাঁধাই (Press & Book Binding)","type":"contract_piece","skill":"Master Book Binder","rate_type":"per_book","unit":"Book","rate":4.50,"schedule":"per_job"}'>বাঁধাই মিস্ত্রি (বইপ্রতি ৳৪.৫০)</option>
                             </optgroup>
                         </select>
                     </div>
@@ -1457,7 +1457,7 @@
                     সেলার ড্যাশবোর্ড
                 </a>
                 <a href="{{ route('subadmin.bills.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
-                    সব বিল ({{ $sSummary['total_bills'] ?? 0 }})
+                    সব বিল ({{ \App\Support\Bn::text($sSummary['total_bills'] ?? 0) }})
                 </a>
                 <a href="{{ route('admin.seller-ledger.index') }}" class="btn btn-sm btn-outline-info rounded-pill px-3 fw-semibold">
                     আয়-ব্যয় ও মিলিয়ে দেখা
@@ -1471,29 +1471,29 @@
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-light rounded-3 border h-100 border-start border-4 border-primary">
                         <small class="text-muted d-block fw-semibold" style="font-size: 0.8rem;">মোট বিক্রি</small>
-                        <div class="fs-5 fw-bold text-primary font-monospace mt-1">৳{{ number_format($sSummary['total_sales'] ?? 0, 2) }}</div>
-                        <small class="text-muted" style="font-size: 0.75rem;">বিল: {{ $sSummary['total_bills'] ?? 0 }}</small>
+                        <div class="fs-5 fw-bold text-primary font-monospace mt-1">৳{{ \App\Support\Bn::text(number_format($sSummary['total_sales'] ?? 0, 2)) }}</div>
+                        <small class="text-muted" style="font-size: 0.75rem;">বিল: {{ \App\Support\Bn::text($sSummary['total_bills'] ?? 0) }}</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-success-subtle bg-opacity-40 rounded-3 border border-success-subtle h-100 border-start border-4 border-success">
                         <small class="text-success-emphasis d-block fw-semibold" style="font-size: 0.8rem;">মোট আদায়</small>
-                        <div class="fs-5 fw-bold text-success font-monospace mt-1">৳{{ number_format($sSummary['total_paid'] ?? 0, 2) }}</div>
-                        <small class="text-success-emphasis" style="font-size: 0.75rem;">{{ ($sSummary['waiting'] ?? 0) > 0 ? 'এর ৳' . number_format($sSummary['waiting']) . ' এখনো অফিসে আসেনি' : 'সব টাকা অফিসে এসেছে' }}</small>
+                        <div class="fs-5 fw-bold text-success font-monospace mt-1">৳{{ \App\Support\Bn::text(number_format($sSummary['total_paid'] ?? 0, 2)) }}</div>
+                        <small class="text-success-emphasis" style="font-size: 0.75rem;">{{ \App\Support\Bn::text(($sSummary['waiting'] ?? 0) > 0 ? 'এর ৳' . number_format($sSummary['waiting']) . ' এখনো অফিসে আসেনি' : 'সব টাকা অফিসে এসেছে') }}</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-danger-subtle bg-opacity-40 rounded-3 border border-danger-subtle h-100 border-start border-4 border-danger">
                         <small class="text-danger-emphasis d-block fw-semibold" style="font-size: 0.8rem;">মোট বাকি</small>
-                        <div class="fs-5 fw-bold text-danger font-monospace mt-1">৳{{ number_format($sSummary['total_due'] ?? 0, 2) }}</div>
+                        <div class="fs-5 fw-bold text-danger font-monospace mt-1">৳{{ \App\Support\Bn::text(number_format($sSummary['total_due'] ?? 0, 2)) }}</div>
                         <small class="text-danger-emphasis" style="font-size: 0.75rem;">এখনো পাওনা</small>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="p-3 bg-warning-subtle bg-opacity-40 rounded-3 border border-warning-subtle h-100 border-start border-4 border-warning">
                         <small class="text-warning-emphasis d-block fw-semibold" style="font-size: 0.8rem;">এই মাসের বিক্রি</small>
-                        <div class="fs-5 fw-bold text-warning-emphasis font-monospace mt-1">৳{{ number_format($sSummary['this_month_sales'] ?? 0, 2) }}</div>
-                        <small class="text-muted" style="font-size: 0.75rem;">আজ: ৳{{ number_format($sSummary['today_sales'] ?? 0, 0) }}</small>
+                        <div class="fs-5 fw-bold text-warning-emphasis font-monospace mt-1">৳{{ \App\Support\Bn::text(number_format($sSummary['this_month_sales'] ?? 0, 2)) }}</div>
+                        <small class="text-muted" style="font-size: 0.75rem;">আজ: ৳{{ \App\Support\Bn::text(number_format($sSummary['today_sales'] ?? 0, 0)) }}</small>
                     </div>
                 </div>
             </div>
@@ -1539,23 +1539,23 @@
                                     <span class="badge bg-light text-dark border font-monospace px-2.5 py-1">{{ $sb->total_bills }}</span>
                                 </td>
                                 <td>
-                                    <span class="fw-bold text-dark font-monospace">৳{{ number_format($sb->total_sales, 2) }}</span>
+                                    <span class="fw-bold text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($sb->total_sales, 2)) }}</span>
                                 </td>
                                 <td>
-                                    <span class="fw-bold text-success font-monospace">৳{{ number_format($sb->collected_total, 2) }}</span>
+                                    <span class="fw-bold text-success font-monospace">৳{{ \App\Support\Bn::text(number_format($sb->collected_total, 2)) }}</span>
                                 </td>
                                 <td>
                                     @if($sb->due_total > 0)
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2.5 py-1">৳{{ number_format($sb->due_total, 2) }}</span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle font-monospace px-2.5 py-1">৳{{ \App\Support\Bn::text(number_format($sb->due_total, 2)) }}</span>
                                     @else
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5">আদায়</span>
                                     @endif
                                 </td>
                                 @if($sb->is_seller ?? false)
-                                    <td class="font-monospace {{ $sb->cash > 0 ? 'text-danger fw-bold' : '' }}">৳{{ number_format($sb->cash, 2) }}</td>
-                                    <td class="font-monospace">৳{{ number_format($sb->commission, 2) }}</td>
-                                    <td class="font-monospace">৳{{ number_format($sb->paid_out, 2) }}</td>
-                                    <td class="font-monospace fw-bold"><a href="{{ route('admin.registrations.pay', $sb->seller_id) }}">৳{{ number_format($sb->payable, 2) }}</a></td>
+                                    <td class="font-monospace {{ $sb->cash > 0 ? 'text-danger fw-bold' : '' }}">৳{{ \App\Support\Bn::text(number_format($sb->cash, 2)) }}</td>
+                                    <td class="font-monospace">৳{{ \App\Support\Bn::text(number_format($sb->commission, 2)) }}</td>
+                                    <td class="font-monospace">৳{{ \App\Support\Bn::text(number_format($sb->paid_out, 2)) }}</td>
+                                    <td class="font-monospace fw-bold"><a href="{{ route('admin.registrations.pay', $sb->seller_id) }}">৳{{ \App\Support\Bn::text(number_format($sb->payable, 2)) }}</a></td>
                                 @else
                                     <td colspan="4" class="text-muted">অফিসের নিজের বিল</td>
                                 @endif
@@ -1606,7 +1606,7 @@
                     @php $health = $stats['system_health'] ?? []; @endphp
                     <div class="d-flex justify-content-between align-items-center mb-1.5 small">
                         <span class="text-muted">ডিস্ক ব্যবহার</span>
-                        <span class="fw-bold text-dark font-monospace">@if (($health['disk_total_gb'] ?? 0) > 0){{ $health['disk_used_gb'] }} GB / {{ $health['disk_total_gb'] }} GB ({{ $health['disk_used_percent'] }}%)@else — @endif</span>
+                        <span class="fw-bold text-dark font-monospace">@if (($health['disk_total_gb'] ?? 0) > 0){{ $health['disk_used_gb'] }} জিবি / {{ $health['disk_total_gb'] }} জিবি ({{ \App\Support\Bn::text($health['disk_used_percent']) }}%)@else — @endif</span>
                     </div>
                     <div class="progress mb-3" style="height: 7px;">
                         <div class="progress-bar {{ ($health['disk_used_percent'] ?? 0) > 85 ? 'bg-danger' : 'bg-info' }}" style="width: {{ $health['disk_used_percent'] ?? 0 }}%;"></div>
@@ -1623,11 +1623,11 @@
                         </div>
                         <div class="col-6">
                             <span class="text-muted d-block">ক্যাশ</span>
-                            <span class="badge bg-light text-primary border font-monospace">{{ $health['cache_driver'] ?? 'file' }}</span>
+                            <span class="badge bg-light text-primary border font-monospace">{{ ['file' => 'ফাইলে', 'database' => 'ডাটাবেসে', 'redis' => 'Redis', 'memcached' => 'Memcached', 'array' => 'সাময়িক (array)'][$health['cache_driver'] ?? 'file'] ?? $health['cache_driver'] }}</span>
                         </div>
                         <div class="col-6">
                             <span class="text-muted d-block">কিউ</span>
-                            <span class="badge bg-light text-success border font-monospace">{{ $health['queue_connection'] ?? 'sync' }}</span>
+                            <span class="badge bg-light text-success border font-monospace">{{ ['sync' => 'সঙ্গে সঙ্গে', 'database' => 'ডাটাবেসে জমা', 'redis' => 'Redis'][$health['queue_connection'] ?? 'sync'] ?? $health['queue_connection'] }}</span>
                         </div>
                     </div>
                 </div>
@@ -1647,19 +1647,19 @@
                         <div class="col-4">
                             <div class="p-2 bg-light rounded-3 border">
                                 <small class="text-muted d-block" style="font-size: 12px;">মোট</small>
-                                <div class="fw-bold text-dark font-monospace small">৳{{ number_format($royalty['accrued_pool'] ?? 0, 2) }}</div>
+                                <div class="fw-bold text-dark font-monospace small">৳{{ \App\Support\Bn::text(number_format($royalty['accrued_pool'] ?? 0, 2)) }}</div>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2 bg-warning-subtle rounded-3 border border-warning-subtle">
                                 <small class="text-warning-emphasis d-block" style="font-size: 12px;">পরিশোধ বাকি</small>
-                                <div class="fw-bold text-warning font-monospace small">৳{{ number_format($royalty['pending_payouts'] ?? 0, 2) }}</div>
+                                <div class="fw-bold text-warning font-monospace small">৳{{ \App\Support\Bn::text(number_format($royalty['pending_payouts'] ?? 0, 2)) }}</div>
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="p-2 bg-success-subtle rounded-3 border border-success-subtle">
                                 <small class="text-success-emphasis d-block" style="font-size: 12px;">এ মাসে পরিশোধ</small>
-                                <div class="fw-bold text-success font-monospace small">৳{{ number_format($royalty['paid_this_month'] ?? 0, 2) }}</div>
+                                <div class="fw-bold text-success font-monospace small">৳{{ \App\Support\Bn::text(number_format($royalty['paid_this_month'] ?? 0, 2)) }}</div>
                             </div>
                         </div>
                     </div>
@@ -1749,7 +1749,7 @@
                                     id="tab-users-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-users" type="button" role="tab">
                                 
                                 <span>নিবন্ধন</span>
-                                <span class="badge bg-danger text-white rounded-pill ms-1" id="tabBadge-users">{{ $regCount }}</span>
+                                <span class="badge bg-danger text-white rounded-pill ms-1" id="tabBadge-users">{{ \App\Support\Bn::text($regCount) }}</span>
                             </button>
                         </li>
 
@@ -1759,7 +1759,7 @@
                                     id="tab-orders-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-orders" type="button" role="tab">
                                 
                                 <span>অর্ডার</span>
-                                <span class="badge bg-warning-subtle text-dark border rounded-pill ms-1" id="tabBadge-orders">{{ $orderCount }}</span>
+                                <span class="badge bg-warning-subtle text-dark border rounded-pill ms-1" id="tabBadge-orders">{{ \App\Support\Bn::text($orderCount) }}</span>
                             </button>
                         </li>
 
@@ -1769,7 +1769,7 @@
                                     id="tab-blogs-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-blogs" type="button" role="tab">
                                 
                                 <span>ব্লগ</span>
-                                <span class="badge bg-success-subtle text-success border rounded-pill ms-1" id="tabBadge-blogs">{{ $blogCount }}</span>
+                                <span class="badge bg-success-subtle text-success border rounded-pill ms-1" id="tabBadge-blogs">{{ \App\Support\Bn::text($blogCount) }}</span>
                             </button>
                         </li>
 
@@ -1779,7 +1779,7 @@
                                     id="tab-books-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-books" type="button" role="tab">
                                 
                                 <span>বই</span>
-                                <span class="badge bg-primary-subtle text-primary border rounded-pill ms-1" id="tabBadge-books">{{ $bookCount + $ebookCount }}</span>
+                                <span class="badge bg-primary-subtle text-primary border rounded-pill ms-1" id="tabBadge-books">{{ \App\Support\Bn::text($bookCount + $ebookCount) }}</span>
                             </button>
                         </li>
 
@@ -1789,7 +1789,7 @@
                                     id="tab-requests-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-requests" type="button" role="tab">
                                 
                                 <span>অনুরোধ</span>
-                                <span class="badge bg-info-subtle text-info border rounded-pill ms-1" id="tabBadge-requests">{{ $bookReqCount }}</span>
+                                <span class="badge bg-info-subtle text-info border rounded-pill ms-1" id="tabBadge-requests">{{ \App\Support\Bn::text($bookReqCount) }}</span>
                             </button>
                         </li>
 
@@ -1799,7 +1799,7 @@
                                     id="tab-submissions-btn" data-bs-toggle="pill" data-bs-target="#pane-pending-submissions" type="button" role="tab">
                                 
                                 <span>পাণ্ডুলিপি</span>
-                                <span class="badge bg-dark text-white rounded-pill ms-1" id="tabBadge-submissions">{{ $submissionCount + $authorUpdateCount }}</span>
+                                <span class="badge bg-dark text-white rounded-pill ms-1" id="tabBadge-submissions">{{ \App\Support\Bn::text($submissionCount + $authorUpdateCount) }}</span>
                             </button>
                         </li>
 
@@ -1861,7 +1861,7 @@
                                                 <div class="d-flex align-items-center gap-3 mt-1 small text-muted flex-wrap" style="font-size: 12px;">
                                                     <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pUser->phone ?: '—' }}</span>
                                                     <span><i class="fa-solid fa-envelope text-secondary me-1"></i>{{ $pUser->email }}</span>
-                                                    <span>{{ $pUser->created_at ? $pUser->created_at->locale('bn')->diffForHumans() : '' }}</span>
+                                                    <span>{{ \App\Support\Bn::text($pUser->created_at ? $pUser->created_at->locale('bn')->diffForHumans() : '') }}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -1941,7 +1941,7 @@
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                                                 <span>{{ $pBlog->owner_name ?: ($pBlog->author?->name ?: ($pBlog->submitter?->name ?: 'লেখক')) }}</span>
-                                                <span>{{ $pBlog->created_at ? $pBlog->created_at->locale('bn')->diffForHumans() : '' }}</span>
+                                                <span>{{ \App\Support\Bn::text($pBlog->created_at ? $pBlog->created_at->locale('bn')->diffForHumans() : '') }}</span>
                                             </div>
                                         </div>
 
@@ -1993,12 +1993,12 @@
                                             <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                                                 <span class="badge bg-primary text-white rounded-pill px-2 py-0.5 small">ছাপা বই</span>
                                                 <h6 class="fw-bold text-dark mb-0">{{ $pBook->title }}</h6>
-                                                <span class="badge bg-light text-primary border font-monospace">৳{{ number_format((float)$pBook->price, 2) }}</span>
+                                                <span class="badge bg-light text-primary border font-monospace">৳{{ \App\Support\Bn::text(number_format((float)$pBook->price, 2)) }}</span>
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                                                 <span>{{ $pBook->author_name ?: '—' }}</span>
                                                 <span>{{ $pBook->publisher?->name ?: 'Idea Prokashon' }}</span>
-                                                <span>{{ $pBook->created_at ? $pBook->created_at->locale('bn')->diffForHumans() : '' }}</span>
+                                                <span>{{ \App\Support\Bn::text($pBook->created_at ? $pBook->created_at->locale('bn')->diffForHumans() : '') }}</span>
                                             </div>
                                         </div>
 
@@ -2031,11 +2031,11 @@
                                             <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                                                 <span class="badge bg-secondary text-white rounded-pill px-2 py-0.5 small">ই-বুক</span>
                                                 <h6 class="fw-bold text-dark mb-0">{{ $pEbook->title }}</h6>
-                                                <span class="badge bg-light text-primary border font-monospace">৳{{ number_format((float)$pEbook->price, 2) }}</span>
+                                                <span class="badge bg-light text-primary border font-monospace">৳{{ \App\Support\Bn::text(number_format((float)$pEbook->price, 2)) }}</span>
                                             </div>
                                             <div class="small text-muted d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                                                 <span>{{ $pEbook->author_name ?: '—' }}</span>
-                                                <span>{{ $pEbook->created_at ? $pEbook->created_at->locale('bn')->diffForHumans() : '' }}</span>
+                                                <span>{{ \App\Support\Bn::text($pEbook->created_at ? $pEbook->created_at->locale('bn')->diffForHumans() : '') }}</span>
                                             </div>
                                         </div>
 
@@ -2087,7 +2087,7 @@
                                                 <span>{{ $pReq->author_name ?: 'লেখক জানা নেই' }}</span>
                                                 <span>{{ $pReq->name ?: 'ক্রেতা' }}</span>
                                                 <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pReq->phone ?: '—' }}</span>
-                                                <span>{{ $pReq->created_at ? $pReq->created_at->locale('bn')->diffForHumans() : '' }}</span>
+                                                <span>{{ \App\Support\Bn::text($pReq->created_at ? $pReq->created_at->locale('bn')->diffForHumans() : '') }}</span>
                                             </div>
                                         </div>
 
@@ -2148,7 +2148,7 @@
                                                 @if($pSub->author?->phone)
                                                     <span><i class="fa-solid fa-phone text-secondary me-1"></i>{{ $pSub->author->phone }}</span>
                                                 @endif
-                                                <span>{{ $pSub->created_at ? $pSub->created_at->locale('bn')->diffForHumans() : '' }}</span>
+                                                <span>{{ \App\Support\Bn::text($pSub->created_at ? $pSub->created_at->locale('bn')->diffForHumans() : '') }}</span>
                                             </div>
                                             @if($pSub->excerpt)
                                                 <div class="small text-secondary mt-1" style="font-size: 12px;">{{ Str::limit($pSub->excerpt, 150) }}</div>
@@ -2325,7 +2325,7 @@
 
                     <div class="mb-1">
                         <label class="form-label small fw-semibold text-dark">কারণ / মন্তব্য <span class="text-danger">*</span></label>
-                        <textarea class="form-control rounded-3" id="rejectReasonText" rows="3" placeholder="Enter reason for rejection..." required></textarea>
+                        <textarea class="form-control rounded-3" id="rejectReasonText" rows="3" placeholder="কেন বাতিল করছেন" required></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
@@ -2348,1057 +2348,30 @@
 <script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}" defer></script>
 <span id="dashOrdersCfg" hidden data-url="{{ route('admin.dashboard.quick-action') }}" data-pending="{{ route('admin.dashboard.pending-data') }}" data-count="{{ (int) ($pendingAlerts['orders'] ?? 0) }}"></span>
 <script src="{{ asset('js/admin-dashboard-orders.js') }}?v={{ @filemtime(public_path('js/admin-dashboard-orders.js')) }}" defer></script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    if (typeof Chart === 'undefined') {
-        document.querySelectorAll('#salesAnalyticsChart, #paymentSplitChart, #visitorAnalyticsChart, #deptDistributionChart').forEach(canvas => {
-            const message = document.createElement('p');
-            message.className = 'text-muted small text-center my-4';
-            message.textContent = 'চার্ট লোড করা যায়নি। আবার দেখতে পেজটি রিফ্রেশ করুন।';
-            canvas.replaceWith(message);
-        });
-        return;
-    }
-
-    // 1. Sales Analytics Trend Chart
-    const salesCtx = document.getElementById('salesAnalyticsChart');
-    if (salesCtx) {
-        new Chart(salesCtx, {
-            type: 'line',
-            data: {
-                labels: @json($salesChart['labels']),
-                datasets: [
-                    {
-                        label: 'বিক্রি (৳)',
-                        data: @json($salesChart['revenue']),
-                        borderColor: '#0066cc',
-                        backgroundColor: 'rgba(0, 102, 204, 0.08)',
-                        fill: true,
-                        tension: 0.35,
-                        yAxisID: 'y',
-                    },
-                    {
-                        label: 'অর্ডার ও বিল',
-                        data: @json($salesChart['orders']),
-                        borderColor: '#ff6b35',
-                        backgroundColor: 'transparent',
-                        borderDash: [5, 5],
-                        tension: 0.35,
-                        yAxisID: 'y1',
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                scales: {
-                    // Sales and order counts are never negative: start both axes at 0 (an all-zero series
-                    // otherwise drew ৳-1 … ৳1).
-                    y: {
-                        type: 'linear',
-                        display: true,
-                        position: 'left',
-                        beginAtZero: true,
-                        min: 0,
-                        suggestedMax: 100,
-                        ticks: { callback: val => '৳' + val.toLocaleString('en-US') }
-                    },
-                    y1: {
-                        type: 'linear',
-                        display: true,
-                        position: 'right',
-                        beginAtZero: true,
-                        min: 0,
-                        suggestedMax: 5,
-                        grid: { drawOnChartArea: false },
-                        ticks: { stepSize: 1, precision: 0 }
-                    }
-                }
-            }
-        });
-    }
-
-    // 2. Payment Split Doughnut Chart
-    const payCtx = document.getElementById('paymentSplitChart');
-    if (payCtx) {
-        new Chart(payCtx, {
-            type: 'doughnut',
-            data: {
-                labels: {!! Js::from(array_column($payWays, 0)) !!},
-                datasets: [{
-                    data: {!! Js::from($payFigures) !!},
-                    backgroundColor: {!! Js::from(array_column($payWays, 1)) !!},
-                    borderWidth: 2
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                cutout: '65%'
-            }
-        });
-    }
-
-    // 3. Visitor Traffic Analytics Chart
-    const visitorCtx = document.getElementById('visitorAnalyticsChart');
-    if (visitorCtx) {
-        new Chart(visitorCtx, {
-            type: 'bar',
-            data: {
-                labels: @json($visitorChart['labels']),
-                datasets: [
-                    {
-                        label: 'মোট পাতা দেখা',
-                        data: @json($visitorChart['views']),
-                        backgroundColor: 'rgba(0, 153, 255, 0.65)',
-                        borderRadius: 6,
-                    },
-                    {
-                        label: 'আলাদা দর্শক',
-                        data: @json($visitorChart['uniques']),
-                        backgroundColor: 'rgba(42, 157, 143, 0.85)',
-                        borderRadius: 6,
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
-                }
-            }
-        });
-    }
-
-    // 4. CEO Executive Department Distribution Chart (Interactive Doughnut)
-    const deptCtx = document.getElementById('deptDistributionChart');
-    if (deptCtx) {
-        const deptLabels = {!! json_encode($chartData['labels'] ?? []) !!};
-        const deptCounts = {!! json_encode($chartData['counts'] ?? []) !!};
-        const deptPayrolls = {!! json_encode($chartData['payrolls'] ?? []) !!};
-        const deptColors = {!! json_encode($chartData['colors'] ?? ['#2563eb', '#ca8a04', '#16a34a', '#ea580c', '#7e22ce']) !!};
-
-        window.deptChartInstance = new Chart(deptCtx, {
-            type: 'doughnut',
-            data: {
-                labels: deptLabels,
-                datasets: [{
-                    label: 'Headcount',
-                    data: deptCounts,
-                    backgroundColor: deptColors,
-                    borderWidth: 2,
-                    hoverOffset: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            boxWidth: 12,
-                            font: { size: 11 }
-                        }
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(ctx) {
-                                const isPayroll = window.currentDeptMetric === 'payroll';
-                                const val = ctx.raw || 0;
-                                return isPayroll ? ` Payroll: ৳${Number(val).toLocaleString('en-US')}` : ` Headcount: ${val}`;
-                            }
-                        }
-                    }
-                },
-                cutout: '62%'
-            }
-        });
-
-        window.switchDeptChartMetric = function(metric) {
-            window.currentDeptMetric = metric;
-            const btnHead = document.getElementById('btnDeptHeadcount');
-            const btnPay = document.getElementById('btnDeptPayroll');
-            if (metric === 'payroll') {
-                btnPay.className = 'btn btn-sm btn-primary rounded-pill px-2.5 py-0.5 fw-semibold';
-                btnHead.className = 'btn btn-sm btn-light rounded-pill px-2.5 py-0.5 fw-semibold';
-                window.deptChartInstance.data.datasets[0].data = deptPayrolls;
-                window.deptChartInstance.data.datasets[0].label = 'Payroll (৳)';
-            } else {
-                btnHead.className = 'btn btn-sm btn-primary rounded-pill px-2.5 py-0.5 fw-semibold';
-                btnPay.className = 'btn btn-sm btn-light rounded-pill px-2.5 py-0.5 fw-semibold';
-                window.deptChartInstance.data.datasets[0].data = deptCounts;
-                window.deptChartInstance.data.datasets[0].label = 'Headcount';
-            }
-            window.deptChartInstance.update();
-        };
-    }
-});
-
-// Live Department Filter for Staff Table
-function filterDashboardStaffTable(filterKey) {
-    document.querySelectorAll('.staff-filter-btn').forEach(btn => {
-        if (btn.getAttribute('data-filter') === filterKey) {
-            btn.className = 'btn btn-sm rounded-pill px-3.5 py-1.5 fw-bold btn-dark text-white staff-filter-btn';
-        } else {
-            btn.className = 'btn btn-sm rounded-pill px-3.5 py-1.5 fw-semibold btn-light bg-white border text-dark staff-filter-btn';
-        }
-    });
-
-    const rows = document.querySelectorAll('#dashboardStaffTableBody .staff-row');
-    let visibleCount = 0;
-
-    rows.forEach(row => {
-        const bucket = row.getAttribute('data-bucket');
-        if (filterKey === 'all' || bucket === filterKey) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
-    });
-
-    const noRow = document.getElementById('noStaffFoundRow');
-    if (noRow) {
-        noRow.style.display = visibleCount === 0 ? '' : 'none';
-    }
-}
-
-// "Live" visitors: the real number from the visit log, refreshed every 30 seconds while this tab is visible.
-(function liveVisitorCounter() {
-    const el = document.getElementById('liveTrafficCounter');
-    if (!el || !el.dataset.url) return;
-
-    let busy = false;
-    async function refresh() {
-        if (busy || document.hidden) return;
-        busy = true;
-        try {
-            const res = await fetch(el.dataset.url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
-            if (!res.ok) return;
-            const data = await res.json();
-            el.textContent = (data.count === null || data.count === undefined) ? '—' : Number(data.count).toLocaleString();
-        } catch (e) { /* keep the last real value */ }
-        finally { busy = false; }
-    }
-    setInterval(refresh, 30000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
-})();
-
-// Live Search for Staff Table
-function searchDashboardStaffTable() {
-    const term = (document.getElementById('dashboardStaffSearchInput').value || '').trim().toLowerCase();
-    const rows = document.querySelectorAll('#dashboardStaffTableBody .staff-row');
-    let visibleCount = 0;
-
-    rows.forEach(row => {
-        const searchContent = row.getAttribute('data-search') || '';
-        if (!term || searchContent.includes(term)) {
-            row.style.display = '';
-            visibleCount++;
-        } else {
-            row.style.display = 'none';
-        }
-    });
-
-    const noRow = document.getElementById('noStaffFoundRow');
-    if (noRow) {
-        noRow.style.display = visibleCount === 0 ? '' : 'none';
-    }
-}
-
-// Apply Preset in Dashboard Quick Add Modal
-function applyDashEmployeePreset(jsonStr) {
-    if (!jsonStr) return;
-    try {
-        const item = JSON.parse(jsonStr);
-        if (item.desig) document.getElementById('dash_emp_designation').value = item.desig;
-        if (item.dept) document.getElementById('dash_emp_department').value = item.dept;
-        if (item.skill) document.getElementById('dash_emp_skill').value = item.skill;
-        if (item.type) document.getElementById('dash_emp_type').value = item.type;
-        if (item.rate_type) document.getElementById('dash_emp_rate_type').value = item.rate_type;
-        if (item.unit) document.getElementById('dash_emp_unit').value = item.unit;
-        if (item.rate !== undefined) document.getElementById('dash_emp_basic_salary').value = item.rate;
-        if (item.schedule) document.getElementById('dash_emp_schedule').value = item.schedule;
-    } catch (e) {
-        console.error('Error loading preset', e);
-    }
-}
-
-// Quick Toggle Staff Status via AJAX
-function quickToggleStaffStatus(employeeId, newStatus) {
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-    const cell = document.getElementById(`staff-status-cell-${employeeId}`);
-    
-    fetch("{{ route('admin.accounting.employees.quick-status') }}", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({ id: employeeId, status: newStatus })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            if (cell) {
-                let statusLabel = '';
-                if (newStatus === 'active') {
-                    statusLabel = '<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>সক্রিয়</span>';
-                } else if (newStatus === 'on_leave') {
-                    statusLabel = '<span class="text-warning"><i class="fa-solid fa-clock me-1"></i>ছুটিতে</span>';
-                } else {
-                    statusLabel = '<span class="text-secondary"><i class="fa-solid fa-circle-xmark me-1"></i>নিষ্ক্রিয়</span>';
-                }
-                const btn = cell.querySelector(`.status-toggle-btn-${employeeId}`);
-                if (btn) btn.innerHTML = statusLabel;
-            }
-            if (typeof showDashboardToast === 'function') {
-                showDashboardToast(data.message, 'success');
-            } else if (typeof Swal !== 'undefined') {
-                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: data.message, showConfirmButton: false, timer: 2000 });
-            }
-        }
-    })
-    .catch(err => {
-        console.error('Error toggling staff status:', err);
-    });
-}
-
-// Quick View Staff Details Modal
-function openQuickStaffDetails(employeeId) {
-    const modalEl = document.getElementById('quickStaffDetailsModal');
-    const bodyEl = document.getElementById('quickStaffDetailsModalBody');
-    const ledgerLink = document.getElementById('quickStaffLedgerLink');
-    
-    bodyEl.innerHTML = `
-        <div class="text-center py-4">
-            <i class="fa-solid fa-spinner fa-spin fs-3 text-primary"></i>
-            <p class="small text-muted mt-2">তথ্য আনা হচ্ছে…</p>
-        </div>
-    `;
-    
-    ledgerLink.href = `/admin/accounting/employees/${employeeId}/ledger`;
-    const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    bsModal.show();
-
-    fetch(`/admin/accounting/employees/${employeeId}/quick-details`, {
-        headers: { 'Accept': 'application/json' }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            const emp = data.employee;
-            const cfg = data.category_cfg || { icon: 'fa-solid fa-user', bg_color: '#eff6ff', text_color: '#1d4ed8', border_color: '#bfdbfe' };
-            const earned = Number(data.total_earned || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-            const paid = Number(data.total_paid || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-            const due = Number(data.balance_due || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
-            const statusClass = emp.status === 'active' ? 'text-success bg-success-subtle' : (emp.status === 'on_leave' ? 'text-warning bg-warning-subtle' : 'text-secondary bg-light');
-
-            bodyEl.innerHTML = `
-                <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded-3" style="background-color: ${cfg.bg_color}; border: 1px solid ${cfg.border_color};">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" 
-                         style="width: 50px; height: 50px; background: #ffffff; color: ${cfg.text_color}; font-size: 20px; border: 1px solid ${cfg.border_color};">
-                        <i class="${cfg.icon}"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <h6 class="fw-bold mb-0 text-dark">${emp.name}</h6>
-                        <span class="small fw-semibold text-muted">${emp.designation}</span>
-                        <div><span class="badge rounded-pill px-2 py-0.5 mt-1 small font-monospace ${statusClass}">${emp.status.toUpperCase()}</span></div>
-                    </div>
-                </div>
-
-                <div class="row g-2 mb-3 small">
-                    <div class="col-6">
-                        <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 12px;">বিভাগ</span>
-                            <strong class="text-dark">${emp.department}</strong>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 12px;">নিয়োগের ধরন</span>
-                            <strong class="text-dark">${(emp.employment_type || 'monthly').toUpperCase()}</strong>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 12px;">বেতন / হার</span>
-                            <strong class="text-primary font-monospace">${data.formatted_rate}</strong>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="p-2.5 bg-light rounded-3 border">
-                            <span class="text-muted d-block" style="font-size: 12px;">পরিশোধের সময়</span>
-                            <strong class="text-dark">${(emp.payment_schedule || 'monthly').toUpperCase()}</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="p-3 rounded-3 border mb-3" style="background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);">
-                    <div class="row g-2 text-center small font-monospace">
-                        <div class="col-4">
-                            <span class="text-muted d-block" style="font-size: 12px;">মোট প্রাপ্য</span>
-                            <strong class="text-dark">৳${earned}</strong>
-                        </div>
-                        <div class="col-4 border-start">
-                            <span class="text-muted d-block" style="font-size: 12px;">মোট আদায়</span>
-                            <strong class="text-success">৳${paid}</strong>
-                        </div>
-                        <div class="col-4 border-start">
-                            <span class="text-muted d-block" style="font-size: 12px;">বাকি</span>
-                            <strong class="text-danger">৳${due}</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="small">
-                    <div class="d-flex justify-content-between py-1 border-bottom">
-                        <span class="text-muted"><i class="fa-solid fa-phone me-1.5 text-success"></i>ফোন</span>
-                        <span class="fw-semibold font-monospace text-dark">${emp.phone || '—'}</span>
-                    </div>
-                    <div class="d-flex justify-content-between py-1 border-bottom">
-                        <span class="text-muted"><i class="fa-solid fa-envelope me-1.5 text-primary"></i>ইমেইল</span>
-                        <span class="fw-semibold text-dark">${emp.email || '—'}</span>
-                    </div>
-                    <div class="d-flex justify-content-between py-1">
-                        <span class="text-muted"><i class="fa-solid fa-calendar-check me-1.5 text-info"></i>যোগদান</span>
-                        <span class="fw-semibold text-dark">${emp.joining_date ? new Date(emp.joining_date).toLocaleDateString('en-GB') : '—'}</span>
-                    </div>
-                </div>
-            `;
-        }
-    })
-    .catch(err => {
-        bodyEl.innerHTML = `<div class="alert alert-danger mb-0">কর্মীর তথ্য আনা যায়নি।</div>`;
-    });
-}
-
-// Quick Stock Modal
-function openQuickStockModal(bookId, title, currentStock) {
-    document.getElementById('quickStockBookId').value = bookId;
-    document.getElementById('quickStockBookTitle').textContent = title;
-    document.getElementById('quickStockQty').value = currentStock;
-    document.getElementById('quickStockAlert').innerHTML = '';
-
-    const modalEl = document.getElementById('quickStockModal');
-    bootstrap.Modal.getOrCreateInstance(modalEl).show();
-}
-
-function handleQuickStockSubmit(e) {
-    e.preventDefault();
-    const btn = document.getElementById('quickStockBtn');
-    const alertBox = document.getElementById('quickStockAlert');
-    const bookId = document.getElementById('quickStockBookId').value;
-    const qty = document.getElementById('quickStockQty').value;
-
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> সংরক্ষণ হচ্ছে…';
-
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-
-    fetch("{{ route('admin.books.quick-stock') }}", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({ book_id: bookId, quantity: qty })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            showDashboardToast(data.message || 'মজুদ হালনাগাদ হয়েছে।', 'success');
-            setTimeout(() => location.reload(), 600);
-        } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'সমস্যা হয়েছে')}</div>`;
-        }
-    })
-    .catch(err => {
-        alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">সার্ভারে সমস্যা হয়েছে।</div>`;
-    })
-    .finally(() => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Stock';
-    });
-}
-
-// ==========================================
-// PENDING ACTION CENTER & LIVE AJAX WORKFLOW
-// ==========================================
-
-function openPendingCenterTab(tabName) {
-    const modalEl = document.getElementById('pendingActionCenterModal');
-    if (!modalEl) return;
-    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    modal.show();
-
-    if (tabName) {
-        const tabTriggerEl = document.querySelector(`#pendingActionCenterModal button[data-bs-target="#pane-pending-${tabName}"]`) ||
-                             document.querySelector(`#pendingActionCenterModal button[data-bs-target="#tab-pending-${tabName}"]`) ||
-                             document.getElementById(`tab-${tabName}-btn`);
-        if (tabTriggerEl) {
-            const tab = bootstrap.Tab.getOrCreateInstance(tabTriggerEl);
-            tab.show();
-        }
-    }
-}
-
-function showDashboardToast(message, type = 'success') {
-    if (typeof window.SwalToast === 'function') {
-        window.SwalToast(type === 'danger' ? 'error' : (type === 'warning' ? 'warning' : 'success'), message);
-        return;
-    }
-    
-    const container = document.getElementById('dashboardActionToastContainer');
-    if (!container) return;
-    
-    const toastId = 'toast_' + Date.now();
-    const bgClass = type === 'success' ? 'bg-success text-white' : (type === 'danger' ? 'bg-danger text-white' : (type === 'warning' ? 'bg-warning text-dark' : 'bg-primary text-white'));
-    const icon = type === 'success' ? 'fa-circle-check' : (type === 'danger' ? 'fa-triangle-exclamation' : (type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-info'));
-    
-    const toastHtml = `
-        <div id="${toastId}" class="toast align-items-center ${bgClass} border-0 shadow-lg mb-2 rounded-3" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex align-items-center">
-                <div class="toast-body d-flex align-items-center gap-2 py-2.5 px-3">
-                    <i class="fa-solid ${icon} fs-5"></i>
-                    <div class="fw-semibold small">${dashEsc(message)}</div>
-                </div>
-                <button type="button" class="btn-close ${type === 'warning' ? '' : 'btn-close-white'} me-3 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-            </div>
-        </div>
-    `;
-    container.insertAdjacentHTML('beforeend', toastHtml);
-    const toastEl = document.getElementById(toastId);
-    if (toastEl && typeof bootstrap !== 'undefined') {
-        const bsToast = new bootstrap.Toast(toastEl, { delay: 4000 });
-        bsToast.show();
-        toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
-    }
-}
-
-// Text sent in by customers and authors is shown as text, never as HTML.
-function dashEsc(value) {
-    const el = document.createElement('div');
-    el.textContent = value ?? '';
-    return el.innerHTML.replace(/"/g, '&quot;');
-}
-
-async function dashConfirm(title, text, okLabel, danger = false) {
-    if (typeof window.SwalConfirm === 'function') {
-        const answer = await window.SwalConfirm({ title: title, text: text, icon: danger ? 'warning' : 'question', isDanger: danger, confirmButtonText: okLabel, cancelButtonText: 'না' });
-        return !!(answer && answer.isConfirmed);
-    }
-    return window.confirm(title + '\n' + text);
-}
-
-async function executeDashboardQuickAction(type, id, action, reason = '', buttonEl = null) {
-    // Orders have their own handler (public/js/admin-dashboard-orders.js): it sends the status the row shows,
-    // so a stale or repeated click is refused instead of moving the order one step too far.
-    if (type === 'order' && window.DashOrders) {
-        return window.DashOrders.run(id, action, reason, buttonEl);
-    }
-    if (typeof reason !== 'string') {
-        reason = '';
-    }
-
-    const itemName = (document.querySelector(`#pendingRow-${type}-${id} h6`)?.textContent || '').trim() || 'এই আবেদন';
-    if (action === 'delete' && !await dashConfirm('মুছে ফেলবেন?', type === 'user'
-            ? `“${itemName}” — আবেদন ও অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে, ফেরানো যাবে না।`
-            : `“${itemName}” তালিকা থেকে মুছে যাবে।`, 'হ্যাঁ, মুছুন', true)) {
-        return;
-    }
-    if (action === 'approve' && !await dashConfirm(type === 'book_request' ? 'সংগ্রহ শুরু করবেন?' : 'অনুমোদন দেবেন?', type === 'user'
-            ? `“${itemName}” এর অ্যাকাউন্ট চালু হবে এবং তাঁকে SMS ও ইমেইলে জানানো হবে।`
-            : `“${itemName}”`, 'হ্যাঁ, দিন')) {
-        return;
-    }
-
-    let originalBtnHtml = '';
-    if (buttonEl) {
-        buttonEl.disabled = true;
-        originalBtnHtml = buttonEl.innerHTML;
-        buttonEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-    }
-
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-
-    fetch("{{ route('admin.dashboard.quick-action') }}", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({
-            type: type,
-            id: id,
-            action: action,
-            reason: reason
-        })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            showDashboardToast(data.message || 'কাজটি সম্পন্ন হয়েছে।', 'success');
-            
-            // Animate and remove matching rows in both modal & alert widget
-            const rowEls = document.querySelectorAll(`.pending-row-${type}-${id}, #pendingRow-${type}-${id}`);
-            rowEls.forEach(row => {
-                row.classList.add('item-removing');
-                row.style.transition = 'all 0.35s ease';
-                row.style.opacity = '0';
-                row.style.transform = 'scale(0.95)';
-                setTimeout(() => {
-                    const parentContainer = row.parentElement;
-                    row.remove();
-                    if (parentContainer && parentContainer.querySelectorAll('.pending-row-item').length === 0) {
-                        parentContainer.innerHTML = `
-                            <div class="p-4 text-center text-muted bg-white rounded-3 border">
-                                <i class="fa-solid fa-circle-check text-success fs-3 mb-2 d-block"></i>
-                                এই তালিকায় আর কিছু নেই।
-                            </div>
-                        `;
-                    }
-                }, 350);
-            });
-
-            // Update live alert counts
-            if (data.newAlerts) {
-                updateDashboardAlertCounts(data.newAlerts);
-            }
-        } else if (data.redirect) {
-            dashConfirm('নিয়োগ পাতা থেকে অনুমোদন দিন', data.message, 'নিয়োগ পাতায় যান').then(ok => { if (ok) location.href = data.redirect; });
-        } else {
-            showDashboardToast(data.message || 'কাজটি সম্পন্ন হয়নি।', 'danger');
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        showDashboardToast('সার্ভারে পৌঁছানো যায়নি।', 'danger');
-    })
-    .finally(() => {
-        if (buttonEl) {
-            buttonEl.disabled = false;
-            buttonEl.innerHTML = originalBtnHtml;
-        }
-    });
-}
-
-function updateDashboardAlertCounts(alerts) {
-    const totalCount = alerts.total_count ?? 0;
-    
-    // Update main header count
-    const totalBadges = document.querySelectorAll('#totalPendingCountBadge, #actionPanelCountBadge');
-    totalBadges.forEach(b => b.textContent = totalCount);
-
-    // Update individual tabs and card badges
-    const regCount = alerts.registrations ?? 0;
-    const orderCount = alerts.orders ?? 0;
-    const blogCount = alerts.blogs ?? 0;
-    const bookCount = alerts.books ?? 0;
-    const ebookCount = alerts.ebooks ?? 0;
-    const reqCount = alerts.book_requests ?? 0;
-    const subCount = (alerts.submissions ?? 0) + (alerts.author_updates ?? 0);
-
-    const typeCountMap = {
-        'users': regCount,
-        'user': regCount,
-        'orders': orderCount,
-        'order': orderCount,
-        'blogs': blogCount,
-        'blog': blogCount,
-        'books': bookCount,
-        'book': bookCount,
-        'ebooks': ebookCount,
-        'ebook': ebookCount,
-        'requests': reqCount,
-        'book_request': reqCount,
-        'submissions': subCount,
-        'submission': subCount,
-        'author_update': subCount,
-    };
-
-    for (const [t, cnt] of Object.entries(typeCountMap)) {
-        const tabBadge = document.getElementById(`tabBadge-${t}`);
-        if (tabBadge) {
-            const tabCnt = (t === 'books' || t === 'book') ? (bookCount + ebookCount) : cnt;
-            tabBadge.textContent = tabCnt;
-            tabBadge.className = tabCnt > 0 ? 'badge bg-danger rounded-pill px-2 ms-1' : 'badge bg-secondary opacity-50 rounded-pill px-2 ms-1';
-        }
-        const cardBadge = document.getElementById(`pendingCardCount-${t}`);
-        if (cardBadge) {
-            cardBadge.textContent = `${cnt}টি অপেক্ষমাণ`;
-        }
-        const summaryCard = document.getElementById(`pendingSummaryCard-${t}`);
-        if (summaryCard) {
-            summaryCard.style.display = cnt > 0 ? '' : 'none';
-        }
-    }
-
-    // Toggle Summary Grid vs Empty State
-    const gridEl = document.getElementById('pendingSummaryCardsGrid');
-    const emptyEl = document.getElementById('pendingEmptyState');
-    const hub = document.getElementById('dashboardPendingAlertsHub');
-
-    if (totalCount === 0) {
-        if (gridEl) gridEl.style.display = 'none';
-        if (emptyEl) emptyEl.style.display = 'block';
-        if (hub) {
-            hub.classList.remove('border-warning');
-            hub.classList.add('border-success');
-        }
-    } else {
-        if (gridEl) gridEl.style.display = 'block';
-        if (emptyEl) emptyEl.style.display = 'none';
-        if (hub) {
-            hub.classList.remove('border-success');
-            hub.classList.add('border-warning');
-        }
-    }
-}
-
-function promptRejectReason(type, id, title) {
-    const typeEl = document.getElementById('rejectItemType');
-    const idEl = document.getElementById('rejectItemId');
-    const nameEl = document.getElementById('rejectItemName');
-    const reasonEl = document.getElementById('rejectReasonText');
-
-    if (typeEl) typeEl.value = type;
-    if (idEl) idEl.value = id;
-    if (nameEl) nameEl.textContent = title || 'এই আবেদন';
-    if (reasonEl) reasonEl.value = '';
-
-    const modalEl = document.getElementById('pendingRejectReasonModal');
-    if (modalEl && typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-    }
-}
-
-function setRejectPresetReason(reasonText) {
-    const reasonEl = document.getElementById('rejectReasonText');
-    if (reasonEl) {
-        reasonEl.value = reasonText;
-        reasonEl.focus();
-    }
-}
-
-function submitRejectWithReason(e) {
-    e.preventDefault();
-    const type = document.getElementById('rejectItemType')?.value;
-    const id = document.getElementById('rejectItemId')?.value;
-    const reason = document.getElementById('rejectReasonText')?.value || '';
-    const btn = document.getElementById('rejectSubmitBtn');
-
-    if (!type || !id) return;
-
-    executeDashboardQuickAction(type, id, 'reject', reason, btn);
-
-    const modalEl = document.getElementById('pendingRejectReasonModal');
-    if (modalEl && typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getInstance(modalEl)?.hide();
-    }
-}
-
-function viewPendingUserDetails(userId) {
-    const modalEl = document.getElementById('pendingUserDetailModal');
-    const bodyEl = document.getElementById('pendingUserDetailModalBody');
-    const footerEl = document.getElementById('pendingUserDetailModalFooter');
-    
-    if (!modalEl || !bodyEl) return;
-    modalEl.dataset.applicant = String(userId);
-    footerEl?.replaceChildren();
-    
-    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-    modal.show();
-
-    bodyEl.innerHTML = `
-        <div class="text-center py-4">
-            <div class="spinner-border text-primary" role="status"></div>
-            <div class="mt-2 text-muted small">তথ্য আনা হচ্ছে…</div>
-        </div>
-    `;
-
-    fetch(`{{ url('admin/registrations') }}/${userId}/details`, {
-        headers: { 'Accept': 'application/json' }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (modalEl.dataset.applicant !== String(userId)) return;
-        if (!data.success || !data.user) {
-            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">তথ্য আনা যায়নি।</div>`;
-            return;
-        }
-
-        const u = data.user;
-        bodyEl.innerHTML = data.summary_html;
-
-        if (footerEl) {
-            footerEl.innerHTML = `
-                <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
-                    <a href="{{ url('admin/registrations') }}/${u.id}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                        <i class="fa-solid fa-up-right-from-square me-1"></i> পূর্ণ তথ্য
-                    </a>
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" data-reject-registration>
-                            <i class="fa-solid fa-ban me-1"></i> বাতিল
-                        </button>
-                        <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingUserDetailModal'))?.hide(); executeDashboardQuickAction('user', ${u.id}, 'approve', '', this)">
-                            অনুমোদন
-                        </button>
-                    </div>
-                </div>
-            `;
-            footerEl.insertAdjacentHTML('afterbegin', data.actions_html);
-            footerEl.querySelector('[data-reject-registration]').addEventListener('click', () => {
-                modal.hide();
-                promptRejectReason('user', u.id, u.name);
-            });
-        }
-    })
-    .catch(err => {
-        if (modalEl.dataset.applicant !== String(userId)) return;
-        bodyEl.innerHTML = `<div class="alert alert-danger mb-0">তথ্য আনা যায়নি।</div>`;
-    });
-}
-
-function previewBookRequestModal(id, title, author, customer, phone, notes, date) {
-    window.dashPreviewTitle = title;
-    [title, author, customer, phone, notes, date] = [title, author, customer, phone, notes, date].map(dashEsc);
-    const modalEl = document.getElementById('pendingItemPreviewModal');
-    const titleEl = document.getElementById('pendingItemPreviewModalTitle');
-    const bodyEl = document.getElementById('pendingItemPreviewModalBody');
-    const footerEl = document.getElementById('pendingItemPreviewModalFooter');
-    if (!modalEl || !bodyEl) return;
-
-    titleEl.innerHTML = `<i class="fa-solid fa-book-bookmark text-info me-2"></i>বইয়ের অনুরোধ`;
-    bodyEl.innerHTML = `
-        <div class="p-3 bg-light rounded-3 mb-3 border">
-            <div class="small text-muted mb-1">যে বই চেয়েছেন</div>
-            <h5 class="fw-bold text-dark mb-1">${title}</h5>
-            <div class="small text-muted">লেখক: <strong>${author || 'উল্লেখ নেই'}</strong></div>
-        </div>
-        <div class="row g-3">
-            <div class="col-sm-6">
-                <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-user me-1 text-secondary"></i>ক্রেতার নাম</div>
-                    <div class="fw-semibold text-dark">${customer || '—'}</div>
-                </div>
-            </div>
-            <div class="col-sm-6">
-                <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-phone me-1 text-secondary"></i>ফোন নম্বর</div>
-                    <div class="fw-semibold text-dark">${phone || '—'}</div>
-                </div>
-            </div>
-            <div class="col-sm-6">
-                <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1 text-secondary"></i>অনুরোধের তারিখ</div>
-                    <div class="fw-semibold text-dark">${date || '—'}</div>
-                </div>
-            </div>
-            <div class="col-sm-6">
-                <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-info-circle me-1 text-secondary"></i>অবস্থা</div>
-                    <span class="badge bg-warning text-dark">অপেক্ষমাণ</span>
-                </div>
-            </div>
-            ${notes ? `
-            <div class="col-12">
-                <div class="p-3 bg-light rounded-3">
-                    <div class="small text-muted mb-1"><i class="fa-solid fa-note-sticky me-1 text-secondary"></i>ক্রেতার মন্তব্য</div>
-                    <div class="small text-dark lh-base">${notes}</div>
-                </div>
-            </div>` : ''}
-        </div>
-    `;
-
-    footerEl.innerHTML = `
-        <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); promptRejectReason('book_request', ${id}, window.dashPreviewTitle)">
-                    <i class="fa-solid fa-ban me-1"></i> বাতিল
-                </button>
-                <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); executeDashboardQuickAction('book_request', ${id}, 'approve', '', this)">
-                    সংগ্রহ শুরু
-                </button>
-            </div>
-        </div>
-    `;
-
-    bootstrap.Modal.getOrCreateInstance(modalEl).show();
-}
-
-function previewSubmissionModal(id, title, author, phone, category, excerpt, fileUrl, date) {
-    window.dashPreviewTitle = title;
-    [title, author, phone, category, excerpt, fileUrl, date] = [title, author, phone, category, excerpt, fileUrl, date].map(dashEsc);
-    const modalEl = document.getElementById('pendingItemPreviewModal');
-    const titleEl = document.getElementById('pendingItemPreviewModalTitle');
-    const bodyEl = document.getElementById('pendingItemPreviewModalBody');
-    const footerEl = document.getElementById('pendingItemPreviewModalFooter');
-    if (!modalEl || !bodyEl) return;
-
-    titleEl.innerHTML = `<i class="fa-solid fa-file-signature text-primary me-2"></i>জমা দেওয়া পাণ্ডুলিপি`;
-    bodyEl.innerHTML = `
-        <div class="p-3 bg-light rounded-3 mb-3 border">
-            <div class="d-flex align-items-center justify-content-between mb-1">
-                <span class="badge bg-dark text-white rounded-pill px-2.5 py-1">পাণ্ডুলিপি</span>
-                ${category ? `<span class="badge bg-light text-primary border rounded-pill">${category}</span>` : ''}
-            </div>
-            <h5 class="fw-bold text-dark mb-1">${title}</h5>
-            <div class="small text-muted">লেখক: <strong>${author || '—'}</strong> ${phone ? `(${phone})` : ''}</div>
-        </div>
-        <div class="row g-3 mb-3">
-            <div class="col-sm-6">
-                <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-calendar me-1 text-secondary"></i>জমার তারিখ</div>
-                    <div class="fw-semibold text-dark">${date || '—'}</div>
-                </div>
-            </div>
-            <div class="col-sm-6">
-                <div class="p-2.5 bg-light rounded-3">
-                    <div class="small text-muted mb-0.5"><i class="fa-solid fa-file-arrow-down me-1 text-secondary"></i>ফাইল</div>
-                    ${fileUrl ? `<a href="${fileUrl}" target="_blank" rel="noopener" class="btn btn-xs btn-primary rounded-pill px-2.5 py-0.5 small fw-semibold"><i class="fa-solid fa-download me-1"></i> ডাউনলোড</a>` : '<span class="text-muted small">ফাইল নেই</span>'}
-                </div>
-            </div>
-        </div>
-        ${excerpt ? `
-        <div class="p-3 bg-light rounded-3 border">
-            <div class="small fw-bold text-dark mb-1.5"><i class="fa-solid fa-align-left me-1 text-secondary"></i>সারসংক্ষেপ</div>
-            <div class="small text-secondary lh-base" style="white-space: pre-line;">${excerpt}</div>
-        </div>` : ''}
-    `;
-
-    footerEl.innerHTML = `
-        <div class="d-flex align-items-center justify-content-between w-100 flex-wrap gap-2">
-            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">বন্ধ করুন</button>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); promptRejectReason('submission', ${id}, window.dashPreviewTitle)">
-                    <i class="fa-solid fa-ban me-1"></i> বাতিল
-                </button>
-                <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-bold shadow-xs" onclick="bootstrap.Modal.getInstance(document.getElementById('pendingItemPreviewModal'))?.hide(); executeDashboardQuickAction('submission', ${id}, 'approve', '', this)">
-                    অনুমোদন
-                </button>
-            </div>
-        </div>
-    `;
-
-    bootstrap.Modal.getOrCreateInstance(modalEl).show();
-}
-
-function reloadPendingData() {
-    const refreshBtns = document.querySelectorAll('button[onclick="reloadPendingData()"]');
-    refreshBtns.forEach(btn => {
-        const icon = btn.querySelector('i');
-        if (icon) icon.classList.add('fa-spin');
-    });
-
-    fetch("{{ route('admin.dashboard.pending-data') }}")
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                showDashboardToast('তালিকা হালনাগাদ হয়েছে।', 'info');
-                if (data.alerts) {
-                    updateDashboardAlertCounts(data.alerts);
-                }
-                if (data.orders_html != null && window.DashOrders) {
-                    window.DashOrders.fill(data.orders_html);
-                }
-            } else {
-                showDashboardToast('তালিকা আনা যায়নি।', 'danger');
-            }
-        })
-        .catch(err => {
-            console.error('Failed to reload pending data', err);
-            showDashboardToast('সার্ভারে পৌঁছানো যায়নি।', 'danger');
-        })
-        .finally(() => {
-            refreshBtns.forEach(btn => {
-                const icon = btn.querySelector('i');
-                if (icon) icon.classList.remove('fa-spin');
-            });
-        });
-}
-
-async function toggleVerificationSetting(type, isChecked, toggleEl) {
-    if (!isChecked && !await dashConfirm(type === 'phone' ? 'মোবাইল OTP যাচাই বন্ধ করবেন?' : 'ইমেইল যাচাই বন্ধ করবেন?',
-            'সারা সাইটে যাচাই ছাড়াই নতুন অ্যাকাউন্ট খোলা যাবে। ভুয়া অ্যাকাউন্টের ঝুঁকি বাড়ে।', 'হ্যাঁ, বন্ধ করুন', true)) {
-        if (toggleEl) toggleEl.checked = true;
-        return;
-    }
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-    const badge = document.getElementById(`${type}VerBadge`);
-    const icon = document.getElementById(`${type}VerIcon`);
-
-    if (toggleEl) toggleEl.disabled = true;
-
-    fetch("{{ route('admin.settings.toggle-verification') }}", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken
-        },
-        body: JSON.stringify({
-            type: type,
-            status: isChecked,
-            confirmed: true
-        })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            showDashboardToast(data.message, isChecked ? 'success' : 'warning');
-            if (badge) {
-                badge.className = `badge ${isChecked ? 'bg-success' : 'bg-danger'} rounded-pill font-monospace`;
-                badge.textContent = isChecked ? 'চালু' : 'বন্ধ';
-            }
-            if (icon) {
-                icon.className = `fa-solid ${type === 'phone' ? 'fa-mobile-screen' : 'fa-envelope'} ${isChecked ? 'text-success' : 'text-danger'}`;
-            }
-        } else {
-            showDashboardToast(data.message || 'সেটিং বদলানো যায়নি।', 'danger');
-            if (toggleEl) toggleEl.checked = !isChecked;
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        showDashboardToast('সেটিং বদলানো যায়নি।', 'danger');
-        if (toggleEl) toggleEl.checked = !isChecked;
-    })
-    .finally(() => {
-        if (toggleEl) toggleEl.disabled = false;
-    });
-}
-
-// Non-blocking background SMS balance fetcher (runs after window load so page spinner stops immediately)
-window.addEventListener('load', function() {
-    setTimeout(function() {
-        const smsBadge = document.getElementById('admDashboardSmsBalanceBadge');
-        if (smsBadge && (!smsBadge.textContent || smsBadge.textContent.trim() === '')) {
-            if (!{{ \App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.sms.balance') ? 'true' : 'false' }}) return;
-            fetch("{{ route('admin.sms.balance') }}")
-                .then(res => res.json())
-                .then(data => {
-                    if (data && data.balance !== null && data.balance !== undefined && !isNaN(data.balance)) {
-                        smsBadge.textContent = Number(data.balance).toLocaleString();
-                        smsBadge.style.display = 'inline-block';
-                    }
-                })
-                .catch(() => {});
-        }
-    }, 300);
-});
-</script>
+<script>window.dashboardData = {
+    accountingEmployeesQuickStatus: {{ Js::from(route('admin.accounting.employees.quick-status')) }},
+    booksQuickStock: {{ Js::from(route('admin.books.quick-stock')) }},
+    dashboardQuickAction: {{ Js::from(route('admin.dashboard.quick-action')) }},
+    dashboardPendingData: {{ Js::from(route('admin.dashboard.pending-data')) }},
+    settingsToggleVerification: {{ Js::from(route('admin.settings.toggle-verification')) }},
+    smsBalance: {{ Js::from(route('admin.sms.balance')) }},
+    payWays: {{ Js::from(array_column($payWays, 0)) }},
+    payFigures: {{ Js::from($payFigures) }},
+    payWaysColors: {{ Js::from(array_column($payWays, 1)) }},
+    chartDataLabels: {{ Js::from($chartData['labels'] ?? []) }},
+    chartDataCounts: {{ Js::from($chartData['counts'] ?? []) }},
+    chartDataPayrolls: {{ Js::from($chartData['payrolls'] ?? []) }},
+    chartDataColors: {{ Js::from($chartData['colors'] ?? ['#2563eb', '#ca8a04', '#16a34a', '#ea580c', '#7e22ce']) }},
+    salesChartLabels: {{ Js::from($salesChart['labels']) }},
+    salesChartRevenue: {{ Js::from($salesChart['revenue']) }},
+    salesChartOrders: {{ Js::from($salesChart['orders']) }},
+    visitorChartLabels: {{ Js::from($visitorChart['labels']) }},
+    visitorChartViews: {{ Js::from($visitorChart['views']) }},
+    visitorChartUniques: {{ Js::from($visitorChart['uniques']) }},
+    registrations: {{ Js::from(url('admin/registrations')) }},
+    maySeeSms: {{ Js::from(\App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.sms.balance')) }},
+};</script>
+<script src="{{ asset('js/admin-dashboard.js') }}?v={{ @filemtime(public_path('js/admin-dashboard.js')) ?: 1 }}"></script>
 @endpush
 
 @if(($canReceipts ?? false) && ($receiptsReady ?? false))

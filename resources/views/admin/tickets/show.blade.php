@@ -17,7 +17,7 @@
             <div class="adm-card__head d-flex justify-content-between align-items-center">
                 <div>
                     <h5 class="fw-bold text-dark mb-1">{{ $ticket->subject }}</h5>
-                    <small class="text-muted">বিভাগ: <strong class="text-uppercase">{{ $ticket->department }}</strong> | Opened {{ $ticket->created_at->diffForHumans() }}</small>
+                    <small class="text-muted">বিভাগ: <strong class="text-uppercase">{{ $ticket->department }}</strong> | খোলা হয়েছে {{ \App\Support\Bn::text($ticket->created_at->diffForHumans()) }}</small>
                 </div>
                 <span class="pill {{ $ticket->status === 'open' ? 'pill--pending' : ($ticket->status === 'resolved' ? 'pill--ok' : 'pill--info') }}">
                     {{ ucfirst(str_replace('_', ' ', $ticket->status)) }}
@@ -32,7 +32,7 @@
                                 <i class="fas {{ $msg->is_admin_reply ? 'fa-user-shield me-1' : 'fa-user me-1' }}"></i>
                                 {{ $msg->user->name ?? ($msg->is_admin_reply ? 'Support Staff' : $ticket->customer_name) }}
                             </span>
-                            <small class="text-muted">{{ $msg->created_at->format('M d, Y h:i A') }}</small>
+                            <small class="text-muted">{{ \App\Support\Bn::text($msg->created_at->format('M d, Y h:i A')) }}</small>
                         </div>
                         <div class="text-dark" style="white-space: pre-wrap;">{{ $msg->message }}</div>
                     </div>
@@ -52,7 +52,7 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label small fw-semibold text-muted">আপনার উত্তর</label>
-                        <textarea name="message" rows="4" class="form-control" placeholder="Type official response to customer..." required></textarea>
+                        <textarea name="message" rows="4" class="form-control" placeholder="গ্রাহককে উত্তর লিখুন" required></textarea>
                     </div>
                     <div class="row g-2 align-items-center justify-content-between">
                         <div class="col-12 col-sm-6">

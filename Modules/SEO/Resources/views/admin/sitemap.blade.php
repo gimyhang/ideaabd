@@ -192,8 +192,8 @@
                 + '<td class="text-end text-muted">' + f.size + ' KB</td>'
                 + '<td class="text-muted">' + esc(f.modified) + '</td>'
                 + '<td>' + (f.valid ? '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">Valid</span>' : '<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Broken</span>') + '</td>'
-                + '<td class="text-end pe-4"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" class="btn btn-sm btn-light border" title="Open"><i class="fa-solid fa-eye"></i></a> '
-                + '<button type="button" class="btn btn-sm btn-light border" data-copy="' + esc(f.url) + '" title="Copy URL"><i class="fa-solid fa-copy"></i></button></td></tr>';
+                + '<td class="text-end pe-4"><a href="' + esc(f.url) + '" target="_blank" rel="noopener" class="btn btn-sm btn-light border" title="খুলুন"><i class="fa-solid fa-eye"></i></a> '
+                + '<button type="button" class="btn btn-sm btn-light border" data-copy="' + esc(f.url) + '" title="ঠিকানা কপি"><i class="fa-solid fa-copy"></i></button></td></tr>';
         }).join('');
         document.getElementById('smRows').innerHTML = rows || '<tr><td colspan="7" class="text-center py-5 text-muted">No sitemap files yet. Press <strong>Rebuild</strong>.</td></tr>';
     }

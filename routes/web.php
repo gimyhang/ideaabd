@@ -558,10 +558,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/payments', 'payments')->name('payments');
-        Route::post('/payments', 'storePayment')->name('payments.store');
-        Route::get('/payments/{payment}/voucher', 'paymentVoucher')->name('payments.voucher');
-        Route::delete('/payments/{payment}', 'destroyPayment')->name('payments.destroy');
-        Route::get('/ledger', 'ledger')->name('ledger');
+        Route::post('/payments', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'store'])->name('payments.store');
+        Route::get('/payments/{payment}/voucher', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'voucher'])->name('payments.voucher');
+        Route::get('/payments/{payment}/receipt', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'receipt'])->name('payments.receipt');
+        Route::delete('/payments/{payment}', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'destroy'])->name('payments.destroy');
+        Route::get('/ledger', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'index'])->name('ledger');
+        Route::get('/ledger/party', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'party'])->name('ledger.party');
+        Route::post('/ledger/rename', [\App\Http\Controllers\Admin\SupplierLedgerController::class, 'rename'])->name('ledger.rename');
         Route::get('/party-due', 'ajaxPartyDue')->name('party-due');
         Route::get('/search-books', 'searchBooks')->name('search-books');
         Route::get('/monthly-report', 'monthlyReport')->name('monthly-report');
@@ -813,6 +816,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/registrations/{registration}/resolve-geo-conflict', 'resolveGeoConflict')->name('registrations.resolve-geo-conflict');
         Route::post('/{campaign}/bulk-resolve-geo', 'bulkResolveGeoConflicts')->name('bulk-resolve-geo');
         Route::post('/registrations/{registration}/viva-evaluation', 'updateVivaEvaluation')->name('registrations.viva-evaluation');
+        Route::get('/registrations/{registration}/dialogs', 'registrationDialogs')->name('registrations.dialogs');
+        Route::get('/{campaign}/tab/{tab}', 'tab')->whereIn('tab', ['geo', 'littlemag', 'form', 'card'])->name('tab');
         Route::get('/registrations/{registration}/print', 'printRegistration')->name('registrations.print');
         Route::get('/registrations/{registration}/pdf', 'pdfRegistration')->name('registrations.pdf');
         Route::get('/{campaign}/export-csv', 'exportCsv')->name('export');

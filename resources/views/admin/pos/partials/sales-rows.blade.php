@@ -8,7 +8,7 @@
     <tr class="ps-sale{{ $voided ? ' is-void' : '' }}" data-search="{{ mb_strtolower($sale->receipt_no . ' ' . $sale->customer_name . ' ' . $sale->customer_phone . ' ' . $sale->trx_id . ' ' . $titles) }}">
         <td>
             <div class="ps-sale__no">{{ $sale->receipt_no }}</div>
-            <div class="ps-sale__sub">{{ $sale->created_at->format('h:i A') }} · {{ $sale->cashier->name ?? '—' }}</div>
+            <div class="ps-sale__sub">{{ \App\Support\Bn::text($sale->created_at->format('h:i A')) }} · {{ $sale->cashier->name ?? '—' }}</div>
         </td>
         <td>
             <div class="ps-sale__name">{{ $sale->customer_name ?: 'Walk-in Customer' }}</div>

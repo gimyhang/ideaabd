@@ -21,7 +21,7 @@
 
 @section('content')
 <div class="pd-livebar" id="pdLive" data-url="{{ route('admin.production.live') }}">
-    <span class="pd-dot"></span> Live · <span id="pdUpdated">now</span> · Store <b id="pdStore">—</b> (Warehouse <b id="pdWh">—</b> · Showroom <b id="pdSr">—</b>) · Indoor (Press + Binder) <b id="pdIn">—</b>
+    <span class="pd-dot"></span> চালু · <span id="pdUpdated">এখন</span> · গুদাম <b id="pdStore">—</b> (ওয়্যারহাউস <b id="pdWh">—</b> · শোরুম <b id="pdSr">—</b>) · ভেতরে (প্রেস ও বাঁধাই) <b id="pdIn">—</b>
     <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" id="pdCsv">CSV</button>
 </div>
 <div class="pd-kpis">
@@ -32,7 +32,7 @@
         ['প্রেসে', $totals['at_press'], $totals['at_press'] > 0 ? 'is-amber' : '', 'press'],
         ['বাঁধাইকারীর কাছে', $totals['at_binder'], $totals['at_binder'] > 0 ? 'is-amber' : '', 'binder'],
     ] as $k)
-        <article class="card pd-kpi {{ $k[2] }}"><span>{{ $k[0] }}</span><strong data-kpi="{{ $k[3] }}">{{ number_format($k[1]) }}</strong></article>
+        <article class="card pd-kpi {{ $k[2] }}"><span>{{ $k[0] }}</span><strong data-kpi="{{ $k[3] }}">{{ \App\Support\Bn::text(number_format($k[1])) }}</strong></article>
     @endforeach
 </div>
 
@@ -58,18 +58,18 @@
             </thead>
             <tbody id="pdSummaryBody">
                 @forelse ($summary->groupBy(fn ($r) => $r->book->category?->name ?: 'Uncategorized')->sortKeys() as $cat => $group)
-                    <tr class="pd-cat"><td colspan="10"><strong>{{ $cat }}</strong> <span class="pd-sub">{{ $group->count() }} · Stock {{ number_format($group->sum(fn ($r) => $r->book->stock_quantity)) }}</span></td></tr>
+                    <tr class="pd-cat"><td colspan="10"><strong>{{ $cat }}</strong> <span class="pd-sub">{{ \App\Support\Bn::text($group->count()) }} · স্টক {{ \App\Support\Bn::text(number_format($group->sum(fn ($r) => $r->book->stock_quantity))) }}</span></td></tr>
                     @foreach ($group as $row)
                     <tr data-book="{{ $row->book->id }}">
                         <td><div class="fw-semibold">{{ $row->book->title }}</div><div class="pd-sub">{{ $row->book->author_name }}@if ($row->book->isbn) · {{ $row->book->isbn }}@endif</div>
                             @php $lp = max(1, $row->life['printed']); @endphp
                             <div class="pd-bar" title="Printed {{ $row->life['printed'] }} · Bound {{ $row->life['bound'] }} · Received {{ $row->life['received'] }}"><i class="is-rec" style="width:{{ round($row->life['received'] / $lp * 100) }}%"></i><i class="is-bnd" style="width:{{ round(max(0, $row->life['bound'] - $row->life['received']) / $lp * 100) }}%"></i><i class="is-prt" style="width:{{ round(max(0, $row->life['printed'] - $row->life['bound']) / $lp * 100) }}%"></i></div></td>
-                        <td class="text-end">{{ number_format($row->printed) }}</td>
-                        <td class="text-end">{{ number_format($row->bound) }}</td>
-                        <td class="text-end">{{ number_format($row->received) }}</td>
-                        <td class="text-end">@if ($row->at_press)<span class="pd-chip is-amber">{{ number_format($row->at_press) }}</span>@else<span class="text-muted">0</span>@endif</td>
-                        <td class="text-end">@if ($row->at_binder)<span class="pd-chip is-amber">{{ number_format($row->at_binder) }}</span>@else<span class="text-muted">0</span>@endif</td>
-                        <td class="text-end fw-bold">{{ number_format($row->book->stock_quantity) }}</td>
+                        <td class="text-end">{{ \App\Support\Bn::text(number_format($row->printed)) }}</td>
+                        <td class="text-end">{{ \App\Support\Bn::text(number_format($row->bound)) }}</td>
+                        <td class="text-end">{{ \App\Support\Bn::text(number_format($row->received)) }}</td>
+                        <td class="text-end">@if ($row->at_press)<span class="pd-chip is-amber">{{ \App\Support\Bn::text(number_format($row->at_press)) }}</span>@else<span class="text-muted">0</span>@endif</td>
+                        <td class="text-end">@if ($row->at_binder)<span class="pd-chip is-amber">{{ \App\Support\Bn::text(number_format($row->at_binder)) }}</span>@else<span class="text-muted">0</span>@endif</td>
+                        <td class="text-end fw-bold">{{ \App\Support\Bn::text(number_format($row->book->stock_quantity)) }}</td>
                         <td class="text-end text-muted">…</td><td class="text-end text-muted">…</td>
                         <td class="text-end"><a href="{{ route('admin.production.index', ['book_id' => $row->book->id]) }}" class="btn btn-outline-secondary btn-sm">আগের কাজ</a></td>
                     </tr>
@@ -101,10 +101,10 @@
             <tbody>
                 @forelse ($events as $e)
                     <tr>
-                        <td class="text-nowrap">{{ $e->event_date->format('d M Y') }}</td>
+                        <td class="text-nowrap">{{ \App\Support\Bn::text($e->event_date->format('d M Y')) }}</td>
                         <td class="fw-semibold">{{ $e->book?->title ?? '—' }}@if ($e->notes)<div class="pd-sub">{{ $e->notes }}</div>@endif</td>
                         <td><span class="pd-chip is-{{ ['printed' => 'blue', 'bound' => 'violet', 'received' => 'green', 'press_waste' => 'red', 'binder_waste' => 'red'][$e->stage] ?? 'gray' }}">{{ $stages[$e->stage] ?? $e->stage }}</span></td>
-                        <td class="text-end fw-bold">{{ number_format($e->quantity) }}</td>
+                        <td class="text-end fw-bold">{{ \App\Support\Bn::text(number_format($e->quantity)) }}</td>
                         <td class="text-muted">{{ $e->batch_no ?: '—' }}</td>
                         <td class="text-muted">{{ $e->vendor ?: '—' }}</td>
                         <td class="text-muted">{{ $e->creator?->name ?? '—' }}</td>

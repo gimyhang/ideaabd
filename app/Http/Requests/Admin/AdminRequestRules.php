@@ -196,8 +196,8 @@ class AdminRequestRules
         ]],
             'quickPublisherPayment' => [[
             'amount'          => 'required|numeric|min:1',
-            'payment_date'    => 'nullable|date',
-            'payment_method'  => 'nullable|string|max:50',
+            'payment_date'    => 'nullable|date|before_or_equal:today',
+            'payment_method'  => 'nullable|in:cash,bank,bkash,nagad,rocket,cheque,other',
             'transaction_ref' => 'nullable|string|max:100',
             'transaction_id'  => 'nullable|string|max:100',
             'note'            => 'nullable|string|max:500',

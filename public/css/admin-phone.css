@@ -1,0 +1,99 @@
+/*
+ * Admin on a phone: the list a person came for should be near the top of the screen.
+ *  1. figure cards three to a row   2. extra filters and long tables of detail behind one button
+ *  3. dates written the Bangla way  (the buttons are made in js/admin-ux.js)
+ */
+.btn.fold-btn { display: none !important; }
+
+@media (max-width: 767.98px) {
+    /* 1. figure cards */
+    .adm-content .row:has(> [class*="col-"] > .kpi),
+    .adm-content .row:has(> [class*="col-"] > .kpi-card-custom) { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; margin: 0 0 12px; }
+    .adm-content .row:has(> [class*="col-"] > .kpi) > *,
+    .adm-content .row:has(> [class*="col-"] > .kpi-card-custom) > * { width: auto; max-width: none; padding: 0; margin: 0; }
+    .adm-content .kpi, .adm-content .kpi-card-custom { padding: 10px 11px 12px !important; border-radius: 12px !important; }
+    .adm-content .kpi__icon, .adm-content .kpi__foot, .adm-content .kpi-card-custom small, .adm-content .kpi-icon-box { display: none; }
+    .adm-content .kpi__label { padding: 0; margin: 0 0 2px; font-size: .8rem; line-height: 1.35; }
+    .adm-content .kpi__value, .adm-content .kpi__value.fs-4, .adm-content .kpi-card-custom h3 { font-size: 1.15rem !important; overflow-wrap: anywhere; }
+
+    .adm-content .sec-kpis, .adm-content .ck-tiles, .adm-content .vr-kpis, .adm-content .vr-sec__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .adm-content .sec-kpi, .adm-content .ck-tile, .adm-content .vr-kpi, .adm-content .vr-sec__kpis > div { padding: 9px 10px; min-width: 0; }
+    .adm-content .sec-kpi .sub, .adm-content .ck-tile-icon, .adm-content .ck-tile small, .adm-content .vr-kpi__ic, .adm-content .vr-kpi__d { display: none; }
+    .adm-content .sec-kpi .num, .adm-content .ck-tile strong, .adm-content .vr-kpi__v { font-size: 1.15rem; }
+    .adm-content .vr-donut { max-width: 150px; margin-inline: auto; }
+
+    .adm-content .lc-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .adm-content .lc-node { padding: 9px 10px; min-width: 0; }
+    .adm-content .lc-node-icon, .adm-content .lc-node-note, .adm-content .lc-arrow { display: none; }
+
+    /* registrations: four states in one row, the four kinds two by two */
+    .adm-content .row:has(> [class*="col-"] > .reg-kpi) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; }
+    .adm-content .row:has(> [class*="col-"] > .reg-kpi) > * { width: auto; padding: 0; margin: 0; }
+    .adm-content .reg-kpi { padding: 7px 8px; border-left-width: 3px; border-radius: 10px; }
+    .adm-content .reg-kpi small { font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .adm-content .reg-kpi b { font-size: 1.1rem; }
+    .adm-content .reg-kinds { gap: 8px; }
+    .adm-content .reg-kind { padding: 9px 11px; }
+    .adm-content .reg-kind__nums a:not(.is-wait) { display: none; }
+
+    .adm-content .op-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .adm-content .op-stats > .op-stat:last-child:nth-child(odd) { grid-column: span 2; }
+
+    /* backup: the score beside its words, five small tools, one upload button is enough */
+    .adm-content .bk-hero { grid-template-columns: auto minmax(0, 1fr) !important; text-align: left; justify-items: start; gap: 10px 14px; padding: 14px; }
+    .adm-content .bk-ring { width: 72px; height: 72px; }
+    .adm-content .bk-ring-text strong { font-size: 20px; }
+    .adm-content .bk-ring-text small { margin-top: 1px; }
+    .adm-content .bk-hero-acts { grid-column: 1 / -1; }
+    .adm-content .bk-issues { justify-content: flex-start; }
+    .adm-content .bk-tools { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px; }
+    .adm-content .bk-tool { padding: 8px; gap: 7px; min-height: 46px; }
+    .adm-content .bk-tool small { display: none; }
+    .adm-content .bk-tile { padding: 10px 12px; }
+    .adm-content .bk-drop:has(#dropIdle:not(.d-none)) { display: none; }
+
+    /* 2. folded parts */
+    .btn.fold-btn { display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 14px; font-size: .88rem; font-weight: 600; }
+    .ck-store > .fold-btn { margin: 4px 16px 12px; }
+    .fold-btn i { transition: transform .2s; }
+    .fold-btn[aria-expanded="true"] i { transform: rotate(180deg); }
+    .fold-btn.is-set::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ea580c; }
+    .row > .fold-btn { width: auto; flex: 0 0 auto; margin-left: calc(var(--bs-gutter-x) * .5); }
+    [data-fold]:not(.is-open) .fold-x, [data-fold-self]:not(.is-open) { display: none !important; }
+}
+
+/* 3. dates: "৩০ ডিসেম্বর ২০২৬", or "তারিখ বাছুন" while empty; the browser's own boxes come back while typing */
+@supports selector(::-webkit-datetime-edit) {
+    input:is([type="date"], [type="month"])[data-bn]:not(:focus) { position: relative; }
+    input:is([type="date"], [type="month"])[data-bn]:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+    input:is([type="date"], [type="month"])[data-bn]:not(:focus)::before { content: attr(data-bn); position: absolute; left: .75rem; right: 2.2rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+    input:is([type="date"], [type="month"]).is-blank:not(:focus)::before { color: #5b6b7f; }
+    body.dark-mode input:is([type="date"], [type="month"]).is-blank:not(:focus)::before { color: #b4c2d1; }
+}
+@media print { .fold-btn { display: none !important; } }
+
+/* accounting filters: one tidy row on a wide screen */
+.acc-filter { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(5, minmax(104px, 1fr)) auto; gap: 8px; align-items: center; }
+@media (max-width: 1199.98px) { .acc-filter { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) { .acc-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acc-filter__q { grid-column: 1 / -1; } }
+
+@media (max-width: 767.98px) {
+    /* accounting and user totals */
+    .adm-content .row:has(> * > .acc-card), .adm-content .row:has(> * > a > .segment-tab-card) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+    .adm-content .row:has(> * > .acc-card) > *, .adm-content .row:has(> * > a > .segment-tab-card) > * { width: auto; max-width: none !important; padding: 0; margin: 0; min-width: 0; }
+    .adm-content .acc-card, .adm-content .segment-tab-card { padding: 9px 10px !important; border-radius: 12px !important; }
+    .adm-content .acc-card .acc-stat-icon, .adm-content .acc-card .border-top { display: none !important; }
+    .adm-content .acc-card h4, .adm-content .segment-tab-card h4 { font-size: 1.08rem; margin-top: 2px !important; overflow-wrap: anywhere; }
+    .adm-content .segment-tab-card small { display: none; }
+
+    /* four figures: two and two */
+    .adm-content .row:has(> [class*="col-"]:nth-child(4):last-child > .kpi) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .adm-content .kpi { display: block; }
+    .adm-content .kpi__foot { display: none !important; }
+
+    /* search health: the ring beside the words */
+    .adm-content .seo-kpi-icon, .adm-content .seo-kpi span { display: none; }
+    .adm-content .seo-kpi { padding: 9px 10px; }
+    .adm-content .seo-kpi b { font-size: 1.15rem; }
+    .adm-content .seo-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+}

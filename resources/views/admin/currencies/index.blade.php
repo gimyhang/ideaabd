@@ -71,7 +71,7 @@
                                     @endif
                                 </td>
                                 <td class="small text-muted">
-                                    {{ $curr->last_synced_at ? $curr->last_synced_at->locale('bn')->diffForHumans() : '—' }}
+                                    {{ \App\Support\Bn::text($curr->last_synced_at ? $curr->last_synced_at->locale('bn')->diffForHumans() : '—') }}
                                 </td>
                                 <td class="text-end pe-3">
                                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1"

@@ -33,8 +33,8 @@
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: var(--warn);">
                 <div class="kpi__icon bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
                 <p class="kpi__label small text-muted fw-semibold mb-1">অপেক্ষমাণ টাকার আবেদন</p>
-                <h3 class="kpi__value text-dark fs-4 fw-bold mb-1">{{ number_format($stats['pending_count']) }}</h3>
-                <p class="kpi__foot text-muted small mb-0 font-monospace">৳{{ number_format($stats['pending_sum'], 2) }}</p>
+                <h3 class="kpi__value text-dark fs-4 fw-bold mb-1">{{ \App\Support\Bn::text(number_format($stats['pending_count'])) }}</h3>
+                <p class="kpi__foot text-muted small mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['pending_sum'], 2)) }}</p>
             </div>
         </div>
 
@@ -42,8 +42,8 @@
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: var(--ok);">
                 <div class="kpi__icon bg-success-subtle text-success"><i class="fa-solid fa-circle-check"></i></div>
                 <p class="kpi__label small text-muted fw-semibold mb-1">লেখকদের দেওয়া হয়েছে</p>
-                <h3 class="kpi__value text-dark fs-4 fw-bold mb-1">{{ number_format($stats['paid_count']) }}</h3>
-                <p class="kpi__foot text-muted small mb-0 font-monospace">৳{{ number_format($stats['paid_sum'], 2) }}</p>
+                <h3 class="kpi__value text-dark fs-4 fw-bold mb-1">{{ \App\Support\Bn::text(number_format($stats['paid_count'])) }}</h3>
+                <p class="kpi__foot text-muted small mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['paid_sum'], 2)) }}</p>
             </div>
         </div>
 
@@ -51,7 +51,7 @@
             <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar: var(--danger);">
                 <div class="kpi__icon bg-danger-subtle text-danger"><i class="fa-solid fa-file-invoice-dollar"></i></div>
                 <p class="kpi__label small text-muted fw-semibold mb-1">TDS / কর কর্তন</p>
-                <h3 class="kpi__value text-dark fs-4 fw-bold mb-1 font-monospace">৳{{ number_format($stats['total_tax'], 2) }}</h3>
+                <h3 class="kpi__value text-dark fs-4 fw-bold mb-1 font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_tax'], 2)) }}</h3>
                 <p class="kpi__foot text-muted small mb-0">সরকারি কর কর্তন</p>
             </div>
         </div>
@@ -90,7 +90,7 @@
                         <tr>
                             <th class="ps-4">আবেদন নম্বর</th>
                             <th>লেখকের নাম ও যোগাযোগ</th>
-                            <th>Amount (৳)</th>
+                            <th>টাকা (৳)</th>
                             <th>মাধ্যম ও বিবরণ</th>
                             <th>TDS কর</th>
                             <th>নিট পরিশোধ</th>
@@ -106,15 +106,15 @@
                                     <div class="fw-bold text-dark">{{ $payout->author?->name ?? $payout->user?->name }}</div>
                                     <small class="text-muted d-block font-monospace">{{ $payout->user?->phone ?: $payout->user?->email }}</small>
                                 </td>
-                                <td class="fw-bold font-monospace fs-6">৳{{ number_format($payout->amount, 2) }}</td>
+                                <td class="fw-bold font-monospace fs-6">৳{{ \App\Support\Bn::text(number_format($payout->amount, 2)) }}</td>
                                 <td>
                                     <span class="badge bg-dark text-white text-uppercase">{{ $payout->payment_method }}</span>
                                     <div class="font-monospace text-muted mt-1 small text-truncate" style="max-width: 220px;" title="{{ $payout->account_details }}">
                                         {{ $payout->account_details }}
                                     </div>
                                 </td>
-                                <td class="font-monospace text-danger">-৳{{ number_format($payout->tax_deduction_amount, 2) }}</td>
-                                <td class="fw-bold font-monospace text-success">৳{{ number_format($payout->net_payable_amount, 2) }}</td>
+                                <td class="font-monospace text-danger">-৳{{ \App\Support\Bn::text(number_format($payout->tax_deduction_amount, 2)) }}</td>
+                                <td class="fw-bold font-monospace text-success">৳{{ \App\Support\Bn::text(number_format($payout->net_payable_amount, 2)) }}</td>
                                 <td>
                                     @if($payout->status === 'paid')
                                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1">
@@ -164,7 +164,7 @@
                                                             </div>
                                                             <div class="d-flex justify-content-between mb-1">
                                                                 <span class="text-muted">চাওয়া টাকা:</span>
-                                                                <strong class="text-primary font-monospace fs-6">৳{{ number_format($payout->amount, 2) }}</strong>
+                                                                <strong class="text-primary font-monospace fs-6">৳{{ \App\Support\Bn::text(number_format($payout->amount, 2)) }}</strong>
                                                             </div>
                                                             <div class="d-flex justify-content-between">
                                                                 <span class="text-muted">টাকা যাবে যেখানে:</span>
@@ -178,8 +178,8 @@
                                                         <div class="mb-3">
                                                             <label class="form-label small fw-bold text-dark">কাজ</label>
                                                             <select name="action" class="form-select form-select-sm rounded-3" id="payout_action_{{ $payout->id }}" onchange="togglePayoutAction({{ $payout->id }}, this.value)">
-                                                                <option value="pay">Approve & Mark as Paid (পেমেন্ট সম্পন্ন)</option>
-                                                                <option value="reject">Reject Request (আবেদন বাতিল)</option>
+                                                                <option value="pay">টাকা দেওয়া হয়েছে</option>
+                                                                <option value="reject">আবেদন বাতিল</option>
                                                             </select>
                                                         </div>
 
@@ -191,19 +191,19 @@
                                                                 <div class="d-flex gap-2">
                                                                     <div class="form-check form-check-inline border p-2 rounded-3 flex-fill m-0 bg-white">
                                                                         <input class="form-check-input ms-0 me-2" type="radio" name="payout_mode" id="pm_manual_{{ $payout->id }}" value="manual" checked onchange="toggleDisbursalMode({{ $payout->id }}, 'manual')">
-                                                                        <label class="form-check-label small fw-semibold" for="pm_manual_{{ $payout->id }}">ম্যানুয়াল কনফার্মেশন (TrxID)</label>
+                                                                        <label class="form-check-label small fw-semibold" for="pm_manual_{{ $payout->id }}">ম্যানুয়াল কনফার্মেশন</label>
                                                                     </div>
                                                                     <div class="form-check form-check-inline border p-2 rounded-3 flex-fill m-0 bg-success bg-opacity-10 border-success border-opacity-25">
                                                                         <input class="form-check-input ms-0 me-2" type="radio" name="payout_mode" id="pm_api_{{ $payout->id }}" value="automated_api" onchange="toggleDisbursalMode({{ $payout->id }}, 'automated_api')">
                                                                         <label class="form-check-label small fw-bold text-success" for="pm_api_{{ $payout->id }}">
-                                                                            <i class="fa-solid fa-bolt me-1"></i> অটোমেটেড এপিআই (Instant)
+                                                                            <i class="fa-solid fa-bolt me-1"></i> অটোমেটেড এপিআই
                                                                         </label>
                                                                     </div>
                                                                 </div>
                                                             </div>
 
                                                             <div class="mb-3">
-                                                                <label class="form-label small fw-semibold text-muted">TDS / Tax Deduction Amount (৳ - Optional)</label>
+                                                                <label class="form-label small fw-semibold text-muted">কর কর্তন (৳, না দিলেও চলে)</label>
                                                                 <input type="number" step="0.01" min="0" max="{{ $payout->amount }}" name="tax_deduction_amount" class="form-control form-control-sm rounded-3 font-monospace" placeholder="0.00" value="0.00">
                                                             </div>
 
@@ -250,7 +250,7 @@
                             <tr>
                                 <td colspan="8" class="text-center py-5 text-muted">
                                     <i class="fa-solid fa-receipt fs-2 mb-2 d-block opacity-25"></i>
-                                    কোনো পে-আউট রিকোয়েস্ট পাওয়া যায়নি।
+                                    কোনো আবেদন নেই।
                                 </td>
                             </tr>
                         @endforelse

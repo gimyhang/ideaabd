@@ -1,53 +1,38 @@
 @php
-    $studioFormLogo = $campaign->form_settings['logo_image'] ?? null;
-    if ($studioFormLogo && !str_starts_with($studioFormLogo, 'http')) {
-        $cleanLogoPath = ltrim(preg_replace('#^(public/|storage/)+#', '', $studioFormLogo), '/');
-        $studioFormLogo = '/storage/' . $cleanLogoPath;
-    }
-    $studioLogoSize = intval($campaign->form_settings['logo_size'] ?? 75);
-    $studioLogoWidth = intval($campaign->form_settings['logo_width'] ?? $studioLogoSize);
-    $studioLogoHeight = intval($campaign->form_settings['logo_height'] ?? $studioLogoSize);
-    $studioLogoFit = $campaign->form_settings['logo_fit'] ?? 'contain';
-    $studioLogoShape = $campaign->form_settings['logo_shape'] ?? 'default';
-    $studioLogoBorderWidth = intval($campaign->form_settings['logo_border_width'] ?? 0);
-    $studioLogoBorderColor = $campaign->form_settings['logo_border_color'] ?? '#0f172a';
-    $studioEmblemIcon = $campaign->form_settings['emblem_icon'] ?? 'fa-feather-pointed';
-    $studioLogoOffsetX = intval($campaign->form_settings['logo_offset_x'] ?? 0);
-    $studioLogoOffsetY = intval($campaign->form_settings['logo_offset_y'] ?? 0);
-    $studioLogoBg = $campaign->form_settings['logo_bg'] ?? 'transparent';
+    $studioFormLogo = $campaign->formLogoUrl();
+    $look = $campaign->logoLook();
+    $saved = is_array($campaign->form_settings) ? $campaign->form_settings : [];
+    $studioLogoWidth = $look['width'];
+    $studioLogoHeight = $look['height'];
+    $studioLogoFit = $look['fit'];
+    $studioLogoShape = $look['shape'];
+    $studioLogoBorderWidth = $look['border_width'];
+    $studioLogoBorderColor = $look['border_color'];
+    $studioEmblemIcon = $look['icon'];
+    $studioLogoOffsetX = $look['x'];
+    $studioLogoOffsetY = $look['y'];
+    $studioLogoBg = $look['bg'];
 
     $isScholarship = $campaign->isScholarship();
     $isLibrary = $campaign->isLibrary();
+    $isWriter = $campaign->isWriter();
 
-    $defaultSubhead = $isScholarship
-        ? 'জয়ী শিক্ষাবৃত্তি কর্মসূচি'
-        : ($isLibrary ? 'বাৎসরিক বিনামূল্যে বই বিতরণ কর্মসূচি' : '২০ অক্টোবর ১৩তম প্রতিষ্ঠাবার্ষিকী উপলক্ষে');
-
-    $defaultVenue = $isScholarship
-        ? 'স্থান: প্রধান কার্যালয় / অনলাইন'
-        : ($isLibrary ? 'স্থান: আইডিয়া বুকশপ ও প্রকাশন' : 'স্থান: সরকারি টিচার্স ট্রেনিং কলেজ, রংপুর, বাংলাদেশ');
-
-    $defaultNotice = $isScholarship
-        ? 'জয়ী শিক্ষাবৃত্তি আবেদন যাচাই-বাছাই কার্যক্রম চলছে।'
-        : ($isLibrary ? 'পাঠাগার নিবন্ধন ও বই অনুদান কার্যক্রম চলছে।' : 'রংপুর সাহিত্য উৎসব ও লিটিলম্যাগ মেলার লেখক ও ডেলিগেট নিবন্ধন চলছে। আসন সংখ্যা সীমিত।');
-
-    $defaultCopyTag = $isScholarship ? 'STUDENT COPY' : ($isLibrary ? 'LIBRARY COPY' : 'DELEGATE COPY');
-
+    // only what is saved is shown: a field left empty stays empty on the form too
     $studioTitle = $campaign->title;
-    $studioSubhead = $campaign->form_settings['form_subhead'] ?? $defaultSubhead;
-    $studioVenue = $campaign->form_settings['form_venue'] ?? $defaultVenue;
-    $studioDate = $campaign->form_settings['form_date'] ?? 'তারিখ: ' . date('d F Y');
-    $studioOrg = $campaign->form_settings['form_org'] ?? 'নিবন্ধন সহযোগিতায়: আইডিয়া প্রকাশন | www.ideaabd.com';
-    $studioCopyTag = $campaign->form_settings['form_copy_tag'] ?? $defaultCopyTag;
+    $studioSubhead = $saved['form_subhead'] ?? '';
+    $studioVenue = $campaign->formFacts()['venue'];
+    $studioDate = $campaign->formFacts()['date'];
+    $studioOrg = $saved['form_org'] ?? '';
+    $studioCopyTag = $saved['form_copy_tag'] ?? ($isScholarship ? 'STUDENT COPY' : ($isLibrary ? 'LIBRARY COPY' : 'DELEGATE COPY'));
 
-    $studioThemeColor = $campaign->form_settings['theme_color'] ?? ($campaign->theme_color ?: '#0284c7');
-    $studioBorderColor = $campaign->form_settings['form_border_color'] ?? '#0f172a';
-    $studioBgLabel = $campaign->form_settings['form_bg_label'] ?? '#f8fafc';
-    $studioFontFamily = $campaign->form_settings['font_family'] ?? 'Hind Siliguri';
+    $studioThemeColor = $campaign->hexColor($saved['theme_color'] ?? $campaign->theme_color, '#0284c7');
+    $studioBorderColor = $campaign->hexColor($saved['form_border_color'] ?? null, '#0f172a');
+    $studioBgLabel = $campaign->hexColor($saved['form_bg_label'] ?? null, '#f8fafc');
+    $studioFontFamily = $saved['font_family'] ?? \App\Models\EventCampaign::FORM_FONTS[0];
 
-    $studioNoticeActive = !empty($campaign->form_settings['form_notice_active']);
-    $studioNoticeType = $campaign->form_settings['form_notice_type'] ?? 'info';
-    $studioNoticeText = $campaign->form_settings['form_notice_text'] ?? $defaultNotice;
+    $studioNoticeActive = !empty($saved['form_notice_active']);
+    $studioNoticeType = $saved['form_notice_type'] ?? 'info';
+    $studioNoticeText = $saved['form_notice_text'] ?? '';
 
     $defaultCatsList = $isScholarship ? [
         '৬ষ্ঠ শ্রেণি',
@@ -69,7 +54,7 @@
         'মাদ্রাসা পাঠাগার',
         'কমিউনিটি পাঠাগার',
         'অন্যান্য'
-    ] : [
+    ] : (!$isWriter ? [] : [
         'কবি',
         'অনুবাদক',
         'ছড়াকার',
@@ -83,18 +68,18 @@
         'শিল্পী',
         'সংগঠক',
         'অন্যান্য'
-    ]);
+    ]));
     $studioCategories = !empty($campaign->form_settings['categories']) && is_array($campaign->form_settings['categories']) && count($campaign->form_settings['categories']) > 0
         ? $campaign->form_settings['categories']
         : $defaultCatsList;
 
-    $studioPhotoReq = $campaign->form_settings['photo_required'] ?? 'required';
+    $studioPhotoReq = $campaign->form_settings['photo_required'] ?? ($isWriter || $isScholarship ? 'required' : 'optional');
     $studioEnableIntl = $campaign->form_settings['enable_intl_address'] ?? true;
     $studioEnableNotableBooks = $campaign->form_settings['enable_notable_books'] ?? true;
     $studioEnableMagazine = $campaign->form_settings['enable_magazine'] ?? true;
     $studioEnableLiterary = $campaign->form_settings['enable_literary_info'] ?? true;
     $studioEnableSignature = $campaign->form_settings['enable_signature'] ?? true;
-    $studioRequiresApproval = $campaign->form_settings['requires_approval'] ?? true;
+    $studioRequiresApproval = $campaign->requiresApproval();
 @endphp
 
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
@@ -102,9 +87,9 @@
     <div class="card-header bg-dark text-white py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
         <div>
             <h5 class="fw-bold mb-0 text-white d-flex align-items-center gap-2">
-                রেজিস্ট্রেশন ফরম ও লোগো কাস্টমাইজার স্টুডিও
+                ফরম সাজান
             </h5>
-            <small class="text-light opacity-75">লাইভ ফর্ম কাস্টমাইজেশন — লোগো, হেডার টেক্সট, ক্যাটাগরি, কালার, নোটিশ ও সকল ফিচার নিয়ন্ত্রণ</small>
+            <small class="text-light opacity-75">লোগো, লেখা, ক্যাটাগরি, রং আর কোন ঘর দেখাবে</small>
         </div>
         <div class="d-flex align-items-center gap-2">
             <a href="{{ $campaign->public_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
@@ -144,7 +129,7 @@
                                 {{-- লোগো আপলোড ও থাম্বনেল --}}
                                 <div class="d-flex align-items-center gap-3 mb-3 p-2 bg-light rounded-3 border">
                                     <div class="border rounded-2 p-1 bg-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 72px; height: 72px; overflow: hidden;">
-                                        <img id="studioLogoThumb" src="{{ $studioFormLogo ?: '' }}" alt="Form Logo" class="{{ $studioFormLogo ? '' : 'd-none' }}" style="{{ $studioFormLogo ? 'display: block;' : 'display: none !important;' }} max-width: 100%; max-height: 100%; object-fit: contain;" onerror="this.style.setProperty('display', 'none', 'important'); this.classList.add('d-none'); document.getElementById('studioLogoPlaceholder').style.setProperty('display', 'block', 'important'); document.getElementById('studioLogoPlaceholder').classList.remove('d-none');" onload="this.style.setProperty('display', 'block', 'important'); this.classList.remove('d-none'); document.getElementById('studioLogoPlaceholder').style.setProperty('display', 'none', 'important'); document.getElementById('studioLogoPlaceholder').classList.add('d-none');">
+                                        <img id="studioLogoThumb" @if($studioFormLogo) src="{{ $studioFormLogo }}" @endif alt="এখনকার লোগো" class="{{ $studioFormLogo ? '' : 'd-none' }}" style="{{ $studioFormLogo ? 'display: block;' : 'display: none !important;' }} max-width: 100%; max-height: 100%; object-fit: contain;" onerror="this.style.setProperty('display', 'none', 'important'); this.classList.add('d-none'); document.getElementById('studioLogoPlaceholder').style.setProperty('display', 'block', 'important'); document.getElementById('studioLogoPlaceholder').classList.remove('d-none');" onload="this.style.setProperty('display', 'block', 'important'); this.classList.remove('d-none'); document.getElementById('studioLogoPlaceholder').style.setProperty('display', 'none', 'important'); document.getElementById('studioLogoPlaceholder').classList.add('d-none');">
                                         <div id="studioLogoPlaceholder" class="text-center text-muted {{ $studioFormLogo ? 'd-none' : '' }}" style="{{ $studioFormLogo ? 'display: none !important;' : 'display: block;' }}">
                                             <i class="fa-solid {{ $studioEmblemIcon }} fs-3 text-danger" id="studioPlaceholderIcon"></i>
                                         </div>
@@ -169,11 +154,12 @@
                                         </label>
                                         <div class="d-flex align-items-center gap-1">
                                             <button type="button" class="btn btn-xs btn-primary rounded-pill px-2 py-0.5 fw-semibold" id="btnAspectLock" onclick="toggleAspectRatioLock()" title="ক্লিক করে সমানুপাতিক বা স্বাধীন মাপ টগল করুন">
-                                                <i class="fa-solid fa-link me-1" id="iconAspectLock"></i> <span id="textAspectLock">সমানুপাতিক (Locked)</span>
+                                                <i class="fa-solid fa-link me-1" id="iconAspectLock"></i> <span id="textAspectLock">সমানুপাতিক</span>
                                             </button>
                                             <input type="hidden" id="studioAspectLocked" value="1">
                                             <input type="hidden" name="logo_size" id="studioLogoSizeInput" value="{{ $studioLogoWidth }}">
                                         </div>
+                                    </div>
                                     {{-- কুইক রেশিও প্রিসেট বাটন --}}
                                     <div class="d-flex align-items-center gap-1 mb-2">
                                         <button type="button" class="btn btn-xs btn-outline-secondary py-0.5 px-2 flex-grow-1" onclick="setStudioPresetRatio('1:1')"><i class="fa-regular fa-square me-1"></i>1:1 স্কয়ার</button>
@@ -184,7 +170,7 @@
                                     {{-- ১. উইডথ (Width / প্রস্থ) --}}
                                     <div class="mb-2 p-2 bg-white rounded-2 border">
                                         <div class="d-flex align-items-center justify-content-between mb-1">
-                                            <span class="small fw-bold text-dark">লোগোর প্রস্থ (Width):</span>
+                                            <span class="small fw-bold text-dark">লোগোর প্রস্থ:</span>
                                             <div class="d-flex align-items-center gap-1">
                                                 <div class="input-group input-group-sm" style="width: 105px;">
                                                     <input type="number" name="logo_width" id="studioLogoWidthInput" class="form-control form-control-sm text-center font-monospace fw-bold" min="30" max="350" value="{{ $studioLogoWidth }}" oninput="updateStudioLogoWidth(this.value, false)">
@@ -206,7 +192,7 @@
                                     {{-- ২. হাইট (Height / উচ্চতা) --}}
                                     <div class="mb-2 p-2 bg-white rounded-2 border">
                                         <div class="d-flex align-items-center justify-content-between mb-1">
-                                            <span class="small fw-bold text-dark">লোগোর উচ্চতা (Height):</span>
+                                            <span class="small fw-bold text-dark">লোগোর উচ্চতা:</span>
                                             <div class="d-flex align-items-center gap-1">
                                                 <div class="input-group input-group-sm" style="width: 105px;">
                                                     <input type="number" name="logo_height" id="studioLogoHeightInput" class="form-control form-control-sm text-center font-monospace fw-bold" min="30" max="250" value="{{ $studioLogoHeight }}" oninput="updateStudioLogoHeight(this.value, false)">
@@ -307,7 +293,7 @@
                                         <div class="col-sm-7">
                                             <div class="mb-1.5">
                                                 <div class="d-flex align-items-center justify-content-between mb-0.5">
-                                                    <span class="text-muted" style="font-size: 12px;">উপরে / নিচে (Y):</span>
+                                                    <span class="text-muted" style="font-size: 12px;">উপরে / নিচে:</span>
                                                     <span class="font-monospace small fw-bold text-dark" id="dispStudioOffsetY">{{ $studioLogoOffsetY > 0 ? '+' : '' }}{{ $studioLogoOffsetY }}px</span>
                                                 </div>
                                                 <input type="range" class="form-range" id="studioLogoOffsetYSlider" min="-60" max="60" value="{{ $studioLogoOffsetY }}" oninput="updateStudioLogoOffsetY(this.value)">
@@ -316,7 +302,7 @@
 
                                             <div>
                                                 <div class="d-flex align-items-center justify-content-between mb-0.5">
-                                                    <span class="text-muted" style="font-size: 12px;">ডানে / বামে (X):</span>
+                                                    <span class="text-muted" style="font-size: 12px;">ডানে / বামে:</span>
                                                     <span class="font-monospace small fw-bold text-dark" id="dispStudioOffsetX">{{ $studioLogoOffsetX > 0 ? '+' : '' }}{{ $studioLogoOffsetX }}px</span>
                                                 </div>
                                                 <input type="range" class="form-range" id="studioLogoOffsetXSlider" min="-60" max="60" value="{{ $studioLogoOffsetX }}" oninput="updateStudioLogoOffsetX(this.value)">
@@ -329,7 +315,7 @@
                                 {{-- ভিজ্যুয়াল আকৃতি বাটন (Visual Shape Cards) --}}
                                 <div class="mb-3">
                                     <label class="form-label small fw-bold text-dark mb-1 d-flex align-items-center gap-1">
-                                        <i class="fa-solid fa-shapes text-warning"></i> লোগোর ফ্রেম / আকৃতি (Shape)
+                                        <i class="fa-solid fa-shapes text-warning"></i> লোগোর ফ্রেম / আকৃতি
                                     </label>
                                     <input type="hidden" name="logo_shape" id="studioLogoShapeInput" value="{{ $studioLogoShape }}">
                                     <div class="shape-card-grid">
@@ -392,12 +378,7 @@
                                     <div class="col-6">
                                         <label class="form-label small fw-semibold text-dark mb-1">ডিফল্ট এমব্লেম আইকন</label>
                                         <select name="emblem_icon" id="studioEmblemIconSelect" class="form-select form-select-sm" onchange="syncStudioLivePreview()">
-                                            <option value="fa-feather-pointed" {{ $studioEmblemIcon == 'fa-feather-pointed' ? 'selected' : '' }}>কলম-পালক (Feather)</option>
-                                            <option value="fa-book-open" {{ $studioEmblemIcon == 'fa-book-open' ? 'selected' : '' }}>খোলা বই (Book)</option>
-                                            <option value="fa-award" {{ $studioEmblemIcon == 'fa-award' ? 'selected' : '' }}>অ্যাওয়ার্ড / মেডেল (Award)</option>
-                                            <option value="fa-star" {{ $studioEmblemIcon == 'fa-star' ? 'selected' : '' }}>স্টার (Star)</option>
-                                            <option value="fa-pen-nib" {{ $studioEmblemIcon == 'fa-pen-nib' ? 'selected' : '' }}>কলমের নিব (Pen Nib)</option>
-                                            <option value="fa-scroll" {{ $studioEmblemIcon == 'fa-scroll' ? 'selected' : '' }}>স্ক্রোল / সনদ (Scroll)</option>
+                                            @foreach(\App\Models\EventCampaign::EMBLEMS as $icon => $iconName)<option value="{{ $icon }}" @selected($studioEmblemIcon === $icon)>{{ $iconName }}</option>@endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -418,38 +399,38 @@
                             <div class="accordion-body bg-white p-3 pt-2">
                                 
                                 <div class="mb-2">
-                                    <label class="form-label small fw-semibold text-dark mb-1">মূল শিরোনাম (Campaign Title) <span class="text-danger">*</span></label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">মূল শিরোনাম <span class="text-danger">*</span></label>
                                     <input type="text" name="title" id="studioInputTitle" class="form-control form-control-sm fw-bold" value="{{ $studioTitle }}" required oninput="syncStudioLivePreview()">
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label small fw-semibold text-dark mb-1">সাব-শিরোনাম / বার্ষিকী লাইন (Sub-heading)</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">সাব-শিরোনাম / বার্ষিকী লাইন</label>
                                     <input type="text" name="form_subhead" id="studioInputSubhead" class="form-control form-control-sm" value="{{ $studioSubhead }}" placeholder="২০ অক্টোবর ১৩তম প্রতিষ্ঠাবার্ষিকী উপলক্ষে" oninput="syncStudioLivePreview()">
                                 </div>
 
                                 <div class="row g-2 mb-2">
                                     <div class="col-md-6">
-                                        <label class="form-label small fw-semibold text-dark mb-1">স্থান / ভেন্যু (Form Venue)</label>
+                                        <label class="form-label small fw-semibold text-dark mb-1">স্থান / ভেন্যু</label>
                                         <input type="text" name="form_venue" id="studioInputVenue" class="form-control form-control-sm" value="{{ $studioVenue }}" placeholder="স্থান: সরকারি টিচার্স ট্রেনিং কলেজ..." oninput="syncStudioLivePreview()">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label small fw-semibold text-dark mb-1">তারিখ / সময় (Form Date)</label>
+                                        <label class="form-label small fw-semibold text-dark mb-1">তারিখ / সময়</label>
                                         <input type="text" name="form_date" id="studioInputDate" class="form-control form-control-sm" value="{{ $studioDate }}" placeholder="তারিখ: ১৩ নভেম্বর ২০২৬" oninput="syncStudioLivePreview()">
                                     </div>
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label small fw-semibold text-dark mb-1">আয়োজক ও সহযোগিতা লাইন (Organization)</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">আয়োজক ও সহযোগিতা লাইন</label>
                                     <input type="text" name="form_org" id="studioInputOrg" class="form-control form-control-sm" value="{{ $studioOrg }}" placeholder="নিবন্ধন সহযোগিতায়: আইডিয়া প্রকাশন | www.ideaabd.com" oninput="syncStudioLivePreview()">
                                 </div>
 
                                 <div class="row g-2">
                                     <div class="col-md-6">
-                                        <label class="form-label small fw-semibold text-dark mb-1">কপি স্ট্যাম্প ট্যাগ (Copy Tag)</label>
+                                        <label class="form-label small fw-semibold text-dark mb-1">কপি স্ট্যাম্প ট্যাগ</label>
                                         <input type="text" name="form_copy_tag" id="studioInputCopyTag" class="form-control form-control-sm font-monospace text-uppercase" value="{{ $studioCopyTag }}" placeholder="DELEGATE COPY" oninput="syncStudioLivePreview()">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label small fw-semibold text-dark mb-1">ব্যাজ টেক্সট (Badge Text)</label>
+                                        <label class="form-label small fw-semibold text-dark mb-1">ব্যাজ টেক্সট</label>
                                         <input type="text" name="badge_text" id="studioInputBadge" class="form-control form-control-sm" value="{{ $campaign->badge_text }}" placeholder="লেখক ও প্রতিনিধি নিবন্ধন">
                                     </div>
                                 </div>
@@ -497,11 +478,7 @@
                                     <div class="col-6">
                                         <label class="form-label small fw-semibold text-dark mb-1">ফন্ট ফ্যামিলি</label>
                                         <select name="font_family" id="studioFontFamilySelect" class="form-select form-select-sm" onchange="syncStudioLivePreview()">
-                                            <option value="Hind Siliguri" {{ $studioFontFamily == 'Hind Siliguri' ? 'selected' : '' }}>হিন্দ শিলিগুড়ি (Hind Siliguri)</option>
-                                            <option value="Noto Serif Bengali" {{ $studioFontFamily == 'Noto Serif Bengali' ? 'selected' : '' }}>নোটো সেরিফ বাংলা (Noto Serif)</option>
-                                            <option value="Tiro Bangla" {{ $studioFontFamily == 'Tiro Bangla' ? 'selected' : '' }}>তিরো বাংলা (Tiro Bangla)</option>
-                                            <option value="Kalpurush" {{ $studioFontFamily == 'Kalpurush' ? 'selected' : '' }}>কালপুরুষ (Kalpurush)</option>
-                                            <option value="Inter" {{ $studioFontFamily == 'Inter' ? 'selected' : '' }}>ইন্টার (Inter)</option>
+                                            @foreach(['Hind Siliguri' => 'হিন্দ শিলিগুড়ি', 'Noto Serif Bengali' => 'নোটো সেরিফ বাংলা', 'Tiro Bangla' => 'তিরো বাংলা', 'Kalpurush' => 'কালপুরুষ', 'Inter' => 'ইন্টার'] as $font => $fontName)<option value="{{ $font }}" @selected($studioFontFamily === $font)>{{ $fontName }}</option>@endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -522,6 +499,7 @@
                             <div class="accordion-body bg-white p-3 pt-2">
                                 
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="form_notice_active" value="0">
                                     <input class="form-check-input" type="checkbox" name="form_notice_active" id="studioNoticeActiveCheck" value="1" {{ $studioNoticeActive ? 'checked' : '' }} onchange="syncStudioLivePreview()">
                                     <label class="form-check-label small fw-bold text-dark" for="studioNoticeActiveCheck">ফরমের শীর্ষে নোটিশ প্রদর্শন করুন</label>
                                 </div>
@@ -529,15 +507,15 @@
                                 <div class="mb-2">
                                     <label class="form-label small fw-semibold text-dark mb-1">ব্যানার স্টাইল / কালার</label>
                                     <select name="form_notice_type" id="studioNoticeTypeSelect" class="form-select form-select-sm" onchange="syncStudioLivePreview()">
-                                        <option value="info" {{ $studioNoticeType == 'info' ? 'selected' : '' }}>নীল (Information / Info)</option>
-                                        <option value="warning" {{ $studioNoticeType == 'warning' ? 'selected' : '' }}>হলুদ (Warning / Alert)</option>
-                                        <option value="danger" {{ $studioNoticeType == 'danger' ? 'selected' : '' }}>লাল (Urgent / Danger)</option>
-                                        <option value="success" {{ $studioNoticeType == 'success' ? 'selected' : '' }}>সবুজ (Success / Confirmed)</option>
+                                        <option value="info" {{ $studioNoticeType == 'info' ? 'selected' : '' }}>নীল</option>
+                                        <option value="warning" {{ $studioNoticeType == 'warning' ? 'selected' : '' }}>হলুদ</option>
+                                        <option value="danger" {{ $studioNoticeType == 'danger' ? 'selected' : '' }}>লাল</option>
+                                        <option value="success" {{ $studioNoticeType == 'success' ? 'selected' : '' }}>সবুজ</option>
                                     </select>
                                 </div>
 
                                 <div>
-                                    <label class="form-label small fw-semibold text-dark mb-1">নোটিশ বার্তা (Notice Text)</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">নোটিশ বার্তা</label>
                                     <textarea name="form_notice_text" id="studioNoticeTextInput" rows="2" class="form-control form-control-sm" placeholder="জরুরি নির্দেশনা..." oninput="syncStudioLivePreview()">{{ $studioNoticeText }}</textarea>
                                 </div>
 
@@ -550,7 +528,7 @@
                         <h2 class="accordion-header" id="headingCategories">
                             <button class="accordion-button collapsed fw-bold py-2.5 px-3 bg-white text-dark d-flex align-items-center gap-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCategories" aria-expanded="false" aria-controls="collapseCategories">
                                 <i class="fa-solid fa-tags text-info"></i>
-                                <span>৫. লেখক ক্যাটাগরি ম্যানেজার</span>
+                                <span>৫. {{ $isWriter ? 'লেখকের ক্যাটাগরি' : ($isLibrary ? 'পাঠাগারের ধরন' : ($isScholarship ? 'শ্রেণি' : 'অংশগ্রহণকারীর ধরন')) }}</span>
                                 <span class="badge bg-secondary ms-auto" id="studioCatCountBadge">{{ count($studioCategories) }}</span>
                             </button>
                         </h2>
@@ -595,35 +573,46 @@
                                 <div class="mb-2.5">
                                     <label class="form-label small fw-semibold text-dark mb-1">ছবি আপলোড শর্ত</label>
                                     <select name="photo_required" id="studioPhotoReqSelect" class="form-select form-select-sm" onchange="syncStudioLivePreview()">
-                                        <option value="required" {{ $studioPhotoReq == 'required' ? 'selected' : '' }}>বাধ্যতামূলক (Mandatory)</option>
-                                        <option value="optional" {{ $studioPhotoReq == 'optional' ? 'selected' : '' }}>ঐচ্ছিক (Optional)</option>
-                                        <option value="hidden" {{ $studioPhotoReq == 'hidden' ? 'selected' : '' }}>লুকান / বন্ধ (Hidden)</option>
+                                        <option value="required" {{ $studioPhotoReq == 'required' ? 'selected' : '' }}>বাধ্যতামূলক</option>
+                                        <option value="optional" {{ $studioPhotoReq == 'optional' ? 'selected' : '' }}>ঐচ্ছিক</option>
+                                        <option value="hidden" {{ $studioPhotoReq == 'hidden' ? 'selected' : '' }}>লুকান / বন্ধ</option>
                                     </select>
                                 </div>
 
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="enable_intl_address" value="0">
                                     <input class="form-check-input" type="checkbox" name="enable_intl_address" id="studioEnableIntlCheck" value="1" {{ $studioEnableIntl ? 'checked' : '' }} onchange="syncStudioLivePreview()">
                                     <label class="form-check-label small fw-semibold text-dark" for="studioEnableIntlCheck">প্রবাসী / আন্তর্জাতিক ঠিকানা অপশন</label>
                                 </div>
 
+                                @if($isWriter)
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="enable_magazine" value="0">
                                     <input class="form-check-input" type="checkbox" name="enable_magazine" id="studioEnableMagCheck" value="1" {{ $studioEnableMagazine ? 'checked' : '' }} onchange="syncStudioLivePreview()">
                                     <label class="form-check-label small fw-semibold text-dark" for="studioEnableMagCheck">লিটিলম্যাগাজিন ও পত্রিকার ফিল্ড</label>
                                 </div>
+                                @endif
 
+                                @if($isWriter)
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="enable_literary_info" value="0">
                                     <input class="form-check-input" type="checkbox" name="enable_literary_info" id="studioEnableLitCheck" value="1" {{ $studioEnableLiterary ? 'checked' : '' }} onchange="syncStudioLivePreview()">
                                     <label class="form-check-label small fw-semibold text-dark" for="studioEnableLitCheck">সাহিত্যকর্ম শাখা ও বইসংখ্যা ফিল্ড</label>
                                 </div>
+                                @endif
 
+                                @if($isWriter)
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="enable_notable_books" value="0">
                                     <input class="form-check-input" type="checkbox" name="enable_notable_books" id="studioEnableBooksCheck" value="1" {{ $studioEnableNotableBooks ? 'checked' : '' }} onchange="syncStudioLivePreview()">
                                     <label class="form-check-label small fw-semibold text-dark" for="studioEnableBooksCheck">উল্লেখযোগ্য প্রকাশিত গ্রন্থসমূহ ফিল্ড</label>
                                 </div>
+                                @endif
 
                                 <div class="form-check form-switch">
+                                    <input type="hidden" name="enable_signature" value="0">
                                     <input class="form-check-input" type="checkbox" name="enable_signature" id="studioEnableSigCheck" value="1" {{ $studioEnableSignature ? 'checked' : '' }} onchange="syncStudioLivePreview()">
-                                    <label class="form-check-label small fw-semibold text-dark" for="studioEnableSigCheck">লেখকের স্বাক্ষর ব্লক</label>
+                                    <label class="form-check-label small fw-semibold text-dark" for="studioEnableSigCheck">আবেদনকারীর স্বাক্ষরের জায়গা</label>
                                 </div>
 
                             </div>
@@ -642,8 +631,9 @@
                             <div class="accordion-body bg-white p-3 pt-2">
                                 
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="has_fee_or_donation" value="0">
                                     <input class="form-check-input" type="checkbox" name="has_fee_or_donation" id="studioFeeActiveCheck" value="1" {{ $campaign->has_fee_or_donation ? 'checked' : '' }} onchange="syncStudioLivePreview()">
-                                    <label class="form-check-label small fw-bold text-dark" for="studioFeeActiveCheck">অংশগ্রহণ ফি প্রযোজ্য (Paid Registration)</label>
+                                    <label class="form-check-label small fw-bold text-dark" for="studioFeeActiveCheck">অংশগ্রহণ ফি প্রযোজ্য</label>
                                 </div>
 
                                 <div class="mb-2">
@@ -652,7 +642,7 @@
                                 </div>
 
                                 <div>
-                                    <label class="form-label small fw-semibold text-dark mb-1">পেমেন্ট নির্দেশনা (Instructions)</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">পেমেন্ট নির্দেশনা</label>
                                     <textarea name="payment_instructions" id="studioPaymentInstructionsInput" rows="2" class="form-control form-control-sm" placeholder="বিকাশ/নগদ মার্চেন্ট নম্বর বা নির্দেশনা...">{{ $campaign->payment_instructions }}</textarea>
                                 </div>
 
@@ -672,13 +662,15 @@
                             <div class="accordion-body bg-white p-3 pt-2">
                                 
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="requires_approval" value="0">
                                     <input class="form-check-input" type="checkbox" name="requires_approval" id="studioRequiresApprovalCheck" value="1" {{ $studioRequiresApproval ? 'checked' : '' }}>
-                                    <label class="form-check-label small fw-bold text-dark" for="studioRequiresApprovalCheck">অ্যাডমিন অনুমোদন প্রয়োজন (Require Approval)</label>
+                                    <label class="form-check-label small fw-bold text-dark" for="studioRequiresApprovalCheck">অ্যাডমিন অনুমোদন প্রয়োজন</label>
                                 </div>
 
                                 <div class="form-check form-switch mb-2">
+                                    <input type="hidden" name="is_active" value="0">
                                     <input class="form-check-input" type="checkbox" name="is_active" id="studioIsActiveCheck" value="1" {{ $campaign->is_active ? 'checked' : '' }}>
-                                    <label class="form-check-label small fw-bold text-dark" for="studioIsActiveCheck">ফরম সক্রিয় রাখুন (Form Active)</label>
+                                    <label class="form-check-label small fw-bold text-dark" for="studioIsActiveCheck">ফরম সক্রিয় রাখুন</label>
                                 </div>
 
                                 <div class="row g-2 mb-2">
@@ -687,14 +679,14 @@
                                         <input type="number" name="max_participants" id="studioMaxParticipantsInput" class="form-control form-control-sm" placeholder="সীমা নেই" value="{{ $campaign->max_participants }}">
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small fw-semibold text-dark mb-1">সমাপ্তির সময় (Deadline)</label>
+                                        <label class="form-label small fw-semibold text-dark mb-1">সমাপ্তির সময়</label>
                                         <input type="datetime-local" name="ends_at" id="studioEndsAtInput" class="form-control form-control-sm" value="{{ $campaign->ends_at ? $campaign->ends_at->format('Y-m-d\TH:i') : '' }}">
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label class="form-label small fw-semibold text-dark mb-1">সফল সাবমিশন বার্তা (Success Message)</label>
-                                    <textarea name="success_message" id="studioSuccessMsgInput" rows="2" class="form-control form-control-sm" placeholder="আপনার লেখক নিবন্ধন সফলভাবে জমা হয়েছে...">{{ $campaign->success_message }}</textarea>
+                                    <label class="form-label small fw-semibold text-dark mb-1">সফল সাবমিশন বার্তা</label>
+                                    <textarea name="success_message" id="studioSuccessMsgInput" rows="2" class="form-control form-control-sm" placeholder="আপনার নিবন্ধন জমা হয়েছে।">{{ $campaign->success_message }}</textarea>
                                 </div>
 
                             </div>
@@ -718,7 +710,7 @@
         <div class="col-lg-7 p-3 p-xl-4 form-studio-preview-pane">
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <div class="fw-bold text-dark d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-eye text-primary"></i> লাইভ ফর্ম প্রিভিউ (Live Preview: /{{ $campaign->slug }})
+                    <i class="fa-solid fa-eye text-primary"></i> লাইভ ফর্ম প্রিভিউ
                 </div>
                 <span class="badge bg-success text-white px-2.5 py-1 small fw-semibold">
                     <i class="fa-solid fa-bolt me-1"></i> রিয়েল-টাইম ইন্টারেক্টিভ
@@ -734,7 +726,7 @@
                     {{-- লোগো প্রিভিউ --}}
                     <div class="prev-logo-wrapper" id="prevLogoWrapper">
                         <div id="prevLogoContainer" class="d-flex align-items-center justify-content-center flex-shrink-0" style="width: {{ $studioLogoWidth }}px; height: {{ $studioLogoHeight }}px; border-radius: {{ $studioLogoShape === 'circle' ? '50%' : ($studioLogoShape === 'rounded' ? '12px' : '0px') }}; border: {{ $studioLogoBorderWidth > 0 ? $studioLogoBorderWidth . 'px solid ' . $studioLogoBorderColor : 'none' }}; background-color: {{ $studioLogoBg === 'white' ? '#ffffff' : 'transparent' }}; transform: translate({{ $studioLogoOffsetX }}px, {{ $studioLogoOffsetY }}px); overflow: hidden; transition: all 0.15s ease; cursor: pointer;" title="লোগো সাইজ ও পজিশন পরিবর্তন করতে ক্লিক/হোভার করুন">
-                            <img id="prevLogoImg" src="{{ $studioFormLogo ?: '' }}" alt="Logo" class="{{ $studioFormLogo ? '' : 'd-none' }}" style="{{ $studioFormLogo ? 'display: block;' : 'display: none !important;' }} width: 100%; height: 100%; object-fit: {{ $studioLogoFit }};" onerror="this.style.setProperty('display', 'none', 'important'); this.classList.add('d-none'); const iconEl = document.getElementById('prevEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'flex', 'important'); iconEl.classList.remove('d-none'); iconEl.classList.add('d-flex'); }" onload="this.style.setProperty('display', 'block', 'important'); this.classList.remove('d-none'); const iconEl = document.getElementById('prevEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'none', 'important'); iconEl.classList.add('d-none'); iconEl.classList.remove('d-flex'); }">
+                            <img id="prevLogoImg" @if($studioFormLogo) src="{{ $studioFormLogo }}" @endif alt="লোগো" class="{{ $studioFormLogo ? '' : 'd-none' }}" style="{{ $studioFormLogo ? 'display: block;' : 'display: none !important;' }} width: 100%; height: 100%; object-fit: {{ $studioLogoFit }};" onerror="this.style.setProperty('display', 'none', 'important'); this.classList.add('d-none'); const iconEl = document.getElementById('prevEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'flex', 'important'); iconEl.classList.remove('d-none'); iconEl.classList.add('d-flex'); }" onload="this.style.setProperty('display', 'block', 'important'); this.classList.remove('d-none'); const iconEl = document.getElementById('prevEmblemIcon'); if (iconEl) { iconEl.style.setProperty('display', 'none', 'important'); iconEl.classList.add('d-none'); iconEl.classList.remove('d-flex'); }">
                             <div id="prevEmblemIcon" class="text-danger align-items-center justify-content-center {{ $studioFormLogo ? 'd-none' : 'd-flex' }}" style="{{ $studioFormLogo ? 'display: none !important;' : 'display: flex !important;' }} width: 100%; height: 100%; font-size: {{ round(min($studioLogoWidth, $studioLogoHeight) * 0.55) }}px;">
                                 <i class="fa-solid {{ $studioEmblemIcon }}" id="prevEmblemIconTag"></i>
                             </div>
@@ -775,7 +767,7 @@
                             {{ $studioCopyTag }}
                         </span>
                         <div class="mt-1 font-monospace text-dark fw-bold" style="font-size: 12px;">
-                            #RSU-PREVIEW
+                            #০০১
                         </div>
                     </div>
                 </div>
@@ -833,22 +825,28 @@
                     </tr>
 
                     {{-- ডায়নামিক ফিল্ড সারি --}}
+                    @if($isWriter)
                     <tr id="prevMagRow" style="{{ $studioEnableMagazine ? '' : 'display: none;' }}">
                         <td class="c-label">ছোটকাগজ</td>
                         <td class="c-val"></td>
                         <td class="c-label">সংখ্যা</td>
                         <td class="c-val"></td>
                     </tr>
+                    @endif
+                    @if($isWriter)
                     <tr id="prevLitRow" style="{{ $studioEnableLiterary ? '' : 'display: none;' }}">
                         <td class="c-label">শাখা / মাধ্যম</td>
                         <td class="c-val"></td>
                         <td class="c-label">বইসংখ্যা</td>
                         <td class="c-val"></td>
                     </tr>
+                    @endif
+                    @if($isWriter)
                     <tr id="prevBooksRow" style="{{ $studioEnableNotableBooks ? '' : 'display: none;' }}">
                         <td class="c-label">গ্রন্থসমূহ</td>
                         <td colspan="3" class="c-val"></td>
                     </tr>
+                    @endif
                 </table>
 
                 {{-- টেবিল প্রিভিউ ২: ঠিকানা --}}
@@ -1026,11 +1024,11 @@ function toggleAspectRatioLock() {
     if (isAspectLocked) {
         if (btn) btn.className = 'btn btn-xs btn-primary rounded-pill px-2 py-0.5 fw-semibold';
         if (icon) icon.className = 'fa-solid fa-link me-1';
-        if (text) text.textContent = 'সমানুপাতিক (Locked)';
+        if (text) text.textContent = 'অনুপাত বাঁধা';
     } else {
         if (btn) btn.className = 'btn btn-xs btn-outline-secondary rounded-pill px-2 py-0.5 fw-semibold';
         if (icon) icon.className = 'fa-solid fa-link-slash me-1';
-        if (text) text.textContent = 'মুক্ত মাপ (Unlocked)';
+        if (text) text.textContent = 'মাপ আলাদা';
     }
 }
 
@@ -1097,11 +1095,11 @@ function setStudioDimensions(w, h) {
     if (isAspectLocked) {
         if (btn) btn.className = 'btn btn-xs btn-primary rounded-pill px-2 py-0.5 fw-semibold';
         if (icon) icon.className = 'fa-solid fa-link me-1';
-        if (text) text.textContent = 'সমানুপাতিক (Locked)';
+        if (text) text.textContent = 'অনুপাত বাঁধা';
     } else {
         if (btn) btn.className = 'btn btn-xs btn-outline-secondary rounded-pill px-2 py-0.5 fw-semibold';
         if (icon) icon.className = 'fa-solid fa-link-slash me-1';
-        if (text) text.textContent = 'মুক্ত মাপ (Unlocked)';
+        if (text) text.textContent = 'মাপ আলাদা';
     }
     syncStudioLivePreview();
 }
@@ -1231,6 +1229,7 @@ function handleStudioLogoFile(input) {
 }
 
 function removeStudioLogo() {
+    if (!confirm('লোগোটি মুছবেন? সংরক্ষণ চাপার আগ পর্যন্ত আসল লোগো থেকে যাবে।')) return;
     const thumb = document.getElementById('studioLogoThumb');
     const placeholder = document.getElementById('studioLogoPlaceholder');
     const prevImg = document.getElementById('prevLogoImg');
@@ -1239,7 +1238,7 @@ function removeStudioLogo() {
     const rmInput = document.getElementById('studioRemoveLogoInput');
 
     if (thumb) { 
-        thumb.src = ''; 
+        thumb.removeAttribute('src'); 
         thumb.style.setProperty('display', 'none', 'important'); 
         thumb.classList.add('d-none');
     }
@@ -1248,7 +1247,7 @@ function removeStudioLogo() {
         placeholder.classList.remove('d-none');
     }
     if (prevImg) { 
-        prevImg.src = ''; 
+        prevImg.removeAttribute('src'); 
         prevImg.style.setProperty('display', 'none', 'important'); 
         prevImg.classList.add('d-none');
     }
@@ -1436,7 +1435,7 @@ function saveFormStudioAjax() {
     fetch(studioCustomizerSaveUrl, {
         method: 'POST',
         body: formData,
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
     })
     .then(res => res.json())
     .then(data => {
@@ -1453,7 +1452,7 @@ function saveFormStudioAjax() {
             }
             if (data.badge_text) {
                 const hb = document.getElementById('headerBadge');
-                if (hb) hb.innerHTML = '<i class="fa-solid fa-tag"></i> ' + admEsc(data.badge_text);
+                if (hb) hb.textContent = data.badge_text;
             }
             // Hero logo & Studio logo sync
             const heroImg = document.getElementById('heroFormLogoImg');
@@ -1464,8 +1463,8 @@ function saveFormStudioAjax() {
             const pEmblemIcon = document.getElementById('prevEmblemIcon');
 
             if (data.logo_url) {
-                if (heroImg) { heroImg.src = data.logo_url; heroImg.style.display = 'block'; }
-                if (heroIcon) { heroIcon.style.display = 'none'; }
+                if (heroImg) { heroImg.src = data.logo_url; heroImg.hidden = false; }
+                if (heroIcon) { heroIcon.hidden = true; }
                 if (studioThumb) {
                     studioThumb.src = data.logo_url;
                     studioThumb.style.setProperty('display', 'block', 'important');
@@ -1486,10 +1485,10 @@ function saveFormStudioAjax() {
                     pEmblemIcon.classList.remove('d-flex');
                 }
             } else if (document.getElementById('studioRemoveLogoInput').value === '1') {
-                if (heroImg) { heroImg.src = ''; heroImg.style.display = 'none'; }
-                if (heroIcon) { heroIcon.style.display = 'block'; }
+                if (heroImg) { heroImg.removeAttribute('src'); heroImg.hidden = true; }
+                if (heroIcon) { heroIcon.hidden = false; heroIcon.className = 'fa-solid ' + ((data.logo_look || {}).icon || 'fa-file-signature'); }
                 if (studioThumb) {
-                    studioThumb.src = '';
+                    studioThumb.removeAttribute('src');
                     studioThumb.style.setProperty('display', 'none', 'important');
                     studioThumb.classList.add('d-none');
                 }
@@ -1498,7 +1497,7 @@ function saveFormStudioAjax() {
                     studioPlh.classList.remove('d-none');
                 }
                 if (pLogoImg) {
-                    pLogoImg.src = '';
+                    pLogoImg.removeAttribute('src');
                     pLogoImg.style.setProperty('display', 'none', 'important');
                     pLogoImg.classList.add('d-none');
                 }
@@ -1524,14 +1523,14 @@ function saveFormStudioAjax() {
                 (window.adminNotice || alert)(data.message || 'রেজিস্ট্রেশন ফরম ও লোগো কাস্টমাইজেশন সফলভাবে সংরক্ষিত হয়েছে!');
             }
         } else {
-            (window.adminNotice || alert)(data.message || 'সংরক্ষণ ব্যর্থ হয়েছে।');
+            window.showToast(data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'সংরক্ষণ হয়নি।'), true);
         }
     })
     .catch(err => {
         if (btn) { btn.disabled = false; btn.innerHTML = origText; }
         if (topBtn) { topBtn.disabled = false; topBtn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> সংরক্ষণ করুন'; }
         console.error(err);
-        form.submit();
+        window.showToast('সংরক্ষণ হয়নি। আপনার লেখা এখানেই আছে, ইন্টারনেট দেখে আবার চাপুন।', true);
     });
 }
 
@@ -1542,8 +1541,7 @@ function resetStudioDefaults() {
     syncStudioLivePreview();
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-    renderStudioCategoriesManager();
-    syncStudioLivePreview();
-});
+// this part of the page arrives when its tab is opened, so it starts at once
+renderStudioCategoriesManager();
+syncStudioLivePreview();
 </script>

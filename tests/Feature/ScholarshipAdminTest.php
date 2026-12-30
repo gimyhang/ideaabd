@@ -44,14 +44,15 @@ class ScholarshipAdminTest extends TestCase
     public function test_the_admin_list_has_an_english_preview_for_scholarship_applications(): void
     {
         $reg = $this->registration();
-        $html = $this->actingAs($this->admin())->get(route('admin.event-campaigns.show', $this->campaign()->id))->assertOk()->getContent();
+        $this->actingAs($this->admin())->get(route('admin.event-campaigns.show', $this->campaign()->id))->assertOk()->assertSee('data-which="details"', false);
+        $html = $this->get(route('admin.event-campaigns.registrations.dialogs', $reg->id))->assertOk()->getContent();
 
         $this->assertTrue(str_contains($html, 'id="viewDetailsModal' . $reg->id . '"'));
         $this->assertTrue(str_contains($html, 'schPreviewTitle' . $reg->id), 'the scholarship preview replaces the generic Bengali one');
         $missing = array_values(array_filter(['>Applicant</h6>', '>Family</h6>', '>Academic</h6>', '>Education</h6>', '>Address</h6>', '>Payment</h6>', '>Statement</h6>', '1234567890', 'Rangpur College'], fn ($n) => !str_contains($html, $n)));
         $this->assertSame([], $missing, 'missing in the preview: ' . implode(' | ', $missing));
         $this->assertFalse(str_contains($html, 'পূর্ণ বিবরণ প্রিভিউ'), 'no Bengali tooltip on a scholarship row');
-        $this->assertTrue(str_contains($html, 'title="PDF"'));
+        $this->assertTrue(str_contains($html, '>PDF</a>'));
     }
 
     public function test_the_admin_can_set_the_scholarship_header_and_number_prefix(): void
@@ -90,7 +91,8 @@ class ScholarshipAdminTest extends TestCase
         $reg = $this->registration();
         $campaign = $this->campaign();
         $campaign->update(['has_fee_or_donation' => true, 'fee_amount' => 100]);
-        $html = $this->actingAs($this->admin())->get(route('admin.event-campaigns.show', $campaign->id))->assertOk()->getContent();
+        $page = $this->actingAs($this->admin())->get(route('admin.event-campaigns.show', $campaign->id))->assertOk()->getContent();
+        $html = $page . $this->get(route('admin.event-campaigns.registrations.dialogs', $reg->id))->assertOk()->getContent();
 
         // exactly one edit modal and one preview modal per application, and they are the English ones
         $this->assertSame(1, substr_count($html, 'id="editRegModal' . $reg->id . '"'));
@@ -111,14 +113,9 @@ class ScholarshipAdminTest extends TestCase
         foreach (['name="amount_paid"', 'name="transaction_id"'] as $field) {
             $this->assertFalse(str_contains($html, $field), "payment field anywhere on a scholarship page (also the add-participant form): $field");
         }
-        preg_match_all('/class="(col-(?:fee|payment)\b[^"]*)"/', $html, $cols);
-        $this->assertNotEmpty($cols[1]);
-        foreach ($cols[1] as $classes) {
-            $this->assertTrue(str_contains($classes, 'd-none'), "Fee / Payment column is visible: $classes");     // hidden for a scholarship
-        }
-        $this->assertFalse(str_contains($html, 'data-bs-target="#cardDesignModal"'), 'card design belongs to the other events');
-        $this->assertFalse(str_contains($html, 'Verified Paid'));
-        $this->assertFalse(str_contains($html, 'name="payment_status" class="form-select bg-light"'), 'no payment filter');
+        $this->assertDoesNotMatchRegularExpression('~<th[^>]*>(ফি|পেমেন্ট)</th>~u', $page);
+        $this->assertFalse(str_contains($page, 'data-cp="card"'), 'card design belongs to the other events');
+        $this->assertFalse(str_contains($page, 'name="payment_status"'), 'no payment filter');
     }
 
     public function test_another_event_keeps_its_payment_controls(): void
@@ -127,11 +124,10 @@ class ScholarshipAdminTest extends TestCase
         $reg = EventRegistration::create(['event_campaign_id' => $c->id, 'registration_number' => 'FEST-1', 'name' => 'Guest One', 'phone' => '01711000111', 'status' => 'confirmed', 'payment_status' => 'pending', 'form_data' => []]);
         $html = $this->actingAs($this->admin())->get(route('admin.event-campaigns.show', $c->id))->assertOk()->getContent();
 
-        preg_match_all('/class="(col-(?:fee|payment)\b[^"]*)"/', $html, $cols);
-        $this->assertTrue(collect($cols[1])->contains(fn ($c) => !str_contains($c, 'd-none')), 'other events show the Fee / Payment columns');
-        $this->assertTrue(str_contains($html, 'name="payment_status" class="form-select bg-light"'));
+        $this->assertMatchesRegularExpression('~<th[^>]*>ফি</th>\s*<th[^>]*>পেমেন্ট</th>~u', $html);
+        $this->assertTrue(str_contains($html, 'name="payment_status"'));
         $this->assertTrue(str_contains($html, 'name="transaction_id"'));
-        $this->assertTrue(str_contains($html, 'data-bs-target="#cardDesignModal"'), 'other events keep the card design button');
+        $this->assertTrue(str_contains($html, 'data-cp="card"'), 'other events keep the card design button');
         $this->assertFalse(str_contains($html, 'id="schEditName' . $reg->id . '"'), 'the English scholarship modal is only for scholarships');
     }
 }

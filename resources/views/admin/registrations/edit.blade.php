@@ -144,7 +144,7 @@
                             <input type="hidden" name="avatar_cropped" id="regAvatarCroppedInput">
 
                             <div class="text-muted small" style="font-size: 0.76rem;">
-                                ছবি নিজে নিজে হালকা করা হয় (JPG, PNG, WebP)।
+                                ছবি নিজে নিজে হালকা করা হয়।
                             </div>
                         </div>
                     </div>
@@ -374,7 +374,7 @@
                             </div>
                             <textarea name="bio" id="authorBioInput" rows="14" class="form-control rounded-3 p-3 font-sans" 
                                       style="min-height: 320px; font-size: 0.95rem; line-height: 1.75;"
-                                      placeholder="Author biography, literary achievements, publications, awards and background..." 
+                                      placeholder="লেখকের পরিচয়, প্রকাশিত বই, পুরস্কার ও অর্জন" 
                                       oninput="updateCharCount(this, 'bioCounter')">{{ $currBio }}</textarea>
                         </div>
                     </div>

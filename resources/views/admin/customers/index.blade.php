@@ -38,7 +38,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="small fw-semibold text-muted d-block mb-1">মোট ক্রেতা</span>
-                        <h3 class="fw-bold mb-0 text-dark">{{ number_format($summary['total_customers']) }}</h3>
+                        <h3 class="fw-bold mb-0 text-dark">{{ \App\Support\Bn::text(number_format($summary['total_customers'])) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(2, 132, 199, 0.1);">
                         <i class="fa-solid fa-users fs-5 text-primary"></i>
@@ -46,7 +46,7 @@
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>নিবন্ধিত পাঠক:</span>
-                    <strong class="text-primary">{{ number_format($summary['total_customers']) }}</strong>
+                    <strong class="text-primary">{{ \App\Support\Bn::text(number_format($summary['total_customers'])) }}</strong>
                 </div>
             </div>
         </div>
@@ -56,7 +56,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="small fw-semibold text-muted d-block mb-1">ফোন ও ই-মেইল দুটোই যাচাই করা</span>
-                        <h3 class="fw-bold mb-0 text-success">{{ number_format($summary['verified_both'] ?? 0) }}</h3>
+                        <h3 class="fw-bold mb-0 text-success">{{ \App\Support\Bn::text(number_format($summary['verified_both'] ?? 0)) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(16, 185, 129, 0.1);">
                         <i class="fa-solid fa-circle-check fs-5 text-success"></i>
@@ -64,7 +64,7 @@
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>ফোন ও ই-মেইল যাচাই করা:</span>
-                    <strong class="text-success">{{ number_format($summary['verified_both'] ?? 0) }}</strong>
+                    <strong class="text-success">{{ \App\Support\Bn::text(number_format($summary['verified_both'] ?? 0)) }}</strong>
                 </div>
             </div>
         </div>
@@ -74,7 +74,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="small fw-semibold text-muted d-block mb-1">যাচাই হয়নি</span>
-                        <h3 class="fw-bold mb-0 text-warning">{{ number_format($summary['unverified'] ?? 0) }}</h3>
+                        <h3 class="fw-bold mb-0 text-warning">{{ \App\Support\Bn::text(number_format($summary['unverified'] ?? 0)) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(245, 158, 11, 0.12);">
                         <i class="fa-solid fa-user-clock fs-5 text-warning"></i>
@@ -82,7 +82,7 @@
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>যাচাই বাকি:</span>
-                    <strong class="text-warning">{{ number_format($summary['unverified'] ?? 0) }}</strong>
+                    <strong class="text-warning">{{ \App\Support\Bn::text(number_format($summary['unverified'] ?? 0)) }}</strong>
                 </div>
             </div>
         </div>
@@ -92,7 +92,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <span class="small fw-semibold text-muted d-block mb-1">সক্রিয় ক্রেতা</span>
-                        <h3 class="fw-bold mb-0 text-dark">{{ number_format($summary['active_buyers']) }}</h3>
+                        <h3 class="fw-bold mb-0 text-dark">{{ \App\Support\Bn::text(number_format($summary['active_buyers'])) }}</h3>
                     </div>
                     <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(6, 182, 212, 0.1);">
                         <i class="fa-solid fa-bag-shopping fs-5 text-info"></i>
@@ -100,7 +100,7 @@
                 </div>
                 <div class="small text-muted mt-2 pt-2 border-top d-flex justify-content-between" style="font-size: 12px;">
                     <span>দোকানের অর্ডার আছে:</span>
-                    <strong class="text-info">{{ number_format($summary['active_buyers']) }}</strong>
+                    <strong class="text-info">{{ \App\Support\Bn::text(number_format($summary['active_buyers'])) }}</strong>
                 </div>
             </div>
         </div>
@@ -114,23 +114,23 @@
             <div class="d-flex flex-wrap gap-1.5 p-1 bg-light rounded-pill border">
                 <a href="{{ route('admin.customers', ['filter' => 'all', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? 'all') === 'all' ? 'btn-primary shadow-xs' : 'text-muted' }}">
-                    সব ({{ number_format($summary['total_customers']) }})
+                    সব ({{ \App\Support\Bn::text(number_format($summary['total_customers'])) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'verified_both', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'verified_both' ? 'btn-success shadow-xs text-white' : 'text-muted' }}">
-                    <i class="fa-solid fa-circle-check me-1"></i> যাচাই করা ({{ number_format($summary['verified_both'] ?? 0) }})
+                    <i class="fa-solid fa-circle-check me-1"></i> যাচাই করা ({{ \App\Support\Bn::text(number_format($summary['verified_both'] ?? 0)) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'unverified', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'unverified' ? 'btn-warning shadow-xs text-dark' : 'text-muted' }}">
-                    <i class="fa-solid fa-clock me-1"></i> যাচাই হয়নি ({{ number_format($summary['unverified'] ?? 0) }})
+                    <i class="fa-solid fa-clock me-1"></i> যাচাই হয়নি ({{ \App\Support\Bn::text(number_format($summary['unverified'] ?? 0)) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'with_orders', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'with_orders' ? 'btn-info shadow-xs text-white' : 'text-muted' }}">
-                    <i class="fa-solid fa-bag-shopping me-1"></i> ক্রেতা ({{ number_format($summary['active_buyers']) }})
+                    <i class="fa-solid fa-bag-shopping me-1"></i> ক্রেতা ({{ \App\Support\Bn::text(number_format($summary['active_buyers'])) }})
                 </a>
                 <a href="{{ route('admin.customers', ['filter' => 'zero_orders', 'search' => request('search')]) }}" 
                    class="btn btn-sm rounded-pill fw-semibold px-3 {{ ($filter ?? '') === 'zero_orders' ? 'btn-secondary shadow-xs text-white' : 'text-muted' }}">
-                    নতুন ({{ number_format($summary['zero_orders']) }})
+                    নতুন ({{ \App\Support\Bn::text(number_format($summary['zero_orders'])) }})
                 </a>
             </div>
 
@@ -160,7 +160,7 @@
             <h6 class="mb-0 fw-bold text-dark d-flex align-items-center gap-2">
                 
                 নিবন্ধিত ক্রেতার তালিকা
-                <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">{{ number_format($customers->total()) }} customers</span>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1">{{ \App\Support\Bn::text(number_format($customers->total())) }} জন ক্রেতা</span>
             </h6>
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 12px;">
@@ -202,7 +202,7 @@
                             $canOrder = $customer->canCustomerOrder();
                         @endphp
                         <tr>
-                            <td class="ps-3 text-muted small font-monospace">{{ $customers->firstItem() + $index }}</td>
+                            <td class="ps-3 text-muted small font-monospace">{{ \App\Support\Bn::text($customers->firstItem() + $index) }}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2.5">
                                     <span class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 38px; height: 38px; font-size: 14px;">
@@ -218,7 +218,7 @@
                                             @endif
                                         </div>
                                         <div class="text-muted small" style="font-size: 12px;">
-                                            যোগ দিয়েছেন: {{ $customer->created_at ? $customer->created_at->format('d M, Y') : '-' }}
+                                            যোগ দিয়েছেন: {{ \App\Support\Bn::text($customer->created_at ? $customer->created_at->format('d M, Y') : '-') }}
                                             <span class="badge bg-light text-muted border font-monospace ms-1" style="font-size: 9.5px;">#{{ $customer->id }}</span>
                                         </div>
                                     </div>
@@ -248,7 +248,7 @@
                                         </div>
                                     </div>
                                 @else
-                                    <span class="text-muted small">— No Contact —</span>
+                                    <span class="text-muted small">যোগাযোগ নেই</span>
                                 @endif
                             </td>
                             <td>
@@ -275,18 +275,18 @@
                             <td class="text-center">
                                 @if($customer->orders_count > 0)
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold">
-                                        {{ number_format($customer->orders_count) }} orders
+                                        {{ \App\Support\Bn::text(number_format($customer->orders_count)) }} টি অর্ডার
                                     </span>
                                 @else
-                                    <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5" style="font-size: 12px;">0 orders</span>
+                                    <span class="badge bg-light text-muted border rounded-pill px-2 py-0.5" style="font-size: 12px;">০টি অর্ডার</span>
                                 @endif
                             </td>
                             <td class="text-end fw-bold text-dark font-monospace">
-                                ৳{{ number_format($customer->total_spent ?? 0, 2) }}
+                                ৳{{ \App\Support\Bn::text(number_format($customer->total_spent ?? 0, 2)) }}
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5 fw-semibold" style="font-size: 12px;">
-                                    <i class="fa-solid fa-coins me-0.5 text-warning"></i> {{ number_format($customer->loyalty_points ?? 0) }}
+                                    <i class="fa-solid fa-coins me-0.5 text-warning"></i> {{ \App\Support\Bn::text(number_format($customer->loyalty_points ?? 0)) }}
                                 </span>
                             </td>
                             <td class="text-end pe-3">
@@ -371,7 +371,7 @@
 
             @if($customers->hasPages())
             <div class="p-3 border-top bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="small text-muted">দেখানো হচ্ছে {{ $customers->firstItem() }} to {{ $customers->lastItem() }} of {{ $customers->total() }} customers</span>
+                <span class="small text-muted">দেখানো হচ্ছে {{ \App\Support\Bn::text($customers->firstItem()) }} to {{ \App\Support\Bn::text($customers->lastItem()) }} of {{ \App\Support\Bn::text($customers->total()) }} জন ক্রেতা</span>
                 <div>{{ $customers->links() }}</div>
             </div>
             @endif
@@ -524,8 +524,8 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">কাদের পাঠাবেন</label>
                         <select name="target_group" class="form-select rounded-3" required>
-                            <option value="all">সব নিবন্ধিত পাঠক ({{ number_format($summary['total_customers']) }} readers)</option>
-                            <option value="with_orders">অন্তত ১টি অর্ডার আছে এমন ক্রেতা ({{ number_format($summary['active_buyers']) }} readers)</option>
+                            <option value="all">সব নিবন্ধিত পাঠক ({{ \App\Support\Bn::text(number_format($summary['total_customers'])) }} জন পাঠক)</option>
+                            <option value="with_orders">অন্তত ১টি অর্ডার আছে এমন ক্রেতা ({{ \App\Support\Bn::text(number_format($summary['active_buyers'])) }} জন পাঠক)</option>
                             <option value="high_value">বড় ক্রেতা (২,০০০ টাকার বেশি)</option>
                         </select>
                     </div>
@@ -570,7 +570,7 @@
                     <!-- Message Body -->
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark">বার্তার লেখা <span class="text-danger">*</span></label>
-                        <textarea name="message_body" rows="4" class="form-control rounded-3" placeholder="Type your broadcast message..." required></textarea>
+                        <textarea name="message_body" rows="4" class="form-control rounded-3" placeholder="সবাইকে যে বার্তা পাঠাবেন" required></textarea>
                     </div>
 
                 </div>
@@ -598,7 +598,7 @@ function openCustomerProfileModal(customer) {
     document.getElementById('cModalEmail').innerHTML = '<i class="fa-solid fa-envelope me-1 text-info"></i> ' + admEsc(customer.email || 'No Email');
     
     document.getElementById('cModalOrdersCount').innerText = customer.orders_count || 0;
-    document.getElementById('cModalSpent').innerText = '৳' + Number(customer.total_spent || 0).toLocaleString('en-US', {minimumFractionDigits: 2});
+    document.getElementById('cModalSpent').innerText = '৳' + bnNum(Number(customer.total_spent || 0).toLocaleString('en-US', {minimumFractionDigits: 2}));
     document.getElementById('cModalLoyalty').innerText = (customer.loyalty_points || 0) + ' pts';
 
     // Verification info in modal

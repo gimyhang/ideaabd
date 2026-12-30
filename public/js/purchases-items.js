@@ -61,7 +61,7 @@
         doc.getElementById('tCount').textContent = count + ' · ' + qty;
         var st = doc.getElementById('tStatus');
         var state = grand > 0 && paid >= grand ? 'paid' : (paid > 0 ? 'partial' : 'credit');
-        st.textContent = { paid: 'Paid', partial: 'Partial', credit: 'Credit' }[state];
+        st.textContent = { paid: 'শোধ', partial: 'আংশিক', credit: 'বাকি' }[state];
         st.className = 'pi-status is-' + state;
     }
 
@@ -112,14 +112,14 @@
             .then(function (r) { return r.ok ? r.json() : []; })
             .then(function (items) {
                 var html = items.map(function (p) {
-                    return '<button type="button" class="iv-pick-item" data-id="' + p.id + '" data-title="' + esc(p.title) + '" data-price="' + p.price + '" data-cost="' + (p.last_cost == null ? '' : p.last_cost) + '"><span>' + esc(p.title) + (p.sku ? ' <em>' + esc(p.sku) + '</em>' : '') + '</span><small class="' + (p.stock <= 5 ? 'is-low' : '') + '">' + p.stock + ' in stock' + (p.last_cost != null ? ' · last ' + money(p.last_cost) : '') + '</small></button>';
+                    return '<button type="button" class="iv-pick-item" data-id="' + p.id + '" data-title="' + esc(p.label || p.title) + '" data-price="' + p.price + '" data-cost="' + (p.last_cost == null ? '' : p.last_cost) + '"><span>' + esc(p.label || p.title) + (p.sku ? ' <em>' + esc(p.sku) + '</em>' : '') + '</span><small class="' + (p.stock <= 5 ? 'is-low' : '') + '">' + 'মজুদ ' + p.stock + (p.last_cost != null ? ', শেষ কেনা ' + money(p.last_cost) : '') + '</small></button>';
                 }).join('');
                 var typed = input.value.trim();
                 var exact = items.some(function (p) { return p.title.trim().toLowerCase() === typed.toLowerCase(); });
                 if (typed && !exact) {
-                    html += '<button type="button" class="iv-pick-item" data-new="' + esc(typed) + '"><span>' + esc(typed) + '</span><small>New</small></button>';
+                    html += '<button type="button" class="iv-pick-item" data-new="' + esc(typed) + '"><span>' + esc(typed) + '</span><small>নতুন পণ্য</small></button>';
                 }
-                list.innerHTML = html || '<div class="iv-pick-empty">Type a name</div>';
+                list.innerHTML = html || '<div class="iv-pick-empty">পণ্যের নাম লিখুন</div>';
                 list.hidden = false;
             })
             .catch(function () { list.hidden = true; });
@@ -133,7 +133,7 @@
             row.querySelector('.pi-pid').value = '';
             row.querySelector('.pi-title').value = btn.dataset.new;
             input.value = btn.dataset.new;
-            hint.textContent = 'New item';
+            hint.textContent = 'নতুন পণ্য';
         } else {
             // Same product already on another line: add to that quantity instead of duplicating.
             var dup = Array.prototype.find.call(rows.querySelectorAll('.pi-row'), function (r) {
@@ -257,71 +257,72 @@
     });
 })();
 
-// ── Embedded stock list: instant filters, auto-refresh, "+ Buy" into the form ──
+// ── Stock list: instant filters, quiet refresh, "buy" into the form ──
 (function () {
     'use strict';
     var doc = document;
     doc.addEventListener('DOMContentLoaded', function () {
-        var box = doc.getElementById('piStock');
-        var body = doc.getElementById('piStockBody');
-        var filter = doc.getElementById('piStockFilter');
-        var form = doc.getElementById('itemPurchaseForm');
+        var box = doc.getElementById('piStock'), body = doc.getElementById('piStockBody'), filter = doc.getElementById('piStockFilter'), form = doc.getElementById('itemPurchaseForm');
         if (!box || !body || !filter) return;
-        var stamp = doc.getElementById('piStockAt');
-        var catInput = filter.elements.category_id;
-        var timer, ctrl, page = 1;
+        var el = filter.elements, timer, ctrl, page = +new URLSearchParams(location.search).get('page') || 1;
 
-        function load() {
+        function query() {
             var p = new URLSearchParams(new FormData(filter));
             Array.from(p.keys()).forEach(function (k) { if (!p.get(k)) p.delete(k); });
+            return p;
+        }
+        // only the categories of the chosen kind
+        function cats() {
+            var type = el.type ? el.type.value : '';
+            [].forEach.call(el.category_id.querySelectorAll('optgroup'), function (g) { g.hidden = g.disabled = !!type && g.querySelector('option').dataset.type !== type; });
+            var o = el.category_id.selectedOptions[0];
+            if (type && o && o.dataset.type && o.dataset.type !== type) el.category_id.value = '';
+        }
+        function marks() {
+            var n = ['type', 'category_id', 'state', 'sort'].filter(function (k) { return el[k] && el[k].value; }).length;
+            filter.querySelector('.sl-fold').textContent = 'ফিল্টার' + (n ? ' (' + String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }) + ')' : '');
+            filter.querySelector('[data-pi-reset]').hidden = !query().toString();
+            doc.querySelectorAll('[data-pi-link]').forEach(function (a) { var p = query().toString(); a.href = a.href.split('?')[0] + '?' + (p ? p + '&' : '') + a.dataset.piLink; });
+        }
+        function load(quiet) {
+            var p = query();
+            if (page > 1) p.set('page', page);
+            if (box.dataset.page) history.replaceState(null, '', box.dataset.page + (p.toString() ? '?' + p : ''));
             if (box.dataset.type) p.set('type', box.dataset.type);
             if (box.dataset.buy) p.set('buy', '1');
-            if (page > 1) p.set('page', page);
             if (ctrl) ctrl.abort();
-            ctrl = new AbortController();
-            body.classList.add('is-loading');
-            fetch(box.dataset.url + '?' + p.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', signal: ctrl.signal })
-                .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
-                .then(function (html) { body.innerHTML = html; if (stamp) stamp.textContent = new Date().toLocaleTimeString(); })
-                .catch(function () {})
-                .then(function () { body.classList.remove('is-loading'); });
+            var mine = ctrl = new AbortController();
+            marks();
+            if (!quiet) body.classList.add('is-loading');
+            fetch(box.dataset.url + '?' + p, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', signal: mine.signal })
+                .then(function (r) { return r.ok && !r.redirected ? r.text() : Promise.reject(); })
+                .then(function (html) { if (!quiet || idle()) body.innerHTML = html; })
+                .catch(function (e) { if (!quiet && !(e && e.name === 'AbortError')) (window.adminNotice || window.alert)('স্টক আনা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।'); })
+                .then(function () { if (mine === ctrl) body.classList.remove('is-loading'); });
         }
+        // nobody is in the middle of something in the list
+        function idle() { return !doc.hidden && !body.querySelector('.show, details[open]') && !body.contains(doc.activeElement) && !doc.querySelector('.modal.show, .swal2-container'); }
 
+        filter.addEventListener('submit', function (e) { e.preventDefault(); page = 1; clearTimeout(timer); load(); });
         filter.addEventListener('input', function (e) {
             page = 1;
-            if (e.target.name === 'type' && catInput) catInput.value = '';
+            if (e.target === el.type) cats();
             clearTimeout(timer);
-            timer = setTimeout(load, e.target.type === 'search' ? 300 : 0);
+            timer = setTimeout(load, e.target.type === 'search' ? 350 : 0);
+        });
+        filter.querySelector('[data-pi-reset]').addEventListener('click', function () {
+            [].forEach.call(el, function (i) { if (i.name) i.value = ''; });
+            page = 1; cats(); load();
         });
 
         body.addEventListener('click', function (e) {
-            var tab = e.target.closest('.pi-tab');
-            if (tab) {
-                if (catInput) catInput.value = tab.dataset.cat;
-                page = 1;
-                load();
-                return;
-            }
-            var merge = e.target.closest('.pi-merge');
-            if (merge) {
-                var ids = merge.dataset.ids.split(',');
-                if (!confirm('Merge ' + ids.length + ' duplicate(s) into the kept item? Stock is added together. This cannot be undone.')) return;
-                merge.disabled = true;
-                var fd = new FormData();
-                fd.append('_token', box.dataset.csrf);
-                fd.append('keep_id', merge.dataset.keep);
-                ids.forEach(function (id) { fd.append('merge_ids[]', id); });
-                fetch(box.dataset.merge, { method: 'POST', body: fd, headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-                    .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-                    .then(load)
-                    .catch(function () { merge.disabled = false; alert('Merge failed.'); });
-                return;
-            }
+            var sum = e.target.closest('[data-pi-state]');
+            if (sum) { e.preventDefault(); el.state.value = sum.dataset.piState; page = 1; load(); return; }
             var a = e.target.closest('.pagination a');
             if (a) {
                 e.preventDefault();
                 page = parseInt(new URL(a.href).searchParams.get('page'), 10) || 1;
-                load();
+                load(); box.scrollIntoView({ behavior: 'smooth' });
                 return;
             }
             var buy = e.target.closest('.pi-buy');
@@ -341,17 +342,19 @@
                 var s = row.querySelector('.pi-search');
                 s.value = buy.dataset.title; s.classList.add('is-set');
                 row.querySelector('.pi-sale').value = buy.dataset.price;
+                if (!row.querySelector('.pi-cost').value) row.querySelector('.pi-cost').value = buy.dataset.cost || '';
                 var h = row.querySelector('.pi-hint');
-                h.textContent = buy.dataset.stock + ' in stock'; h.hidden = false;
+                h.textContent = 'মজুদ ' + buy.dataset.stock; h.hidden = false;
                 row.querySelector('.pi-qty').value = 1;
                 row.querySelector('.pi-cat').hidden = true;
                 row.querySelector('.pi-catsel').disabled = true;
             }
             form.dispatchEvent(new Event('input', { bubbles: true }));
             row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            row.querySelector('.pi-cost').focus();
+            row.querySelector('.pi-qty').focus({ preventScroll: true });
         });
 
-        setInterval(function () { if (!doc.hidden) load(); }, 30000);
+        cats(); marks();
+        setInterval(function () { if (idle()) load(true); }, 60000);
     });
 })();

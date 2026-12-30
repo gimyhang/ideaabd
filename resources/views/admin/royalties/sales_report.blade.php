@@ -4,7 +4,7 @@
 @section('heading', 'ই-বুক বিক্রি')
 
 @section('breadcrumb')
-    <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">E-Books</a></li>
+    <li class="breadcrumb-item"><a href="{{ route('admin.ebooks') }}">ই-বুক</a></li>
     <li class="breadcrumb-item active">বিক্রির প্রতিবেদন</li>
 @endsection
 
@@ -28,7 +28,7 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
                 <small class="text-muted d-block font-sans">মোট বিক্রয় রেভিনিউ</small>
-                <h4 class="fw-bold text-dark mb-0 font-monospace">৳{{ number_format($totalRevenue, 2) }}</h4>
+                <h4 class="fw-bold text-dark mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalRevenue, 2)) }}</h4>
                 <small class="text-muted" style="font-size: 11px;">পাঠকদের মোট পেমেন্ট</small>
             </div>
         </div>
@@ -37,7 +37,7 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-info">
                 <small class="text-muted d-block font-sans">প্ল্যাটফর্ম শেয়ার (৫০%)</small>
-                <h4 class="fw-bold text-info mb-0 font-monospace">৳{{ number_format($totalPlatformFee, 2) }}</h4>
+                <h4 class="fw-bold text-info mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalPlatformFee, 2)) }}</h4>
                 <small class="text-muted" style="font-size: 11px;">আইডিয়া প্রকাশন আয়</small>
             </div>
         </div>
@@ -46,7 +46,7 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <small class="text-muted d-block font-sans">লেখক রয়্যালটি (৫০%)</small>
-                <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ number_format($totalAuthorRoyalty, 2) }}</h4>
+                <h4 class="fw-bold text-success mb-0 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalAuthorRoyalty, 2)) }}</h4>
                 <small class="text-muted" style="font-size: 11px;">লেখকদের মোট প্রাপ্য</small>
             </div>
         </div>
@@ -55,7 +55,7 @@
         <div class="col-6 col-md-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-warning">
                 <small class="text-muted d-block font-sans">মোট বিক্রিত কপি</small>
-                <h4 class="fw-bold text-warning-emphasis mb-0 font-monospace">{{ number_format($totalCopies) }}</h4>
+                <h4 class="fw-bold text-warning-emphasis mb-0 font-monospace">{{ \App\Support\Bn::text(number_format($totalCopies)) }}</h4>
                 <small class="text-muted" style="font-size: 11px;">ডিজিটাল বিক্রয় সংখ্যা</small>
             </div>
         </div>
@@ -113,7 +113,7 @@
                         <th class="ps-3">তারিখ ও সময়</th>
                         <th>অর্ডার #</th>
                         <th>ই-বুক শিরোনাম</th>
-                        <th>লেখক (Author)</th>
+                        <th>লেখক</th>
                         <th>বিক্রয় মূল্য (৳)</th>
                         <th>প্ল্যাটফর্ম শেয়ার (৫০%)</th>
                         <th>লেখক রয়্যালটি (৫০%)</th>
@@ -123,7 +123,7 @@
                 <tbody class="small">
                     @forelse($sales as $sale)
                         <tr>
-                            <td class="ps-3 text-muted">{{ $sale->created_at->format('d M, Y h:i A') }}</td>
+                            <td class="ps-3 text-muted">{{ \App\Support\Bn::text($sale->created_at->format('d M, Y h:i A')) }}</td>
                             <td>
                                 <span class="badge bg-light text-dark border font-monospace">#{{ $sale->order?->order_number ?? $sale->order_id }}</span>
                             </td>
@@ -133,9 +133,9 @@
                             <td>
                                 <span class="fw-semibold text-primary">{{ $sale->author?->name ?? $sale->user?->name ?? '—' }}</span>
                             </td>
-                            <td class="fw-bold font-monospace fs-6">৳{{ number_format($sale->sale_price, 2) }}</td>
-                            <td class="font-monospace text-info">৳{{ number_format($sale->platform_fee, 2) }}</td>
-                            <td class="font-monospace fw-bold text-success">+৳{{ number_format($sale->royalty_amount, 2) }}</td>
+                            <td class="fw-bold font-monospace fs-6">৳{{ \App\Support\Bn::text(number_format($sale->sale_price, 2)) }}</td>
+                            <td class="font-monospace text-info">৳{{ \App\Support\Bn::text(number_format($sale->platform_fee, 2)) }}</td>
+                            <td class="font-monospace fw-bold text-success">+৳{{ \App\Support\Bn::text(number_format($sale->royalty_amount, 2)) }}</td>
                             <td class="text-center">
                                 @if($sale->status === 'earned')
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5">আয়</span>
@@ -177,7 +177,7 @@ function exportSalesToCSV() {
     for (let i = 0; i < rows.length; i++) {
         let row = [], cols = rows[i].querySelectorAll('td, th');
         for (let j = 0; j < cols.length; j++) {
-            let data = cols[j].innerText.replace(/(\r\n|\n|\r)/gm, '').replace(/(\s\s+)/gm, ' ');
+            let data = cols[j].innerText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\r\n|\n|\r)/gm, '').replace(/(\s\s+)/gm, ' ');
             data = data.replace(/"/g, '""');
             row.push('"' + data + '"');
         }

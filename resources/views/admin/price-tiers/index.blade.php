@@ -35,10 +35,10 @@
                                 @unless($t->is_active)<span class="cg-pill ms-1">বন্ধ</span>@endunless
                                 @if($t->note)<div class="cg-sub">{{ $t->note }}</div>@endif
                             </td>
-                            <td class="cg-num fw-semibold">{{ rtrim(rtrim(number_format($t->discount_percent, 2), '0'), '.') }}%</td>
-                            <td class="cg-num">{{ $t->min_qty ? number_format($t->min_qty) : '—' }}</td>
-                            <td class="cg-num">৳{{ number_format($t->priceFor(300), 2) }}</td>
-                            <td class="cg-num">{{ $u ? $u->n . ' বিল · ৳' . number_format((float) $u->total) : '—' }}</td>
+                            <td class="cg-num fw-semibold">{{ \App\Support\Bn::text(rtrim(rtrim(number_format($t->discount_percent, 2), '0'), '.')) }}%</td>
+                            <td class="cg-num">{{ \App\Support\Bn::text($t->min_qty ? number_format($t->min_qty) : '—') }}</td>
+                            <td class="cg-num">৳{{ \App\Support\Bn::text(number_format($t->priceFor(300), 2)) }}</td>
+                            <td class="cg-num">{{ \App\Support\Bn::text($u ? $u->n . ' বিল · ৳' . number_format((float) $u->total) : '—') }}</td>
                             <td class="text-end text-nowrap">
                                 <button type="button" class="btn btn-sm btn-light border" data-bs-toggle="collapse" data-bs-target="#tierEdit{{ $t->id }}">সম্পাদনা</button>
                             </td>

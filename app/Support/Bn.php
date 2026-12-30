@@ -10,7 +10,7 @@ class Bn
     private const DIGITS = ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪',
                             '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯'];
 
-    private const MONTHS = [1 => 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+    public const MONTHS = [1 => 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
                             'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
 
     /** Convert any ASCII digits in a string to Bengali digits. */
@@ -221,6 +221,41 @@ class Bn
         }
 
         return trim($res) . ' Only';
+    }
+
+    /** Digits, month names and AM/PM of a ready text in Bangla: "21 Oct, 2026" and "1,250.00" as people read them. Other words stay. */
+    public static function text(mixed $value): string
+    {
+        $s = (string) $value;
+        if (!preg_match('/[0-9]/', $s)) {
+            // A month name on its own ("January") is a date too.
+            return in_array($s, ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], true)
+                ? mb_substr(self::text($s . ' 1'), 0, -2) : $s;
+        }
+        static $months = ['jan' => 'জানুয়ারি', 'feb' => 'ফেব্রুয়ারি', 'mar' => 'মার্চ', 'apr' => 'এপ্রিল', 'may' => 'মে', 'jun' => 'জুন', 'jul' => 'জুলাই', 'aug' => 'আগস্ট', 'sep' => 'সেপ্টেম্বর', 'oct' => 'অক্টোবর', 'nov' => 'নভেম্বর', 'dec' => 'ডিসেম্বর'];
+        $s = preg_replace_callback('/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\b(?=[ ,.\-\/]*\d)|(?<=\d )(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\b/', fn ($m) => $months[strtolower($m[1] ?: $m[2])], $s);
+        $s = preg_replace(['/(?<=\d) ?am\b/i', '/(?<=\d) ?pm\b/i'], [' পূর্বাহ্ণ', ' অপরাহ্ণ'], $s);
+
+        return self::digits($s);
+    }
+
+    /** Names kept in two languages ("Technical & IT (টেকনিক্যাল ও আইটি)"): the Bangla half for the screen. The stored name stays as it is. */
+    public static function name(?string $name): string
+    {
+        $name = trim((string) $name);
+        static $teams = ['Digital Marketing' => 'ডিজিটাল মার্কেটিং', 'Content & Editorial' => 'কনটেন্ট ও সম্পাদনা', 'Technical & IT' => 'কারিগরি ও আইটি', 'Operations & Support' => 'কার্যক্রম ও সাপোর্ট', 'Executive' => 'পরিচালনা'];
+        if (isset($teams[$name])) {
+            return $teams[$name];
+        }
+        if (preg_match('/^(.+?)\s*\((.+)\)$/u', $name, $m)) {
+            $first = (bool) preg_match('/\p{Bengali}/u', $m[1]);
+            $second = (bool) preg_match('/\p{Bengali}/u', $m[2]);
+            if ($first !== $second) {
+                return $first ? $m[1] : $m[2];
+            }
+        }
+
+        return $name;
     }
 
     /** Bengali date, e.g. ১১ আগস্ট ২০২৬ */

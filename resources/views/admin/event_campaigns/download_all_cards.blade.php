@@ -89,18 +89,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>সকল কার্ড এক ক্লিকে ডাউনলোড ও প্রিন্ট — {{ $campaign->title }} (মোট {{ $totalCount }} টি)</title>
+    <title>সকল কার্ড এক ক্লিকে ডাউনলোড ও প্রিন্ট — {{ $campaign->title }} (মোট {{ \App\Support\Bn::num($totalCount) }} টি)</title>
     
     <!-- Google Fonts for Bengali Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700;800&family=Noto+Serif+Bengali:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/font-awesome-6.6.0/css/all.min.css') }}">
     
     <!-- html2canvas, JSZip, and FileSaver for 1-Click High-Speed Batch Card PNG Archive -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="{{ asset('vendor/html2canvas-1.4.1/html2canvas.min.js') }}"></script>
+    <script src="{{ asset('vendor/reader/jszip.min.js') }}"></script>
+    <script src="{{ asset('js/save-as.js') }}"></script>
 
     <style>
         * {
@@ -652,7 +650,7 @@
                 <h1 class="batch-title">
                     
                     <span>অনুমোদিত কার্ড জিপ ডাউনলোড</span>
-                    <span class="batch-badge">{{ $totalCount }} টি অনুমোদিত কার্ড</span>
+                    <span class="batch-badge">{{ \App\Support\Bn::num($totalCount) }} টি অনুমোদিত কার্ড</span>
                 </h1>
                 <small style="color: #94a3b8; font-size: 11px;">{{ $campaign->title }} • সিঙ্গেল কার্ড স্টাইল PNG প্যাকেজ</small>
             </div>
@@ -661,7 +659,7 @@
         <div class="batch-btn-group">
             <button type="button" id="btnZipAll" onclick="startBatchZipDownload()" class="btn-batch btn-zip" style="font-size: 13px; padding: 10px 22px;">
                 <i class="fa-solid fa-file-zipper"></i>
-                <span id="btnZipText">সকল অনুমোদিত কার্ড জিপ ডাউনলোড (ZIP - All Single Cards)</span>
+                <span id="btnZipText">সকল অনুমোদিত কার্ড জিপ ডাউনলোড (ZIP)</span>
             </button>
             <button type="button" onclick="window.print()" class="btn-batch btn-pdf" title="ব্রাউজার থেকে সরাসরি প্রিন্ট বা 'Save as PDF' করুন">
                 <i class="fa-solid fa-print"></i>
@@ -682,7 +680,7 @@
                 <div id="progressBarFill" class="progress-bar-fill"></div>
             </div>
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; font-family: monospace;">
-                <span id="progressCountText">০ / {{ $totalCount }}</span>
+                <span id="progressCountText">০ / {{ \App\Support\Bn::num($totalCount) }}</span>
                 <span id="progressPercentText">০%</span>
             </div>
             <div style="margin-top: 14px; font-size: 11px; color: #64748b;">

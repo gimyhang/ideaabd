@@ -40,7 +40,7 @@
         do { n /= 1024; i++; } while (n >= 1024 && i < 2);
         return (n >= 100 ? Math.round(n) : n.toFixed(1)) + ' ' + u[i];
     }
-    function num(n) { return Number(n || 0).toLocaleString('en'); }
+    function num(n) { return bnNum(Number(n || 0)); }
     function ago(t) {
         var s = Math.max(1, Math.floor(Date.now() / 1000 - t));
         var d = [[31536000, 'y'], [2592000, 'mo'], [86400, 'd'], [3600, 'h'], [60, 'm']];
@@ -136,7 +136,7 @@
             d.items.forEach(function (it) { items.push(it); byId[it.id] = it; });
             grid.insertAdjacentHTML('beforeend', d.items.map(card).join(''));
             if (!items.length) grid.innerHTML = emptyHtml();
-            $('mdResultText').textContent = d.count ? num(d.count) + ' image' + (d.count === 1 ? '' : 's') + ' · ' + bytes(d.bytes) : 'No images';
+            $('mdResultText').textContent = d.count ? num(d.count) + 'টি ছবি' + ' · ' + bytes(d.bytes) : 'কোনো ছবি নেই';
             $('mdMore').hidden = state.page >= state.pages;
             paintStats(d.stats);
             paintSelection();
@@ -344,7 +344,7 @@
         if (act === 'clear') return clearSelection();
         if (act === 'copy') {
             var urls = Array.from(selected.values()).filter(function (it) { return it.url; }).map(function (it) { return absUrl(it.url); });
-            if (!urls.length) return toast('Links are copied for the files shown on screen', true);
+            if (!urls.length) return toast('পর্দায় যে ফাইল আছে সেগুলোর লিংক কপি হয়', true);
             return copyText(urls.join('\n'), urls.length + ' links');
         }
         if (act === 'zip') return downloadZip(selectedIds());
@@ -407,7 +407,7 @@
                 '<div><dt>Dimensions</dt><dd>' + (it.w ? it.w + ' × ' + it.h + ' px' : '—') + '</dd></div>' +
                 '<div><dt>Format</dt><dd>' + esc(it.format.toUpperCase()) + '</dd></div>' +
                 '<div><dt>Folder</dt><dd style="color:' + esc(f.color) + '">' + esc(f.label || '') + '</dd></div>' +
-                '<div><dt>Updated</dt><dd title="' + esc(new Date(it.t * 1000).toLocaleString()) + '">' + ago(it.t) + '</dd></div>' +
+                '<div><dt>আপডেট</dt><dd title="' + esc(new Date(it.t * 1000).toLocaleString()) + '">' + ago(it.t) + '</dd></div>' +
                 '<div><dt>File</dt><dd title="' + esc(it.name) + '">' + esc(it.name) + '</dd></div>' +
             '</dl>' +
             '<div class="md-copyrow"><input type="text" readonly value="' + esc(url) + '" aria-label="Link"><button type="button" class="md-btn" data-d="copy"><i class="fa-regular fa-copy"></i><span>Copy</span></button></div>' +
@@ -511,7 +511,7 @@
 
     function updateMaxHint() {
         var opt = $('mdUpFolder').selectedOptions[0];
-        $('mdUpMax').options[0].textContent = 'Folder default (' + (opt ? opt.dataset.max : '') + ' px)';
+        $('mdUpMax').options[0].textContent = 'ফোল্ডারের নিয়ম (' + (opt ? opt.dataset.max : '') + ' px)';
     }
     $('mdUpFolder').addEventListener('change', updateMaxHint);
 
@@ -667,7 +667,7 @@
             render();
             modal('mdEditor').show();
         };
-        img.onerror = function () { toast('Could not open this image', true); };
+        img.onerror = function () { toast('ছবিটি খোলা যায়নি', true); };
         img.src = it.url;
     }
 
@@ -793,10 +793,10 @@
 
         if (kind === 'unused') {
             $('mdToolIcon').innerHTML = '<i class="fa-solid fa-broom"></i>';
-            $('mdToolTitle').textContent = 'Unused files';
-            $('mdToolSub').textContent = 'Images no book, author, publisher, e-book, user or setting uses';
+            $('mdToolTitle').textContent = 'অব্যবহৃত ফাইল';
+            $('mdToolSub').textContent = 'যে ছবি কোথাও ব্যবহার হয়নি';
             body.innerHTML = '<div class="md-empty" style="padding:30px"><i class="fa-solid fa-spinner fa-spin"></i><span>Checking the database…</span></div>';
-            run.querySelector('span').textContent = 'Delete selected';
+            run.querySelector('span').textContent = 'বাছাই করাগুলো মুছুন';
             run.disabled = true;
             modal('mdTool').show();
             request('GET', U.unused).then(function (d) {
@@ -873,7 +873,7 @@
             : idsFor(null);
         getIds.then(function (ids) {
             var queueIds = ids.slice(), total = ids.length;
-            if (!total) { $('mdToolNote').textContent = 'Nothing to do'; return; }
+            if (!total) { $('mdToolNote').textContent = 'করার কিছু নেই'; return; }
             var step = function () {
                 if (!queueIds.length || !$('mdTool').classList.contains('show')) return Promise.resolve();
                 var chunk = queueIds.splice(0, 12);

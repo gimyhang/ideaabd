@@ -125,16 +125,16 @@
                     <div class="p-3 bg-light rounded-4 border d-flex flex-column gap-2" style="min-width: 240px;">
                         <div class="d-flex align-items-center justify-content-between">
                             <span class="text-muted small font-sans">মোট ক্রয়:</span>
-                            <span class="fw-bold font-monospace text-dark">৳{{ number_format($purchaseTotal, 0) }}</span>
+                            <span class="fw-bold font-monospace text-dark">৳{{ \App\Support\Bn::text(number_format($purchaseTotal, 0)) }}</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between">
                             <span class="text-muted small font-sans">প্রকাশককে দেওয়া:</span>
-                            <span class="fw-bold font-monospace text-success">৳{{ number_format($paidAmount, 0) }}</span>
+                            <span class="fw-bold font-monospace text-success">৳{{ \App\Support\Bn::text(number_format($paidAmount, 0)) }}</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-between border-top pt-1.5">
                             <span class="small font-sans fw-bold {{ $dueAmount > 0 ? 'text-danger' : 'text-success' }}">দিতে হবে:</span>
                             <span class="fw-bold font-monospace fs-5 {{ $dueAmount > 0 ? 'text-danger' : 'text-success' }}">
-                                ৳{{ number_format($dueAmount, 0) }}
+                                ৳{{ \App\Support\Bn::text(number_format($dueAmount, 0)) }}
                             </span>
                         </div>
                         @if($dueAmount > 0)
@@ -156,8 +156,8 @@
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
                     <span class="text-muted small d-block mb-1">তালিকার বই</span>
-                    <h3 class="fw-bold text-dark mb-0 font-monospace">{{ number_format($stats['total_books'] ?? 0) }}</h3>
-                    <small class="text-success" style="font-size: 11px;">{{ $stats['in_stock'] ?? 0 }} স্টকে আছে</small>
+                    <h3 class="fw-bold text-dark mb-0 font-monospace">{{ \App\Support\Bn::text(number_format($stats['total_books'] ?? 0)) }}</h3>
+                    <small class="text-success" style="font-size: 11px;">{{ \App\Support\Bn::text($stats['in_stock'] ?? 0) }} স্টকে আছে</small>
                 </div>
                 <div class="p-3 bg-primary-subtle text-primary rounded-4 fs-4">
                     <i class="fa-solid fa-book-open"></i>
@@ -168,7 +168,7 @@
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
                     <span class="text-muted small d-block mb-1">মোট বিক্রি (কপি)</span>
-                    <h3 class="fw-bold text-success mb-0 font-monospace">{{ number_format($stats['total_sold_copies'] ?? 0) }}</h3>
+                    <h3 class="fw-bold text-success mb-0 font-monospace">{{ \App\Support\Bn::text(number_format($stats['total_sold_copies'] ?? 0)) }}</h3>
                     <small class="text-muted" style="font-size: 11px;">টি দেওয়া হয়েছে</small>
                 </div>
                 <div class="p-3 bg-success-subtle text-success rounded-4 fs-4">
@@ -180,7 +180,7 @@
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
                     <span class="text-muted small d-block mb-1">ক্রয়াদেশ</span>
-                    <h3 class="fw-bold text-info-emphasis mb-0 font-monospace">{{ number_format($stats['total_po'] ?? 0) }}</h3>
+                    <h3 class="fw-bold text-info-emphasis mb-0 font-monospace">{{ \App\Support\Bn::text(number_format($stats['total_po'] ?? 0)) }}</h3>
                     <small class="text-muted" style="font-size: 11px;">স্টকের বিল</small>
                 </div>
                 <div class="p-3 bg-info-subtle text-info rounded-4 fs-4">
@@ -192,7 +192,7 @@
             <div class="adm-card p-3 shadow-xs border-0 rounded-4 bg-white d-flex align-items-center justify-content-between h-100">
                 <div>
                     <span class="text-muted small d-block mb-1">ভাউচার</span>
-                    <h3 class="fw-bold text-warning-emphasis mb-0 font-monospace">{{ number_format($stats['total_payments'] ?? 0) }}</h3>
+                    <h3 class="fw-bold text-warning-emphasis mb-0 font-monospace">{{ \App\Support\Bn::text(number_format($stats['total_payments'] ?? 0)) }}</h3>
                     <small class="text-muted" style="font-size: 11px;">টি রসিদ</small>
                 </div>
                 <div class="p-3 bg-warning-subtle text-warning rounded-4 fs-4">
@@ -258,7 +258,7 @@
                         <span class="text-truncate text-dark fw-bold" style="font-size: 13.5px;">{{ $currentTabInfo['title'] }}</span>
                         @if($currentTabInfo['count'] !== null)
                             <span class="badge bg-{{ $currentTabInfo['color'] }} text-white rounded-pill px-2 py-0.5" style="font-size: 11px;">
-                                {{ $currentTabInfo['count'] }}
+                                {{ \App\Support\Bn::text($currentTabInfo['count']) }}
                             </span>
                         @endif
                     </div>
@@ -286,7 +286,7 @@
                             </div>
                             @if($tVal['count'] !== null)
                                 <span class="badge bg-light text-dark border rounded-pill px-2 py-1 ms-2 font-monospace">
-                                    {{ $tVal['count'] }}
+                                    {{ \App\Support\Bn::text($tVal['count']) }}
                                 </span>
                             @endif
                         </a>
@@ -303,7 +303,7 @@
                         <span>{{ $tVal['short'] }}</span>
                         @if($tVal['count'] !== null)
                             <span class="badge bg-{{ $activeTab === $tKey ? 'primary' : 'secondary' }}-subtle text-{{ $activeTab === $tKey ? 'primary' : 'secondary' }} rounded-pill px-1.5 py-0.5 font-monospace" style="font-size: 10px;">
-                                {{ $tVal['count'] }}
+                                {{ \App\Support\Bn::text($tVal['count']) }}
                             </span>
                         @endif
                     </a>
@@ -357,7 +357,7 @@
                 {{-- Category Filter --}}
                 <div class="col-6 col-md-3">
                     <select name="category_id" class="form-select form-select-sm rounded-3" onchange="this.form.submit()">
-                        <option value="">— All Categories —</option>
+                        <option value="">সব ক্যাটাগরি</option>
                         @foreach ($categories as $cId => $cName)
                             <option value="{{ $cId }}" @selected(request('category_id') == $cId)>{{ $cName }}</option>
                         @endforeach
@@ -367,7 +367,7 @@
                 {{-- Stock Filter --}}
                 <div class="col-6 col-md-2">
                     <select name="stock" class="form-select form-select-sm rounded-3" onchange="this.form.submit()">
-                        <option value="">— Stock Status —</option>
+                        <option value="">স্টকের অবস্থা</option>
                         <option value="in_stock" @selected(request('stock') === 'in_stock')>স্টকে আছে</option>
                         <option value="low" @selected(request('stock') === 'low')>স্টক কম</option>
                         <option value="out" @selected(request('stock') === 'out')>স্টকে নেই</option>
@@ -407,7 +407,7 @@
                             সব বই বাছুন
                         </label>
                     </div>
-                    <span class="badge bg-primary text-white rounded-pill px-2.5 py-1" id="selectedCountBadge" style="display:none; font-size: 11px;">0 selected</span>
+                    <span class="badge bg-primary text-white rounded-pill px-2.5 py-1" id="selectedCountBadge" style="display:none; font-size: 11px;">০টি বাছাই</span>
                 </div>
                 
                 {{-- Bulk Commission & PO Send Controls --}}
@@ -439,7 +439,7 @@
                             <th style="min-width: 130px;">সংস্করণ / বিভাগ</th>
                             <th class="text-center" style="min-width: 100px;">মজুদ</th>
                             <th class="text-center" style="min-width: 140px;">মুদ্রিত মূল্য</th>
-                            <th class="text-center" style="min-width: 130px;">Buy Rate (৳)</th>
+                            <th class="text-center" style="min-width: 130px;">কেনা দর (৳)</th>
                             <th class="text-center" style="min-width: 100px;">ক্রয়াদেশের সংখ্যা</th>
                             <th class="text-end" style="min-width: 120px;">লাইনের মোট</th>
                             <th class="text-end pe-3" style="min-width: 110px;">কাজ</th>
@@ -451,7 +451,7 @@
                                 $cover = $book->cover_image;
                                 $coverUrl = $cover 
                                     ? (str_starts_with($cover, 'http') ? $cover : (str_starts_with($cover, 'storage/') ? asset($cover) : asset('storage/' . ltrim($cover, '/'))))
-                                    : 'https://placehold.co/100x150/e2e8f0/475569?text=Cover';
+                                    : '/images/placeholder/cover.svg';
                                 
                                 $coverType = $book->cover_type ?: 'paperback';
                                 $isHardcover = ($coverType === 'hardcover');
@@ -504,9 +504,9 @@
                                                  class="rounded-2 border shadow-xs" 
                                                  style="width: 44px; height: 60px; object-fit: cover;">
                                             @if($isHardcover)
-                                                <span class="badge bg-danger position-absolute top-0 start-0 m-0.5 px-1 py-0.5 font-monospace" style="font-size: 8px;">HC</span>
+                                                <span class="badge bg-danger position-absolute top-0 start-0 m-0.5 px-1 py-0.5 font-monospace" style="font-size: 8px;">হার্ডকভার</span>
                                             @elseif($isBoth)
-                                                <span class="badge bg-indigo position-absolute top-0 start-0 m-0.5 px-1 py-0.5 font-monospace" style="font-size: 8px;">2-In-1</span>
+                                                <span class="badge bg-indigo position-absolute top-0 start-0 m-0.5 px-1 py-0.5 font-monospace" style="font-size: 8px;">দুই বাঁধাই</span>
                                             @endif
                                         </div>
                                         <div class="overflow-hidden">
@@ -573,7 +573,7 @@
                                     </div>
                                     @if($discount > 0 && $discount < $effectivePrice)
                                         <div class="small text-muted text-truncate mt-0.5" style="font-size: 10px;">
-                                            বিক্রি: <strong class="text-primary font-monospace">৳{{ number_format($discount, 0) }}</strong>
+                                            বিক্রি: <strong class="text-primary font-monospace">৳{{ \App\Support\Bn::text(number_format($discount, 0)) }}</strong>
                                         </div>
                                     @endif
                                 </td>
@@ -590,7 +590,7 @@
                                     </div>
                                     <div class="d-block">
                                         <span class="badge bg-light text-dark border font-monospace" id="costRateDisplay_{{ $book->id }}" style="font-size: 10px;">
-                                            ৳{{ number_format($costPerUnit, 0) }}
+                                            ৳{{ \App\Support\Bn::text(number_format($costPerUnit, 0)) }}
                                         </span>
                                     </div>
                                 </td>
@@ -608,7 +608,7 @@
                                 {{-- Line Total --}}
                                 <td class="text-end">
                                     <span class="fw-bold text-primary font-monospace fs-6" id="lineTotal_{{ $book->id }}">
-                                        ৳{{ number_format($initialLineTotal, 0) }}
+                                        ৳{{ \App\Support\Bn::text(number_format($initialLineTotal, 0)) }}
                                     </span>
                                 </td>
 
@@ -660,7 +660,7 @@
             @if ($books->hasPages())
                 <div class="p-3 border-top d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 bg-light bg-opacity-50">
                     <div class="small text-muted font-sans">
-                        দেখানো হচ্ছে {{ $books->firstItem() }} to {{ $books->lastItem() }} of {{ $books->total() }} books
+                        দেখানো হচ্ছে {{ \App\Support\Bn::text($books->firstItem()) }} to {{ \App\Support\Bn::text($books->lastItem()) }} of {{ \App\Support\Bn::text($books->total()) }} টি বই
                     </div>
                     <div>{{ $books->links() }}</div>
                 </div>
@@ -701,12 +701,12 @@
                                 <td class="ps-3">
                                     <strong class="text-dark font-monospace">{{ $purchase->purchase_no }}</strong>
                                 </td>
-                                <td>{{ $purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : '—' }}</td>
+                                <td>{{ \App\Support\Bn::text($purchase->purchase_date ? $purchase->purchase_date->format('d M, Y') : '—') }}</td>
                                 <td>{{ $purchase->publisher_memo_no ?: '—' }}</td>
-                                <td class="text-center font-monospace">{{ $purchase->items->count() }}</td>
-                                <td class="text-end font-monospace fw-bold text-dark">৳{{ number_format($purchase->grand_total, 2) }}</td>
-                                <td class="text-end font-monospace text-success">৳{{ number_format($purchase->paid_amount, 2) }}</td>
-                                <td class="text-end font-monospace text-danger fw-bold">৳{{ number_format($purchase->due_amount, 2) }}</td>
+                                <td class="text-center font-monospace">{{ \App\Support\Bn::text($purchase->items->count()) }}</td>
+                                <td class="text-end font-monospace fw-bold text-dark">৳{{ \App\Support\Bn::text(number_format($purchase->grand_total, 2)) }}</td>
+                                <td class="text-end font-monospace text-success">৳{{ \App\Support\Bn::text(number_format($purchase->paid_amount, 2)) }}</td>
+                                <td class="text-end font-monospace text-danger fw-bold">৳{{ \App\Support\Bn::text(number_format($purchase->due_amount, 2)) }}</td>
                                 <td class="text-center">
                                     @if($purchase->payment_status === 'paid')
                                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5">পরিশোধিত</span>
@@ -776,7 +776,7 @@
                                 <td class="ps-3">
                                     <strong class="text-dark font-monospace">{{ $payment->payment_no }}</strong>
                                 </td>
-                                <td>{{ $payment->payment_date ? $payment->payment_date->format('d M, Y') : '—' }}</td>
+                                <td>{{ \App\Support\Bn::text($payment->payment_date ? $payment->payment_date->format('d M, Y') : '—') }}</td>
                                 <td>
                                     @if($payment->purchase)
                                         <a href="{{ route('admin.purchases.show', $payment->purchase->id) }}" class="text-decoration-none font-monospace">
@@ -793,7 +793,7 @@
                                 </td>
                                 <td class="font-monospace text-muted">{{ $payment->transaction_ref ?: '—' }}</td>
                                 <td class="text-end font-monospace fw-bold text-success fs-6">
-                                    ৳{{ number_format($payment->amount, 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($payment->amount, 2)) }}
                                 </td>
                                 <td class="small text-muted">{{ $payment->note ?: '—' }}</td>
                             </tr>
@@ -856,11 +856,11 @@
                                 </td>
                                 <td class="text-center">
                                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1 fw-bold fs-6 font-monospace">
-                                        {{ number_format($b->sales_count) }} copies
+                                        {{ \App\Support\Bn::text(number_format($b->sales_count)) }} কপি
                                     </span>
                                 </td>
-                                <td class="text-end font-monospace">৳{{ number_format($bPrice, 0) }}</td>
-                                <td class="text-end pe-3 font-monospace fw-bold text-primary">৳{{ number_format($salesRev, 0) }}</td>
+                                <td class="text-end font-monospace">৳{{ \App\Support\Bn::text(number_format($bPrice, 0)) }}</td>
+                                <td class="text-end pe-3 font-monospace fw-bold text-primary">৳{{ \App\Support\Bn::text(number_format($salesRev, 0)) }}</td>
                             </tr>
                         @empty
                             <tr>
@@ -884,10 +884,9 @@
 <div id="stickySelectionBar" class="fixed-bottom bg-dark text-white py-3 px-4 shadow-lg border-top border-secondary d-none" style="z-index: 1040;">
     <div class="container-fluid d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-            <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill font-monospace" id="floatSelectedBadge">0 books selected</span>
+            <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill font-monospace" id="floatSelectedBadge">০টি বই বাছাই করা</span>
             <div class="text-light small">
-                মোট কপি: <strong class="text-warning fs-6 font-monospace" id="floatTotalQty">0</strong> | 
-                Estimated PO Total: <strong class="text-success fs-5 font-monospace" id="floatGrandTotal">৳0</strong>
+                মোট কপি: <strong class="text-warning fs-6 font-monospace" id="floatTotalQty">0</strong> | আনুমানিক মোট: <strong class="text-success fs-5 font-monospace" id="floatGrandTotal">৳0</strong>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
@@ -950,7 +949,7 @@
 
                     {{-- Selected Books Preview --}}
                     <div class="card rounded-3 border-0 bg-light p-3 mb-3">
-                        <h6 class="fw-bold text-dark mb-2">অর্ডারের পণ্য (<span id="modalItemCount">0</span> books)</h6>
+                        <h6 class="fw-bold text-dark mb-2">অর্ডারের পণ্য (<span id="modalItemCount">0</span> টি বই)</h6>
                         <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
                             <table class="table table-sm table-bordered bg-white align-middle mb-0" style="font-size: 12px;">
                                 <thead class="table-light">
@@ -968,7 +967,7 @@
                             </table>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                            <span class="text-muted small">মোট সংখ্যা: <strong id="modalTotalQty" class="text-dark">0</strong> copies</span>
+                            <span class="text-muted small">মোট সংখ্যা: <strong id="modalTotalQty" class="text-dark">0</strong> কপি</span>
                             <span class="fw-bold text-dark">সর্বমোট: <strong id="modalGrandTotal" class="text-primary font-monospace fs-5">৳0</strong></span>
                         </div>
                     </div>
@@ -1015,7 +1014,7 @@
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark">Payment Amount (৳) <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">পরিশোধের টাকা (৳) <span class="text-danger">*</span></label>
                             <input type="number" step="0.01" min="1" id="payAmount" name="amount" value="{{ $dueAmount > 0 ? $dueAmount : '' }}" class="form-control form-control-sm fw-bold font-monospace text-success" required placeholder="0.00">
                         </div>
                         <div class="col-6">
@@ -1028,12 +1027,12 @@
                         <div class="col-6">
                             <label class="form-label small fw-bold text-dark">পরিশোধের মাধ্যম <span class="text-danger">*</span></label>
                             <select id="payMethod" name="payment_method" class="form-select form-select-sm" required>
-                                <option value="cash">Cash (নগদ)</option>
-                                <option value="bank">Bank Transfer (ব্যাংক)</option>
-                                <option value="bkash">bKash (বিকাশ)</option>
-                                <option value="nagad">Nagad (নগদ)</option>
-                                <option value="rocket">Rocket (রকেট)</option>
-                                <option value="cheque">Cheque (চেক)</option>
+                                <option value="cash">নগদ</option>
+                                <option value="bank">ব্যাংক</option>
+                                <option value="bkash">বিকাশ</option>
+                                <option value="nagad">নগদ</option>
+                                <option value="rocket">রকেট</option>
+                                <option value="cheque">চেক</option>
                             </select>
                         </div>
                         <div class="col-6">
@@ -1206,10 +1205,10 @@ function recalcRowTotal(bookId) {
     const lineTotal = costRate * qty;
 
     const costRateEl = document.getElementById('costRateDisplay_' + bookId);
-    if (costRateEl) costRateEl.textContent = '৳' + costRate.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    if (costRateEl) costRateEl.textContent = '৳' + bnNum(costRate.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 
     const lineTotalEl = document.getElementById('lineTotal_' + bookId);
-    if (lineTotalEl) lineTotalEl.textContent = '৳' + lineTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    if (lineTotalEl) lineTotalEl.textContent = '৳' + bnNum(lineTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 
     if (selectedBooks[bookId]) {
         selectedBooks[bookId].unit_price = price;
@@ -1291,7 +1290,7 @@ function updateSelectionUI() {
         const floatQty = document.getElementById('floatTotalQty');
         if (floatQty) floatQty.textContent = totalQty;
         const floatTotal = document.getElementById('floatGrandTotal');
-        if (floatTotal) floatTotal.textContent = '৳' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        if (floatTotal) floatTotal.textContent = '৳' + bnNum(grandTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
     } else {
         if (sendPoBtn) sendPoBtn.disabled = true;
         if (printPoBtn) printPoBtn.disabled = true;
@@ -1335,7 +1334,7 @@ function openPurchaseOrderModal() {
 
     document.getElementById('modalItemCount').textContent = items.length;
     document.getElementById('modalTotalQty').textContent = totalQty;
-    document.getElementById('modalGrandTotal').textContent = '৳' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    document.getElementById('modalGrandTotal').textContent = '৳' + bnNum(grandTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
     document.getElementById('poAlertBox').innerHTML = '';
 
     const modalEl = document.getElementById('purchaseOrderModal');
@@ -1389,7 +1388,7 @@ function handleSendPOSubmit(e) {
                 location.reload();
             }, 1800);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'Error sending PO email.')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'ইমেইল পাঠানো যায়নি।')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-paper-plane me-1.5"></i> Send Purchase Order Email';
         }
@@ -1504,7 +1503,7 @@ function handleMakePaymentSubmit(e) {
             alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-2">${admEsc(data.message)}</div>`;
             setTimeout(() => location.reload(), 1200);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'Validation error.')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'তথ্য ঠিক নেই।')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Save Payment Voucher';
         }
@@ -1550,7 +1549,7 @@ function handleEditPublisherSubmit(e) {
             alertBox.innerHTML = `<div class="alert alert-success p-2 small mb-2">${admEsc(data.message)}</div>`;
             setTimeout(() => location.reload(), 1200);
         } else {
-            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'Update error.')}</div>`;
+            alertBox.innerHTML = `<div class="alert alert-danger p-2 small mb-2">${admEsc(data.message || 'আপডেট হয়নি।')}</div>`;
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-save me-1"></i> Save Changes';
         }

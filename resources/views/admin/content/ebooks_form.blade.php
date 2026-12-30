@@ -107,7 +107,7 @@
                             </div>
                             <div id="ebookSavingsBadge" class="mt-1 d-none">
                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-0.5 small fw-bold">
-                                    <i class="fa-solid fa-fire me-1"></i> Save: ৳<span id="ebookSavingsAmount">0</span> (<span id="ebookSavingsPercent">0</span>%)
+                                    <i class="fa-solid fa-fire me-1"></i> ছাড়: ৳<span id="ebookSavingsAmount">0</span> (<span id="ebookSavingsPercent">0</span>%)
                                 </span>
                             </div>
                             @error('discount_price')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
@@ -312,12 +312,12 @@
         <div class="position-relative mx-auto rounded-3 overflow-hidden border shadow-xs mb-3 text-center d-flex align-items-center justify-content-center" 
              style="width: 175px; aspect-ratio: 7 / 10; background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);">
             
-            <img id="ebookCoverPreviewImg" src="{{ $existingCover ?? '' }}" 
-                 alt="Cover Preview" class="w-100 h-100 object-fit-cover {{ $existingCover ? '' : 'd-none' }}">
+            <img id="ebookCoverPreviewImg" @if(!empty($existingCover)) src="{{ $existingCover }}" @endif 
+                 alt="প্রচ্ছদ" class="w-100 h-100 object-fit-cover {{ $existingCover ? '' : 'd-none' }}">
 
             <div id="ebookCoverPlaceholder" class="w-100 h-100 d-flex flex-column justify-content-between p-3 text-start {{ $existingCover ? 'd-none' : '' }}" style="border-left: 4px solid #38bdf8;">
                 <div class="d-flex justify-content-between align-items-start">
-                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-1.5 py-0.5 rounded-pill" style="font-size: 12px;">E-Book</span>
+                    <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25 px-1.5 py-0.5 rounded-pill" style="font-size: 12px;">ই-বুক</span>
                     <i class="fa-solid fa-bookmark text-warning opacity-75" style="font-size: 12px;"></i>
                 </div>
                 <div class="my-auto py-1">

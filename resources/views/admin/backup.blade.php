@@ -73,7 +73,7 @@
             <h2>ব্যাকআপ <span class="bk-pill {{ $tone }}"><i class="fa-solid fa-heart-pulse"></i> {{ $toneLabel }}</span></h2>
             <p>
                 @if($latest)
-                    শেষ ব্যাকআপ <b>{{ $latest['created_at']->locale('bn')->diffForHumans() }}</b> · {{ $latest['size'] }} · মোট <b>{{ count($backups) }}</b>টি ফাইল
+                    শেষ ব্যাকআপ <b>{{ \App\Support\Bn::text($latest['created_at']->locale('bn')->diffForHumans()) }}</b> · {{ $latest['size'] }} · মোট <b>{{ \App\Support\Bn::text(count($backups)) }}</b>টি ফাইল
                 @else
                     এখনো কোনো ব্যাকআপ নেই — পাশের <b>ডাটাবেজ ব্যাকআপ</b> বাটনে প্রথমটি তৈরি করুন।
                 @endif
@@ -94,7 +94,7 @@
                 <i class="fa-solid fa-box-archive"></i><span><b>ফুল ব্যাকআপ</b><small>ডাটাবেজ + মিডিয়া</small></span>
             </button>
             <button type="button" class="bk-cta" id="btnUpload">
-                <i class="fa-solid fa-cloud-arrow-up"></i><span><b>আপলোড</b><small>সর্বোচ্চ {{ $uploadMaxMb }} MB</small></span>
+                <i class="fa-solid fa-cloud-arrow-up"></i><span><b>আপলোড</b><small>সর্বোচ্চ {{ \App\Support\Bn::text($uploadMaxMb) }} এমবি</small></span>
             </button>
         </div>
     </section>
@@ -105,7 +105,7 @@
         <button type="button" class="bk-tool" data-act="integrity"><i class="fa-solid fa-stethoscope is-green"></i><span><b>চেক</b><small>টেবিল পরীক্ষা</small></span></button>
         <button type="button" class="bk-tool" data-act="optimize"><i class="fa-solid fa-wand-magic-sparkles is-violet"></i><span><b>অপটিমাইজ</b><small>জায়গা খালি করুন</small></span></button>
         <button type="button" class="bk-tool" data-act="masked"><i class="fa-solid fa-user-shield is-amber"></i><span><b>মাস্কড কপি</b><small>ডেভেলপারদের কপি</small></span></button>
-        <button type="button" class="bk-tool is-danger" data-act="cleanup" data-keep="{{ $settings['retention_days'] }}"><i class="fa-solid fa-broom"></i><span><b>ক্লিনআপ</b><small>{{ $settings['retention_days'] }}টির বেশি পুরনো মুছুন</small></span></button>
+        <button type="button" class="bk-tool is-danger" data-act="cleanup" data-keep="{{ $settings['retention_days'] }}"><i class="fa-solid fa-broom"></i><span><b>ক্লিনআপ</b><small>{{ \App\Support\Bn::text($settings['retention_days']) }}টির বেশি পুরনো মুছুন</small></span></button>
     </nav>
 
     @if($settings['auto_backup_enabled'] && $cronDb)
@@ -120,13 +120,13 @@
     <div class="bk-tiles">
         <div class="bk-tile">
             <div class="bk-tile-top"><i class="fa-solid fa-clock-rotate-left is-blue"></i><span>শেষ ব্যাকআপ</span></div>
-            <strong>{{ $latest ? $latest['created_at']->format('d M, h:i A') : '—' }}</strong>
+            <strong>{{ \App\Support\Bn::text($latest ? $latest['created_at']->format('d M, h:i A') : '—') }}</strong>
             <small>{{ $latest ? $catInfo[$latest['category']][0] . ' · ' . $latest['size'] : 'কোনো ফাইল নেই' }}</small>
             @if(!empty($last['at']))
-                <small class="{{ ($last['status'] ?? '') === 'ok' ? '' : 'text-danger' }}">নিজে নিজে: {{ \Illuminate\Support\Carbon::parse($last['at'])->format('d M, h:i A') }} · {{ ($last['status'] ?? '') === 'ok' ? 'সফল' : 'ব্যর্থ' }}</small>
+                <small class="{{ ($last['status'] ?? '') === 'ok' ? '' : 'text-danger' }}">নিজে নিজে: {{ \App\Support\Bn::text(\Illuminate\Support\Carbon::parse($last['at'])->format('d M, h:i A')) }} · {{ ($last['status'] ?? '') === 'ok' ? 'সফল' : 'ব্যর্থ' }}</small>
             @endif
             <small class="{{ empty($lastDownload['at']) || \Illuminate\Support\Carbon::parse($lastDownload['at'])->lt(now()->subDays((int) config('backup.download_reminder_days', 7))) ? 'text-danger' : '' }}">
-                <i class="fa-solid fa-download"></i> কম্পিউটারে কপি: {{ !empty($lastDownload['at']) ? \Illuminate\Support\Carbon::parse($lastDownload['at'])->locale('bn')->diffForHumans() : 'এখনো নেওয়া হয়নি' }}
+                <i class="fa-solid fa-download"></i> কম্পিউটারে কপি: {{ \App\Support\Bn::text(!empty($lastDownload['at']) ? \Illuminate\Support\Carbon::parse($lastDownload['at'])->locale('bn')->diffForHumans() : 'এখনো নেওয়া হয়নি') }}
             </small>
             @if(($last['status'] ?? '') === 'failed' && !empty($last['message']))
                 <div class="bk-fail" title="{{ $last['message'] }}"><i class="fa-solid fa-circle-info"></i><span>কারণ: {{ \Illuminate\Support\Str::limit($last['message'], 180) }}</span></div>
@@ -134,8 +134,8 @@
         </div>
 
         <div class="bk-tile">
-            <div class="bk-tile-top"><i class="fa-solid fa-hard-drive is-violet"></i><span>স্টোরেজ</span><em class="bk-tile-pct {{ $spaceTone }}">{{ round($space['pct']) }}%</em></div>
-            <strong>{{ $space['used'] }} <em>/ {{ $space['total'] }}</em></strong>
+            <div class="bk-tile-top"><i class="fa-solid fa-hard-drive is-violet"></i><span>স্টোরেজ</span><em class="bk-tile-pct {{ $spaceTone }}">{{ \App\Support\Bn::text(round($space['pct'])) }}%</em></div>
+            <strong>{{ $space['used'] }} <em>/ {{ \App\Support\Bn::text($space['total']) }}</em></strong>
             <div class="bk-meter {{ $spaceTone }}"><i style="width: {{ max(1, min(100, $space['pct'])) }}%"></i></div>
             <small>বাকি {{ $space['remaining'] }}@if($space['is_quota']) · প্ল্যান কোটা@endif</small>
         </div>
@@ -145,7 +145,7 @@
                 <button type="button" class="bk-link" data-bs-toggle="modal" data-bs-target="#settingsModal">বদলান</button></div>
             @if($settings['auto_backup_enabled'])
                 <strong class="is-on"><span class="bk-dot"></span>{{ $freqLabel[$settings['backup_frequency']] }} · {{ $settings['backup_time'] }}</strong>
-                <small>পরবর্তী: {{ $next?->format('d M, h:i A') }} · {{ $settings['backup_mode'] === 'db_only' ? 'ডাটাবেজ' : 'ফুল' }}</small>
+                <small>পরবর্তী: {{ \App\Support\Bn::text($next?->format('d M, h:i A')) }} · {{ $settings['backup_mode'] === 'db_only' ? 'ডাটাবেজ' : 'ফুল' }}</small>
             @else
                 <strong class="is-off">বন্ধ</strong>
                 <small>Settings থেকে চালু করুন</small>
@@ -160,7 +160,7 @@
         <div class="bk-tile">
             <div class="bk-tile-top"><i class="fa-solid fa-server is-amber"></i><span>ডাটাবেজ</span></div>
             <strong>{{ $db['size'] }}</strong>
-            <small>{{ strtoupper($db['driver']) }} · {{ count($db['tables']) }} tables · {{ number_format($db['rows']) }} rows</small>
+            <small>{{ strtoupper($db['driver']) }} · {{ \App\Support\Bn::text(count($db['tables'])) }} টি টেবিল · {{ \App\Support\Bn::text(number_format($db['rows'])) }} টি সারি</small>
             <small class="bk-mono" title="{{ $db['name'] }}">{{ $db['name'] }}</small>
         </div>
     </div>
@@ -183,14 +183,14 @@
         <div class="bk-card-head">
             <div class="bk-seg" id="bkTabs" role="tablist">
                 @foreach($tabs as $key => $label)
-                    <button type="button" class="nav-link {{ $loop->first ? 'active' : '' }}" data-cat="{{ $key }}" role="tab" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $label }} <span class="bk-count">{{ $counts[$key] }}</span></button>
+                    <button type="button" class="nav-link {{ $loop->first ? 'active' : '' }}" data-cat="{{ $key }}" role="tab" aria-selected="{{ $loop->first ? 'true' : 'false' }}">{{ $label }} <span class="bk-count">{{ \App\Support\Bn::text($counts[$key]) }}</span></button>
                 @endforeach
             </div>
             <label class="bk-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
                 <input type="search" id="backupSearch" placeholder="ফাইল খুঁজুন…" aria-label="ফাইল খুঁজুন">
                 <kbd class="bk-kbd">/</kbd>
-                <span id="shownCount">{{ count($backups) }}টি</span>
+                <span id="shownCount">{{ \App\Support\Bn::text(count($backups)) }}টি</span>
             </label>
         </div>
 
@@ -229,8 +229,8 @@
                             </td>
                             <td class="text-nowrap bk-size">{{ $b['size'] }}</td>
                             <td class="text-nowrap">
-                                <span class="bk-date">{{ $b['created_at']->format('d M Y, h:i A') }}</span>
-                                <small class="d-block text-muted">{{ $b['created_at']->locale('bn')->diffForHumans() }}</small>
+                                <span class="bk-date">{{ \App\Support\Bn::text($b['created_at']->format('d M Y, h:i A')) }}</span>
+                                <small class="d-block text-muted">{{ \App\Support\Bn::text($b['created_at']->locale('bn')->diffForHumans()) }}</small>
                             </td>
                             <td class="text-end text-nowrap">
                                 <div class="bk-acts">
@@ -277,7 +277,7 @@
         {{-- Tables --}}
         <section class="bk-card">
             <div class="bk-card-head">
-                <h3><i class="fa-solid fa-table"></i> টেবিল <span class="bk-count">{{ count($db['tables']) }}</span></h3>
+                <h3><i class="fa-solid fa-table"></i> টেবিল <span class="bk-count">{{ \App\Support\Bn::text(count($db['tables'])) }}</span></h3>
                 <label class="bk-search is-small"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="schemaSearch" placeholder="টেবিল খুঁজুন…" aria-label="টেবিল খুঁজুন"></label>
             </div>
             <div class="bk-schema">
@@ -288,7 +288,7 @@
                         @forelse($db['tables'] as $t)
                             <tr data-name="{{ strtolower($t['name']) }}">
                                 <td class="bk-mono">{{ $t['name'] }}<span class="bk-bar"><i style="width: {{ max(1, round($t['rows'] / $maxRows * 100)) }}%"></i></span></td>
-                                <td class="text-end">{{ number_format($t['rows']) }}</td>
+                                <td class="text-end">{{ \App\Support\Bn::text(number_format($t['rows'])) }}</td>
                                 <td class="text-end text-muted">{{ $t['size'] }}</td>
                             </tr>
                         @empty
@@ -312,7 +312,7 @@
 @include('admin.backup._modals')
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" integrity="sha384-JUh163oCRItcbPme8pYnROHQMC6fNKTBWtRG3I3I0erJkzNgL7uxKlNwcrcFKeqF" crossorigin="anonymous"></script>
+<script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}"></script>
 <script src="{{ asset('js/admin-backup.js') }}?v={{ @filemtime(public_path('js/admin-backup.js')) ?: 1 }}"></script>
 @endpush
 @endsection

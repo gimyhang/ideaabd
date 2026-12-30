@@ -28,7 +28,7 @@
 @section('content')
 <div class="op">
     <div class="op-stats">
-        <a class="op-stat" href="{{ $link([]) }}"><span>মোট পাওয়া</span><strong class="text-success">{{ $taka(array_sum(array_column($ways, 'got'))) }}</strong><span>বাকি {{ $taka(array_sum(array_column($ways, 'due'))) }}</span></a>
+        <a class="op-stat" href="{{ $link([]) }}"><span>মোট পাওয়া</span><strong class="text-success">{{ \App\Support\Bn::text($taka(array_sum(array_column($ways, 'got')))) }}</strong><span>বাকি {{ \App\Support\Bn::text($taka(array_sum(array_column($ways, 'due')))) }}</span></a>
         @foreach($ways as $k => $w)
             <a class="op-stat" href="{{ $link(['gateway' => $k]) }}"><span>{{ \App\Support\OrderPayment::word($k) }}</span><strong>{{ $taka($w['got']) }}</strong><span>{{ $num($w['n']) }}টি অর্ডার{{ $w['due'] > 0 ? ', বাকি ' . $taka($w['due']) : '' }}</span></a>
         @endforeach
@@ -63,7 +63,7 @@
                         <td data-label="অর্ডার"><a class="op-no" href="{{ route('admin.ecommerce-orders', ['search' => $o->order_number]) }}">#{{ $o->order_number ?: $o->id }}</a><div class="op-sub">@bn($o->created_at?->format('d/m/Y')) · {{ $o->statusWord() }}</div></td>
                         <td data-label="গ্রাহক">{{ $o->customer_name }}<div class="op-sub">{{ $o->customer_phone }}</div></td>
                         <td data-label="পেমেন্ট">{{ \App\Support\OrderPayment::word($o->payment_method) }}@if($o->transaction_id)<div class="op-trx">{{ $o->transaction_id }}</div>@endif</td>
-                        <td class="op-money"><strong>{{ $taka($o->total_amount) }}</strong>@if($st === 'partial')<div class="op-sub">পেয়েছি {{ $taka($o->amountPaid()) }}</div>@endif</td>
+                        <td class="op-money"><strong>{{ \App\Support\Bn::text($taka($o->total_amount)) }}</strong>@if($st === 'partial')<div class="op-sub">পেয়েছি {{ $taka($o->amountPaid()) }}</div>@endif</td>
                         <td data-label="অবস্থা"><span class="op-pay op-pay--{{ $st }}" style="cursor:default">{{ $off ? 'নিতে হবে না' : \App\Support\OrderPayment::STATES[$st] }}</span></td>
                     </tr>
                 @empty
@@ -72,7 +72,7 @@
                 </tbody>
             </table>
         </div>
-        @if($orders->hasPages())<div class="op-foot"><span>{{ $num($orders->firstItem()) }}–{{ $num($orders->lastItem()) }} / {{ $num($orders->total()) }}</span>{{ $orders->links('pagination::bootstrap-5') }}</div>@endif
+        @if($orders->hasPages())<div class="op-foot"><span>{{ \App\Support\Bn::text($num($orders->firstItem())) }}–{{ \App\Support\Bn::text($num($orders->lastItem())) }} / {{ \App\Support\Bn::text($num($orders->total())) }}</span>{{ $orders->links('pagination::bootstrap-5') }}</div>@endif
     </div>
 </div>
 @endsection

@@ -53,7 +53,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted"><i class="fa-solid fa-calendar-check me-1.5 text-info"></i>যোগ দিয়েছেন:</span>
-                        <span class="fw-semibold text-dark">{{ $user->created_at->format('d M Y') }}</span>
+                        <span class="fw-semibold text-dark">{{ \App\Support\Bn::text($user->created_at->format('d M Y')) }}</span>
                     </div>
                     <div class="d-flex justify-content-between">
                         <span class="text-muted"><i class="fa-solid fa-fingerprint me-1.5 text-secondary"></i>ব্যবহারকারী আইডি:</span>
@@ -63,7 +63,7 @@
 
                 @if($user->avatar)
                     <form method="POST" action="{{ route('admin.profile.avatar.remove') }}" class="mt-3"
-                          data-confirm="Are you sure you want to remove your profile photo?"
+                          data-confirm="আপনার ছবিটি সরাবেন?"
                           data-confirm-title="প্রোফাইলের ছবি সরান"
                           data-confirm-icon="warning"
                           data-confirm-btn="<i class='fa-solid fa-trash-can me-1'></i> Yes, Remove">
@@ -165,7 +165,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label fw-bold small text-dark">পরিচিতি</label>
-                                    <textarea name="bio" class="form-control" rows="3" placeholder="Brief background summary...">{{ old('bio', $user->reg_data['bio'] ?? '') }}</textarea>
+                                    <textarea name="bio" class="form-control" rows="3" placeholder="নিজের সংক্ষিপ্ত পরিচয়">{{ old('bio', $user->reg_data['bio'] ?? '') }}</textarea>
                                 </div>
                                 <div class="col-12 text-end">
                                     <button type="submit" class="btn btn-primary px-4 shadow-sm">
@@ -206,16 +206,16 @@
                                 <div class="col-12 col-md-4">
                                     <label class="form-label fw-bold small text-dark">প্রতি পাতায় কত সারি</label>
                                     <select name="table_per_page" class="form-select">
-                                        <option value="10" @selected(($preferences['table_per_page'] ?? 20) == 10)>10 Rows</option>
-                                        <option value="20" @selected(($preferences['table_per_page'] ?? 20) == 20)>20 Rows (Standard)</option>
-                                        <option value="50" @selected(($preferences['table_per_page'] ?? 20) == 50)>50 Rows</option>
-                                        <option value="100" @selected(($preferences['table_per_page'] ?? 20) == 100)>100 Rows</option>
+                                        <option value="10" @selected(($preferences['table_per_page'] ?? 20) == 10)>১০ সারি</option>
+                                        <option value="20" @selected(($preferences['table_per_page'] ?? 20) == 20)>২০ সারি (সাধারণ)</option>
+                                        <option value="50" @selected(($preferences['table_per_page'] ?? 20) == 50)>৫০ সারি</option>
+                                        <option value="100" @selected(($preferences['table_per_page'] ?? 20) == 100)>১০০ সারি</option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-4">
                                     <label class="form-label fw-bold small text-dark">সংখ্যার ধরন</label>
                                     <select name="number_format" class="form-select">
-                                        <option value="bengali" @selected(($preferences['number_format'] ?? 'bengali') === 'bengali')>Bengali (১২,৫০০)</option>
+                                        <option value="bengali" @selected(($preferences['number_format'] ?? 'bengali') === 'bengali')>১২,৫০০</option>
                                         <option value="english" @selected(($preferences['number_format'] ?? '') === 'english')>ইংরেজি (12,500)</option>
                                     </select>
                                 </div>
@@ -236,7 +236,7 @@
                             <h6 class="fw-bold text-dark mb-3">তাৎক্ষণিক খবর</h6>
                             <div class="row g-3 mb-4">
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small text-dark">Telegram Bot Chat ID</label>
+                                    <label class="form-label fw-bold small text-dark">টেলিগ্রাম চ্যাট আইডি</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-light text-primary"><i class="fab fa-telegram"></i></span>
                                         <input type="text" name="telegram_chat_id" class="form-control font-monospace" value="{{ $preferences['telegram_chat_id'] ?? '' }}">
@@ -300,7 +300,7 @@
                                             <img src="{{ asset('storage/' . $user->reg_data['signature']) }}" alt="Signature" style="max-height: 90px; max-width: 220px;">
                                         </div>
                                         <form method="POST" action="{{ route('admin.profile.signature.remove') }}"
-                                              data-confirm="Are you sure you want to remove your digital signature?"
+                                              data-confirm="আপনার স্বাক্ষরটি সরাবেন?"
                                               data-confirm-title="স্বাক্ষর সরান"
                                               data-confirm-icon="warning"
                                               data-confirm-btn="<i class='fa-solid fa-trash-can me-1'></i> Remove">
@@ -373,7 +373,7 @@
                             <p class="text-muted small mb-3">অন্য কম্পিউটার ও মোবাইলের সব লগইন বন্ধ করুন।</p>
                             
                             <form method="POST" action="{{ route('admin.profile.logout-others') }}" class="d-flex flex-wrap gap-2"
-                                  data-confirm="Are you sure you want to log out from all other devices?"
+                                  data-confirm="অন্য সব ডিভাইস থেকে বের হবেন?"
                                   data-confirm-title="অন্য ডিভাইস থেকে লগআউট"
                                   data-confirm-icon="warning"
                                   data-confirm-btn="<i class='fa-solid fa-right-from-bracket me-1'></i> Yes, Logout All">
@@ -406,7 +406,7 @@
                                 <tbody>
                                     @forelse($securityLogs as $log)
                                         <tr>
-                                            <td class="fw-semibold text-dark">{{ $log->created_at->format('d M Y, h:i A') }}</td>
+                                            <td class="fw-semibold text-dark">{{ \App\Support\Bn::text($log->created_at->format('d M Y, h:i A')) }}</td>
                                             <td><span class="font-monospace text-primary">{{ $log->ip_address }}</span></td>
                                             <td class="text-truncate" style="max-width: 250px;" title="{{ $log->user_agent }}">
                                                 {{ $log->user_agent ? Str::limit($log->user_agent, 40) : 'অজানা' }}

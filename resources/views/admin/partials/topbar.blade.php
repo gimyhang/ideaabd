@@ -39,7 +39,6 @@
     @endif
 
     <div class="d-flex align-items-center gap-2 ms-auto">
-        <span id="orderAlertSlot"></span>
         @php
             $addTypes = array_filter(['books' => 'বই', 'ebooks' => 'ই-বুক', 'blog' => 'ব্লগের লেখা', 'webzines' => 'ওয়েবজিন', 'authors' => 'লেখক', 'publishers' => 'প্রকাশক'],
                 fn ($k) => \App\Http\Middleware\RoleMiddleware::canOpen($me, 'admin.content.create', ['type' => $k]), ARRAY_FILTER_USE_KEY);
@@ -64,7 +63,7 @@
                     <li><a class="dropdown-item" href="{{ route('admin.purchases.create') }}">নতুন ক্রয়</a></li>
                 @endif
                 @if ($can('subadmin.bills.create'))
-                    <li><a class="dropdown-item text-danger fw-bold" href="{{ route('subadmin.bills.create') }}">নতুন বিল</a></li>
+                    <li><a class="dropdown-item" href="{{ route('subadmin.bills.create') }}">নতুন বিল</a></li>
                 @endif
                 @endif
             </ul>
@@ -95,7 +94,7 @@
                 <i class="fa-solid fa-bell {{ $totalAlertCount > 0 ? 'text-primary' : '' }}"></i>
                 @if ($totalAlertCount > 0)
                     <span class="badge bg-danger rounded-pill position-absolute top-0 end-0 translate-middle-y" style="font-size: 12px; padding: 0.25em 0.5em;">
-                        {{ $totalAlertCount }}
+                        {{ \App\Support\Bn::num($totalAlertCount) }}
                     </span>
                 @endif
             </button>
@@ -119,7 +118,7 @@
                                     <div class="fw-bold text-dark small">অর্ডার</div>
                                 </div>
                             </div>
-                            <span class="badge bg-warning-subtle text-warning-emphasis fw-bold rounded-pill px-2">{{ $alerts['orders'] }}</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($alerts['orders']) }}</span>
                         </a>
                     @endif
 
@@ -131,7 +130,7 @@
                                     <div class="fw-bold text-dark small">নিবন্ধন</div>
                                 </div>
                             </div>
-                            <span class="badge bg-danger-subtle text-danger fw-bold rounded-pill px-2">{{ $alerts['registrations'] }}</span>
+                            <span class="badge bg-danger-subtle text-danger fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($alerts['registrations']) }}</span>
                         </a>
                     @endif
 
@@ -143,7 +142,7 @@
                                     <div class="fw-bold text-dark small">লেখকের প্রোফাইল বদল</div>
                                 </div>
                             </div>
-                            <span class="badge bg-warning text-dark fw-bold rounded-pill px-2">{{ $alerts['author_updates'] }}</span>
+                            <span class="badge bg-warning text-dark fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($alerts['author_updates']) }}</span>
                         </a>
                     @endif
 
@@ -155,7 +154,7 @@
                                     <div class="fw-bold text-dark small">ব্লগের লেখা</div>
                                 </div>
                             </div>
-                            <span class="badge bg-success-subtle text-success fw-bold rounded-pill px-2">{{ $alerts['blogs'] }}</span>
+                            <span class="badge bg-success-subtle text-success fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($alerts['blogs']) }}</span>
                         </a>
                     @endif
 
@@ -167,7 +166,7 @@
                                     <div class="fw-bold text-dark small">বইয়ের অনুরোধ</div>
                                 </div>
                             </div>
-                            <span class="badge bg-info-subtle text-info fw-bold rounded-pill px-2">{{ $alerts['book_requests'] }}</span>
+                            <span class="badge bg-info-subtle text-info fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($alerts['book_requests']) }}</span>
                         </a>
                     @endif
 
@@ -179,7 +178,7 @@
                                     <div class="fw-bold text-dark small">পাণ্ডুলিপি</div>
                                 </div>
                             </div>
-                            <span class="badge bg-secondary-subtle text-secondary fw-bold rounded-pill px-2">{{ $alerts['submissions'] }}</span>
+                            <span class="badge bg-secondary-subtle text-secondary fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($alerts['submissions']) }}</span>
                         </a>
                     @endif
 
@@ -191,7 +190,7 @@
                                 <div class="fw-bold text-dark small">{{ $gName }}</div>
                                 <div class="text-muted" style="font-size: 12px;">{{ $gWhy }}</div>
                             </div>
-                            <span class="badge {{ $gTone }} fw-bold rounded-pill px-2">{{ $bookGaps[$gKey] }}</span>
+                            <span class="badge {{ $gTone }} fw-bold rounded-pill px-2">{{ \App\Support\Bn::num($bookGaps[$gKey]) }}</span>
                         </a>
                         @endif
                     @endforeach
@@ -204,11 +203,8 @@
                     @endif
                 </div>
 
-                <div class="p-2 border-top bg-light text-center">
-                    <a href="{{ route('admin.dashboard') }}" class="small fw-semibold text-primary text-decoration-none">
-                        ড্যাশবোর্ড
-                    </a>
-                </div>
+                {{-- filled by admin-order-alerts.js until this browser has answered --}}
+                <div id="orderAlertSlot" class="adm-newsrow"></div>
             </div>
         </div>
 
@@ -275,24 +271,15 @@
                     <li><hr class="dropdown-divider my-1"></li>
                 @endif
 
-                @if ($can('admin.roles.index'))
-                    <li><a class="dropdown-item py-1.5" href="{{ route('admin.roles.index') }}">ভূমিকা</a></li>
-                @endif
-                @if ($can('admin.users'))
-                    <li><a class="dropdown-item py-1.5" href="{{ route('admin.users') }}">ব্যবহারকারী</a></li>
-                @endif
-
                 @if($me && $me->isAdmin())
                     <li><hr class="dropdown-divider my-1"></li>
                     <li class="dropdown-header text-uppercase small text-muted px-3" style="font-size: 12px;">অন্য ড্যাশবোর্ড</li>
-                    <li><a class="dropdown-item py-1.5 text-success fw-semibold" href="{{ route('author.dashboard') }}">লেখক</a></li>
-                    <li><a class="dropdown-item py-1.5 text-primary fw-semibold" href="{{ route('publisher.dashboard') }}">প্রকাশক</a></li>
-                    <li><a class="dropdown-item py-1.5 text-warning fw-semibold" href="{{ route('subadmin.dashboard') }}">সেলার</a></li>
-                    <li><a class="dropdown-item py-1.5 text-dark fw-semibold" href="{{ route('my-account') }}">ক্রেতা</a></li>
+                    <li><a class="dropdown-item py-1.5" href="{{ route('author.dashboard') }}">লেখক</a></li>
+                    <li><a class="dropdown-item py-1.5" href="{{ route('publisher.dashboard') }}">প্রকাশক</a></li>
+                    <li><a class="dropdown-item py-1.5" href="{{ route('subadmin.dashboard') }}">সেলার</a></li>
+                    <li><a class="dropdown-item py-1.5" href="{{ route('my-account') }}">ক্রেতা</a></li>
                 @endif
 
-                <li><hr class="dropdown-divider my-1"></li>
-                <li><a class="dropdown-item py-1.5" href="{{ route('home') }}" target="_blank" rel="noopener">ওয়েবসাইট</a></li>
                 <li><hr class="dropdown-divider my-1"></li>
                 <li>
                     <form method="POST" action="{{ route('logout') }}">

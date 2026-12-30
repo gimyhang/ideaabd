@@ -55,7 +55,7 @@
             <button class="btn btn-white border shadow-2xs dropdown-toggle fw-bold text-dark rounded-pill px-3 py-1.5 fs-6 d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 
                 <span>{{ $currentTypeLabel }}</span>
-                <span class="badge bg-primary-subtle text-primary border rounded-pill fs-7 px-2.5 py-0.5">{{ number_format($currentCount) }}</span>
+                <span class="badge bg-primary-subtle text-primary border rounded-pill fs-7 px-2.5 py-0.5">{{ \App\Support\Bn::text(number_format($currentCount)) }}</span>
             </button>
             <ul class="dropdown-menu shadow-lg rounded-4 border-0 p-2" style="min-width: 270px; z-index: 1060;">
                 <li><h6 class="dropdown-header small text-uppercase fw-bold text-muted px-2 py-1">কাগজের ধরন বাছুন:</h6></li>
@@ -97,7 +97,7 @@
             <button class="btn btn-white border shadow-2xs dropdown-toggle fw-bold text-dark rounded-pill px-3 py-1.5 fs-6 d-inline-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 
                 <span>{{ $currentCategoryLabel }}</span>
-                <span class="badge bg-light text-dark border rounded-pill fs-7 px-2 py-0.5">{{ number_format($currentCategoryCount) }}</span>
+                <span class="badge bg-light text-dark border rounded-pill fs-7 px-2 py-0.5">{{ \App\Support\Bn::text(number_format($currentCategoryCount)) }}</span>
             </button>
             <ul class="dropdown-menu shadow-lg rounded-4 border-0 p-2" style="min-width: 250px; z-index: 1060;">
                 <li><h6 class="dropdown-header small text-uppercase fw-bold text-muted px-2 py-1">বিক্রির ধরন:</h6></li>
@@ -110,31 +110,31 @@
                 <li>
                     <a class="dropdown-item rounded-3 py-2 fw-semibold d-flex align-items-center justify-content-between {{ $currentCategory === 'books' ? 'active bg-primary text-white' : '' }}" href="{{ route('admin.accounting.invoices.index', array_merge(request()->except('sales_category', 'page'), ['sales_category' => 'books'])) }}">
                         <span><i class="fa-solid fa-book me-2 {{ $currentCategory === 'books' ? 'text-white' : 'text-primary' }}"></i>বই ও প্রকাশনা</span>
-                        <span class="badge {{ $currentCategory === 'books' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ $stats['books_count'] }}</span>
+                        <span class="badge {{ $currentCategory === 'books' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ \App\Support\Bn::text($stats['books_count']) }}</span>
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item rounded-3 py-2 fw-semibold d-flex align-items-center justify-content-between {{ $currentCategory === 'stationery' ? 'active bg-primary text-white' : '' }}" href="{{ route('admin.accounting.invoices.index', array_merge(request()->except('sales_category', 'page'), ['sales_category' => 'stationery'])) }}">
                         <span><i class="fa-solid fa-pen-ruler me-2 {{ $currentCategory === 'stationery' ? 'text-white' : 'text-info' }}"></i>স্টেশনারি উপকরণ</span>
-                        <span class="badge {{ $currentCategory === 'stationery' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ $stats['stationery_count'] }}</span>
+                        <span class="badge {{ $currentCategory === 'stationery' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ \App\Support\Bn::text($stats['stationery_count']) }}</span>
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item rounded-3 py-2 fw-semibold d-flex align-items-center justify-content-between {{ $currentCategory === 'printing_goods' ? 'active bg-primary text-white' : '' }}" href="{{ route('admin.accounting.invoices.index', array_merge(request()->except('sales_category', 'page'), ['sales_category' => 'printing_goods'])) }}">
                         <span><i class="fa-solid fa-print me-2 {{ $currentCategory === 'printing_goods' ? 'text-white' : 'text-warning' }}"></i>ছাপা ও প্রেসের কাজ</span>
-                        <span class="badge {{ $currentCategory === 'printing_goods' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ $stats['printing_count'] }}</span>
+                        <span class="badge {{ $currentCategory === 'printing_goods' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ \App\Support\Bn::text($stats['printing_count']) }}</span>
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item rounded-3 py-2 fw-semibold d-flex align-items-center justify-content-between {{ $currentCategory === 'pvc_banner' ? 'active bg-primary text-white' : '' }}" href="{{ route('admin.accounting.invoices.index', array_merge(request()->except('sales_category', 'page'), ['sales_category' => 'pvc_banner'])) }}">
-                        <span><i class="fa-solid fa-flag me-2 {{ $currentCategory === 'pvc_banner' ? 'text-white' : 'text-danger' }}"></i>পিভিসি ও ব্যানার (PVC & Banner)</span>
-                        <span class="badge {{ $currentCategory === 'pvc_banner' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ $stats['pvc_banner_count'] ?? 0 }}</span>
+                        <span><i class="fa-solid fa-flag me-2 {{ $currentCategory === 'pvc_banner' ? 'text-white' : 'text-danger' }}"></i>পিভিসি ও ব্যানার</span>
+                        <span class="badge {{ $currentCategory === 'pvc_banner' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ \App\Support\Bn::text($stats['pvc_banner_count'] ?? 0) }}</span>
                     </a>
                 </li>
                 <li>
                     <a class="dropdown-item rounded-3 py-2 fw-semibold d-flex align-items-center justify-content-between {{ $currentCategory === 'other' ? 'active bg-primary text-white' : '' }}" href="{{ route('admin.accounting.invoices.index', array_merge(request()->except('sales_category', 'page'), ['sales_category' => 'other'])) }}">
                         <span><i class="fa-solid fa-cart-plus me-2 {{ $currentCategory === 'other' ? 'text-white' : 'text-secondary' }}"></i>অন্যান্য পণ্য ও সেবা</span>
-                        <span class="badge {{ $currentCategory === 'other' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ $stats['other_count'] }}</span>
+                        <span class="badge {{ $currentCategory === 'other' ? 'bg-white text-primary' : 'bg-light text-dark' }} rounded-pill">{{ \App\Support\Bn::text($stats['other_count']) }}</span>
                     </a>
                 </li>
             </ul>
@@ -237,7 +237,7 @@
                         <i class="fa-solid fa-receipt fs-5"></i>
                     </div>
                     <span class="badge {{ $currentType === 'invoice' ? 'bg-primary text-white' : 'bg-primary-subtle text-primary border border-primary-subtle' }} rounded-pill px-2.5 py-1 fw-bold fs-7 font-monospace">
-                        {{ number_format($stats['total_bills']) }}
+                        {{ \App\Support\Bn::text(number_format($stats['total_bills'])) }}
                     </span>
                 </div>
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
@@ -246,7 +246,7 @@
                 <p class="text-muted small mb-2" style="font-size: 12px;">বিক্রি ও বিলের মেমো</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
                     <span class="text-muted" style="font-size: 12px;">মোট বিল:</span>
-                    <span class="fw-bold text-primary font-monospace" style="font-size: 12px;">৳{{ number_format($stats['bills_amount']) }}</span>
+                    <span class="fw-bold text-primary font-monospace" style="font-size: 12px;">৳{{ \App\Support\Bn::text(number_format($stats['bills_amount'])) }}</span>
                 </div>
                 @if($currentType === 'invoice')
                     <div class="position-absolute bottom-0 start-0 w-100 bg-primary" style="height: 3.5px;"></div>
@@ -264,7 +264,7 @@
                         <i class="fa-solid fa-truck-fast fs-5"></i>
                     </div>
                     <span class="badge {{ $currentType === 'challan' ? 'bg-info text-white' : 'bg-info-subtle text-info-emphasis border border-info-subtle' }} rounded-pill px-2.5 py-1 fw-bold fs-7 font-monospace">
-                        {{ number_format($stats['total_challans']) }}
+                        {{ \App\Support\Bn::text(number_format($stats['total_challans'])) }}
                     </span>
                 </div>
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
@@ -273,7 +273,7 @@
                 <p class="text-muted small mb-2" style="font-size: 12px;">পাঠানো পার্সেল</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
                     <span class="text-muted" style="font-size: 12px;">বইয়ের চালান:</span>
-                    <span class="fw-bold text-info-emphasis font-monospace" style="font-size: 12px;">{{ $stats['challans_books_count'] }} pcs</span>
+                    <span class="fw-bold text-info-emphasis font-monospace" style="font-size: 12px;">{{ \App\Support\Bn::text($stats['challans_books_count']) }} টি</span>
                 </div>
                 @if($currentType === 'challan')
                     <div class="position-absolute bottom-0 start-0 w-100 bg-info" style="height: 3.5px;"></div>
@@ -291,7 +291,7 @@
                         <i class="fa-solid fa-file-lines fs-5"></i>
                     </div>
                     <span class="badge {{ $currentType === 'quotation' ? 'bg-warning text-dark' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }} rounded-pill px-2.5 py-1 fw-bold fs-7 font-monospace">
-                        {{ number_format($stats['total_quotations']) }}
+                        {{ \App\Support\Bn::text(number_format($stats['total_quotations'])) }}
                     </span>
                 </div>
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
@@ -300,7 +300,7 @@
                 <p class="text-muted small mb-2" style="font-size: 12px;">দামের প্রস্তাব</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
                     <span class="text-muted" style="font-size: 12px;">আনুমানিক দাম:</span>
-                    <span class="fw-bold text-warning-emphasis font-monospace" style="font-size: 12px;">৳{{ number_format($stats['quotations_amount']) }}</span>
+                    <span class="fw-bold text-warning-emphasis font-monospace" style="font-size: 12px;">৳{{ \App\Support\Bn::text(number_format($stats['quotations_amount'])) }}</span>
                 </div>
                 @if($currentType === 'quotation')
                     <div class="position-absolute bottom-0 start-0 w-100 bg-warning" style="height: 3.5px;"></div>
@@ -318,7 +318,7 @@
                         <i class="fa-solid fa-landmark fs-5"></i>
                     </div>
                     <span class="badge {{ $currentType === 'tender' ? 'bg-purple text-white' : 'border' }} rounded-pill px-2.5 py-1 fw-bold fs-7 font-monospace" style="{{ $currentType === 'tender' ? 'background-color: #9333ea;' : 'background-color: #f3e8ff; color: #7e22ce; border-color: #d8b4fe;' }}">
-                        {{ number_format($stats['total_tenders']) }}
+                        {{ \App\Support\Bn::text(number_format($stats['total_tenders'])) }}
                     </span>
                 </div>
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
@@ -327,7 +327,7 @@
                 <p class="text-muted small mb-2" style="font-size: 12px;">প্রতিষ্ঠানের টেন্ডার ও ফাইল</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
                     <span class="text-muted" style="font-size: 12px;">টেন্ডারের মূল্য:</span>
-                    <span class="fw-bold font-monospace" style="font-size: 12px; color: #7e22ce;">৳{{ number_format($stats['tenders_amount']) }}</span>
+                    <span class="fw-bold font-monospace" style="font-size: 12px; color: #7e22ce;">৳{{ \App\Support\Bn::text(number_format($stats['tenders_amount'])) }}</span>
                 </div>
                 @if($currentType === 'tender')
                     <div class="position-absolute bottom-0 start-0 w-100" style="height: 3.5px; background-color: #9333ea;"></div>
@@ -345,7 +345,7 @@
                         <i class="fa-solid fa-folder-tree fs-5"></i>
                     </div>
                     <span class="badge {{ empty($currentType) ? 'bg-dark text-white' : 'bg-secondary-subtle text-dark border border-secondary-subtle' }} rounded-pill px-2.5 py-1 fw-bold fs-7 font-monospace">
-                        {{ number_format($stats['total_invoices']) }}
+                        {{ \App\Support\Bn::text(number_format($stats['total_invoices'])) }}
                     </span>
                 </div>
                 <h6 class="fw-bold text-dark mb-0.5 d-flex align-items-center gap-1.5" style="font-size: 14.5px;">
@@ -354,7 +354,7 @@
                 <p class="text-muted small mb-2" style="font-size: 12px;">সব ফাইল</p>
                 <div class="pt-1.5 border-top d-flex justify-content-between align-items-center">
                     <span class="text-muted" style="font-size: 12px;">বিভাগ:</span>
-                    <span class="fw-bold text-dark" style="font-size: 12px;">4 Folders</span>
+                    <span class="fw-bold text-dark" style="font-size: 12px;">৪ ভাগ</span>
                 </div>
                 @if(empty($currentType))
                     <div class="position-absolute bottom-0 start-0 w-100 bg-secondary" style="height: 3.5px;"></div>
@@ -374,7 +374,7 @@
                     <span>আদায়ের হার:</span>
                 </span>
                 <span class="badge bg-primary text-white font-monospace fs-7 px-2.5 py-1 rounded-pill">
-                    {{ $collectionRate }}% Collected
+                    {{ $collectionRate }}% আদায়
                 </span>
             </div>
             <div class="progress rounded-pill overflow-hidden shadow-inner" style="height: 12px; background-color: #fee2e2;">
@@ -384,19 +384,19 @@
                      title="Collected: {{ $collectionRate }}%"></div>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
-                <div><i class="fa-solid fa-circle text-success me-1" style="font-size: 12px;"></i>আদায়: <strong class="text-success font-monospace">৳{{ number_format($stats['total_paid'], 2) }}</strong></div>
-                <div><i class="fa-solid fa-circle text-danger me-1" style="font-size: 12px;"></i>মোট বাকি: <strong class="text-danger font-monospace">৳{{ number_format($stats['total_due'], 2) }}</strong></div>
-                <div><i class="fa-solid fa-circle text-primary me-1" style="font-size: 12px;"></i>মোট বিক্রি: <strong class="text-dark font-monospace">৳{{ number_format($stats['total_amount'], 2) }}</strong></div>
+                <div><i class="fa-solid fa-circle text-success me-1" style="font-size: 12px;"></i>আদায়: <strong class="text-success font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_paid'], 2)) }}</strong></div>
+                <div><i class="fa-solid fa-circle text-danger me-1" style="font-size: 12px;"></i>মোট বাকি: <strong class="text-danger font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_due'], 2)) }}</strong></div>
+                <div><i class="fa-solid fa-circle text-primary me-1" style="font-size: 12px;"></i>মোট বিক্রি: <strong class="text-dark font-monospace">৳{{ \App\Support\Bn::text(number_format($stats['total_amount'], 2)) }}</strong></div>
             </div>
         </div>
         <div class="col-lg-4 border-start-lg ps-lg-4">
             <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light">
                 <span class="small text-muted fw-semibold">বই ও প্রকাশনা:</span>
-                <span class="badge bg-white text-primary border rounded-pill font-monospace fw-bold">{{ number_format($stats['books_count']) }} items</span>
+                <span class="badge bg-white text-primary border rounded-pill font-monospace fw-bold">{{ \App\Support\Bn::text(number_format($stats['books_count'])) }} টি পণ্য</span>
             </div>
             <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light mt-1.5">
                 <span class="small text-muted fw-semibold">স্টেশনারি ও ছাপা:</span>
-                <span class="badge bg-white text-info-emphasis border rounded-pill font-monospace fw-bold">{{ number_format($stats['stationery_count'] + $stats['printing_count']) }} items</span>
+                <span class="badge bg-white text-info-emphasis border rounded-pill font-monospace fw-bold">{{ \App\Support\Bn::text(number_format($stats['stationery_count'] + $stats['printing_count'])) }} টি পণ্য</span>
             </div>
         </div>
     </div>
@@ -473,7 +473,7 @@
                 <i class="fa-solid fa-folder-tree text-secondary fs-5"></i>
                 <h5 class="fw-bold mb-0 text-dark">সব কাগজ ও ফাইল</h5>
             @endif
-            <span class="badge bg-light text-muted border rounded-pill font-monospace">{{ $invoices->total() }} ফাইল</span>
+            <span class="badge bg-light text-muted border rounded-pill font-monospace">{{ \App\Support\Bn::text($invoices->total()) }} ফাইল</span>
         </div>
 
         <div class="d-flex align-items-center gap-2">
@@ -586,9 +586,9 @@
                                 @endif
                             </td>
                             <td class="text-muted small">
-                                <div class="fw-medium text-dark">{{ $inv->invoice_date ? $inv->invoice_date->format('d M, Y') : '—' }}</div>
+                                <div class="fw-medium text-dark">{{ \App\Support\Bn::text($inv->invoice_date ? $inv->invoice_date->format('d M, Y') : '—') }}</div>
                                 @if($inv->valid_until)
-                                    <div class="text-danger" style="font-size: 12px;">মেয়াদ: {{ $inv->valid_until->format('d M, Y') }}</div>
+                                    <div class="text-danger" style="font-size: 12px;">মেয়াদ: {{ \App\Support\Bn::text($inv->valid_until->format('d M, Y')) }}</div>
                                 @endif
                             </td>
                             <td>
@@ -624,14 +624,14 @@
                                 </div>
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border">{{ count($inv->items ?? []) }} items</span>
+                                <span class="badge bg-light text-dark border">{{ \App\Support\Bn::text(count($inv->items ?? [])) }} টি পণ্য</span>
                             </td>
-                            <td class="fw-bold text-dark font-monospace text-end" id="grandTotal-{{ $inv->id }}">৳{{ number_format($inv->grand_total, 2) }}</td>
+                            <td class="fw-bold text-dark font-monospace text-end" id="grandTotal-{{ $inv->id }}">৳{{ \App\Support\Bn::text(number_format($inv->grand_total, 2)) }}</td>
                             <td class="fw-bold text-success font-monospace text-end" id="paidAmount-{{ $inv->id }}">
                                 @if(in_array($inv->type, ['invoice', 'challan']))
-                                    ৳{{ number_format($inv->paid_amount, 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($inv->paid_amount, 2)) }}
                                     @if($inv->payments->count() > 1)
-                                        <div class="text-muted" style="font-size: 12px;">({{ $inv->payments->count() }} payments)</div>
+                                        <div class="text-muted" style="font-size: 12px;">({{ \App\Support\Bn::text($inv->payments->count()) }} টি পরিশোধ)</div>
                                     @endif
                                 @else
                                     <span class="text-muted small">—</span>
@@ -639,7 +639,7 @@
                             </td>
                             <td class="fw-bold font-monospace text-end {{ $hasDue ? 'text-danger' : 'text-muted' }}" id="dueAmount-{{ $inv->id }}">
                                 @if(in_array($inv->type, ['invoice', 'challan']))
-                                    ৳{{ number_format($inv->due_amount, 2) }}
+                                    ৳{{ \App\Support\Bn::text(number_format($inv->due_amount, 2)) }}
                                 @else
                                     <span class="text-muted small">—</span>
                                 @endif
@@ -661,7 +661,7 @@
                                     </span>
                                     @if($inv->due_date)
                                         <div class="small mt-1 {{ $inv->is_overdue ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 12px;">
-                                            {{ $inv->due_date->format('d M') }}
+                                            {{ \App\Support\Bn::text($inv->due_date->format('d M')) }}
                                             @if($inv->is_overdue)<span class="badge bg-danger text-white px-1 py-0 ms-0.5">সময় পেরিয়েছে</span>@endif
                                         </div>
                                     @endif
@@ -671,7 +671,7 @@
                                     </span>
                                     @if($inv->due_date)
                                         <div class="small mt-1 {{ $inv->is_overdue ? 'text-danger fw-bold' : 'text-muted' }}" style="font-size: 12px;">
-                                            {{ $inv->due_date->format('d M') }}
+                                            {{ \App\Support\Bn::text($inv->due_date->format('d M')) }}
                                             @if($inv->is_overdue)<span class="badge bg-danger text-white px-1 py-0 ms-0.5">সময় পেরিয়েছে</span>@endif
                                         </div>
                                     @endif
@@ -847,7 +847,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark mb-1">Payment Amount (৳) <span class="text-danger">*</span></label>
+                        <label class="form-label small fw-bold text-dark mb-1">পরিশোধের টাকা (৳) <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light fw-bold">৳</span>
                             <input type="number" step="0.01" class="form-control font-monospace fw-bold fs-5 text-success" id="quickPayAmountInput" required min="0.01">
@@ -874,7 +874,7 @@
                     </div>
 
                     <div class="mb-2">
-                        <label class="form-label small fw-semibold text-dark mb-1">লেনদেন নম্বর বা TrxID (ঐচ্ছিক)</label>
+                        <label class="form-label small fw-semibold text-dark mb-1">লেনদেন নম্বর (না দিলেও চলে)</label>
                         <input type="text" class="form-control form-control-sm font-monospace" id="quickPayRefInput">
                     </div>
 
@@ -943,7 +943,7 @@
                     <i class="fa-solid fa-trash-can fs-1 text-danger opacity-75"></i>
                 </div>
                 <h5 class="fw-bold text-dark">নিশ্চিত তো?</h5>
-                <p class="text-muted small">চিরতরে মুছতে যাচ্ছেন <strong id="bulkDeleteCountText" class="text-danger">0</strong> selected document(s) and their payment history.</p>
+                <p class="text-muted small">চিরতরে মুছতে যাচ্ছেন <strong id="bulkDeleteCountText" class="text-danger">0</strong> টি বাছাই করা কাগজ ও তার পরিশোধের ইতিহাস।</p>
             </div>
             <div class="modal-footer border-top py-2.5 d-flex justify-content-between bg-light">
                 <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">বাতিল</button>
@@ -977,7 +977,7 @@
                             <i class="fa-solid fa-eye me-1 text-primary"></i>উপরের অংশ দেখুন
                         </span>
                         <div class="d-flex align-items-center gap-3 p-2.5 bg-white rounded border">
-                            <img src="{{ $logoSrc }}" id="indexPreviewHeaderLogo" alt="Logo Preview" style="height: 50px; width: 100px; aspect-ratio: 2/1; object-fit: contain;">
+                            <img src="{{ $logoSrc }}" id="indexPreviewHeaderLogo" alt="লোগো" style="height: 50px; width: 100px; aspect-ratio: 2/1; object-fit: contain;">
                             <div>
                                 <h5 class="fw-bold text-primary mb-0" id="indexPreviewHeaderTitle">{{ $settings['business_name'] ?? 'Idea Publication' }}</h5>
                                 <p class="text-muted small mb-0" id="indexPreviewHeaderTagline">{{ $settings['tagline'] ?? 'Book Publication, Printing & Distribution' }}</p>
@@ -994,7 +994,7 @@
                             <label class="form-label fw-bold text-primary mb-0">
                                 <i class="fa-solid fa-image me-1"></i>প্রতিষ্ঠানের লোগো (২:১ মাপ)
                             </label>
-                            <span class="badge bg-primary text-white">2:1 Aspect Ratio</span>
+                            <span class="badge bg-primary text-white">২:১ অনুপাত</span>
                         </div>
                         
                         <input type="file" id="indexLogoFileInput" class="form-control mb-2" accept="image/*">
@@ -1065,7 +1065,7 @@
                                         <div class="p-1 border rounded bg-light d-inline-block shadow-2xs">
                                             <img id="mfsQrPreviewImg" 
                                                  src="{{ !empty($settings['mfs_qr_image']) ? \App\Support\SiteSetting::resolveImageUrl($settings['mfs_qr_image']) : asset('images/logo.png') }}" 
-                                                 alt="MFS QR Preview" 
+                                                 alt="মোবাইল পেমেন্টের কিউআর" 
                                                  style="width: 50px; height: 50px; object-fit: contain; {{ empty($settings['mfs_qr_image']) ? 'opacity: 0.35; filter: grayscale(1);' : '' }}">
                                         </div>
                                     </div>
@@ -1098,7 +1098,7 @@
                                         <div class="p-1 border rounded bg-light d-inline-block shadow-2xs">
                                             <img id="bankQrPreviewImg" 
                                                  src="{{ !empty($settings['bank_qr_image']) ? \App\Support\SiteSetting::resolveImageUrl($settings['bank_qr_image']) : asset('images/logo.png') }}" 
-                                                 alt="Bank QR Preview" 
+                                                 alt="ব্যাংকের কিউআর" 
                                                  style="width: 50px; height: 50px; object-fit: contain; {{ empty($settings['bank_qr_image']) ? 'opacity: 0.35; filter: grayscale(1);' : '' }}">
                                         </div>
                                     </div>
@@ -1243,7 +1243,7 @@
                             <div class="col-md-12">
                                 <label class="form-label small fw-semibold text-dark mb-1">সাধারণ শর্তাবলি</label>
                                 <textarea name="quotation_default_terms" class="form-control form-control-sm rounded-2" rows="2" 
-                                          placeholder="Enter default quotation terms...">{{ $settings['quotation_default_terms'] ?? "1. Delivery will be provided within scheduled timeline upon purchase order.\n2. Price is adjustable upon changes in specifications." }}</textarea>
+                                          placeholder="কোটেশনে যে শর্ত সব সময় থাকবে">{{ $settings['quotation_default_terms'] ?? "1. Delivery will be provided within scheduled timeline upon purchase order.\n2. Price is adjustable upon changes in specifications." }}</textarea>
                             </div>
                         </div>
                     </div>
@@ -1326,7 +1326,7 @@
                                     <span><i class="fa-solid fa-file-contract text-primary me-1"></i>সাধারণ শর্তাবলি</span>
                                     <small class="text-muted">নতুন বিল ও কোটেশনে নিজে নিজে বসবে</small>
                                 </label>
-                                <textarea name="terms_and_conditions" id="indexInputTerms" class="form-control rounded-3" rows="3" placeholder="Enter default commercial terms and conditions...">{{ $settings['terms_and_conditions'] ?? "1. Payment is due within 15 days of invoice date via Cash, Bank Transfer, or MFS (bKash/Nagad).\n2. Goods once sold in good condition are non-returnable without prior written consent.\n3. Quotations and price schedules remain valid for 30 days from date of issuance.\n4. All disputes are subject to the exclusive jurisdiction of competent courts in Bangladesh." }}</textarea>
+                                <textarea name="terms_and_conditions" id="indexInputTerms" class="form-control rounded-3" rows="3" placeholder="বিলে যে শর্ত সব সময় থাকবে">{{ $settings['terms_and_conditions'] ?? "1. Payment is due within 15 days of invoice date via Cash, Bank Transfer, or MFS (bKash/Nagad).\n2. Goods once sold in good condition are non-returnable without prior written consent.\n3. Quotations and price schedules remain valid for 30 days from date of issuance.\n4. All disputes are subject to the exclusive jurisdiction of competent courts in Bangladesh." }}</textarea>
                             </div>
                         </div>
                     </div>

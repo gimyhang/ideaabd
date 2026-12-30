@@ -1,24 +1,21 @@
 @php
-    $eventTitle = $campaign->title ?: 'রংপুর সাহিত্য উৎসব ও লেখক সমাবেশ ২০২৬';
-    $eventDate = $campaign->event_date ? date('d M Y', strtotime($campaign->event_date)) : '৭ মার্চ ২০২৬';
+    $eventTitle = $campaign->title;
 @endphp
 <!DOCTYPE html>
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>খাবার ও র‍্যাফেল ড্র কুপন — {{ $eventTitle }} (মোট {{ $totalCount }} টি)</title>
+    <title>খাবার ও র‍্যাফেল ড্র কুপন — {{ $eventTitle }} (মোট {{ \App\Support\Bn::num($totalCount) }} টি)</title>
 
     <!-- Google Fonts for Bengali Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700;800&family=Noto+Serif+Bengali:wght@600;700;800;900&family=Libre+Barcode+39+Text&family=Fira+Code:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/font-awesome-6.6.0/css/all.min.css') }}">
 
     <!-- Libraries for Client-Side Batch & Single PNG / ZIP Download -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="{{ asset('vendor/html2canvas-1.4.1/html2canvas.min.js') }}"></script>
+    <script src="{{ asset('vendor/reader/jszip.min.js') }}"></script>
+    <script src="{{ asset('js/save-as.js') }}"></script>
 
     <link rel="stylesheet" href="{{ asset('css/extracted/admin-event_campaigns-coupons.css') }}">
 </head>
@@ -33,7 +30,7 @@
                     <i class="fa-solid fa-utensils me-1"></i> {{ !empty($isGuest) ? 'গেস্টদের জন্য নামহীন খাবার কুপন' : 'খাবার ও র‍্যাফেল ড্র কুপন স্লিপ' }}
                 </span>
                 <span style="background: #334155; color: #f8fafc; font-size: 11px; padding: 3px 9px; border-radius: 12px; font-family: monospace; font-weight: 700;">
-                    মোট {{ $totalCount }} টি স্লিপ
+                    মোট {{ \App\Support\Bn::num($totalCount) }} টি স্লিপ
                 </span>
                 <span style="font-size: 11px; color: #cbd5e1; border-left: 1px solid #475569; padding-left: 10px;">
                     সাইজ: <strong>৮" × ২"</strong> (৫ কলাম)
@@ -158,7 +155,7 @@
                                             {{ $eventTitle }}
                                         </div>
                                         <div class="coupon-card-badge">
-                                            {{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}: {{ $cardNoFormatted }}
+                                            <small class="coupon-no-label">{{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}</small> {{ $cardNoFormatted }}
                                         </div>
                                         <div class="coupon-participant-info">
                                             <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
@@ -190,7 +187,7 @@
                                             {{ $eventTitle }}
                                         </div>
                                         <div class="coupon-card-badge">
-                                            {{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}: {{ $cardNoFormatted }}
+                                            <small class="coupon-no-label">{{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}</small> {{ $cardNoFormatted }}
                                         </div>
                                         <div class="coupon-participant-info">
                                             <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
@@ -222,7 +219,7 @@
                                             {{ $eventTitle }}
                                         </div>
                                         <div class="coupon-card-badge">
-                                            {{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}: {{ $cardNoFormatted }}
+                                            <small class="coupon-no-label">{{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}</small> {{ $cardNoFormatted }}
                                         </div>
                                         <div class="coupon-participant-info">
                                             <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
@@ -254,7 +251,7 @@
                                             {{ $eventTitle }}
                                         </div>
                                         <div class="coupon-card-badge">
-                                            {{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}: {{ $cardNoFormatted }}
+                                            <small class="coupon-no-label">{{ !empty($isGuestItem) ? 'গেস্ট নং' : 'কার্ড নং' }}</small> {{ $cardNoFormatted }}
                                         </div>
                                         <div class="coupon-participant-info">
                                             <span class="coupon-participant-name" title="{{ $pName }}">{{ $pName }}</span>
@@ -285,7 +282,7 @@
                                             {{ $eventTitle }}
                                         </div>
                                         <div class="coupon-card-badge coupon-card-raffle">
-                                            ড্র নং: {{ $cardNoFormatted }}
+                                            <small class="coupon-no-label">ড্র নং</small> {{ $cardNoFormatted }}
                                         </div>
                                         <div class="coupon-participant-info">
                                             @if(!empty($isGuestItem))
@@ -357,7 +354,7 @@
             <div class="progress-bar-bg">
                 <div class="progress-bar-fill" id="progressBarFill"></div>
             </div>
-            <span id="progressCountText" style="font-size: 11px; color: #94a3b8; font-family: monospace;">0 / {{ $totalCount }}</span>
+            <span id="progressCountText" style="font-size: 11px; color: #94a3b8; font-family: monospace;">০ / {{ \App\Support\Bn::num($totalCount) }}</span>
         </div>
     </div>
 

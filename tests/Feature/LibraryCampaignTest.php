@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Http\Controllers\Admin\EventCampaignAdminController;
 use App\Models\EventCampaign;
 use App\Models\EventRegistration;
 use App\Models\User;
@@ -114,9 +113,8 @@ class LibraryCampaignTest extends TestCase
         $this->post('/pathagar', $this->payload());
         $reg = EventRegistration::with('campaign')->firstOrFail();
 
-        $controller = app(EventCampaignAdminController::class);
-        $approve = (new \ReflectionMethod($controller, 'approvalSmsText'))->invoke($controller, $reg);
-        $reject = (new \ReflectionMethod($controller, 'rejectionSmsText'))->invoke($controller, $reg);
+        $approve = \App\Support\CampaignSms::approval($reg);
+        $reject = \App\Support\CampaignSms::rejection($reg);
 
         $this->assertStringContainsString('পাঠাগারের নিবন্ধন', $approve);
         $this->assertStringContainsString($reg->registration_number, $approve);
@@ -125,7 +123,7 @@ class LibraryCampaignTest extends TestCase
         $this->assertStringContainsString('পাঠাগারের নিবন্ধন', $reject);
         $this->assertStringNotContainsString('সাহিত্য উৎসব', $reject);
 
-        // the festival keeps its own wording
+        // another event is named by its own title
         $writer = EventCampaign::create([
             'title' => 'RSU', 'slug' => 'rsutshab', 'type' => 'writer', 'is_active' => true,
             'has_fee_or_donation' => false, 'fee_amount' => 0, 'form_settings' => ['is_writer_form' => true],
@@ -134,6 +132,6 @@ class LibraryCampaignTest extends TestCase
             'event_campaign_id' => $writer->id, 'registration_number' => 'RSU-1', 'name' => 'W', 'phone' => '01712000111', 'status' => 'pending',
         ]);
         $w->load('campaign');
-        $this->assertStringContainsString('সাহিত্য উৎসব', (new \ReflectionMethod($controller, 'approvalSmsText'))->invoke($controller, $w));
+        $this->assertStringContainsString("'RSU'", \App\Support\CampaignSms::approval($w));
     }
 }

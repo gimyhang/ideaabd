@@ -539,21 +539,21 @@ function updateBlogCountersLive(newStatus) {
 
     if (newStatus === 'published') {
         if (pendingStat) {
-            let pVal = parseInt(pendingStat.textContent.replace(/,/g, '')) || 0;
-            if (pVal > 0) pendingStat.textContent = (pVal - 1).toLocaleString();
+            let pVal = bnParse(pendingStat.textContent);
+            if (pVal > 0) pendingStat.textContent = bnNum(pVal - 1);
         }
         if (publishedStat) {
-            let pubVal = parseInt(publishedStat.textContent.replace(/,/g, '')) || 0;
-            publishedStat.textContent = (pubVal + 1).toLocaleString();
+            let pubVal = bnParse(publishedStat.textContent);
+            publishedStat.textContent = bnNum(pubVal + 1);
         }
     } else if (newStatus === 'hold') {
         if (pendingStat) {
-            let pVal = parseInt(pendingStat.textContent.replace(/,/g, '')) || 0;
-            if (pVal > 0) pendingStat.textContent = (pVal - 1).toLocaleString();
+            let pVal = bnParse(pendingStat.textContent);
+            if (pVal > 0) pendingStat.textContent = bnNum(pVal - 1);
         }
         if (holdStat) {
-            let hVal = parseInt(holdStat.textContent.replace(/,/g, '')) || 0;
-            holdStat.textContent = (hVal + 1).toLocaleString();
+            let hVal = bnParse(holdStat.textContent);
+            holdStat.textContent = bnNum(hVal + 1);
         }
     }
 }

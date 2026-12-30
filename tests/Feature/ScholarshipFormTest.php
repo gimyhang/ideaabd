@@ -317,6 +317,8 @@ class ScholarshipFormTest extends TestCase
     }
     public function test_campaign_form_settings_reach_the_scholarship_form(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('campaigns/logos/x.png', 'x');   // a logo whose file is gone is not drawn
         EventCampaign::updateOrCreate(['slug' => 'jshikkhabritti'], [
             'title' => 'Sch', 'type' => 'scholarship', 'is_active' => true, 'has_fee_or_donation' => false, 'fee_amount' => 0,
             'badge_text' => 'OPEN', 'contact_phone' => '01711000000', 'contact_email' => 'help@example.test',

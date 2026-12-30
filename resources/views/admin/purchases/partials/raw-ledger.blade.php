@@ -1,75 +1,42 @@
+{{-- Every move of one material, loaded into the dialog --}}
 @php
-    $q = fn ($v) => rtrim(rtrim(number_format((float) $v, 3), '0'), '.');
-    $tk = fn ($v) => '৳' . number_format((float) $v, 2);
+    use App\Support\Bn;
+    $qty = fn ($v) => ($v < 0 ? '−' : '') . Bn::digits(rtrim(rtrim(number_format(abs((float) $v), 3), '0'), '.'));
 @endphp
-<div class="p-3 border-bottom bg-light d-flex flex-wrap gap-3 align-items-end justify-content-between">
-    <div class="d-flex flex-wrap gap-3 small">
-        <div><div class="text-muted">মোট ক্রয়</div><strong class="font-monospace">{{ $q($t['in_qty']) }} {{ $material->unit }}</strong> <span class="text-muted">{{ $tk($t['in_amount']) }}</span></div>
-        <div><div class="text-muted">ব্যবহার</div><strong class="font-monospace">{{ $q($t['out_qty']) }}</strong> <span class="text-muted">{{ $tk($t['out_amount']) }}</span></div>
-        <div><div class="text-muted">মজুদ</div><strong class="font-monospace {{ $t['balance'] <= 0 ? 'text-danger' : 'text-success' }}">{{ $q($t['balance']) }}</strong> <span class="text-muted">{{ $tk($t['value']) }}</span></div>
-        <div><div class="text-muted">গড় দর</div><strong class="font-monospace">{{ $tk($t['avg_cost']) }}</strong></div>
+<div class="sl">
+    <div class="sl-sums sl-sums-4">
+        <div class="sl-sum"><span>কেনা ও শুরুর মজুদ</span><strong>{{ \App\Support\Bn::text($qty($t['in_qty'])) }}</strong><small>{{ Bn::tk($t['in_amount']) }}</small></div>
+        <div class="sl-sum"><span>ব্যবহার</span><strong>{{ \App\Support\Bn::text($qty($t['out_qty'])) }}</strong><small>{{ Bn::tk($t['out_amount']) }}</small></div>
+        <div class="sl-sum {{ $material->isStocked() && $t['balance'] <= 0 ? 'is-late' : '' }}"><span>মজুদ</span><strong>{{ \App\Support\Bn::text($material->isStocked() ? $qty($t['balance']) . ' ' . $material->unit : '—') }}</strong><small>{{ $material->isStocked() ? Bn::tk($t['value']) : 'মজুদ হয় না' }}</small></div>
+        <div class="sl-sum"><span>গড় দর</span><strong>{{ Bn::tk($t['avg_cost']) }}</strong><small>প্রতি {{ $material->unit }}</small></div>
     </div>
-    <form data-ledger-filter action="{{ route('admin.purchases.raw.ledger', $material->id) }}" class="d-flex gap-1 align-items-center">
-        <input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm" aria-label="থেকে">
-        <span class="text-muted">–</span>
-        <input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm" aria-label="পর্যন্ত">
-        <button class="btn btn-sm btn-primary rounded-pill px-3"><i class="fa-solid fa-filter"></i></button>
+    <form data-rm-dates action="{{ route('admin.purchases.raw.ledger', $material->id) }}" class="sl-filter">
+        <span class="sl-dates"><input type="date" name="from" value="{{ $from }}" class="form-control" aria-label="শুরুর তারিখ"><span>থেকে</span><input type="date" name="to" value="{{ $to }}" class="form-control" aria-label="শেষ তারিখ"></span>
+        <button class="btn btn-primary">দেখুন</button>
+        <button type="button" class="btn btn-light" data-sl-copy-table="#rawMoves">কপি</button>
     </form>
-</div>
-<div class="table-responsive">
-    <table class="table table-sm table-hover align-middle mb-0 small">
-        <thead class="table-light">
-            <tr>
-                <th class="ps-3">তারিখ</th>
-                <th>ধরন</th>
-                <th>বিবরণ</th>
-                <th class="text-end">আসা</th>
-                <th class="text-end">যাওয়া</th>
-                <th class="text-end">ব্যালান্স</th>
-                <th class="text-end">দর</th>
-                <th class="text-end">মূল্য</th>
-                <th class="pe-3"></th>
-            </tr>
-        </thead>
-        <tbody>
-            @if($from)
-                <tr class="table-light"><td class="ps-3" colspan="5">{{ \Carbon\Carbon::parse($from)->format('d M Y') }} এর আগের জের</td><td class="text-end font-monospace fw-bold">{{ $q($ledger['opening']) }}</td><td colspan="3"></td></tr>
-            @endif
-            @forelse($ledger['rows'] as $row)
-                @php $m = $row['move']; $s = $m->signedQty(); @endphp
-                <tr>
-                    <td class="ps-3 text-nowrap">{{ $m->moved_at?->format('d M Y') }}</td>
-                    <td><span class="rm-recent__t rm-t-{{ $m->type }}">{{ \App\Models\RawMaterialMove::TYPES[$m->type] ?? $m->type }}</span></td>
-                    <td>
-                        @if($m->purchase)
-                            <a href="{{ route('admin.purchases.show', $m->purchase_id) }}" target="_blank" rel="noopener">#{{ $m->purchase->purchase_no }}</a>
-                        @endif
-                        {{ $m->book?->title ?? $m->job }}
-                        @if($m->note)<span class="text-muted">{{ $m->purchase ? '· ' : '' }}{{ $m->note }}</span>@endif
-                        @if($m->creator)<span class="text-muted" style="font-size: 12px;"> · {{ $m->creator->name }}</span>@endif
-                    </td>
-                    <td class="text-end font-monospace text-success">{{ $s > 0 ? $q($s) : '' }}</td>
-                    <td class="text-end font-monospace text-danger">{{ $s < 0 ? $q(-$s) : '' }}</td>
-                    <td class="text-end font-monospace fw-bold">{{ $q($row['balance']) }}</td>
-                    <td class="text-end font-monospace">{{ $tk($m->unit_cost) }}</td>
-                    <td class="text-end font-monospace">{{ $tk($m->amount) }}</td>
-                    <td class="pe-3 text-end">
-                        @unless($m->purchase_id)
-                            <form method="POST" action="{{ route('admin.purchases.raw.moves.destroy', $m->id) }}" data-confirm="এই এন্ট্রিটি মুছে ফেলবেন? মজুদ আবার হিসাব হবে।" data-confirm-icon="error">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-sm btn-link text-danger p-0" title="মুছুন"><i class="fa-solid fa-trash-can"></i></button>
-                            </form>
-                        @endunless
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="9" class="text-center text-muted py-4">এই সময়ে কোনো লেনদেন নেই।</td></tr>
-            @endforelse
-        </tbody>
-        @if($ledger['rows'])
-            <tfoot class="table-light fw-bold">
-                <tr><td class="ps-3" colspan="5">সমাপনী মজুদ</td><td class="text-end font-monospace">{{ $q($ledger['closing']) }} {{ $material->unit }}</td><td colspan="3"></td></tr>
-            </tfoot>
-        @endif
-    </table>
+    <div class="sl-card">
+        <table class="sl-table" id="rawMoves">
+            <thead><tr><th>তারিখ</th><th>কী হয়েছে</th><th class="n">এসেছে</th><th class="n">গেছে</th><th class="n">মজুদ</th><th class="n">দর</th><th class="n">টাকা</th><th class="no-print"><span class="visually-hidden">কাজ</span></th></tr></thead>
+            <tbody>
+                @if($from)<tr class="sl-open"><td class="sl-what" colspan="4">{{ Bn::date($from) }} তারিখের আগের মজুদ</td><td class="n">{{ \App\Support\Bn::text($qty($ledger['opening'])) }}</td><td class="sl-blank"></td><td class="sl-blank"></td><td class="sl-blank no-print"></td></tr>@endif
+                @forelse($ledger['rows'] as $row)
+                    @php $m = $row['move']; $s = $m->signedQty(); @endphp
+                    <tr>
+                        <td class="sl-date" data-label="তারিখ">{{ Bn::date($m->moved_at) }}</td>
+                        <td class="sl-what">{{ \App\Models\RawMaterialMove::TYPES[$m->type] ?? $m->type }}@if($m->purchase): <a href="{{ route('admin.purchases.show', $m->purchase_id) }}">{{ $m->purchase->purchase_no }}</a>@elseif($m->book || $m->job): {{ $m->book?->title ?? $m->job }}@endif
+                            <small>{{ implode(', ', array_filter([$m->note, $m->creator?->name])) }}</small></td>
+                        <td class="n" @if($s > 0) data-label="এসেছে" @endif>{{ \App\Support\Bn::text($s > 0 ? $qty($s) : '') }}</td>
+                        <td class="n" @if($s < 0) data-label="গেছে" @endif>{{ \App\Support\Bn::text($s < 0 ? $qty(-$s) : '') }}</td>
+                        <td class="n sl-due" data-label="মজুদ"><span class="{{ $row['balance'] < 0 ? 'is-late' : '' }}">{{ \App\Support\Bn::text($qty($row['balance'])) }}</span></td>
+                        <td class="n" data-label="দর">{{ Bn::tk($m->unit_cost) }}</td>
+                        <td class="n" data-label="টাকা">{{ Bn::tk(abs((float) $m->amount)) }}</td>
+                        <td class="sl-act no-print">@if($canDelete && ! $m->purchase_id)<form method="POST" action="{{ route('admin.purchases.raw.moves.destroy', $m->id) }}" data-confirm="{{ \App\Models\RawMaterialMove::TYPES[$m->type] ?? '' }} {{ $qty(abs($s)) }} {{ $material->unit }}, {{ Bn::date($m->moved_at) }}। মুছলে মজুদ আবার হিসাব হবে।" data-confirm-title="এন্ট্রিটি মুছবেন?" data-confirm-btn="হ্যাঁ, মুছুন">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">মুছুন</button></form>@endif</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="8" class="sl-empty">এই সময়ে কোনো লেনদেন নেই।</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>

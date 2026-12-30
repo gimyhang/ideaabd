@@ -41,7 +41,7 @@
     }
     .adm-main .modal-content { border: 0; border-radius: 1rem; box-shadow: 0 30px 60px -20px rgba(9, 24, 42, .55); }
 
-    .adm-main :is(.d-none, [hidden]) { display: none !important; }
+    .adm-main :is(.d-none:not([class*=" d-sm-"], [class*=" d-md-"], [class*=" d-lg-"], [class*=" d-xl-"], [class*=" d-xxl-"]), [hidden]) { display: none !important; }
     .adm-main :is(small, .small, .text-xs, .form-text, .badge, .kpi__foot, .kpi__label, .stat-label, .pc-stat-label, .pc-stat-sub, .tx-stat__label, .tx-stat__sub, .rm-kpi__lb, .ck-tile-label) { font-size: max(.75rem, 12px) !important; }
     .adm-main .text-muted, .adm-main .form-text { color: #54667a !important; }
 /*dm*/ :where(.dark-mode body, body.dark-mode) .adm-main .text-muted, :where(.dark-mode body, body.dark-mode) .adm-main .form-text { color: #b6c6da !important; }

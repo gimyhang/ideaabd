@@ -1,0 +1,95 @@
+/* Admin menu: stays still from page to page. Loaded last. */
+@media screen {
+    /* nothing moves on page load; the width glides only while .side-anim is on (menu button pressed) */
+    .adm-side { transition: none; will-change: auto; }
+    .adm-main, .adm-brand, .adm-brand__text { transition: none; }
+
+    .adm-nav { scrollbar-gutter: stable; overflow-anchor: none; }
+    .adm-nav:not(.is-ready) { visibility: hidden; }
+    .adm-nav__group-items { transition: none; }
+
+    /* recent pages: one row of fixed height, three equal places */
+    .adm-side__favorites { flex-wrap: nowrap; gap: 6px; height: 40px; padding: 0 .75rem .5rem; margin: 0; }
+    .adm-side .adm-side__fav-chip { flex: 1 1 0; min-width: 0; max-width: calc((100% - 12px) / 3); height: 32px; padding: 0 .4rem; transition: background-color .12s ease, color .12s ease; backdrop-filter: none; }
+    #admRecent .adm-side__fav-chip span { max-width: 100%; }
+    .adm-side .adm-side__fav-chip:hover { transform: none; box-shadow: none; }
+    .adm-side .adm-side__fav-chip.is-here { color: #fff; border-color: rgba(255, 255, 255, .45); background: rgba(255, 255, 255, .16); }
+
+    /* links: same size in every state, pressed look without moving their neighbours */
+    .adm-side .adm-nav__link { min-height: 40px; transition: background-color .12s ease, color .12s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .adm-side .adm-nav__link:hover, .adm-side .adm-nav__link:active { transform: none; }
+    .adm-side .adm-nav__text { overflow: hidden; text-overflow: ellipsis; }
+    .adm-side .adm-nav__link .badge { flex: 0 0 auto; }
+    .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active).is-going,
+    .adm-side .adm-nav__link.is-going, .adm-side .adm-side__fav-chip.is-going { background: rgba(255, 255, 255, .22) !important; color: #fff !important; }
+    .adm-side .adm-nav__group-header { min-height: 40px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+    body.sidebar-minimal-light .adm-side .adm-side__fav-chip { background: #f3f6fa; border-color: #d5dfe8; color: #33485d; }
+    .adm-side__search-icon { z-index: 1; color: rgba(222, 234, 247, .8); }   /* the field blurs what lies behind it */
+    body.sidebar-minimal-light .adm-side .adm-brand__name { color: #17263a !important; }
+    body.sidebar-minimal-light .adm-side .adm-side__search-icon { color: #465c71; }
+    body.sidebar-minimal-light .adm-side .adm-side__search-shortcut { color: #465c71; background: #fff; border-color: #cfdae5; }
+
+    body.sidebar-minimal-light .adm-side .adm-side__fav-chip.is-here { background: #e3ecf5; border-color: #9db4cb; color: #17263a; }
+    body.sidebar-minimal-light .adm-side .adm-nav__group-items .adm-nav__link:not(.is-active).is-going,
+    body.sidebar-minimal-light .adm-side .adm-nav__link.is-going, body.sidebar-minimal-light .adm-side .adm-side__fav-chip.is-going { background: #d3e1ee !important; color: #17263a !important; }
+}
+
+@media screen and (min-width: 992px) {
+    html { scrollbar-gutter: stable; }   /* short and long pages keep the same width */
+    body.side-anim .adm-side { transition: width .24s cubic-bezier(.2, 0, 0, 1); }
+    body.side-anim .adm-main { transition: margin-left .24s cubic-bezier(.2, 0, 0, 1), width .24s cubic-bezier(.2, 0, 0, 1), max-width .24s cubic-bezier(.2, 0, 0, 1); }
+}
+
+/* Browsers that can carry one page into the next keep the menu on screen instead of blinking white */
+@media screen and (prefers-reduced-motion: no-preference) {
+    .adm-side { view-transition-name: adm-side; }
+    .adm-top { view-transition-name: adm-top; }
+    ::view-transition-group(adm-side), ::view-transition-group(adm-top) { animation: none; }
+    ::view-transition-old(adm-side), ::view-transition-old(adm-top) { display: none; }
+    ::view-transition-new(adm-side), ::view-transition-new(adm-top) { animation: none; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .11s; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.side-anim .adm-side, body.side-anim .adm-main { transition: none; }
+}
+
+/* Top bar: one menu button is enough, and on a small laptop the bar must not run past the edge */
+@media screen {
+    .adm-side .adm-side__desktop-toggle { display: none !important; }
+    .adm-top { min-width: 0; }
+    .adm-top .adm-search { min-width: 0; }
+}
+@media screen and (min-width: 992px) and (max-width: 1319.98px) {
+    .adm-top a.adm-iconbtn, .adm-top [data-bs-toggle="dropdown"] > .text-start { display: none !important; }
+}
+
+/* What was typed in the menu search, marked in the names found */
+.adm-side mark { padding: 0; border-radius: 3px; background: #ffd84d; color: #17263a; }
+
+/* Kinds of registration sit under their own page: shown there, and in a search */
+.adm-nav__link--sub { margin-inline-start: 16px; }
+.adm-nav:not(.is-searching) .adm-nav__group-items:not(:has(.adm-nav__link--reg.is-active, .adm-nav__link--sub.is-active)) .adm-nav__link--sub { display: none; }
+
+/* Order news: one line at the foot of the bell */
+.adm-newsrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid rgba(100, 116, 139, .25); font-size: .84rem; }
+.adm-newsrow:empty { display: none; }
+
+@media screen {
+    /* a long page name takes two short lines instead of being cut */
+    .adm-side__favorites { height: 46px; }
+    .adm-side .adm-side__fav-chip { height: 38px; line-height: 1.2; font-size: .74rem; text-align: center; }
+    #admRecent .adm-side__fav-chip span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+}
+@media (max-width: 991.98px), (hover: none) { .adm-side .adm-side__search-shortcut { display: none !important; } }
+
+@media screen and (min-width: 992px) {
+    /* the narrow menu: search stays as a glass, waiting work as a dot, links in one straight column */
+    body.side-mini .adm-side .adm-side__search-wrap { display: flex !important; justify-content: center; padding: 0 0 8px; cursor: pointer; }
+    body.side-mini .adm-side__search-box { width: 44px; height: 40px; overflow: hidden; }
+    body.side-mini .adm-side__search-box .adm-side__search-input { padding: 0; opacity: 0; pointer-events: none; width: 44px; }
+    body.side-mini .adm-side__search-box .adm-side__search-icon { left: 50%; right: auto; transform: translate(-50%, -50%); top: 50%; margin: 0; }
+    body.side-mini .adm-side__search-box :is(.adm-side__search-shortcut, .adm-side__search-clear, .adm-side__match-badge) { display: none !important; }
+    body.side-mini .adm-nav__link--sub { display: none !important; }
+    body.side-mini .adm-side .adm-nav__link .badge { display: block !important; position: absolute; top: 5px; right: 14px; width: 10px; height: 10px; min-width: 0; padding: 0; border-radius: 50%; font-size: 0; background: #ff5a5f !important; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+}

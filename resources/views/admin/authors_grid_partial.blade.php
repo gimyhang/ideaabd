@@ -57,7 +57,7 @@
                 <div class="ad-tags">
                     @if ($r->pending)<span class="ad-tag ad-tag--warn">অপেক্ষমাণ</span>@endif
                     @if ($r->portal)<span class="ad-tag ad-tag--blue" title="লেখক প্যানেলের লগইন আছে">পোর্টাল</span>@endif
-                    <a class="ad-tag" href="{{ route('admin.books', ['author_id' => $a->id]) }}" title="এই লেখকের বই">{{ number_format($a->books_count) }} {{ $a->books_count === 1 ? 'book' : 'books' }}</a>
+                    <a class="ad-tag" href="{{ route('admin.books', ['author_id' => $a->id]) }}" title="এই লেখকের বই">{{ \App\Support\Bn::text(number_format($a->books_count)) }} {{ \App\Support\Bn::text($a->books_count === 1 ? 'book' : 'books') }}</a>
                 </div>
 
                 @if ($a->books->isNotEmpty())
@@ -117,7 +117,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="text-center"><a class="ad-tag" href="{{ route('admin.books', ['author_id' => $a->id]) }}">{{ number_format($a->books_count) }}</a></td>
+                        <td class="text-center"><a class="ad-tag" href="{{ route('admin.books', ['author_id' => $a->id]) }}">{{ \App\Support\Bn::text(number_format($a->books_count)) }}</a></td>
                         <td class="ad-contact ad-contact--row">{{ $r->contact ?: '—' }}</td>
                         <td>
                             <div class="ad-status">
@@ -141,7 +141,7 @@
     </div>
 
     <div class="ad-foot">
-        <span>দেখানো হচ্ছে {{ number_format($authors->firstItem()) }}–{{ number_format($authors->lastItem()) }} of {{ number_format($authors->total()) }}</span>
+        <span>দেখানো হচ্ছে {{ \App\Support\Bn::text(number_format($authors->firstItem())) }}–{{ \App\Support\Bn::text(number_format($authors->lastItem())) }} of {{ \App\Support\Bn::text(number_format($authors->total())) }}</span>
         @if ($authors->hasPages())
             <nav class="ad-pages">{{ $authors->onEachSide(1)->links() }}</nav>
         @endif

@@ -665,7 +665,7 @@
                                         @php
                                             $currCoverUrl = ($editBook && !empty($editBook->cover_image))
                                                 ? (str_starts_with($editBook->cover_image, 'http') ? $editBook->cover_image : asset('storage/' . ltrim($editBook->cover_image, '/')))
-                                                : 'https://placehold.co/300x450/e2e8f0/475569?text=Cover+Preview';
+                                                : '/images/placeholder/cover.svg';
                                         @endphp
                                         <img id="pubMockupCoverImg" src="{{ $currCoverUrl }}" 
                                              alt="Cover Mockup" class="w-100 h-100 object-fit-cover">

@@ -22,7 +22,7 @@
             <div class="kpi" style="--bar: #0066cc;">
                 <div class="kpi__icon bg-primary-subtle text-primary"><i class="fa-solid fa-boxes-stacked"></i></div>
                 <p class="kpi__label">চালু প্যাকেজ</p>
-                <h3 class="kpi__value text-dark">{{ number_format($activeBundlesCount) }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($activeBundlesCount)) }}</h3>
                 <p class="kpi__foot text-muted">সাইটের “প্যাকেজ” পাতায় দেখা যায়</p>
             </div>
         </div>
@@ -30,7 +30,7 @@
             <div class="kpi" style="--bar: #ff6b35;">
                 <div class="kpi__icon bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
                 <p class="kpi__label">নতুন প্রি-অর্ডার</p>
-                <h3 class="kpi__value text-dark">{{ number_format($totalPreOrdersCount) }}</h3>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($totalPreOrdersCount)) }}</h3>
                 <p class="kpi__foot text-muted">বই বের হওয়ার অপেক্ষায়</p>
             </div>
         </div>
@@ -66,8 +66,8 @@
                             
                             <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                                 <div>
-                                    <span class="text-decoration-line-through text-muted small">৳{{ number_format($bundle->regular_price, 0) }}</span>
-                                    <h5 class="fw-bold text-primary mb-0">৳{{ number_format($bundle->bundle_price, 0) }}</h5>
+                                    <span class="text-decoration-line-through text-muted small">৳{{ \App\Support\Bn::text(number_format($bundle->regular_price, 0)) }}</span>
+                                    <h5 class="fw-bold text-primary mb-0">৳{{ \App\Support\Bn::text(number_format($bundle->bundle_price, 0)) }}</h5>
                                 </div>
                                 <span class="badge {{ $bundle->is_active ? 'bg-success' : 'bg-secondary' }} rounded-pill">
                                     {{ $bundle->is_active ? 'চালু' : 'বন্ধ' }}
@@ -112,7 +112,7 @@
                                     <div>{{ $po->customer_name }}</div>
                                     <small class="text-muted">{{ $po->customer_phone }}</small>
                                 </td>
-                                <td class="fw-bold">{{ $po->quantity }}</td>
+                                <td class="fw-bold">{{ \App\Support\Bn::text($po->quantity) }}</td>
                                 <td>
                                     <span class="pill {{ $po->status === 'confirmed' ? 'pill--ok' : 'pill--pending' }}">
                                         {{ ['registered' => 'নতুন', 'confirmed' => 'নিশ্চিত', 'converted_to_order' => 'অর্ডার হয়েছে', 'cancelled' => 'বাতিল'][$po->status] ?? $po->status }}

@@ -32,7 +32,7 @@
             var t = document.createElement('textarea');
             t.value = text; t.style.position = 'fixed'; t.style.opacity = 0;
             document.body.appendChild(t); t.select();
-            try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy', true); }
+            try { document.execCommand('copy'); done(); } catch (e) { toast('কপি করা যায়নি', true); }
             t.remove();
         }
     };
@@ -79,7 +79,7 @@
         m.firstElementChild.style.width = (s / 5 * 100) + '%';
         m.firstElementChild.style.background = colors[s];
         var lbl = document.getElementById('modalPassMeterLbl');
-        if (lbl) lbl.textContent = ['', 'Very weak', 'Weak', 'Fair', 'Good', 'Strong'][s] || '';
+        if (lbl) lbl.textContent = ['', 'খুব দুর্বল', 'দুর্বল', 'মোটামুটি', 'ভালো', 'শক্ত'][s] || '';
     }
     var pwInput = document.getElementById('modalAutoPassString');
     if (pwInput) pwInput.addEventListener('input', function () { meter(pwInput.value); });
@@ -189,7 +189,7 @@
     function applyStats(d) {
         Object.keys(d.stats).forEach(function (k) {
             $$('[data-stat="' + k + '"]').forEach(function (el) {
-                var v = Number(d.stats[k]).toLocaleString();
+                var v = bnNum(Number(d.stats[k]) || 0);
                 if (el.textContent.trim() !== v) { el.textContent = v; el.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], { duration: 300 }); }
             });
         });

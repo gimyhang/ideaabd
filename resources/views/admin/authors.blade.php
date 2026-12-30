@@ -23,13 +23,13 @@
 @php
     // One source for the filter cards: label, count, the query they apply.
     $adFilters = [
-        'approved'  => ['Approved',   $stats['approved'] ?? 0,   []],
-        'pending'   => ['Pending',    $stats['pending'] ?? 0,    ['author_type' => 'pending']],
-        'all'       => ['All',        $stats['total'] ?? 0,      ['is_active' => 'all']],
-        'verified'  => ['Verified',   $stats['verified'] ?? 0,   ['is_active' => 'all', 'is_verified' => '1']],
-        'books'     => ['With books', $stats['with_books'] ?? 0, ['is_active' => 'all', 'has_books' => '1']],
-        'nobooks'   => ['No books',   $stats['no_books'] ?? 0,   ['is_active' => 'all', 'has_books' => '0']],
-        'portal'    => ['Portal',     $stats['registered_users'] ?? 0, ['is_active' => 'all', 'author_type' => 'registered']],
+        'approved'  => ['অনুমোদিত',   $stats['approved'] ?? 0,   []],
+        'pending'   => ['অপেক্ষমাণ',    $stats['pending'] ?? 0,    ['author_type' => 'pending']],
+        'all'       => ['সব',        $stats['total'] ?? 0,      ['is_active' => 'all']],
+        'verified'  => ['যাচাই করা',   $stats['verified'] ?? 0,   ['is_active' => 'all', 'is_verified' => '1']],
+        'books'     => ['বই আছে', $stats['with_books'] ?? 0, ['is_active' => 'all', 'has_books' => '1']],
+        'nobooks'   => ['বই নেই',   $stats['no_books'] ?? 0,   ['is_active' => 'all', 'has_books' => '0']],
+        'portal'    => ['নিজের লগইন আছে',     $stats['registered_users'] ?? 0, ['is_active' => 'all', 'author_type' => 'registered']],
     ];
     $adActive = match (true) {
         request('author_type') === 'pending' || request('is_active') === '0' => 'pending',
@@ -58,7 +58,7 @@
                class="ad-filter {{ $adActive === $key ? 'is-active' : '' }} {{ $key === 'pending' && $count > 0 ? 'has-alert' : '' }}"
                data-ad-filter="{{ $key }}" data-params='@json($params)'>
                 <span class="ad-filter__label">{{ $label }}</span>
-                <span class="ad-filter__count" data-ad-stat="{{ $key }}">{{ number_format($count) }}</span>
+                <span class="ad-filter__count" data-ad-stat="{{ $key }}">{{ \App\Support\Bn::text(number_format($count)) }}</span>
             </a>
         @endforeach
     </nav>
@@ -73,7 +73,7 @@
             <span class="ad-search__spin" aria-hidden="true"></span>
         </div>
         <select name="sort" class="form-select ad-sort" aria-label="সাজান">
-            @foreach (['latest' => 'Newest', 'oldest' => 'Oldest', 'name_asc' => 'Name A–Z', 'name_desc' => 'Name Z–A', 'books_desc' => 'Most books', 'books_asc' => 'Fewest books'] as $v => $l)
+            @foreach (['latest' => 'নতুন আগে', 'oldest' => 'পুরনো আগে', 'name_asc' => 'নাম অ–হ', 'name_desc' => 'নাম হ–অ', 'books_desc' => 'বেশি বই', 'books_asc' => 'কম বই'] as $v => $l)
                 <option value="{{ $v }}" @selected($sort === $v)>{{ $l }}</option>
             @endforeach
         </select>
@@ -91,7 +91,7 @@
 
     {{-- bulk bar: appears when authors are selected --}}
     <div class="ad-bulk d-none" id="bulkActionBar" role="region" aria-label="বাছাই করা লেখক">
-        <span class="ad-bulk__count" id="selectedCountBadge">0 selected</span>
+        <span class="ad-bulk__count" id="selectedCountBadge">০টি বাছাই</span>
         <button type="button" class="btn btn-sm btn-light" onclick="selectAllAuthors(true)">এই পাতার সব বাছুন</button>
         <button type="button" class="btn btn-sm btn-light" onclick="selectAllAuthors(false)">মুছুন</button>
         <span class="ad-bulk__sep"></span>
@@ -127,11 +127,11 @@
                 <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-7">
-                            <label class="form-label small fw-bold text-dark">লেখকের নাম (Author Name) <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark">লেখকের নাম <span class="text-danger">*</span></label>
                             <input type="text" name="name" class="form-control" required oninput="generateSlugPreview(this.value, 'addAuthorSlug')">
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label small fw-bold text-dark">ইউআরএল স্লাগ (URL Slug)</label>
+                            <label class="form-label small fw-bold text-dark">ইউআরএল স্লাগ</label>
                             <input type="text" name="slug" id="addAuthorSlug" class="form-control font-monospace" placeholder="kazi-nazrul-islam">
                         </div>
 
@@ -150,12 +150,12 @@
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label small fw-bold text-dark">লেখকের পরিচিতি ও বায়োগ্রাফি (Bio)</label>
+                            <label class="form-label small fw-bold text-dark">লেখকের পরিচিতি ও বায়োগ্রাফি</label>
                             <textarea name="bio" class="form-control" rows="3" placeholder="লেখকের জীবনবৃত্তান্ত, সাহিত্যকর্ম ও পরিচিতি..."></textarea>
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label small fw-bold text-dark">লেখকের প্রোফাইল ছবি (Avatar Photo)</label>
+                            <label class="form-label small fw-bold text-dark">লেখকের প্রোফাইল ছবি</label>
                             <div class="d-flex align-items-center gap-3 p-3 rounded-3 bg-light border">
                                 <div class="rounded-circle overflow-hidden bg-white border border-2 border-primary-subtle d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" 
                                      style="width: 58px; height: 58px;" id="addAvatarPreviewBox">
@@ -171,13 +171,13 @@
                         <div class="col-md-6">
                             <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="addAuthorActive" value="1" checked>
-                                <label class="form-check-label small fw-semibold" for="addAuthorActive">বুকশপে সক্রিয় রাখুন (Active)</label>
+                                <label class="form-check-label small fw-semibold" for="addAuthorActive">বুকশপে সক্রিয় রাখুন</label>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="is_verified" id="addAuthorVerified" value="1">
-                                <label class="form-check-label small fw-semibold" for="addAuthorVerified">ভেরিফাইড লেখক (Verified Badge)</label>
+                                <label class="form-check-label small fw-semibold" for="addAuthorVerified">ভেরিফাইড লেখক</label>
                             </div>
                         </div>
                     </div>
@@ -233,7 +233,7 @@
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label small fw-bold text-dark">লেখকের পরিচিতি (Bio)</label>
+                            <label class="form-label small fw-bold text-dark">লেখকের পরিচিতি</label>
                             <textarea name="bio" id="editAuthorBio" class="form-control" rows="3"></textarea>
                         </div>
 
@@ -254,13 +254,13 @@
                         <div class="col-md-6">
                             <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="editAuthorActive" value="1">
-                                <label class="form-check-label small fw-semibold" for="editAuthorActive">সক্রিয় রাখুন (Active)</label>
+                                <label class="form-check-label small fw-semibold" for="editAuthorActive">সক্রিয় রাখুন</label>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" name="is_verified" id="editAuthorVerified" value="1">
-                                <label class="form-check-label small fw-semibold" for="editAuthorVerified">ভেরিফাইড লেখক (Verified)</label>
+                                <label class="form-check-label small fw-semibold" for="editAuthorVerified">ভেরিফাইড লেখক</label>
                             </div>
                         </div>
                     </div>
@@ -365,7 +365,7 @@
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 bg-transparent text-center">
             <div class="position-relative d-inline-block mx-auto">
-                <img id="lightboxImg" src="" alt="Author Avatar" class="rounded-4 shadow-lg border border-3 border-white object-fit-cover" style="max-width: 260px; max-height: 260px;">
+                <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="লেখকের ছবি" class="rounded-4 shadow-lg border border-3 border-white object-fit-cover" style="max-width: 260px; max-height: 260px;">
                 <h6 id="lightboxTitle" class="text-white fw-bold mt-2 text-shadow"></h6>
             </div>
         </div>

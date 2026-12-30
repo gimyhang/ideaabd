@@ -48,7 +48,7 @@
                     <dd class="fw-semibold text-dark">{{ $staff->phone ?: '—' }}</dd>
 
                     <dt class="text-muted fw-normal">যোগদানের তারিখ</dt>
-                    <dd class="fw-semibold text-dark mb-0">{{ $staff->created_at->format('d M, Y') }}</dd>
+                    <dd class="fw-semibold text-dark mb-0">{{ \App\Support\Bn::text($staff->created_at->format('d M, Y')) }}</dd>
                 </dl>
             </div>
         </div>
@@ -61,14 +61,14 @@
             <div class="col-6">
                 <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar:#0066cc">
                     <p class="kpi__label small text-muted fw-semibold mb-1">মোট বিল</p>
-                    <p class="kpi__value fs-4 fw-bold mb-0" style="color:#0066cc">{{ number_format($totals['bills']) }}</p>
+                    <p class="kpi__value fs-4 fw-bold mb-0" style="color:#0066cc">{{ \App\Support\Bn::text(number_format($totals['bills'])) }}</p>
                     <span class="kpi__icon" style="background:#0066cc1a;color:#0066cc"><i class="fa-solid fa-receipt"></i></span>
                 </div>
             </div>
             <div class="col-6">
                 <div class="kpi bg-white rounded-4 shadow-sm border-0 p-3" style="--bar:#2a9d8f">
                     <p class="kpi__label small text-muted fw-semibold mb-1">মোট আয়</p>
-                    <p class="kpi__value fs-4 fw-bold mb-0" style="color:#2a9d8f">৳{{ number_format($totals['revenue'], 2) }}</p>
+                    <p class="kpi__value fs-4 fw-bold mb-0" style="color:#2a9d8f">৳{{ \App\Support\Bn::text(number_format($totals['revenue'], 2)) }}</p>
                     <span class="kpi__icon" style="background:#2a9d8f1a;color:#2a9d8f"><i class="fa-solid fa-sack-dollar"></i></span>
                 </div>
             </div>
@@ -101,13 +101,13 @@
                                         <div class="small fw-semibold text-dark">{{ $bill->customer_name ?: 'Unnamed' }}</div>
                                         <div class="text-muted font-monospace" style="font-size:.75rem">{{ $bill->customer_phone }}</div>
                                     </td>
-                                    <td class="text-end fw-semibold">৳{{ number_format($bill->total, 2) }}</td>
+                                    <td class="text-end fw-semibold">৳{{ \App\Support\Bn::text(number_format($bill->total, 2)) }}</td>
                                     <td>
                                         <span class="badge bg-{{ $bill->payment_status === 'paid' ? 'success' : 'warning' }}-subtle text-{{ $bill->payment_status === 'paid' ? 'success' : 'dark' }} border rounded-pill px-2 py-0.5" style="font-size: 12px;">
                                             {{ $bill->payment_status === 'paid' ? 'পরিশোধিত' : 'বাকি' }}
                                         </span>
                                     </td>
-                                    <td class="pe-3 text-muted small">{{ $bill->created_at->format('d M, Y') }}</td>
+                                    <td class="pe-3 text-muted small">{{ \App\Support\Bn::text($bill->created_at->format('d M, Y')) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

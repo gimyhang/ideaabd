@@ -1,11 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', 'আইডিয়াপত্র লেখক সম্মানি — IdeaPatra Author Honorariums')
-@section('heading', 'আইডিয়াপত্র লেখক সম্মানি ও পাঠক শুভেচ্ছা লেজার')
+@section('title', 'লেখক সম্মানী')
+@section('heading', 'লেখক সম্মানী')
 
 @section('breadcrumb')
     <li class="breadcrumb-item"><a href="{{ route('admin.blog') }}">আইডিয়াপত্র / ব্লগ</a></li>
-    <li class="breadcrumb-item active">লেখক সম্মানি (Honorariums)</li>
+    <li class="breadcrumb-item active">লেখক সম্মানী</li>
 @endsection
 
 @section('content')
@@ -25,7 +25,7 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-danger">
                 <small class="text-muted d-block font-sans">সর্বমোট সংগৃহীত সম্মানি (১০০%)</small>
-                <h4 class="fw-bold text-danger mb-1 font-monospace">৳{{ number_format($totalCollected, 2) }}</h4>
+                <h4 class="fw-bold text-danger mb-1 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalCollected, 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">আইডিয়াপত্র লেখা পড়ে পাঠকদের মোট উপহার</small>
             </div>
         </div>
@@ -33,7 +33,7 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-success">
                 <small class="text-muted d-block font-sans">লেখকদের ওয়ালেটে জমাকৃত (৭০%)</small>
-                <h4 class="fw-bold text-success mb-1 font-monospace">৳{{ number_format($totalAuthorEarned, 2) }}</h4>
+                <h4 class="fw-bold text-success mb-1 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalAuthorEarned, 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">লেখক সম্মানির ৭০% উত্তোলনযোগ্য ব্যালেন্স</small>
             </div>
         </div>
@@ -41,7 +41,7 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-info">
                 <small class="text-muted d-block font-sans">সাইট মেইনটেনেন্স বিল (৩০%)</small>
-                <h4 class="fw-bold text-info mb-1 font-monospace">৳{{ number_format($totalPlatformFee, 2) }}</h4>
+                <h4 class="fw-bold text-info mb-1 font-monospace">৳{{ \App\Support\Bn::text(number_format($totalPlatformFee, 2)) }}</h4>
                 <small class="text-muted" style="font-size: 12px;">প্ল্যাটফর্ম রক্ষণাবেক্ষণ ও সার্ভার ব্যয়</small>
             </div>
         </div>
@@ -49,9 +49,9 @@
         <div class="col-6 col-lg-3">
             <div class="adm-card p-3 h-100 bg-white rounded-4 shadow-sm border-0 border-start border-4 border-primary">
                 <small class="text-muted d-block font-sans">মোট সম্মানি সংখ্যা ও চলতি মাস</small>
-                <h4 class="fw-bold text-primary mb-1 font-monospace">{{ $totalCount }} টি</h4>
+                <h4 class="fw-bold text-primary mb-1 font-monospace">{{ \App\Support\Bn::text($totalCount) }} টি</h4>
                 <small class="text-muted" style="font-size: 12px;">
-                    চলতি মাস: <strong>৳{{ number_format($thisMonthSum, 2) }}</strong> (মেইনটেনেন্স: ৳{{ number_format($thisMonthPlatformFee ?? 0, 2) }})
+                    চলতি মাস: <strong>৳{{ \App\Support\Bn::text(number_format($thisMonthSum, 2)) }}</strong> (মেইনটেনেন্স: ৳{{ \App\Support\Bn::text(number_format($thisMonthPlatformFee ?? 0, 2)) }})
                 </small>
             </div>
         </div>
@@ -81,9 +81,9 @@
             <div class="col-6 col-md-2">
                 <select name="method" class="form-select form-select-sm">
                     <option value="">সকল পেমেন্ট মাধ্যম</option>
-                    <option value="bkash" {{ request('method') === 'bkash' ? 'selected' : '' }}>বিকাশ (bKash)</option>
-                    <option value="nagad" {{ request('method') === 'nagad' ? 'selected' : '' }}>নগদ (Nagad)</option>
-                    <option value="rocket" {{ request('method') === 'rocket' ? 'selected' : '' }}>রকেট (Rocket)</option>
+                    <option value="bkash" {{ request('method') === 'bkash' ? 'selected' : '' }}>বিকাশ</option>
+                    <option value="nagad" {{ request('method') === 'nagad' ? 'selected' : '' }}>নগদ</option>
+                    <option value="rocket" {{ request('method') === 'rocket' ? 'selected' : '' }}>রকেট</option>
                     <option value="card" {{ request('method') === 'card' ? 'selected' : '' }}>কার্ড / অনলাইন</option>
                 </select>
             </div>
@@ -91,10 +91,10 @@
             <div class="col-6 col-md-2">
                 <select name="status" class="form-select form-select-sm">
                     <option value="">সকল স্ট্যাটাস</option>
-                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>সফল (Completed)</option>
-                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>পেন্ডিং (Pending)</option>
-                    <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>বাতিল (Rejected)</option>
-                    <option value="refunded" {{ request('status') === 'refunded' ? 'selected' : '' }}>রিফান্ড (Refunded)</option>
+                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>সফল</option>
+                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>পেন্ডিং</option>
+                    <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>বাতিল</option>
+                    <option value="refunded" {{ request('status') === 'refunded' ? 'selected' : '' }}>রিফান্ড</option>
                 </select>
             </div>
 
@@ -116,8 +116,8 @@
         <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light bg-opacity-50">
             <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                 
-                <span>পাঠক সম্মানি লেনদেন লগ (Author Honorariums Ledger)</span>
-                <span class="badge bg-danger text-white rounded-pill">মোট: {{ $honorariums->total() }}</span>
+                <span>পাঠক সম্মানি লেনদেন লগ</span>
+                <span class="badge bg-danger text-white rounded-pill">মোট: {{ \App\Support\Bn::text($honorariums->total()) }}</span>
             </h6>
         </div>
 
@@ -125,8 +125,8 @@
             <table class="table table-hover align-middle mb-0" style="font-size: 0.90rem;">
                 <thead class="table-light text-secondary text-uppercase small" style="font-size: 12px; letter-spacing: 0.5px;">
                     <tr>
-                        <th class="ps-3 py-3">TrxID ও তারিখ</th>
-                        <th class="py-3">লেখক (Author)</th>
+                        <th class="ps-3 py-3">লেনদেন নম্বর ও তারিখ</th>
+                        <th class="py-3">লেখক</th>
                         <th class="py-3">আইডিয়াপত্র লেখা</th>
                         <th class="py-3">পাঠক ও বার্তা</th>
                         <th class="py-3">পদ্ধতি ও প্রেরক নম্বর</th>
@@ -145,7 +145,7 @@
                                 <span class="fw-bold font-monospace text-dark d-block">
                                     {{ $h->trx_id ?: ('IDP-TIP-' . $h->id) }}
                                 </span>
-                                <small class="text-muted">{{ $h->created_at->format('d M, Y • h:i A') }}</small>
+                                <small class="text-muted">{{ \App\Support\Bn::text($h->created_at->format('d M, Y • h:i A')) }}</small>
                             </td>
 
                             {{-- Author --}}
@@ -204,17 +204,17 @@
 
                             {{-- Total Amount --}}
                             <td class="text-end text-nowrap">
-                                <span class="fw-bold text-dark fs-6 font-monospace">৳{{ number_format($h->amount, 2) }}</span>
+                                <span class="fw-bold text-dark fs-6 font-monospace">৳{{ \App\Support\Bn::text(number_format($h->amount, 2)) }}</span>
                             </td>
 
                             {{-- Author 70% --}}
                             <td class="text-end text-nowrap">
-                                <span class="fw-bold text-success font-monospace">৳{{ number_format($h->author_amount, 2) }}</span>
+                                <span class="fw-bold text-success font-monospace">৳{{ \App\Support\Bn::text(number_format($h->author_amount, 2)) }}</span>
                             </td>
 
                             {{-- Site Maintenance 30% --}}
                             <td class="text-end text-nowrap">
-                                <span class="fw-bold text-info font-monospace">৳{{ number_format($h->platform_fee, 2) }}</span>
+                                <span class="fw-bold text-info font-monospace">৳{{ \App\Support\Bn::text(number_format($h->platform_fee, 2)) }}</span>
                             </td>
 
                             {{-- Status --}}
@@ -237,7 +237,7 @@
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="completed">
                                                 <button type="submit" class="dropdown-item small text-success">
-                                                    সফল (Completed)
+                                                    সফল
                                                 </button>
                                             </form>
                                         </li>
@@ -247,7 +247,7 @@
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="pending">
                                                 <button type="submit" class="dropdown-item small text-warning">
-                                                    <i class="fa-solid fa-clock me-1.5"></i> পেন্ডিং (Pending)
+                                                    <i class="fa-solid fa-clock me-1.5"></i> পেন্ডিং
                                                 </button>
                                             </form>
                                         </li>
@@ -257,7 +257,7 @@
                                                 @method('PATCH')
                                                 <input type="hidden" name="status" value="rejected">
                                                 <button type="submit" class="dropdown-item small text-danger">
-                                                    <i class="fa-solid fa-circle-xmark me-1.5"></i> বাতিল (Rejected)
+                                                    <i class="fa-solid fa-circle-xmark me-1.5"></i> বাতিল
                                                 </button>
                                             </form>
                                         </li>

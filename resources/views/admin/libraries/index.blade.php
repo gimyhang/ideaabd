@@ -165,13 +165,6 @@
     {{-- Header --}}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb mb-1 small">
-                    <li class="breadcrumb-item"><a href="{{ route('admin.event-campaigns.index') }}" class="text-decoration-none text-muted">ক্যাম্পেইন</a></li>
-                    <li class="breadcrumb-item active fw-semibold text-success" aria-current="page">পাঠাগার</li>
-                </ol>
-            </nav>
-            <h2 class="h3 fw-bold mb-0">পাঠাগার ও বই অনুদান</h2>
             <p class="text-muted small mb-0 mt-1">আবেদন দেখুন, বই বরাদ্দ করুন, প্রাপ্তি নিশ্চিত করুন ও ফরম সাজান।</p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -188,12 +181,12 @@
     {{-- KPI cards (live) --}}
     <div class="row g-3 mb-4" id="libKpis">
         @foreach([
-            ['total', 'Libraries', 'fa-landmark', 'primary', 'Registered institutions'],
-            ['approved', 'Approved', 'fa-circle-check', 'success', 'Selected for the grant'],
-            ['allocated', 'Books allocated', 'fa-boxes-stacked', 'info', 'Dispatched or allocated'],
-            ['acknowledged', 'Receipts', 'fa-signature', 'success', null],
-            ['pending', 'Pending review', 'fa-hourglass-half', 'warning', 'Awaiting a decision'],
-            ['readers', 'Readers', 'fa-users', 'secondary', null],
+            ['total', 'পাঠাগার', 'fa-landmark', 'primary', 'নিবন্ধিত প্রতিষ্ঠান'],
+            ['approved', 'অনুমোদিত', 'fa-circle-check', 'success', 'অনুদানের জন্য বাছাই'],
+            ['allocated', 'বরাদ্দ বই', 'fa-boxes-stacked', 'info', 'পাঠানো বা বরাদ্দ'],
+            ['acknowledged', 'প্রাপ্তিস্বীকার', 'fa-signature', 'success', null],
+            ['pending', 'যাচাই বাকি', 'fa-hourglass-half', 'warning', 'সিদ্ধান্তের অপেক্ষায়'],
+            ['readers', 'পাঠক', 'fa-users', 'secondary', null],
         ] as [$key, $label, $icon, $tone, $sub])
             <div class="col-6 col-md-4 col-xl-2">
                 <div class="kpi-card-custom">
@@ -201,10 +194,10 @@
                         <span class="text-muted fw-semibold text-uppercase" style="font-size: 12px;">{{ $label }}</span>
                         <div class="kpi-icon-box bg-{{ $tone }}-subtle text-{{ $tone }}"><i class="fa-solid {{ $icon }}"></i></div>
                     </div>
-                    <h3 class="fw-bold mb-0" data-kpi="{{ $key }}">{{ number_format($stats[$key]) }}</h3>
+                    <h3 class="fw-bold mb-0" data-kpi="{{ $key }}">{{ \App\Support\Bn::text(number_format($stats[$key])) }}</h3>
                     <small class="text-muted d-block mt-1" style="font-size: 12px;" @if($key === 'acknowledged') data-kpi-sub="received" @elseif($key === 'readers') data-kpi-sub="districts" @endif>
-                        @if($key === 'acknowledged'){{ number_format($stats['received']) }} books delivered
-                        @elseif($key === 'readers'){{ $stats['districts'] }}টি জেলায়
+                        @if($key === 'acknowledged'){{ \App\Support\Bn::text(number_format($stats['received'])) }} টি বই দেওয়া হয়েছে
+                        @elseif($key === 'readers'){{ \App\Support\Bn::text($stats['districts']) }}টি জেলায়
                         @else{{ $sub }}@endif
                     </small>
                 </div>
@@ -247,7 +240,7 @@
                 </div>
                 <div class="col-6 col-md-2 d-flex gap-2">
                     <select name="per_page" class="form-select bg-light" title="প্রতি পাতায়">
-                        @foreach([10, 25, 50, 100, 250] as $n)<option value="{{ $n }}" @selected($perPage === $n)>{{ $n }} / page</option>@endforeach
+                        @foreach([10, 25, 50, 100, 250] as $n)<option value="{{ $n }}" @selected($perPage === $n)>{{ \App\Support\Bn::text($n) }}টি করে</option>@endforeach
                     </select>
                     <button type="button" class="btn btn-light border rounded-pill px-3" id="libReset" title="বাছাই মুছুন"><i class="fa-solid fa-rotate-left"></i></button>
                 </div>
@@ -257,18 +250,18 @@
             {{-- Division quick filter --}}
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3" id="libDivisions">
                 <span class="small text-muted fw-semibold me-1">বিভাগ:</span>
-                <button type="button" class="div-stat-pill {{ request('division') ? '' : 'active' }}" data-division="">সব <span class="badge rounded-pill" data-div-count="all">{{ number_format($stats['total']) }}</span></button>
+                <button type="button" class="div-stat-pill {{ request('division') ? '' : 'active' }}" data-division="">সব <span class="badge rounded-pill" data-div-count="all">{{ \App\Support\Bn::text(number_format($stats['total'])) }}</span></button>
                 @foreach($divisions as $eng => $bng)
                     <button type="button" class="div-stat-pill {{ request('division') === $bng ? 'active' : '' }}" data-division="{{ $bng }}">{{ $bng }} <span class="badge rounded-pill" data-div-count="{{ $bng }}">{{ $stats['divisions'][$bng] ?? 0 }}</span></button>
                 @endforeach
-                <span class="ms-auto small text-muted">আগে থেকে থাকা বই: <strong data-kpi="existing">{{ number_format($stats['existing']) }}</strong></span>
+                <span class="ms-auto small text-muted">আগে থেকে থাকা বই: <strong data-kpi="existing">{{ \App\Support\Bn::text(number_format($stats['existing'])) }}</strong></span>
             </div>
         </div>
     </div>
 
     {{-- Bulk actions --}}
     <div class="lib-bulk" id="libBulk" hidden>
-        <b><span id="libBulkCount">0</span> selected</b>
+        <b><span id="libBulkCount">0</span> বাছাই করা</b>
         <button type="button" class="btn btn-sm btn-success rounded-pill" data-bulk="approve">অনুমোদন</button>
         <button type="button" class="btn btn-sm btn-warning rounded-pill" data-bulk="pending"><i class="fa-solid fa-hourglass-half me-1"></i> অপেক্ষায় রাখুন</button>
         <button type="button" class="btn btn-sm btn-outline-danger rounded-pill bg-white" data-bulk="reject"><i class="fa-solid fa-ban me-1"></i> বাতিল করুন</button>
@@ -293,7 +286,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <i class="fa-solid fa-palette fs-5"></i>
                         <div>
-                            <h5 class="modal-title fw-bold fs-6 mb-0">পাঠাগার ফরম ও প্রিন্ট কাস্টমাইজার (Form Settings & Code Generator)</h5>
+                            <h5 class="modal-title fw-bold fs-6 mb-0">পাঠাগার ফরম ও প্রিন্ট কাস্টমাইজার</h5>
                             <small class="opacity-75">লোগো, শিরোনাম, স্বাক্ষর ও কোড জেনারেট করে ফরম কাস্টমাইজ করুন</small>
                         </div>
                     </div>
@@ -328,7 +321,7 @@
                                     <div class="tab-pane fade show active" id="tab-brand">
                                         <div class="row g-3">
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">লোগো ইমেজ ফাইল (Upload New)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">লোগো ইমেজ ফাইল</label>
                                                 <input type="file" name="logo_file" id="custLogoFile" class="form-control form-control-sm" accept="image/*" onchange="previewUploadedLogo(this)">
                                             </div>
                                             <div class="col-md-6">
@@ -342,7 +335,7 @@
                                             </div>
 
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">থিম কালার (Primary Brand Color)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">থিম কালার</label>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <input type="color" name="theme_color" id="custThemeColor" class="form-control form-control-color border-0 p-0" style="width: 42px; height: 32px;" value="{{ $formSettings['theme_color'] ?? '#047857' }}" oninput="updateLivePreview()">
                                                     <input type="text" id="custThemeColorHex" class="form-control form-control-sm font-monospace text-uppercase" value="{{ $formSettings['theme_color'] ?? '#047857' }}" oninput="document.getElementById('custThemeColor').value = this.value; updateLivePreview();">
@@ -350,21 +343,21 @@
                                             </div>
 
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">পাঠাগার / ব্র্যান্ড নাম (Header Title)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">পাঠাগার / ব্র্যান্ড নাম</label>
                                                 <input type="text" name="brand_name" id="custBrandName" class="form-control form-control-sm" value="{{ $formSettings['brand_name'] ?? 'আইডিয়া পাঠাগার' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">সাব-টাইটেল (Sub Title)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">সাব-টাইটেল</label>
                                                 <input type="text" name="sub_title" id="custSubTitle" class="form-control form-control-sm" value="{{ $formSettings['sub_title'] ?? 'বই অনুদান আবেদন ফরম' }}" oninput="updateLivePreview()">
                                             </div>
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">প্রকাশন লাইন (Session/Org Text)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">প্রকাশন লাইন</label>
                                                 <input type="text" name="session_text" id="custSessionText" class="form-control form-control-sm" value="{{ ($formSettings['session_text'] ?? '') === 'আইডিয়া প্রকাশন ও বুকস অব আইডিয়া' ? '' : ($formSettings['session_text'] ?? '') }}" placeholder="ঐচ্ছিক সেশন টেক্সট" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">প্রধান কার্যালয় ও ওয়েবসাইট (Brand Tag)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">প্রধান কার্যালয় ও ওয়েবসাইট</label>
                                                 <textarea name="brand_tag" id="custBrandTag" rows="2" class="form-control form-control-sm" oninput="updateLivePreview()">{{ $formSettings['brand_tag'] ?? "প্রধান কার্যালয়: ঢাকা, বাংলাদেশ\nwww.ideaabd.com" }}</textarea>
                                             </div>
                                         </div>
@@ -374,32 +367,32 @@
                                     <div class="tab-pane fade" id="tab-signature">
                                         <div class="row g-3">
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">ব্যানার শিরোনাম (Banner Headline)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">ব্যানার শিরোনাম</label>
                                                 <input type="text" name="banner_title" id="custBannerTitle" class="form-control form-control-sm" value="{{ $formSettings['banner_title'] ?? 'বিনামূল্যে বই বিতরণ কর্মসূচি ও পাঠাগার নিবন্ধন আবেদন ফরম' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">কর্মসূচি সেশন (Session Field)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">কর্মসূচি সেশন</label>
                                                 <input type="text" name="grant_session" id="custGrantSession" class="form-control form-control-sm" value="{{ $formSettings['grant_session'] ?? '২০২৬ অনুদান কর্মসূচি' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">অনুমোদনকারী কর্মকর্তার নাম (Officer Name)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">অনুমোদনকারী কর্মকর্তার নাম</label>
                                                 <input type="text" name="officer_name" id="custOfficerName" class="form-control form-control-sm fw-bold" value="{{ $formSettings['officer_name'] ?? 'সাকিল মাসুদ' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">কর্মকর্তার পদবি (Designation/Title)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">কর্মকর্তার পদবি</label>
                                                 <input type="text" name="officer_designation" id="custOfficerDesignation" class="form-control form-control-sm" value="{{ $formSettings['officer_designation'] ?? 'তত্বাবধায়ক ও প্রতিষ্ঠাতা' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-md-6">
-                                                <label class="form-label small fw-bold text-dark mb-1">কর্মকর্তার প্রতিষ্ঠান / সাব-লাইন (Optional)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">কর্মকর্তার প্রতিষ্ঠান / সাব-লাইন</label>
                                                 <input type="text" name="officer_org" id="custOfficerOrg" class="form-control form-control-sm" value="{{ $formSettings['officer_org'] ?? 'আইডিয়া পাঠাগার ও প্রকাশন' }}" oninput="updateLivePreview()">
                                             </div>
 
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-dark mb-1">নীতিমালা ও ঘোষণা টেক্সট (Declaration Statement)</label>
+                                                <label class="form-label small fw-bold text-dark mb-1">নীতিমালা ও ঘোষণা টেক্সট</label>
                                                 <textarea name="declaration_text" id="custDeclaration" rows="2" class="form-control form-control-sm" oninput="updateLivePreview()">{{ $formSettings['declaration_text'] ?? 'আইডিয়া পাঠাগার নিজ উদ্যোগে বই বিতরণ করে। বই প্রদানের ক্ষেত্রে যে কোনো সিদ্ধান্ত গ্রহণের ক্ষমতা সংরক্ষণ করে।' }}</textarea>
                                             </div>
                                         </div>
@@ -409,9 +402,9 @@
                                     <div class="tab-pane fade" id="tab-code">
                                         <div class="mb-3">
                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                <label class="form-label small fw-bold text-dark mb-0"><i class="fa-brands fa-css3-alt text-primary me-1"></i> Generated Custom CSS (কাস্টম সিএসএস কোড)</label>
+                                                <label class="form-label small fw-bold text-dark mb-0"><i class="fa-brands fa-css3-alt text-primary me-1"></i> তৈরি CSS</label>
                                                 <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-0.5 fw-semibold" onclick="copyCode('generatedCssCode')">
-                                                    <i class="fa-regular fa-copy me-1"></i> Copy CSS
+                                                    <i class="fa-regular fa-copy me-1"></i> CSS কপি
                                                 </button>
                                             </div>
                                             <textarea name="custom_css" id="generatedCssCode" rows="4" class="code-editor-box w-100">{{ $formSettings['custom_css'] ?? '' }}</textarea>
@@ -419,9 +412,9 @@
 
                                         <div class="mb-3">
                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                <label class="form-label small fw-bold text-dark mb-0"><i class="fa-brands fa-js text-warning me-1"></i> Generated Custom JS (জাভাস্ক্রিপ্ট কোড)</label>
+                                                <label class="form-label small fw-bold text-dark mb-0"><i class="fa-brands fa-js text-warning me-1"></i> তৈরি JS</label>
                                                 <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill px-2 py-0.5 fw-semibold" onclick="copyCode('generatedJsCode')">
-                                                    <i class="fa-regular fa-copy me-1"></i> Copy JS
+                                                    <i class="fa-regular fa-copy me-1"></i> JS কপি
                                                 </button>
                                             </div>
                                             <textarea name="custom_js" id="generatedJsCode" rows="4" class="code-editor-box w-100">{{ $formSettings['custom_js'] ?? '' }}</textarea>
@@ -429,9 +422,9 @@
 
                                         <div>
                                             <div class="d-flex align-items-center justify-content-between mb-1.5">
-                                                <label class="form-label small fw-bold text-dark mb-0"><i class="fa-brands fa-php text-info me-1"></i> Generated PHP Array Config (পিএইচপি কনফিগারেশন)</label>
+                                                <label class="form-label small fw-bold text-dark mb-0"><i class="fa-brands fa-php text-info me-1"></i> তৈরি PHP</label>
                                                 <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0.5 fw-semibold" onclick="copyCode('generatedPhpCode')">
-                                                    <i class="fa-regular fa-copy me-1"></i> Copy PHP
+                                                    <i class="fa-regular fa-copy me-1"></i> PHP কপি
                                                 </button>
                                             </div>
                                             <pre id="generatedPhpCode" class="code-editor-box mb-0"></pre>
@@ -446,7 +439,7 @@
                             <div class="card border-0 shadow-xs rounded-3 bg-white p-3 h-100">
                                 <div class="d-flex align-items-center justify-content-between mb-2.5 pb-2 border-bottom">
                                     <span class="fw-bold text-dark small d-flex align-items-center gap-1.5">
-                                        <i class="fa-solid fa-eye text-success"></i> লাইভ প্রিভিউ (Live Real-Time Mockup)
+                                        <i class="fa-solid fa-eye text-success"></i> লাইভ প্রিভিউ
                                     </span>
                                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 12px;">নিজে নিজে মিলবে</span>
                                 </div>
@@ -561,7 +554,7 @@
                         </div>
                         <div class="text-end">
                             <span class="text-muted small text-uppercase fw-semibold d-block">হিসাবে মোট বই</span>
-                            <span class="badge bg-success fs-6 fw-bold font-monospace" id="calcTotalBadge">0 Books</span>
+                            <span class="badge bg-success fs-6 fw-bold font-monospace" id="calcTotalBadge">০টি বই</span>
                         </div>
                     </div>
 
@@ -585,13 +578,13 @@
                         <div class="card-header bg-light py-2.5 px-3 d-flex align-items-center justify-content-between border-bottom">
                             <div>
                                 <span class="fw-bold text-dark small d-flex align-items-center gap-1.5">
-                                    <i class="fa-solid fa-table-list text-success"></i> Itemized Books Breakdown Table (বইয়ের তথ্য ও তালিকা)
+                                    <i class="fa-solid fa-table-list text-success"></i> বইয়ের তালিকা
                                 </span>
                                 <small class="text-muted" style="font-size: 12px;">বইয়ের নাম, লেখক, বিভাগ ও কত কপি লিখুন</small>
                             </div>
                             <div class="d-flex align-items-center gap-1.5">
                                 <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 fw-semibold" onclick="addMultipleBookRows(3)">
-                                    +3 Rows
+                                    আরও ৩ সারি
                                 </button>
                                 <button type="button" class="btn btn-xs btn-success rounded-pill px-2.5 py-1 fw-bold shadow-sm" onclick="addBookRow()">
                                     বই যোগ করুন
@@ -603,8 +596,8 @@
                                 <thead class="table-light text-muted sticky-top bg-light" style="font-size: 12px; z-index: 1;">
                                     <tr>
                                         <th class="text-center py-2" style="width: 38px;">#</th>
-                                        <th class="py-2" style="min-width: 170px;">Book Title (বইয়ের নাম) <span class="text-danger">*</span></th>
-                                        <th class="py-2" style="min-width: 130px;">Author / Writer (লেখক)</th>
+                                        <th class="py-2" style="min-width: 170px;">বইয়ের নাম <span class="text-danger">*</span></th>
+                                        <th class="py-2" style="min-width: 130px;">লেখক</th>
                                         <th class="py-2" style="min-width: 120px;">বিভাগ / বিষয়</th>
                                         <th class="text-center py-2" style="width: 85px;">কপি <span class="text-danger">*</span></th>
                                         <th class="text-center py-2" style="width: 44px;">কাজ</th>
@@ -680,12 +673,12 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-dark">প্রাপ্তির নোট / প্রতিনিধির মন্তব্য</label>
-                        <textarea name="acknowledgment_notes" id="modalAckNotes" rows="3" class="form-control rounded-3" placeholder="Received all books in good condition. Thank you..."></textarea>
+                        <textarea name="acknowledgment_notes" id="modalAckNotes" rows="3" class="form-control rounded-3" placeholder="সব বই ভালো অবস্থায় পেয়েছি। ধন্যবাদ।"></textarea>
                     </div>
 
                     <div class="alert alert-info rounded-3 p-2.5 small mb-0 d-flex align-items-center gap-2">
                         <i class="fa-solid fa-info-circle text-primary fs-5"></i>
-                        <div>সংরক্ষণ করলে পাঠাগারের অবস্থা হবে <strong>"Receipt Acknowledged"</strong>.</div>
+                        <div>সংরক্ষণ করলে পাঠাগারের অবস্থা হবে <strong>"বই পেয়েছে"</strong>.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-top p-3">
@@ -749,7 +742,7 @@ function addBookRow(title = '', author = '', category = '', copies = 1) {
                 <input type="number" name="book_items[${bookRowIndex}][copies]" class="form-control form-control-sm bg-white book-copies-input text-center fw-bold text-success" placeholder="1" value="${copies}" min="1" oninput="recalcTotalCopies()" required>
             </td>
             <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeBookRow('${rowId}')" title="Remove Book">
+                <button type="button" class="btn btn-sm btn-outline-danger p-1 border-0 rounded-circle" onclick="removeBookRow('${rowId}')" title="বইটি সরান">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
             </td>

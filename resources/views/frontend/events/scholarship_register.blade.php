@@ -27,8 +27,7 @@
     $stdEnabled = fn (string $key) => ($fs['fields'][$key]['enabled'] ?? true) !== false;
     $feeAmount = (float) ($campaign->fee_amount ?? 0);
     $hdr = $campaign->scholarshipHeader();
-    $logoPath = $hdr['logo_side'] === 'hidden' ? null : ($fs['logo_image'] ?? null);
-    $logoUrl = $logoPath ? ((str_starts_with($logoPath, 'http') || str_starts_with($logoPath, '/')) ? $logoPath : asset('storage/' . $logoPath)) : null;
+    $logoUrl = $hdr['logo_side'] === 'hidden' ? null : $campaign->formLogoUrl();
     $logoSize = $hdr['logo_size'];
     $knownWizardFields = array_merge(...array_values($wizardFields));
     $initialWizardStep = 4;
@@ -436,7 +435,7 @@
             <div class="form-header-bar">
                 <div class="d-flex align-items-center gap-2">
                     @if($logoUrl)
-                        <img src="{{ $logoUrl }}" alt="" style="height: {{ min($logoSize, 56) }}px; width: auto; max-width: 90px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px;">
+                        <img src="{{ $logoUrl }}" alt="{{ $hdr['title'] }} logo" style="height: {{ min($logoSize, 56) }}px; width: auto; max-width: 90px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px;">
                     @endif
                     <div>
                         <h5 class="mb-0 fw-bold" style="font-size: 16px;">{{ $hdr['heading'] }}</h5>

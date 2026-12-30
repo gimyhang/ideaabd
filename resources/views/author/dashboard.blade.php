@@ -521,7 +521,7 @@
                 <div class="d-flex flex-column gap-2">
                     @forelse($recentEbooks as $eb)
                         <div class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light bg-opacity-50">
-                            <img src="{{ $eb->cover_url ?? 'https://placehold.co/100x140?text=Cover' }}" 
+                            <img src="{{ $eb->cover_url ?? '/images/placeholder/cover.svg' }}" 
                                  alt="Cover" class="rounded object-fit-cover flex-shrink-0" style="width: 36px; height: 50px;">
                             <div class="overflow-hidden flex-grow-1">
                                 <h6 class="small fw-bold mb-0 text-truncate text-dark">{{ $eb->title }}</h6>
@@ -646,7 +646,7 @@
                         <tr>
                             <td>
                                 @php
-                                    $imgUrl = $post->cover_url ?: ($post->featured_image ? (str_starts_with($post->featured_image, 'http') ? $post->featured_image : asset('storage/' . ltrim($post->featured_image, '/'))) : 'https://placehold.co/80x60?text=Post');
+                                    $imgUrl = $post->cover_url ?: ($post->featured_image ? (str_starts_with($post->featured_image, 'http') ? $post->featured_image : asset('storage/' . ltrim($post->featured_image, '/'))) : '/images/placeholder/wide.svg');
                                 @endphp
                                 <img src="{{ $imgUrl }}" alt="Post" class="rounded object-fit-cover shadow-xs" style="width: 40px; height: 30px;">
                             </td>
@@ -704,7 +704,7 @@
         <div class="d-flex flex-column gap-2 d-md-none">
             @forelse($recentPosts as $post)
                 @php
-                    $imgUrl = $post->cover_url ?: ($post->featured_image ? (str_starts_with($post->featured_image, 'http') ? $post->featured_image : asset('storage/' . ltrim($post->featured_image, '/'))) : 'https://placehold.co/80x60?text=Post');
+                    $imgUrl = $post->cover_url ?: ($post->featured_image ? (str_starts_with($post->featured_image, 'http') ? $post->featured_image : asset('storage/' . ltrim($post->featured_image, '/'))) : '/images/placeholder/wide.svg');
                 @endphp
                 <div class="p-2.5 rounded-3 border bg-light bg-opacity-30">
                     <div class="d-flex align-items-center gap-2 mb-1.5">

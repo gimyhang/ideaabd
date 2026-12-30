@@ -92,7 +92,7 @@
                                         <input id="pcFormasIn" type="number" min="0" step="any" class="form-control form-control-sm text-end font-monospace fw-bold" style="font-size: 14px;" aria-label="ফর্মা">
                                         {{-- Pages per forma: 16 or 32 usually, any number for a custom size --}}
                                         <input id="pcFormaSize" type="number" min="2" max="128" step="1" list="pcFormaList" inputmode="numeric" class="form-control form-control-sm text-end font-monospace fw-semibold bg-light" style="max-width: 76px;" title="প্রতি ফর্মায় পৃষ্ঠা (16, 32 বা অন্য)" aria-label="প্রতি ফর্মায় পৃষ্ঠা">
-                                        <span class="input-group-text font-monospace">pages</span>
+                                        <span class="input-group-text font-monospace">পৃষ্ঠা</span>
                                         <datalist id="pcFormaList"><option value="16"><option value="32"><option value="8"><option value="4"><option value="12"><option value="24"></datalist>
                                     </div>
                                 </div>
@@ -101,10 +101,10 @@
                                 <div class="pc-f pc-f-colors">
                                     <label for="pcColors" class="pc-label">রঙ</label>
                                     <select id="pcColors" class="form-select form-select-sm">
-                                        <option value="1">1 Color</option>
-                                        <option value="2">2 Colors</option>
-                                        <option value="4" selected>4 Colors</option>
-                                        <option value="5">5 Colors</option>
+                                        <option value="1">১ রঙ</option>
+                                        <option value="2">২ রঙ</option>
+                                        <option value="4" selected>৪ রঙ</option>
+                                        <option value="5">৫ রঙ</option>
                                     </select>
                                 </div>
 
@@ -113,8 +113,8 @@
                                     {{-- Label and options are switched by print-cost.js: "Cover" for books, "Sides" for flat work --}}
                                     <label for="pcSides" class="pc-label" id="pcSidesLbl">পিঠ</label>
                                     <select id="pcSides" class="form-select form-select-sm">
-                                        <option value="1" selected>1 Side</option>
-                                        <option value="2">2 Sides</option>
+                                        <option value="1" selected>এক পিঠ</option>
+                                        <option value="2">দুই পিঠ</option>
                                     </select>
                                 </div>
 
@@ -132,16 +132,16 @@
                                 <div class="pc-f pc-f-ccolors" id="pcCoverColorsWrap" hidden>
                                     <label for="pcCoverColors" class="pc-label">প্রচ্ছদের রঙ</label>
                                     <select id="pcCoverColors" class="form-select form-select-sm">
-                                        <option value="1">1 Color</option>
-                                        <option value="2">2 Colors</option>
-                                        <option value="4" selected>4 Colors (CMYK)</option>
-                                        <option value="5">5 Colors</option>
+                                        <option value="1">১ রঙ</option>
+                                        <option value="2">২ রঙ</option>
+                                        <option value="4" selected>৪ রঙ (CMYK)</option>
+                                        <option value="5">৫ রঙ</option>
                                     </select>
                                 </div>
 
                                 {{-- 12. Formas printed in 4 colours (the rest in the Colors above) --}}
                                 <div class="pc-f pc-f-cformas" id="pcColorFormasWrap" hidden>
-                                    <label for="pcColorFormas" class="pc-label" title="কত পুরো ফর্মা ৪ রঙে ছাপা হবে; বাকিটা উপরের রঙে">4-color formas</label>
+                                    <label for="pcColorFormas" class="pc-label" title="কত পুরো ফর্মা ৪ রঙে ছাপা হবে; বাকিটা উপরের রঙে">চার রঙের ফর্মা</label>
                                     <input id="pcColorFormas" type="number" min="0" step="1" value="0" class="form-control form-control-sm text-end font-monospace fw-bold" inputmode="numeric">
                                 </div>
                             </div>
@@ -150,23 +150,23 @@
                             <div class="pc-stats" id="pcKpiStrip" aria-live="polite">
                                 <div class="pc-stat">
                                     <span class="pc-stat-label">কাগজ</span>
-                                    <b class="pc-stat-val" id="pcKpiPaperReams">0.00 Reams</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiPaperSheets">0 Sheets</span> · <span id="pcKpiPaperWaste">5% Waste</span></span>
+                                    <b class="pc-stat-val" id="pcKpiPaperReams">০ রিম</b>
+                                    <span class="pc-stat-sub"><span id="pcKpiPaperSheets">০ শিট</span> · <span id="pcKpiPaperWaste">৫% নষ্ট</span></span>
                                 </div>
                                 <div class="pc-stat">
                                     <span class="pc-stat-label" id="pcKpiFormasLbl">ফর্মা</span>
-                                    <b class="pc-stat-val" id="pcKpiFormas">0 Formas</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiUpsBadge">ডিমাই</span> · <span id="pcKpiFormaSub">0 Pages</span></span>
+                                    <b class="pc-stat-val" id="pcKpiFormas">০ ফর্মা</b>
+                                    <span class="pc-stat-sub"><span id="pcKpiUpsBadge">ডিমাই</span> · <span id="pcKpiFormaSub">০ পৃষ্ঠা</span></span>
                                 </div>
                                 <div class="pc-stat">
                                     <span class="pc-stat-label">প্লেট</span>
-                                    <b class="pc-stat-val" id="pcKpiPlates">0 Plates</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiPlateMethodBadge">1 Color</span> · <span id="pcKpiPlateSub">ভেতর 0 + প্রচ্ছদ 0</span></span>
+                                    <b class="pc-stat-val" id="pcKpiPlates">০ প্লেট</b>
+                                    <span class="pc-stat-sub"><span id="pcKpiPlateMethodBadge">১ রঙ</span> · <span id="pcKpiPlateSub">ভেতর 0 + প্রচ্ছদ 0</span></span>
                                 </div>
                                 <div class="pc-stat">
                                     <span class="pc-stat-label">প্রেস</span>
                                     <b class="pc-stat-val" id="pcKpiImpressions">0 K</b>
-                                    <span class="pc-stat-sub"><span id="pcKpiImpressionBadge">কমপক্ষে ১,০০০</span> · <span id="pcKpiImpressionSub">0 impressions</span></span>
+                                    <span class="pc-stat-sub"><span id="pcKpiImpressionBadge">কমপক্ষে ১,০০০</span> · <span id="pcKpiImpressionSub">০ ছাপ</span></span>
                                 </div>
                             </div>
                         </section>
@@ -307,7 +307,7 @@
                                         <dt class="small text-muted fw-bold mb-0"><label for="pcPressBasis" title="প্রেস কীভাবে বিল করে">প্রেসের বিল</label></dt>
                                         <dd class="mb-0">
                                             <select id="pcPressBasis" class="form-select form-select-sm py-0 px-2 rounded-2" style="font-size: 11px; width: 130px; height: 28px;" title="Per plate = each plate (colour × side) per 1,000 sheets; per side = each forma side per 1,000 on a machine with that many colours; per forma = both sides together">
-                                                <option value="plate" selected>Per plate (color × side)</option>
+                                                <option value="plate" selected>প্রতি প্লেট (রঙ × পিঠ)</option>
                                                 <option value="side">প্রতি পিঠ (মেশিন)</option>
                                                 <option value="forma">প্রতি ফর্মা (২ পিঠ)</option>
                                             </select>
@@ -325,7 +325,7 @@
 
                                 <div class="pc-unitbox rounded-2 text-white text-center shadow-xs">
                                     <div class="small fw-semibold opacity-75 mb-0.5 text-uppercase" style="font-size: 10.5px; letter-spacing: 0.04em;">
-                                        দর <small id="pcRoundedNote" hidden title="ধাপ ধরে উপরে মেলানো">rounded up</small>
+                                        দর <small id="pcRoundedNote" hidden title="ধাপ ধরে উপরে মেলানো">পূর্ণ সংখ্যায়</small>
                                     </div>
                                     <div class="fs-3 fw-bold font-monospace" id="pcUnit2">৳0.00</div>
                                 </div>
@@ -360,7 +360,7 @@
                         <div class="col-md-7">
                             <form class="pc-card pc-rates-add h-100 shadow-xs" id="pcRatesAdd" autocomplete="off">
                                 <header class="pc-card-head mb-2 pb-1 border-bottom">
-                                    <h6 class="pc-h m-0 text-dark fw-bold small">নতুন <span class="text-muted fw-normal">(paper rates are per ream)</span></h6>
+                                    <h6 class="pc-h m-0 text-dark fw-bold small">নতুন <span class="text-muted fw-normal">(কাগজের দাম প্রতি রিমে)</span></h6>
                                 </header>
                                 <div class="row g-2 align-items-end">
                                     <div class="col-md-3 col-6">

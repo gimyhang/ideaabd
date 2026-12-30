@@ -58,8 +58,10 @@ class ItemPurchaseController extends Controller
         $stockBlock = $this->stockData(request()->duplicate(['page' => 1]), $type) + ['types' => self::TYPES, 'type' => $type, 'withBuy' => true];
 
         // from the product list, "buy what is running out": the lines are filled in, the numbers can be changed
-        $low = ! request()->boolean('low') ? [] : Product::where('type', $type)->low()->where('stock_status', '!=', 'pre_order')->orderBy('stock')->limit(60)->get()
-            ->map(fn ($p) => ['id' => $p->id, 'title' => $p->title, 'qty' => max(1, 2 * (int) ($p->reorder_level ?? \App\Support\StockAlerts::settings()['level']) - (int) $p->stock), 'cost' => $p->cost_price !== null ? (float) $p->cost_price : '', 'price' => (float) $p->price])->all();
+        // (?low=1), or one product (?buy=12)
+        $buy = is_scalar($b = request()->input('buy')) ? (int) $b : 0;
+        $low = ! request()->boolean('low') && ! $buy ? [] : Product::where('type', $type)->when($buy, fn ($q) => $q->whereKey($buy), fn ($q) => $q->low()->where('stock_status', '!=', 'pre_order'))->orderBy('stock')->limit(60)->get()
+            ->map(fn ($p) => ['id' => $p->id, 'title' => self::shown($p), 'qty' => max(1, 2 * (int) ($p->reorder_level ?? \App\Support\StockAlerts::settings()['level']) - (int) $p->stock), 'cost' => $p->cost_price !== null ? (float) $p->cost_price : '', 'price' => (float) $p->price])->all();
 
         return view('admin.purchases.item-create', compact('type', 'label', 'purchaseNo', 'vendors', 'categories', 'stockBlock', 'low'));
     }
@@ -75,7 +77,7 @@ class ItemPurchaseController extends Controller
                 $like = '%' . $q . '%';
                 $w->where(fn ($x) => $x->where('title', 'like', $like)->orWhere('sku', 'like', $like)->orWhere('brand', 'like', $like));
             })
-            ->orderBy('title')->limit(12)->get(['id', 'title', 'sku', 'stock', 'price']);
+            ->orderBy('title')->limit(12)->get(['id', 'title', 'sku', 'stock', 'price', 'unit', 'unit_amount', 'variant_label']);
 
         // Most recent buying price per product, so the cost field can be pre-filled.
         $last = PublisherPurchaseItem::whereIn('product_id', $rows->pluck('id'))
@@ -83,7 +85,7 @@ class ItemPurchaseController extends Controller
             ->unique('product_id')->pluck('unit_cost_price', 'product_id');
 
         return response()->json($rows->map(fn ($p) => [
-            'id' => $p->id, 'title' => $p->title, 'sku' => $p->sku, 'stock' => (int) $p->stock, 'price' => (float) $p->price,
+            'id' => $p->id, 'title' => $p->title, 'label' => self::shown($p), 'sku' => $p->sku, 'stock' => (int) $p->stock, 'price' => (float) $p->price,
             'last_cost' => isset($last[$p->id]) ? (float) $last[$p->id] : null,
         ])->values());
     }
@@ -111,13 +113,13 @@ class ItemPurchaseController extends Controller
             'items.*.sale_price' => 'nullable|numeric|min:0',
             'items.*.category_id' => 'nullable|integer|exists:product_categories,id',
         ], [
-            'vendor_name.required' => 'Vendor is required.',
-            'items.required' => 'Add at least one item.',
+            'vendor_name.required' => 'বিক্রেতার নাম লিখুন।',
+            'items.required' => 'অন্তত একটি পণ্য দিন।',
         ]);
 
         foreach ($data['items'] as $i => $row) {
             if (empty($row['product_id']) && trim((string) ($row['title'] ?? '')) === '') {
-                throw ValidationException::withMessages(["items.$i.title" => 'Choose an item or enter a name.']);
+                throw ValidationException::withMessages(["items.$i.title" => 'পণ্য বাছুন অথবা নাম লিখুন।']);
             }
         }
 
@@ -128,10 +130,13 @@ class ItemPurchaseController extends Controller
         $grand = round($subtotal - $discount, 2);
 
         if ($discount > $subtotal + 0.004) {
-            throw ValidationException::withMessages(['discount' => 'Discount exceeds the subtotal.']);
+            throw ValidationException::withMessages(['discount' => 'ছাড় উপমোটের চেয়ে বেশি।']);
+        }
+        if ($paid > 0 && ! $request->user()->hasPermission('purchases.pay')) {
+            throw ValidationException::withMessages(['paid_amount' => 'টাকা দেওয়ার অনুমতি আপনার নেই। পরিশোধ ০ রেখে বিলটি রাখুন।']);
         }
         if ($paid > $grand + 0.004) {
-            throw ValidationException::withMessages(['paid_amount' => 'Paid exceeds the total.']);
+            throw ValidationException::withMessages(['paid_amount' => 'পরিশোধ মোট টাকার চেয়ে বেশি।']);
         }
 
         $purchase = DB::transaction(function () use ($data, $type, $discount, $paid, $request) {
@@ -232,128 +237,194 @@ class ItemPurchaseController extends Controller
             return $purchase;
         });
 
-        return redirect()->route('admin.purchases.show', $purchase->id)->with('success', "Purchase {$purchase->purchase_no} saved.");
+        return redirect()->route('admin.purchases.show', $purchase->id)->with('success', "ক্রয় বিল {$purchase->purchase_no} লেখা হয়েছে, স্টকে যোগ হয়েছে।");
     }
-    /** Stock list for stationery, electronics and grocery. */
-    public function stock(Request $request): View
+    private const STATES = ['' => 'সব মজুদ', 'low' => 'কম বা শেষ', 'out' => 'শেষ', 'have' => 'আছে', 'nocost' => 'কেনা দাম নেই', 'never' => 'কখনো কেনা লেখা হয়নি', 'twin' => 'একই নামে একাধিক'];
+
+    private const SORTS = ['' => 'বিভাগ অনুযায়ী', 'least' => 'কম মজুদ আগে', 'most' => 'বেশি মজুদ আগে', 'value' => 'বেশি দামের মজুদ আগে', 'last' => 'সম্প্রতি কেনা আগে', 'title' => 'নাম অনুযায়ী'];
+
+    /** Stock of the shop products: stationery, electronics, appliances and grocery. */
+    public function stock(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
-        $type = $request->input('type');
-        $types = self::TYPES;
-        $search = $request->string('q')->trim()->value();
-        $data = $this->stockData($request, $type);
+        $type = $this->type($request);
+        if ($request->input('export') === 'csv') {
+            return $this->stockCsv($request, $type);
+        }
 
-        return view('admin.purchases.item-stock', $data + compact('types', 'type', 'search') + ['withBuy' => false]);
+        return view('admin.purchases.item-stock', $this->stockData($request, $type) + ['types' => self::TYPES, 'type' => $type, 'withBuy' => false]);
     }
 
-    /** Live stock block embedded in the purchase form (HTML fragment, refreshed by JS). */
+    /** The list alone (HTML fragment, refreshed by JS): on the stock page and in the purchase form. */
     public function stockList(Request $request): View
     {
-        $type = array_key_exists($request->input('type'), self::TYPES) ? $request->input('type') : null;
+        $type = $this->type($request);
 
-        return view('admin.purchases.partials.item-stock-list', $this->stockData($request, $type) + [
-            'types' => self::TYPES, 'type' => $type, 'withBuy' => $request->boolean('buy'),
-        ]);
+        return view('admin.purchases.partials.item-stock-list', $this->stockData($request, $type) + ['types' => self::TYPES, 'type' => $type, 'withBuy' => $request->boolean('buy')]);
     }
 
-    /** Merge duplicate products (same type) into one: stock is summed and purchase lines are re-pointed. */
+    /** Merge duplicate products (same type, same pack) into one: stock is summed, purchase lines, reviews and links follow. */
     public function merge(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
             'keep_id' => 'required|integer|exists:products,id',
-            'merge_ids' => 'required|array|min:1',
+            'merge_ids' => 'required|array|min:1|max:50',
             'merge_ids.*' => 'integer|exists:products,id|different:keep_id',
         ]);
 
-        $merged = DB::transaction(function () use ($data) {
+        [$keep, $n] = DB::transaction(function () use ($data) {
             $keep = Product::whereKey($data['keep_id'])->lockForUpdate()->firstOrFail();
             $others = Product::whereIn('id', $data['merge_ids'])->lockForUpdate()->get();
 
-            if ($others->contains(fn ($p) => $p->type !== $keep->type)) {
-                throw ValidationException::withMessages(['merge_ids' => 'Only items of the same type can be merged.']);
+            if ($others->contains(fn ($p) => self::twinKey($p) !== self::twinKey($keep))) {
+                throw ValidationException::withMessages(['merge_ids' => 'শুধু একই ধরন, নাম ও মাপের পণ্য এক করা যায়।']);
             }
 
             $had = (int) $keep->stock;
             foreach ($others as $other) {
-                $keep->stock = (int) $keep->stock + (int) $other->stock;
-                $keep->category_id = $keep->category_id ?: $other->category_id;
-                $keep->brand = $keep->brand ?: $other->brand;
+                $keep->stock = (int) $keep->stock + max(0, (int) $other->stock);
+                foreach (['category_id', 'brand', 'cost_price', 'cover_image', 'barcode', 'reorder_level'] as $k) {
+                    $keep->$k = $keep->$k ?? $other->$k;
+                }
                 PublisherPurchaseItem::where('product_id', $other->id)->update(['product_id' => $keep->id]);
-                $other->delete();
+                foreach (['reviews', 'product_batches', 'product_slugs'] as $table) {
+                    if (\App\Support\SchemaCache::has($table) && \App\Support\SchemaCache::hasColumn($table, 'product_id')) {
+                        DB::table($table)->where('product_id', $other->id)->update(['product_id' => $keep->id]);
+                    }
+                }
+                $gone = (int) $other->stock;
+                Product::whereKey($other->id)->update(['stock' => 0]);     // its goods are on the kept one: restoring it must not count them twice
+                \App\Support\ProductStock::log($other->id, $gone, 0, 'manual', null, null, "“{$keep->title}” (#{$keep->id}) পণ্যের সঙ্গে এক করা হয়েছে");
+                $other->refresh()->delete();
+                if (\App\Support\SchemaCache::has('product_slugs')) {       // the old address opens the kept product
+                    DB::table('product_slugs')->updateOrInsert(['slug' => $other->slug], ['product_id' => $keep->id, 'created_at' => now(), 'updated_at' => now()]);
+                }
             }
-            $keep->stock_status = $keep->stock > 0 ? 'in_stock' : $keep->stock_status;
+            if ($keep->stock > 0 && $keep->stock_status === 'out_of_stock') {
+                $keep->stock_status = 'in_stock';
+            }
             $keep->save();
+            $keep->refreshRating();
             \App\Support\ProductStock::log($keep->id, $had, (int) $keep->stock, 'manual', null, null, 'একই পণ্য এক করা হয়েছে');
 
-            return $others->count();
+            return [$keep, $others->count()];
         });
-
-        $msg = "{$merged} duplicate(s) merged.";
+        app(\App\Services\AdminAccessService::class)->log('product_merge', "“{$keep->title}”: আরও {$n}টি একই পণ্য (#" . implode(', #', $data['merge_ids']) . ') এক করা হয়েছে', Product::class, $keep->id);
+        $msg = "“{$keep->title}” এক করা হয়েছে, এখন মজুদ " . \App\Support\Bn::num($keep->stock) . '।';
 
         return $request->wantsJson() ? response()->json(['message' => $msg]) : back()->with('success', $msg);
     }
 
+    /** Two products with this in common are one thing entered twice. Another size, pack or colour is another product. */
+    private static function twinKey(Product $p): string
+    {
+        $plain = fn ($v) => preg_replace('/[^\p{L}\p{M}\p{N}.]+/u', '', mb_strtolower((string) $v));
+
+        return implode('|', [$p->type, $plain($p->title), $plain($p->variant_label), $p->unit, (float) $p->unit_amount]);
+    }
+
+    /** The name with its size, so that 5 kg and 25 kg of one rice are told apart. */
+    private static function shown(Product $p): string
+    {
+        return trim($p->title . ' ' . implode(' ', array_filter([$p->variant_label, $p->pack_label])));
+    }
+
+    private function type(Request $request): ?string
+    {
+        return is_string($t = $request->input('type')) && isset(self::TYPES[$t]) ? $t : null;
+    }
+
+    private function stockFilters(Request $request): array
+    {
+        $text = fn (string $k) => is_scalar($v = $request->input($k)) ? trim((string) $v) : '';
+        $cat = $text('category_id');
+
+        return [
+            'q' => mb_substr($text('q'), 0, 100), 'category_id' => $cat === 'none' ? 'none' : ((int) $cat ?: ''),
+            'state' => isset(self::STATES[$text('state')]) ? $text('state') ?: ($request->boolean('low') ? 'low' : '') : '',
+            'sort' => isset(self::SORTS[$text('sort')]) ? $text('sort') : '',
+        ];
+    }
+
+    /** Products of the filters, with how many were bought and when last. */
+    private function stockQuery(?string $type, array $f, $twins)
+    {
+        $bought = PublisherPurchaseItem::query()->join('publisher_purchases as b', 'b.id', '=', 'publisher_purchase_items.purchase_id')->whereNull('b.deleted_at')
+            ->whereNotNull('publisher_purchase_items.product_id')
+            ->select('publisher_purchase_items.product_id', DB::raw('SUM(publisher_purchase_items.quantity) as qty'), DB::raw('MAX(b.purchase_date) as last_at'))
+            ->groupBy('publisher_purchase_items.product_id');
+
+        $q = Product::query()->leftJoinSub($bought, 'pp', 'pp.product_id', '=', 'products.id')
+            ->leftJoin('product_categories as pc', 'pc.id', '=', 'products.category_id')
+            ->whereIn('products.type', $type ? [$type] : array_keys(self::TYPES))
+            ->when($f['q'] !== '', function ($q) use ($f) {
+                foreach (array_filter(preg_split('/\s+/u', $f['q'])) as $word) {
+                    $like = '%' . addcslashes($word, '\\%_') . '%';
+                    $q->where(fn ($w) => $w->where('products.title', 'like', $like)->orWhere('products.sku', 'like', $like)->orWhere('products.brand', 'like', $like)
+                        ->orWhere('products.barcode', 'like', $like)->orWhere('products.supplier', 'like', $like));
+                }
+            })
+            ->when($f['category_id'] === 'none', fn ($q) => $q->whereNull('products.category_id'))
+            ->when(is_int($f['category_id']), fn ($q) => $q->where('products.category_id', $f['category_id']))
+            ->when($f['state'] === 'low', fn ($q) => $q->low())
+            ->when($f['state'] === 'out', fn ($q) => $q->where('products.stock', '<=', 0))
+            ->when($f['state'] === 'have', fn ($q) => $q->where('products.stock', '>', 0))
+            ->when($f['state'] === 'nocost', fn ($q) => $q->where(fn ($w) => $w->whereNull('products.cost_price')->orWhere('products.cost_price', '<=', 0)))
+            ->when($f['state'] === 'never', fn ($q) => $q->whereNull('pp.product_id'))
+            ->when($f['state'] === 'twin', fn ($q) => $q->whereIn('products.id', $twins->flatten()->pluck('id')))
+            ->with('category:id,name')
+            ->select('products.*', DB::raw('COALESCE(pp.qty, 0) as purchased_qty'), 'pp.last_at');
+
+        match ($f['sort']) {
+            'least' => $q->orderBy('products.stock'),
+            'most'  => $q->orderByDesc('products.stock'),
+            'value' => $q->orderByRaw('products.stock * COALESCE(products.cost_price, 0) DESC'),
+            'last'  => $q->orderByRaw('pp.last_at IS NULL')->orderByDesc('pp.last_at'),
+            'title' => $q,
+            default => $q->orderBy('products.type')->orderByRaw('pc.name is null')->orderBy('pc.name'),
+        };
+
+        return $q->orderBy('products.title')->orderBy('products.id');
+    }
+
     private function stockData(Request $request, ?string $type): array
     {
-        $scoped = in_array($type, array_keys(self::TYPES), true);
-        $search = $request->string('q')->trim()->value();
-        $threshold = 5;
+        $f = $this->stockFilters($request);
+        $base = Product::whereIn('type', $type ? [$type] : array_keys(self::TYPES));
 
-        $purchased = PublisherPurchaseItem::query()
-            ->whereNotNull('product_id')
-            ->select('product_id', DB::raw('SUM(quantity) as qty'), DB::raw('MAX(created_at) as last_at'))
-            ->groupBy('product_id');
-
-        $products = Product::query()
-            ->leftJoinSub($purchased, 'pp', 'pp.product_id', '=', 'products.id')
-            ->whereIn('products.type', array_keys(self::TYPES))
-            ->when($scoped, fn ($q) => $q->where('products.type', $type))
-            ->when($search !== '', function ($q) use ($search) {
-                $like = '%' . $search . '%';
-                $q->where(fn ($w) => $w->where('products.title', 'like', $like)->orWhere('products.sku', 'like', $like)->orWhere('products.brand', 'like', $like));
-            })
-            ->when($request->boolean('low'), fn ($q) => $q->where('products.stock', '<=', $threshold))
-            ->when($request->input('category_id') === 'none', fn ($q) => $q->whereNull('products.category_id'))
-            ->when($request->filled('category_id') && $request->input('category_id') !== 'none', fn ($q) => $q->where('products.category_id', $request->integer('category_id')))
-            ->leftJoin('product_categories as pc', 'pc.id', '=', 'products.category_id')
-            ->with('category:id,name')
-            ->select('products.*', DB::raw('COALESCE(pp.qty, 0) as purchased_qty'), 'pp.last_at')
-            ->orderBy('products.type')->orderByRaw('pc.name is null')->orderBy('pc.name')->orderBy('products.title')
-            ->paginate(50)->withQueryString();
-
-        $categories = ProductCategory::whereIn('type', array_keys(self::TYPES))
-            ->when($scoped, fn ($q) => $q->where('type', $type))
-            ->orderBy('type')->orderBy('name')->get(['id', 'name', 'type']);
-
-        $base = Product::whereIn('type', $scoped ? [$type] : array_keys(self::TYPES));
-        $kpis = [
-            'items' => (clone $base)->count(),
-            'units' => (int) (clone $base)->sum('stock'),
-            'low'   => (clone $base)->where('stock', '<=', $threshold)->count(),
-            'out'   => (clone $base)->where('stock', '<=', 0)->count(),
-            'value' => (float) (clone $base)->sum(DB::raw('stock * price')),
-        ];
-
-        // Category menu: one tab per category with its item/unit counts (independent of the category filter).
-        $counts = (clone $base)->select('category_id', DB::raw('COUNT(*) as items'), DB::raw('SUM(stock) as units'))->groupBy('category_id')->get()->keyBy(fn ($r) => $r->category_id ?? 'none');
-        $tabs = $categories->map(fn ($c) => [
-            'key' => (string) $c->id, 'name' => $c->name, 'type' => $c->type,
-            'items' => (int) ($counts[$c->id]->items ?? 0), 'units' => (int) ($counts[$c->id]->units ?? 0),
-        ])->filter(fn ($t) => $t['items'] > 0)->values();
-        if (isset($counts['none'])) {
-            $tabs->push(['key' => 'none', 'name' => 'Uncategorized', 'type' => null, 'items' => (int) $counts['none']->items, 'units' => (int) $counts['none']->units]);
-        }
-
-        // Probable duplicates: same type and same title once case, spaces and punctuation are ignored.
-        $dupes = (clone $base)->get(['id', 'type', 'title', 'sku', 'stock', 'category_id'])
-            ->groupBy(fn ($p) => $p->type . '|' . preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower($p->title)))
-            ->filter(fn ($g) => $g->count() > 1)->values();
+        $dupes = (clone $base)->get(['id', 'type', 'title', 'sku', 'stock', 'price', 'category_id', 'unit', 'unit_amount', 'variant_label'])
+            ->groupBy(fn ($p) => self::twinKey($p))->filter(fn ($g) => $g->count() > 1)->values();
         if ($dupes->isNotEmpty()) {
             $used = PublisherPurchaseItem::whereIn('product_id', $dupes->flatten()->pluck('id'))->select('product_id', DB::raw('COUNT(*) as n'))->groupBy('product_id')->pluck('n', 'product_id');
             $dupes = $dupes->map(fn ($g) => $g->sortByDesc(fn ($p) => [(int) ($used[$p->id] ?? 0), (int) $p->stock, -$p->id])->values()
                 ->each(fn ($p) => $p->used = (int) ($used[$p->id] ?? 0)));
         }
 
-        return compact('products', 'kpis', 'categories', 'tabs', 'dupes');
+        $query = $this->stockQuery($type, $f, $dupes);
+        $count = (clone $query)->reorder()->toBase()->getCountForPagination();
+        $per = $request->boolean('all') ? max(1, $count) : 50;
+        $page = min(max(1, (int) ceil($count / $per)), max(1, is_scalar($p = $request->input('page')) ? (int) $p : 1));
+        $products = $query->paginate($per, ['*'], 'page', $page, $count)->withQueryString();
+
+        $money = 'CASE WHEN stock > 0 THEN stock ELSE 0 END';
+        $k = (clone $base)->toBase()->selectRaw("COUNT(*) AS items, COALESCE(SUM({$money}), 0) AS units, COALESCE(SUM(({$money}) * COALESCE(cost_price, 0)), 0) AS cost,
+            COALESCE(SUM(({$money}) * price), 0) AS sale, COALESCE(SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END), 0) AS gone, COALESCE(SUM(CASE WHEN stock > 0 AND COALESCE(cost_price, 0) <= 0 THEN 1 ELSE 0 END), 0) AS nocost")->first();
+        $kpis = ['items' => (int) $k->items, 'units' => (int) $k->units, 'cost' => (float) $k->cost, 'sale' => (float) $k->sale, 'out' => (int) $k->gone, 'nocost' => (int) $k->nocost, 'low' => (clone $base)->low()->count()];
+
+        // counts of each category, whatever the other filters say
+        $counts = (clone $base)->toBase()->selectRaw('type, category_id, COUNT(*) as items, SUM(CASE WHEN stock > 0 THEN stock ELSE 0 END) as units')->groupBy('type', 'category_id')->get()->keyBy(fn ($r) => $r->type . '|' . ($r->category_id ?? 'none'));
+        $cats = ProductCategory::whereIn('type', $type ? [$type] : array_keys(self::TYPES))->orderBy('name')->get(['id', 'name', 'type'])->groupBy('type');
+
+        return ['products' => $products, 'kpis' => $kpis, 'counts' => $counts, 'cats' => $cats, 'dupes' => $dupes, 'sf' => $f, 'stockStates' => self::STATES, 'stockSorts' => self::SORTS];
+    }
+
+    private function stockCsv(Request $request, ?string $type): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $f = $this->stockFilters($request);
+        $twins = $f['state'] === 'twin' ? $this->stockData($request, $type)['dupes'] : collect();
+        $rows = $this->stockQuery($type, $f, $twins)->get()->map(fn ($p) => [$p->title . ($p->variant_label ? " ({$p->variant_label})" : ''), $p->pack_label, self::TYPES[$p->type] ?? $p->type, $p->category?->name, $p->brand, $p->sku, $p->barcode,
+            (int) $p->stock, (int) $p->purchased_qty, $p->cost_price !== null ? \App\Support\Csv::n($p->cost_price) : '', \App\Support\Csv::n($p->price), \App\Support\Csv::n(max(0, $p->stock) * (float) $p->cost_price), substr((string) $p->last_at, 0, 10)]);
+
+        return \App\Support\Csv::download('product-stock' . ($type ? '-' . $type : ''), ['পণ্য', 'প্যাক', 'ধরন', 'বিভাগ', 'ব্র্যান্ড', 'SKU', 'বারকোড', 'মজুদ', 'মোট কেনা', 'কেনা দাম', 'বিক্রির দাম', 'মজুদের মূল্য', 'শেষ কেনা'], $rows);
     }
 
     private function nextNumber(string $type): string

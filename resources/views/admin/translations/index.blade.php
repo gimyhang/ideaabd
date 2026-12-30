@@ -32,24 +32,24 @@
                 <circle class="tr-ring-track" cx="60" cy="60" r="52"/>
                 <circle class="tr-ring-value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="{{ $ready }} 100"/>
             </svg>
-            <div class="tr-ring-text"><strong data-stat="ready">{{ $ready }}</strong><small>% ready</small></div>
+            <div class="tr-ring-text"><strong data-stat="ready">{{ $ready }}</strong><small>% তৈরি</small></div>
         </div>
         <div class="tr-hero-main">
             <h2>সাইটের লেখা</h2>
             <p>এখানে যা লিখবেন সেটাই সাইটে দেখাবে। খালি রাখলে আগের লেখা থাকবে (ধূসর)।</p>
             <div class="tr-kpis">
-                <div class="tr-kpi"><i class="fa-solid fa-key"></i><strong data-stat="total">{{ number_format($stats['total']) }}</strong><span>টি লেখা</span></div>
+                <div class="tr-kpi"><i class="fa-solid fa-key"></i><strong data-stat="total">{{ \App\Support\Bn::text(number_format($stats['total'])) }}</strong><span>টি লেখা</span></div>
                 <div class="tr-kpi"><i class="fa-solid fa-layer-group"></i><strong data-stat="groups">{{ $stats['groups'] }}</strong><span>দল</span></div>
-                <div class="tr-kpi is-blue"><i class="fa-solid fa-pen-nib"></i><strong data-stat="custom">{{ number_format($stats['custom']) }}</strong><span>নিজের মতো</span></div>
-                <div class="tr-kpi is-amber"><i class="fa-solid fa-circle-exclamation"></i><strong data-stat="missing">{{ number_format($stats['missing']) }}</strong><span>নেই</span></div>
+                <div class="tr-kpi is-blue"><i class="fa-solid fa-pen-nib"></i><strong data-stat="custom">{{ \App\Support\Bn::text(number_format($stats['custom'])) }}</strong><span>নিজের মতো</span></div>
+                <div class="tr-kpi is-amber"><i class="fa-solid fa-circle-exclamation"></i><strong data-stat="missing">{{ \App\Support\Bn::text(number_format($stats['missing'])) }}</strong><span>নেই</span></div>
             </div>
         </div>
         <div class="tr-langs">
             @foreach($langs as $loc => $name)
                 <div class="tr-lang-bar" data-lang-bar="{{ $loc }}">
                     <div class="tr-lang-bar-top">
-                        <span><b>{{ strtoupper($loc) }}</b> {{ $name }}{{ $loc === 'ar' ? ' · optional' : '' }}</span>
-                        <span><strong data-pct>{{ $stats['langs'][$loc]['percent'] }}</strong>% · <span data-count>{{ $stats['langs'][$loc]['count'] }}</span></span>
+                        <span><b>{{ strtoupper($loc) }}</b> {{ $name }}{{ $loc === 'ar' ? ' · ঐচ্ছিক' : '' }}</span>
+                        <span><strong data-pct>{{ \App\Support\Bn::text($stats['langs'][$loc]['percent']) }}</strong>% · <span data-count>{{ \App\Support\Bn::text($stats['langs'][$loc]['count']) }}</span></span>
                     </div>
                     <div class="tr-meter"><i style="width: {{ $stats['langs'][$loc]['percent'] }}%"></i></div>
                 </div>
@@ -82,11 +82,11 @@
     {{-- Groups --}}
     <div class="tr-groups" id="trGroups">
         <button type="button" data-group="" class="tr-chip {{ $group === '' ? 'is-on' : '' }}">
-            <span>সব</span><b>{{ $stats['total'] }}</b>
+            <span>সব</span><b>{{ \App\Support\Bn::text($stats['total']) }}</b>
         </button>
         @foreach($groups as $g)
             <button type="button" data-group="{{ $g['name'] }}" class="tr-chip {{ $group === $g['name'] ? 'is-on' : '' }}" style="--p: {{ $g['percent'] }}%">
-                <span>{{ $g['name'] }}</span><b>{{ $g['total'] }}</b><i class="tr-chip-meter"></i>
+                <span>{{ $g['name'] }}</span><b>{{ \App\Support\Bn::text($g['total']) }}</b><i class="tr-chip-meter"></i>
             </button>
         @endforeach
     </div>
@@ -96,7 +96,7 @@
     </div>
 
     <p class="tr-note"><i class="fa-solid fa-circle-info"></i>
-        পাতায় ব্যবহার করতে লিখুন <code>@{{ __('group.key') }}</code>. Words like <code>:attribute</code> are filled in by the site — keep them in every language.
+        পাতায় ব্যবহার করতে লিখুন <code>@{{ __('group.key') }}</code>। এমন শব্দ <code>:attribute</code> are filled in by the site — keep them in every language.
         Visitors who pick a language other than Bangla or English get Google Translate.</p>
 </div>
 
@@ -106,7 +106,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content tr-modal" id="trAddForm" novalidate>
             <div class="tr-modal-head">
-                <div><h5 id="trAddTitle">লেখা যোগ করুন</h5><p>A new text you can use in pages.</p></div>
+                <div><h5 id="trAddTitle">লেখা যোগ করুন</h5><p>পাতায় ব্যবহারের জন্য নতুন লেখা।</p></div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
             </div>
             <div class="tr-modal-body">
@@ -129,7 +129,7 @@
                     <span>ইংরেজি <button type="button" class="tr-suggest is-text" data-add-suggest><i class="fa-solid fa-wand-magic-sparkles"></i> পরামর্শ</button></span>
                     <textarea name="text_en" rows="2" maxlength="2000" placeholder="Buy Now"></textarea>
                 </label>
-                <label class="tr-field"><span>আরবি <em>optional</em></span><textarea name="text_ar" rows="2" maxlength="2000" dir="rtl" placeholder="اشتري الآن"></textarea></label>
+                <label class="tr-field"><span>আরবি <em>না দিলেও চলে</em></span><textarea name="text_ar" rows="2" maxlength="2000" dir="rtl" placeholder="اشتري الآن"></textarea></label>
                 <div class="tr-form-error" id="trAddError" hidden></div>
             </div>
             <div class="tr-modal-foot">

@@ -234,8 +234,8 @@ class InventoryAdminTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $res = $this->get(route('admin.purchases.monthly-report'));
-        $res->assertOk()->assertSee('purchases-report.css', false)->assertSee('PUR-M-1')->assertSee('বাকি')->assertSee('উপকরণ');
-        $this->get(route('admin.purchases.monthly-report', ['month' => 1, 'year' => 2020]))->assertOk()->assertSee('January 2020');
+        $res->assertOk()->assertSee('PUR-M-1')->assertSee('বাকি')->assertSee('কাগজ ও ছাপা');
+        $this->get(route('admin.purchases.monthly-report', ['month' => 1, 'year' => 2020]))->assertOk()->assertSee('জানুয়ারি ২০২০');
     }
 
     public function test_stall_setup_flow_codes_receive_now_merging_and_picker_filters(): void

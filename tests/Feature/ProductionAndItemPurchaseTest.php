@@ -179,7 +179,7 @@ class ProductionAndItemPurchaseTest extends TestCase
 
         $this->get(route('admin.purchases.electronics'))->assertOk()->assertSee('piStockBody', false)->assertSee('Webcam Pro')->assertDontSee('Red Pen');
         $this->get(route('admin.purchases.items.stock-list', ['type' => 'electronics', 'q' => 'nomatch']))->assertOk()->assertDontSee('Webcam Pro');
-        $this->get(route('admin.purchases.items.stock-list', ['type' => 'electronics', 'category_id' => $cam->id, 'buy' => 1]))->assertOk()->assertSee('Webcam Pro')->assertSee('pi-buy', false)->assertSee('pi-tab', false);
+        $this->get(route('admin.purchases.items.stock-list', ['type' => 'electronics', 'category_id' => $cam->id, 'buy' => 1]))->assertOk()->assertSee('Webcam Pro')->assertSee('pi-buy', false)->assertSee('Cameras');
         $this->get(route('admin.purchases.items.stock-list', ['type' => 'electronics', 'category_id' => $cam->id]))->assertOk()->assertDontSee('pi-buy', false);
         $this->get(route('admin.purchases.items.stock-list', ['category_id' => 'none']))->assertOk()->assertSee('Red Pen')->assertDontSee('Webcam Pro');
     }
@@ -191,14 +191,14 @@ class ProductionAndItemPurchaseTest extends TestCase
         $b = \App\Models\Product::create(['type' => 'stationery', 'title' => 'blue-pen', 'slug' => 'blue-pen-m2', 'price' => 10, 'stock' => 6, 'is_active' => true]);
         $other = \App\Models\Product::create(['type' => 'electronics', 'title' => 'Blue Pen', 'slug' => 'blue-pen-m3', 'price' => 10, 'stock' => 1, 'is_active' => true]);
 
-        $this->get(route('admin.purchases.items.stock-list'))->assertOk()->assertSee('1 duplicate group', false)->assertSee('pi-merge', false);
+        $this->get(route('admin.purchases.items.stock-list'))->assertOk()->assertSee('একই পণ্য একাধিকবার আছে: ১টি')->assertSee('merge_ids[]', false);
 
         $this->postJson(route('admin.purchases.items.merge'), ['keep_id' => $a->id, 'merge_ids' => [$other->id]])->assertStatus(422);
         $this->postJson(route('admin.purchases.items.merge'), ['keep_id' => $a->id, 'merge_ids' => [$b->id]])->assertOk();
 
         $this->assertNull(\App\Models\Product::find($b->id));
         $this->assertSame(10, (int) $a->fresh()->stock);
-        $this->get(route('admin.purchases.items.stock-list'))->assertOk()->assertDontSee('duplicate group', false);
+        $this->get(route('admin.purchases.items.stock-list'))->assertOk()->assertDontSee('একই পণ্য একাধিকবার');
     }
 
     public function test_guests_are_blocked_from_production(): void
@@ -270,7 +270,7 @@ class ProductionAndItemPurchaseTest extends TestCase
             'items' => [['title' => 'Charger', 'quantity' => 2, 'cost_price' => 100]],
         ])->assertSessionHasNoErrors();
 
-        $this->get(route('admin.purchases.monthly-report'))->assertOk()->assertSee('ইলেকট্রনিক্স')->assertSee('ELC-M-1');
+        $this->get(route('admin.purchases.monthly-report'))->assertOk()->assertSee('ইলেকট্রনিকস')->assertSee('ELC-M-1');
         $this->get(route('admin.purchases.index'))->assertOk()
             ->assertSee(route('admin.purchases.stationery'), false)
             ->assertSee(route('admin.production.index'), false);

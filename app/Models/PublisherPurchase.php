@@ -92,12 +92,11 @@ class PublisherPurchase extends Model
      */
     public function useAdvance(): float
     {
-        $name = $this->vendor_name ?: $this->supplier_name;
-        if (! $this->publisher_id && ! $name) {
+        $party = \App\Support\SupplierLedger::resolve($this->publisher_id ? 'pub_' . $this->publisher_id : 'vendor_' . ($this->vendor_name ?: $this->supplier_name));
+        if (! $party || $party['key'] === \App\Support\SupplierLedger::NONE) {
             return 0.0;
         }
-        $rows = PublisherPayment::whereNull('purchase_id')->where('amount', '>', 0)
-            ->when($this->publisher_id, fn ($q) => $q->where('publisher_id', $this->publisher_id), fn ($q) => $q->whereNull('publisher_id')->where('vendor_name', $name))
+        $rows = \App\Support\SupplierLedger::paymentsOf(PublisherPayment::whereNull('purchase_id')->where('amount', '>', 0), $party)
             ->orderBy('payment_date')->orderBy('id')->lockForUpdate()->get();
         $used = 0.0;
         foreach ($rows as $row) {
@@ -110,7 +109,7 @@ class PublisherPurchase extends Model
                 $used += (float) $row->amount;
                 continue;
             }
-            $part = $row->replicate();
+            $part = $row->replicate(['submit_key']);
             $part->fill(['purchase_id' => $this->id, 'amount' => $need, 'payment_no' => PublisherPayment::nextPaymentNo(),
                 'note' => mb_substr(trim($row->note . ' [অগ্রিম ' . $row->payment_no . ' থেকে]'), 0, 250)])->save();
             $row->update(['amount' => round((float) $row->amount - $need, 2)]);

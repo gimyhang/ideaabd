@@ -70,7 +70,7 @@
                     '<label class="ck-store-check"><input type="checkbox" class="form-check-input" data-bucket="' + esc(k) + '"' + (chosen[k] && b.cleanable > 0 ? ' checked' : '') + (b.cleanable > 0 ? '' : ' disabled') + ' aria-label="' + esc(b.label) + '"></label>') +
                 '<span class="ck-store-dot" style="background:' + (COLORS[k] || '#94a3b8') + '"></span>' +
                 '<div class="ck-store-name"><strong>' + esc(b.label) + (RISKY[k] ? ' <em>confirm</em>' : '') + '</strong><small>' + esc(b.hint) + '</small></div>' +
-                '<div class="ck-store-size"><b>' + human(b.bytes) + '</b><small>' + Number(b.files).toLocaleString('en-IN') + ' files</small>' +
+                '<div class="ck-store-size"><b>' + human(b.bytes) + '</b><small>' + bnNum(Number(b.files)) + ' ফাইল</small>' +
                 '<span class="ck-store-mini"><i style="width:' + pct + '%;background:' + (COLORS[k] || '#94a3b8') + '"></i></span></div>' +
                 '<div class="ck-store-right">' + right + '</div></li>';
         }).join('');

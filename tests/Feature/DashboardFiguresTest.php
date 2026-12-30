@@ -65,7 +65,7 @@ class DashboardFiguresTest extends TestCase
         $this->assertEquals([1200, 500], [$sellers['sellers_breakdown'][0]->collected_total, $sellers['sellers_breakdown'][0]->due_total]);
 
         $html = $this->actingAs($this->user('admin'))->get('/admin/dashboard')->assertOk()->getContent();
-        $this->assertStringContainsString('৳2,000.00', $html);
+        $this->assertStringContainsString('৳২,০০০.০০', $html);
         $this->assertSame(1, substr_count($html, 'data-theme-toggle'), 'one dark-mode button');
         $this->assertStringContainsString('stock=attention', $html);
         $this->assertStringNotContainsString('>Welcome<', $html);

@@ -350,7 +350,7 @@ class SmsGuardTest extends TestCase
 
         $html = $this->actingAs($this->admin())->get('/admin/sms')->assertOk()->getContent();
 
-        $this->assertStringContainsString('1,234', $html);
+        $this->assertStringContainsString('১,২৩৪', $html);
         $this->assertStringContainsString('ট্রানজেকশন হিস্টোরি', $html);
         $this->assertStringContainsString('01839274615', $html);
         $this->assertStringContainsString('সীমিত ও ব্লক করা নম্বর', $html);

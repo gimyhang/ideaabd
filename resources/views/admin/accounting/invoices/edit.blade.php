@@ -532,7 +532,7 @@
                         <th style="width: 145px; min-width: 145px;" class="py-2" id="thTypeCol"><span id="thTypeLabel">ধরন বা সংস্করণ</span></th>
                         <th style="width: 68px; min-width: 68px;" class="text-center py-2" id="thUnitCol"><span id="thUnitLabel">একক</span></th>
                         <th style="width: 84px; min-width: 84px;" class="text-center py-2" id="thQtyCol"><span id="thQtyLabel">সংখ্যা</span> <span class="text-danger">*</span></th>
-                        <th style="width: 102px; min-width: 102px;" class="text-end py-2" id="thRegPriceCol"><span id="thRegPriceLabel">Price (৳)</span></th>
+                        <th style="width: 102px; min-width: 102px;" class="text-end py-2" id="thRegPriceCol"><span id="thRegPriceLabel">দাম (৳)</span></th>
                         <th style="width: 68px; min-width: 68px;" class="text-center py-2" id="thDiscCol">ছাড় %</th>
                         <th style="width: 106px; min-width: 106px;" class="text-end py-2" id="thUnitPriceCol"><span id="thUnitPriceLabel">Net (৳)</span> <span class="text-danger">*</span></th>
                         <th style="width: 112px; min-width: 112px;" class="text-end py-2" id="thTotalCol">Total (৳)</th>
@@ -904,17 +904,17 @@
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark mb-1">Regular Price (৳) <span class="text-danger">*</span></label>
+                            <label class="form-label small fw-bold text-dark mb-1">সাধারণ দাম (৳) <span class="text-danger">*</span></label>
                             <input type="number" step="0.01" id="qbPrice" class="form-control form-control-sm font-monospace fw-bold" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark mb-1">Discount / Selling Price (৳)</label>
+                            <label class="form-label small fw-bold text-dark mb-1">বিক্রির দাম (৳)</label>
                             <input type="number" step="0.01" id="qbDiscountPrice" class="form-control form-control-sm font-monospace">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small fw-bold text-dark mb-1">Hardcover Price (৳)</label>
+                            <label class="form-label small fw-bold text-dark mb-1">হার্ডকভারের দাম (৳)</label>
                             <input type="number" step="0.01" id="qbHardcoverPrice" class="form-control form-control-sm font-monospace">
                         </div>
                         <div class="col-6">
@@ -1362,7 +1362,7 @@
                            onfocus="handleLiveBookSearch(this, ${i})" 
                            onkeydown="handleBookSearchKeydown(event, ${i})" 
                            autocomplete="off"></textarea>
-                    <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center ${isBook ? '' : 'd-none'}" onclick="openQuickAddBookModal(${i})" title="Add new book to Bookshop">
+                    <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center ${isBook ? '' : 'd-none'}" onclick="openQuickAddBookModal(${i})" title="দোকানে নতুন বই যোগ করুন">
                         <i class="fa-solid fa-plus"></i>
                     </button>
                 </div>
@@ -1426,10 +1426,10 @@
                     <button type="button" class="btn btn-xs btn-outline-warning text-dark border p-1 rounded-2 btn-row-calc" onclick="openPrintCostCalculatorForRow(${i})" title="ক্যালকুলেটর / রিক্যালকুলেট করুন">
                         <i class="fa-solid fa-calculator text-dark"></i>
                     </button>
-                    <button type="button" class="btn btn-xs btn-light text-secondary border p-1 rounded-2" onclick="duplicateRow(this)" title="Duplicate Row">
+                    <button type="button" class="btn btn-xs btn-light text-secondary border p-1 rounded-2" onclick="duplicateRow(this)" title="এই সারির কপি">
                         <i class="fa-regular fa-copy"></i>
                     </button>
-                    <button type="button" class="btn btn-xs btn-light text-danger border p-1 rounded-2" onclick="removeRow(this)" title="Remove">
+                    <button type="button" class="btn btn-xs btn-light text-danger border p-1 rounded-2" onclick="removeRow(this)" title="সরান">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
@@ -1570,7 +1570,7 @@
                            onfocus="handleLiveBookSearch(this, ${i})" 
                            onkeydown="handleBookSearchKeydown(event, ${i})" 
                            autocomplete="off">${escapeHtml(title)}</textarea>
-                    <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center ${isBook ? '' : 'd-none'}" onclick="openQuickAddBookModal(${i})" title="Add new book to Bookshop">
+                    <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center ${isBook ? '' : 'd-none'}" onclick="openQuickAddBookModal(${i})" title="দোকানে নতুন বই যোগ করুন">
                         <i class="fa-solid fa-plus"></i>
                     </button>
                 </div>
@@ -1629,10 +1629,10 @@
                     <button type="button" class="btn btn-xs btn-outline-warning text-dark border p-1 rounded-2 btn-row-calc" onclick="openPrintCostCalculatorForRow(${i})" title="ক্যালকুলেটর / রিক্যালকুলেট করুন">
                         <i class="fa-solid fa-calculator text-dark"></i>
                     </button>
-                    <button type="button" class="btn btn-xs btn-light text-secondary border p-1 rounded-2" onclick="duplicateRow(this)" title="Duplicate Row">
+                    <button type="button" class="btn btn-xs btn-light text-secondary border p-1 rounded-2" onclick="duplicateRow(this)" title="এই সারির কপি">
                         <i class="fa-regular fa-copy"></i>
                     </button>
-                    <button type="button" class="btn btn-xs btn-light text-danger border p-1 rounded-2" onclick="removeRow(this)" title="Remove">
+                    <button type="button" class="btn btn-xs btn-light text-danger border p-1 rounded-2" onclick="removeRow(this)" title="সরান">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
@@ -1724,7 +1724,7 @@
                 const modal = bootstrap.Modal.getInstance(modalEl);
                 if (modal) modal.hide();
             } else {
-                alertBox.innerHTML = `<div class="alert alert-danger py-2 small">${admEsc(data.message || 'Error saving book.')}</div>`;
+                alertBox.innerHTML = `<div class="alert alert-danger py-2 small">${admEsc(data.message || 'বই সেভ হয়নি।')}</div>`;
             }
         })
         .catch(err => {
@@ -1817,7 +1817,7 @@
             quotationNotice.classList.remove('d-none');
 
             if (itemsSectionTitle) itemsSectionTitle.innerHTML = '<i class="fa-solid fa-list-check me-2 text-warning-emphasis"></i>Quotation Items & Rates';
-            if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'List books or custom printing service line items';
+            if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'বই বা ছাপার কাজগুলো লিখুন';
 
             submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> কোটেশনের বদল সংরক্ষণ';
             submitBtn.className = 'btn btn-warning w-100 py-3 rounded-pill fw-bold shadow-sm text-dark';
@@ -1870,7 +1870,7 @@
             quotationNotice.classList.add('d-none');
 
             if (itemsSectionTitle) itemsSectionTitle.innerHTML = '<i class="fa-solid fa-list-check me-2 text-success"></i>Bill / Invoice Items';
-            if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'Select catalog books or custom billing line items';
+            if (itemsSectionSubtitle) itemsSectionSubtitle.textContent = 'বই বাছুন বা নিজের মতো লিখুন';
 
             submitBtn.innerHTML = '<i class="fa-solid fa-save me-1.5"></i> বিলের বদল সংরক্ষণ';
             submitBtn.className = 'btn btn-success w-100 py-3 rounded-pill fw-bold shadow-sm';
@@ -2032,7 +2032,7 @@
 
         const subtotal = qty * unitPrice;
         if (subtotalCell) {
-            subtotalCell.textContent = '৳' + subtotal.toFixed(2);
+            subtotalCell.textContent = '৳' + bnNum(subtotal.toFixed(2));
         }
         calcTotals();
     }
@@ -2303,7 +2303,7 @@
         const clearBtn = document.getElementById('btnClearCustomerInfo');
         if (badge) {
             badge.style.display = 'inline-flex';
-            badge.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>${admEsc(c.source || 'Registered customer')} auto-filled`;
+            badge.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>${admEsc(c.source || 'আগের গ্রাহক')} auto-filled`;
         }
         if (clearBtn) clearBtn.style.display = 'inline-flex';
 
@@ -2381,33 +2381,33 @@
         const elTableTotalQty = document.getElementById('tableTotalQty');
         if (elTableTotalQty) elTableTotalQty.textContent = (totalQty % 1 === 0) ? totalQty : totalQty.toFixed(2);
         const elTableSubtotal = document.getElementById('tableSubtotalDisplay');
-        if (elTableSubtotal) elTableSubtotal.textContent = '৳' + subtotal.toFixed(2);
+        if (elTableSubtotal) elTableSubtotal.textContent = '৳' + bnNum(subtotal.toFixed(2));
 
         // Update Bottom Financial Summary
         const elSubtotal = document.getElementById('displaySubtotal');
-        if (elSubtotal) elSubtotal.textContent = '৳' + subtotal.toFixed(2);
+        if (elSubtotal) elSubtotal.textContent = '৳' + bnNum(subtotal.toFixed(2));
         const elDisc = document.getElementById('displayDiscount');
-        if (elDisc) elDisc.textContent = '-৳' + discount.toFixed(2);
+        if (elDisc) elDisc.textContent = '-৳' + bnNum(discount.toFixed(2));
         const elPrevDueRow = document.getElementById('displayPreviousDueRow');
         const elPrevDue = document.getElementById('displayPreviousDue');
         if (elPrevDueRow && elPrevDue) {
             if (previousDue > 0) {
                 elPrevDueRow.style.removeProperty('display');
-                elPrevDue.textContent = '+৳' + previousDue.toFixed(2);
+                elPrevDue.textContent = '+৳' + bnNum(previousDue.toFixed(2));
             } else {
                 elPrevDueRow.style.setProperty('display', 'none', 'important');
             }
         }
         const elTax = document.getElementById('displayTax');
-        if (elTax) elTax.textContent = '+৳' + tax.toFixed(2);
+        if (elTax) elTax.textContent = '+৳' + bnNum(tax.toFixed(2));
         const elGrand = document.getElementById('displayGrandTotal');
-        if (elGrand) elGrand.textContent = '৳' + grandTotal.toFixed(2);
+        if (elGrand) elGrand.textContent = '৳' + bnNum(grandTotal.toFixed(2));
 
         const paid = parseFloat(document.getElementById('paidInput')?.value) || 0;
         const due = Math.max(0, grandTotal - paid);
 
         const elDue = document.getElementById('displayDue');
-        if (elDue) elDue.textContent = '৳' + due.toFixed(2);
+        if (elDue) elDue.textContent = '৳' + bnNum(due.toFixed(2));
     }
 
     function fillFullPaid() {
@@ -2495,7 +2495,7 @@
             const priceInput = firstRow.querySelector('.item-price');
             if (priceInput) priceInput.value = defPrice > 0 ? defPrice.toFixed(2) : '0.00';
             const subtotal = firstRow.querySelector('.item-subtotal');
-            if (subtotal) subtotal.textContent = '৳' + lineTotal.toFixed(2);
+            if (subtotal) subtotal.textContent = '৳' + bnNum(lineTotal.toFixed(2));
             let calcDataInput = firstRow.querySelector('.item-calc-data');
             if (!calcDataInput) {
                 calcDataInput = document.createElement('input');
@@ -2525,7 +2525,7 @@
                                onfocus="handleLiveBookSearch(this, ${i})" 
                                onkeydown="handleBookSearchKeydown(event, ${i})" 
                                autocomplete="off">${escapeHtml(title)}</textarea>
-                        <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center ${isBookTypeVal(defType) ? '' : 'd-none'}" onclick="openQuickAddBookModal(${i})" title="Add new book to Bookshop">
+                        <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center ${isBookTypeVal(defType) ? '' : 'd-none'}" onclick="openQuickAddBookModal(${i})" title="দোকানে নতুন বই যোগ করুন">
                             <i class="fa-solid fa-plus"></i>
                         </button>
                     </div>
@@ -2589,10 +2589,10 @@
                         <button type="button" class="btn btn-xs btn-outline-warning text-dark border p-1 rounded-2 btn-row-calc" onclick="openPrintCostCalculatorForRow(${i})" title="ক্যালকুলেটর / রিক্যালকুলেট করুন">
                             <i class="fa-solid fa-calculator text-dark"></i>
                         </button>
-                        <button type="button" class="btn btn-xs btn-light text-secondary border p-1 rounded-2" onclick="duplicateRow(this)" title="Duplicate Row">
+                        <button type="button" class="btn btn-xs btn-light text-secondary border p-1 rounded-2" onclick="duplicateRow(this)" title="এই সারির কপি">
                             <i class="fa-regular fa-copy"></i>
                         </button>
-                        <button type="button" class="btn btn-xs btn-light text-danger border p-1 rounded-2" onclick="removeRow(this)" title="Remove">
+                        <button type="button" class="btn btn-xs btn-light text-danger border p-1 rounded-2" onclick="removeRow(this)" title="সরান">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>

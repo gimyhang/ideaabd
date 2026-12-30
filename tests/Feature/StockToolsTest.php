@@ -48,7 +48,7 @@ class StockToolsTest extends TestCase
     public function test_price_tiers_are_managed_and_a_bill_remembers_its_tier(): void
     {
         $this->assertSame(3, PriceTier::count(), 'three starting tiers');
-        $this->get(route('admin.price-tiers.index'))->assertOk()->assertSee('পাইকারি (হোলসেল)')->assertSee('৳210.00');   // 300 less 30%
+        $this->get(route('admin.price-tiers.index'))->assertOk()->assertSee('পাইকারি (হোলসেল)')->assertSee('৳২১০.০০');   // 300 less 30%
 
         $this->post(route('admin.price-tiers.store'), ['name' => 'স্কুল', 'discount_percent' => 20, 'min_qty' => 50, 'is_active' => 1])->assertSessionHasNoErrors();
         $school = PriceTier::where('name', 'স্কুল')->firstOrFail();
@@ -71,7 +71,7 @@ class StockToolsTest extends TestCase
 
         $inv = IdeaInvoice::where('invoice_no', 'T-1')->first();
         $this->get(route('admin.accounting.invoices.edit', $inv))->assertOk()->assertSee('value="' . $tier->id . '" data-pct="30" data-min="20" selected', false);
-        $this->get(route('admin.price-tiers.index'))->assertSee('1 বিল');
+        $this->get(route('admin.price-tiers.index'))->assertSee('১ বিল');
 
         // deleting a tier leaves the bill and its prices alone
         $this->delete(route('admin.price-tiers.destroy', $tier))->assertSessionHasNoErrors();

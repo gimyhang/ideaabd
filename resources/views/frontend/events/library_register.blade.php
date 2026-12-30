@@ -83,10 +83,7 @@
         .lib-logo-emblem-circle {
             width: 120px;
             height: 60px;
-            aspect-ratio: 2 / 1;
             background: transparent;
-            border-radius: 0;
-            border: none !important;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -106,8 +103,21 @@
 @endpush
 
 @section('content')
+        @php
+            $fSettings = $campaign->form_settings ?? [];
+            $siteLogo = $campaign->formLogoUrl() ?? (\App\Support\SiteSetting::logoUrl() ?: (\App\Support\SiteSetting::loginLogoUrl() ?: asset('images/logo.png')));
+            $brandName = $fSettings['brand_name'] ?? 'আইডিয়া পাঠাগার';
+            $libLook = isset($fSettings['logo_width']) ? $campaign->logoLook(180, 80) : ['width' => 120, 'height' => 60, 'fit' => 'contain', 'radius' => '0px', 'border' => '', 'bg' => 'transparent', 'x' => 0, 'y' => 0];
+            $libBox = "width: {$libLook['width']}px; height: {$libLook['height']}px; border-radius: {$libLook['radius']}; {$libLook['border']} background: {$libLook['bg']}; transform: translate({$libLook['x']}px, {$libLook['y']}px);";
+            $libFacts = array_filter($campaign->formFacts());
+            $libTheme = \App\Models\EventCampaign::hexColor($fSettings['theme_color'] ?? $campaign->theme_color, '#047857');
+            $libTypes = array_values(array_filter((array) ($fSettings['categories'] ?? []), 'is_string')) ?: ['গণপাঠাগার / পাবলিক লাইব্রেরি', 'বিদ্যালয় লাইব্রেরি', 'কলেজ লাইব্রেরি', 'মাদরাসা পাঠাগার', 'বিশ্ববিদ্যালয় লাইব্রেরি', 'ক্লাব / সামাজিক পাঠাগার', 'অন্যান্য পাঠাগার'];
+            $subTitle = $fSettings['sub_title'] ?? 'বই অনুদান আবেদন ফরম';
+            $sessionText = $fSettings['session_text'] ?? 'দেশব্যাপী পাঠাগার উন্নয়ন ও বই অনুদান কর্মসূচি';
+            $brandTag = $fSettings['brand_tag'] ?? 'আয়োজনে: আইডিয়া বুকশপ অ্যান্ড লাইব্রেরি | সহযোগিতায়: আইডিয়া প্রকাশন • www.ideaabd.com';
+        @endphp
 <div class="container py-3 py-md-4">
-    <div class="library-grant-wrapper">
+    <div class="library-grant-wrapper" style="--lib-primary: {{ $libTheme }}; --lib-primary-dark: color-mix(in srgb, {{ $libTheme }} 72%, #000);">
 
         {{-- নোটিফিকেশন এলার্ট --}}
         @if(session('error'))
@@ -142,31 +152,23 @@
             </div>
         @endif
 
-        @php
-            $fSettings = $campaign->form_settings ?? [];
-            $siteLogo = $fSettings['logo_url'] ?? (\App\Support\SiteSetting::logoUrl() ?: (\App\Support\SiteSetting::loginLogoUrl() ?: asset('images/logo.png')));
-            $brandName = $fSettings['brand_name'] ?? 'আইডিয়া পাঠাগার';
-            $subTitle = $fSettings['sub_title'] ?? 'বই অনুদান আবেদন ফরম';
-            $sessionText = $fSettings['session_text'] ?? 'দেশব্যাপী পাঠাগার উন্নয়ন ও বই অনুদান কর্মসূচি';
-            $brandTag = $fSettings['brand_tag'] ?? 'আয়োজনে: আইডিয়া বুকশপ অ্যান্ড লাইব্রেরি | সহযোগিতায়: আইডিয়া প্রকাশন • www.ideaabd.com';
-        @endphp
-
         {{-- শীর্ষ লেটার হেড ব্যানার (RSU Authentic Design Structure) --}}
         <div class="lib-header-banner mb-3 rounded-4 shadow-sm">
             <div class="lib-header-inner d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <div class="d-flex align-items-center gap-3">
-                    <div class="lib-logo-emblem-circle" title="{{ $brandName }}">
-                        <img src="{{ $siteLogo }}" alt="{{ $brandName }}" class="lib-header-logo" onerror="this.src='{{ asset('images/logo.png') }}';">
+                    <div class="lib-logo-emblem-circle" title="{{ $brandName }}" style="{{ $libBox }}">
+                        <img src="{{ $siteLogo }}" alt="{{ $brandName }}" class="lib-header-logo" style="object-fit: {{ $libLook['fit'] }};" onerror="this.src='{{ asset('images/logo.png') }}';">
                     </div>
                     <div>
                         <h1 class="lib-main-title mb-1" style="font-family: 'Kalpurush', serif !important; font-size: 24px; font-weight: 900;">{{ $brandName }}</h1>
                         <div class="lib-sub-title fw-bold text-warning" style="font-size: 14px;">{{ $subTitle }}</div>
                         <div class="small text-white-50 mt-0.5">{{ $sessionText }}</div>
+                        @if($libFacts)<div class="small text-white mt-1">{{ implode(' · ', $libFacts) }}</div>@endif
                     </div>
                 </div>
                 <div class="d-flex flex-column align-items-end gap-1">
                     <span class="badge bg-dark text-white px-3 py-1.5 font-monospace text-uppercase fw-bold shadow-xs" style="font-size: 11px; letter-spacing: 0.5px;">
-                        LIBRARY COPY
+                        {{ $fSettings['form_copy_tag'] ?? 'LIBRARY COPY' }}
                     </span>
                     <span class="badge bg-dark text-warning border border-warning border-opacity-50 font-monospace px-2.5 py-1 fw-bold shadow-sm" style="font-size: 11px; letter-spacing: 0.5px;">
                         #ONLINE-APPLY
@@ -174,6 +176,10 @@
                 </div>
             </div>
         </div>
+
+        @if(!empty($fSettings['form_notice_active']) && trim((string) ($fSettings['form_notice_text'] ?? '')) !== '')
+            <div class="alert alert-{{ in_array($fSettings['form_notice_type'] ?? '', ['warning', 'danger', 'success'], true) ? $fSettings['form_notice_type'] : 'info' }} rounded-3 mb-3" role="note">{!! nl2br(e($fSettings['form_notice_text'])) !!}</div>
+        @endif
 
         {{-- কাস্টমার অথেন্টিকেশন গেইট (যদি ইউজার লগইন না করা থাকে) --}}
         @guest
@@ -397,16 +403,16 @@
                 <input type="hidden" name="optimized_photo_data" id="optimizedPhotoData">
 
                 {{-- শীর্ষ লেটার হেড প্যাড (RSU Authentic Full-Width Letterhead Pad) --}}
-                <div class="lib-form-lh-pad p-3 pb-2.5 mb-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3" style="background: #fafafa; border-bottom: 2px solid #047857 !important;">
+                <div class="lib-form-lh-pad p-3 pb-2.5 mb-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-3" style="background: #fafafa; border-bottom: 2px solid var(--lib-primary) !important;">
                     <div class="d-flex align-items-center gap-3">
-                        <div style="width: 110px; height: 55px; aspect-ratio: 2 / 1; border: none !important; background: transparent; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0; box-shadow: none !important; flex-shrink: 0;">
+                        <div style="{{ $libBox }} display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
                             <img src="{{ $siteLogo }}" alt="{{ $brandName }}" style="max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain;" onerror="this.src='{{ asset('images/logo.png') }}';">
                         </div>
                         <div>
                             <div style="font-family: 'Kalpurush', serif !important; font-size: 19px; font-weight: 900; color: #0f172a; line-height: 1.25;">
                                 {{ $brandName }}
                             </div>
-                            <div style="font-size: 13px; font-weight: 800; color: #047857;">
+                            <div style="font-size: 13px; font-weight: 800; color: var(--lib-primary);">
                                 {{ $subTitle }}
                             </div>
                             @if(!empty($sessionText) && $sessionText !== 'আইডিয়া প্রকাশন ও বুকস অব আইডিয়া')
@@ -421,7 +427,7 @@
                     </div>
                     <div class="text-end flex-shrink-0">
                         <span class="badge bg-dark text-white px-2.5 py-1 font-monospace text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
-                            DELEGATE COPY
+                            {{ $fSettings['form_copy_tag'] ?? 'LIBRARY COPY' }}
                         </span>
                         <div class="mt-1 font-monospace text-dark fw-bold" style="font-size: 10.5px;">
                             #LIB-APPLY-2026
@@ -466,13 +472,7 @@
                                             <span>২. পাঠাগারের ধরন <span class="text-danger">*</span></span>
                                         </label>
                                         <select name="library_type" class="lib-select" required>
-                                            <option value="গণপাঠাগার / পাবলিক লাইব্রেরি" {{ old('library_type') === 'গণপাঠাগার / পাবলিক লাইব্রেরি' || old('library_type') === 'Public / Community Library' ? 'selected' : '' }}>গণপাঠাগার / পাবলিক লাইব্রেরি</option>
-                                            <option value="বিদ্যালয় লাইব্রেরি" {{ old('library_type') === 'বিদ্যালয় লাইব্রেরি' || old('library_type') === 'School Library' ? 'selected' : '' }}>বিদ্যালয় লাইব্রেরি</option>
-                                            <option value="কলেজ লাইব্রেরি" {{ old('library_type') === 'কলেজ লাইব্রেরি' || old('library_type') === 'College Library' ? 'selected' : '' }}>কলেজ লাইব্রেরি</option>
-                                            <option value="মাদরাসা পাঠাগার" {{ old('library_type') === 'মাদরাসা পাঠাগার' || old('library_type') === 'Madrasa Library' ? 'selected' : '' }}>মাদরাসা পাঠাগার</option>
-                                            <option value="বিশ্ববিদ্যালয় লাইব্রেরি" {{ old('library_type') === 'বিশ্ববিদ্যালয় লাইব্রেরি' || old('library_type') === 'University / Departmental Library' ? 'selected' : '' }}>বিশ্ববিদ্যালয় লাইব্রেরি</option>
-                                            <option value="ক্লাব / সামাজিক পাঠাগার" {{ old('library_type') === 'ক্লাব / সামাজিক পাঠাগার' || old('library_type') === 'Youth Club / Organization' ? 'selected' : '' }}>ক্লাব / সামাজিক পাঠাগার</option>
-                                            <option value="অন্যান্য পাঠাগার" {{ old('library_type') === 'অন্যান্য পাঠাগার' || old('library_type') === 'Other Library' ? 'selected' : '' }}>অন্যান্য পাঠাগার</option>
+                                            @foreach($libTypes as $t)<option value="{{ $t }}" @selected(old('library_type') === $t)>{{ $t }}</option>@endforeach
                                         </select>
                                     </div>
                                 </div>

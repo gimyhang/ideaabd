@@ -69,7 +69,7 @@
     function ask(text, danger) {
         if (window.SwalConfirm) {
             return window.SwalConfirm({
-                title: danger ? 'Delete key' : 'Reset text', text: text, icon: danger ? 'warning' : 'question',
+                title: danger ? 'লেখাটি মুছুন' : 'আগের লেখা ফেরান', text: text, icon: danger ? 'warning' : 'question',
                 confirmButtonText: danger ? 'Delete' : 'Reset', cancelButtonText: 'Cancel', isDanger: !!danger
             }).then(function (r) { return !!(r && r.isConfirmed); });
         }
@@ -103,7 +103,7 @@
     function setStats(s) {
         if (!s) return;
         var ready = s.total ? Math.floor((s.total - s.missing) * 100 / s.total) : 100;
-        var put = function (k, v) { var el = app.querySelector('[data-stat="' + k + '"]'); if (el) el.textContent = Number(v).toLocaleString('en'); };
+        var put = function (k, v) { var el = app.querySelector('[data-stat="' + k + '"]'); if (el) el.textContent = bnNum(Number(v).toLocaleString('en')); };
         put('total', s.total); put('groups', s.groups); put('custom', s.custom); put('missing', s.missing); put('ready', ready);
         var ring = app.querySelector('[data-ring]');
         if (ring) {
@@ -259,15 +259,15 @@
         var bn = row.querySelector('textarea[data-lang="bn"]');
         var en = row.querySelector('textarea[data-lang="en"]');
         var text = (bn.value.trim() || bn.placeholder || '').trim();
-        if (!text || /^Type /.test(text)) { toast('Type the Bangla text first', true); return; }
+        if (!text || /^Type /.test(text)) { toast('আগে বাংলা লেখাটি লিখুন', true); return; }
         btn.classList.add('is-busy');
         request('POST', app.dataset.suggest, { text_bn: text, id: parseInt(row.dataset.id, 10) }).then(function (d) {
             en.value = d.text_en;
             autosize(en);
             save(en);
-            toast('Suggested from ' + (d.source === 'memory' ? 'saved text' : 'the glossary'));
+            toast('পরামর্শ এসেছে: ' + (d.source === 'memory' ? 'আগের লেখা' : 'শব্দতালিকা'));
         }).catch(function (err) {
-            toast(err.status === 404 ? 'No suggestion — type the English text' : err.message, true);
+            toast(err.status === 404 ? 'পরামর্শ নেই, ইংরেজিটি লিখে দিন' : err.message, true);
             en.focus();
         }).then(function () { btn.classList.remove('is-busy'); });
     }
@@ -395,12 +395,12 @@
         form.querySelector('[data-add-suggest]').addEventListener('click', function () {
             var b = this;
             var text = form.text_bn.value.trim();
-            if (!text) { form.text_bn.focus(); toast('Type the Bangla text first', true); return; }
+            if (!text) { form.text_bn.focus(); toast('আগে বাংলা লেখাটি লিখুন', true); return; }
             b.classList.add('is-busy');
             request('POST', app.dataset.suggest, { text_bn: text }).then(function (d) {
                 form.text_en.value = d.text_en;
             }).catch(function (err) {
-                toast(err.status === 404 ? 'No suggestion — type the English text' : err.message, true);
+                toast(err.status === 404 ? 'পরামর্শ নেই, ইংরেজিটি লিখে দিন' : err.message, true);
                 form.text_en.focus();
             }).then(function () { b.classList.remove('is-busy'); });
         });

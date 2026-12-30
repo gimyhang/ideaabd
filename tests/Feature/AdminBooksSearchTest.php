@@ -138,8 +138,12 @@ class AdminBooksSearchTest extends TestCase
         $this->book('আম');
         $html = $this->get(route('admin.books'))->assertOk()->getContent();
 
-        foreach (['id="bkRows"', 'id="bkFoot"', 'id="bkLetters"', 'id="bkBadges"', 'id="fLetter"', 'বর্ণানুক্রম', 'compositionstart', 'AbortController', 'value="author_asc"', 'value="genre_asc"'] as $needle) {
+        foreach (['id="bkRows"', 'id="bkFoot"', 'id="bkLetters"', 'id="bkBadges"', 'id="fLetter"', 'বর্ণানুক্রম', 'value="author_asc"', 'value="genre_asc"'] as $needle) {
             $this->assertStringContainsString($needle, $html, "missing {$needle}");
+        }
+        // the search script itself is a file of its own
+        foreach (['compositionstart', 'AbortController'] as $needle) {
+            $this->assertStringContainsString($needle, file_get_contents(public_path('js/admin-books.js')), "missing {$needle}");
         }
         $this->assertStringNotContainsString('row.innerText.toLowerCase()', $html, 'typing must search the catalogue, not only the rows on screen');
     }
